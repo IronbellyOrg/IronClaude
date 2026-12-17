@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-implementIssue10-20261202095144/adversarial/merged-findings.yaml"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-implementIssue10-20261202095144/adversarial/adversarial"
+  status: "partial"          # completed with warnings: depth reduced to quick, reduced scoring
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

@@ -1,0 +1,8 @@
+tests/asks/test_asks.py .                                                [100%]
+
+=========================== short test summary info ============================
+SKIPPED [5] tests/skills/test_implement_unattended.py:919: the unattended feature is already in the merge base
+SKIPPED [6] tests/skills/test_implement_unattended.py:937: the unattended feature is already in the merge base
+SKIPPED [3] tests/skills/test_implement_unattended.py:944: the unattended feature is already in the merge base
+SKIPPED [1] tests/skills/test_implement_unattended.py:962: the unattended feature is already in the merge base
+=============== 233 passed, 15 skipped, 2830 deselected in 5.90s ===============

@@ -1,0 +1,4 @@
+2ba8d5b764535a5610f87b0cff07c113276aa47e
+A1 r1-1 F1.2 note src/superclaude/cli/observe/collector.py:271 ac=scope amiss=n,false=n,harm=n,constraint=n The collector stores any OK read as last good, a skewed one included; only the view refuses to use a skewed last good, so a skewed read can replace an earlier good one (optional: skip storing a skewed read).
+A1 r1-1 F1.3 note src/superclaude/cli/observe/view.py:559 ac=T12.AC1 amiss=n,false=n,harm=n,constraint=n With no limit set the note "no age limit set" appears for an unreadable file but not for ABSENT ("none found"); the tests cover only the unreadable case.
+A1 r1-1 F1.4 note tests/observe/test_sweep_labels.py:1 ac=T12.AC1 amiss=n,false=n,harm=n,constraint=n The AC names tests/observe/test_view.py; the tests are in the new file test_sweep_labels.py.

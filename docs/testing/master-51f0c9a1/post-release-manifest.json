@@ -1,0 +1,2650 @@
+{
+  "schema_version": 1,
+  "repo": "IronbellyOrg/IronClaude",
+  "version": "master-51f0c9a1",
+  "tag": null,
+  "tag_note": "UNTAGGED run. Anchored to IronClaude master commit 51f0c9a1313ca5cbf2eb5a1ac64b12acf58fa998 (after release pull requests 1229 and 1248). Pre-tag run confirmed by Clay on 8 December 2026.",
+  "anchor_commit": "51f0c9a1313ca5cbf2eb5a1ac64b12acf58fa998",
+  "version_metadata_in_code": "6.1.0 (pyproject.toml, src/superclaude/__init__.py); the anchor is 1005 commits after tag v6.1.0 (release-integrity note, not a blocker)",
+  "previous_version": "v6.0.0",
+  "previous_tag": "v6.1.0",
+  "baseline_for_delta": "v6.0.0 (the last version with a post-release run). Tag v6.1.0 was never post-released.",
+  "run_mode": "additive",
+  "run_mode_evidence": "prior manifests found: docs/testing/v6.0.0/post-release-manifest.json and docs/testing/v5.0.0/post-release-manifest.json (the run brief expected ground-up; the repository has prior manifests, so the protocol rule picks additive)",
+  "generated_at": "2026-12-09T03:36:41Z",
+  "install_surface_class": "package",
+  "coverage_note": "New and changed capabilities since v6.0.0 are listed first with real cells. Entries marked carried_forward_from v6.0.0 were not re-examined by this run unless a first-section row covers them; their cells are as the v6.0.0 run left them (D and E cells there point at v5.0.0 guides, which this run supersedes for the capabilities named in guide_supersedes).",
+  "guide_supersedes": {
+    "D01": "v5.0.0 D01",
+    "D02": "v5.0.0 D02",
+    "D03": "v5.0.0 D03",
+    "D04": "v5.0.0 D05 and the recommend CLI of D16",
+    "D05": "v5.0.0 D06",
+    "D06": "v5.0.0 D07",
+    "D07": "v5.0.0 D08",
+    "D08": "v5.0.0 D09",
+    "D09": "v5.0.0 D12",
+    "D10": "v5.0.0 D14",
+    "D11": "v5.0.0 D15",
+    "D12": "v5.0.0 D16 (init-lite)",
+    "D13": "v5.0.0 D13 (described removed features)",
+    "E01": "v5.0.0 E01",
+    "E02": "v5.0.0 E02"
+  },
+  "retired_v5_guides": [
+    "D04 (save and load)",
+    "D10 (sprint)",
+    "D11 (roadmap and tasklist)",
+    "D13 (prd, portify, cleanup-audit CLI)"
+  ],
+  "feature_inventory": [
+    {
+      "id": "cli-install-upgrade",
+      "name": "`superclaude install`, `update`, `update.sh`: retire list from three tags, saved copies, settings defaults, retention",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/main.py`, `install_*.py`; transcript `docs/testing/master-51f0c9a1/c-e2e-transcript.txt`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "install-retention-90",
+      "name": "Installer raises `cleanupPeriodDays` to 90 (`retention.py:63`; 365 in 6.0.0)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/skills/ccsession-tag/retention.py:63`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "retire-nine-agents",
+      "name": "Nine agents removed on master after v6.1.0 (retire step removes unchanged copies; kept edited copies are deleted by hand)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/install_retired_data.py`",
+      "added_in": "master after v6.1.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-doctor",
+      "name": "`superclaude doctor`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/doctor.py`",
+      "added_in": "v5.0.0",
+      "status": "current"
+    },
+    {
+      "id": "cli-mcp",
+      "name": "`superclaude mcp` install and manage MCP servers",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/install_mcp.py`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "codegraph-graph-impact",
+      "name": "Code graph: session-start hook, `/sc:graph`, `/sc:impact`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/skills/sc-graph-protocol`, `sc-impact-protocol`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "routing-help-issue-tiers",
+      "name": "Routing guide, `/sc:help`, `/sc:recommend`, core files, issue-template tiers",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/core/HOW-WE-WORK.md`, `ISSUE-TIERS.md`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "plan-implement-troubleshoot",
+      "name": "`/sc:workflow`, `/sc:implement`, `/sc:troubleshoot --fix`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/{workflow,implement,troubleshoot}.md`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "sc-pr-submit",
+      "name": "`/sc:pr-submit` (default 4 rounds, hard cap 6)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/pr-submit.md`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "ccsession",
+      "name": "ccsession: naming, agent versus human markers, `--agents --mark --classify --prune`, `ccsession-orca`",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`src/superclaude/skills/ccsession-tag/`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "hooks",
+      "name": "Hooks: freshness, Pragmatic, UV-only gate, launch-level guard, Orca worker hooks, `Stop` hook `worker-stop-guard.sh`",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`src/superclaude/hooks/hooks.json`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-reflect",
+      "name": "`superclaude reflect run`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/reflect/`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-swarm",
+      "name": "`superclaude swarm`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/swarm/`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-eval",
+      "name": "`superclaude eval` cliEval harness (15 suites, 59 evals)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/eval/`",
+      "added_in": "v5.0.0",
+      "status": "current"
+    },
+    {
+      "id": "init-lite-ic",
+      "name": "`superclaude init-lite` and the separate `ic` command",
+      "audience": [
+        "user"
+      ],
+      "source": "`pyproject.toml:70-72`, `src/superclaude/cli/ic.py`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cleanup-audit-wizard",
+      "name": "`/sc:cleanup-audit` and `/sc:swarm-wizard` (the `cleanup-audit` CLI group is gone)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/cleanup-audit.md`",
+      "added_in": "v5.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-asks-contract",
+      "name": "`superclaude asks` and `superclaude contract`",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/cli/main.py:591,595`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "cli-estimate",
+      "name": "`superclaude estimate` (7 subcommands)",
+      "audience": [
+        "sysop",
+        "implementer"
+      ],
+      "source": "`src/superclaude/cli/main.py:608`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "cli-sweep",
+      "name": "`superclaude sweep` and `/sc:sweep` (13-section report, Run ledger)",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/cli/sweep/`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-observe",
+      "name": "`superclaude observe`",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/cli/observe/`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-issue-watch",
+      "name": "`superclaude issue-watch` (7 subcommands incl. `slo`, `run-all`)",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/cli/issue_watch/`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-issue-pipeline",
+      "name": "`superclaude issue-pipeline` (20 subcommands)",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/cli/issue_pipeline/`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "sc-issue",
+      "name": "`/sc:issue` claim, create, `--prepare`, `--stage`, criteria",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`src/superclaude/commands/issue.md`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "sc-coordinator",
+      "name": "`/sc:coordinator` (skeleton: Wave 0 built)",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/commands/coordinator.md`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "sc-closeout",
+      "name": "`/sc:closeout`",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/commands/closeout.md`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "sc-worktrees",
+      "name": "`/sc:worktrees`",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/commands/worktrees.md`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "sc-spec-panel-stoprule",
+      "name": "`/sc:spec-panel-stoprule` (experimental)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/spec-panel-stoprule.md`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "sc-git-modular",
+      "name": "`/sc:git` modular operations; `/sc:implement --commit-tasks`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/git.md`",
+      "added_in": "master after v6.1.0",
+      "status": "changed"
+    },
+    {
+      "id": "org-rulesets-script",
+      "name": "`scripts/apply_org_rulesets.py`",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`scripts/apply_org_rulesets.py`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "paid-tests",
+      "name": "`tests/paid` real-model suite (`--paid-run`)",
+      "audience": [
+        "implementer"
+      ],
+      "source": "`tests/paid/`",
+      "added_in": "master after v6.1.0",
+      "status": "new"
+    },
+    {
+      "id": "review-cli",
+      "name": "`superclaude review` deterministic helpers",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/review/`",
+      "added_in": "v6.0.0",
+      "status": "changed"
+    },
+    {
+      "id": "cli-version",
+      "name": "`superclaude --version` / `superclaude version` print 6.0.0",
+      "audience": [
+        "user"
+      ],
+      "source": "`pyproject.toml` (version 6.0.0); transcript `docs/testing/v6.0.0/c-e2e-transcript.txt`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (version)",
+      "status": "current",
+      "changed_in_v6_note": "version only",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-install",
+      "name": "`superclaude install [--target] [--force]`: core, commands, agents, skills, ccsession wiring, hooks, templates, user setup (rules, output styles, settings defaults, Orca skills, default plugins), then required codegraph phase, then retire step; exit 1 if any required phase fails",
+      "audience": [
+        "user"
+      ],
+      "source": "`main.py:29-280`; `install_user_setup.py:251-311`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (codegraph phase, retire step, ISSUE-*/CODEGRAPH core files)",
+      "status": "current",
+      "changed_in_v6_note": "ends with a retire step for commands, skills and agents (#633); saves `<name>.bak.<UTC time>` of differing commands, rules and output styles on --force (#480); sets cleanupPeriodDays 365 (retention)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-install-list",
+      "name": "`superclaude install --list`: installed-vs-available, codegraph block, one line per retired name; read-only",
+      "audience": [
+        "user"
+      ],
+      "source": "`main.py:86-172`; `install_mcp.py:1059-1060`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-upgrade",
+      "name": "6.0.0 upgrade = `pipx install --force git+https://github.com/IronbellyOrg/IronClaude@v6.0.0` then `superclaude install --force`, restart sessions",
+      "audience": [
+        "user"
+      ],
+      "source": "`docs/getting-started/upgrading.md`; run: `docs/testing/v6.0.0/c-e2e-transcript.txt` scenario 2",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-update",
+      "name": "`superclaude update`: force-refresh framework steps only; no codegraph, no retire; prints legacy notice",
+      "audience": [
+        "user"
+      ],
+      "source": "`main.py:334-429` (notice `:407-415`)",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (notice; insufficient for 5.0.0)",
+      "status": "current",
+      "changed_in_v6_note": "also runs the retire step for commands, skills and agents",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-update-sh",
+      "name": "`./update.sh` from a clone: `pipx install --force ./`, `superclaude install --force`, `make sync-dev`, `superclaude doctor`",
+      "audience": [
+        "user"
+      ],
+      "source": "`update.sh:2-10`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (now includes codegraph via install --force)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-install-skill",
+      "name": "`superclaude install-skill <name> [--target] [--force]`",
+      "audience": [
+        "user"
+      ],
+      "source": "`main.py:432-468`; `install_skill.py:40-97`",
+      "added_in": "pre-v5.0.0",
+      "changed_in_v5_note": "no",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-doctor",
+      "name": "`superclaude doctor [--verbose]`: 7 checks incl. codegraph registration (fails only when command not executable) and retired-MCP warning",
+      "audience": [
+        "user"
+      ],
+      "source": "`main.py:471-510`; `doctor.py:17-54`, `:160-175`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "codegraph-install",
+      "name": "Pinned codegraph 1.6.2: discover / download / SHA-256 / extract / receipt / link / user-scope registration with 7 tools",
+      "audience": [
+        "user"
+      ],
+      "source": "`install_codegraph.py:26-404`; `install_mcp.py:709-1020`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "mcp-retire",
+      "name": "Retire step: removes provably-IronClaude user-scope `serena` / `codebase-memory-mcp` registrations, keeps the rest with reason, `serena-local` exempt, 10 s / 15 s bounds",
+      "audience": [
+        "user"
+      ],
+      "source": "`install_retired_mcp.py:35-494`; `main.py:255-267`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-mcp",
+      "name": "`superclaude mcp [--servers ...] [--list] [--scope] [--dry-run]`; menu Install/Cancel; `--uninstall`/`--yes` and `serena`/`codebase-memory-mcp` removed",
+      "audience": [
+        "user"
+      ],
+      "source": "`main.py:283-331`; `install_mcp.py:42-115`, `:1317-1458`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "mcp-litellm",
+      "name": "Opt-in LiteLLM MCP gateway entry (`http://ibcore:4000/mcp/`, `${LITELLM_API_KEY}` header)",
+      "audience": [
+        "user"
+      ],
+      "source": "`install_mcp.py:107-115`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-sprint-run",
+      "name": "`superclaude sprint run` incl. default auto-resume, `--fresh/--restart`, `-y/--yes`, `CI`/`SUPERCLAUDE_SPRINT_ASSUME_YES`",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/sprint/commands.py:323-528`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude sprint` group removed (#632)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-sprint-pertask",
+      "name": "`--handoff/--no-handoff`, `--resume <task_id>`, `--task-parallelism K`, `handoff/phase-{N}-task-{id}.json`, `task_complete` event",
+      "audience": [
+        "user"
+      ],
+      "source": "`CHANGELOG.md:302-307`; `cli/sprint/handoff.py`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude sprint` group removed (#632)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-sprint-aux",
+      "name": "`sprint rerun-tasks` (auto-detect), `verify-checkpoints`, `attach`, `kill`, `status` (stub), `logs` (stub)",
+      "audience": [
+        "user"
+      ],
+      "source": "`sprint/commands.py:727-945`; `sprint/logging_.py:367-378`; `sprint/tmux.py:262-276`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "partly (rerun-tasks auto-detect)",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude sprint` group removed (#632)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-roadmap-tasklist",
+      "name": "`superclaude roadmap run/validate/accept-spec-change`, `superclaude tasklist validate`",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/roadmap/commands.py:299-513`; `cli/tasklist/commands.py:170-185`",
+      "added_in": "pre-v5.0.0",
+      "changed_in_v5_note": "no",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude roadmap` and `tasklist` groups removed (#632)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-reflect",
+      "name": "`superclaude reflect run` (`--fix`, `--max-fix-iterations`, `--base`, `--promote` default, plan route → `/sc:implement`), `reflect contract-status`, recursion breaker",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/reflect/commands.py:44-478`; `cli/reflect/runner.py:474-477`, `:597`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-prd",
+      "name": "`superclaude prd run/resume` (research fix cycles default 2)",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/prd/commands.py:115-234`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude prd` group removed (#616)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-eval",
+      "name": "`superclaude eval list/describe/doctor/run` (null executor WARNING, output root, exit codes 0-3)",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/eval/commands.py:844-2004`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-swarm",
+      "name": "`superclaude swarm` 8 subcommands; fresh run now does Wave 2/3 (merged.md, return-contract.yaml); `reflect-review` lens; `run --tui`",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/swarm/commands.py:2083-2159`; `cli/swarm/lenses/reflect_review.py:33-72`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (in window; not named in changelog headings)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-portify",
+      "name": "`superclaude cli-portify run` (convergence 1 iteration; `--max-convergence` not wired)",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/cli_portify/commands.py:189-227`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude cli-portify` group removed (#629)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-cleanup-audit",
+      "name": "`superclaude cleanup-audit run`",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/cleanup_audit/commands.py:85-93`",
+      "added_in": "pre-v5.0.0",
+      "changed_in_v5_note": "no (skill changed)",
+      "status": "removed",
+      "removed_in": "v6.0.0",
+      "removed_note": "`superclaude cleanup-audit` group removed (#615); `/sc:cleanup-audit` stays",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-init-lite",
+      "name": "`superclaude init-lite --context-optimized`",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/init_lite.py:247-350`",
+      "added_in": "pre-v5.0.0",
+      "changed_in_v5_note": "no",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-recommend-helpers",
+      "name": "`superclaude recommend cache/telemetry/eval/dispatch` (plumbing for `sc-recommend`)",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/recommend/commands.py:57-403`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (key rename, fingerprint)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-ic",
+      "name": "`ic` launcher: sources `~/.aienv`, model-slot overrides, `--no-yolo`",
+      "audience": [
+        "user"
+      ],
+      "source": "`pyproject.toml:72`; `cli/ic.py:12-15`; `src/superclaude/scripts/ic:25-110`",
+      "added_in": "pre-v5.0.0",
+      "changed_in_v5_note": "no",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-graph",
+      "name": "`/sc:graph [status|init] [--worktree-local] [--output-dir]`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/graph.md`; `skills/sc-graph-protocol/SKILL.md`",
+      "added_in": "pre-v5.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-impact",
+      "name": "`/sc:impact <symbol>... | --diff [<base>]` with `--depth --limit --tests --test-depth --output-dir --caller`; Grep fallback",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/impact.md`; `skills/sc-impact-protocol/SKILL.md`",
+      "added_in": "pre-v5.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "codegraph-autoinit-hook",
+      "name": "SessionStart (startup) hook runs one background `codegraph init --yes`; `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0`",
+      "audience": [
+        "user"
+      ],
+      "source": "`hooks/hooks.json:23-31`; `hooks/scripts/codegraph-session-start.sh:6-31`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "codegraph-primitives",
+      "name": "Commands/skills/agents use codegraph above Grep/Read per `~/.claude/CODEGRAPH.md`; `SUPERCLAUDE_CODEGRAPH_PRIMITIVES=off`; `/sc:explain` one-hop view",
+      "audience": [
+        "user"
+      ],
+      "source": "`core/CODEGRAPH.md:11-34`; `core/CLAUDE.md:28-30`; `commands/explain.md:51`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "memory-files",
+      "name": "`/sc:save`, `/sc:load`, `/sc:pm`, PM agent use `<project>/.superclaude/memory/`; one-release `.serena/memories/` read-only fallback; `/sc:load` points to `/sc:graph status`",
+      "audience": [
+        "user"
+      ],
+      "source": "`commands/save.md:22,42-45`; `commands/load.md:22,42-53`; `commands/pm.md:16,47`; `agents/pm-agent.md:19-35`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (breaking)",
+      "status": "changed",
+      "changed_in_v6_note": "`/sc:save` and `/sc:load` and the read-only `.serena/memories/` fallback removed (#620)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "routing-guide",
+      "name": "`~/.claude/HOW-WE-WORK.md`; `/sc:help` prints level table; `/sc:recommend` reads guide first",
+      "audience": [
+        "user"
+      ],
+      "source": "`core/HOW-WE-WORK.md:3,11-28`; `commands/help.md:21-132`; `commands/recommend.md:32-60`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "core-files",
+      "name": "Shorter `~/.claude/CLAUDE.md` (routing block, Core Rule 10); removed ORCHESTRATOR/COMMANDS/PERSONAS/MODES/FLAGS/MCP.md and `/sc:README`",
+      "audience": [
+        "user"
+      ],
+      "source": "`core/CLAUDE.md`; `CHANGELOG.md:242,248,252`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "changed_in_v6_note": "12 core files (WORKER-CONTRACT.md added)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "issue-templates",
+      "name": "`~/.claude/ISSUE-HANDOFF.md`, `ISSUE-BACKLOG.md` + Core Rule 10 (`gh issue create --body-file`)",
+      "audience": [
+        "user"
+      ],
+      "source": "`cli/install_core.py:21-22`; `core/ISSUE-HANDOFF.md:1-10`; `core/CLAUDE.md:43`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-pr-submit",
+      "name": "`/sc:pr-submit` default `--monitor 3`, `--pr <N>`, origin-first, head check, Codex support, `--yes` removed",
+      "audience": [
+        "user"
+      ],
+      "source": "`commands/pr-submit.md:8,25-66`; `pr_submit/fsm.py:31,33,77`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "review-severity-cap",
+      "name": "Blocking vs minor; max 2 fix cycles (3 reviews) then escalate; injected via SubagentStart; CI guard",
+      "audience": [
+        "user"
+      ],
+      "source": "`output-styles/pragmatic.md:225-229`; `hooks/hooks.json:120-127`; `tests/skills/test_review_severity_rule.py`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "remediation-routing",
+      "name": "`/sc:troubleshoot --fix`, `/sc:reflect --remediate`, auggie-review offer → `/sc:workflow` plan for `/sc:implement`; MDTM only with `--depth deep`",
+      "audience": [
+        "user"
+      ],
+      "source": "`commands/troubleshoot.md:54`; `CHANGELOG.md:259`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-workflow-implement",
+      "name": "Level-3 planning chain `/sc:workflow` (default `--depth standard`) → `/sc:implement` (one A2 repair; calls `/sc:impact`)",
+      "audience": [
+        "user"
+      ],
+      "source": "`commands/workflow.md:38-42`; `commands/implement.md:6`; `core/HOW-WE-WORK.md:17,24`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-reflect",
+      "name": "`/sc:reflect` (`--onboard`/`--with-hierarchy` removed; contract 1.8.0; codegraph)",
+      "audience": [
+        "user"
+      ],
+      "source": "`commands/reflect.md:6,10,93-106`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-other-commands",
+      "name": "The 35 shipped `/sc:` commands (see `src/superclaude/commands`); 12 removed, `/sc:issue` and `/sc:sweep` added since 5.0.0",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/*.md`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "mostly no (post-release added 2026-07-06, inside the window, not in changelog)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ccsession-naming",
+      "name": "`ccsession <name>` = Claude Code `--name`; `/rename` sync; names per repo; `--key`; `--migrate-names`; `/ccsession-tag` retired",
+      "audience": [
+        "user"
+      ],
+      "source": "`skills/ccsession-tag/ccsession:11-12,127,1606-1608`; `hooks/hooks.json:54-73`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ccsession-lists",
+      "name": "`--list`, `--here`, `--here --all`, `--rm`, `--ask` (exit 1 / 130)",
+      "audience": [
+        "user"
+      ],
+      "source": "`ccsession:27-53,1324,1441-1467`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (#347)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ccsession-orca",
+      "name": "`ccsession-orca` launcher; Orca tab title `<label> · Claude Code`",
+      "audience": [
+        "user"
+      ],
+      "source": "`skills/ccsession-tag/ccsession-orca:19-81`; `ccsession:1512-1528`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (new)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ccsession-tiers",
+      "name": "User side: `--tier`, `--model`, `--models-status`, `--refresh-models`; shim survives terminal (#341). Admin side: `CCSESSION_TIER_RULES` / `CCSESSION_ACCESS` / `T<N>` slots in `/etc/aidev02/aienv.d/defaults.sh`",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`skills/ccsession-tag/models.py:63-104,320-328,454-620`; `ccsession:57-66,798`; `local-gateway-alias-proxy.py:172-203`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ccsession-model-data",
+      "name": "Published `ccsession-models.json` fetched from the fork's master on every launch; `CCSESSION_MODELS_URL`, `CCSESSION_MODELS_REFRESH=0`",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`models.py:53-58,296-314`; `ccsession:73-76`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "yes (2026-10-28.1 layout)",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "freshness-hooks",
+      "name": "Freshness hooks (session-context envelope, pre-edit gate, read tracker, subagent start/stop), auggie flag hook",
+      "audience": [
+        "user"
+      ],
+      "source": "`hooks/hooks.json:13-141`; `hooks/scripts/freshness-pre-edit.sh:15,84-133`",
+      "added_in": "v5.0.0",
+      "changed_in_v5_note": "partly (Serena matcher removed)",
+      "status": "current",
+      "changed_in_v6_note": "four more registered hooks (see the hook entries below)",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "install-retire-files",
+      "name": "Retire step for commands, skills and agents a release no longer ships (sha256 proof against the v5.0.0 tag)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/install_retired_files.py`, `install_retired_data.py`, `scripts/gen_retired_install_data.py`; `main.py` step 10",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "install-keep-backups",
+      "name": "Kept files that differ are named; `--force` saves `<name>.bak.<UTC time>` of differing commands, rules and output styles (#480)",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/cli/install_keep.py`; `install_commands.py:54-75`; `install_user_setup.py:68-126`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "install-retention",
+      "name": "`superclaude install` raises `cleanupPeriodDays` to 365 in `~/.claude/settings.json` unless managed settings set it",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/skills/ccsession-tag/retention.py`; `install_ccsession.py:100-125`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-sweep",
+      "name": "`superclaude sweep run` and `/sc:sweep`: read-only Orca Run, worktree and session report",
+      "audience": [
+        "user"
+      ],
+      "source": "`superclaude sweep run --help`; `src/superclaude/cli/sweep/`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-observe",
+      "name": "`superclaude observe`: read-only terminal observer for Orca workers",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`superclaude observe --help`; `src/superclaude/cli/observe/`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-issue-watch",
+      "name": "`superclaude issue-watch` (check-config, init-state, once, status, reset)",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`superclaude issue-watch --help`; `src/superclaude/cli/issue_watch/`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-issue-pipeline",
+      "name": "`superclaude issue-pipeline` approval core (10 subcommands)",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`superclaude issue-pipeline --help`; `src/superclaude/cli/issue_pipeline/`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "cli-review",
+      "name": "`superclaude review` helpers for document review loops (9 subcommands)",
+      "audience": [
+        "user"
+      ],
+      "source": "`superclaude review --help`; `src/superclaude/cli/review/`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "sc-issue",
+      "name": "`/sc:issue` (claim and create) with `issue-worker-t1..t3` agents",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/commands/issue.md`; `skills/sc-issue-protocol/`; `agents/issue-worker-t*.md`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "worker-contract",
+      "name": "`~/.claude/WORKER-CONTRACT.md`: rules for running `/sc:` commands as Orca workers",
+      "audience": [
+        "sysop"
+      ],
+      "source": "`src/superclaude/core/WORKER-CONTRACT.md`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "hook-block-bare-python",
+      "name": "PreToolUse(Bash) hook blocking bare python, python3, pip, pip3",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/hooks/scripts/block-bare-python.sh`; `hooks.json`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "hook-require-orca-agent",
+      "name": "PreToolUse(Bash) hook blocking `orca worktree create` without `--agent`",
+      "audience": [
+        "user"
+      ],
+      "source": "`src/superclaude/hooks/scripts/require-orca-worktree-agent.sh`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "hook-launch-level",
+      "name": "launch-level guard and job-identity hooks for `/sc:issue --claim` sessions",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`launch-level-guard.sh`, `launch-job-identity.sh`, `launch-level-pre-push.sh`; `docs/designs/sc-issue-launch-level-hook.md`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ccsession-v6-changes",
+      "name": "ccsession: lists headed by repo name, failover env vars, status lines on stderr, `CCSESSION_PERMISSIONS`, automatic names, tier 2b",
+      "audience": [
+        "user",
+        "sysop"
+      ],
+      "source": "`src/superclaude/skills/ccsession-tag/README.md`; CHANGELOG [6.0.0]",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "ponytail-plugin",
+      "name": "Pinned Ponytail plugin installed by default (`ponytail@ironclaude`)",
+      "audience": [
+        "user"
+      ],
+      "source": "`docs/getting-started/installation.md`; CHANGELOG #330",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    },
+    {
+      "id": "pr-submit-conflicts",
+      "name": "`/sc:pr-submit --conflict-max-tier {0,1,2}` merge-conflict detection",
+      "audience": [
+        "user"
+      ],
+      "source": "`docs/user-guide/commands.md`; `docs/user-guide/flags.md`",
+      "added_in": "v6.0.0",
+      "status": "current",
+      "carried_forward_from": "v6.0.0",
+      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+    }
+  ],
+  "coverage_checklist": [
+    {
+      "capability": "cli-install-upgrade",
+      "user_doc": "updated: README.md, docs/getting-started/installation.md, upgrading.md",
+      "tech_doc": "updated: docs/developer-guide/technical-architecture.md",
+      "install": "run: green (4 scenarios)",
+      "user_guide": "present: D01",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "install-retention-90",
+      "user_doc": "current: docs/getting-started/installation.md",
+      "tech_doc": "n/a",
+      "install": "run: green (transcript steps on 500, 7, bad JSON)",
+      "user_guide": "present: D01",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "retire-nine-agents",
+      "user_doc": "updated: upgrading.md, agents.md",
+      "tech_doc": "current: agent-dispositions.md",
+      "install": "run: green (upgrade from 6.1.0 keeps an edited rf-team-lead)",
+      "user_guide": "present: D01",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cli-doctor",
+      "user_doc": "present: installation.md (not re-checked beyond version and counts)",
+      "tech_doc": "n/a",
+      "install": "run: green",
+      "user_guide": "present: D01",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cli-mcp",
+      "user_doc": "updated: docs/user-guide/mcp-servers.md (Node 18+)",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D02",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "codegraph-graph-impact",
+      "user_doc": "updated: docs/user-guide/codegraph.md, commands.md, flags.md",
+      "tech_doc": "updated: docs/developer-guide/codegraph-integration.md",
+      "install": "n/a",
+      "user_guide": "present: D03",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "routing-help-issue-tiers",
+      "user_doc": "updated: how-we-work.md, commands.md, complexity-framework.md; GAP: `/sc:help` says six levels",
+      "tech_doc": "updated: technical-architecture.md",
+      "install": "n/a",
+      "user_guide": "present: D04",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "plan-implement-troubleshoot",
+      "user_doc": "updated: commands.md, flags.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D05",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "sc-pr-submit",
+      "user_doc": "updated: commands.md, flags.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D06",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "ccsession",
+      "user_doc": "created: docs/user-guide/ccsession.md; updated: session-management.md",
+      "tech_doc": "n/a",
+      "install": "run: green (installed in every scenario)",
+      "user_guide": "present: D07",
+      "sysop_guide": "present: E01, E02"
+    },
+    {
+      "capability": "hooks",
+      "user_doc": "updated: docs/user-guide/freshness-hooks.md, README.md",
+      "tech_doc": "updated: technical-architecture.md",
+      "install": "run: green (21 hook files installed)",
+      "user_guide": "present: D08",
+      "sysop_guide": "present: E06, E07"
+    },
+    {
+      "capability": "cli-reflect",
+      "user_doc": "updated: commands.md, docs/guides/reflect-cli-tools-guide.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D09",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cli-swarm",
+      "user_doc": "updated: docs/swarm/command-reference.md, README.md, lens-catalog.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D10",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cli-eval",
+      "user_doc": "current: docs/user-guide/eval-pipeline.md (checked by scan, not edited)",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D11",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "init-lite-ic",
+      "user_doc": "listed in cli-groups.md (not edited for this group)",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D12",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cleanup-audit-wizard",
+      "user_doc": "checked: commands.md (no edit for this command)",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "present: D13",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cli-asks-contract",
+      "user_doc": "created: cli-groups.md and orchestrator-mode.md sections",
+      "tech_doc": "created: docs/developer-guide/orchestration-cli-internals.md",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E09"
+    },
+    {
+      "capability": "cli-estimate",
+      "user_doc": "created: cli-groups.md section; CHANGELOG entry",
+      "tech_doc": "created: orchestration-cli-internals.md",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "missing (gap)"
+    },
+    {
+      "capability": "cli-sweep",
+      "user_doc": "updated: orchestrator-mode.md, run-ledger.md, commands.md",
+      "tech_doc": "updated: developer guide sweep section",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E09"
+    },
+    {
+      "capability": "cli-observe",
+      "user_doc": "updated: docs/user-guide/observer.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E08"
+    },
+    {
+      "capability": "cli-issue-watch",
+      "user_doc": "updated: cli-groups.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E03"
+    },
+    {
+      "capability": "cli-issue-pipeline",
+      "user_doc": "updated: cli-groups.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E04"
+    },
+    {
+      "capability": "sc-issue",
+      "user_doc": "updated: commands.md, flags.md, CHANGELOG.md",
+      "tech_doc": "updated: CONTRIBUTING.md",
+      "install": "n/a",
+      "user_guide": "missing (gap)",
+      "sysop_guide": "present: E05"
+    },
+    {
+      "capability": "sc-coordinator",
+      "user_doc": "created: commands.md section",
+      "tech_doc": "updated: SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E10"
+    },
+    {
+      "capability": "sc-closeout",
+      "user_doc": "created: commands.md, flags.md rows",
+      "tech_doc": "updated: supervised-orchestration reference",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E10"
+    },
+    {
+      "capability": "sc-worktrees",
+      "user_doc": "created: commands.md, flags.md rows; GAP: routing guide row lacks `--as`",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E11"
+    },
+    {
+      "capability": "sc-spec-panel-stoprule",
+      "user_doc": "created: commands.md section",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "missing (gap)",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "sc-git-modular",
+      "user_doc": "updated: commands.md, flags.md, CHANGELOG.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "missing (gap)",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "org-rulesets-script",
+      "user_doc": "n/a",
+      "tech_doc": "current: docs/developer-guide/branch-protection.md (checked, not edited)",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "present: E12"
+    },
+    {
+      "capability": "paid-tests",
+      "user_doc": "n/a",
+      "tech_doc": "created: docs/developer-guide/paid-tests.md",
+      "install": "n/a",
+      "user_guide": "n/a",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "review-cli",
+      "user_doc": "listed in cli-groups.md",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "user_guide": "missing (gap)",
+      "sysop_guide": "n/a"
+    },
+    {
+      "capability": "cli-version",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "present-but-stale",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-install",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "present-but-stale",
+        "install": "present-but-stale",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-install-list",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "present-but-stale",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-upgrade",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "present-but-stale",
+        "install": "present-but-stale",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "install": "present-and-current",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-update",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "present-but-stale",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "install": "present-and-current",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-update-sh",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "present-but-stale",
+        "install": "missing",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "install": "present-and-current",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-install-skill",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "missing",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-doctor",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "present-but-stale",
+        "install": "present-but-stale",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "codegraph-install",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "present-and-current",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md",
+        "docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "mcp-retire",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "missing",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D01-install-upgrade-doctor.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-mcp",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D02-mcp-servers.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "mcp-litellm",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "missing",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D02-mcp-servers.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-sprint-run",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-sprint-pertask",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "missing",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-sprint-aux",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-and-current",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-roadmap-tasklist",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-reflect",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D12-reflect.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-prd",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "present-and-current",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-eval",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "present-and-current",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D15-eval-harness.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-swarm",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D14-swarm.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-portify",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-cleanup-audit",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "removed (the v5.0.0 guide is a historical record; not edited)",
+      "sysop_guide": "n/a",
+      "start_of_run_v6": "docs and guides for this capability were deleted or rewritten by the 6.0.0 cleanup PRs",
+      "user_doc": "removed",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-init-lite",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-recommend-helpers",
+      "start_of_run": {
+        "user_doc": "n/a",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "n/a",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-ic",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "n/a",
+        "install": "missing",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D16-init-lite-recommend-ic.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-graph",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "missing",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-impact",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "missing",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "codegraph-autoinit-hook",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "codegraph-primitives",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "present-and-current",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "carried-forward-from-v5.0.0",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D03-codegraph-graph-impact.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "memory-files",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D04-session-memory.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "routing-guide",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "core-files",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-but-stale",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "issue-templates",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "present-but-stale",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-pr-submit",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "present-and-current",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D07-pr-submit.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "review-severity-cap",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "missing",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "carried-forward-from-v5.0.0",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "remediation-routing",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-workflow-implement",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-reflect",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D12-reflect.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-other-commands",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ccsession-naming",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D08-ccsession.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ccsession-lists",
+      "start_of_run": {
+        "user_doc": "present-and-current",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D08-ccsession.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ccsession-orca",
+      "start_of_run": {
+        "user_doc": "missing",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D08-ccsession.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ccsession-tiers",
+      "start_of_run": {
+        "user_doc": "not-scanned",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "missing"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (E skipped, decision 6.6)",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D08-ccsession.md"
+      ],
+      "v5_sysop_guide": [
+        "docs/testing/v5.0.0/sysop/E01-ccsession-tier-policy.md"
+      ],
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ccsession-model-data",
+      "start_of_run": {
+        "user_doc": "not-scanned",
+        "tech_doc": "n/a",
+        "install": "n/a",
+        "user_guide": "n/a",
+        "sysop_guide": "missing"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (E skipped, decision 6.6)",
+      "user_doc": "carried-forward-from-v5.0.0",
+      "tech_doc": "n/a",
+      "install": "n/a",
+      "v5_user_guide": "n/a",
+      "v5_sysop_guide": [
+        "docs/testing/v5.0.0/sysop/E02-ccsession-model-data-publishing.md"
+      ],
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "freshness-hooks",
+      "start_of_run": {
+        "user_doc": "present-but-stale",
+        "tech_doc": "present-and-current",
+        "install": "n/a",
+        "user_guide": "missing",
+        "sysop_guide": "n/a"
+      },
+      "user_guide": "v5.0.0 guide kept as a historical record; not updated for 6.0.0 (D skipped, decision 6.6)",
+      "sysop_guide": "n/a",
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "n/a",
+      "v5_user_guide": [
+        "docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md"
+      ],
+      "v5_sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "install-retire-files",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "install-keep-backups",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "install-retention",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-unverified",
+      "install": "present-and-current",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-sweep",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-observe",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "missing",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "out-of-scope-6.6",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-issue-watch",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-unverified",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "out-of-scope-6.6",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-issue-pipeline",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-unverified",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "out-of-scope-6.6",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "cli-review",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-unverified",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "sc-issue",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-unverified",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "worker-contract",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-and-current",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "out-of-scope-6.6",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "hook-block-bare-python",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "hook-require-orca-agent",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "hook-launch-level",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-and-current",
+      "tech_doc": "present-and-current",
+      "install": "present-and-current",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "out-of-scope-6.6",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ccsession-v6-changes",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-unverified",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "out-of-scope-6.6",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "ponytail-plugin",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-unverified",
+      "install": "present-unverified",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    },
+    {
+      "capability": "pr-submit-conflicts",
+      "start_of_run": {
+        "user_doc": "see user_doc",
+        "tech_doc": "see tech_doc",
+        "install": "see install"
+      },
+      "user_doc": "present-unverified",
+      "tech_doc": "present-unverified",
+      "install": "n/a",
+      "user_guide": "out-of-scope-6.6",
+      "sysop_guide": "n/a",
+      "carried_forward_from": "v6.0.0"
+    }
+  ],
+  "workstreams": {
+    "A_user_docs": {
+      "scanned": [
+        "README.md",
+        "CHANGELOG.md",
+        "docs/getting-started/**",
+        "docs/user-guide/**",
+        "docs/guides/**",
+        "docs/reference/**",
+        "docs/swarm/**",
+        "docs/releases/** (read only)",
+        "docs/eval/** (read only)",
+        "docs/onboarding/*.html (read only)"
+      ],
+      "updated": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/getting-started/installation.md",
+        "docs/getting-started/quick-start.md",
+        "docs/getting-started/upgrading.md",
+        "docs/guides/RELEASE-GUIDE-INSTRUCTIONS.md",
+        "docs/guides/reflect-cli-tools-guide.md",
+        "docs/reference/README.md",
+        "docs/reference/common-issues.md",
+        "docs/reference/complexity-framework.md",
+        "docs/reference/review-panel-callers.md",
+        "docs/reference/troubleshooting.md",
+        "docs/swarm/README.md",
+        "docs/swarm/command-reference.md",
+        "docs/swarm/lens-catalog.md",
+        "docs/user-guide/agents.md",
+        "docs/user-guide/brainstorm.md",
+        "docs/user-guide/cli-groups.md",
+        "docs/user-guide/codegraph.md",
+        "docs/user-guide/commands.md",
+        "docs/user-guide/flags.md",
+        "docs/user-guide/freshness-hooks.md",
+        "docs/user-guide/how-we-work.md",
+        "docs/user-guide/mcp-servers.md",
+        "docs/user-guide/observer.md",
+        "docs/user-guide/orchestrator-mode.md",
+        "docs/user-guide/run-ledger.md",
+        "docs/user-guide/session-management.md"
+      ],
+      "created": [
+        "docs/user-guide/ccsession.md"
+      ],
+      "gaps": "see post-release-report.md, honest gap list"
+    },
+    "B_tech_docs": {
+      "scanned": [
+        "docs/developer-guide/**",
+        "docs/architecture/**",
+        "docs/designs/** (read only)",
+        "CONTRIBUTING.md",
+        "CLAUDE.md"
+      ],
+      "updated": [
+        "CONTRIBUTING.md",
+        "docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md",
+        "docs/developer-guide/README.md",
+        "docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md",
+        "docs/developer-guide/codegraph-integration.md",
+        "docs/developer-guide/contributing-code.md",
+        "docs/developer-guide/documentation-index.md",
+        "docs/developer-guide/orca-run-use-test.md",
+        "docs/developer-guide/release-procedure.md",
+        "docs/developer-guide/review-severity-rule.md",
+        "docs/developer-guide/session-memory.md",
+        "docs/developer-guide/technical-architecture.md"
+      ],
+      "created": [
+        "docs/developer-guide/orchestration-cli-internals.md",
+        "docs/developer-guide/paid-tests.md"
+      ],
+      "gaps": "see post-release-report.md, honest gap list"
+    },
+    "C_install_deploy": {
+      "class": "package",
+      "scanned": [
+        "pyproject.toml",
+        "update.sh",
+        "Makefile",
+        "src/superclaude/cli/install_*.py",
+        "src/superclaude/cli/main.py"
+      ],
+      "updated": [],
+      "created": [
+        "docs/testing/master-51f0c9a1/c-e2e-run.sh",
+        "docs/testing/master-51f0c9a1/c-e2e-transcript.txt"
+      ],
+      "gaps": "see report",
+      "e2e": {
+        "ran": true,
+        "result": "green",
+        "script_exit": 1,
+        "script_result": "RED",
+        "install_steps_failed": 0,
+        "failed_check": "real-home-unchanged",
+        "failed_check_cause": "external edit by Clay of ~/.claude/skills/ccsession-tag/MODEL-TIERS.md (confirmed by Clay), not an installer write",
+        "result_note": "Every install step ended as designed. The script's closing real-home check tripped in the saved run 3 on Clay's own edit of ~/.claude/skills/ccsession-tag/MODEL-TIERS.md (and in run 2 on other sessions' codegraph telemetry), not on anything the installer wrote; the saved transcript therefore ends RESULT: RED and is left unedited.",
+        "target": "four throwaway homes under /tmp (new user, upgrade from genuine v6.1.0, upgrade from genuine v5.0.0, ./update.sh from a clone)",
+        "transcript": "docs/testing/master-51f0c9a1/c-e2e-transcript.txt",
+        "carried_forward_from": null
+      }
+    },
+    "D_user_e2e_guides": {
+      "feature_surface_scanned": [
+        "superclaude CLI groups",
+        "slash commands",
+        "hooks",
+        "install and upgrade",
+        "ccsession"
+      ],
+      "created": [
+        "docs/testing/master-51f0c9a1/user/D01-install-upgrade-doctor.md",
+        "docs/testing/master-51f0c9a1/user/D02-mcp-servers.md",
+        "docs/testing/master-51f0c9a1/user/D03-codegraph-graph-impact.md",
+        "docs/testing/master-51f0c9a1/user/D04-routing-help-recommend.md",
+        "docs/testing/master-51f0c9a1/user/D05-plan-implement-troubleshoot.md",
+        "docs/testing/master-51f0c9a1/user/D06-pr-submit.md",
+        "docs/testing/master-51f0c9a1/user/D07-ccsession.md",
+        "docs/testing/master-51f0c9a1/user/D08-hooks-freshness-pragmatic.md",
+        "docs/testing/master-51f0c9a1/user/D09-reflect.md",
+        "docs/testing/master-51f0c9a1/user/D10-swarm.md",
+        "docs/testing/master-51f0c9a1/user/D11-eval-harness.md",
+        "docs/testing/master-51f0c9a1/user/D12-init-lite-ic.md",
+        "docs/testing/master-51f0c9a1/user/D13-cleanup-audit-swarm-wizard.md"
+      ],
+      "coverage": "13 guides (D01 to D13) for the user-facing groups of capabilities; slash commands without a guide are listed as gaps",
+      "gaps": "see report"
+    },
+    "E_sysop_e2e_guides": {
+      "sysop_capabilities_found": true,
+      "how_determined": "operator-only gates read in code and text rules: ccsession tier policy and model-data publishing, issue-watch, issue-pipeline, /sc:issue claim, launch-level guard, Orca worker hooks, observe, sweep, asks, contract, coordinator, closeout, worktrees, org rulesets script",
+      "created": [
+        "docs/testing/master-51f0c9a1/sysop/E01-ccsession-tier-policy.md",
+        "docs/testing/master-51f0c9a1/sysop/E02-ccsession-model-data-publishing.md",
+        "docs/testing/master-51f0c9a1/sysop/E03-issue-watch.md",
+        "docs/testing/master-51f0c9a1/sysop/E04-issue-pipeline.md",
+        "docs/testing/master-51f0c9a1/sysop/E05-sc-issue-claim-create-criteria.md",
+        "docs/testing/master-51f0c9a1/sysop/E06-launch-level-guard.md",
+        "docs/testing/master-51f0c9a1/sysop/E07-orca-worker-hooks.md",
+        "docs/testing/master-51f0c9a1/sysop/E08-observe.md",
+        "docs/testing/master-51f0c9a1/sysop/E09-sweep-asks-contract.md",
+        "docs/testing/master-51f0c9a1/sysop/E10-coordinator-worker-contract-closeout.md",
+        "docs/testing/master-51f0c9a1/sysop/E11-worktree-cleanup.md",
+        "docs/testing/master-51f0c9a1/sysop/E12-org-rulesets-script.md"
+      ],
+      "gaps": "estimate and review groups have no guide; see report"
+    }
+  }
+}

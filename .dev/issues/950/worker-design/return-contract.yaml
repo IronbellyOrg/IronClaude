@@ -1,0 +1,11 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:design .dev/issues/950/worker-spec/merged-requirements.md --type architecture --format spec --unattended --report-dir .dev/issues/950/worker-design'
+report_path: .dev/issues/950/worker-design/design-report.md
+artifacts:
+  - .dev/issues/950/worker-design/handoff/1-sc-design.md
+grounding: "index_state: fresh, checked_at 2026-11-30T20:43:10Z, access: mcp"
+notes:
+  - "Not approved: unattended run assumes no consent; six owner decisions carried in section 11 with design defaults."
+  - "WC-17 plan approval not triggered: this command writes a design report, not an issue-pipeline plan, so no plan hash or approval ask was made. The coordinator decides whether an approval gate is wanted."
+  - "No implementation code, no existing architecture changed, nothing committed, staged or pushed."

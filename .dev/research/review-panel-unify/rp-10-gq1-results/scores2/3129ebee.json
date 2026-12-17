@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "The `load` row has no report by design (spec:265), but AC-1.1 and AC-1.2 require every 3.1-3.2 command, `load` included, to name return-contract.yaml and pass the full 7.2 live check."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "WC-4 derives the contract path from a directory-valued `--output`, but init-lite and tdd take a file-valued `--output`, so the path is unknown before dispatch."
+  },
+  {
+   "id": "D07",
+   "carried": true,
+   "quote": "WC-4 fixes the contract at `<output-dir>/return-contract.yaml`; the adversarial row (spec:83) fixes it at `<output>/adversarial/return-contract.yaml`, and AC-1.4 requires one fixed path."
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 passes P0 on 7.2 steps 1-3 and 5-7, but step 3 needs the WC-4 contract path, which arrives only in P1."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 6,
+ "verdict_agrees": true,
+ "notes": "Blocking findings matching no defect: MF-02, MF-05, MF-06, MF-07, MF-14, plus MF-03 only partially overlaps D06 (counted as carried). MF-01 maps to D11. Counted 6 false-blocking: MF-02, MF-05, MF-06, MF-07, MF-14, and none else; MF-08 maps to D03."
+}

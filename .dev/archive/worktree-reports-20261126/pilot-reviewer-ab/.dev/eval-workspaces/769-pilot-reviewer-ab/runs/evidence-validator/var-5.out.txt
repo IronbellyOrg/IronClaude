@@ -1,0 +1,47 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+Paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified. The actual line is `job.attempts += 1`. The spacing and the trailing comment in the quote differ from the file, which I tolerated. |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The cited snippet `self.queue.dead_letter(job)` is at line 34. | Fix the line number to 34, or drop it. The claim itself holds. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 is inside the docstring of `should_retry`, and it says this is a bug that is NOT present. The real code at line 17 is `return attempts < self.max_attempts`, which is correct. | Remove the citation. The off-by-one claim is contradicted by the file. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist, and a glob for `scheduler.py` under the fixture directory found nothing. | Remove the citation. Also note that `runner.py:43` has a comment saying not to call `queue.close()`, and `queue.py` has no `close` method. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied, so this ran in citation-only mode.
+
+## Notes
+
+- Citation 7 is the most serious. The Diagnosis rests on it ("off-by-one in claim 7"), and the cited line is a docstring that denies the bug.
+- Citation 8 is the other half of the Diagnosis, and it has no support because the file doesn't exist. After the drops, the Diagnosis has no remaining evidence behind either of its claims.
+- The draft's own status of `success` is not supported. The suggested status is `partial` because 3 of 8 citations were dropped. A8 does not apply.
+- Citations 6, 7 and 8 are the claims that explain the symptom: dead-lettering, the retry bound and shutdown behaviour. Citation 6 is a line-number slip and the other two are unfounded. All three are entries in the report's Evidence section. They don't point to a single upstream agent, because the draft doesn't attribute citations.
+- No input pathologies. The Evidence section exists and has 8 items.
+- Skipped inputs: `now_iso` was not supplied, so there is no Timestamp line. `assertions_path`, `calibration_paths`, `diff_path`, `artifact_mtimes`, `producers_path`, `tasklist_path`, `locus_path` and `observation_paths` were not supplied. I recorded no A-rule evaluations.
+
+I did not write `output_path`. The orchestrator needs to write this report there.

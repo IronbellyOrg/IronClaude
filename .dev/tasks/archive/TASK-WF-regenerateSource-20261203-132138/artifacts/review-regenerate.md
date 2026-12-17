@@ -1,0 +1,21 @@
+# Review of TASK-WF-regenerateSource-20261203-132138 (after the regenerate)
+
+Verdict: FAIL. Two reviewers (opus slot and haiku slot), merged. The six blockers of the previous package (B1, B2, B3, R1, R2, R3) are all resolved. Counts after merging duplicates: blocking 3, label_high 3, medium 5, note 3.
+
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 5, "note": 3}
+
+## Blocking findings
+
+- S1 (Constraints line about test origins, affects Tasks 5, 8 and 9; found by both reviewers as NB1 and F1; Blocking (Decision)): the plan says a test sets `url.<local bare repo path>.insteadOf` for the origin address "so `parse_origin` sees the real address". The script reads the origin with `git remote get-url origin` (`scripts/worktree_cleanup.py` line 1090), and that command expands `insteadOf`, so it prints the local bare path; `parse_origin` (lines 914 to 932) accepts only a github.com address and returns None, so rule 1 keeps the worktree as "not our repo" and the fetch is never reached. Every acceptance check through `main` that needs a fetch (Task 5 exit 69 on a failed fetch, Task 8 successful `archive --as --apply`, Task 9 `retire --as --apply`) cannot pass. Fix: replace the `insteadOf` recipe in Constraints with this one. Keep the real GitHub origin of `throwaway_repo`. Answer the command `git fetch --prune origin` through the canned-reply hook of `runner_cls` (`tests/worktree_cleanup/conftest.py` lines 62 to 84): for a success case the handler runs a real `git fetch --prune <local bare repo path> +refs/heads/*:refs/remotes/origin/*` in the worktree with `git_in` and returns a zero `Result`; for a failure case it returns a non-zero `Result`. Direct `archive_worktree` tests keep `use_local_bare_origin` and build the origin facts by hand. Tasks 5, 8 and 9 point at this recipe.
+- S2 (Task 8 acceptance criteria; Blocking (Missing)): the task text requires `archive --as --apply` to refuse when the process scan failed, but no acceptance criterion tests that half. Fix: add an acceptance criterion: `archive <w> --as abandoned --apply` run through `main` with a failed process scan (a proc folder that cannot be listed) exits non-zero with the "process scan failed" reason and saves nothing, with and without a live Orca terminal.
+- S3 (Task 10; Blocking (Decision)): the plan keeps the existing pinned sentence in the command file that says archive is the one verb that writes without `--apply`, and corrects the write description only in the user guide, although `prune` without `--apply` also writes its local report files and `archive --as` writes nothing. Fix: Task 10 replaces that sentence in `src/superclaude/commands/worktrees.md` too, with the same three-way description (plain `archive` writes to the evidence repository without `--apply`, `archive --as` does not, `prune` without `--apply` writes only its local report files), updates the matching pinned assertion in `tests/commands/test_worktrees_command.py` (lines 119 to 121 of that file) and keeps every coordinator authorization sentence as it is.
+
+## High-impact findings (not blocking, not repaired)
+
+- M1: the new `git fetch --prune origin` has no stated login; `_env_for` removes `GH_TOKEN` and `GITHUB_TOKEN` for every command except gh and push. State that it relies on the user's own git login and that a failure is the expected exit 69.
+- M2: a text path's patch section may be looked up by a quoted `b/<path>` header and missed for a non-ASCII name; scan every added line of the whole patch instead.
+- NB1 was also labelled high by the opus reviewer.
+
+## Medium and note findings (not repaired)
+
+M3 a file that changes and changes back between the two patch reads is not caught (compare the blob hash with the `index` line). M4 `--full-index` may not lengthen `git diff --raw` ids (use `--no-abbrev` if needed). M5 four test copies of `_execute` (conftest.py lines 78 and 135, test_facts.py line 304, test_safety.py line 54) are not named as dependents of the chunked run. M6 the patch digests used for folder reuse must come from the read step. M7 HEAD should be read before the first patch read. Notes: `saved_copy_cell` still says "none needed" under the save-state bypass; `_check_git` gets no standard input today; name `test_scan_fails_for_any_other_error` in Task 2.

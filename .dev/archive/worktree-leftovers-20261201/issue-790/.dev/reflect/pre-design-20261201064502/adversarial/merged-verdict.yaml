@@ -1,0 +1,26 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.963
+base_variant: reviewer-2 (qa lens, opus class, model claude-gw-tier1a)
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201064502/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201064502/reviewer-cards/reviewer-2-card.md
+merged_card: /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201064502/adversarial/merged-output.md
+merged_findings:
+  - {id: F1, grade: "Blocking (decision)"}
+  - {id: F2, grade: "Blocking (decision)"}
+  - {id: F4, grade: "Blocking (decision)"}
+  - {id: F5, grade: "Blocking (decision)"}
+  - {id: N1, grade: "Medium"}
+  - {id: N3, grade: "Medium"}
+  - {id: N5, grade: "Medium"}
+  - {id: N8, grade: "Medium"}
+  - {id: N9, grade: "Medium"}
+  - {id: N10, grade: "Medium"}
+  - {id: N11, grade: "Medium"}
+  - {id: N12, grade: "Medium"}
+  - {id: N4, grade: "Note"}
+  - {id: N6, grade: "Note"}
+  - {id: N7, grade: "Note"}
+refuted: [F3]
+finding_counts: {blocking: 4, medium: 8, note: 3}

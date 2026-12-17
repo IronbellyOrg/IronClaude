@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: contract.py reuses _check_root (src/superclaude/cli/sweep/commands.py:91), RUN_ID_RE, DISPATCH_ID_RE, CONTRACT_LIMIT and contract_status (src/superclaude/cli/sweep/probes.py), and the Task 1 constants in src/superclaude/cli/sweep/models.py. No existing code calls contract.py; registration on the main CLI is Task 4 and the --check flag is Task 3, so neither belongs to this task.

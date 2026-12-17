@@ -1,0 +1,18 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T19:33:00Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T19:33:06Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T19:33:06Z SCHEDULE: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AP/schedule.tsv; this part runs p01 p02 p03 p04 p05
+# 2026-12-02T19:33:20Z SANDBOX master built at /tmp/gq1-sb-AP-1/master (HEAD 4dc6a60b4)
+# 2026-12-02T19:33:20Z RUNS start (set AP part 1): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+p01	P	AP	2026-12-02T19:33:21Z	2026-12-02T19:55:15Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID session served ids outside the pinned set: ['claude-gw-tier1b', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5'] (attempt 1; guard blocks 0)
+p02	P	AP	2026-12-02T19:33:21Z	2026-12-02T19:56:15Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID session served ids outside the pinned set: ['claude-gw-tier1b', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5'] (attempt 1; guard blocks 1)
+p01	P	AP	2026-12-02T19:55:16Z	2026-12-02T20:18:25Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2; guard blocks 0)
+# 2026-12-02T20:18:31Z p01: attempt 1 counts (valid under departure 9); attempt 2 also valid but not counted, kept in runs/not-counted/p01-a2
+p02	P	AP	2026-12-02T19:56:15Z	2026-12-02T20:27:30Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2; guard blocks 0)
+# 2026-12-02T20:38:12Z p02: attempt 1 counts (valid under departure 9); attempt 2 also valid but not counted, kept in runs/not-counted/p02-a2
+p03	P	AP	2026-12-02T20:18:26Z	2026-12-02T20:51:05Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+p04	P	AP	2026-12-02T20:27:30Z	2026-12-02T21:02:44Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+p05	P	AP	2026-12-02T20:51:10Z	2026-12-02T21:08:25Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID reviewer cards 2 with model_class ['?', '?'], wanted exactly sonnet and haiku (attempt 1; guard blocks 1)
+p05	P	AP	2026-12-02T21:08:27Z	2026-12-02T21:49:20Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2; guard blocks 0)
+# 2026-12-02T21:49:20Z RUNS finished (part 1 of set AP): valid runs among p01 p02 p03 p04 p05: p01 p02 p03 p04 p05 
+RUNS DONE

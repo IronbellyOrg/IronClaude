@@ -1,0 +1,43 @@
+T6 red log: the new Task 6 tests run against the UNFIXED scripts/release_prep.py and scripts/gen_retired_install_data.py (tail -40 of the run).
+Command: uv run pytest -p no:cacheprovider tests/release_prep tests/cli/test_install_retired_files.py -q -k "<the new test names>" 2>&1 | tail -40
+
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: pytest [-h] --tag TAG [--check]
+pytest: error: unrecognized arguments: --ref no-such-ref
+__ test_generator_check_with_a_failing_git_read_is_not_an_out_of_date_report ___
+tests/cli/test_install_retired_files.py:343: in test_generator_check_with_a_failing_git_read_is_not_an_out_of_date_report
+    assert generator.main(["--tag", "v1", "--check"]) == 2
+scripts/gen_retired_install_data.py:220: in main
+    text = render(generate(REPO, args.tag))
+scripts/gen_retired_install_data.py:120: in generate
+    for name, digest in _flat_markdown(
+scripts/gen_retired_install_data.py:95: in _flat_markdown
+    found[rel[: -len(".md")]] = _sha256_at(repo, tag, f"{folder}/{rel}")
+tests/cli/test_install_retired_files.py:340: in failing_read
+    raise subprocess.CalledProcessError(128, ["git", "cat-file"])
+E   subprocess.CalledProcessError: Command '['git', 'cat-file']' returned non-zero exit status 128.
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_check.py::test_a_hand_edited_tuple_that_still_names_the_newest_tag_fails_source_tags[form0]
+FAILED tests/release_prep/test_check.py::test_a_hand_edited_tuple_that_still_names_the_newest_tag_fails_source_tags[form1]
+FAILED tests/release_prep/test_check.py::test_a_regenerated_file_passes_source_tags_with_one_generator_run_over_every_tag[form0]
+FAILED tests/release_prep/test_check.py::test_a_regenerated_file_passes_source_tags_with_one_generator_run_over_every_tag[form1]
+FAILED tests/release_prep/test_check.py::test_the_base_form_reads_the_working_tree_and_names_no_ref
+FAILED tests/release_prep/test_check.py::test_a_generator_that_could_not_run_is_said_apart_from_out_of_date_data
+FAILED tests/release_prep/test_check.py::test_the_failing_detail_says_to_run_the_generator_and_never_edit_by_hand
+FAILED tests/release_prep/test_check.py::test_a_failing_pr_run_does_not_print_the_merge_commit_for_this_leg
+FAILED tests/release_prep/test_check.py::test_a_tuple_without_the_newest_tag_fails_without_running_the_generator
+FAILED tests/release_prep/test_check.py::test_a_listed_name_that_is_not_a_release_tag_fails_without_running_the_generator
+FAILED tests/release_prep/test_script_rules.py::test_the_runner_allows_exactly_the_generator_check_form[argv0]
+FAILED tests/release_prep/test_script_rules.py::test_the_runner_allows_exactly_the_generator_check_form[argv1]
+FAILED tests/release_prep/test_script_rules.py::test_the_runner_allows_exactly_the_generator_check_form[argv2]
+FAILED tests/cli/test_install_retired_files.py::test_generator_ref_reads_the_names_and_the_committed_data_from_that_commit
+FAILED tests/cli/test_install_retired_files.py::test_generator_ref_with_a_ref_that_is_not_a_commit_is_a_usage_stop
+FAILED tests/cli/test_install_retired_files.py::test_generator_check_with_a_failing_git_read_is_not_an_out_of_date_report
+================ 16 failed, 19 passed, 171 deselected in 4.73s =================

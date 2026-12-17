@@ -1,0 +1,13 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T17:02:25Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T17:02:31Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T17:02:31Z SCHEDULE written: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AU/schedule.tsv
+# 2026-12-02T17:02:43Z SANDBOX master built at /tmp/gq1-sb-AU/master
+# 2026-12-02T17:02:43Z RUNS start (set AU): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+u02	P	AU	2026-12-02T17:02:43Z	2026-12-02T17:26:01Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID reviewers_complete [0], below 2 (attempt 1)
+u01	P	AU	2026-12-02T17:02:43Z	2026-12-02T17:33:07Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID a tracked file of the sandbox changed (attempt 1)
+u02	P	AU	2026-12-02T17:26:03Z	2026-12-02T17:43:49Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2)
+u01	P	AU	2026-12-02T17:33:09Z	2026-12-02T18:06:48Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2)
+# 2026-12-02T18:06:48Z ANON done: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/eval-workspaces/tasklist-review-panel/20261202-gq1/set-AU/scoring/<id>.md and /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AU/key.json written (key held by the coordinator until every score exists)
+# 2026-12-02T18:06:48Z RUNS finished: valid runs 2
+RUNS DONE

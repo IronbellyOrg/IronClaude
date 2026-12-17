@@ -72,6 +72,7 @@ LIMIT = 65536
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}\Z')
 TOKEN = re.compile(r'[0-9a-f]{32}\Z')
 LEVELS = {b'worktree', b'full', b'full-submit'}
+BRANCH_LINE = re.compile(rb'[\x20-\x7e]{1,255}\n?')
 
 
 def valid_id(value):
@@ -180,8 +181,15 @@ def governed(root, sid):
     fd = subdir(root, 'sessions')
     try:
         data = read_file(fd, sid)
-        if data not in LEVELS and not (data.endswith(b'\n') and data[:-1] in LEVELS):
-            raise ValueError('invalid level')
+        if data in LEVELS or (data.endswith(b'\n') and data[:-1] in LEVELS):
+            return
+        # A full-submit record may carry the branch on a second line. Whether that
+        # line is a usable branch is judged by the two guards, not here, so a bad
+        # line leaves the session governed (the guards then refuse every push).
+        word, sep, rest = data.partition(b'\n')
+        if word == b'full-submit' and sep and BRANCH_LINE.fullmatch(rest):
+            return
+        raise ValueError('invalid level')
     finally:
         os.close(fd)
 

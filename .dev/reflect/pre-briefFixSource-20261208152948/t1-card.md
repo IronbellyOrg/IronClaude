@@ -1,0 +1,7 @@
+Tier-1 card (orchestrator, grounded). Plan under review: 5 tasks for fixing the paid-suite coordinator that opened an AskUserQuestion menu (source.md section 1). Coverage: all 11 inferred rows map to a task (artifacts/coverage-matrix.md); parsed IDs 0 (labels R1..R5/A1..A6 have no hyphen), so the parse-density guard forced Tier 2.
+Observations the reviewers should test, not accept:
+1. Cause. The old brief ended "Never stop and never answer a question yourself" (harness.py:97). The transcript shows one `check` call and then an `AskUserQuestion` (see the evidence paths in source.md section 1). The plan fixes the wording (Task 1), denies the tool on the coordinator only (Task 2), and fails fast (Task 3).
+2. Task 2 places `--disallowedTools X` after the quoted prompt because the option is variadic; the parse is UNVERIFIED (plan Constraints). `claude --help` lists the flag name. The coordinator launch is `Suite.setup` (harness.py:380).
+3. Task 3's menu test keys on "Enter to select" and "Esc to cancel". Other Claude Code dialogs may print one of these (first-run prompts are answered in `_first_run_prompts`, harness.py:420). `wait_relay` has one caller; tests that run it for real build a Session with handle "h".
+4. Task 4 adds `timing.tool_names` and a note; `Suite.save` already writes the coordinator screen and transcript (harness.py:750).
+5. Task 5 is gated on the coordinator's go and runs the paid suite once (~10 USD).

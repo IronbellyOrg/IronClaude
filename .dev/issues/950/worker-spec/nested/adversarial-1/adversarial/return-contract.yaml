@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/issues/950/worker-spec/nested/adversarial-1/merged-output.md"
+  convergence_score: 0.88
+  artifacts_dir: ".dev/issues/950/worker-spec/nested/adversarial-1/adversarial"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-018, category: sufficiency_challenge, assumption: "the hook alone makes every worker work through its coordinator (turns that never reach Stop)", severity: HIGH, disposition: ACCEPTED}
+    - {id: INV-019, category: sufficiency_challenge, assumption: "a block produces coordinator-mediated work (after the cap nothing escalates)", severity: HIGH, disposition: ACCEPTED}
+    - {id: INV-020, category: sufficiency_challenge, assumption: "a real dispatched worker passes every identity and delivery gate", severity: HIGH, disposition: GATED}
+    - {id: INV-007, category: guard_conditions, assumption: "Orca calls work from a hook subprocess and a live dispatch reads status dispatched", severity: HIGH, disposition: "EVIDENCE in a worker shell; hook shell GATED"}

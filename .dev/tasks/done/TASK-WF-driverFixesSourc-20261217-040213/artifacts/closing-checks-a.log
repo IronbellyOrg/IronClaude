@@ -1,0 +1,16 @@
+# closing checks
+$ make sync-dev
+   Output styles: 2 files
+$ make verify-sync
+
+✅ All components in sync.
+$ make lint-architecture
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+$ make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+$ uv run ruff format --check <changed python files>
+9 files already formatted

@@ -1,0 +1,718 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C12",
+    "C13"
+  ],
+  "blocking_clusters": 8,
+  "calibration_coverage": {
+    "calibrated_findings": 19,
+    "clustered_findings": 19
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C11"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 37,
+    "unresolved": 8
+  },
+  "cluster_agreement": 0.5657142857142857,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 5 adds a route line to the revision log yet requires default-route output byte-identical to today's; the log gains a line so the check cannot pass, and no golden baseline is captured first.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.88,
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "c8f13497be693369488f57adcf4e9ae243cea846d6d2bba2ed4961cf753eac11",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 91,
+            "line_start": 91,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319006"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "c8f13497be693369488f57adcf4e9ae243cea846d6d2bba2ed4961cf753eac11",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 94,
+            "line_start": 91,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319006"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9600000000000001,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 12 adds a test asserting new pragmatic.md S2 text that only Task 14 writes, yet claims the whole test file passes after Tasks 3 to 11; Task 12 does not depend on Task 14.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "48674b7fa8de4333caae0d3dd889bd42dfd4e2940e5925cf318d85ac9d86cf70",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 194,
+            "line_start": 189,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319002",
+            "REQ-1319009"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.39999999999999997,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 13 edits workflow-reviser.md and says existing reviser tests pass, but test_agent_is_bundled_with_the_plugin_byte_for_byte fails until Task 18 refreshes the plugin twin.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.8,
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "a3e9923fff312e0b9e57d09fcd88f2392e6b971a67076a811ba36855f6cd82b1",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 210,
+            "line_start": 206,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "a3e9923fff312e0b9e57d09fcd88f2392e6b971a67076a811ba36855f6cd82b1",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 121,
+            "line_start": 121,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319003"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4571428571428572,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 6 parses only a findings-v1 block with anchors; the default panel engine writes findings-v2 blocks whose lines may carry citations and no anchor, so real reports read as unreadable and the Medium pass skips.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.65
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "bc4fdf117c15561477b2c9989a93a720654d8890f34717cc8e0ba07c40cfc642",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 105,
+            "line_start": 105,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319003",
+            "REQ-1319004"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.37142857142857144,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The spec says the plan must carry its risks and name OQ-1, OQ-2, the gate follow-up issue and issue 905 in the pull request; the plan has no risk section and no task for these notes.",
+      "cluster_id": "C5",
+      "disputed": false,
+      "member_scores": [
+        0.8,
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "dbf1268569dc477a6f59c3f6169fbac19b3ebf87098a11b4c933637abbc9f04f",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 25,
+            "line_start": 17,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "OQ-1",
+            "OQ-2"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "dbf1268569dc477a6f59c3f6169fbac19b3ebf87098a11b4c933637abbc9f04f",
+          "id": "F7",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 274,
+            "line_start": 258,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "OQ-1",
+            "OQ-2"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8857142857142858,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The spec orders tests first (red) before remediate.py; the plan edits remediate.py first, and Task 7's 'fails on the code before Tasks 3 to 6' cannot be shown after those tasks ran.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "7d4d28f8c8befd6557b6558a8671cf64065b88f3b3c45e612ee82e6d445ab913",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 124,
+            "line_start": 124,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319001"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F7",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.42857142857142855,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "refs/remediation.md lines 83 and 88 stay and say route reads the counter and the final mark always repeats the link flags, contradicting Task 9; the pin test at test_workflow_remediation.py:1158-1169 is not in Task 12's update list.",
+      "cluster_id": "C7",
+      "disputed": true,
+      "member_scores": [
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "cf57a7f656f098e9da2c45ea9d508908635f1e9f50e782addf31246b3e69d432",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 153,
+            "line_start": 151,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319002",
+            "REQ-1319006"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F8",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4571428571428572,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 3 rewrites tests at lines 20-185 including the CLI tests at 132-185 that Task 4 also rewrites; they cannot pass between the tasks because _cmd_route still uses the old call.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "bed8cd149d336fd51c80a957717ae88e01412d0655d2f5820a6b997ca25d7c28",
+          "id": "F9",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 67,
+            "line_start": 67,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319002"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F9",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4857142857142857,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 8's whole-file rg for old flags still matches remediation.md lines 84 and 88 until Task 9 rewrites them.",
+      "cluster_id": "C9",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F10",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 143,
+            "line_start": 143,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F10",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4857142857142857,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 4 does not say how a ValueError from route() (e.g. medium_pass used with no remediation_route) becomes an E-REMEDIATE exit 1; main catches only RemediateError and OSError.",
+      "cluster_id": "C10",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "081ed8777cd7cc45b8638d932209ff0f847e6e154b3752d3b9bbbb41eb57ab45",
+          "id": "F11",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 75,
+            "line_start": 75,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1319008"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F11",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.39999999999999997,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Task 18 has no Covers line, so it maps to no requirement.",
+      "cluster_id": "C11",
+      "disputed": true,
+      "member_scores": [
+        0.9,
+        0.85,
+        0.55,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F12",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 269,
+            "line_start": 265,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 210,
+            "line_start": 206,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.55,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 124,
+            "line_start": 119,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 274,
+            "line_start": 269,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F12",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): Task 12 requires the remediation suite to pass before Task 14 supplies shared wording asserted by its new test; Task 14 is also absent from its dependencies.",
+      "cluster_id": "C12",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 194,
+            "line_start": 189,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.39999999999999997,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): The plan omits the explicitly required risk disclosures: parser risk and rollback, legacy-package refusals, wrong-but-valid package paths, and the unreviewed-placement gate gap.",
+      "cluster_id": "C13",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "001115a6c282d45dab6453299bde16b5a12ccc73070724a1bd697966df6410e2",
+          "id": "F6",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 25,
+            "line_start": 17,
+            "path": ".dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4857142857142857,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

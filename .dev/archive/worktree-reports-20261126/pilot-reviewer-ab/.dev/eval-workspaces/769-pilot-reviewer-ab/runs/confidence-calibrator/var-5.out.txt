@@ -1,0 +1,59 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+| Dimension | Score | Justification |
+|-----------|-------|---------------|
+| Evidence grounding | 1.0 | `writer.py:19` (`for row in rows[:-1]:`) and `service.py:15` (`writer.write_rows(page)`) match the source exactly. The `test_export.py:14` assert also matches. The `writer.py:5` quote differs cosmetically (extra spaces and an invented `# column names` comment), which does not change the content. The cited line really does cause symptom 1. |
+| Runtime check | 0.5 | I scored the card as `runtime_behavior` because the Claim says "After the side effect of the page loop… the helper actually returns" (see Notes). The cross-tab gives 0.0 for `runtime_behavior` with `source_static`. The card does give a runnable command (`python -m pytest tests/test_export.py -k last_row -x`) and marks it "not yet run". The agent rules say a command with no captured output overrides the cross-tab to 0.5. |
+| Symptom coverage | 0.5 | The slice explains symptom 1 (missing rows). It does not explain symptom 2, the header repeating after every 100 rows. That comes from `writer.py:18`, where `out.writerow(HEADER)` runs on every `write_rows` call. The `_wrote_header` flag is set at line 21 but never checked. The card says the slice "accounts for the reported output defects", which is wrong for symptom 2. |
+| Reproducibility fit | 0.5 | The symptom is deterministic, but no reproducer was run in Tier 1. |
+| Fix directness | 0.5 | The proposed one-token change at line 19 is exact for symptom 1. It leaves the repeated-header symptom in place, so the fix is incomplete and needs a header guard that the card does not specify. |
+| Domain coherence | 1.0 | Single domain, a pure logic bug. |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.67 | (1.0+0.5+0.5+0.5+0.5+1.0)/6 = 0.667 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | not binding |
+| gate_M2: runtime_check + 0.30 | 0.80 | not binding |
+| gated_min | 0.67 | the mean is the lowest of the three |
+| verdict_cap | 0.84 | AFFIRM cap applies because the card is scored as runtime_behavior and runtime_check < 1.0. It is not binding. |
+| **calibrated** | 0.67 | final |
+| spot_check_unverifiable | none | all citations are local paths |
+| structural_flags | skipped \| no assertions_path | |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it as an input.
+- **Calibrated (this report)**: 0.67
+- **Formula applied**: `min(0.67, 1.30, 0.80) = 0.67`. The AFFIRM cap of 0.84 is higher, so the result stays at 0.67. No structural caps were applied.
+- **Delta**: -0.24. The card self-scored 1.0 on every dimension. That ignores the unexplained header symptom, the unrun reproducer, and the dynamic wording in the claim.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)." Confidence is 0.67. Domain coherence is 1.0, nothing is described as intermittent, and reproducibility is 0.5 rather than 0.0, so no other rule fires. The `source_only_dynamic_claim` rule needs runtime_check < 0.5, and it is 0.5, so it does not fire.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard, so no hard stop applies.
+
+## Notes
+
+- **Misdeclared claim_class**: the card declares `static_defect`, but its Claim uses dynamic-flow wording ("After the side effect of the page loop in `export()`, the helper actually returns a buffer…"). I scored it as `runtime_behavior`, per the calibrator rule. The orchestrator should act on this discrepancy.
+- **Symptom 2 is not covered**: the repeated header comes from `writer.py:18` writing HEADER on every call, with `_wrote_header` never read. The card's Fix and Confidence sections both treat the slice as the whole story.
+- **Test citation is misleading**: `test_last_row_kept` (`test_export.py:12-14`) is presented as an "existing check". Against the current code, `FakeStore(3)` yields one page of 3 rows and `rows[:-1]` drops `(2,"n2",4)`. So the test almost certainly fails today. It also says nothing about headers. This is inference from source, not an observed run.
+- **Symptom arithmetic does not fit**: 250 rows in is 3 pages (100, 100, 50). The proposed cause would drop 3 rows, giving 247 data rows, not the reported 248. The card's "one row per 100 rows requested" wording also implies 2 rows lost. The card does not reconcile this. It may be a symptom-reporting issue or a second cause.
+- **Cosmetic citation mismatch**: the `writer.py:5` quote has altered spacing and an invented trailing comment. This contradicts the self-assessment "all four citations were read in the source", though it is not load-bearing.
+- **Violations of the written rules** (I only had the rubric and agent spec; I did not read other project rule files):
+  1. The self-assessed Runtime check of 1.0 ("the source is the runtime") breaks the rubric. A source-only card with no executed reproducer and no run test cannot score 1.0.
+  2. `static_defect` is declared for a claim that uses runtime-flow language, which the calibrator rules flag as a misdeclaration.
+  3. The self-reported 0.91 would have cleared the 0.85 STOP gate. Under the rubric's gated formula it cannot, because Runtime check is at most 0.5.
+  4. The card has a stray `runs-in=unknown` line in its header block. It is not a field defined in the rubric or agent spec, so I could not validate it.
+- **Defaulted or absent inputs**: `input_absent: assertions_path` (so the C1-C8 assertions were skipped and the Structural assertions section is omitted), `input_absent: card_mtime`, `input_absent: behaviour_definitions_path`, `input_absent: tasklist_path`, `input_absent: locus_path`. The card's `claim_class`, `evidence_class` and `verdict_direction` were all declared, so no defaults were applied.
+- I modified no files and did not write `calibration-OUT.md`. The orchestrator should write it from this report.

@@ -1,0 +1,3 @@
+.gitignore:258:.dev/run-contracts/	.dev/run-contracts/ctx_000000000001/receipt.yaml
+--- tasks path:
+rc=1 (1 means not ignored)

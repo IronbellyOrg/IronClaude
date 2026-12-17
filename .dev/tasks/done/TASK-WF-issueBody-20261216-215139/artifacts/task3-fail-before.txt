@@ -1,0 +1,56 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-record-sh-rehearsal-gaps
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 427 items / 422 deselected / 5 selected
+
+tests/skills/test_release_testing_record.py ..FFF                        [100%]
+
+=================================== FAILURES ===================================
+_____ test_build_accepts_parsed_results_larger_than_one_argument_can_carry _____
+tests/skills/test_release_testing_record.py:3155: in test_build_accepts_parsed_results_larger_than_one_argument_can_carry
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+E   AssertionError: ('REFUSE gh_failed: jq failed while computing the statuses
+E     ', '/tmp/pytest-of-coder/pytest-1932/test_build_accepts_parsed_resu0/skill-copy/scripts/record.sh: line 816: /usr/bin/jq: Argument list too long
+E     ')
+E   assert 1 == 0
+E    +  where 1 = Result(stdout='REFUSE gh_failed: jq failed while computing the statuses\n', stderr='/tmp/pytest-of-coder/pytest-1932/test_build_accepts_parsed_resu0/skill-copy/scripts/record.sh: line 816: /usr/bin/jq: Argument list too long\n', code=1).code
+________ test_build_accepts_waivers_larger_than_one_argument_can_carry _________
+tests/skills/test_release_testing_record.py:3172: in test_build_accepts_waivers_larger_than_one_argument_can_carry
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+E   AssertionError: ('REFUSE gh_failed: jq failed while computing the statuses
+E     ', '/tmp/pytest-of-coder/pytest-1932/test_build_accepts_waivers_lar0/skill-copy/scripts/record.sh: line 816: /usr/bin/jq: Argument list too long
+E     ')
+E   assert 1 == 0
+E    +  where 1 = Result(stdout='REFUSE gh_failed: jq failed while computing the statuses\n', stderr='/tmp/pytest-of-coder/pytest-1932/test_build_accepts_waivers_lar0/skill-copy/scripts/record.sh: line 816: /usr/bin/jq: Argument list too long\n', code=1).code
+__________ test_a_jq_failure_computing_the_statuses_is_still_refused ___________
+tests/skills/test_release_testing_record.py:3193: in test_a_jq_failure_computing_the_statuses_is_still_refused
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('BUILD parent=#41 head=76646940c46b7bdfd5990e7ebe510ab3d79a150f version=6.1.0 passes=1 of 3 fix_cycles=0 of 2
+E     WARN f...
+E     fixes: []
+E     verdict: PASS
+E     reasons: []
+E     owner_decision: pending
+E     decided_by: pending
+E     decided_at: pending
+E     ```
+E     ', '')
+E   assert 0 == 1
+E    +  where 0 = Result(stdout='BUILD parent=#41 head=76646940c46b7bdfd5990e7ebe510ab3d79a150f version=6.1.0 passes=1 of 3 fix_cycles=0...rdict: PASS\nreasons: []\nowner_decision: pending\ndecided_by: pending\ndecided_at: pending\n```\n', stderr='', code=0).code
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_record.py::test_build_accepts_parsed_results_larger_than_one_argument_can_carry
+FAILED tests/skills/test_release_testing_record.py::test_build_accepts_waivers_larger_than_one_argument_can_carry
+FAILED tests/skills/test_release_testing_record.py::test_a_jq_failure_computing_the_statuses_is_still_refused
+================= 3 failed, 2 passed, 422 deselected in 4.24s ==================
+
+Note (Task 3): neither parse_result nor the waiver parser truncates a value so that the data
+cannot reach 131,072 bytes. A result comment may hold any number of FINDING lines (each ref and
+text is cut at 200 characters by safe, so 80 lines of 190 + 190 characters per row, six rows,
+give about 190 KB of parsed results) and a parent may hold any number of WAIVE comments (words
+and reason are cut at 200 characters each, 400 waivers give about 170 KB). The first two failures
+above are the real "jq: Argument list too long" at the final computation (record.sh line 816
+before the change). The third test (the refusal stays reachable) fails before because the old
+call has no --slurpfile rows, so the wrapper never trips and the build succeeds.

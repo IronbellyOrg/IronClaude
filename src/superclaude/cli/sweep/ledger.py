@@ -12,15 +12,29 @@ import contextlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import time
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import click
+
+# Moved to the engine, same objects; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import iso_utc, utc_now
+from superclaude.cli.engine.orca import (
+    ORCA_TIMEOUT_SECONDS,
+    orca_binary_path,  # noqa: F401  (a re-export)
+    orca_runner,
+)
+
+# Moved to the engine, same objects; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.state import (
+    LOCK_TIMEOUT_SECONDS,
+    LockTimeout,
+    write_atomic,
+)
+from superclaude.cli.engine.state import locked as _locked
 
 from .probes import RUN_ID_RE, parse_time
 
@@ -35,8 +49,9 @@ LEDGER_STALE_MINUTES = (
 _OBJECTIVE_CHARS = 120
 _STALE_STATUSES = frozenset({"ready", "blocked"})
 
-# shortcut: no age cutoff and no main-checkout exclusion (over-inclusion is the safe
-# direction), add one only if the owner decides
+# shortcut: no main-checkout exclusion (over-inclusion is the safe direction), add one only if
+# the owner decides. The age cutoff is `entry_recent` (7 days, applied when the sweep reads the
+# ledger, not when it is built, so the file still lists every Run that matches a rule).
 #
 # Time rule: every comparison parses both sides with ``parse_time`` (Orca emits the SQLite
 # form "2026-11-26 18:12:55" and the ISO form "2026-11-26T18:12:41Z"). A value that does
@@ -45,11 +60,6 @@ _STALE_STATUSES = frozenset({"ready", "blocked"})
 # Task timestamp: a real ``orca orchestration task-list --run <id> --json`` row has the keys
 # id, run_id, status, created_at, completed_at, dispatch_id, ... and no ``updated_at``, so
 # the stale test below uses the Task's own ``created_at`` (SQLite form).
-
-
-def iso_utc(value: datetime) -> str:
-    """``YYYY-MM-DDTHH:MM:SSZ`` for an aware datetime."""
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _as_dt(value: object) -> datetime | None:
@@ -86,6 +96,38 @@ def _stale_flag(
     if any(stamp is None for stamp in stamps):
         return None
     return all(stamp < cutoff for stamp in stamps)  # type: ignore[operator]
+
+
+def entry_recent(entry: object, now: datetime) -> bool:
+    """True when a ledger entry should still be swept (the 7-day inactivity cutoff, issue 1347).
+
+    A non-dict entry, a ``live_worktree`` or ``hook_added`` entry, and an entry whose
+    ``last_active_at`` is at most ``STALE_TASK_DAYS`` days before ``now`` are kept. An entry with
+    no usable ``last_active_at`` (a ledger built before the field existed) is dropped only when
+    ``stale_open_tasks_only`` is true, as before.
+    """
+    if not isinstance(entry, dict):
+        return True
+    reasons = entry.get("reasons")
+    if isinstance(reasons, list) and {"live_worktree", "hook_added"} & set(reasons):
+        return True
+    active = _as_dt(entry.get("last_active_at"))
+    if active is None:
+        return entry.get("stale_open_tasks_only") is not True
+    return now - active <= timedelta(days=STALE_TASK_DAYS)
+
+
+def _last_active(run: dict, tasks: list[dict]) -> datetime | None:
+    """Latest of the Run's ``updated_at`` (``created_at`` when that is missing or unparseable) and
+    every Task's ``created_at`` and ``completed_at``; times that do not parse are ignored."""
+    stamps = [_as_dt(run.get("updated_at"))]
+    if stamps[0] is None:
+        stamps = [_as_dt(run.get("created_at"))]
+    for task in tasks:
+        if isinstance(task, dict):
+            stamps += [_as_dt(task.get("created_at")), _as_dt(task.get("completed_at"))]
+    usable = [stamp for stamp in stamps if stamp is not None]
+    return max(usable) if usable else None
 
 
 def decide(
@@ -129,6 +171,7 @@ def decide(
             reasons.append("new")
         if not reasons:
             continue
+        last_active = _last_active(run, tasks)
         entries.append(
             {
                 "id": run_id,
@@ -137,6 +180,8 @@ def decide(
                 "reasons": reasons,
                 "source": "build",
                 "added_at": iso_utc(generated),
+                # absent when no time parses: `entry_recent` then follows `stale_open_tasks_only`
+                **({"last_active_at": iso_utc(last_active)} if last_active else {}),
                 "live_worktree_ids": matched,
                 "unfinished_task_count": len(unfinished),
                 "main_checkout_only": reasons == ["live_worktree"]
@@ -173,7 +218,6 @@ def compute_counts(entries: list[dict]) -> dict:
 
 # --- Orca reader and implausible-result guards ------------------------------------------
 
-ORCA_TIMEOUT_SECONDS = 30
 WORKER_PAGE_LIMIT = 100
 MAX_WORKER_PAGES = 50
 _ORCA_HINT = "orca not found or Orca app not running"
@@ -188,41 +232,6 @@ class OrcaFailure(Exception):
 
 class Implausible(Exception):
     """The result looks like a broken read; the message starts ``implausible:``."""
-
-
-def orca_binary_path() -> str | None:
-    """Absolute path of the Orca CLI, resolved the way the sweep does, or None.
-
-    ``ORCA_CLI_COMMAND`` when set (that one only), else ``orca-ide`` (the sweep's default,
-    ``probes.orca_binary``), else ``orca``. Probes is not imported for this: ledger.py may take
-    only ``RUN_ID_RE`` and ``parse_time`` from it.
-    """
-    configured = os.environ.get("ORCA_CLI_COMMAND")
-    for name in (configured,) if configured else ("orca-ide", "orca"):
-        found = shutil.which(name)
-        if found:
-            return found
-    return None
-
-
-def orca_runner(args: list[str]) -> tuple[int, str]:
-    """Run the Orca CLI with a fixed argv, no shell and a 30 s timeout.
-
-    The executable comes from ``orca_binary_path`` (an absolute path only). ``find_orca`` of
-    ``cli/issue_watch/launch.py`` is not reused: it needs that package's Runner object and
-    an extra ``orca skills list --json`` probe.
-    """
-    binary = orca_binary_path()
-    if binary is None:
-        raise FileNotFoundError("orca")
-    proc = subprocess.run(
-        [binary, *args],
-        capture_output=True,
-        text=True,
-        timeout=ORCA_TIMEOUT_SECONDS,
-        check=False,
-    )
-    return proc.returncode, proc.stdout
 
 
 def _call(runner: Runner, args: list[str]) -> dict:
@@ -257,6 +266,12 @@ def _list_field(result: dict, key: str, shown: str) -> list:
     return rows
 
 
+# A worker-list cursor the ``--cursor`` placeholder of ``RUN_LEDGER_ORCA`` accepts. A local copy of
+# ``probes.CURSOR_RE``: this module may import only ``RUN_ID_RE`` and ``parse_time`` from probes
+# (``tests/run_ledger/test_imports.py``). ``tests/sweep/test_ledger_input.py`` pins the two equal.
+_CURSOR_PATTERN = r"[!-,.-~][ -~]{0,2047}"
+
+
 def _fetch_workers(runner: Runner, run_id: str) -> list:
     """All worker rows of a Run, paging ``worker-list`` by ``result.page``."""
     workers: list = []
@@ -284,6 +299,12 @@ def _fetch_workers(runner: Runner, run_id: str) -> list:
             raise OrcaFailure(
                 f"orca-failure: worker-list for {run_id} repeated or lost its cursor"
             )
+        if re.fullmatch(_CURSOR_PATTERN, cursor) is None:
+            # the run-ledger policy would refuse this ``--cursor``; fail here, with a reason
+            raise OrcaFailure(
+                f"orca-failure: worker-list for {run_id} returned a cursor outside the "
+                "form the policy allows"
+            )
         seen.add(cursor)
     raise OrcaFailure(
         f"orca-failure: worker-list for {run_id} needed more than {MAX_WORKER_PAGES} pages"
@@ -301,10 +322,6 @@ def _recent_non_legacy(runs: list, generated: datetime) -> bool:
             if stamp is not None and stamp >= cutoff:
                 return True
     return False
-
-
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def build_ledger(
@@ -388,11 +405,6 @@ def build_ledger(
 LEDGER_ENV = "SUPERCLAUDE_RUN_LEDGER"
 LEDGER_NAME = "run-ledger.json"
 LOCK_NAME = "run-ledger.lock"
-LOCK_TIMEOUT_SECONDS = 10
-
-
-class LockTimeout(Exception):
-    """The ledger lock was not free within the timeout."""
 
 
 class LedgerUnavailable(Exception):
@@ -434,47 +446,17 @@ def read_ledger(path: Path) -> dict | None:
 
 
 @contextlib.contextmanager
-def locked(path: Path, timeout: float = LOCK_TIMEOUT_SECONDS) -> Iterator[None]:
-    """Exclusive ``flock`` on the sidecar ``run-ledger.lock``; ``LockTimeout`` after ``timeout`` s."""
-    # Imported here, not at module level: ``main`` imports this module for every command, so a
-    # platform without fcntl must still import the CLI.
-    import fcntl  # shortcut: fcntl is Linux and macOS only, add msvcrt locking if Windows is ever needed
+def locked(
+    path: Path, timeout: float = LOCK_TIMEOUT_SECONDS, lock_name: str = LOCK_NAME
+) -> Iterator[None]:
+    """Exclusive ``flock`` on the sidecar ``run-ledger.lock``; ``LockTimeout`` after ``timeout`` s.
 
-    lock_file = Path(path).parent / LOCK_NAME
-    lock_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(lock_file, "a") as handle:
-        deadline = time.monotonic() + timeout
-        while True:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    raise LockTimeout(
-                        f"lock {lock_file} not free within {timeout} s"
-                    ) from None
-                time.sleep(0.05)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
-
-
-def write_atomic(path: Path, data: dict) -> None:
-    """Temp file in the same folder, ``fsync``, ``os.replace``; the temp file never survives a failure."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
-    try:
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=1)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    ``lock_name`` picks another sidecar in the same folder: the ask ledger of issue 980 takes
+    its own lock (``asks.lock``) and so never waits on this ledger's. A thin wrapper over
+    ``engine.state.locked`` that keeps this ledger's own lock name as the default.
+    """
+    with _locked(path, lock_name=lock_name, timeout=timeout):
+        yield
 
 
 def merge_hook_entries(
@@ -506,7 +488,42 @@ def merge_hook_entries(
             by_id[entry["id"]] = runs[-1]
         elif "hook_added" not in existing["reasons"]:
             existing["reasons"].append("hook_added")
-    return {**new_ledger, "runs": runs, "counts": compute_counts(runs)}
+    merged = {**new_ledger, "runs": runs, "counts": compute_counts(runs)}
+    carried = (current_ledger or {}).get(LAST_SCAN_KEY)
+    if carried is not None and LAST_SCAN_KEY not in merged:
+        merged[LAST_SCAN_KEY] = (
+            carried  # a rebuild never erases the safety net's last scan
+        )
+    return merged
+
+
+LAST_SCAN_KEY = "last_scan_at"
+
+
+def last_scan(path: Path) -> datetime | None:
+    """When the ask safety net last finished a complete scan (issue 980), or None.
+
+    The time lives in the run ledger under ``last_scan_at``: a missing ledger, a missing key or
+    a value that does not parse gives None and never raises. Only ``superclaude asks relay``
+    writes it (``record_scan``); the sweep itself only reads it, so the sweep stays read-only.
+    """
+    data = read_ledger(path)
+    return parse_time(data.get(LAST_SCAN_KEY)) if data is not None else None
+
+
+def record_scan(path: Path, when: datetime) -> bool:
+    """Write ``last_scan_at``; True when written, False when there is no readable ledger.
+
+    Takes the lock and keeps ``generated_at`` unchanged, as ``add_run`` does. It never creates
+    a ledger: an empty one would tell the sweep that no Run is worth reading.
+    """
+    with locked(path):
+        data = read_ledger(path)
+        if data is None:
+            return False
+        data[LAST_SCAN_KEY] = iso_utc(when)
+        write_atomic(path, data)
+    return True
 
 
 def add_run(path: Path, run_id: str, now: datetime | None = None) -> bool:
@@ -653,13 +670,17 @@ def ledger_command(ledger_opt, dry_run, as_json, accept_empty, add_id):
             click.echo("Runs: " + " ".join(r["id"] for r in merged["runs"]))
 
 
-def source_line(data: dict, now: datetime) -> str:
+def source_line(data: dict, now: datetime, idle_left_out: int = 0) -> str:
     """Sweep header line saying the Run ids came from the ledger, plus its age when it is stale.
 
     ``generated_at`` that does not parse (``parse_time`` gives None) adds no age and never raises.
+    ``idle_left_out`` is the number of in-scope Runs the 7-day cutoff left out; the clause is added
+    only when it is above 0, so the cut is never silent.
     """
     text = f"Run ids from the Run ledger built {data['generated_at']}"
     built = parse_time(data["generated_at"])
     if built is not None and now - built > timedelta(minutes=LEDGER_STALE_MINUTES):
         text += f" . ledger is {int((now - built).total_seconds() // 60)} min old"
+    if idle_left_out > 0:
+        text += f" . {idle_left_out} Runs idle over {STALE_TASK_DAYS} days left out"
     return text

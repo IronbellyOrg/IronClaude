@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 4              # S_domains >= 3 (docs, tests, source); rows 1 and 2 cannot fire with S_domains above 2
+coverage_degraded: null           # inferred_count 6 does not exceed parsed_count 11
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown:
+  scope_size: 1        # 5 tasklist items
+  task_count: 1
+  blast_radius: 1      # agents, tests, installer data, changelog
+  spec_density: 0      # 11 labelled requirements
+  ambiguity_signals: 1 # INF-003 unmatched
+escalation_reason: "Rule 4: S_domains 3 (docs, tests, source); multi-domain reflection is not done by a single reviewer card"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+executor_class_source: unknown
+executor_class_resolved: false
+executor_class: sonnet (self-identified)
+reviewer_classes: [haiku, opus]
+calibrator_class: sonnet
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+notes: "The Tier 1 card was calibrated in parallel with the reviewers; rule 4 does not depend on its score."

@@ -1,0 +1,12 @@
+# Task 5 retrospective search, run 2026-12-11 13:48 UTC with the Grep tool (not a shell command)
+pattern 1: Cross-session delivery notice; root .dev/ of this worktree; glob !**/transcripts/**
+after the glob: 41 hits in 27 files; under transcripts folders (counted only, never read or cited): 148 hits in 78 files
+removed by path:
+  .dev/brainstorms/20261211-peer-coordinator-checks/   11 hits in 7 files
+  .dev/reflect/pre-designSpec-20261211122037/           14 hits in 9 files
+  TASK-WF-designSpec-20261211-* under to-do, done, archive   14 hits in 10 files
+  .dev/issues/1091/                                      0 hits
+remaining: 2 hits in 1 file (the file that records another session's turns): counted, never cited or read further
+files for held and expire: the 5 remaining files of the three envelope phrases (1 session-turn file, 4 documentation summaries of an earlier research task)
+held: 9 hits (4 in the session-turn file, 5 in 3 summary files); expire: 6 hits (0 in the session-turn file, 6 in 4 summary files); counted, not cited
+result: no retrospective observation found

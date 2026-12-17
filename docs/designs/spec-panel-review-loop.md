@@ -22,9 +22,9 @@ Out of scope: the installer (see section 11), `pragmatic.md` S1-S5, `/sc:impleme
 
 | # | Constraint | Source |
 |---|---|---|
-| C1 | Minor findings never fail a review; only blocking findings give FAIL. A review loop runs at most 2 fix cycles (3 reviews), then escalates with the open blocking findings; a protocol may define its own severity model (S4). | `src/superclaude/output-styles/pragmatic.md:224-229` |
+| C1 | Minor findings never fail a review; only blocking findings give FAIL. A review loop runs at most 3 fix cycles (4 reviews), then escalates with the open blocking findings; a protocol may define its own severity model (S4). | `src/superclaude/output-styles/pragmatic.md:224-229` |
 | C2 | S1-S5 are copied verbatim into ten files and pinned. Do not edit or insert between them. spec-panel declares its own model under S4 instead. | `tests/skills/test_review_severity_rule.py:66-107` |
-| C3 | The cap text must read exactly `at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings`; no cap number above 2 outside `sc-implement-protocol`; any-severity phrases are banned in `src/`, `plugins/`, `commands/`, `agents/`. | `test_review_severity_rule.py:215-219,288-339`, `:112-176` |
+| C3 | The cap text must read exactly `at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings`; no cap number above 3 outside `sc-implement-protocol`; any-severity phrases are banned in `src/`, `plugins/`, `commands/`, `agents/`. | `test_review_severity_rule.py:215-219,288-339`, `:112-176` |
 | C4 | An edit to `HOW-WE-WORK.md` is copied byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`; the level table stays equal in `src/superclaude/core/CLAUDE.md`; no routing row id is renamed or removed; the file stays ASCII. | `CLAUDE.md` (project), `tests/commands/test_routing_plugin_parity.py:38`, `tests/core/test_how_we_work_routing_table.py`, `tests/core/test_claude_md_routing_block.py:29` |
 | C5 | Installed primitives never name `src/superclaude/` paths; they use installed paths. Where one file is read, agents look in the project `.claude/agents/` first, then `~/.claude/agents/`. | project `CLAUDE.md` ("Never Hardcode `src/superclaude/` Paths"), `tests/skills/test_primitive_dual_surface_lookup.py:6-7,50-60` |
 | C6 | `/sc:spec-panel` never modifies a specification without consent. | `src/superclaude/commands/spec-panel.md:451` |
@@ -56,12 +56,12 @@ Insert before `## Output Formats` (line 254 in both copies) in both spec-panel f
 ```markdown
 ## Review Loop
 
-1. **Mode**: `--re-review` applies to `--mode critique` only; without both `--re-review` and `--baseline` the run is a first review of the full document, with `baseline: missing` noted if only one was given; if a named file is unreadable or empty, or the prior report has no `review: N of 3` header, stop and say which, and never fall back to a first review.
+1. **Mode**: `--re-review` applies to `--mode critique` only; without both `--re-review` and `--baseline` the run is a first review of the full document, with `baseline: missing` noted if only one was given; if a named file is unreadable or empty, or the prior report has no `review: N of 4` header, stop and say which, and never fall back to a first review.
 2. **Grading**: CRITICAL and FR-8/FR-9 findings are blocking; MINOR is minor; a MAJOR is blocking only if it names a concrete wrong outcome an implementer would produce, otherwise minor; minor findings are notes and never trigger a revision.
 3. **Verdict**: a critique-mode report's last line is `verdict: PASS` (minor notes allowed) or `verdict: FAIL` (a blocking finding is open).
-4. **Cap**: at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings; the report header is `review: N of 3`, where N is the prior report's N plus 1 (1 for a first review); a prior-findings file at `review: 3` (a higher value counts as 3) with `verdict: FAIL` means do not review (this check runs before the first-review default of bullet 1), HALT and escalate to the user with the open blocking findings; every run is one review whatever `--iterations` says, and with `--re-review` the command ignores `--iterations`, skips the Improve step and writes no revised specification; Iteration 2 and 3 themes set order of attention, not a mandate to add text. The coordinator keeps the review count, the prior-findings file and the saved copy; without them the run is a first review.
+4. **Cap**: at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings; the report header is `review: N of 4`, where N is the prior report's N plus 1 (1 for a first review); a prior-findings file at `review: 4` (a higher value counts as 4) with `verdict: FAIL` means do not review (this check runs before the first-review default of bullet 1), HALT and escalate to the user with the open blocking findings; every run is one review whatever `--iterations` says, and with `--re-review` the command ignores `--iterations`, skips the Improve step and writes no revised specification; Iteration 2 and 3 themes set order of attention, not a mandate to add text. The coordinator keeps the review count, the prior-findings file and the saved copy; without them the run is a first review.
 5. **Re-review output**: first a table of prior blocking findings `resolved|open|regressed` (`regressed` = a finding the prior report marked resolved that fails again); then findings on lines changed against the baseline, ignoring whitespace-only changes, each with `origin=changed|unchanged`; an `origin=unchanged` finding is a minor note unless it quotes the changed line that depends on it; in a re-review FR-8 to FR-10 and the Guard Condition Boundary Table cover guards on changed lines only; an empty diff leaves every prior blocking finding open and still counts as a review. The re-check of prior blocking findings follows steps 1-5 of the Process of the Fix Cycle phase in the project `.claude/agents/rf-qa.md` first, else `~/.claude/agents/rf-qa.md`; the rules in this section apply on top of it and stand alone when that file is unread.
-6. **Reviser contract**: the report carries a `Reviser brief` just above the final `verdict:` line, listing only blocking finding ids and restating this bullet (the reviser reads the report, not the command), and omits it at `review: 3`, where the run escalates instead; revise only text a blocking finding names; add no rule, mechanism or section no blocking finding calls for; each added paragraph or table cites its finding id; the reviser reports the byte size before and after.
+6. **Reviser contract**: the report carries a `Reviser brief` just above the final `verdict:` line, listing only blocking finding ids and restating this bullet (the reviser reads the report, not the command), and omits it at `review: 4`, where the run escalates instead; revise only text a blocking finding names; add no rule, mechanism or section no blocking finding calls for; each added paragraph or table cites its finding id; the reviser reports the byte size before and after.
 7. **Precedence**: a brief may narrow this scope; it may not widen it past the changed lines and the prior blocking findings, and may not grade a minor finding as blocking.
 ```
 
@@ -77,10 +77,10 @@ Design notes on the text:
 In `src/superclaude/core/HOW-WE-WORK.md` line 65, replace the text from "ask Claude to apply them to the PRD" to the end of the line with:
 
 ```text
-save a copy of the PRD, ask Claude to apply them to the PRD, then run it again with `--re-review <this report> --baseline <the saved copy>`; stop after 2 fix cycles (3 reviews) and decide with the open blocking findings.
+save a copy of the PRD, ask Claude to apply them to the PRD, then run it again with `--re-review <this report> --baseline <the saved copy>`; stop after 3 fix cycles (4 reviews) and decide with the open blocking findings.
 ```
 
-The line then reads "... Decide which findings to accept, save a copy of the PRD, ask Claude to apply them to the PRD, then run it again with `--re-review <this report> --baseline <the saved copy>`; stop after 2 fix cycles (3 reviews) and decide with the open blocking findings." Then byte-copy the file to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`. Without the saved copy and the report, the second run is a full first review, which is the failure being removed.
+The line then reads "... Decide which findings to accept, save a copy of the PRD, ask Claude to apply them to the PRD, then run it again with `--re-review <this report> --baseline <the saved copy>`; stop after 3 fix cycles (4 reviews) and decide with the open blocking findings." Then byte-copy the file to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`. Without the saved copy and the report, the second run is a full first review, which is the failure being removed.
 
 Apply the same replacement to `docs/guides/prd-skill-release-guide.md:493` and `docs/guides/tdd-skill-release-guide.md:501`. Both lines read exactly `It only reports. Decide which findings to accept, ask Claude to apply them to the PRD, then run the same command again until no critical findings remain.`; keep the "It only reports." prefix.
 
@@ -91,21 +91,21 @@ coordinator (Orca worker, human or script)         reviser (separate agent)
   keeps: review count, prior-findings file,          reads: the report (Reviser brief)
          saved copy of the text each review saw      edits: only text a blocking finding names
         |                                            reports: byte size before and after
-        | 1. save copy; run /sc:spec-panel --mode critique   (first review: review: 1 of 3)
+        | 1. save copy; run /sc:spec-panel --mode critique   (first review: review: 1 of 4)
         v
 /sc:spec-panel (reviewer, simulated panel)
   writes report: findings + Reviser brief + last line "verdict: PASS|FAIL"
         |
         | PASS            -> done
-        | FAIL, review<3  -> coordinator passes the report's Reviser brief to the reviser,
+        | FAIL, review<4  -> coordinator passes the report's Reviser brief to the reviser,
         |                    saves a copy, then runs /sc:spec-panel --re-review <report> --baseline <copy>
-        | FAIL, review 3  -> HALT, escalate to the user with the open blocking findings
+        | FAIL, review 4  -> HALT, escalate to the user with the open blocking findings
         v
 re-review (--re-review): one review per run, ignores --iterations, no revised spec;
   output = prior-blocking table, then findings on changed lines (origin=changed|unchanged)
 ```
 
-Data the reviewer needs (all produced by the coordinator): the report (header `review: N of 3`), and the saved copy. The command itself keeps no state.
+Data the reviewer needs (all produced by the coordinator): the report (header `review: N of 4`), and the saved copy. The command itself keeps no state.
 
 ## 8. Files to create or change
 
@@ -131,7 +131,7 @@ New `tests/skills/test_spec_panel_review_loop.py`. Imports `CANONICAL_CAP_TEXT` 
 | T2 | Section position | `## Review Loop` exists once and comes before `## Output Formats` |
 | T3 | Seven single-line bullets | between the heading and the next `## ` heading there are exactly seven lines matching `^[1-7]\. \*\*` in order: Mode, Grading, Verdict, Cap, Re-review output, Reviser contract, Precedence |
 | T4 | Cap | the section contains `CANONICAL_CAP_TEXT` and `AT_CAP_CLAUSES[1]` |
-| T5 | Vocabulary | the section contains `resolved|open|regressed`, `origin=changed|unchanged`, `verdict: PASS`, `verdict: FAIL`, `review: N of 3`, `Reviser brief`, `byte size before and after` |
+| T5 | Vocabulary | the section contains `resolved|open|regressed`, `origin=changed|unchanged`, `verdict: PASS`, `verdict: FAIL`, `review: N of 4`, `Reviser brief`, `byte size before and after` |
 | T6 | Lookup order | the section contains the literal ``the project `.claude/agents/rf-qa.md` first, else `~/.claude/agents/rf-qa.md` `` (without the trailing space), so the project path precedes the `~/` path |
 | T7 | Spec review fixes | the section contains ``ignores `--iterations` ``, ```regressed` = a finding the prior report marked resolved that fails again``, `never fall back to a first review` |
 | T8 | Precedence | the section contains `a brief may narrow this scope; it may not widen it past the changed lines and the prior blocking findings, and may not grade a minor finding as blocking` |
@@ -151,7 +151,7 @@ Limit stated plainly: every rule here is prose read by a model. The tests prove 
 ## 11. Out of scope and follow-ups
 
 - **Installer fix** (changed command text reaching existing hosts without `--force`): a different subsystem; `_copy_tree` is shared with `install_rules` (`install_user_setup.py:110,141`), so a change widens the blast radius.
-- **No monotonic halt**: the 3-review cap already stops the issue's rounds at review 3; a second stop would overlap it.
+- **No monotonic halt**: the 4-review cap already stops the issue's rounds at review 4; a second stop would overlap it.
 - **`WORKER-CONTRACT.md` pointer for brief authors**: optional, Orca-only reach, the file is pinned by `tests/skills/test_worker_contract.py`.
 - **Other copies of the spec-panel Usage line**: `docs/user-guide/commands.md:1316` and the legacy `commands/sc-spec-panel.md`.
 - **No change to `pragmatic.md` or to the generic `--iterations` rows** (`docs/user-guide/flags.md:248`, `commands/sc-help.md:91`).
@@ -173,7 +173,7 @@ Limit stated plainly: every rule here is prose read by a model. The tests prove 
 |---|---|---|
 | D1 | Flag names `--re-review` and `--baseline` | Fixed by the spec; the guide wording matches them |
 | D2 | Baseline is a saved copy, not a git ref | Untracked and `.dev/` files have no ref |
-| D3 | Round header `review: N of 3`, last line `verdict: PASS|FAIL` | Smallest literals a coordinator can read and a test can assert |
+| D3 | Round header `review: N of 4`, last line `verdict: PASS|FAIL` | Smallest literals a coordinator can read and a test can assert |
 | D4 | `--re-review` is critique-only and never revises | Keeps revision in a separate reviser and honours C6 |
 | D5 | Plugin spec-panel edited in place | Avoids hiding the existing drift |
 | D6 | Docs group last and droppable | No test depends on it |

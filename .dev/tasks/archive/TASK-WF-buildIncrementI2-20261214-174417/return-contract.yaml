@@ -1,0 +1,12 @@
+contract_version: "1.1"
+supersedes: TASK-WF-buildIncrementI2-20261214-144102
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 3}
+regenerations: 2
+review_verdict: FAIL
+open_blockers: ["R4-F1", "R4-F2"]
+fix_cycles: 3
+reviewed_plan_sha256: 964a20a8828a00490d44af3951e91ba1a2448c0ff49a95cd8199f6a095e8b30d
+unresolved:
+  - "SUPERSEDED by TASK-WF-buildIncrementI2-20261214-193955: do not run /sc:implement on this package."
+superseded_by: TASK-WF-buildIncrementI2-20261214-193955

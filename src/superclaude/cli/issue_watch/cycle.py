@@ -21,7 +21,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
 from . import audit, github, launch, predicates, record
@@ -65,8 +65,11 @@ _TOP_KEYS = frozenset(
         "owner_account_id",
         "worktree",
         "approvers_file",
+        "approvers_source",
         "state_dir",
         "approval_excluded_ids",
+        "approver_roles",
+        "approval_launch_account_allowed",
         "repo",
     }
 )
@@ -76,6 +79,8 @@ _PROJECT_ID = re.compile(r"PVT_[A-Za-z0-9_-]{1,64}")
 _APPROVER_LINE = re.compile(r"[1-9][0-9]{0,19}")
 _ACCOUNT_ID_MAX = 10**20 - 1
 _APPROVERS_MAX_BYTES = 1024 * 1024
+_SOURCE_KEYS = frozenset({"repo", "branch", "path"})
+_SOURCE_DIR = ".github/issue-watch-approvers/"
 _UTC_TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 _MOUNTINFO = "/proc/self/mountinfo"
 _OCTAL_ESCAPE = re.compile(r"\\(040|011|012|134)")
@@ -85,7 +90,8 @@ class ConfigError(Exception):
     """A configuration, platform, worktree or approvers failure.
 
     ``reason`` is a key of ``audit.REASON_TABLE`` (``config_invalid``,
-    ``approvers_invalid``, ``platform_unsupported`` or ``worktree_invalid``).
+    ``approvers_invalid``, ``approvers_unreadable``, ``platform_unsupported`` or
+    ``worktree_invalid``).
     ``detail`` is a short fixed text for the operator; it never holds a value
     read from the file.
     """
@@ -94,6 +100,15 @@ class ConfigError(Exception):
         super().__init__(reason, detail)
         self.reason = reason
         self.detail = detail
+
+
+@dataclass(frozen=True)
+class ApproversSource:
+    """Where the static approvers list lives: a file on a branch of a GitHub repo."""
+
+    repo: str
+    branch: str
+    path: str
 
 
 @dataclass(frozen=True)
@@ -106,12 +121,20 @@ class Config:
     project_id: str
     owner_account_id: int | None
     worktree: Path
-    approvers_file: Path
+    approvers_file: Path | None
+    """The local approvers file; None in source mode (exactly one of the two is set)."""
     state_dir: Path
     approval_excluded_ids: frozenset[int] = frozenset()
     """Account ids whose approval never counts (R33); empty by default."""
     repo: str = github.REPO
     """The ``owner/name`` the watcher serves; the fork when the key is absent."""
+    approver_roles: bool = False
+    """True when ``approver_roles`` is ``"on"``: maintain and admin holders approve."""
+    approval_launch_account_allowed: bool = True
+    """True (the default) lets the launch account approve through its maintain or admin role
+    (``approver_roles`` must be on); an explicit ``false`` in the config opts out."""
+    approvers_source: ApproversSource | None = None
+    """The approvers list on a repo branch (issue 900); None in file mode."""
 
 
 def _invalid(detail: str) -> ConfigError:
@@ -199,6 +222,27 @@ def _default_state_dir() -> Path:
     return Path(base) / "superclaude" / "issue-watch"
 
 
+def _approvers_source(value: object) -> ApproversSource:
+    """Validate the ``approvers_source`` object: exactly ``repo``, ``branch`` and ``path``."""
+    if not isinstance(value, dict) or set(value) != _SOURCE_KEYS:
+        raise _invalid(
+            "approvers_source must be an object with exactly repo, branch, path"
+        )
+    repo, branch, path = value["repo"], value["branch"], value["path"]
+    if not github.valid_repo(repo):
+        raise _invalid("approvers_source.repo must be owner/name")
+    if not github.valid_branch(branch):
+        raise _invalid("approvers_source.branch must be a plain branch name")
+    if not (
+        github.valid_source_path(path)
+        and path.startswith(_SOURCE_DIR)
+        and path.endswith(".txt")
+        and len(path) > len(_SOURCE_DIR) + len(".txt")
+    ):
+        raise _invalid(f"approvers_source.path must be a .txt file under {_SOURCE_DIR}")
+    return ApproversSource(repo, branch, path)
+
+
 def load_config(path: str | os.PathLike[str]) -> Config:
     """Read and validate the JSON configuration file (design 4.2, FR-027).
 
@@ -277,9 +321,34 @@ def load_config(path: str | os.PathLike[str]) -> Config:
     if not github.valid_repo(repo):
         raise _invalid("repo must be owner/name (letters, digits, . _ - only)")
 
-    for key in ("worktree", "approvers_file"):
-        if not _is_abs_path(raw.get(key)):
-            raise _invalid(f"{key} must be an absolute path (a ~ is not expanded)")
+    roles = raw.get("approver_roles", "off")
+    if roles not in ("off", "on") or type(roles) is not str:
+        raise _invalid('approver_roles must be the string "off" or "on"')
+    launch_allowed = raw.get("approval_launch_account_allowed", True)
+    if type(launch_allowed) is not bool:
+        raise _invalid("approval_launch_account_allowed must be true or false")
+
+    if not _is_abs_path(raw.get("worktree")):
+        raise _invalid("worktree must be an absolute path (a ~ is not expanded)")
+    if "approvers_file" in raw and "approvers_source" in raw:
+        raise _invalid(
+            "give exactly one of approvers_file and approvers_source, not both"
+        )
+    source = (
+        _approvers_source(raw["approvers_source"])
+        if "approvers_source" in raw
+        else None
+    )
+    if source is None:
+        if "approvers_file" not in raw:
+            raise _invalid(
+                "approvers_file must be an absolute path, or give approvers_source "
+                "instead (exactly one of the two)"
+            )
+        if not _is_abs_path(raw["approvers_file"]):
+            raise _invalid(
+                "approvers_file must be an absolute path (a ~ is not expanded)"
+            )
 
     if "state_dir" in raw:
         if not _is_abs_path(raw["state_dir"]):
@@ -301,10 +370,13 @@ def load_config(path: str | os.PathLike[str]) -> Config:
         project_id=project_id,
         owner_account_id=owner if "owner_account_id" in raw else None,
         worktree=Path(raw["worktree"]),
-        approvers_file=Path(raw["approvers_file"]),
+        approvers_file=None if source is not None else Path(raw["approvers_file"]),
         state_dir=state_dir,
         approval_excluded_ids=frozenset(excluded),
         repo=repo,
+        approver_roles=roles == "on",
+        approval_launch_account_allowed=launch_allowed,
+        approvers_source=source,
     )
 
 
@@ -320,13 +392,12 @@ def _approvers_invalid(detail: str) -> ConfigError:
     return ConfigError("approvers_invalid", detail)
 
 
-def validate_approvers(path: str | os.PathLike[str]) -> frozenset[int]:
-    """Return the approver account ids in ``path`` (design 4.2, FR-027).
+def _read_checked_file(path: str | os.PathLike[str]) -> bytes:
+    """Return up to ``_APPROVERS_MAX_BYTES + 1`` bytes of a checked approvers file.
 
     The file must be a regular file (a symlink is refused), owned by the
-    effective UID, not group- or other-writable, and hold at least one id. Blank
-    lines and lines starting with ``#`` are ignored; any other line must be a
-    decimal id. Any failure is ``ConfigError("approvers_invalid")``.
+    effective UID and not group- or other-writable. Any failure is
+    ``ConfigError("approvers_invalid")``.
     """
     try:
         st = os.lstat(path)
@@ -365,11 +436,28 @@ def validate_approvers(path: str | os.PathLike[str]) -> frozenset[int]:
                 )
             with os.fdopen(fd, "rb", closefd=False) as handle:
                 data = handle.read(_APPROVERS_MAX_BYTES + 1)
-            text = data.decode("utf-8")
         except (OSError, ValueError):
             raise _approvers_invalid(unreadable) from None
     finally:
         os.close(fd)
+    return data
+
+
+def parse_approvers(data: bytes, *, allow_empty: bool = False) -> frozenset[int]:
+    """Return the approver account ids in ``data`` (design 4.2, FR-027).
+
+    ``data`` must be UTF-8 text of at most ``_APPROVERS_MAX_BYTES`` bytes and hold
+    at least one id unless ``allow_empty`` (set when ``approver_roles`` is on).
+    Blank lines and lines starting with ``#`` are ignored; any other line must be
+    a decimal id. Any failure is ``ConfigError("approvers_invalid")`` with a fixed
+    detail that never quotes the input.
+    """
+    try:
+        text = data.decode("utf-8")
+    except ValueError:
+        raise _approvers_invalid(
+            "the approvers file cannot be read as UTF-8 text"
+        ) from None
     if len(data) > _APPROVERS_MAX_BYTES:
         raise _approvers_invalid("the approvers file is too large")
     ids: set[int] = set()
@@ -381,25 +469,316 @@ def validate_approvers(path: str | os.PathLike[str]) -> frozenset[int]:
                 "the approvers file holds a line that is not an account id"
             )
         ids.add(int(text_line))
-    if not ids:
+    if not ids and not allow_empty:
         raise _approvers_invalid("the approvers file holds no account id")
     return frozenset(ids)
 
 
-def approvers_summary(path: str | os.PathLike[str]) -> tuple[str, int]:
+def validate_approvers(
+    path: str | os.PathLike[str], *, allow_empty: bool = False
+) -> frozenset[int]:
+    """Return the approver account ids in the file at ``path`` (design 4.2, FR-027)."""
+    return parse_approvers(_read_checked_file(path), allow_empty=allow_empty)
+
+
+def approvers_summary(
+    path: str | os.PathLike[str], *, allow_empty: bool = False
+) -> tuple[str, int]:
     """Return the file's mtime as a UTC ``Z`` string and its id count (R10)."""
-    count = len(validate_approvers(path))
+    count = len(validate_approvers(path, allow_empty=allow_empty))
     mtime = datetime.fromtimestamp(os.stat(path).st_mtime, tz=timezone.utc)
     return mtime.strftime(_UTC_TS_FORMAT), count
 
 
 def validate_setup(config: Config) -> frozenset[int]:
-    """Check the worktree, then the approvers file; return the approver ids."""
+    """Check the worktree, then the approvers file; return the approver ids.
+
+    In source mode only the worktree is checked here (no call is made): the list is
+    read from GitHub by ``load_approvers`` inside the cycle, so the ids are empty.
+    """
     if not os.path.isdir(config.worktree):
         raise ConfigError(
             "worktree_invalid", "the worktree is not an existing directory"
         )
-    return validate_approvers(config.approvers_file)
+    if config.approvers_source is not None:
+        return frozenset()
+    return validate_approvers(config.approvers_file, allow_empty=config.approver_roles)
+
+
+APPROVERS_STALE_S = 3600
+"""Longest age, in seconds, of the saved copy of the approvers list that may stand in
+for a failed read (issue 900, owner decision). The age is taken from the fetch time
+stored in the copy, never from the file's mtime."""
+
+APPROVERS_CACHE_FILE = "approvers-cache.json"
+_CACHE_SCHEMA = 1
+_COMMIT_SHAPE = re.compile(r"[0-9a-f]{40}")
+
+
+@dataclass(frozen=True)
+class ApproversResult:
+    """The static approver ids of one load and where they came from (issue 900)."""
+
+    ids: frozenset[int]
+    commit: str | None
+    """The branch tip commit the list was read at; None for a local file."""
+    origin: str
+    """``file`` (a local file), ``fresh`` (read now) or ``stale`` (the saved copy)."""
+    age_s: int
+    """Seconds since the saved copy was fetched; 0 for ``file`` and ``fresh``."""
+
+
+def _source_identity(source: ApproversSource) -> dict[str, str]:
+    """The (repo, branch, path) a saved copy was read from, as stored in the copy."""
+    return {"repo": source.repo, "branch": source.branch, "path": source.path}
+
+
+def _save_approvers_cache(
+    state_dir: Path,
+    source: ApproversSource,
+    blob: github.ApproversBlob,
+    now: datetime,
+) -> None:
+    """Save the list as the copy a later failed read may use; a failed write is ignored.
+
+    One JSON object (schema, source, commit, fetch time, text), written at 0600 to a
+    new file and renamed over the old copy. No copy only means no stale fallback.
+    """
+    raw = {
+        "schema": _CACHE_SCHEMA,
+        "source": _source_identity(source),
+        "commit": blob.commit,
+        "fetched_at": format_utc(now),
+        "text": blob.data.decode("utf-8"),
+    }
+    tmp = state_dir / f"{APPROVERS_CACHE_FILE}.{uuid4().hex}.tmp"
+    try:
+        fd = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+        )
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(json.dumps(raw, sort_keys=True).encode("ascii") + b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, state_dir / APPROVERS_CACHE_FILE)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _stale_approvers(
+    config: Config, source: ApproversSource, now: datetime
+) -> ApproversResult | None:
+    """The saved copy when it is checked, parsed again and not older than the limit.
+
+    The file must pass the owner, mode and no-symlink checks of ``_read_checked_file``;
+    the copy must name the configured source (repo, branch and path), so a copy read
+    from an earlier source is never used after the config is repointed; the cached
+    text is parsed like fresh text (cached ids are never trusted unparsed); the age
+    comes from the stored fetch time and must be 0 to ``APPROVERS_STALE_S`` (a time
+    in the future is refused). Anything else is None.
+    """
+    try:
+        raw = json.loads(_read_checked_file(config.state_dir / APPROVERS_CACHE_FILE))
+        commit, text = raw["commit"], raw["text"]
+        if (
+            raw["schema"] != _CACHE_SCHEMA
+            or raw["source"] != _source_identity(source)
+            or not isinstance(commit, str)
+            or _COMMIT_SHAPE.fullmatch(commit) is None
+            or not isinstance(text, str)
+        ):
+            return None
+        age = (now - parse_utc(raw["fetched_at"])).total_seconds()
+        if not 0 <= age <= APPROVERS_STALE_S:
+            return None
+        ids = parse_approvers(text.encode("utf-8"), allow_empty=config.approver_roles)
+    except (ConfigError, ValueError, TypeError, KeyError, RecursionError):
+        return None
+    return ApproversResult(ids, commit, "stale", int(age))
+
+
+def load_approvers(
+    config: Config,
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    now: datetime,
+    *,
+    write_cache: bool,
+) -> ApproversResult:
+    """Resolve the static approver ids of ``config`` (issue 900); fail closed.
+
+    File mode reads and checks the local file (origin ``file``). Source mode reads
+    the list file from the trusted branch with one shared ``gh`` call (the caller
+    counts it through ``timeout_for``) and parses it (origin ``fresh``); with
+    ``write_cache`` it also saves the copy of ``_save_approvers_cache``. When the
+    read or the text is unusable, a saved copy no older than ``APPROVERS_STALE_S``
+    is used (origin ``stale``); otherwise ``ConfigError("approvers_unreadable")``
+    for a failed read, or ``ConfigError("approvers_invalid")`` for bad text.
+    """
+    source = config.approvers_source
+    if source is None:
+        assert config.approvers_file is not None  # load_config sets exactly one
+        ids = validate_approvers(
+            config.approvers_file, allow_empty=config.approver_roles
+        )
+        return ApproversResult(ids, None, "file", 0)
+    read = github.read_approvers_source(
+        runner, timeout_for, repo=source.repo, branch=source.branch, path=source.path
+    )
+    blob = read.value
+    if isinstance(blob, github.ApproversBlob):
+        try:
+            ids = parse_approvers(blob.data, allow_empty=config.approver_roles)
+        except ConfigError as exc:
+            failure = exc
+        else:
+            if write_cache:
+                _save_approvers_cache(config.state_dir, source, blob, now)
+            return ApproversResult(ids, blob.commit, "fresh", 0)
+    else:
+        failure = ConfigError(
+            "approvers_unreadable",
+            f"the approvers list could not be read from GitHub ({read.kind})",
+        )
+    stale = _stale_approvers(config, source, now)
+    if stale is None:
+        raise failure
+    return stale
+
+
+def approver_policy(
+    config: Config,
+    static_ids: frozenset[int],
+    *,
+    launch_ids: frozenset[int],
+) -> predicates.ApproverPolicy:
+    """Build the approver policy for ``config``: the one seam issue 900 changes.
+
+    With ``approvers_source`` the list is one file shared by every host, so it cannot
+    leave out each host's own login the way a generated local file did. The launch
+    accounts are therefore dropped from the list ids here: a host signed in as a
+    listed approver does not approve its own launches (it still can by role, when
+    ``approval_launch_account_allowed`` is not set to false). File mode keeps its hand-listing rule.
+    """
+    if config.approvers_source is not None:
+        static_ids = static_ids - launch_ids
+    return predicates.ApproverPolicy(
+        repo=config.repo,
+        static_ids=static_ids,
+        excluded_ids=config.approval_excluded_ids,
+        launch_ids=launch_ids,
+        role_rule="on" if config.approver_roles else "off",
+        launch_by_role=config.approval_launch_account_allowed,
+        drop_launch_from_static=config.approvers_source is not None,
+    )
+
+
+def roster_report(
+    config: Config,
+    static_ids: frozenset[int],
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    *,
+    read: bool,
+    clock: Clock | None = None,
+) -> list[str]:
+    """Return every operator line about the approvers; the one owner of them (DD-9).
+
+    Writes nothing. ``read`` False makes no GitHub call. ``read`` True reads the
+    role holders once with the role rule forced ``on`` (the configuration is not
+    changed), so ``--roles`` works while the key is off. Only ids and closed words
+    appear (NFR-005).
+    """
+    owner = config.owner_account_id
+    roles_on = config.approver_roles
+    where = (
+        "approvers_source" if config.approvers_source is not None else "approvers_file"
+    )
+    lines = [
+        f"{where} static_ids: {len(static_ids)}",
+        f"approver_roles: {'on' if roles_on else 'off'}",
+    ]
+    if owner is None:
+        lines.append("launch_account: unknown")
+    elif owner not in config.approval_excluded_ids:
+        if owner in static_ids:
+            kind = "static_list_ignored" if config.approvers_source else "static_list"
+            lines.append(f"warning: approver_is_launch_account ({kind})")
+    warnings: list[str] = []
+    if roles_on and owner is None:
+        warnings.append("warning: owner_account_id_unset")
+    if read:
+        lines.extend(
+            _roster_read_lines(config, static_ids, runner, timeout_for, clock, warnings)
+        )
+    return lines + warnings
+
+
+def _roster_read_lines(
+    config: Config,
+    static_ids: frozenset[int],
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    clock: Clock | None,
+    warnings: list[str],
+) -> list[str]:
+    """The lines of one role read; appends its warnings to ``warnings``."""
+    clock = clock or SystemClock()
+    owner = config.owner_account_id
+    launch_ids = frozenset() if owner is None else frozenset({owner})
+    policy = replace(
+        approver_policy(config, static_ids, launch_ids=launch_ids), role_rule="on"
+    )
+    snap = github.approver_snapshot(
+        policy,
+        runner,
+        github.bounded_timeout_for(timeout_for, clock.now, github.ROLE_READ_TOTAL_S),
+        now=clock.now(),
+    )
+    readable = snap.role_state == "ok"
+    kind = snap.role_read_kind
+    holders = snap.role_ids or frozenset()
+    lines: list[str] = []
+    if readable:
+        lines.append(f"approver_roles_read: readable ({len(holders)} holders)")
+        missing = sorted(i for i in static_ids if i not in holders)
+        lines.append(f"approvers_file_ids_without_role: {len(missing)}")
+        lines.extend(f"approvers_file_id_without_role: {i}" for i in missing)
+        # Gains and losses come from the one membership function: the same role
+        # ids judged once with the rule off and once with it on.
+        off = replace(snap, policy=replace(policy, role_rule="off"))
+        gains: list[int] = []
+        loses: list[int] = []
+        for i in sorted(static_ids | holders):
+            before = predicates.verdict(off, i).allowed
+            after = predicates.verdict(snap, i).allowed
+            if after and not before:
+                gains.append(i)
+            elif before and not after:
+                loses.append(i)
+        lines.append(f"approver_gains_authority_count: {len(gains)}")
+        lines.extend(f"approver_gains_authority: {i}" for i in gains)
+        lines.append(f"approver_loses_authority_count: {len(loses)}")
+        lines.extend(f"approver_loses_authority: {i}" for i in loses)
+    else:
+        if kind == "cannot_list":
+            lines.append("approver_roles_read: token cannot list")
+        else:
+            lines.append(f"approver_roles_read: unreadable ({kind})")
+        lines.append(f"approvers_file_ids_without_role: unknown ({kind})")
+        lines.append(f"transition: incomplete ({kind})")
+    if not static_ids and (
+        not readable or not any(predicates.verdict(snap, i).allowed for i in holders)
+    ):
+        warnings.append("warning: no_approver_evidence")
+    if config.approver_roles and not readable:
+        warnings.append("warning: approver_roles_on_unreadable")
+    return lines
 
 
 class Clock(Protocol):
@@ -468,6 +847,7 @@ class Deps:
     config: Config
     which: Callable[[str], str | None]
     host: str
+    new_operation_id: Callable[[datetime], str] = launch.new_operation_id
 
 
 @dataclass(frozen=True)
@@ -523,6 +903,28 @@ class _Skip(Exception):
         self.reason = reason
 
 
+_DEFINITE_NO = frozenset(
+    {"revalidation_failed", "assigned_other", "unassigned", "project_mismatch"}
+)
+"""Skips of ``_replay``'s revalidation that are a person's action (D-3, M-09): the
+allowance is closed. ``budget_exhausted`` and ``implement_source_*`` are not in it."""
+
+
+def _labels_after(events: Iterable[Any], present: Iterable[str]) -> set[str]:
+    """``present`` minus every label whose newest label event is ``unlabeled``.
+
+    Newest is by ``created_at``. Timestamps have one-second resolution and the API
+    gives no tie order, so on a tie ``unlabeled`` wins: the safe reading closes the
+    allowance, the other would replay with a label a person just took off.
+    """
+    newest: dict[str, tuple[Any, bool]] = {}
+    for ev in events:
+        key = (ev.created_at, ev.event == "unlabeled")
+        if ev.label not in newest or key > newest[ev.label]:
+            newest[ev.label] = key
+    return {x for x in present if not newest.get(x, (None, False))[1]}
+
+
 class _Transient(Exception):
     """A re-read call timed out or failed with a 5xx (``failed``, FR-014)."""
 
@@ -545,7 +947,7 @@ class _Cand:
     """One candidate under examination."""
 
     n: int
-    issue: DiscoveredIssue
+    issue: DiscoveredIssue | None
     entry: Entry | None
     approval: ApprovalResult | None = None
     item: predicates.ProjectItem | None = None  # the live Project item examined
@@ -555,6 +957,9 @@ class _Cand:
     # What undoes a re-arm: the removed ``claimed`` entry and the old floor.
     undo: tuple[Entry, datetime | None] | None = None
     marked: bool = False  # True while ``mark_pending`` is in the document
+    # Who allowed or denied the approval, from the verdict (closed words only).
+    approver_source: str | None = None
+    approver_detail: str | None = None
 
 
 class _LastResult:
@@ -585,6 +990,10 @@ class _Cycle:
         self.login: str | None = None
         self.account_id: int | None = None
         self.approvers: frozenset[int] = frozenset()
+        self.approvers_commit: str | None = None  # source mode: the branch tip read
+        self.snapshot = predicates.ApproverSnapshot.static(
+            (), deps.config.approval_excluded_ids
+        )
         self.doc: StoreDoc | None = None
         self.dirty = False
         self.stop_reason: str | None = None
@@ -596,6 +1005,7 @@ class _Cycle:
         self.launched_issue: int | None = None
         self.attempted_issue: int | None = None
         self.would_launch: int | None = None
+        self.would_retry = False  # a dry-run replay report: not a shadow launch
         self.shadow: record.DryRunDoc | None = None
         self.shadow_reset = False
 
@@ -639,7 +1049,7 @@ class _Cycle:
             raise _Stop("state_dir_unwritable") from None
         self.dirty = False
 
-    def _warn(self, reason: str, **fields: int) -> None:
+    def _warn(self, reason: str, **fields: int | str | None) -> None:
         self.lines.append(
             audit.warning_line(
                 ts=self._ts(),
@@ -661,8 +1071,18 @@ class _Cycle:
         event_id: int | None,
         approved_at: datetime | None,
         note: str | None = None,
+        approver_source: str | None = None,
+        approver_detail: str | None = None,
     ) -> dict:
+        kind = (
+            self.snapshot.role_read_kind
+            if approver_detail == "roles_unreadable"
+            else None
+        )
         return audit.decision_line(
+            approver_source=approver_source,
+            approver_detail=approver_detail,
+            role_read_kind=kind,
             ts=self._ts(),
             host=self.deps.host,
             login=self.login,
@@ -692,7 +1112,17 @@ class _Cycle:
             and e.approval_event_id != a.approval_event_id
         )
         note = "re-approved" if reapproved else None
-        self.lines.append(self._decision(reason, c.n, state, *ids, note))
+        self.lines.append(
+            self._decision(
+                reason,
+                c.n,
+                state,
+                *ids,
+                note,
+                c.approver_source,
+                c.approver_detail,
+            )
+        )
 
     def _rate_stop(self) -> _Stop:
         """A rate limit with no header to read: clamp to 3600 s (DF-51, C22)."""
@@ -721,6 +1151,9 @@ class _Cycle:
                 raise _Stop("not_enabled")
             try:
                 self.approvers = validate_setup(deps.config)
+                self.snapshot = predicates.ApproverSnapshot.static(
+                    self.approvers, deps.config.approval_excluded_ids
+                )
             except ConfigError as exc:
                 raise _Stop(exc.reason) from None
         except _Stop as stop:
@@ -743,6 +1176,35 @@ class _Cycle:
             self._stopped(stop.reason)
         self._commit()
 
+    def _load_source_approvers(self) -> None:
+        """Source mode: read the approvers list once, as one shared call (issue 900).
+
+        A refusal stops the cycle with its closed reason. A saved copy inside the
+        stale window is used with one ``approvers_stale`` warning. A dry-run saves
+        no copy. File mode has already read its file in ``run``.
+        """
+        config = self.deps.config
+        if config.approvers_source is None:
+            return
+        try:
+            got = load_approvers(
+                config,
+                self.deps.runner,
+                self._tf_shared,
+                self.now(),
+                write_cache=not self.dry_run,
+            )
+        except ConfigError as exc:
+            raise _Stop(exc.reason) from None
+        self.approvers = got.ids
+        self.approvers_commit = got.commit
+        if got.origin == "stale":
+            self._warn(
+                "approvers_stale",
+                approvers_commit=got.commit,
+                approvers_age_s=got.age_s,
+            )
+
     def _steps(self) -> None:
         if self.deps.store.disabled():
             raise _Stop("disabled")
@@ -755,6 +1217,33 @@ class _Cycle:
             raise _Stop("gh_timeout")
         if not self._origin_ok(timeout):
             raise _Stop("origin_mismatch")
+        self._load_source_approvers()
+        # One role read per cycle, in memory only. A failed read leaves a snapshot
+        # that denies a role-only actor; it never stops the cycle (FR-018).
+        launch_ids = frozenset(
+            i for i in (self.account_id, self.deps.config.owner_account_id) if i
+        )
+        policy = approver_policy(
+            self.deps.config, self.approvers, launch_ids=launch_ids
+        )
+        self.snapshot = github.approver_snapshot(
+            policy,
+            self.deps.runner,
+            github.bounded_timeout_for(
+                self._tf_shared, self.now, github.ROLE_READ_TOTAL_S
+            ),
+            now=self.now(),
+        )
+        snap = self.snapshot
+        if snap.policy.role_rule == "on" and snap.role_state in (
+            "unreadable",
+            "rate_limited",
+        ):
+            self._warn(
+                github.ROLE_UNREADABLE_REASON,
+                role_read_kind=snap.role_read_kind,
+                wait_s=snap.wait_s if snap.role_state == "rate_limited" else None,
+            )
         self._sweep()
         issues = self._discover()
         by_number = {i.number: i for i in issues}
@@ -769,6 +1258,7 @@ class _Cycle:
             assert self.doc is not None
             considered = self.doc.considered
         order = predicates.eligibility_order(issues, considered)[:MAX_CANDIDATES]
+        self._recover_unknown()  # W11: an old unknown entry before any new work
         self._candidates(order, by_number)
 
     def _load(self) -> None:
@@ -955,6 +1445,7 @@ class _Cycle:
         self, c: _Cand, events: object, fallback: str | None = None
     ) -> ApprovalResult:
         assert self.doc is not None
+        assert c.issue is not None
         cfg = self.deps.config
         result = predicates.approval_of(
             events,  # type: ignore[arg-type]
@@ -964,10 +1455,11 @@ class _Cycle:
             ),
             trigger_label=cfg.trigger_label,
             approval_label=cfg.approval_label,
-            approvers=self.approvers,
+            snapshot=self.snapshot,
             store_created_at=self.doc.created_at,
-            excluded_ids=cfg.approval_excluded_ids,
         )
+        c.approver_source = result.approver_source
+        c.approver_detail = result.approver_detail
         if not result.approved:
             raise _Skip(fallback or result.reason or "not_approved")
         c.approval = result
@@ -1013,8 +1505,16 @@ class _Cycle:
             )
         return item
 
-    def _implement_gate(self, c: _Cand, item: predicates.ProjectItem) -> None:
-        """Level none and the source check of an Implement item (issue 891)."""
+    def _status_gate(self, c: _Cand, item: predicates.ProjectItem) -> None:
+        """Level none for Ready and Implement, and the source check of Implement.
+
+        A Ready item (issue 1057) with no Pipeline starts nothing: "a Pipeline is
+        required, so no claim starts". An Implement item follows issue 891.
+        """
+        if item.status_name == "Ready":
+            if item.pipeline_name in (None, "", "None"):
+                raise _Skip("ready_level_none")
+            return
         if item.status_name != "Implement":
             return
         if item.pipeline_name in (None, "", "None"):
@@ -1050,13 +1550,27 @@ class _Cycle:
         status_events = self._val(
             github.status_events(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
         )
-        why = predicates.implement_mover_check(
+        mover = predicates.implement_mover(
             status_events,  # type: ignore[arg-type]
             cfg.project_id,
-            self.approvers,
+            self.snapshot,
         )
-        if why is not None:
-            raise _Skip(why)
+        if mover.verdict is not None:
+            c.approver_source = mover.verdict.source
+            c.approver_detail = mover.verdict.reason
+        if mover.reason is not None:
+            raise _Skip(mover.reason)
+        # A move that is not later than the launch, or than the replay of a lost
+        # launch, is the old one the entry already consumed (issue 819), not a new
+        # approver move.
+        floor = max(t for t in (e.pending_at or e.updated_at, e.retry_at) if t)
+        since = floor + timedelta(seconds=SKEW_WARN_S)
+        if not predicates.implement_move_newer(
+            status_events,  # type: ignore[arg-type]
+            cfg.project_id,
+            since,
+        ):
+            raise _Skip("implement_move_not_newer")
         before = self.doc.rearmed.get(c.n)
         self._set(record.rearm(self.doc, c.n, self.now()))
         c.undo = (e, before)
@@ -1110,7 +1624,7 @@ class _Cycle:
             live = self._observe(c, items)
             if live is None or live.status_name != "Implement":
                 raise _Skip("already_dispatched")
-            self._implement_gate(c, live)
+            self._status_gate(c, live)
             self._rearm(c, e)
             e = None
             state = None
@@ -1132,6 +1646,7 @@ class _Cycle:
             return self._reclaim(c, "in_backoff")  # OQ-36
         if self._day_cap_reached():
             raise _Skip("day_cap")
+        assert c.issue is not None
         owned, why = predicates.is_intended_owner(c.issue.assignees, self.login or "")
         if not owned:
             raise _Skip(why or "assigned_other")
@@ -1165,7 +1680,7 @@ class _Cycle:
             raise _Skip(why)
         c.item = live
         assert live is not None  # project_check passed, so exactly one live item
-        self._implement_gate(c, live)
+        self._status_gate(c, live)
         # The ship gate (R33) sits before _launch, so a dry run's would_launch is
         # honest and a gated level touches no store and no probe.
         if (
@@ -1218,10 +1733,12 @@ class _Cycle:
             labels_now=snap.labels,
             trigger_label=cfg.trigger_label,
             approval_label=cfg.approval_label,
-            approvers=self.approvers,
+            snapshot=self.snapshot,
             store_created_at=self.doc.created_at,
-            excluded_ids=cfg.approval_excluded_ids,
         )
+        # An unreadable roster is a deferral, not a verdict: no write, no line.
+        if not again.approved and again.approver_detail == "roles_unreadable":
+            raise _Transient
         # A voided approval, or a newer approval event (edits are not re-read), fails.
         if (
             not again.approved
@@ -1258,16 +1775,9 @@ class _Cycle:
         shown = entry.last_reason if entry.state == "abandoned" else reason
         return shown or reason, entry.state
 
-    def _launch(self, c: _Cand, approval: ApprovalResult) -> tuple[str, str | None]:
-        d, cfg = self.deps, self.deps.config
-        c.launching = True
-        if self.dry_run:  # no probe, no Orca call, nothing written (FR-019, OQ-39)
-            assert self.shadow is not None
-            self.would_launch = c.n
-            self.shadow = replace(
-                self.shadow, shadow_launches=(*self.shadow.shadow_launches, self.now())
-            )
-            return "launched", None
+    def _find_orca_or_skip(self) -> str:
+        """Find the Orca binary within the deadline, or end the step (skip or stop)."""
+        d = self.deps
         timeout = self.deadline.timeout_for(PROBE_TIMEOUT_S)
         if timeout is None:
             raise _Skip("budget_exhausted")
@@ -1285,21 +1795,55 @@ class _Cycle:
             if out_of_time:  # a deadline problem is not "orca not found"
                 raise _Skip("budget_exhausted")
             raise _Stop("orca_not_found", stamp=True)
-        try:
-            item = self._revalidate(c)
-        except _Transient:
-            return self._fail(c, "revalidation_transient")
-        try:
-            # Built from the item the re-read just confirmed, so a Status or
-            # Pipeline moved since examine can never launch the old command (R27).
-            prompt = launch.build_claim_prompt(
-                c.n, item.status_name, item.pipeline_name
+        return orca
+
+    def _approval_still_binds(self, c: _Cand, approved_at: datetime) -> str | None:
+        """Read edits and events now; the reason to close the allowance, or None.
+
+        A withdrawn or replaced approval, a trigger or approval label taken off
+        (the labels present come from these events, not a fixed set), or an edit
+        by someone else after ``approved_at``. A failed read raises (defers).
+        """
+        d, cfg = self.deps, self.deps.config
+        assert self.doc is not None and c.approval is not None
+        edits = self._val(
+            github.edits(d.runner, self.budget, c.n, self._tf, repo=cfg.repo)
+        )
+        events = self._events(c.n)
+        labels_now = _labels_after(events, (cfg.trigger_label, cfg.approval_label))
+        if cfg.trigger_label not in labels_now:
+            return "retry_not_attempted"
+        again = predicates.approval_of(
+            events,
+            labels_now=labels_now,
+            trigger_label=cfg.trigger_label,
+            approval_label=cfg.approval_label,
+            snapshot=self.snapshot,
+            store_created_at=self.doc.created_at,
+        )
+        if not again.approved and again.approver_detail == "roles_unreadable":
+            raise _Transient
+        if (
+            not again.approved
+            or again.approval_event_id != c.approval.approval_event_id
+            or again.approver_id != c.approval.approver_id
+        ):
+            return "retry_not_attempted"
+        if (
+            predicates.unchanged_since(
+                approved_at,
+                edits,  # type: ignore[arg-type]
+                events,
+                own_login=self.login or "",
             )
-        except ValueError:
-            return self._fail(c, "prompt_invalid")
-        if self._day_cap_reached():
-            raise _Skip("day_cap")
-        if d.store.disabled():
+            is not None
+        ):
+            return "edited_after_approval"
+        return None
+
+    def _origin_gate(self) -> None:
+        """The guards just before a launch: disabled, deadline and origin checks."""
+        if self.deps.store.disabled():
             raise _Stop("disabled_mid_cycle", stamp=True)
         # Gate C fix C-1 (design 647-649): when the 120 s cut-off has passed or
         # fewer than 5 s are left, no git call starts and the step ends with no
@@ -1316,8 +1860,37 @@ class _Cycle:
         # so the launch must not start after it (design 647).
         if not self.deadline.launch_allowed():
             raise _Skip("budget_exhausted")
+
+    def _launch(self, c: _Cand, approval: ApprovalResult) -> tuple[str, str | None]:
+        d, cfg = self.deps, self.deps.config
+        c.launching = True
+        if self.dry_run:  # no probe, no Orca call, nothing written (FR-019, OQ-39)
+            assert self.shadow is not None
+            self.would_launch = c.n
+            self.shadow = replace(
+                self.shadow, shadow_launches=(*self.shadow.shadow_launches, self.now())
+            )
+            return "launched", None
+        orca = self._find_orca_or_skip()
+        try:
+            item = self._revalidate(c)
+        except _Transient:
+            return self._fail(c, "revalidation_transient")
+        try:
+            # Built from the item the re-read just confirmed, so a Status or
+            # Pipeline moved since examine can never launch the old command (R27).
+            prompt = launch.build_claim_prompt(
+                c.n, item.status_name, item.pipeline_name
+            )
+        except ValueError:
+            return self._fail(c, "prompt_invalid")
+        if self._day_cap_reached():
+            raise _Skip("day_cap")
+        self._origin_gate()
         assert self.doc is not None and self.login is not None
         assert self.account_id is not None
+        now = self.now()  # one reading: the id time and the pending time agree
+        op_id = d.new_operation_id(now)  # watcher-made, saved before the call
         ctx = record.PendingContext(
             approver_id=approval.approver_id,  # type: ignore[arg-type]
             approval_event_id=approval.approval_event_id,  # type: ignore[arg-type]
@@ -1325,32 +1898,31 @@ class _Cycle:
             launch_cwd=str(cfg.worktree),
             launch_login=self.login,
             launch_account_id=self.account_id,
+            launch_prompt=prompt,
+            operation_id=op_id,
         )
         before_pending = self.doc  # restored whole: a partial undo fails validate
-        self._set(record.mark_pending(self.doc, c.n, ctx, self.now()))
-        c.marked = True
-        # Issue 891: Implement (like every Status) is recorded only now, so a
-        # skipped or failed attempt leaves the earlier value for the retry.
-        self._set(
-            record.set_seen_status(
-                self.doc,
-                c.n,
-                item.status_name or "",
-                self.now(),
-                [i.number for i in self.discovered or ()],
-            )
-        )
-        self._save()  # FR-010: durable before the launch call
-        # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
-        # (design 647, AC-19). Put the previous document back and start no launch.
-        if not self.deadline.launch_allowed():
-            self._set(before_pending)
-            c.marked = False
-            self._save()
-            raise _Skip("budget_exhausted")
+        self._write_pending(c, item, ctx, now, before_pending)
         _remember_prompt(cfg.state_dir, c.n, prompt)
-        outcome = d.launcher.launch(orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S)
-        now = self.now()
+        outcome = d.launcher.launch(
+            orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S, operation_id=op_id
+        )
+        if outcome.kind == "unknown" and outcome.detail == "replay_refused_locally":
+            # The Orca CLI refused the id before any host call: nothing started, so
+            # one send without it cannot duplicate. The entry loses only its id; the
+            # cut-off check inside _write_pending guards the second call.
+            self._set(before_pending)
+            if d.store.disabled():  # DISABLED may have appeared during the first call
+                c.marked = False
+                self._save()
+                raise _Stop("disabled_mid_cycle", stamp=True)
+            self._write_pending(
+                c, item, replace(ctx, operation_id=None), now, before_pending
+            )
+            outcome = d.launcher.launch(
+                orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S, operation_id=None
+            )
+        now = self.now()  # a fresh reading taken after the launcher returned
         if outcome.kind == "launched":
             op = outcome.operation_id or ""
             self._set(record.mark_launched(self.doc, c.n, op, now))
@@ -1367,6 +1939,199 @@ class _Cycle:
         self._set(record.mark_spawn_error(self.doc, c.n, now))
         self._cond("spawn_error")
         return "spawn_error", "abandoned"
+
+    def _write_pending(
+        self,
+        c: _Cand,
+        item: predicates.ProjectItem,
+        ctx: record.PendingContext,
+        now: datetime,
+        before_pending: StoreDoc,
+    ) -> None:
+        """Write the ``pending`` entry durably, or put ``before_pending`` back.
+
+        The pending write, the seen-status write and the save, then the cut-off
+        check with its undo. A step the legacy relaunch can run again.
+        """
+        assert self.doc is not None
+        self._set(record.mark_pending(self.doc, c.n, ctx, now))
+        c.marked = True
+        # Issue 891: Implement (like every Status) is recorded only now, so a
+        # skipped or failed attempt leaves the earlier value for the retry.
+        self._set(
+            record.set_seen_status(
+                self.doc,
+                c.n,
+                item.status_name or "",
+                now,
+                [i.number for i in self.discovered or ()],
+            )
+        )
+        self._save()  # FR-010: durable before the launch call
+        # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
+        # (design 647, AC-19). Put the previous document back and start no launch;
+        # the id goes with it, and the next cycle makes a fresh one.
+        if not self.deadline.launch_allowed():
+            self._set(before_pending)
+            c.marked = False
+            self._save()
+            raise _Skip("budget_exhausted")
+
+    # -- W11: the recovery pass (source sections 4.2 to 4.4) -----------------------
+
+    def _recover_unknown(self) -> None:
+        """Replay at most one ``unknown`` launch, once, behind the closed gate.
+
+        Returns at once while ``launch.AUTO_RETRY_ALLOWED`` is False. The work list
+        needs no GitHub read: ``record.retry_due`` is None and the entry's directory
+        is the configured worktree. Each entry's claim marker is read first (a hit is
+        T-10, no replay); the first entry that passes is the one revalidated this
+        cycle (D-2) and the pass ends after ``_replay`` whatever its result.
+        """
+        if not launch.AUTO_RETRY_ALLOWED:
+            return
+        assert self.doc is not None
+        cfg = self.deps.config
+        here = str(cfg.worktree)
+        now = self.now()
+        work = sorted(
+            n
+            for n, e in self.doc.entries.items()
+            if record.retry_due(e, now) is None and e.launch_cwd == here
+        )
+        if not work or not os.path.isdir(cfg.worktree):
+            return
+        for n in work:
+            if self.halt or self.deadline.timeout_for(GH_TIMEOUT_S) is None:
+                return
+            e = self.doc.entries[n]
+            c = _Cand(
+                n,
+                None,
+                e,
+                approval=ApprovalResult(
+                    True, None, e.approver_id, e.approval_event_id, e.approved_at
+                ),
+            )
+            c.seen_prior = self.doc.seen_status.get(n)
+            try:
+                markers = self._val(
+                    github.marker_comments(
+                        self.deps.runner,
+                        self.budget,
+                        n,
+                        self._tf,
+                        repo=cfg.repo,
+                    )
+                )
+                if self._hit(markers, e.pending_at, None, self.doc.rearmed.get(n)):
+                    self._issue_line(c, *self._claim(c, None))  # T-10, no replay
+                    continue
+            except _Skip as skip:  # an unreadable marker defers this entry only
+                self._issue_line(c, skip.reason)
+                if skip.reason == "budget_exhausted":
+                    return
+                continue
+            try:
+                self._issue_line(c, *self._replay(c))
+            except _Skip as skip:
+                self._issue_line(c, skip.reason)
+            except _Transient:
+                pass  # a transient re-read defers with no write and no line
+            return  # D-2: one revalidation per cycle, whatever the result
+
+    def _close_unspent(self, c: _Cand, shown: str) -> tuple[str, str]:
+        """T-14 ``retry_not_attempted``: close the allowance with no replay."""
+        assert self.doc is not None
+        self._set(
+            record.mark_retry_closed(self.doc, c.n, "retry_not_attempted", self.now())
+        )
+        self._save()
+        return shown, "unknown"
+
+    def _replay(self, c: _Cand) -> tuple[str, str | None]:
+        """The eleven steps of source 4.4: ``(reason, entry state or None)``.
+
+        Mirrors ``_launch``. Step 4 re-reads the edits and events and applies
+        ``unchanged_since`` against the stored ``approved_at`` (the approval's
+        content binding); the same events read also re-validates the approval (still
+        valid, same event id and approver as stored, both labels still on by the
+        newest label event of that read). A definite no (``_DEFINITE_NO``, an edit after approval, a
+        changed stage prompt)
+        spends the allowance with T-14 ``retry_not_attempted``; every other failure
+        before the write-ahead save defers and leaves the store as it was.
+        """
+        d, cfg = self.deps, self.deps.config
+        e = c.entry
+        assert self.doc is not None and e is not None
+        assert e.launch_prompt is not None and e.operation_id is not None
+        if self.dry_run:  # step 1: report only; no store, no shadow, no probe
+            self.would_launch = c.n
+            self.would_retry = True
+            self.halt = True  # as a dry-run candidate launch does: no fresh launch
+            return "retry_due", None
+        orca = self._find_orca_or_skip()  # step 2
+        try:
+            item = self._revalidate(c)  # step 3
+        except _Skip as skip:
+            if skip.reason in _DEFINITE_NO:
+                return self._close_unspent(c, "retry_not_attempted")
+            raise
+        # Step 4: the approval binds the content. A body, comment or title change
+        # after approved_at is a definite no (``/sc:issue --claim`` would read it).
+        # Unreserved reads: a transient or budget failure defers, no store write.
+        approved_at = c.approval.approved_at if c.approval is not None else None
+        if approved_at is None:
+            return self._close_unspent(c, "retry_not_attempted")
+        closed = self._approval_still_binds(c, approved_at)
+        if closed is not None:
+            return self._close_unspent(c, closed)
+        try:  # step 5: the stage the approval was for is still the stage launched
+            expected: str | None = launch.build_claim_prompt(
+                c.n, item.status_name, item.pipeline_name
+            )
+        except ValueError:
+            expected = None
+        if (
+            expected is None
+            or expected != e.launch_prompt
+            or not launch.prompt_allowed(e.launch_prompt)
+        ):
+            return self._close_unspent(c, "retry_stage_changed")
+        if (  # step 6: the ship gate may be reopened, so defer
+            not launch.GOVERNED_LEVELS_ALLOWED
+            and item.pipeline_name not in (None, "None")
+        ):
+            raise _Skip("level_gated")
+        self._origin_gate()  # step 7
+        # Step 7b: the same check again, as late as the watcher can make it. The
+        # claim reads the issue itself after Orca starts, so a change in the gap
+        # between this read and that one cannot be bound (shortcut: the window is
+        # the save plus the Orca start; close it only with a snapshot hand-off).
+        closed = self._approval_still_binds(c, approved_at)
+        if closed is not None:
+            return self._close_unspent(c, closed)
+        before = self.doc  # restored whole when the deadline passes after the save
+        self._set(record.mark_retry_closed(self.doc, c.n, "retry_started", self.now()))
+        self._save()  # step 8: durable before the replay; at most one replay ever
+        c.marked = True
+        if not self.deadline.launch_allowed():  # step 9: the retry is not spent
+            self._set(before)
+            c.marked = False
+            self._save()
+            raise _Skip("budget_exhausted")
+        outcome = d.launcher.retry(  # step 10
+            orca, cfg.worktree, e.launch_prompt, e.operation_id, LAUNCH_TIMEOUT_S
+        )
+        reason = f"retry_{outcome.kind}"  # step 11
+        self._set(record.mark_retry_outcome(self.doc, c.n, reason, self.now()))
+        self.halt = True
+        if outcome.kind == "launched":
+            self.launched_issue = c.n
+        else:
+            self.attempted_issue = c.n
+        self._cond(reason)
+        return reason, "launched" if outcome.kind == "launched" else "unknown"
 
     # -- steps 13 to 15 ----------------------------------------------------------
 
@@ -1402,6 +2167,8 @@ class _Cycle:
 
     def _commit_shadow(self) -> None:
         shadow = self.shadow
+        if self.would_retry:  # N-01: a replay report is no shadow launch; save nothing
+            return
         if shadow is None or self.discovered is None:
             return
         launched = self.would_launch is not None
@@ -1446,6 +2213,7 @@ class _Cycle:
             duration_ms=int(self.deadline.elapsed() * 1000),
             discovery_count=self.discovery_count,
             clock_skew_s=self.clock_skew_s,
+            approvers_commit=self.approvers_commit,
         )
         lines = (*self.lines, cycle)
         try:
@@ -1533,7 +2301,7 @@ Pipeline that chose the prompt (R23), so the prompt is kept beside it.
 """
 
 
-def _read_prompts(state_dir: Path) -> dict[str, str]:
+def read_prompts(state_dir: Path) -> dict[str, str]:
     """The kept prompts; an unreadable or malformed file reads as none."""
     try:
         data = json.loads((state_dir / PROMPTS_FILE).read_text(encoding="utf-8"))
@@ -1548,7 +2316,7 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
     """Keep ``prompt`` for issue ``n`` (mode 0600, atomic). Best effort: a failure
     only means ``status`` prints no retry command for this launch."""
     try:
-        data = _read_prompts(state_dir)
+        data = read_prompts(state_dir)
         data[str(n)] = prompt
         tmp = state_dir / (PROMPTS_FILE + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -1559,25 +2327,172 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
         pass
 
 
-def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
-    """Return the ``cycle_streak`` of the audit log tail; never raise for a read.
+def _status_tail(log: audit.AuditLog | None) -> audit.AuditTail:
+    """The one audit tail read of a ``status_report`` call; never raise for a read.
 
-    ``audit`` is ``None`` for the default streak (no evidence). ``OSError``,
-    ``ValueError`` and ``RecursionError`` become ``evidence: "error"``; any other
-    exception is a programming error and surfaces.
+    ``log`` is ``None`` for an empty tail with no evidence. ``OSError``,
+    ``ValueError`` and ``RecursionError`` become ``read_error: "audit_unreadable"``;
+    any other exception is a programming error and surfaces. One call, never retried.
     """
-    if audit is None:
-        return cycle_streak(())
+    if log is None:
+        return audit.AuditTail((), 0, (), False, None)
     try:
-        tail = audit.read_tail()
+        return log.read_tail()
     except (OSError, ValueError, RecursionError):
-        return cycle_streak((), read_error="audit_unreadable")
+        return audit.AuditTail((), 0, (), False, "audit_unreadable")
+
+
+def _streak_for(tail: audit.AuditTail) -> CycleStreak:
+    """Return the ``cycle_streak`` of the captured audit tail; no I/O."""
     return cycle_streak(
         tail.lines,
         skipped=tail.skipped,
         files_read=tail.files_read,
         exhausted=tail.exhausted,
         read_error=tail.read_error,
+    )
+
+
+def _last_skip_reasons(tail: audit.AuditTail) -> dict[int, str]:
+    """Issue number to the reason of its newest ``skip`` decision in the audit tail.
+
+    Pure: no I/O. An unreadable or empty tail has no lines and reads as none.
+    """
+    out: dict[int, str] = {}
+    for item in tail.lines:  # oldest first, so a later line wins
+        reason, issue = item.get("reason"), item.get("issue")
+        if (
+            item.get("kind") == "decision"
+            and type(issue) is int
+            and type(reason) is str
+            and audit.REASON_TABLE.get(reason, ("",))[0] == "skip"
+        ):
+            out[issue] = reason
+    return out
+
+
+def _roles_warning(tail: audit.AuditTail) -> dict | None:
+    """The newest ``approver_roles_unreadable`` warning of the last cycle, or None.
+
+    The warning is written before its cycle's ``cycle`` line: a warning still
+    pending at the end belongs to a cycle in progress; a ``cycle`` line settles it,
+    and a cycle with no such warning clears the last one. Pure: no I/O.
+    """
+    pending = settled = None
+    for item in tail.lines:  # oldest first
+        kind = item.get("kind")
+        if kind == "cycle":
+            settled, pending = pending, None
+        elif kind == "warning" and item.get("reason") == "approver_roles_unreadable":
+            read_kind, wait = item.get("role_read_kind"), item.get("wait_s")
+            pending = {
+                "role_read_kind": read_kind if type(read_kind) is str else None,
+                "wait_s": wait if type(wait) is int else None,
+            }
+    return pending or settled
+
+
+def _tail_evidence(tail: audit.AuditTail, ignored_lines: int) -> str:
+    """How far the tail can be trusted; the first matching token wins.
+
+    ``error`` (a read error), ``missing`` (no file was read), ``partial`` (a torn
+    ending or ignored lines), ``limited`` (the budget cut the window), else
+    ``complete`` (the read window only, not proof that every record was written).
+    """
+    if tail.read_error is not None:
+        return "error"
+    if tail.files_read == ():
+        return "missing"
+    if tail.torn or ignored_lines > 0:
+        return "partial"
+    if tail.exhausted:
+        return "limited"
+    return "complete"
+
+
+def _discovery_sample(tail: audit.AuditTail) -> tuple[int | None, str, int]:
+    """``(count, sample, rejected_cycle_lines)``: the newest valid discovery count.
+
+    One pass over the ``cycle`` lines, oldest first, in physical order. A dry run
+    is ignored. A cycle line without a count keeps the older count but marks it
+    ``previous``; a present count that is not a non-negative ``int`` is rejected
+    and also ages the sample. Warning lines are never a source. Pure: no I/O.
+    """
+    newest: int | None = None
+    aged = False
+    rejected = 0
+    for line in tail.lines:
+        if line.get("kind") != "cycle":
+            continue
+        if classify_cycle(line) is None:
+            rejected += 1
+            continue
+        if line["dry_run"] is True:
+            continue
+        value = line.get("discovery_count")
+        if value is None:
+            aged = True
+            continue
+        if not (type(value) is int and value >= 0):
+            rejected += 1
+            aged = True
+            continue
+        newest, aged = value, False
+    if newest is None:
+        return None, "unknown", rejected
+    return newest, "previous" if aged else "latest", rejected
+
+
+def _skip_counts(tail: audit.AuditTail) -> tuple[dict[str, int], int]:
+    """``(counts, rejected_decision_lines)``: skip decisions per reason in the tail.
+
+    One pass. Only real (not dry-run) ``decision`` lines with a valid issue number
+    and a reason of the reason table whose kind is exactly ``skip`` are counted;
+    the skip set is read from ``audit.REASON_TABLE`` at call time, never listed
+    here. A rejected line adds to the second value and its text is never kept.
+    """
+    counts: dict[str, int] = {}
+    rejected = 0
+    for line in tail.lines:
+        if line.get("kind") != "decision":
+            continue
+        dry_run = line.get("dry_run")
+        if type(dry_run) is not bool:
+            rejected += 1
+            continue
+        if dry_run:
+            continue
+        if not predicates.valid_issue_number(line.get("issue")):
+            rejected += 1
+            continue
+        reason = line.get("reason")
+        if type(reason) is not str or reason not in audit.REASON_TABLE:
+            rejected += 1
+            continue
+        if audit.REASON_TABLE[reason][0] == "skip":
+            counts[reason] = counts.get(reason, 0) + 1
+    return {name: counts[name] for name in sorted(counts)}, rejected
+
+
+def _tail_facts(tail: audit.AuditTail) -> tuple[dict, dict]:
+    """The ``last_discovery`` and ``skip_counts`` report objects of one tail.
+
+    Pure. Both objects carry the same evidence token. With no file read the count,
+    warning and breakdown are null (never a zero); with a file read the breakdown is
+    an object, possibly empty. ``ignored_lines`` adds the damaged lines of the reader
+    and the lines the two reducers rejected; a torn fragment is not counted.
+    """
+    count, sample, rejected_cycles = _discovery_sample(tail)
+    by_reason, rejected_decisions = _skip_counts(tail)
+    ignored = tail.skipped + rejected_decisions + rejected_cycles
+    evidence = _tail_evidence(tail, ignored)
+    if tail.files_read == ():
+        count, sample, warning, by_reason = None, "unknown", None, None
+    else:
+        warning = None if count is None else count >= DISCOVERY_WARN
+    return (
+        {"count": count, "sample": sample, "warning": warning, "evidence": evidence},
+        {"by_reason": by_reason, "evidence": evidence, "ignored_lines": ignored},
     )
 
 
@@ -1598,15 +2513,20 @@ def status_report(
     ``argv`` is ``None`` rather than a guessed command.
 
     Reads local files only: ``dispatch.json``, the ``DISABLED`` mtime, the kept
-    prompts beside the store and, through ``audit.read_tail``, the bounded tail of
-    ``audit.jsonl`` and ``audit.jsonl.1`` for the ``cycle_streak`` key. No lock,
-    no write, no probe, no ``gh``; the audit read creates and changes no file.
-    ``audit`` may be ``None`` (the key then holds the default streak). Only typed
-    scalars are returned, never issue text. An unreadable store raises
-    ``StoreError`` before the audit log is touched; an unreadable audit log
-    never raises, it shows as ``cycle_streak.read_error``. The retry argv uses
-    the first ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses
-    the bare first name and does not raise (OQ-50).
+    prompts beside the store and, through one ``_status_tail`` read, the bounded
+    tail of ``audit.jsonl`` and ``audit.jsonl.1``. That one tail feeds the
+    ``cycle_streak`` key, the retry reasons, ``approver_roles_warning`` and the two
+    objects ``last_discovery`` (the newest discovery count, its sample, a warning at
+    ``DISCOVERY_WARN`` or more) and ``skip_counts`` (skip decisions per reason, and
+    the lines ignored). Both objects carry one evidence token: ``error``,
+    ``missing``, ``partial``, ``limited`` or ``complete``. No lock, no write, no
+    probe, no ``gh``; the audit read creates and changes no file. ``audit`` may be
+    ``None`` (the keys then hold the default streak and the ``missing`` objects).
+    Only typed scalars are returned, never issue text. An unreadable store raises
+    ``StoreError`` before the audit log is touched; an unreadable audit log never
+    raises, it shows as ``cycle_streak.read_error`` and the ``error`` token. The
+    retry argv uses the first ``_ORCA_CLIS`` name ``which`` resolves; with none
+    resolved it uses the bare first name and does not raise (OQ-50).
     """
     doc = _read_store_doc(store)
     last = doc.last_completed_cycle_at
@@ -1617,9 +2537,11 @@ def status_report(
     since = store.disabled_since()
     next_at = doc.next_permitted_at
     orca = _retry_orca(which)
-    kept = _read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    kept = read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    tail = _status_tail(audit)
     stale: list[dict] = []
     retry: list[dict] = []
+    pending_items: dict[int, dict] = {}
     for n in sorted(doc.entries):
         entry = doc.entries[n]
         if _is_stale(entry, now):
@@ -1632,9 +2554,24 @@ def status_report(
                 }
             )
         if entry.state == "unknown" and entry.operation_id and entry.launch_cwd:
+            closed = entry.retry_at is not None
+            due = record.retry_due(entry, now)
+            if closed:
+                retry_state, retry_reason = "closed", entry.last_reason
+            elif due is not None:
+                retry_state, retry_reason = "not_possible", due
+            elif not launch.AUTO_RETRY_ALLOWED:
+                retry_state, retry_reason = "not_possible", "gate_closed"
+            else:
+                retry_state, retry_reason = "pending", None
             argv = None
-            prompt = (prompts or {}).get(n) or kept.get(str(n))
-            if prompt is not None and launch.PROMPT_PATTERN.fullmatch(prompt):
+            prompt = entry.launch_prompt or (prompts or {}).get(n) or kept.get(str(n))
+            if (
+                not closed
+                and not launch.AUTO_RETRY_ALLOWED
+                and prompt is not None
+                and launch.prompt_allowed(prompt)
+            ):
                 try:
                     argv = launch.retry_argv(
                         orca, entry.launch_cwd, prompt, entry.operation_id
@@ -1647,8 +2584,18 @@ def status_report(
                     "operation_id": entry.operation_id,
                     "cwd": entry.launch_cwd,
                     "argv": argv,
+                    "retry_state": retry_state,
+                    "retry_at": None if not closed else format_utc(entry.retry_at),
+                    "retry_reason": retry_reason,
                 }
             )
+            if retry_state == "pending":
+                pending_items[n] = retry[-1]
+    if pending_items:  # D-11: the issue's last skip reason in the audit tail
+        skips = _last_skip_reasons(tail)
+        for n, item in pending_items.items():
+            item["retry_reason"] = skips.get(n)
+    last_discovery, skip_counts = _tail_facts(tail)
     return {
         "healthy": age is not None and age <= HEALTH_AGE_S,
         "last_completed_cycle_age_seconds": age,
@@ -1658,7 +2605,10 @@ def status_report(
         "day_cap_used": record.day_cap_count(doc, now),
         "stale": stale,
         "retry": retry,
-        "cycle_streak": _streak_for(audit).as_json(),
+        "cycle_streak": _streak_for(tail).as_json(),
+        "approver_roles_warning": _roles_warning(tail),
+        "last_discovery": last_discovery,
+        "skip_counts": skip_counts,
     }
 
 
@@ -1854,6 +2804,70 @@ def slo_numbers(lines: Iterable[dict], doc: StoreDoc, now: datetime) -> SloNumbe
         claimed_within_lease_share=reached / due if due else None,
         stale_count=sum(1 for e in doc.entries.values() if _is_stale(e, now)),
     )
+
+
+def slo_report(
+    store: Store,
+    audit: audit.AuditLog,
+    now: datetime,
+    *,
+    budget_bytes: int | None = None,
+) -> dict:
+    """Return the SLO report: the four numbers plus how complete their evidence is.
+
+    Reads the store first (``StoreError`` before any audit file is opened), then the
+    whole audit rotation set through ``audit.read_history`` (``budget_bytes``
+    overrides its default budget; a test uses it to cut the read). Reads local files
+    only: no lock, no write, no probe, no ``gh``. Only typed scalars and file names
+    are returned, never issue text. An unreadable audit log never raises: it shows
+    as ``read_error``.
+
+    ``evidence``: ``error`` when the reader set ``read_error``; else ``missing``
+    when no audit file was read; else ``limited`` when the budget cut a file before
+    its start; else ``complete``. ``complete`` says only that the budget cut nothing
+    of the files that were opened. It does not say the files cover the seven-day
+    window, and a rotation that lands during the lock-free read can drop the oldest
+    file before it is opened; judge the span from ``oldest_line_ts``.
+    ``window_days`` is the window of the exit-0 share only: the p95 wait and the
+    claimed share use every launched line read.
+    ``oldest_line_ts`` is the earliest ``ts`` that parses, or None.
+    """
+    doc = _read_store_doc(store)
+    lines: tuple[dict, ...] = ()
+    skipped, files_read, exhausted, read_error = 0, (), False, None
+    try:
+        if budget_bytes is None:
+            tail = audit.read_history()
+        else:
+            tail = audit.read_history(budget_bytes=budget_bytes)
+    except (OSError, ValueError, RecursionError):
+        read_error = "audit_unreadable"
+    else:
+        lines, skipped, files_read = tail.lines, tail.skipped, tail.files_read
+        exhausted, read_error = tail.exhausted, tail.read_error
+    numbers = slo_numbers(lines, doc, now)
+    stamps = [t for t in (_line_time(ln, "ts") for ln in lines) if t is not None]
+    if read_error is not None:
+        evidence = "error"
+    elif not files_read:
+        evidence = "missing"
+    elif exhausted:
+        evidence = "limited"
+    else:
+        evidence = "complete"
+    return {
+        "approval_to_launch_p95_s": numbers.approval_to_launch_p95_s,
+        "cycle_exit0_share": numbers.cycle_exit0_share,
+        "claimed_within_lease_share": numbers.claimed_within_lease_share,
+        "stale_count": numbers.stale_count,
+        "window_days": _SLO_WINDOW.days,
+        "lines_read": len(lines),
+        "skipped_lines": skipped,
+        "files_read": list(files_read),
+        "oldest_line_ts": format_utc(min(stamps)) if stamps else None,
+        "evidence": evidence,
+        "read_error": read_error,
+    }
 
 
 # The closed list of W6 verdict codes, in the order of the rule table (design 7.1).

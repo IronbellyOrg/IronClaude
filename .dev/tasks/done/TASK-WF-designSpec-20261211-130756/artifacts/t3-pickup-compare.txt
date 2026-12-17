@@ -1,0 +1,25 @@
+# Task 3 pickup comparison, run at 2026-12-11T13:38:20Z
+origin/integration commit: b4417681b5ae1d09757e048220f87e6b4bea5437
+commits HEAD is behind origin/integration: 55
+lines: worktree copy 531, integration text 531
+headings (line: text) in the integration text:
+81:## 4. Coordinator rules
+387:### WC-18. Peer coordinator question (read-only)
+424:### Issue pipeline duties
+481:## 5. Coordinator brief template
+headings in the worktree copy:
+81:## 4. Coordinator rules
+387:### WC-18. Peer coordinator question (read-only)
+424:### Issue pipeline duties
+481:## 5. Coordinator brief template
+sha256 of the extracts (lines 387-412 plus 424-426): installed copy as transcribed from the Read output, integration, worktree copy
+c7ea1307400f44c1edc87173e7356c0a4a57ce48661d3240aa8c376ddbccccac  /tmp/ic1091-installed-parts.txt
+c7ea1307400f44c1edc87173e7356c0a4a57ce48661d3240aa8c376ddbccccac  /tmp/ic1091-integration-parts.txt
+c7ea1307400f44c1edc87173e7356c0a4a57ce48661d3240aa8c376ddbccccac  /tmp/ic1091-worktree-parts.txt
+diff installed-parts integration-parts:
+IDENTICAL
+diff worktree copy against integration text (whole file), changed line ranges only:
+102,103c102,103
+sha256 of the whole files: worktree copy, integration text
+c8fbf3bb27cbcb3e22ff0d8d267c4070d352d373a899f83897af4bde7e15ccdb  src/superclaude/core/WORKER-CONTRACT.md
+04897dec742a63d4a4914590c0040c4178e51e69417e1d1a8603894b2d76703c  /tmp/ic1091-integration-WC.md

@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261204055824/adversarial/merged-output.md"
+  convergence_score: 0.8095
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261204055824/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+# notes (not contract fields):
+#   the one HIGH invariant (INV-022) was cleared by a documented decision in refactor-plan.md Change 1, not by a further debate round.
+#   convergence counted by final grade is 0.714 (INV-014); the figure above uses the protocol's definition (agreement on the superior approach).
+#   position-bias pass 2 was run by the orchestrator in the same context (limited independence).

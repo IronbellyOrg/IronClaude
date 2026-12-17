@@ -1,0 +1,30 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/brainstorms/20261204-issue-771-release-or-retain-terminals/adversarial/merged-output.md"
+  convergence_score: 1.00
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/brainstorms/20261204-issue-771-release-or-retain-terminals/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "After a restart the bound Run is still the Run that holds the finished worker's row", severity: HIGH}
+    - {id: INV-004, category: state_variables, assumption: "Every issue that reaches an eligible closeout has a Dispatch id in the adoption row and the by-dispatch pointer", severity: HIGH}
+    - {id: INV-005, category: guard_conditions, assumption: "Matching on Dispatch id alone means a release affects only that Dispatch, although nine handles own several rows", severity: HIGH}
+    - {id: INV-014, category: interaction_effects, assumption: "Every finished launched agent reaches a closed_now or already_closed closeout, so the settlement trigger always fires", severity: HIGH}
+    - {id: INV-016, category: sufficiency_challenge, assumption: "The consensus alone makes a finished fixture Run account for every relevant worker with no unexplained reclaimable row", severity: HIGH}
+
+# Notes (not part of the stable contract)
+notes:
+  convergence_basis: "27 of 27 diff points agreed by a 2-of-3 majority (19 unanimous, 8 majority); strict unanimity is 19 of 27 = 0.70"
+  convergence_status: "BLOCKED_BY_INVARIANTS: agreement is above the 0.75 threshold and all three taxonomy levels are covered, but 5 HIGH-severity invariants were UNADDRESSED after Round 2.5"
+  unresolved_conflicts_detail:
+    - "one question listing every Dispatch (two advocates) versus one question per Dispatch (one advocate)"
+    - "explicit workspace-loss acknowledgement before cleanup when a terminal is kept (one advocate) versus disclosure only (two advocates)"
+  invariant_handling: "Depth standard caps the debate at two rounds, so no third round ran. The 5 HIGH items were resolved in refactor-plan.md as new requirements (changes 5 to 9) and merged into merged-output.md as FR-2, FR-4, FR-6, FR-7 and FR-14, each tagged 'from the invariant probe, not debated'. They are listed above because they were never debated. The 7 MEDIUM items (INV-002, INV-007, INV-008, INV-009, INV-010, INV-011, INV-013) were also merged as requirements."
+  qualitative_scoring: "Pass 1 by the orchestrator and pass 2 by a separate evaluator disagreed on 5 of 90 criterion-variant pairs; each was re-evaluated. Quantitative metrics were counted by hand and are indicative."
+  known_limits:
+    - "Installed Orca release and retain syntax is NOT verified: this session's launch-level guard blocks every orca command."
+    - "Static wording tests do not prove live Orca behaviour."
+  token_budget: "Pre-flight estimate used the reference file's 15000 per proposal (about 50K); the skill's own table gives 150000 (about 495K). Measured subagent tokens as reported by the tool: about 1.41M, above the 1.25 times estimate abort threshold of about 619K. The threshold was not tracked during the run, so no abort was triggered; the run was allowed to finish."

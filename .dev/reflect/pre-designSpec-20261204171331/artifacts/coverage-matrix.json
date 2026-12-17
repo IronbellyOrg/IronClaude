@@ -1,0 +1,1006 @@
+{
+ "parsed_total": 0,
+ "parsed_ids": [],
+ "inferred_total": 72,
+ "matched_union": 54,
+ "coverage_pct": null,
+ "coverage_pct_union": 0.75,
+ "unmapped_requirements": [],
+ "unmapped_requirements_union": [
+  "INF-001",
+  "INF-004",
+  "INF-006",
+  "INF-007",
+  "INF-008",
+  "INF-028",
+  "INF-030",
+  "INF-040",
+  "INF-042",
+  "INF-056",
+  "INF-059",
+  "INF-061",
+  "INF-063",
+  "INF-065",
+  "INF-066",
+  "INF-067",
+  "INF-071",
+  "INF-072"
+ ],
+ "S_dev_density": 0.25,
+ "S_scope": 13,
+ "inferred_gt_parsed": true,
+ "matrix": [
+  {
+   "id": "INF-001",
+   "quote": "It adds no command, no option, no file kind, no deletion, and one git read shape.",
+   "cite": "source.md:19",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.5,
+   "best_task": 7,
+   "constraints_ratio": 0.7,
+   "n_words": 10
+  },
+  {
+   "id": "INF-002",
+   "quote": "Gap 1 scans every hunk line kind and the hunk-header tail; gap 2 scans file bytes, never the base85 block of a binary patch.",
+   "cite": "source.md:25",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "best_ratio": 0.812,
+   "best_task": 4,
+   "constraints_ratio": 0.438,
+   "n_words": 16
+  },
+  {
+   "id": "INF-003",
+   "quote": "Gap 3 parses tree objects out of the `cat-file --batch-all-objects` output already read; only gap 4 (`ls-files`) adds a read.",
+   "cite": "source.md:26",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_ratio": 0.733,
+   "best_task": 3,
+   "constraints_ratio": 0.4,
+   "n_words": 15
+  },
+  {
+   "id": "INF-004",
+   "quote": "`_URL_CREDENTIAL_PATTERN`, `_URL_CREDENTIAL_RE`, `_URL_CREDENTIAL_BYTES_RE` stay byte-for-byte unchanged (R1.7).",
+   "cite": "source.md:27",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.5,
+   "best_task": 5,
+   "constraints_ratio": 0.25,
+   "n_words": 8
+  },
+  {
+   "id": "INF-005",
+   "quote": "A scan that cannot read its input refuses; every reason names a path, patch, tree-entry part or index part, never matched text.",
+   "cite": "source.md:28",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.625,
+   "best_task": 2,
+   "constraints_ratio": 0.875,
+   "n_words": 16
+  },
+  {
+   "id": "INF-006",
+   "quote": "A refactor that moves code lands in its own behaviour-preserving commit.",
+   "cite": "source.md:29",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.286,
+   "best_task": 3,
+   "constraints_ratio": 0.714,
+   "n_words": 7
+  },
+  {
+   "id": "INF-007",
+   "quote": "a URL check on saved `.dev` and `.superclaude` files; reading names kept only in an index's resolve-undo extension; completeness for unbounded token shapes; a parser for git's quoted `diff --git` names.",
+   "cite": "source.md:31",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.318,
+   "best_task": 9,
+   "constraints_ratio": 0.545,
+   "n_words": 22
+  },
+  {
+   "id": "INF-008",
+   "quote": "so no scan may rewrite, trim or normalise what `_read_tracked` returns; this is why stripping hunk-header tails from the saved patch was rejected.",
+   "cite": "source.md:63",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.333,
+   "best_task": 4,
+   "constraints_ratio": 0.2,
+   "n_words": 15
+  },
+  {
+   "id": "INF-009",
+   "quote": "The one walker of a unified patch: yields `(kind, payload)` for every hunk line and header tail",
+   "cite": "source.md:73",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "best_ratio": 0.909,
+   "best_task": 4,
+   "constraints_ratio": 0.364,
+   "n_words": 11
+  },
+  {
+   "id": "INF-010",
+   "quote": "Decides whether the non-added hunk text of one patch holds a URL password outside a documentation host, or a header tail cut inside userinfo",
+   "cite": "source.md:74",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.765,
+   "best_task": 5,
+   "constraints_ratio": 0.588,
+   "n_words": 17
+  },
+  {
+   "id": "INF-011",
+   "quote": "The context-only URL rule (P3), the cut-tail rule and the measured cut length",
+   "cite": "source.md:75",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.75,
+   "best_task": 5,
+   "constraints_ratio": 0.25,
+   "n_words": 8
+  },
+  {
+   "id": "INF-012",
+   "quote": "Reads `index <old>..<new>` lines of a `--full-index` patch: path to blob id for the chosen side",
+   "cite": "source.md:76",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 2,
+   "constraints_ratio": 0.333,
+   "n_words": 12
+  },
+  {
+   "id": "INF-013",
+   "quote": "Reads the HEAD blob of every changed binary path in one `cat-file --batch` and applies the context URL rule",
+   "cite": "source.md:77",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "best_ratio": 0.714,
+   "best_task": 7,
+   "constraints_ratio": 0.357,
+   "n_words": 14
+  },
+  {
+   "id": "INF-014",
+   "quote": "Frames the output of `cat-file --batch[-all-objects]` into `(oid, type, start, stop)` records",
+   "cite": "source.md:78",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "best_ratio": 0.909,
+   "best_task": 1,
+   "constraints_ratio": 0.182,
+   "n_words": 11
+  },
+  {
+   "id": "INF-015",
+   "quote": "The one per-part name rule: split on `/` and newline, return the first part `SECRET_NAME_RE` matches",
+   "cite": "source.md:79",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 2,
+   "constraints_ratio": 0.3,
+   "n_words": 10
+  },
+  {
+   "id": "INF-016",
+   "quote": "Parses every tree object of a nested store and returns the first secret-named entry part; raises `ValueError` for an unreadable tree",
+   "cite": "source.md:80",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.929,
+   "best_task": 2,
+   "constraints_ratio": 0.357,
+   "n_words": 14
+  },
+  {
+   "id": "INF-017",
+   "quote": "byte-identical output; direct test at `test_archive.py:1863-1865`",
+   "cite": "source.md:86",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "best_ratio": 0.889,
+   "best_task": 4,
+   "constraints_ratio": 0.222,
+   "n_words": 9
+  },
+  {
+   "id": "INF-018",
+   "quote": "the triple `(hit, readable, ids)`, including the partial `ids` on an unreadable list",
+   "cite": "source.md:88",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 1,
+   "constraints_ratio": 0.125,
+   "n_words": 8
+  },
+  {
+   "id": "INF-019",
+   "quote": "keyword-only `urls: bool = True`; `urls=False` skips the URL pattern",
+   "cite": "source.md:89",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 8"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 8,
+   "constraints_ratio": 0.125,
+   "n_words": 8
+  },
+  {
+   "id": "INF-020",
+   "quote": "keyword-only `urls: bool = False`; regular files delegate to `_scan_stream`; link branch kept",
+   "cite": "source.md:90",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 8"
+   ],
+   "best_ratio": 0.818,
+   "best_task": 8,
+   "constraints_ratio": 0.273,
+   "n_words": 11
+  },
+  {
+   "id": "INF-021",
+   "quote": "three insertions: context scan after each patch's added-line check; `file_has_secret(..., urls=True)` in the unstaged-binary loop; `_old_binary_hit` after the staged-binary check",
+   "cite": "source.md:91",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.647,
+   "best_task": 5,
+   "constraints_ratio": 0.529,
+   "n_words": 17
+  },
+  {
+   "id": "INF-022",
+   "quote": "one new read (`ls-files -z --cached`), the tree check and the index check, in a fixed order",
+   "cite": "source.md:92",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 3,
+   "constraints_ratio": 0.917,
+   "n_words": 12
+  },
+  {
+   "id": "INF-023",
+   "quote": "name check on a symlink outside `objects/`",
+   "cite": "source.md:93",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_ratio": 0.75,
+   "best_task": 3,
+   "constraints_ratio": 0.5,
+   "n_words": 4
+  },
+  {
+   "id": "INF-024",
+   "quote": "`--root` after `-m`",
+   "cite": "source.md:94",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 10"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 10,
+   "constraints_ratio": 0.5,
+   "n_words": 2
+  },
+  {
+   "id": "INF-025",
+   "quote": "one entry `(\"ls-files\", (\"-z\", \"--cached\"))`",
+   "cite": "source.md:95",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_ratio": 0.833,
+   "best_task": 3,
+   "constraints_ratio": 1.0,
+   "n_words": 6
+  },
+  {
+   "id": "INF-026",
+   "quote": "comment only (the accepted residual)",
+   "cite": "source.md:96",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 5,
+   "constraints_ratio": 0.333,
+   "n_words": 3
+  },
+  {
+   "id": "INF-027",
+   "quote": "Inside a hunk a line whose first byte is `+`, space or `-` is yielded with that byte removed; every other line (file headers, `index`, mode lines, `GIT binary patch` base85 lines, the `\\` no-newline marker) is skipped.",
+   "cite": "source.md:108",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "best_ratio": 0.895,
+   "best_task": 4,
+   "constraints_ratio": 0.316,
+   "n_words": 19
+  },
+  {
+   "id": "INF-028",
+   "quote": "Never raises. Linear in `len(patch)`. Does not modify or return the patch itself, so the saved bytes are untouched.",
+   "cite": "source.md:109",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.455,
+   "best_task": 4,
+   "constraints_ratio": 0.273,
+   "n_words": 11
+  },
+  {
+   "id": "INF-029",
+   "quote": "True when `_URL_CONTEXT_BYTES_RE` matches the joined text, or when any header tail, one leading space removed, is at least `_HUNK_TAIL_CUT` bytes long and `_URL_CUT_TAIL_RE` matches it.",
+   "cite": "source.md:113",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.938,
+   "best_task": 5,
+   "constraints_ratio": 0.188,
+   "n_words": 16
+  },
+  {
+   "id": "INF-030",
+   "quote": "Added lines (`b\"+\"`) are never considered: they keep the strict rule in `_scan_tracked` (R1.4).",
+   "cite": "source.md:114",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.583,
+   "best_task": 5,
+   "constraints_ratio": 0.417,
+   "n_words": 12
+  },
+  {
+   "id": "INF-031",
+   "quote": "Raises `_Refuse` with a path-only reason for: a binary path with no complete old id; output over the cap; an unreadable record list; a missing object; a set of ids read that differs from the set requested.",
+   "cite": "source.md:121",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "best_ratio": 0.9,
+   "best_task": 7,
+   "constraints_ratio": 0.3,
+   "n_words": 20
+  },
+  {
+   "id": "INF-032",
+   "quote": "Skips all-zero ids and deduplicates ids; one `git cat-file --batch` call per save (existing worktree shape `_CAT_FILE_TAIL`).",
+   "cite": "source.md:122",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "best_ratio": 0.8,
+   "best_task": 7,
+   "constraints_ratio": 0.467,
+   "n_words": 15
+  },
+  {
+   "id": "INF-033",
+   "quote": "Raises `ValueError` where the old loop returned \"not readable\". `_git_object_hit` maps `ValueError` back to `(None, False, ids_so_far)`.",
+   "cite": "source.md:126",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "best_ratio": 0.917,
+   "best_task": 1,
+   "constraints_ratio": 0.0,
+   "n_words": 12
+  },
+  {
+   "id": "INF-034",
+   "quote": "Entry grammar `mode SP name NUL id`; id width 20 or 32 from the length of the record's own header id (40 or 64 hex); any other length, a bad mode, a missing separator, an empty name, a name holding `/`, a truncated id or trailing bytes make the tree unreadable.",
+   "cite": "source.md:131",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.964,
+   "best_task": 2,
+   "constraints_ratio": 0.214,
+   "n_words": 28
+  },
+  {
+   "id": "INF-035",
+   "quote": "Checks every entry, directories (`40000`) and gitlinks (`160000`) included, with `_secret_name_part`.",
+   "cite": "source.md:132",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 2,
+   "constraints_ratio": 0.125,
+   "n_words": 8
+  },
+  {
+   "id": "INF-036",
+   "quote": "One block reader (1 MiB blocks, 1024-byte tail) serves both.",
+   "cite": "source.md:135",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 8"
+   ],
+   "best_ratio": 0.8,
+   "best_task": 8,
+   "constraints_ratio": 0.4,
+   "n_words": 10
+  },
+  {
+   "id": "INF-037",
+   "quote": "`file_has_secret` still reads a symlink by its link text only and never opens its target",
+   "cite": "source.md:136",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 8"
+   ],
+   "best_ratio": 0.778,
+   "best_task": 8,
+   "constraints_ratio": 0.333,
+   "n_words": 9
+  },
+  {
+   "id": "INF-038",
+   "quote": "Per patch, right after 2a: context lines, removed lines and header tails, context URL rule and cut-tail rule",
+   "cite": "source.md:148",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 5,
+   "constraints_ratio": 0.25,
+   "n_words": 12
+  },
+  {
+   "id": "INF-039",
+   "quote": "HEAD blob of every changed binary path of both patches via one `cat-file --batch`: context URL rule",
+   "cite": "source.md:151",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "best_ratio": 0.846,
+   "best_task": 7,
+   "constraints_ratio": 0.385,
+   "n_words": 13
+  },
+  {
+   "id": "INF-040",
+   "quote": "All git reads of a folder happen first, inside one `try`, so the checks see one consistent snapshot of the outputs; then the checks run in a fixed order.",
+   "cite": "source.md:166",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.467,
+   "best_task": 2,
+   "constraints_ratio": 0.333,
+   "n_words": 15
+  },
+  {
+   "id": "INF-041",
+   "quote": "the existing exact reasons for reachable paths (asserted at `test_archive.py:1250-1252` and `1263-1265`) must keep winning",
+   "cite": "source.md:185",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.714,
+   "best_task": 2,
+   "constraints_ratio": 0.357,
+   "n_words": 14
+  },
+  {
+   "id": "INF-042",
+   "quote": "Adding `--root` makes a root commit list its files even when the user's `log.showRoot` is false.",
+   "cite": "source.md:189",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.583,
+   "best_task": 10,
+   "constraints_ratio": 0.5,
+   "n_words": 12
+  },
+  {
+   "id": "INF-043",
+   "quote": "Every reason names a path, a patch, a folder, a tree-entry part or an index part. None holds matched text.",
+   "cite": "source.md:203",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.769,
+   "best_task": 2,
+   "constraints_ratio": 0.923,
+   "n_words": 13
+  },
+  {
+   "id": "INF-044",
+   "quote": "possible secret in a context or removed line of {patch}",
+   "cite": "source.md:209",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 5,
+   "constraints_ratio": 0.5,
+   "n_words": 6
+  },
+  {
+   "id": "INF-045",
+   "quote": "possible secret in the HEAD version of {path}",
+   "cite": "source.md:210",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 7,
+   "constraints_ratio": 0.4,
+   "n_words": 5
+  },
+  {
+   "id": "INF-046",
+   "quote": "{folder} could not be scanned (a tree object could not be read)",
+   "cite": "source.md:215",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 2,
+   "constraints_ratio": 0.5,
+   "n_words": 6
+  },
+  {
+   "id": "INF-047",
+   "quote": "possible secret in {folder}: a secret-named path in its index ({part})",
+   "cite": "source.md:216",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 2,
+   "constraints_ratio": 0.714,
+   "n_words": 7
+  },
+  {
+   "id": "INF-048",
+   "quote": "The documentation-host exemption lives in a **separate compiled pattern** used only for HEAD text (context and removed lines, header tails, old binary blobs)",
+   "cite": "source.md:227",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 5,
+   "constraints_ratio": 0.333,
+   "n_words": 18
+  },
+  {
+   "id": "INF-049",
+   "quote": "Old binary blobs through `cat-file --batch` and `_batch_objects` under the **context rule**",
+   "cite": "source.md:231",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "best_ratio": 0.7,
+   "best_task": 7,
+   "constraints_ratio": 0.2,
+   "n_words": 10
+  },
+  {
+   "id": "INF-050",
+   "quote": "`--root` on `_LOCAL_PATHS_TAIL` only",
+   "cite": "source.md:232",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 10"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 10,
+   "constraints_ratio": 1.0,
+   "n_words": 2
+  },
+  {
+   "id": "INF-051",
+   "quote": "One **per-part** name helper for tree entries and index paths",
+   "cite": "source.md:233",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.625,
+   "best_task": 2,
+   "constraints_ratio": 0.75,
+   "n_words": 8
+  },
+  {
+   "id": "INF-052",
+   "quote": "**Fail closed** on any unreadable tree, id set or object",
+   "cite": "source.md:234",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.714,
+   "best_task": 2,
+   "constraints_ratio": 0.286,
+   "n_words": 7
+  },
+  {
+   "id": "INF-053",
+   "quote": "Saved `.dev` and `.superclaude` files stay **name and token only** (accepted residual)",
+   "cite": "source.md:235",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 9"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 9,
+   "constraints_ratio": 0.667,
+   "n_words": 9
+  },
+  {
+   "id": "INF-054",
+   "quote": "`ls-files -z --cached` is **registered nested-only**",
+   "cite": "source.md:236",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_ratio": 1.0,
+   "best_task": 3,
+   "constraints_ratio": 0.833,
+   "n_words": 6
+  },
+  {
+   "id": "INF-055",
+   "quote": "Tree-parser cases are **no-git unit tests**; one real-git dangling fixture proves the gap",
+   "cite": "source.md:237",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.917,
+   "best_task": 2,
+   "constraints_ratio": 0.417,
+   "n_words": 12
+  },
+  {
+   "id": "INF-056",
+   "quote": "Allowlist follows the constant; pinned lists in `test_runner.py` change in the same commit",
+   "cite": "source.md:250",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.556,
+   "best_task": 10,
+   "constraints_ratio": 0.333,
+   "n_words": 9
+  },
+  {
+   "id": "INF-057",
+   "quote": "The docs change is two sentences in `docs/user-guide/commands.md` outside the shared rules block.",
+   "cite": "source.md:254",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 13"
+   ],
+   "best_ratio": 0.909,
+   "best_task": 13,
+   "constraints_ratio": 0.727,
+   "n_words": 11
+  },
+  {
+   "id": "INF-058",
+   "quote": "the 24-probe exemption table (and that the strict pattern is unchanged)",
+   "cite": "source.md:264",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.857,
+   "best_task": 5,
+   "constraints_ratio": 0.714,
+   "n_words": 7
+  },
+  {
+   "id": "INF-059",
+   "quote": "gap 1 (four line placements, header tail, cut tail), section 5 (deleted and modified binaries), gap 2 (in-block and across a 1 MiB edge), the root-commit hole",
+   "cite": "source.md:265",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.476,
+   "best_task": 9,
+   "constraints_ratio": 0.381,
+   "n_words": 21
+  },
+  {
+   "id": "INF-060",
+   "quote": "Gap 3 (commit, tree, packed variant) and gap 4 (two names and a newline name) refuse by the exact reason, and no evidence clone exists",
+   "cite": "source.md:266",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.706,
+   "best_task": 2,
+   "constraints_ratio": 0.529,
+   "n_words": 17
+  },
+  {
+   "id": "INF-061",
+   "quote": "The new shape is accepted only in a registered nested folder; the changed tail follows the constant",
+   "cite": "source.md:267",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.5,
+   "best_task": 3,
+   "constraints_ratio": 0.7,
+   "n_words": 10
+  },
+  {
+   "id": "INF-062",
+   "quote": "Item 9: each test fails when the guarded line is removed; the prune spy is bound by signature",
+   "cite": "source.md:268",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 12"
+   ],
+   "best_ratio": 0.909,
+   "best_task": 12,
+   "constraints_ratio": 0.455,
+   "n_words": 11
+  },
+  {
+   "id": "INF-063",
+   "quote": "assert the fixture's precondition inside the test; compare the whole reason string; assert the secret is absent from the reason (and from notes and output for nested cases); pair every red test with a control that saves; observe each red test failing on the parent commit and record the names in the pull request body.",
+   "cite": "source.md:270",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.5,
+   "best_task": 2,
+   "constraints_ratio": 0.429,
+   "n_words": 28
+  },
+  {
+   "id": "INF-064",
+   "quote": "the deletion test's no-read assertion; the shape lists in `test_runner.py` (`WORKTREE_READS`, `NESTED_READS`, the refused list); `test_a_failing_scan_command_refuses_the_save` (new `ls-files` case and handler condition); `test_nested_scans_run_only_through_the_registered_nested_shapes` (one assertion); the prune spy extraction.",
+   "cite": "source.md:272",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "best_ratio": 0.64,
+   "best_task": 3,
+   "constraints_ratio": 0.52,
+   "n_words": 25
+  },
+  {
+   "id": "INF-065",
+   "quote": "docs lines 654 and 657, one guide test",
+   "cite": "source.md:292",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.429,
+   "best_task": 2,
+   "constraints_ratio": 0.571,
+   "n_words": 7
+  },
+  {
+   "id": "INF-066",
+   "quote": "Commit 8 changes behaviour (the tail grows from 256 to 1024 bytes), so it is a fix with its own test, not a refactor.",
+   "cite": "source.md:294",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.583,
+   "best_task": 8,
+   "constraints_ratio": 0.583,
+   "n_words": 12
+  },
+  {
+   "id": "INF-067",
+   "quote": "Dependencies between commits: 2 needs 1 (`_batch_objects`); 3 needs 2 (`_secret_name_part`); 5 needs 4 (`_hunk_lines`); 7 needs 1 and 6 (`_batch_objects`, `_index_blob_ids`); 9 needs 8 (gap 2 calls the new `urls` keyword).",
+   "cite": "source.md:294",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.364,
+   "best_task": 2,
+   "constraints_ratio": 0.318,
+   "n_words": 22
+  },
+  {
+   "id": "INF-068",
+   "quote": "Name the defaults in a one-line comment at each definition.",
+   "cite": "source.md:319",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "best_ratio": 0.667,
+   "best_task": 5,
+   "constraints_ratio": 0.5,
+   "n_words": 6
+  },
+  {
+   "id": "INF-069",
+   "quote": "`--root` must sit in the same position, after `-m`, in the constant, in `WORKTREE_READS`, and in the \"registered tail plus one flag\" entry of the refused list",
+   "cite": "source.md:321",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 10"
+   ],
+   "best_ratio": 0.857,
+   "best_task": 10,
+   "constraints_ratio": 0.429,
+   "n_words": 14
+  },
+  {
+   "id": "INF-070",
+   "quote": "Keep 3009 unchanged; do not \"unify\" it in this change.",
+   "cite": "source.md:323",
+   "source": "inferred",
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "best_ratio": 0.6,
+   "best_task": 2,
+   "constraints_ratio": 0.4,
+   "n_words": 5
+  },
+  {
+   "id": "INF-071",
+   "quote": "At implementation time: measure the hunk-header cut length and set `_HUNK_TAIL_CUT`; confirm the orphan-root and packed fixtures run as described (otherwise skip with the recorded reason); record each red run in the pull request body.",
+   "cite": "source.md:338",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.44,
+   "best_task": 5,
+   "constraints_ratio": 0.36,
+   "n_words": 25
+  },
+  {
+   "id": "INF-072",
+   "quote": "No `--force`, no `git branch -D`, no new file deletion; reasons name a path, patch, entry part or index part only; one new git read shape, registered nested-only, plus one changed tail; nothing outside the save step, its tests and two documentation lines changes",
+   "cite": "source.md:340",
+   "source": "inferred",
+   "match_method": "none",
+   "matched_task_ids": [],
+   "best_ratio": 0.533,
+   "best_task": 5,
+   "constraints_ratio": 0.9,
+   "n_words": 30
+  }
+ ]
+}

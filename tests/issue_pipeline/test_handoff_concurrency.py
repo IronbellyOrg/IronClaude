@@ -122,10 +122,17 @@ def test_creates_with_different_claims_make_one_record_and_the_rest_blocked(
 def test_two_creates_through_the_cli_at_once_make_one_record(tmp_path: Path) -> None:
     folder = tmp_path / "9"
     folder.mkdir()
+    # the route floor check of handoff-create reads the summary and the steps (issue 1083):
+    # a bug of simple complexity with one valid step is not judged against the floor
+    texts = {
+        "launch-prompt.md": "launch-prompt.md",
+        "next-steps.md": "1. `/sc:troubleshoot the symptom`\n",
+        "issue-summary.md": "- Type: bug\n- Complexity: simple (rubric: `refs/claim.md`)\n",
+    }
     files = []
     for name in ho.INPUT_NAMES:
         path = tmp_path / name
-        path.write_text(name)
+        path.write_text(texts[name])
         files.append(path)
 
     def worker(n: int, start, out) -> None:

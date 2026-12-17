@@ -43,3 +43,44 @@ def test_persona_check_accepts_both_surfaces():
         re.search(r"(?<!~/)\.claude/agents/<persona>\.md", line)
         and "~/.claude/agents/<persona>.md" in line
     )
+
+
+_HOME_SKILL = re.compile(r"~/\.claude/skills/([a-z0-9-]+)/")
+_COORDINATOR_SITES = [
+    _SKILLS / "sc-coordinator-protocol" / "SKILL.md",
+    _SKILLS.parent / "commands" / "coordinator.md",
+]
+
+
+def _home_only_skill_lines(text: str) -> list[str]:
+    """Lines that name an installed skill path without its project `.claude/skills/<name>/` twin."""
+    bad = []
+    for line in text.splitlines():
+        # The Wave 0 loader runs from the installed copy only: a checkout copy is controlled by a contributor.
+        if "scripts/load-guide.sh" in line:
+            continue
+        for name in _HOME_SKILL.findall(line):
+            if not re.search(rf"(?<!~/)\.claude/skills/{re.escape(name)}/", line):
+                bad.append(line.strip())
+    return bad
+
+
+def test_coordinator_skill_and_command_name_both_surfaces_of_every_skill_path():
+    for path in _COORDINATOR_SITES:
+        text = path.read_text(encoding="utf-8")
+        assert _HOME_SKILL.search(text), (
+            f"{path.name}: expected an installed skill path"
+        )
+        assert _home_only_skill_lines(text) == [], f"{path.name}: home-only skill path"
+
+
+def test_a_home_only_skill_path_is_caught():
+    line = "Read `~/.claude/skills/sc-coordinator-protocol/SKILL.md` first."
+    assert _home_only_skill_lines(line) == [line]
+    both = (
+        line
+        + " The project `.claude/skills/sc-coordinator-protocol/SKILL.md` copy serves a dev checkout."
+    )
+    assert _home_only_skill_lines(both) == []
+    loader = "bash ~/.claude/skills/sc-coordinator-protocol/scripts/load-guide.sh"
+    assert _home_only_skill_lines(loader) == []

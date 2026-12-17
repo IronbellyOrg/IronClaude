@@ -1,0 +1,4 @@
+uv run pytest tests/skills tests/commands tests/core tests/review tests/recommend -q: ============ 7234 passed, 3 skipped, 2 xfailed in 330.32s (0:05:30) ============
+make lint: All checks passed! rc=0
+uv run pytest tests/skills/test_spec_panel_stoprule_unattended.py -q: 44 passed
+git diff --quiet HEAD for stoprule.py, rubric.md, canaries.json, finding-grader.md: exit 0; tests/skills/test_stoprule_script.py unchanged

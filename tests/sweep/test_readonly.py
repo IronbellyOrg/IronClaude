@@ -36,6 +36,9 @@ WORKER_LIST = ("orchestration", "worker-list", "--run", RUN, "--json")
 TASKS_READY = ("orchestration", "task-list", "--ready", "--run", RUN, "--json")
 TASKS_ALL = ("orchestration", "task-list", "--run", RUN, "--json")
 WORKTREE_PS = ("worktree", "ps", "--json")
+RUN_CURRENT = ("orchestration", "run-current")
+DISPATCH = "ctx_000000000001"
+WORKER_SHOW = ("orchestration", "worker-show", "--dispatch", DISPATCH, "--json")
 
 _FIXED_IDENTITY = {
     "GIT_CONFIG_GLOBAL": "/dev/null",
@@ -107,9 +110,37 @@ def test_check_git_args_allows_only_the_listed_call(recorder):
 # --- One git argv per discovered worktree (FR-025, NFR-002) -------------------------------
 
 
-def _canned_orca(patch_orca, worktrees: list[Path]) -> None:
-    """Answer the four reads of a one-Run sweep; ``worktree ps`` lists ``worktrees``."""
-    patch_orca.respond(WORKER_LIST, {"workers": []})
+def _canned_orca(
+    patch_orca, worktrees: list[Path], worker_path: Path | None = None
+) -> None:
+    """Answer the four reads of a one-Run sweep; ``worktree ps`` lists ``worktrees``.
+
+    ``worker_path`` adds one worker whose ``worktreeId`` path is that folder (and its show).
+    """
+    workers = []
+    if worker_path is not None:
+        workers.append(
+            {
+                "dispatchId": DISPATCH,
+                "taskId": "task_0",
+                "dispatchStatus": "completed",
+                "resource": {"worktreeId": f"repo-1::{worker_path}"},
+            }
+        )
+        patch_orca.respond(
+            WORKER_SHOW,
+            {
+                "dispatch": {
+                    "id": DISPATCH,
+                    "runId": RUN,
+                    "status": "completed",
+                    "assigneeHandle": "term_abc",
+                },
+                "projection": {"liveness": {"verdict": "exited"}},
+                "terminal": {},
+            },
+        )
+    patch_orca.respond(WORKER_LIST, {"workers": workers})
     patch_orca.respond(TASKS_READY, {"tasks": []})
     patch_orca.respond(TASKS_ALL, {"tasks": []})
     patch_orca.respond(
@@ -119,7 +150,14 @@ def _canned_orca(patch_orca, worktrees: list[Path]) -> None:
 
 def _collect(sweep_root, fixed_now) -> None:
     window = timedelta(hours=6)
-    ctx = SweepContext(fixed_now, window, fixed_now - window, sweep_root.root, (RUN,))
+    ctx = SweepContext(
+        fixed_now,
+        window,
+        fixed_now - window,
+        sweep_root.root,
+        (RUN,),
+        bound_runs=(RUN,),
+    )
     probes.collect(ctx, (RUN,), sweep_root.root, probes.Budget())
 
 
@@ -337,7 +375,8 @@ def sweep_env(
     sweep_root.package("pkg-a", worktree=other, ledger="ledger\n")
     sweep_root.transcript(stamps=(fixed_now,), worktree=other)
     sweep_root.tab_entry("tab1+leaf1", "session-0001", other, "term_abc")
-    _canned_orca(patch_orca, [other])
+    patch_orca.respond(RUN_CURRENT, RUN)
+    _canned_orca(patch_orca, [other], worker_path=other)
     patch_git.default = "## main\0"
     return SimpleNamespace(
         sweep_root=sweep_root,
@@ -356,9 +395,7 @@ def sweep_env(
 
 
 def _invoke(env):
-    return CliRunner().invoke(
-        sweep_group, ["run", "--run", RUN, "--root", str(env.root)]
-    )
+    return CliRunner().invoke(sweep_group, ["run", "--root", str(env.root)])
 
 
 def _prepare(env, existing: str) -> None:
@@ -391,8 +428,18 @@ def test_sweep_run_adds_exactly_one_report_and_changes_nothing_else(
         "dev": [sweep_env.sweeps],
         "sweeps": [],
     }[existing]
-    # Exactly the report, plus the folders that were new; nothing modified or removed.
-    assert_only_added(before, after, {report, *new_folders})
+    # Exactly the report, its json pair and the fixed latest.json (created whole on the first
+    # run), plus the folders that were new; nothing modified or removed.
+    assert_only_added(
+        before,
+        after,
+        {
+            report,
+            report.with_suffix(".json"),
+            sweep_env.sweeps / commands.LATEST_NAME,
+            *new_folders,
+        },
+    )
     kind, size, _, _ = after[str(report)]
     assert (kind, size > 0) == ("file", True)  # a real, non-empty file
 
@@ -405,11 +452,47 @@ def test_no_temp_file_and_no_second_name_remain_after_exit_0(sweep_env, existing
 
     assert result.exit_code == 0, result.output
     report = Path(json.loads(result.stdout)["report_path"])
-    assert sorted(p.name for p in sweep_env.sweeps.iterdir()) == [report.name]
+    pair = report.with_suffix(".json")
+    latest = sweep_env.sweeps / commands.LATEST_NAME
+    assert sorted(p.name for p in sweep_env.sweeps.iterdir()) == sorted(
+        [report.name, pair.name, latest.name]
+    )
     # The temp file was a second hard-linked name; one name left means link count 1.
     assert os.stat(report).st_nlink == 1
+    assert os.stat(pair).st_nlink == 1
+    assert os.stat(latest).st_nlink == 1
+    assert latest.read_text("utf-8") == pair.read_text("utf-8")
+    assert json.loads(pair.read_text("utf-8"))["report_path"] == str(report)
     everywhere = snapshot(sweep_env.paths)
     assert [p for p in everywhere if p.endswith(".tmp")] == []
+
+
+def test_a_second_run_adds_a_report_pair_and_the_backup_and_changes_only_latest_json(
+    sweep_env,
+):
+    first = _invoke(sweep_env)
+    assert first.exit_code == 0, first.output
+    latest = sweep_env.sweeps / commands.LATEST_NAME
+    old_latest = latest.read_bytes()
+    before = snapshot(sweep_env.paths)
+
+    second = _invoke(sweep_env)
+
+    after = snapshot(sweep_env.paths)
+    assert second.exit_code == 0, second.output
+    report = Path(json.loads(second.stdout)["report_path"])
+    added, removed, modified = diff(before, after)
+    assert not removed, f"removed: {sorted(removed)}"
+    # The one file changed is latest.json, rewritten in place; its old content is the backup.
+    assert modified == {str(latest)}
+    assert added == {
+        str(report),
+        str(report.with_suffix(".json")),
+        str(sweep_env.sweeps / commands.LATEST_BACKUP_NAME),
+    }
+    assert (sweep_env.sweeps / commands.LATEST_BACKUP_NAME).read_bytes() == old_latest
+    assert latest.read_text("utf-8") == second.stdout
+    assert [p for p in after if p.endswith(".tmp")] == []
 
 
 def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(
@@ -417,9 +500,9 @@ def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(
 ):
     real_publish = commands._publish
 
-    def publish_and_stray_write(text, output_dir, now):
+    def publish_and_stray_write(text, output_dir, now, *rest, **named):
         (sweep_env.sweep_root.home / "stray.txt").write_text("not allowed\n")
-        return real_publish(text, output_dir, now)
+        return real_publish(text, output_dir, now, *rest, **named)
 
     monkeypatch.setattr(commands, "_publish", publish_and_stray_write)
     before = snapshot(sweep_env.paths)
@@ -432,7 +515,13 @@ def test_the_snapshot_check_catches_a_stray_write_made_during_the_run(
         assert_only_added(
             before,
             snapshot(sweep_env.paths),
-            {report, sweep_env.root / ".dev", sweep_env.sweeps},
+            {
+                report,
+                report.with_suffix(".json"),
+                sweep_env.sweeps / commands.LATEST_NAME,
+                sweep_env.root / ".dev",
+                sweep_env.sweeps,
+            },
         )
 
 
@@ -451,11 +540,20 @@ def test_a_sweep_starts_no_process_and_records_only_allowlisted_argv(sweep_env):
     assert result.exit_code == 0, result.output  # a process start would exit 1 here
     orca_calls = [call["args"] for call in sweep_env.orca.calls]
     assert orca_calls, "the sweep made no Orca read at all"
-    assert set(orca_calls) == {WORKER_LIST, TASKS_READY, TASKS_ALL, WORKTREE_PS}
+    assert set(orca_calls) == {
+        RUN_CURRENT,
+        WORKER_LIST,
+        TASKS_READY,
+        TASKS_ALL,
+        WORKTREE_PS,
+        WORKER_SHOW,
+    }
     git_calls = sweep_env.git.calls
     assert [c["cwd"] for c in git_calls] == [
         sweep_env.root.resolve(),
-        sweep_env.sweep_root.base.joinpath("worktrees", "wt-a").resolve(),
+        sweep_env.sweep_root.base.joinpath(
+            "worktrees", sweep_env.root.name, "wt-a"
+        ).resolve(),
     ]
     assert all(c["args"] == STATUS_ARGS for c in git_calls)
     assert all(c["argv"][:3] == ["git", "--no-optional-locks", "-C"] for c in git_calls)
@@ -534,3 +632,119 @@ def test_real_git_lock_free_status_and_gitignore(tmp_path):
             "control inconclusive: a plain git status did not rewrite the index here",
             stacklevel=1,
         )
+
+
+# --- Issue 954, Task 8: the kept-copy fallback writes nothing -------------------------------------------
+
+
+def _kept_env(sweep_env, tamper: bool):
+    """Keep a contract with the real writer, remove its worktree, and fake the Orca answers.
+
+    The worker's brief names the contract in the removed worktree, so the sweep falls back to
+    the kept copy under ``<root>/.dev/run-contracts/``. ``tamper`` changes one byte of the copy
+    afterwards, so the copy is refused.
+    """
+    from superclaude.cli.contract import contract_group
+
+    root = sweep_env.root
+    gone = sweep_env.sweep_root.base / "worktrees" / root.name / "gone-wt"
+    original = gone / ".dev" / "y" / "return-contract.yaml"
+    original.parent.mkdir(parents=True)
+    original.write_text("worker_status: succeeded\nreason: done\n", encoding="utf-8")
+    kept = CliRunner().invoke(
+        contract_group,
+        [
+            "keep",
+            "--root",
+            str(root),
+            "--dispatch",
+            DISPATCH,
+            "--run",
+            RUN,
+            "--from",
+            str(original),
+        ],
+    )
+    assert kept.exit_code == 0, kept.output
+    shutil.rmtree(gone)  # the worktree is removed
+    if tamper:
+        copy = root / ".dev" / "run-contracts" / DISPATCH / "return-contract.yaml"
+        copy.write_text(copy.read_text("utf-8") + "# changed\n", encoding="utf-8")
+    sweep_env.orca.respond(
+        WORKER_LIST,
+        {
+            "workers": [
+                {
+                    "dispatchId": DISPATCH,
+                    "taskId": "task_0",
+                    "dispatchStatus": "completed",
+                    "resource": {"worktreeId": f"repo-1::{gone}"},
+                }
+            ]
+        },
+    )
+    # An ended worker keeps its path only in ``worker.worktreeId`` of its show (issue 766).
+    sweep_env.orca.respond(
+        WORKER_SHOW,
+        {
+            "dispatch": {
+                "id": DISPATCH,
+                "runId": RUN,
+                "status": "completed",
+                "assigneeHandle": "term_abc",
+            },
+            "worker": {"worktreeId": f"repo-1::{gone}"},
+            "projection": {"liveness": {"verdict": "exited"}},
+            "terminal": {},
+        },
+    )
+    sweep_env.orca.respond(
+        TASKS_ALL, {"tasks": [{"id": "task_0", "spec": f"write {original}"}]}
+    )
+    return root / ".dev" / "run-contracts"
+
+
+def _sources(result) -> dict[str, dict]:
+    report = Path(json.loads(result.stdout)["report_path"])
+    pair = json.loads(report.with_suffix(".json").read_text("utf-8"))
+    return {s["name"]: s for s in pair["sources"]}
+
+
+@pytest.mark.parametrize(
+    ("tamper", "coverage", "unscanned"),
+    [
+        (
+            False,
+            "read (kept copy; window check skipped: dispatch_ended absent)",
+            None,
+        ),
+        (True, "unscanned", "kept copy refused: hash mismatch"),
+    ],
+    ids=["accepted-copy", "refused-copy"],
+)
+def test_the_kept_copy_fallback_leaves_the_kept_folder_untouched_and_writes_only_reports(
+    sweep_env, tamper, coverage, unscanned
+):
+    kept_dir = _kept_env(sweep_env, tamper)
+    before_kept = snapshot([kept_dir])
+    before = snapshot(sweep_env.paths)
+
+    result = _invoke(sweep_env)
+
+    assert result.exit_code == 0, result.output
+    source = _sources(result)[f"contract {DISPATCH}"]
+    assert (source["coverage"], source["unscanned"]) == (coverage, unscanned)
+    # Every file under .dev/run-contracts/ is byte-identical, and the only additions anywhere are
+    # the reports under .dev/sweeps/ (the reading of "the sweep writes no file", Constraints).
+    assert snapshot([kept_dir]) == before_kept
+    report = Path(json.loads(result.stdout)["report_path"])
+    assert_only_added(
+        before,
+        snapshot(sweep_env.paths),
+        {
+            report,
+            report.with_suffix(".json"),
+            sweep_env.sweeps / commands.LATEST_NAME,
+            sweep_env.sweeps,
+        },
+    )

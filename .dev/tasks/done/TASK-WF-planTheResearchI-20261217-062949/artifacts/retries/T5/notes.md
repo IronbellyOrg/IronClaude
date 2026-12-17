@@ -1,0 +1,3 @@
+7bd3c071e8631841d126ac74c39844ec60ea1e6e
+A1 r1-1 F1.1 note ./artifacts/variants/variant-b-size-aware.md:60 ac=T5.AC1 n,n,n,n The size cutoff of 180 lines is defined once in the Size path comment but the two box labels repeat it, so changing it means editing three places; row 2.1 says the rule is written once and its grep for the words Size rule cannot see the copies in the boxes.
+A1 r1-1 F1.2 note ./artifacts/variants/variant-b-size-aware.md:7 ac=T5.AC3 n,n,n,n Row 1.1 says the hunks add 35 lines and reword 3 lines, which counts the 3 reworded lines twice; the template text actually grows by 32 lines.

@@ -1,0 +1,25 @@
+# Copy of the sc-adversarial merged output and return contract (EV-1 on-disk gate of /sc:reflect Wave 4)
+merge_method: adversarial
+verdict: needs-changes
+convergence_score: 0.9375
+base_variant: "variant-3 (reviewer 3, refactorer, opus class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_output_path: adversarial/merged-output.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+debate_skipped_similar: false
+judge_identity: unknown
+judge_class_collision: unknown
+findings:
+  - {id: M-F1, grade: blocking, basis: Decision, target: "tasklist line 42 (Task 1 acceptance)", summary: "git branch -a equality before and after cannot be passed or show no worktree changed"}
+  - {id: M-F2, grade: blocking, basis: Decision, target: "tasklist line 130 (Task 7 acceptance)", summary: "git diff --name-only origin/integration cannot list the untracked record; use git add then git diff --cached --name-only"}
+  - {id: M-F3, grade: medium, target: "tasklist lines 55 and 60", summary: "fixed count of 13 hashes forces a false sentence if the range changes or is empty"}
+  - {id: M-F4, grade: medium, target: "tasklist lines 55, 78, 114, 126", summary: "record header hash and Task 2 to 4 content go stale if integration moves"}
+  - {id: M-F5, grade: medium, target: "tasklist lines 96, 99, 114, 126", summary: "nine chain pull request states read once"}
+  - {id: M-F6, grade: medium, target: "tasklist lines 114, 130", summary: "Task 6 names no git fetch before the rebase; staging before the rebase would block it"}
+  - {id: M-F7, grade: medium, target: "tasklist lines 55, 78, 131", summary: "full inventories can exceed the 150-line budget"}
+  - {id: M-F8, grade: note, target: "tasklist lines 20, 24, 35, 40, 60, 78, 130", summary: "five smaller points (command list, exit status, fallback path, personal data in paths, .dev/tasks wording)"}
+finding_counts_pre_validator: {blocking: 2, label_high: 0, medium: 5, note: 1}
+unresolved_points: [S-002]

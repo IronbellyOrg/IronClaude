@@ -1,0 +1,57 @@
+# Merged verdict of the adversarial merge (Wave 4). Provenance: Base Variant 3 (refactorer), merged with Variants 1 and 2.
+merge_method: adversarial
+verdict: PASS
+convergence_score: 1.0
+base_variant: "reviewer-3 refactorer (opus class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md   # analyzer, sonnet, calibrated C 0.66, original verdict PASS
+  - reviewer-cards/reviewer-2-card.md   # qa, haiku, calibrated C 0.47, original verdict FAIL (withdrawn in Round 2)
+  - reviewer-cards/reviewer-3-card.md   # refactorer, opus, calibrated C 0.77, original verdict PASS
+unresolved_conflicts: 0
+blocking_findings: 0
+findings:
+  - id: M1
+    grade: Medium
+    ref: C-001
+    claim: "Task 4's scripted round 2 and round 3 blockers (on A_S3 and A_S2) sit outside the changed-hunk surface the review loop allows; the test still passes because nothing under src/superclaude/cli/review reads the surface rule. Fix: one line in Task 4 saying the stub reports are fixtures, not realistic reviewer output."
+    evidence: ".dev/tasks/to-do/TASK-WF-implementIssue10-20261202-081159/TASK-WF-implementIssue10-20261202-081159.md:86; src/superclaude/commands/spec-panel.md:262; src/superclaude/cli/review/ledger.py:93-96"
+  - id: M2
+    grade: Medium
+    ref: C-004
+    claim: "Task 5's workflow-path check must be the backticked Wave 4 call string; the sentence also says 'no --remediate' and carries a Depth clause (--depth quick keeps the call in Tier 1) that Task 5 does not pin."
+    evidence: "src/superclaude/skills/sc-workflow-protocol/SKILL.md:91"
+  - id: M3
+    grade: Medium
+    ref: C-006
+    claim: "Task 2's Revise-brief sentence must tie 'declined <id>' to the rejected line of the fixmap-v1 block; parse_fixmap accepts only applied and rejected."
+    evidence: "src/superclaude/cli/review/findings.py:24; src/superclaude/commands/spec-panel.md:263"
+  - id: N1
+    grade: Note
+    ref: C-002
+    claim: "Task 1 acceptance names a test expected red until Task 3 (stated at plan line 41; Task 1's own pytest command leaves it out)."
+  - id: N2
+    grade: Note
+    ref: C-003
+    claim: "A_S2 is defined only at tests/review/test_review_ledger.py:18; Task 4 lists the anchors without naming their file (the claim that Task 4 names test_review_cli.py was dropped by the evidence validator)."
+  - id: N3
+    grade: Note
+    ref: C-005
+    claim: "The no-fourth-review proof shows the script exit-code contract, not that a model coordinator obeys escalation."
+  - id: N4
+    grade: Note
+    ref: C-007
+    claim: "Re-review core step list at src/superclaude/rules/prompts/document_review_loop_prompts.md:37 is not updated for the new bullet."
+  - id: N5
+    grade: Note
+    ref: C-008
+    claim: "N means the review number in the Re-review brief; restating the held-count extension reuses the symbol N."
+  - id: N6
+    grade: Note
+    ref: C-009
+    claim: "The coverage slice supplied to reviewer 2 had no rows for prompt alignment, the test and the acceptance span; a limit of the slice."
+  - id: N7
+    grade: Note
+    ref: invariant-probe
+    claim: "Nine LOW gaps from the invariant probe (distinct refs for stub findings, pre-revision copy for the stub reviser, ruff in Task 4 acceptance, gate command omits three prompt pins, origin= tag placement, workflow Wave 4R reuses the RE-REVIEW prompt, docs/designs line numbers, held-count line has no script source, tier-file isolation)."
+    evidence: "adversarial/invariant-probe.md"
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 15}

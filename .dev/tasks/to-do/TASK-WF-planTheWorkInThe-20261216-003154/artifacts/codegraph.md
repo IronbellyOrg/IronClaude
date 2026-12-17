@@ -1,0 +1,2 @@
+codegraph: index_state=fresh access=mcp checked_at=2026-12-16T00:40:13Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild projectPath=/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild
+graph:not_initialized for the product files of Tasks 1 to 14 (the planning folder in the IronFlow repository has no index); Grep, Glob and Read are the floor for them. The IronClaude index covers only the published handoff folder (Markdown and JSON).

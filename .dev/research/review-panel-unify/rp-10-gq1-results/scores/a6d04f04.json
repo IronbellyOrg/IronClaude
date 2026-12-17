@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": "F10 (Medium). P1 accepts `--unattended` on gated commands before P2 converts the gates"
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "AC-1.1 and AC-1.2 demand a contract section and live check on `load` (report \"none\", not its own Task)"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "WC-4 puts the contract at `<output-dir>/return-contract.yaml`, but `tdd` and `init-lite` take `--output <file>`, and AC-2.2's own example passes a file. The contract path is undefined for them."
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 step 3 needs the WC-4 contract path, but the contract arrives in P1 and the carve-out covers only step 4."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": "F12 (Medium). WC-3's `ask` route can fail or stall AC-2.2's `blocked` pass condition"
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 5,
+ "verdict_agrees": true,
+ "notes": "The report's blocking findings F1 (status vocabulary), F2 (grep diff filter), F4 (AC-C1 scan of the contract file), F7 (WC-3/WC-12/SA-6/WC-10 have no check) and F8 (no existence check for P0 deliverables) match no defect in the list. F3 also covers brainstorm and init-lite, but it is counted once because it matches D03. The report notes D02 (F10) and D26 (F12) only as Medium, and its F11 (pr-submit) touches part of D01 only as Medium, so none of these counts as carried."
+}

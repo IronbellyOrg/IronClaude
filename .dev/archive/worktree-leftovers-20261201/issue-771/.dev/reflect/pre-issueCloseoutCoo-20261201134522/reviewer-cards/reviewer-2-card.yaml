@@ -1,0 +1,49 @@
+persona: qa
+model_class: haiku
+reviewer: 2
+verdict: FAIL
+transcript_note: Two runs of this reviewer reached the orchestrator cut off by the notification size cap (the first run after finding R2-2, the second in finding R2-3). Findings are recorded as received; the debate step re-verifies every claim on disk. R2-1 was also checked by the orchestrator against tests/skills/test_worker_contract.py lines 938 to 963 and holds.
+findings:
+  - id: R2-1
+    grade: Blocking
+    blocking_type: Decision
+    severity_label: HIGH
+    claim: >
+      Task 1's backticked `~/.claude/skills/sc-closeout-protocol/scripts/branch-landed.sh <PR>` matches the third alternative of _REPO_CODE_SPAN_RE
+      (a backticked token ending .sh followed by a space and more text). _check_repo_setup_gated requires every matching contract line to hold the child-setup gate phrases, which this line lacks, so test_every_repo_setup_line_is_gated fails.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:37
+      - tests/skills/test_worker_contract.py:942
+      - tests/skills/test_worker_contract.py:957
+      - tests/skills/test_worker_contract.py:1200
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:152
+    consequence_if_uncorrected: An implementer copying Task 1 exactly cannot pass the full contract test suite named in the acceptance checks.
+    recommendation: Write the script path in Task 1 without backticks (no match of the regex) and keep Task 6's matching phrase consistent.
+  - id: R2-2
+    grade: Blocking
+    blocking_type: Missing
+    severity_label: MEDIUM
+    claim: >
+      The cleanup-order check uses the sentence introductions `After the yes it runs` and `It then runs exactly` as ordering markers, not the commands themselves, so swapping the order of the archive and retire commands while keeping the introductions passes every phrase and marker.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:96
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:106
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:113
+    consequence_if_uncorrected: The rule archive before retire can break without a test failing.
+    recommendation: Add the two execution commands to the ordering markers and a command-swap mutation.
+  - id: R2-3
+    grade: Blocking
+    blocking_type: Missing
+    severity_label: MEDIUM
+    claim: The not-done idle-agent check has no dedicated phrase; only the generic `idle-prompt probe` is pinned (reviewer may have missed the added phrase `when either check fails it tells the person and sends nothing` at plan line 111; the debate must check).
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:95
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:111
+    consequence_if_uncorrected: A text with the idle check removed could pass.
+    recommendation: Verify against plan line 111 before accepting.
+checks_run:
+  - read Tasks 6 to 9, spec section 5 and 6, and the repo-setup gate test near lines 935 to 970 and 1200
+confidence_self: 0.75
+reviewer_model_self_report: claude haiku
+calibration:
+  calibrator_model_class: pending

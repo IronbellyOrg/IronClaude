@@ -1,0 +1,232 @@
+{
+  "by_flag": {
+    "missing-file": 1,
+    "out-of-range": 0,
+    "quote-not-found": 1
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "checked": 16,
+  "citations": [
+    {
+      "advisory": true,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": "quote-not-found",
+      "line_end": 166,
+      "line_start": 166,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": "quote is not in the cited lines",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 151,
+      "line_start": 151,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 114,
+      "line_start": 114,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 99,
+      "line_start": 99,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 69,
+      "line_start": 69,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 151,
+      "line_start": 151,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 87,
+      "line_start": 87,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 148,
+      "line_start": 148,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 151,
+      "line_start": 151,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 166,
+      "line_start": 160,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 32,
+      "line_start": 32,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": "missing-file",
+      "line_end": 527,
+      "line_start": 523,
+      "path": ".dev/reflect/pre-incrementC1Cv2-20261215055234/reviewer-briefs/reviewer-2.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 37,
+      "line_start": 37,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 59,
+      "line_start": 59,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 72,
+      "line_start": 69,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 5,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 133,
+      "line_start": 133,
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    }
+  ],
+  "flagged": 2,
+  "reread_set": [
+    {
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": "quote-not-found",
+      "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": "missing-file",
+      "path": ".dev/reflect/pre-incrementC1Cv2-20261215055234/reviewer-briefs/reviewer-2.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "schema": "review-precheck/1"
+}

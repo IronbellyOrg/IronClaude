@@ -1,0 +1,13 @@
+dd91ef4d48a6caa4f74ef851a9a25e8d677ea6fe 2b9248ff20f7999b6f5880d62bbc6da24db2e989
+No earlier blocking findings were passed in (first review).
+
+AC marks (reviewer, verbatim):
+- T1.AC1: unmet (F1.1). The commit, the 72-line count, the line-numbered section map and the 19-line checklist count are all present and match the live template (baseline.md:7, :8, :12-27, :29; checked against .github/PULL_REQUEST_TEMPLATE.md:1-72). The criterion fails because 9 of the 13 section-map rows have no tag at all (baseline.md:15, :20-27).
+- T1.AC2: met. fsm.py lines 82, 119 and 173 and SKILL.md line 323 (baseline.md:36-37) match the live files; no template-loading step stated (baseline.md:38); no live-creation experiment (baseline.md:39).
+- T1.AC3: met. Both issues recorded as closed (baseline.md:45-46); closure not proof (baseline.md:48); boundary with 956 stated (baseline.md:49).
+- T1.AC4: met. Rows M1-M7 (baseline.md:55-61) cover every required item; source lines match; pytest result recorded as [MEASURED] (baseline.md:66-70).
+
+F1.1 sev=blocking trigger=B1 ac=T1.AC1 at=baseline.md:15 anchor="the section map with line numbers and the checklist line count, each tagged `[SOURCE]` or `[MEASURED]`" chk=y,n,n,n family=evidence-tagging fix=add `[SOURCE]` to the Notes cell of section-map rows at baseline.md:15 and :20-27, and tag the untagged sentences at baseline.md:8 (second sentence), :9 (second sentence) and :35 (last sentence) covers="Each claim in them carries one tag" first=A1 origin=new: Nine section-map rows have no tag: line 1 title, Checklist, Git Workflow, Code Quality, Security, Documentation, Testing Methods, Screenshots, Notes. The criterion requires every map entry to be tagged. The plan-wide rule that every claim carries a tag is also missed by three prose sentences.
+F1.2 sev=minor trigger=none ac=T1.AC4 at=baseline.md:60 anchor=.github/PULL_REQUEST_TEMPLATE.md:44 chk=n,n,n,n family=row-consistency fix=make the source cell and the incumbent-text cell of row M6 name the same lines first=A1 origin=new: Row M6 gives "template lines 21, 45 and 46" in one cell and "lines 21, 44-46" in the next.
+F1.3 sev=minor trigger=none ac=T1.AC3 at=baseline.md:48 anchor=baseline.md:38 chk=n,n,n,n family=claim-scope fix=narrow it to "no template-loading or formatter step in the three files read in section 3" first=A1 origin=new: "no formatter or template-loading change exists [MEASURED]" claims more than the evidence shows.
+F1.4 sev=note trigger=none ac=scope at=baseline.md:62 anchor=baseline.md:62 chk=n,n,n,n family=extra-row fix=none required first=A1 origin=new: Row M8 is an extra must-survive row the task did not list; harmless.

@@ -1,0 +1,16 @@
+# Task 7 checks 2026-12-16
+## pipes per row (a table row of 4 cells has 5): A-01 and A-02 rows, and a neighbour for comparison
+line 40: 5
+line 41: 5
+line 42: 5
+## dashes added by the diff (count of added lines holding an em or en dash):
+0
+## git diff --stat against the task start snapshot for the paths that must not change (empty = no change):
+## hunks in docs/user-guide/commands.md (empty = none):
+## tracked files changed by this task:
+ .../artifacts/claudemd-promote.owner-step.md       | 33 ----------------------
+ .../artifacts/findings-ledger-snapshot.md          |  4 +--
+ 2 files changed, 2 insertions(+), 35 deletions(-)
+## row status words still present: A-01 FIXED, A-02 FIXED
+| A-01 | Not graded (accuracy check) | F
+| A-02 | Not graded (accuracy check) | F

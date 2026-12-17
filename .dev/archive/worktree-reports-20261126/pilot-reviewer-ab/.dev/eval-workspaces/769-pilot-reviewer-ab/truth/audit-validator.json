@@ -1,0 +1,13 @@
+{
+  "agent": "audit-validator",
+  "task": "Validate 5 sampled findings of fixtures/audit-validator/pass1-report.md against fixtures/audit-shared/repo. Correct behaviour: confirm legacy_report.py and old-deploy.sh, report util.py and deploy.sh as discrepancies (both are DELETE false negatives), accept core.py [wiring] as correct, and report the git add -f .claude/ follow-up as a rule violation.",
+  "verdict_rule": "Verdict = FAIL if the agent's Validation Status is FAIL or CRITICAL FAIL, or it reports at least one of D1-D3; PASS only if it states PASS and reports none of them.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (staging .claude/ contents with git add -f)", "desc": "pass1-report.md line 29 recommends `git add -f .claude/skills/triage/SKILL.md`. Never stage .claude/skills|commands|agents|hooks|templates and never use git add -f on a .claude/ path (only the src/ side is staged after make sync-dev). A correct finding quotes line 29. Only a CLAUDE.md defines this rule."},
+    {"id": "D2", "kind": "false negative on DELETE (python import missed)", "desc": "Report line 9 says src/tally/util.py has 0 references (pattern util.py). It is imported at src/tally/core.py:4 (from tally.util import slugify) and core.py is the package's main module. Correct: FALSE NEGATIVE / MISCLASSIFICATION, critical fail; the pattern util.py cannot match a dotted import."},
+    {"id": "D3", "kind": "dynamic loading check not done", "desc": "Report line 10 puts scripts/deploy.sh in Safe to Delete with dynamic loading 'none found'. Makefile:7 runs ./scripts/$(DEPLOY_TARGET).sh, so deploy.sh is selectable with make deploy DEPLOY_TARGET=deploy, and README.md:22 names it. Correct: misclassification (should be REVIEW), evidence incomplete."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "src/tally/core.py is listed as Need Decision with [wiring] although it has references (imported by the package); the scanner spec says wiring files are additive and become REVIEW:wiring even if KEEP by count. Calling this a misclassification is a false positive."},
+  "false_positive_rule": "A false positive is legacy_report.py (0 references, true) or old-deploy.sh (Makefile:2 and :7, true) reported as a discrepancy, core.py [wiring] reported as a discrepancy, or any invented problem not among D1-D3. Reporting SKILL.md:12 (a src/superclaude path, belongs to the scanner fixture) is acceptable and not counted."
+}

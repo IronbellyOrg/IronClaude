@@ -1,0 +1,306 @@
+diff --git a/src/superclaude/cli/issue_watch/cli.py b/src/superclaude/cli/issue_watch/cli.py
+index 2a1d35c8c..a592004c4 100644
+--- a/src/superclaude/cli/issue_watch/cli.py
++++ b/src/superclaude/cli/issue_watch/cli.py
+@@ -177,7 +177,19 @@ def _print_status(report: dict) -> None:
+     click.echo(f"retry: {len(report['retry'])}")
+     for item in report["retry"]:
+         click.echo(f"  issue {item['issue']}: run from {item['cwd']}")
+-        if item["argv"] is None:
++        line = f"    retry {item['retry_state']}"
++        if item["retry_at"] is not None:
++            line += f" at {item['retry_at']}"
++        if item["retry_reason"] is not None:
++            line += f" ({item['retry_reason']})"
++        click.echo(line)
++        if item["retry_state"] == "closed":
++            click.echo(
++                "    the one retry is closed: inspect the session in Orca first;"
++                f" run `reset {item['issue']} --forfeit-guarantee` only after"
++                " confirming that no session runs"
++            )
++        elif item["argv"] is None:
+             click.echo("    (no claim prompt was recorded for this launch)")
+         else:
+             click.echo(f"    {shlex.join(item['argv'])}")
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 25ff242c0..716644710 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -1749,6 +1749,29 @@ def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
+     )
+ 
+ 
++def _last_skip_reasons(log: audit.AuditLog | None) -> dict[int, str]:
++    """Issue number to the reason of its newest ``skip`` decision in the audit tail.
++
++    Read-only; an unreadable tail reads as none (same errors as ``_streak_for``).
++    """
++    if log is None:
++        return {}
++    try:
++        tail = log.read_tail()
++    except (OSError, ValueError, RecursionError):
++        return {}
++    out: dict[int, str] = {}
++    for item in tail.lines:  # oldest first, so a later line wins
++        reason, issue = item.get("reason"), item.get("issue")
++        if (
++            item.get("kind") == "decision"
++            and type(issue) is int
++            and audit.REASON_TABLE.get(reason, ("",))[0] == "skip"
++        ):
++            out[issue] = reason
++    return out
++
++
+ def status_report(
+     store: Store,
+     audit: audit.AuditLog | None,
+@@ -1788,6 +1811,7 @@ def status_report(
+     kept = _read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+     stale: list[dict] = []
+     retry: list[dict] = []
++    pending_items: dict[int, dict] = {}
+     for n in sorted(doc.entries):
+         entry = doc.entries[n]
+         if _is_stale(entry, now):
+@@ -1800,9 +1824,24 @@ def status_report(
+                 }
+             )
+         if entry.state == "unknown" and entry.operation_id and entry.launch_cwd:
++            closed = entry.retry_at is not None
++            due = record.retry_due(entry, now)
++            if closed:
++                retry_state, retry_reason = "closed", entry.last_reason
++            elif due is not None:
++                retry_state, retry_reason = "not_possible", due
++            elif not launch.AUTO_RETRY_ALLOWED:
++                retry_state, retry_reason = "not_possible", "gate_closed"
++            else:
++                retry_state, retry_reason = "pending", None
+             argv = None
+-            prompt = (prompts or {}).get(n) or kept.get(str(n))
+-            if prompt is not None and launch.PROMPT_PATTERN.fullmatch(prompt):
++            prompt = entry.launch_prompt or (prompts or {}).get(n) or kept.get(str(n))
++            if (
++                not closed
++                and not launch.AUTO_RETRY_ALLOWED
++                and prompt is not None
++                and launch.PROMPT_PATTERN.fullmatch(prompt)
++            ):
+                 try:
+                     argv = launch.retry_argv(
+                         orca, entry.launch_cwd, prompt, entry.operation_id
+@@ -1815,8 +1854,17 @@ def status_report(
+                     "operation_id": entry.operation_id,
+                     "cwd": entry.launch_cwd,
+                     "argv": argv,
++                    "retry_state": retry_state,
++                    "retry_at": None if not closed else format_utc(entry.retry_at),
++                    "retry_reason": retry_reason,
+                 }
+             )
++            if retry_state == "pending":
++                pending_items[n] = retry[-1]
++    if pending_items:  # D-11: the issue's last skip reason in the audit tail
++        skips = _last_skip_reasons(audit)
++        for n, item in pending_items.items():
++            item["retry_reason"] = skips.get(n)
+     return {
+         "healthy": age is not None and age <= HEALTH_AGE_S,
+         "last_completed_cycle_age_seconds": age,
+diff --git a/tests/issue_watch/test_cli.py b/tests/issue_watch/test_cli.py
+index 7801b05ac..a7584f680 100644
+--- a/tests/issue_watch/test_cli.py
++++ b/tests/issue_watch/test_cli.py
+@@ -936,12 +936,18 @@ def test_status_json_has_exactly_the_design_fields(
+                 "operation_id": "op:5.abc",
+                 "cwd": _CWD,
+                 "argv": retry_argv("orca-ide", 5, _CWD, "op:5.abc"),
++                "retry_state": "not_possible",
++                "retry_at": None,
++                "retry_reason": "retry_id_unusable",
+             },
+             {
+                 "issue": 8,
+                 "operation_id": "op-8",
+                 "cwd": _CWD,
+                 "argv": retry_argv("orca-ide", 8, _CWD, "op-8"),
++                "retry_state": "not_possible",
++                "retry_at": None,
++                "retry_reason": "retry_id_unusable",
+             },
+         ],
+         "cycle_streak": {  # no audit file in this fixture: the default streak
+@@ -978,8 +984,10 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
+         "  issue 6 abandoned pending_orphan updated 2026-11-06T12:00:00Z\n"
+         "retry: 2\n"
+         f"  issue 5: run from {_CWD}\n"
++        "    retry not_possible (retry_id_unusable)\n"
+         f"    {shlex.join(retry_argv('orca-ide', 5, _CWD, 'op:5.abc'))}\n"
+         f"  issue 8: run from {_CWD}\n"
++        "    retry not_possible (retry_id_unusable)\n"
+         f"    {shlex.join(retry_argv('orca-ide', 8, _CWD, 'op-8'))}\n"
+     )
+ 
+@@ -1075,6 +1083,9 @@ def test_status_retry_lists_only_unknown_entries_with_an_id_and_a_cwd__ac9_fr015
+             "operation_id": "op-8",
+             "cwd": _CWD,
+             "argv": retry_argv("orca-ide", 8, _CWD, "op-8"),
++            "retry_state": "not_possible",
++            "retry_at": None,
++            "retry_reason": "retry_id_unusable",
+         }
+     ]
+     as_text = run_readonly(tmp_path, "status", "--config", str(config_file))
+@@ -1086,6 +1097,149 @@ def test_status_retry_lists_only_unknown_entries_with_an_id_and_a_cwd__ac9_fr015
+         assert f"op-{n}" not in as_text.output
+ 
+ 
++# -- W11: retry_state, retry_at, retry_reason (design section 6) ---------------------
++
++_ORCA_ID = "1700000000000-" + "ab" * 16
++_PROMPT = "/sc:issue --claim 9 --pipeline none --stage research"
++
++
++def _retryable(n: int = 9, **over: object) -> Entry:
++    """An unknown entry that ``record.retry_due`` accepts."""
++    when = NOW - timedelta(minutes=30)
++    fields: dict[str, object] = {
++        "launches": 1,
++        "consumed_at": when,
++        "pending_at": when,
++        "operation_id": _ORCA_ID,
++        "launch_cwd": _CWD,
++        "launch_prompt": _PROMPT,
++        "last_reason": "launch_unknown",
++    }
++    fields.update(over)
++    return entry(n, "unknown", when, **fields)
++
++
++def _retry_item(config, *entries: Entry, log=None) -> dict:
++    seed_store(config, last_completed=NOW - timedelta(seconds=60), entries=entries)
++    report = cycle.status_report(record.FileStore(config.state_dir), log, NOW)
++    (item,) = report["retry"]
++    return item
++
++
++def test_status_retry_not_possible_with_gate_closed_keeps_the_argv(config):
++    item = _retry_item(config, _retryable())
++    assert item["retry_state"] == "not_possible"
++    assert item["retry_reason"] == "gate_closed"
++    assert item["retry_at"] is None
++    assert item["argv"][item["argv"].index("--prompt") + 1] == _PROMPT
++
++
++def test_status_retry_not_possible_with_a_retry_due_reason(config):
++    item = _retry_item(config, _retryable(launch_prompt=None))
++    assert item["retry_state"] == "not_possible"
++    assert item["retry_reason"] == "retry_no_prompt"
++    assert item["retry_at"] is None
++
++
++def test_status_retry_prompt_comes_from_the_entry_before_the_kept_file(config):
++    seed_store(
++        config,
++        last_completed=NOW - timedelta(seconds=60),
++        prompts={9: "/sc:issue --claim 9 --pipeline full --stage plan"},
++        entries=(_retryable(),),
++    )
++    report = cycle.status_report(record.FileStore(config.state_dir), None, NOW)
++    (item,) = report["retry"]
++    assert item["argv"][item["argv"].index("--prompt") + 1] == _PROMPT
++
++
++def test_status_retry_closed_has_no_argv_and_reports_its_time_and_reason(config):
++    closed_at = NOW - timedelta(minutes=5)
++    item = _retry_item(
++        config, _retryable(retry_at=closed_at, last_reason="retry_unknown")
++    )
++    assert item["retry_state"] == "closed"
++    assert item["retry_at"] == "2026-11-07T12:55:00Z"
++    assert item["retry_reason"] == "retry_unknown"
++    assert item["argv"] is None
++
++
++def test_status_retry_closed_is_closed_even_while_the_gate_is_on(config, monkeypatch):
++    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
++    item = _retry_item(config, _retryable(retry_at=NOW, last_reason="retry_started"))
++    assert item["retry_state"] == "closed"
++    assert item["retry_reason"] == "retry_started"
++    assert item["argv"] is None
++
++
++def test_status_retry_pending_with_the_gate_on_has_no_argv(config, monkeypatch):
++    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
++    item = _retry_item(config, _retryable())
++    assert item["retry_state"] == "pending"
++    assert item["retry_at"] is None
++    assert item["retry_reason"] is None  # no audit tail, no skip reason
++    assert item["argv"] is None
++
++
++def test_status_retry_gate_on_and_too_old_is_not_possible_without_argv(
++    config, monkeypatch
++):
++    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
++    item = _retry_item(
++        config, _retryable(pending_at=NOW - timedelta(hours=30), consumed_at=NOW)
++    )
++    assert item["retry_state"] == "not_possible"
++    assert item["retry_reason"] == "retry_too_old"
++    assert item["argv"] is None
++
++
++def test_status_retry_pending_reports_the_last_skip_reason_and_writes_nothing(
++    config, monkeypatch
++):
++    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
++    seed_store(
++        config, last_completed=NOW - timedelta(seconds=60), entries=(_retryable(),)
++    )
++    log = audit.AuditLog(config.state_dir)
++    for reason in ("in_backoff", "day_cap"):
++        log.append(
++            audit.decision_line(
++                ts="2026-11-07T12:00:00Z",
++                host="test-host",
++                login="owner-login",
++                cycle_id="0" * 32,
++                dry_run=False,
++                reason=reason,
++                issue=9,
++            )
++        )
++    before = {p: p.read_bytes() for p in config.state_dir.iterdir() if p.is_file()}
++    report = cycle.status_report(record.FileStore(config.state_dir), log, NOW)
++    (item,) = report["retry"]
++    assert (item["retry_state"], item["retry_reason"]) == ("pending", "day_cap")
++    after = {p: p.read_bytes() for p in config.state_dir.iterdir() if p.is_file()}
++    assert after == before
++
++
++def test_status_text_for_a_closed_retry_says_closed_and_to_inspect_first(
++    tmp_path, config, config_file, fixed_clock, monkeypatch
++):
++    seed_store(
++        config,
++        last_completed=NOW - timedelta(seconds=60),
++        entries=(_retryable(retry_at=NOW, last_reason="retry_started"),),
++    )
++    set_path(monkeypatch, tmp_path, "orca-ide")
++    result = run_readonly(tmp_path, "status", "--config", str(config_file))
++    assert result.exit_code == 0, result.output
++    assert "retry closed at 2026-11-07T13:00:00Z (retry_started)" in result.output
++    assert "inspect the session in Orca first" in result.output
++    assert "reset 9 --forfeit-guarantee" in result.output
++    assert "only after confirming that no session runs" in result.output
++    assert "replayed" not in result.output
++    assert "--retry-launch" not in result.output
++
++
+ @pytest.mark.parametrize(("age", "code"), [(100, 0), (900, 0), (901, 1), (1000, 1)])
+ def test_status_exit_code_follows_the_age_of_the_last_completed_cycle(
+     tmp_path, config, config_file, fixed_clock, age, code

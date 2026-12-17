@@ -1,0 +1,111 @@
+diff --git a/src/superclaude/cli/issue_watch/predicates.py b/src/superclaude/cli/issue_watch/predicates.py
+index 51d6463bd..a99de8f67 100644
+--- a/src/superclaude/cli/issue_watch/predicates.py
++++ b/src/superclaude/cli/issue_watch/predicates.py
+@@ -380,12 +380,7 @@ def implement_mover_check(
+     Project, a newest event that is not a move to Implement, a bot, a deleted actor,
+     an automated move and a non-approver all give ``implement_mover_unauthorized``.
+     """
+-    newest: StatusEvent | None = None
+-    for event in events:
+-        if event.project_id == project_id and (
+-            newest is None or event.created_at >= newest.created_at
+-        ):
+-            newest = event
++    newest = _newest_project_status_event(events, project_id)
+     if (
+         project_id
+         and newest is not None
+@@ -399,6 +394,33 @@ def implement_mover_check(
+     return IMPLEMENT_MOVER_UNAUTHORIZED
+ 
+ 
++def _newest_project_status_event(
++    events: Iterable[StatusEvent], project_id: str
++) -> StatusEvent | None:
++    """The newest Status event of ``project_id`` by ``created_at``, a later position winning a tie."""
++    newest: StatusEvent | None = None
++    for event in events:
++        if event.project_id == project_id and (
++            newest is None or event.created_at >= newest.created_at
++        ):
++            newest = event
++    return newest
++
++
++def implement_move_newer(
++    events: Iterable[StatusEvent], project_id: str, since: datetime
++) -> bool:
++    """True when the newest Status event of the Project is later than ``since``.
++
++    Only the Status changes of the configured Project count. The newest of them by
++    ``created_at`` decides (a later position in ``events`` wins a tie). It must be
++    strictly later than ``since``: an event equal to ``since``, no event for the
++    Project, and an empty ``project_id`` all give False.
++    """
++    newest = _newest_project_status_event(events, project_id)
++    return bool(project_id) and newest is not None and newest.created_at > since
++
++
+ def live_item(items: Iterable[ProjectItem], project_id: str) -> ProjectItem | None:
+     """The one non-archived item of ``project_id``, or None for zero or several."""
+     matching = [i for i in items if not i.is_archived and i.project_id == project_id]
+diff --git a/tests/issue_watch/test_predicates.py b/tests/issue_watch/test_predicates.py
+index 5b9b82753..1c2bf37c3 100644
+--- a/tests/issue_watch/test_predicates.py
++++ b/tests/issue_watch/test_predicates.py
+@@ -26,6 +26,7 @@ from superclaude.cli.issue_watch.predicates import (
+     approval_of,
+     eligibility_order,
+     format_utc,
++    implement_move_newer,
+     implement_mover_check,
+     implement_source_check,
+     is_intended_owner,
+@@ -773,6 +774,46 @@ def test_implement_mover_check_reason_is_an_audit_reason_and_no_project_fails_cl
+     assert implement_mover_check([move()], PROJECT, set()) == UNAUTHORIZED
+ 
+ 
++@pytest.mark.parametrize(
++    ("events", "expected"),
++    [
++        pytest.param([], False, id="no-events"),
++        pytest.param([move(500, project="PVT_other")], False, id="other-project-only"),
++        pytest.param([move(50)], False, id="newest-older-than-since"),
++        pytest.param([move(100)], False, id="newest-equal-to-since"),
++        pytest.param([move(101)], True, id="newest-later"),
++        pytest.param([move(50), move(200)], True, id="older-then-later"),
++        pytest.param([move(200), move(50)], True, id="newest-by-time-not-position"),
++        pytest.param(
++            [move(100), move(101, project="PVT_other")],
++            False,
++            id="later-event-of-another-project-ignored",
++        ),
++        pytest.param(
++            [move(200, actor_id=OUTSIDER_ID), move(200)],
++            True,
++            id="same-created-at-later-position-wins",
++        ),
++        pytest.param(
++            [move(300), move(100, status="In review")],
++            True,
++            id="tie-free-newest-by-time-decides",
++        ),
++        pytest.param(
++            [move(100), move(100, status="In review")],
++            False,
++            id="tie-at-since-later-position-wins-still-not-newer",
++        ),
++    ],
++)
++def test_implement_move_newer_matrix(events, expected) -> None:
++    assert implement_move_newer(events, PROJECT, at(100)) is expected
++
++
++def test_implement_move_newer_empty_project_is_false() -> None:
++    assert implement_move_newer([move(500, project="")], "", at(100)) is False
++
++
+ # --- eligibility_order -------------------------------------------------------
+ 
+ 

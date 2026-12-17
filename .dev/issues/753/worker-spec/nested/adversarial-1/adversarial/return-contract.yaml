@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/issues/753/worker-spec/nested/adversarial-1/merged-output.md"
+  convergence_score: 0.79
+  artifacts_dir: ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/"
+  status: "partial"
+  base_variant: "A (architect persona, blind label)"
+  unresolved_conflicts: 4
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-002, category: state_variables, assumption: "stored plan approval rows are re-judged when released", severity: HIGH}
+    - {id: INV-003, category: state_variables, assumption: "a confirmed-versus-unconfirmed state for file ids has a home in existing storage", severity: HIGH}
+    - {id: INV-005, category: guard_conditions, assumption: "the scope_missing fallback can fire", severity: HIGH}
+    - {id: INV-010, category: count_divergence, assumption: "a deployment can have zero file ids", severity: HIGH}
+    - {id: INV-019, category: interaction_effects, assumption: "widening can be held off for an already enabled config", severity: HIGH}
+    - {id: INV-022, category: sufficiency_challenge, assumption: "the watcher token can list collaborators", severity: HIGH}

@@ -1,0 +1,47 @@
+input_tree_sha256: e681c46383c6f64351dbabb42f6269c2c970168c825e4d23edd97f2ad54a796e
+file_count: 22
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-ownerDecisionC-20261130-211000/TASK-WF-ownerDecisionC-20261130-211000.md
+    sha256: a5733c83d278c4f6a5d5fffc8b5c5274f0fd15da6408484d87b50abb38850647
+  - path: .dev/tasks/to-do/TASK-WF-ownerDecisionC-20261130-211000/source.md
+    sha256: 0e47e561e474d936a524acb70054e42bba3fca46fa66ccc5ba8721f9495b8452
+  - path: .dev/troubleshoot/bug-coordinators-treat-grey-autocomplete-suggestion-20261130130400/artifacts/captures/D1-idle-empty.raw.json
+    sha256: 175aed812ef9df844a4ca137b9f0478bd1014e84c0254eb3879fa5d9d05de020
+  - path: .gitignore
+    sha256: f1edf6154f0cd985890f877e756a8b8b7d1261fb3cf879535b452351ff8fe6c5
+  - path: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    sha256: a5b36fa07ab111293d62dfff793eacf7ce225b213753eb29c9df145063280e3e
+  - path: docs/designs/sc-issue-claim-pipeline-flag.md
+    sha256: 03aefb0dc048849bb6032bf1155097e48ce960e0154df9c90e503a15e6ad779e
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: b2360be2f943f956225ab6003ef2cf1c02544fe5c8562bbe5ba7338f38cb8fcd
+  - path: src/superclaude/skills/ccsession-tag/ccsession-orca
+    sha256: b20ce3040bad59dd02241d7783257109eb41da6304531a3979df8701d12730ee
+  - path: src/superclaude/skills/sc-issue-protocol/SKILL.md
+    sha256: 4ccb7877abb01d887b0b237ce6b786dbedfca1da0ac986eb7ed961a7ca649440
+  - path: src/superclaude/skills/sc-issue-protocol/refs/claim.md
+    sha256: 7426b2f6a2f80125ea345914cd8777c97c7ab002e738f195e54c496bac49667d
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 1a0fb5662d4ef6cabd31192f1da016e0240422ce897f63f0bddb86f0309f17e5
+  - path: tests/commands/test_issue_command.py
+    sha256: 53f5b05c54dccfc38426a5ac134673caeb9718f729b93b08fad5ec5cc7c536da
+  - path: tests/hooks/test_launch_level_guard_worker.py
+    sha256: f27878c2966e2a5402bd19b970de1f46c5b6bad3a37d96216dc7b5c19f975132
+  - path: tests/hooks/test_launch_level_pre_push.py
+    sha256: fcbc7dfb870218d7b4c1e31a8859607942b93dcd6db1b1525959328797a75504
+  - path: tests/issue_pipeline/test_brief.py
+    sha256: 76263f5fd7e2d2e137da35161e7bfffe8aaeba2ed4edd750b158dceabb5aa9e1
+  - path: tests/issue_watch/test_marker_contract.py
+    sha256: ceed729cffc862305509ba3f607f542b3c1cac2482234c018c294fd9cf4a9b74
+  - path: tests/skills/test_issue_l2_install.py
+    sha256: 374f947638f4e6223d579ccfd3f7f9c99808ee675afa9ab10a981862b961ec70
+  - path: tests/skills/test_issue_orca_worktree.py
+    sha256: 03a31e4d66b966e558d57a43ff545ec3c622255655959eceb01fbd27b087364b
+  - path: tests/skills/test_issue_protocol.py
+    sha256: 2e47f44b4eb3cdb503bd174e3916267620d1b5ff528be0c09cb6f216503ebc98
+  - path: tests/skills/test_issue_t1_fallback.py
+    sha256: 79d9775f5ed9cb4b3177015c102c54329a1742497b22039466d8df5d78584eca
+  - path: tests/skills/test_issue_worker_agents.py
+    sha256: 88e85539c34ff5bd0933d806d48628d12398b1d6d8417ed7efc376523bf62a7b
+  - path: tests/skills/test_worker_contract.py
+    sha256: 3dd42983f306ae3871a3aa0b848f76d6846b4f4ab198e4cc32adfe730b03424f

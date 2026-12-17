@@ -1,0 +1,131 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 13,
+ "matched": 11,
+ "coverage_pct": null,
+ "coverage_pct_union": 0.8462,
+ "coverage_degraded": "parsed-sparse",
+ "unmapped_requirements_union": [
+  "INF-007",
+  "INF-012"
+ ],
+ "rows": [
+  {
+   "id": "INF-001",
+   "citation": "source.md:15",
+   "quote": "New rule (standing order, \"O9\"). The coordinator releases the terminal of each recorded Dispatch of an issue when all three hold at a wake:",
+   "ratio": 0.929,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-002",
+   "citation": "source.md:17",
+   "quote": "What stays. The marks and codes, terminal-pending (states now only waiting and waiting-on-person;",
+   "ratio": 1.0,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-003",
+   "citation": "source.md:19",
+   "quote": "Contract text this design now changes (the coordinator side only). In src/superclaude/core/WORKER-CONTRACT.md:",
+   "ratio": 0.833,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-004",
+   "citation": "source.md:22",
+   "quote": "- Issue 1209 owns the closeout side: src/superclaude/commands/closeout.md (line 76), src/superclaude/skills/sc-closeout-protocol/ (its Will Not Do list and scripts/settle.sh), the closeout result block, and the closeout-side sentence in the contract that says closeout never releases a worker.",
+   "ratio": 0.615,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-005",
+   "citation": "source.md:23",
+   "quote": "- Issue 771 owns the coordinator side: the Terminal settlement and Terminal accounting sub-bullets, the line 446 clause, the Never entry, the marks, the Run scope, the accounting and the one-line notice.",
+   "ratio": 0.65,
+   "best_task": 6,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-006",
+   "citation": "source.md:24",
+   "quote": "- Until 1209 lands, the coordinator performs the release itself under O9. After it lands, the coordinator reads the terminal outcome in the closeout result block first:",
+   "ratio": 0.733,
+   "best_task": 8,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-007",
+   "citation": "source.md:26",
+   "quote": "Plan consequences. The tests of section 8 drop the consent phrases and add:",
+   "ratio": 0.444,
+   "best_task": 8,
+   "match_method": "none",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-008",
+   "citation": "source.md:32",
+   "quote": "One new indented sub-bullet Terminal settlement. of \"Post-merge finish\" in src/superclaude/core/WORKER-CONTRACT.md, between \"Other closeout results\" and \"Cleanup\".",
+   "ratio": 1.0,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-009",
+   "citation": "source.md:36",
+   "quote": "Marks are keyed by pull request number and Dispatch id, and one Dispatch holds at most one settlement mark across pull requests.",
+   "ratio": 0.923,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-010",
+   "citation": "source.md:37",
+   "quote": "Counts are written to the run note at every wake and told to the person only when something is unexplained or a new Dispatch enters the \"outside the rule\" line.",
+   "ratio": 0.667,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-011",
+   "citation": "source.md:38",
+   "quote": "Tests extend the existing phrase tables (_PM_PHRASES, _PM_ORDER, _PM_MUTATIONS, _PM_WALKTHROUGH) and add six standalone tests. The accounting acceptance is a paper walkthrough over a fixture list, not new code.",
+   "ratio": 0.7,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-012",
+   "citation": "source.md:39",
+   "quote": "Unchanged: /sc:closeout and its protocol, the Closure clause, /sc:worktrees, the coordinator protocol's refs/closeout.md scaffolding, HOW-WE-WORK.md, install and sync.",
+   "ratio": 0.571,
+   "best_task": 7,
+   "match_method": "none",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-013",
+   "citation": "source.md:40",
+   "quote": "other-run and shared-handle are waiting reasons on terminal-pending, re-checked at each wake, not final retentions.",
+   "ratio": 0.667,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  }
+ ]
+}

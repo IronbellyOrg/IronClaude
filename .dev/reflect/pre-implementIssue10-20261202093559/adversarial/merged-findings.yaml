@@ -1,0 +1,105 @@
+reviewer: merged
+base: variant-3-original.md
+note: merge of variants 1, 2 and 3 per refactor-plan.md (5 planned changes); findings, grades and citations come from the source variants and are not re-derived
+findings:
+  - id: M1
+    grade: Blocking (Decision)
+    action: Task 2 legs A and B (plan:43); G1 same-template acceptance
+    claim: >-
+      Callers resolve different templates today (wonsol vs reflect-pre); asserting the difference would pass while the
+      first goal (source.md:16, :47) is unmet and Task 5 would list the leg as "runs for real". Legs assert "whatever
+      relation Task 1 recorded", so the test cannot fail on "resolve the same template" (source.md:16). Spec-panel
+      resolves wonsol (review-default.json:1; document_review_loop_prompts.md:70 passes no --template), reflect shadow
+      passes @reflect-pre (SKILL.md:340). Plan line 43 lets a documented difference pass as the expected result,
+      silently weakening the requirement that both callers resolve the same template.
+    fix: >-
+      assert template_sha256 equality; when the templates differ the leg waits (skip or expected-fail) naming the
+      coordinator question, routed to RP-4/RP-10; it never passes on the difference.
+    provenance: V1 F2, V2 F1, V3 F2 (fix text from V1 F2 per change 1, wait behaviour from V3 F2)
+  - id: M2
+    grade: Blocking (Decision)
+    action: Task 3 leg C and "Leg C passes against ef96fe409 or later" (plan:57); first acceptance criterion; zero-failure targeted test run
+    claim: >-
+      review merge calls ledger.merge_round, which reads only findings-v1 (ledger.py:15,128; findings.py:124-139;
+      findings_v2.py:1,24; merge_cmd.py:109; findings.py:126 wants the info string findings-v1; findings_v2.py:24 uses
+      findings-v2). A reflect findings-v2 report is marked invalid and adds no rows. Reflect's real shadow route uses
+      review cluster and review verify-citations, not review merge (SKILL.md:345; callers doc line 26). The plan
+      promises a passing check on an incompatible route (plan:57), and leg C passes only if RP-5 merges v2 into the
+      ledger, which the plan never checks.
+    fix: merge only the spec-panel report today; run the reflect report through findings_v2.parse_block and reflect's cluster route; mark the joint merge as waiting for issue 1002.
+    provenance: V1 F1, V2 F2, V3 F1
+  - id: M3
+    grade: Blocking (Decision)
+    action: Task 3 leg D
+    claim: >-
+      "Same input to both callers' parse path" asserts a false symmetry: prior lines inside findings-v2 and the
+      empty-coverage completeness rule are v2-only (findings.py:127 v1 returns priors; findings_v2.py:215-225 takes
+      assigned_rows/observed_rows). Leg D may be impossible as written, because v2-only rules cannot be fed to the v1
+      parser. Sub-point (GRADING_STATEMENT, from V3 F7): GRADING_STATEMENT may be prose, so "expected outcome read from
+      the constant" can fail; RP-5's final interface is "Not known yet" (source.md:39).
+    fix: each case names the parser(s) it applies to, as RP-5's GRADING_STATEMENT states.
+    provenance: V1 F3, V3 F7 (grade regraded from V3's Medium to Blocking (Decision) per change 2; V3's GRADING_STATEMENT concern kept as sub-point)
+  - id: M4
+    grade: Blocking (Decision)
+    action: Task 4 check "git diff origin/integration --stat lists only docs/reference/review-panel-callers.md" (plan:73)
+    claim: Task 4 may run after Tasks 2 and 3 create the test file and the always-staged .dev/tasks package, so the check lists more than one file and fails; Task 5's own diff-stat expects .dev/tasks (plan:85).
+    fix: limit the command to the file path, or drop "only".
+    provenance: V3 F3
+  - id: M5
+    grade: Blocking (Safety), unverified
+    action: Task 1 reading PR state "from gh pr view output" (plan:33)
+    claim: The command has no --repo IronbellyOrg/IronClaude; in a fork gh can default to the upstream parent, which the project rule forbids. Gh default repo setting not checked.
+    fix: write gh pr view <N> --repo IronbellyOrg/IronClaude.
+    provenance: V3 F4
+  - id: M6
+    grade: Medium
+    action: Task 2 leg A and Task 3 leg B placeholders and environment
+    claim: >-
+      Leg A cannot run literally (--kind <first or re-review> placeholder, panel_cmd.py:40-46) and depends on
+      SUPERCLAUDE_REVIEW_ENV, T3Model01, SUPERCLAUDE_REVIEW_PANEL/TIERS and .superclaude/review-panel.json
+      (panel.py:397-419, 464-480, 505-514). The pattern for blocking them is
+      tests/review/test_review_default_template.py:16-21. Leg B placeholder --hard-exclude-class decides pass or fail;
+      sonnet raises ExclusionExhausted (panel.py:546-554), opus or haiku skip a slot and change the reviewer list. Plan
+      names no value. Leg B waits for issue 1007 anyway. The leg B command needs many placeholder substitutions (run
+      id, executor class, --env, --hard-exclude-class, --strict-distinct) and the plan does not give values; the
+      reviewer-list comparison may differ for flag reasons.
+    provenance: V1 F4, V3 F5, V3 F6
+  - id: M7
+    grade: Medium
+    action: Task 4 dependencies
+    claim: Task 4 depends only on Task 1 but lists which legs run or wait, which Tasks 2 and 3 decide.
+    fix: add Depends on Task 3 (the plan's Task 4 needs `Depends on: Task 3`).
+    provenance: V1 F5
+  - id: M8
+    grade: Medium
+    action: Task 5 artifacts path
+    claim: Task 5 writes "./artifacts/..." from the repo root, which can mean the project-root artifacts/ folder that is never staged; spell out the package artifacts path.
+    provenance: V3 F8
+  - id: M9
+    grade: Medium
+    action: Inferred-requirement coverage matrix
+    claim: >-
+      The inferred-requirement matrix omits requirement-bearing spans: the ordered G-A sequence and fresh-SHA
+      requirement; the PR destination; coordinator-only link-back and rerun ownership; the two-file allowlist; the
+      model-output-only mock restriction; stable-contract and Wave 4R preservation; baseline numbers not presented as
+      fresh; worktree/branch deletion prohibitions. Several are present in the plan, so matrix absence alone is not
+      missing work. Sub-points: the G-A gate and mock-policy rows exist in the plan but were dropped as invalid, not
+      absent (refactor-plan change 4); the PR destination is stated in the source, but Task 5 prepares notes rather
+      than submitting a PR, so it is a handoff, not a Task 5 deliverable (V2 unverified item).
+    provenance: V2 F3
+  - id: M10
+    grade: Note
+    claim: '"Only two repo paths may change" (plan:19) contradicts the package files written by Tasks 1 and 5 and the .dev/tasks allowance at plan:85.'
+    provenance: V3 F9
+  - id: M11
+    grade: Note
+    claim: Task 4 calls spec-panel's one-reviewer fallback an "off-switch"; it is a fallback for a missing command.
+    provenance: V3 F10
+  - id: M12
+    grade: Note
+    claim: Document's "Checked against" commit 1148b90fab differs from ef96fe409; Task 4 updates it.
+    provenance: V1 F6
+  - id: M13
+    grade: Note
+    claim: No file under tests/ or src/ pins review-panel-callers.
+    provenance: V1 F7

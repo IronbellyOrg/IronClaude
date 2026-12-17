@@ -1,0 +1,136 @@
+req@@Default as designed: verdict row 4 denies it by role. The two opt-in forms stay (hand-list in the approvers file; optional key `approval_launch_account_allowed`, default false).
+req@@753 first. Issue 900 later changes only where the static ids are loaded from (`cycle.approver_policy`).
+req@@One snapshot per cycle, memory only, 2 calls normally (at most 10).
+req@@Union plus the `check-config` report of ids without a role.
+exclusion@@Declined. Drop FR-021, the `actor_check` keyword of `release.release`, the `--config` and `--repo` options of `release-worker`, the reason `approval-actor-not-allowed`, test T-REL, and the release part of delivery phase 5.
+req@@FR-022 as designed: `validate_approvers(allow_empty=...)`, generator may write a comment-only file, `check-config` warns when nobody can approve.
+req@@Tests use scripted fake runners only.
+req@@do NOT run the collaborator-listing check (U-3) or any GitHub call with the deployed token
+req@@A plan approval row stored on disk by a person who is later demoted still releases the worker, because nothing re-checks the approver at release.
+req@@The pure part of membership (`ApproverPolicy`, `ApproverSnapshot`, `Verdict`, `verdict()`) is added to `predicates.py`. No new module.
+req@@The I/O builder is `github.approver_snapshot(...)`, next to the new typed read `github.repo_role_holders(...)`.
+req@@Two objects, not one: `ApproverPolicy` (config-derived, no I/O) and `ApproverSnapshot` (policy plus evidence read).
+req@@The membership decision is one function, `predicates.verdict(snapshot, actor_id) -> Verdict`, with the FR-003 precedence. No consumer keeps an `in approvers` test.
+req@@Exclusion is applied inside `verdict()` (row 2) under both values of `approver_roles`.
+req@@The role read reuses `github._rest_read` with two additive, defaulted parameters: `budget` may be None, and `on_fail` may replace the failure mapper.
+req@@Role reads are shared calls: counted with `spend_shared` through `_tf_shared`, never `CallBudget.spend`. Bound: at most `2 x PAGE_CAP` list calls per snapshot, each inside the cycle deadline.
+req@@The snapshot is built in `Cycle._steps` after the origin check and before `_sweep()`; one per cycle, memory only.
+req@@Operator report lines come from one function, `cycle.roster_report(...)`, called by `check-config` and by the first run.
+dropped@@`release.py` stays free of GitHub I/O. It gains one optional keyword, `actor_check: Callable[[str], str | None] | None`; the `release-worker` verb builds the snapshot and passes the callback.
+req@@The audit detail fields are real schema: new optional keys in `audit._KEYS` and `audit._TYPES`, with closed value sets checked in `audit.line`.
+req@@`check-config` and the first run read the roster only when `approver_roles` is `on` or the operator passes `--roles`; the default `check-config` still makes no GitHub call.
+req@@No new module and no change to the import-graph rule table (DD-1, DD-2).
+req@@The seam for issue 900 is one function: `cycle.approver_policy(config, static_ids, launch_ids)`.
+req@@`self.policy = approver_policy(cfg, static_ids, launch_ids={self.account_id} | {cfg.owner_account_id})`
+req@@With `approver_roles` off the builder makes no call and returns a snapshot whose `role_state` is `off`.
+req@@every approval decision uses `self.snapshot`
+req@@A failed role read does not stop the cycle: the snapshot carries `role_state` `unreadable` or `rate_limited`, the cycle writes one warning line `approver_roles_unreadable` (FR-015), and static ids keep approving (FR-018, NFR-004).
+req@@`launch_ids` is `{owner_account_id}` or empty (FR-005, INV-007).
+req@@then calls `github.approver_snapshot` once under its own 60 s total budget (FR-011)
+req@@The JSON output gains `approver_source` and `approver_detail` on each channel and on the claim line.
+dropped@@Role rule `on`: it builds a snapshot, passes `actor_check` to `release.release`, which refuses with `approval-actor-not-allowed` unless at least one evidence entry names an actor the verdict allows now.
+req@@which reads the roster once when the role rule is `on` or `--roles` is given, and prints the lines of FR-017 and FR-023
+req@@Any page fails, malformed row, repeated id, page cap, no time | `unreadable` | denied (`roles_unreadable`) | allowed | continues, one warning
+req@@Rate limited | `rate_limited` | denied (`roles_unreadable`) | allowed | continues, warning carries `wait_s`; `next_permitted_at` untouched
+req@@The HTTP-status mapping (401, 403, 404, 304, redirect, 5xx) is the table in requirements FR-002 and is built in `repo_role_holders` through the `on_fail` hook of DD-6.
+req@@Row 1 is `type(actor_id) is int and actor_id > 0`, the same
+req@@# Rows 5 and 6 are skipped when snapshot.policy.role_rule == "off".
+req@@# Row 4 is skipped when snapshot.policy.launch_by_role.
+req@@# replaces approvers= and excluded_ids=; keeps the User / login / "[bot]" checks;
+req@@# thin wrapper: implement_mover(...).reason; keeps the 4 existing callers' shape (cycle.py:1086, tests)
+req@@# roles off: the form every existing test and the "off" path use
+req@@existing fields unchanged, two added with defaults
+req@@def implement_mover(events, project_id, snapshot) -> MoverResult: ...
+req@@ROLE_PERMISSIONS = ("maintain", "admin")
+req@@def argv_role_holders(repo: str, permission: str, page: int) -> list[str]: ...
+req@@# gh api --method GET repos/<repo>/collaborators -F permission=<p> -F affiliation=all
+req@@projection keeps only id, type, role_name and the two booleans; an absent optional
+req@@# permission must be one of ROLE_PERMISSIONS, repo goes through _repo_arg: ValueError otherwise.
+req@@def _rest_read(..., budget: CallBudget | None, ..., on_fail: Callable[[Reply], Read] | None = None) -> Read: ...
+req@@# two filtered reads, union; value: frozenset[int]. A failed Read carries the kind in
+req@@# budget.spend; never hands a failure to the cycle's _val handler.
+req@@def approver_snapshot(policy: ApproverPolicy, runner, timeout_for, *, now: datetime) -> ApproverSnapshot: ...
+req@@# role_rule "off": no call, role_state "off".
+req@@Config: + approver_roles: bool = False
+req@@+ approval_launch_account_allowed: bool = False
+req@@validate_approvers(path, *, allow_empty: bool = False) -> frozenset[int]
+req@@# allow_empty lifts only the refusal at :384-385; every other check stays.
+req@@# passes allow_empty=config.approver_roles
+req@@approver_policy(config, static_ids, *, launch_ids) -> predicates.ApproverPolicy
+req@@roster_report(config, static_ids, runner, timeout_for, *, read: bool) -> list[str]
+req@@Cycle: self.approvers -> self.snapshot (built in _steps, DD-8)
+req@@_Cand: + approver_source: str | None, approver_detail: str | None
+req@@_warn(reason, **fields): fields may be int or a closed str (role_read_kind)
+req@@stage_predicates._is_allowed_actor(account_id, snapshot) -> Verdict
+req@@stage_predicates.ChannelResult: + approver_source: str | None = None, + approver_detail: str | None = None
+req@@stage_predicates.evaluate(..., snapshot: ApproverSnapshot, approval_label)
+req@@claim_status.ClaimInputs: approvers, excluded_ids -> policy: ApproverPolicy
+req@@claim_status.claim_status(...): builds the snapshot after gh.user (:119), then approval_of(snapshot=...)
+dropped@@release_worker_command: + --config PATH, + --repo OWNER/NAME; builds actor_check
+dropped@@# actor_check(actor) returns None when allowed, else a closed verdict word.
+req@@Verdict reason | `allowed`, `invalid_actor`, `excluded`, `launch_account`, `roles_unreadable`, `not_member`
+req@@Verdict source | `role`, `static`, `none`
+req@@Role state | `off`, `ok`, `unreadable`, `rate_limited`
+req@@Role read kind | `rate_limited`, `incomplete`, `non_json`, `gh_timeout`, `budget_exhausted`, `auth_failed`, `failed`, `cannot_list`
+req@@`REASON_TABLE` gains `approver_roles_unreadable: ("warning", 0)` beside the other warning reasons (`audit.py:119-123`).
+req@@`_KEYS["decision"]` optional keys gain `approver_source`, `approver_detail`, `role_read_kind`; `_KEYS["warning"]` optional keys gain `role_read_kind`, `wait_s` (`audit.py:336-343`).
+req@@`line()` rejects a value outside the closed sets for the three string keys, the way it already rejects an unknown reason (`audit.py:436-453`).
+req@@No line ever holds a login, a roster, a token or raw API text (NFR-005); only ids and closed words.
+req@@`claim-status` lines gain `approver_source` and `approver_detail` only when the approval is accepted or denied by the verdict, using the existing `lines()` style (`claim_status.py:84-93`).
+dropped@@`release-worker`: reason `approval-actor-not-allowed`, plus a second printed line `detail:<verdict word>` when the callback gave one.
+req@@`check-config` and first run lines are the ones of FR-017, FR-022 and FR-023, plus `launch_account: unknown` from FR-005.
+req@@Config: `approver_roles` accepts the strings `"off"` and `"on"` only; `approval_launch_account_allowed` accepts a JSON boolean only. Any other value is `config_invalid` (`cycle.py:117-119` `_invalid`).
+req@@Remove `argv_maintainers` (`:117-126`) and `_maintainers` (`:172-179`) and the maintainer union (`:239-242`)
+req@@Remove the reason text for `maintainers_read_failed` and `no_approvers` (`dispatch.py:91-92`, read)
+req@@`check-config`: new count wording, `approver_roles` line, `--roles` flag, the reports from `cycle.roster_report`; the launch-account warning keeps its token and gains its path (`:223-247`)
+req@@Same reports at the config step (`:230-245`)
+req@@`_is_allowed_actor` returns a `Verdict`; both channels and `evaluate` take the snapshot; `ChannelResult` gains two fields
+req@@`ClaimInputs.policy`; the snapshot is built after `gh.user`; `approval_of(snapshot=...)`
+req@@Loaders return policies (`:512-525`, `:744-765`); `_stage_status` builds the snapshot (`:563-603`); `_channel` keys (`:532-539`)
+dropped@@`actor_check` keyword; new reason; refused row stays unchanged
+req@@`docs/designs/issue-watcher-setup.md` section 3 (`:107-122`), R10 (`:763`), R19 (`:772`), FU-9 (`:802`), the reason tables (`:388`, `:409`)
+exclusion@@Not changed: `W/record.py`, `W/launch.py`, `W/runner.py`, `W/defaults.py`, `W/repos.py`, `W/repo_init.py`, `P/approval_record.py`
+req@@`ApproverSnapshot.static(ids, excluded, launch)` (section 4.1) is the one constructor tests use for the roles-off world
+req@@one shared fixture `role_reply(...)` in `conftest.py` builds a scripted list reply for `FakeRunner`
+req@@AST scan: no module under `W/` or `P/` other than `predicates.py` holds an `in approvers` test or a `- config.approval_excluded_ids` expression.
+req@@The seven precedence rows, and the precedence between rows (excluded and static; excluded and role; launch account and static; roles off)
+req@@One actor table run through `approval_of`, `implement_mover`, the label channel, the comment channel, `claim_status`
+req@@Union of the two reads; `role_name` rule (maintain, admin yes; write, triage, read, custom no); `type` User only; absent optional boolean is no information; present false is a disagreement; row without `role_name` unreadable; Boolean or null id unreadable
+req@@Page 2 fails, five full pages, 401, plain 403, 404, rate-limited 403 and 429 with `Retry-After`, timeout, non-JSON, repeated id, redirect: each gives the right `role_state` and kind; none partial
+req@@A runner that returns full pages forever stops after 10 list calls; `calls` unchanged, `shared_calls` up; one candidate cycle makes exactly 2 more `gh` calls with roles on and 0 with roles off
+req@@Promotion at cycle N+1, demotion at N+1 (new approval, re-arm, retry re-check `retry_not_attempted`), role read failure before decision records no entry, one warning line per cycle, `next_permitted_at` unchanged, static approver accepted in the same cycle
+req@@Config without `approver_roles`: no role read; every parity row equals today's answer except the mover-exclusion row
+req@@`approver_roles: "yes"` is `config_invalid`; empty approvers file valid only with `on`; line-format refusals unchanged
+req@@New reason and keys accepted; unknown value rejected; the closed sets equal the `predicates.py` word sets
+req@@No maintainer read, config holds `approver_roles: "on"` and `enabled: false`; fixed-login-only generation yields an empty approvers file; existing file bytes, mode and mtime unchanged
+dropped@@Callback refuses a demoted actor, accepts when one actor qualifies, refuses `abc` as `invalid_actor`, refuses with unreadable roster for a role-only actor; row bytes unchanged; callback absent gives today's result
+req@@New count and warning wording; `--roles` prints readable, unreadable, or token cannot list; ids without role; transition report; incomplete report on a failed read; exit code 0 for a valid config
+req@@Same id in two repositories or hosts gets no cross-use; credential change, crash between read and commit, and duplicate event replay keep fail-closed answers
+req@@`argv_role_holders` is an allowed GET form with no text field, rejects a bad repo or permission, and carries `--method GET`
+req@@`test_module_boundaries.py` | Passes unchanged
+req@@T-PAR actor table (roles on and readable, `owner_account_id` 1 as launch account, excluded {9}; expected result in every consumer):
+req@@Each phase ends green: `uv run pytest tests/issue_watch tests/issue_pipeline -q` and `make lint`.
+req@@Phases 1 to 3 change no behaviour except the mover-exclusion fix (FR-004, FR-020 exception).
+req@@AC-018.1 holds: a rate-limited read leaves `next_permitted_at` unchanged and the cycle running
+dropped@@`release-worker` re-check (`actor_check`, options)
+req@@Docs of section 6 row 13; runbook activation and rollback procedure (AC-019.2)
+exclusion@@If the owner answers D-1 "decline", phase 5 drops the `release-worker` part and T-REL.
+req@@Deploy the new code to every host with the config unchanged. Result: no role read, no new warning, the exclusion fix active, plan route and `claim-status` give today's answers (FR-020, AC-020.1).
+req@@A report other than `readable` blocks activation (FR-023).
+req@@The agent then sets `approver_roles` to `on` in that host's config. The config file is the record of the acknowledgement; no other state is created (FR-020, NFR-006).
+req@@Watch the audit log and `status` output for `approver_roles_unreadable` warnings and for decision lines whose `approver_detail` is `roles_unreadable` (FR-015).
+req@@Rollback: set `approver_roles` to `off` (or remove it). The next cycle goes back to today's behaviour; no code is removed (AC-020.5).
+req@@2 extra `gh` calls per cycle per repository while the roster fits one page per filter, at most 10 (NFR-001)
+req@@Every failure of the role read must end in one of the eight closed kind words.
+req@@one table `_ROLE_KINDS` beside `_SHARED_REASONS` in `github.py`
+req@@`argv_role_holders` puts `--include` directly before `--jq`
+req@@`_rest_read` gains a third additive parameter `include_headers: bool = False` passed to `_call`
+req@@The verb output keys must be those of FR-024
+req@@the parity test must feed them as typed inputs
+req@@`status` must show the latest roster warning
+req@@gains a key `approver_roles_warning`
+req@@`_revalidate` and `_approval_still_binds` treat verdict reason `roles_unreadable` as a deferral through `_Transient`
+req@@`check-config --roles` with the key off builds its read policy with the role rule forced to `on`
+req@@One owner for the report lines: `roster_report` returns the count line
+req@@One step, not a transitional form
+req@@the same helper bounds the watcher's own role read so ten slow calls cannot use the 120 s launch window

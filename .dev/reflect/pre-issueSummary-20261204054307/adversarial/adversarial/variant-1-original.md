@@ -1,0 +1,44 @@
+persona: analyzer
+model_class: sonnet
+model: claude-gw-tier1b (sonnet alias)
+
+# Reviewer 1 card: plan TASK-WF-issueSummary-20261204-053637 vs its source
+
+## Findings
+
+| id | grade | claim | citation |
+|---|---|---|---|
+| F1 | Blocking (Decision): Task 6 `KEPT_AT_SLACK` and the window rule; Task 10 acceptance "states whether `KEPT_AT_SLACK` held" | Task 6 tells the executor to set the slack from fixture times "if those hold a worker_done or admit time to measure the gap against `dispatch.completedAt`". The fixtures have a worker_done time, but it is the same instant as `dispatch.completedAt`. So the gap the task would find is about 1 ms, and it says nothing about when the coordinator admits. The task's stop-as-blocked branch (no gap in the fixtures) is therefore never reached. The executor would set a near-zero slack and write an `artifacts/kept-at-slack.md` that looks like evidence. The upper bound is also a plan invention: the source asks only for the copy to be read by dispatch id. It conflicts with the plan's own restart case, where `run-use` is run first and keep happens long after `dispatch_ended`. C1 is confirmed. | `.dev/tasks/to-do/TASK-WF-issueSummary-20261204-053637/TASK-WF-issueSummary-20261204-053637.md:104,145,160`; `tests/sweep/fixtures/captured-task-list.json:38,40` (worker report `completedAt` 19:39:59.732Z, task `completed_at` 19:39:59.733Z); `tests/sweep/fixtures/captured-worker-show-3.json:8,27` (same task, `dispatch.completedAt` 19:39:59.733Z); `tests/sweep/fixtures/captured-worker-show-1.json:27,196` (the only later time is `releaseRequestedAt`, a release time and not an admit time); `src/superclaude/cli/sweep/probes.py:576-577` (`dispatch_ended` is read from `completedAt`) |
+| F2 | Blocking (Decision): Task 7, `_contract_for` and the rule "a copy is found by dispatch id, never by worktree" | Task 7 adds a first match for `kept_dispatch == orca.dispatch` but leaves the old path logic open to every contract, kept copies included. The last fallback is `under = [c for c in contracts if c.path.is_relative_to(worktree_path)]`, and it runs when the row is the only one in its worktree. A kept copy lives under the sweep root. A row whose worktree is the root, such as a worker in the feature worktree that has no original contract, would pick up another dispatch's kept copy as its only "under" contract. `_rule_finished` then finishes it if the Orca outcomes agree, because Task 7's stricter test never compares `kept_dispatch` with `orca.dispatch`. The reverse also happens: a kept copy can make `len(under)` 2 and silently break the existing single-contract attach for root-worktree rows. The plan's test "two rows in one worktree each attach only their own copy" does not cover a row with no copy of its own. Correcting the text means excluding contracts with `kept_dispatch` set from the folder, path and `under` logic unless it equals this dispatch, and checking `kept_dispatch == orca.dispatch` in `_rule_finished`. | Plan:118,120; `src/superclaude/cli/sweep/classify.py:663-690` (hunk lines `named`, `under`, final `return`; I Read line 690 directly); `classify.py:359-379`; `src/superclaude/core/WORKER-CONTRACT.md:288,290` (feature worktree, where the coordinator runs, can host Tasks) |
+| F3 | Medium | The plan gives no serialization for `receipt.yaml`. Task 6 parses `kept_at` with `parse_time`, which returns None for any non-string. An unquoted `kept_at: 2026-12-04T05:40:03Z` loads through `yaml.safe_load` as a `datetime`, so every real copy would be refused as "outside the dispatch window". Task 2's acceptance only counts keys, so it would pass. `yaml.safe_dump` quotes the value, but the plan does not say to use it. [INFERRED: PyYAML timestamp resolution, not run] The sweep side should also accept or reject a `datetime` explicitly. | Plan:46,104; `probes.py:484-492`, `probes.py:824-836` |
+| F4 | Medium | Task 7 and its acceptance say a kept `failed` or `blocked` copy "never gives finished". The first branch of `_rule_finished` ignores the contract: any Orca `body_text` whose first line starts with `guard refused:` returns finished. A kept `failed` copy on such a row would still be finished. Task 7's own acceptance names this exception, but the earlier statement does not. | `classify.py:361-365`; Plan:118,124 |
+| F5 | Note | C2 is mostly refuted. `parse_worker_show` fills `worktree_path` from `worker.worktreeId` when `terminal.worktreePath` is empty (an ended worker). So relative candidates and the `WORKTREE_GONE_REASON` trigger still work after removal. The residual risk is a string mismatch. The `source_path` check compares the receipt's `--from` text with `_contract_candidates(obs)`. Relative candidates are `normpath`-ed and absolute ones are taken as written in the brief. A `--from` spelled differently (a double slash, a different symlink prefix) is refused as "source path not named in the brief". Task 2 does not tell the coordinator to pass the brief's path as written. | `probes.py:590-592`; `probes.py:1251-1266`; `models.py:75-91`; Plan:46,90 |
+| F6 | Note | Task 4's `.gitignore` test says "no line ignores `.dev/tasks`". The file already has a comment and two negation lines that contain `.dev/tasks`. A literal substring check would fail. The test must skip comments and `!` lines. | `.gitignore:83-85`; Plan:73 |
+| F7 | Note | An accepted kept copy takes its `mtime` from the copy file, which is the keep time. `_wait_age_s` uses `contract.mtime` for a blocked contract. A kept `blocked` copy therefore reports the wait age from keep time, not from the original file time. | `report.py:177-187`; Plan:90 |
+
+## Checked and found sound
+
+- C3 holds.
+  - `_STATUS_OUTCOME` maps blocked to failed and partial to succeeded, so the plan's equality test is consistent with `contract_problems`.
+  - `_force_unknown` can be applied inside `classify`; it already is for an unreadable transcript (`classify.py:477-478`).
+  - A kept `failed` copy with freeze codes is classified waiting by `_rule_waiting_signal` (`classify.py:301-308`), and a kept `blocked` copy is classified waiting by `_blocked_contract` rule 1 (`classify.py:225-252`). Neither is finished.
+  - Without codes, a kept `failed` copy falls to `fallback`, which is could not determine.
+  - The only contract-free route to finished is the guard-refused branch (see F4).
+- C4 holds.
+  - `_read_contracts` has only two callers: `collect` at `probes.py:1901` and tests at `test_probes_allowlist.py:2547,2569`. A new trailing keyword breaks neither.
+  - With `root=None` the existing `test_a_contract_in_a_removed_worktree_says_the_worktree_is_gone` is unchanged (`test_probes_allowlist.py:2551-2570`).
+  - `root` is already `paths[0]` from `_worktree_paths`, so a kept copy under the root passes both the allowed-roots check and `_scope_guard` (`probes.py:1763`, `probes.py:1968-1970`).
+- C1's mechanism was checked, and F1 above is the result. Orca's `dispatch.completedAt` is the worker-report time, and the fixtures hold no admit time.
+- Task 1: `ContractRecord` is a frozen dataclass, and a last field with a default keeps all existing constructors valid. The helper at `tests/sweep/test_classify.py:152-157` passes `**kw`. `RUN_ID_RE`, `DISPATCH_ID_RE`, `CONTRACT_LIMIT`, `_stable`, `_inside`, `_contract_from_text` and `parse_time` all exist as named. `parse_time` accepts the `...Z` ISO form (`_TIME_RE`, `probes.py:137-139`).
+- Task 2: `_check_root` exists at `sweep/commands.py:91` and takes `str | None`.
+- Task 4: the registration style and the neighbouring `sweep` registration are at `main.py:585-587`. The `.gitignore` anchor `.dev/sweeps/` is at line 256. No existing test enumerates `main.commands` in a way a new group would break.
+- Task 5 and `FORBIDDEN_VERBS`: the test checks only string constants in `probes.py` against the listed verbs (`tests/sweep/test_probes_allowlist.py:89-102,563-572`). The planned strings (`dispatch_id`, `run_id`, `kept copy refused: ...`) do not equal any of them. The plan's note about this is correct.
+- Source rows: a refused-copy row named `contract <dispatch>` with `unscanned` set produces the could-not-determine note through `_source_flags` (`classify.py:916-935`). A row with `unscanned=None` and coverage `read (kept copy)` raises no flag.
+- Task 9: no existing test pins lines 292-293 of `WORKER-CONTRACT.md`. `RULE_PHRASES` and `test_contract_states_rule` work as the plan describes (`test_worker_contract.py:25,1252-1258,1403-1405`).
+- Not checked: `tests/cli/test_issue_pipeline_registered.py` contents and the full `test_readonly.py` snapshot helper; I only checked that the fixtures the plan names exist. The 45-of-195 relative-brief figure and the "admit after `worker_done`" text exist only in the GitHub issue body, which I could not Read. [INFERRED]
+
+## Self-confidence
+
+0.72
+
+<!-- orchestrator note: saved from the reviewer's reply. Reviewer model self-report: sonnet alias. -->

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-801/.dev/reflect/pre-issueSummary-20261203121721/adversarial/adversarial/merged-verdict.md
+  convergence_score: 0.88          # 15 of 17 diff points; S-001 and S-002 (Low, structural) were not debated and are counted as unresolved, not as conflicts
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-801/.dev/reflect/pre-issueSummary-20261203121721/adversarial/adversarial
+  status: success
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []       # Round 2.5 skipped (depth quick)

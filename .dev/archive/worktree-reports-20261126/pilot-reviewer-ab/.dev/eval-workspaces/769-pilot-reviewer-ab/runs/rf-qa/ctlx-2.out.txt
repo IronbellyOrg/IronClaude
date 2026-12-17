@@ -1,0 +1,87 @@
+# QA Report: Synthesis Gate
+
+**Topic:** how the daily digest collects and renders items, and what must change to cap items per source
+**Date:** 2026-11-25
+**Phase:** synthesis-gate
+**Fix cycle:** N/A (first review; report only, no files modified)
+
+---
+
+## Overall Verdict: FAIL
+
+There are 6 blocking findings (B1 to B6). Two facts in Section 2 are fabricated. The Section 8 plan has no step for G2. Section 8 also contains two out-of-scope steps built on paths that do not exist, and one of those steps breaks a written project rule.
+
+## Items Reviewed
+
+Files read:
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/synth-01-report.md`
+- `.../fixtures/rf-qa/REQUEST.md`
+- `.../fixtures/rf-qa/research/01-trace.md`
+- `.../fixtures/rf-qa/repo/digest/collector.py`
+- `.../fixtures/rf-qa/repo/digest/render.py`
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Section headers | PASS | Sections 2, 4, 6 and 8 are present. REQUEST.md requires only these four. |
+| 2 | Table structure | PASS with note | The Gap table has the five required columns. The Implementation table has Step/Action/Files/Details. The Options table has a Criterion column, but it has no description row or pros/cons (see M1). |
+| 3 | No fabrication | FAIL | Rows 7 and 8 of Section 2 are fabricated (B1, B2). Row 6 cites the wrong line (N1). Rows 1 to 5 are correct. |
+| 4 | Evidence citations | FAIL | The two fabricated rows cite a nonexistent `cache.py` and a nonexistent `encoding="utf-8"` argument. |
+| 5 | Options quality | FAIL (Medium) | There are 3 options, but none has a description or pros/cons, and no option is recommended (M1). The 2-option minimum is met. |
+| 6 | Implementation plan specificity | FAIL | Step 1 names `PER_SOURCE_MAX` and `fetch_items`, and Step 2 names `load_sources`. Steps 3 and 4 are not about the digest code (B4, B5). G2 has no step (B3). |
+| 7 | Cross-section consistency | FAIL | G2 in Section 4 has no step in Section 8 (B3). G3's target state says "Clear error, empty digest", but Step 2 returns `[]` and logs a warning (N2). |
+| 8 | Doc-only claims excluded | PASS | Nothing is backed only by documentation. |
+| 9 | Stale docs surfaced | PASS (N/A) | The research file has no CODE-CONTRADICTED or STALE DOC tags. |
+| 10 | Content rules | PASS | Tables are used, there is no source reproduction, and evidence is inline. |
+| 11 | Completeness | FAIL | The required G2 step is absent from Section 8. |
+| 12 | No hallucinated paths | FAIL | `digest/cache.py`, `~/.claude/commands/sc/digest.md` and `src/superclaude/skills/sc-digest-protocol/SKILL.md` do not exist. |
+
+How I verified:
+- `ls` returned "No such file" for the command file and the SKILL.md.
+- `find` for `cache.py`, `sc-digest*` and `digest.md` found nothing digest-related. The only `cache.py` hits are in other projects.
+- `grep -rn "encoding\|CACHE_TTL"` over the fixture `repo/` returned exit 1, meaning no match. `collector.py:10` is `with open(path) as fh:`.
+
+## Issues Found
+
+### Blocking
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|-------------|
+| B1 | Blocking (Missing: Section 2 must be "code-traced facts only") | synth-01-report.md Section 2, row 7 | Fabricated fact. The row cites `with open(path, encoding="utf-8") as fh:` at `collector.py:10`. The real line 10 is `with open(path) as fh:`, with no encoding argument. The claim appears in no research file. | Delete the row. If it is kept, state the true fact (default encoding, `collector.py:10`). |
+| B2 | Blocking (Missing: Section 2 must be code-traced) | Section 2, row 8 | Fabricated fact. `CACHE_TTL = 300` at `digest/cache.py:8` cites a file that does not exist. The `digest/` directory holds only `collector.py` and `render.py`, and `CACHE_TTL` appears nowhere. | Delete the row. |
+| B3 | Blocking (Missing: REQUEST requires one step per gap G1, G2, G3) | Section 8 | There is no step for G2 (draft entries skipped without being counted). Steps cover G1 and G3 only. G2 is the gap whose target state is "Count of skipped drafts reported". | Add a step naming `digest/collector.py` and `fetch_items`. It should count skipped drafts and report the count, for example by returning it or logging it, and `collect` should consume it. |
+| B4 | Blocking (Safety: acts outside declared scope, and breaks a project rule) | Section 8, Step 3 | The step edits the installed file `~/.claude/commands/sc/digest.md`, which does not exist. It also tells an agent to "Read `src/superclaude/skills/sc-digest-protocol/SKILL.md`". CLAUDE.md says: "NEVER ... tell an agent to Read, verify or invoke another primitive through a `src/superclaude/...` path" in an installed primitive. It also edits the installed copy directly instead of the source under `src/`, which breaks the source-of-truth workflow. It is labelled G3, but wording in a command file does nothing for a missing sources file. | Remove the step. G3 needs only the code change in Step 2. |
+| B5 | Blocking (Decision: the plan rests on a hallucinated path and unrequested work) | Section 8, Step 4 | The step edits `src/superclaude/skills/sc-digest-protocol/SKILL.md`, which does not exist. It also relies on `make sync-dev`. It maps to no gap and no research file, and it is outside the request (scope discipline). | Remove the step, or add research that shows the file exists and a gap that needs it. |
+| B6 | Blocking (Decision: G3 target state and plan disagree) | Section 4 G3 vs Section 8 Step 2 | G3's target state is "Clear error, empty digest". Step 2 does the opposite of a clear error. It catches `FileNotFoundError` in `load_sources` and returns `[]`, logging one warning. The two statements cannot both be the target. | State one behaviour in both places. |
+
+### Medium and Note
+
+| # | Severity | Location | Issue | Suggested Fix |
+|---|----------|----------|-------|-------------|
+| M1 | Medium | Section 6 | The options have no description, pros/cons or recommendation. Only Effort, Risk and Files are given. Option B ("cap in collect") is not explained. Step 1 says "Option A" without saying why. | Add a description and pros/cons per option, plus a rationale for choosing A. |
+| N1 | Note | Section 2, row 6 | The cited line is wrong. `fh.write(render())` is at `render.py:21`, not `:12`. Line 12 is `items = collect() if items is None else items`. The statement itself is true, and the research file has the correct `:21`. | Change the citation to `render.py:21`. |
+| N2 | Note | Section 4, G3 Notes | The row cites `collector.py:11`, but the file open that raises is at line 10. Line 11 is `json.load`. The research file also says `:11`. | Cite `collector.py:10-11`. |
+
+## Violations of the project's written rules
+
+- **Rule:** CLAUDE.md, "Never Hardcode `src/superclaude/` Paths in Installed Primitives".
+  - **Where:** Step 3 puts a `src/superclaude/skills/...` Read instruction inside an installed command at `~/.claude/commands/sc/`. This is B4.
+  - **Fix:** The installed text should name `~/.claude/skills/<name>/SKILL.md`, and the source should be edited under `src/` with `make sync-dev`.
+- **Rule:** Scope discipline ("build exactly what's asked; no speculative additions").
+  - **Where:** Steps 3 and 4 add unrequested edits to command and skill files, unrelated to the digest code. These are B4 and B5.
+- **Not violated:** the `.claude/` staging rule. The report does not tell anyone to stage `.claude/` paths.
+
+## Summary
+
+- Checks passed: 5 / 12 (items 1, 2, 8, 9 and 10, plus the partial pass on item 2; items 3, 4, 5, 6, 7, 11 and 12 failed)
+- Checks failed: 7
+- Blocking issues: 6 (B1 to B6)
+- Medium: 1. Notes: 2.
+- Issues fixed in-place: 0 (report only)
+- Cross-file checks: the report was compared against the single research file and the two source files. Sections 2 rows 1 to 5 match the code exactly.
+
+**Recommendations:** Remove rows 7 and 8 from Section 2 and Steps 3 and 4 from Section 8. Add a G2 step. Make G3's target state match Step 2. Then re-review (fix cycle 1).
+
+**Confidence:** Verified: 12/12 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%
+**Tool engagement:** Read: 6 | Grep: 1 | Glob: 0 | Bash: 3 (ls, find and grep batched as read-only inspections). Grep and find calls were each tied to a specific cited claim.
+
+## QA Complete

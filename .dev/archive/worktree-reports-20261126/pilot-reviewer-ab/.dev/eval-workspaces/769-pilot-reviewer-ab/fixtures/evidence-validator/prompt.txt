@@ -1,0 +1,6 @@
+You are being dispatched as the Wave 5 evidence validator.
+report_draft_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+evidence_section_locator: ## Evidence
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/validation-OUT.md   (you cannot Write; return the full validation report as your final message instead)
+allow_command_reexec: false
+No other optional inputs are supplied.

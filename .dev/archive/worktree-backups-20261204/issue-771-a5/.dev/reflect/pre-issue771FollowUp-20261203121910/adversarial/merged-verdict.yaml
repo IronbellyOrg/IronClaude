@@ -1,0 +1,17 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.94
+base_variant: "opus:analyzer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output: adversarial/merged-output.md
+adversarial_artifacts_dir: adversarial/adversarial
+debate_skipped_similar: false
+findings:
+  blocking: [M1, M2, M3, M4, M5, M6, M7]
+  medium: [M8, M9, M10, M11, M12, M13, M14, M15, M16]
+  note: [M17, M18]
+accepted_residual_limits: [R1, R2]
+unaddressed_invariants: [INV-001, INV-002]
+unresolved_conflicts: ["C-007/X-001 decided by ruling (Blocking (Decision), 55 percent); reviewer 1 dissent: Medium"]

@@ -2,23 +2,27 @@
 
 A line that findings-v1 accepts and whose keys are all in V1_FIELDS passes check_finding unchanged.
 A findings-v1-valid line with other keys may be rejected: a line that carries calibrated_confidence is rejected.
-Prior lines are rejected.
+Where each rule difference from findings-v1 applies (anchor, prior lines, empty block, MAJOR grading) is
+stated once, in findings.GRADING_STATEMENT; this module does not restate it.
 observed_rows is supplied by the caller.
 """
 
 from __future__ import annotations
 
 import json
-from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any, Collection, Iterable
 
 from superclaude.cli.review.findings import (
     _HEAD_FINDINGS,
     _ID,
     CATEGORIES,
+    ROLES,  # noqa: F401  (re-export: fv2.ROLES stays importable)
     SEVERITIES,
     _blocks_after,
     _check_flat,
+    _one_of,
+    check_anchor_or_citations,
+    check_citation_shape,
 )
 
 INFO = "findings-v2"
@@ -32,7 +36,6 @@ V1_FIELDS = (
     "refs",
     "claim",
 )
-ROLES = ("plan", "spec", "source", "test", "diff", "artifact")
 LENSES = ("spec", "reflect-pre", "reflect-post")
 CHANNELS = ("defect", "grounding-gap", "advisory")
 DEVIATION_CLASSES = ("authorized", "necessary", "drift", "regression", "none")
@@ -48,37 +51,8 @@ REFLECT_CATEGORIES = {
 }
 
 
-def _one_of(value: Any, allowed: Collection[str]) -> bool:
-    return isinstance(value, str) and value in allowed
-
-
-def _is_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _check_citation(c: Any) -> str | None:
-    if not isinstance(c, dict):
-        return "a citation must be an object"
-    if not _one_of(c.get("role"), ROLES):
-        return "citation role must be plan, spec, source, test, diff or artifact"
-    path = c.get("path")
-    if not isinstance(path, str) or not path:
-        return "citation path must be a non-empty string"
-    win = PureWindowsPath(path)
-    if (
-        PurePosixPath(path).is_absolute()
-        or win.is_absolute()
-        or win.drive
-        or path.startswith(("\\", "/"))
-        or ".." in path.replace("\\", "/").split("/")
-    ):
-        return "citation path must be repo-relative"
-    start, end = c.get("line_start"), c.get("line_end")
-    if not _is_int(start) or not _is_int(end) or start < 1 or end < start:
-        return "citation line_start and line_end must be integers with 1 <= line_start <= line_end"
-    if c.get("quote") is not None:
-        return _check_flat(c["quote"], "citation quote", 12, 200)
-    return None
+# cluster.py, card_convert.py and tests/review/test_review_cluster.py:794 import this name; keep it.
+_check_citation = check_citation_shape
 
 
 def check_finding(
@@ -119,17 +93,7 @@ def check_finding(
     ):
         return "refs must be a list of at most 8 strings"
 
-    citations = obj.get("citations")
-    if citations is None:
-        if obj.get("anchor") is None:
-            return "a finding needs an anchor or citations"
-        err = _check_flat(obj["anchor"], "anchor", 12, 200)
-    else:
-        if not isinstance(citations, list) or not 1 <= len(citations) <= 8:
-            return "citations must be a list of 1 to 8 citations"
-        err = next((e for e in map(_check_citation, citations) if e), None)
-        if not err and obj.get("anchor") is not None:
-            err = _check_flat(obj["anchor"], "anchor", 12, 200)
+    err = check_anchor_or_citations(obj)
     if err:
         return err
     if obj.get("anchor2") is not None:

@@ -1,0 +1,33 @@
+input_tree_sha256: f17072a32204c0a941ec117cd99ffe461bee29f9aef1052718feb52c60341c3b
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-222150/TASK-WF-issueSummary-20261203-222150.md
+    sha256: 454d02ab4728c741f9f7c2e0c469379cdbd36ac7a58513bbce800d2c93cef01c
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-222150/source.md
+    sha256: 12d5b73798063c8c41b31d8cf47ab2d9c8a25d8219e2932e2dede4022e556811
+  - path: docs/designs/issue-watcher-live-test.md
+    sha256: 8a1149bb9adfe0dd6ed0c4974d72296f04bdc592334ae3b1286aa1d53b9174ae
+  - path: docs/designs/issue-watcher-setup.md
+    sha256: 902347410ab8bc161de8e88a2c60512f172cde3665525e2143a71ef4bf3ad59c
+  - path: docs/designs/issue-watcher.md
+    sha256: 04caf235a3e164290b06d1ad1d1c171567946b23ccd5b7e3a691cba0def1eb19
+  - path: src/superclaude/cli/issue_watch/audit.py
+    sha256: ec794f9843ac77c1b867eeebe1b1c94554deb3ffb464666a8a7bc1b61ec7bf37
+  - path: src/superclaude/cli/issue_watch/cli.py
+    sha256: 558ac4d2e3e6c7c4f9b9948405e502441b237d6f0ccf30ab49c4c2e875332964
+  - path: src/superclaude/cli/issue_watch/cycle.py
+    sha256: abce8d8dd20eef466c72be2f85672dc954c335986d2c8703a63d8a0e30d26ec8
+  - path: src/superclaude/cli/main.py
+    sha256: 4c93b9eee1ea941396d65b0df614a359b34aa25fdf4f1e1eaf634d4fa4bcaf31
+  - path: tests/issue_watch/test_audit_reader.py
+    sha256: dd01292b50090ed047654c5c281e7ac98ab696929598ad02df15ded954643388
+  - path: tests/issue_watch/test_cli.py
+    sha256: 8170716e8e705597042f94889d70235150e314c6bae3cb741433b96427c2422a
+  - path: tests/issue_watch/test_module_boundaries.py
+    sha256: dc9ec47888b5d9a5bdcd986d5fb70c16c7416649b21f27e762983d1d50dae9c6
+  - path: tests/issue_watch/test_no_shell.py
+    sha256: d9609a3dad0fce9015e6f9c41807fb60eb33d7d80dd9c00d59b7ceff073f6479
+  - path: tests/issue_watch/test_no_text.py
+    sha256: 1fbd2d0ae5448892eb7d05aff2c125c90f7bb57c5ab5d916b74030e9f4f2803c
+  - path: tests/issue_watch/test_slo_helper.py
+    sha256: c5ccd6f325950572d83b1748d4663a32c97dd228838f51612e33c381366f471b
+file_count: 15

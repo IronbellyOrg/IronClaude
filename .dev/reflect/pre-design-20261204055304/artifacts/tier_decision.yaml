@@ -1,0 +1,20 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "Table-wide pre-filter coverage_degraded=parsed-sparse (0 parsed, 16 inferred rows) forbids a Tier-1 stop; independently rule 4 (S_domains=3: code, docs, tests), rule 5 (S_dev_density=0.3125 > 0.20) and rule 6 (C=0.71 < 0.85) escalate. No user pin."
+confidence_calibrated_t1: 0.71
+S_scope: 9
+S_domains: 3
+S_dev_density: 0.3125
+coverage_pct_union: 0.6875
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

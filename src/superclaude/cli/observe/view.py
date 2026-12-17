@@ -33,6 +33,13 @@ PRODUCER_NAME = "superclaude-observe"
 STALE_SECONDS = (
     45.0  # three intervals without a successful poll, on the monotonic clock
 )
+# A sweep file's collected_end this far past the clock reads as clock skew. No field evidence
+# is behind this number; revisit it if the file ever crosses hosts.
+SKEW_TOLERANCE_S = 1.0
+SWEEP_LAST_GOOD_FACTOR = (
+    4  # last-good facts show only while younger than this many limits
+)
+SWEEP_NO_LIMIT = "no age limit set"
 HISTORICAL_STATES = ("released", "retained")
 CHANGE_KEY_FIELDS = (
     "stage_worker",
@@ -133,6 +140,31 @@ NO_MATCH_TEXT = "no rows match the filter or the historical setting"
 SOURCE_COUNT_KEYS = ("active", "reclaimable", "retained", "released")
 UNAVAILABLE_FACTS = ("report status", "acceptance", "tests", "approval")
 
+# Issue 706, stage 2: the join of the sweep file's rows to the observer's rows, by dispatch id.
+# True after the V-8 code check (./artifacts/v8-code-check.md of the plan package): the
+# observer's dispatch id and the sweep's ``orca:<dispatch>`` key have the same text for ordinary
+# ids. False makes every row read "unknown (no sweep row)" while the rest of the group shows.
+JOIN_ENABLED = True
+SWEEP_NO_ROW = "unknown (no sweep row)"
+SWEEP_OUTSIDE_SCOPE = "unknown (outside sweep scope)"
+SWEEP_UNAVAILABLE = "sweep data unavailable"
+SWEEP_PR_UNKNOWN = "unknown (no source)"
+# The desk shows these sweep fields (labels apart from the inspector's "sweep" label, which
+# would collapse into one key); the collapsible items and the open-session line stay in the
+# inspector, where the keys that open them work.
+DESK_SWEEP_LABELS = ("sweep file", "sweep class", "sweep summary", "sweep lifecycle")
+# Task 6: the two collapsible items, their keys (inspector focus only), the footer that names
+# them and the open-session line (the observer cannot open a session).
+SWEEP_ITEM_KEYS = {"recommendation": "r", "watcher state": "w"}
+INSPECTOR_HELP_SWEEP = (
+    "Esc back  j/k move  d/u scroll  r rec  w watcher  x fold  e export  q quit"
+)
+OPEN_SESSION_LINE = "open session: cannot open sessions from here"
+# The export spellings (a closed set, declared in the snapshot schema): the sweep state and
+# the lifecycle word. The lifecycle words are those of classify._lifecycle in the sweep.
+SWEEP_STATES = ("ok", "stale", "skewed", "none", "unavailable", "notConfigured")
+SWEEP_LIFECYCLES = ("unknown", "settled", "running")
+
 
 @dataclass(frozen=True)
 class Key:
@@ -166,6 +198,9 @@ class Session:
     selected_question: tuple | None = (
         None  # (Run id, message id); only with the link on
     )
+    # The collapsible sweep items the person opened ("recommendation", "watcher state"); kept
+    # per item name, so choosing another row keeps it. A new session starts with none.
+    expanded: frozenset = frozenset()
 
 
 @dataclass(frozen=True)
@@ -198,6 +233,9 @@ class RowView:
     selected: bool
     inspector: tuple[tuple[str, str], ...]
     raw: Row
+    # The one sweep fact the export carries per row (None unless the sweep is shown): the
+    # lifecycle word, one of the sweep's closed set, else "unknown". Never the group's text.
+    sweep_lifecycle: str | None = None
 
 
 @dataclass(frozen=True)
@@ -376,6 +414,17 @@ class View:
     # scope, the unknown source counts, ``runs seen`` and the three unavailable tokens.
     screen_header1: str = ""
     screen_counts_tokens: tuple[CountsToken, ...] = ()
+    # Screen and inspector only (never the record or snapshot): the sweep line, None when no
+    # sweep read exists.
+    sweep_text: str | None = None
+    # Set only when the sweep group is shown (show_sweep on and a configured folder): the keys
+    # r, w and x work and the inspector footer names them.
+    sweep_keys: bool = False
+    inspector_help: str = INSPECTOR_HELP
+    # The two sweep facts the export carries at the root (None unless the sweep is shown, and
+    # the age None when the read is skewed, absent or has no collected.end).
+    sweep_state: str | None = None
+    sweep_age_seconds: int | None = None
 
     def window(self, capacity: int | None) -> Window:
         """The rows that fit ``capacity`` lines, always including the selected visible row."""
@@ -488,7 +537,297 @@ def _field(row: Row, attr: str) -> str:
     return text_of(value)
 
 
-def _inspector(row: Row, result: Any, snapshot: Any) -> tuple[tuple[str, str], ...]:
+def _sweep_skewed(read: Any, now: float) -> bool:
+    end = read.collected_end
+    return end is not None and end - now > SKEW_TOLERANCE_S
+
+
+def _sweep_age(read: Any, now: float) -> str:
+    return (
+        "unknown"
+        if read.collected_end is None
+        else format_age(now - read.collected_end)
+    )
+
+
+def _last_good_usable(
+    read: Any, now: float, max_age: float | None, rows: tuple[Row, ...]
+) -> bool:
+    """The previous good read may be shown only when all of these hold: a limit is set; it is
+    a good, unskewed read; it came from the folder the reader resolved now; every Run the
+    observer shows (the ``run_id`` of each merged row) equals its recorded ``scope_runs`` as a
+    set (a row with an unknown Run is not a string, so it makes the sets differ and drops
+    the facts); and its age is under four times the limit."""
+    last = read.last_good
+    if max_age is None or last is None or last.state != "OK":
+        return False
+    if _sweep_skewed(last, now) or last.collected_end is None:
+        return False
+    if last.folder is None or last.folder != read.folder:
+        return False
+    shown = {r.run_id for r in rows}
+    if shown != set(last.scope_runs):
+        return False
+    return now - last.collected_end < SWEEP_LAST_GOOD_FACTOR * max_age
+
+
+def _sweep_text(
+    read: Any, now: float, max_age: float | None, rows: tuple[Row, ...]
+) -> str | None:
+    """The one sweep line (screen and inspector); None when no sweep read exists."""
+    if read is None:
+        return None
+    state = read.state
+    if state == "NOT_CONFIGURED":
+        return "sweep file: not configured"
+    if state == "OK":
+        if _sweep_skewed(read, now):
+            return "sweep file: clock skew"
+        text = f"sweep file: age {_sweep_age(read, now)}"
+        if max_age is None:
+            return f"{text} ({SWEEP_NO_LIMIT})"
+        # no stale claim when the age cannot be computed (no collected.end in the file)
+        if read.collected_end is not None and now - read.collected_end > max_age:
+            return f"{text}, stale"
+        return text
+    base = (
+        "sweep file: none found"
+        if state == "ABSENT"
+        else f"sweep data unavailable ({read.reason or 'unreadable'})"
+    )
+    if max_age is None:
+        return f"{base}; age unknown ({SWEEP_NO_LIMIT})" if state != "ABSENT" else base
+    if read.last_good is None:
+        return base if state == "ABSENT" else f"{base}; age unknown"
+    if _last_good_usable(read, now, max_age, rows):
+        last = read.last_good
+        return (
+            f"{base}; last good {last.file_name or 'file'}: "
+            f"stale (last good, read {_sweep_age(last, now)} ago)"
+        )
+    return f"{base}; age unknown"
+
+
+def _sweep_export(
+    read: Any, now: float, max_age: float | None
+) -> tuple[str, int | None]:
+    """(state, age in whole seconds or None) for the export: one of ``SWEEP_STATES``; never
+    a reason or any text of the file. Mirrors ``_sweep_text``'s branches."""
+    if read is None:
+        return "unavailable", None  # no read yet
+    if read.state == "NOT_CONFIGURED":
+        return "notConfigured", None
+    if read.state == "ABSENT":
+        return "none", None
+    if read.state != "OK":
+        return "unavailable", None
+    if _sweep_skewed(read, now):
+        return "skewed", None
+    end = read.collected_end
+    if end is None:
+        return "ok", None
+    age = max(int(now - end), 0)  # within the skew tolerance the age is clamped to 0
+    stale = max_age is not None and now - end > max_age
+    return ("stale" if stale else "ok"), age
+
+
+def _row_lifecycle(row: Row, ctx: "_SweepContext | None") -> str | None:
+    """The exported lifecycle word of one row: only from the current read (last-good facts are
+    never exported) and only one of ``SWEEP_LIFECYCLES``, else "unknown"."""
+    if ctx is None or ctx.read is None or ctx.label is not None:
+        return "unknown"
+    facts = _sweep_outcome(row, ctx.read)[1]
+    word = None if facts is None else facts.lifecycle
+    return word if word in SWEEP_LIFECYCLES else "unknown"
+
+
+@dataclass(frozen=True)
+class _SweepContext:
+    """What the sweep group of every row is built from, once per ``build_view``."""
+
+    read: Any  # the read whose rows are joined; None when there is no usable read
+    label: (
+        str | None
+    )  # "stale (last good, read <age> ago)" when ``read`` is the last good one
+    file_line: str  # the stage 1 sweep file line
+    observer_rows: int  # the rows the observer collected
+    expanded: frozenset = frozenset()  # the collapsible items the person opened
+
+
+def _sweep_context(
+    read: Any,
+    sweep_text: str | None,
+    now: float,
+    max_age: float | None,
+    rows: tuple[Row, ...],
+    expanded: frozenset = frozenset(),
+) -> _SweepContext | None:
+    """None when no group is shown: no read, or a folder that is not configured."""
+    if read is None or sweep_text is None or read.state == "NOT_CONFIGURED":
+        return None
+    if (
+        read.state == "OK"
+    ):  # a stale or skewed read still joins; only its file line says so
+        return _SweepContext(read, None, sweep_text, len(rows), expanded)
+    if _last_good_usable(read, now, max_age, rows):
+        last = read.last_good
+        label = f"stale (last good, read {_sweep_age(last, now)} ago)"
+        return _SweepContext(last, label, sweep_text, len(rows), expanded)
+    return _SweepContext(None, None, sweep_text, len(rows), expanded)  # no usable rows
+
+
+def _item_lines(
+    name: str, ctx: _SweepContext, body: str
+) -> tuple[tuple[str, str], ...]:
+    """One collapsible item: a short line when collapsed, the heading and its text when open."""
+    if name not in ctx.expanded:
+        key = SWEEP_ITEM_KEYS[name]
+        return (("sweep", f"> {name} ({key} to open)"),)
+    return (("sweep", f"v {name}"), ("sweep", f"  {body}"))
+
+
+def _watcher_text(ctx: _SweepContext) -> str:
+    """The ask relay's last complete scan and its overdue flag, from the file-level read: the
+    same for every row, whatever the join. The line names the ask relay and says the flag was
+    computed when the sweep ran."""
+    read = ctx.read
+    if read is None:
+        return f"unavailable ({SWEEP_UNAVAILABLE})"
+    suffix = f" ({ctx.label})" if ctx.label else ""
+    if read.ask_relay_scan is None:
+        return "unavailable (no ask relay scan recorded)" + suffix
+    base = f"ask relay: last complete scan {read.ask_relay_scan}, "
+    if read.ask_relay_lapsed is True:
+        return base + "delivery overdue as of the sweep run" + suffix
+    if read.ask_relay_lapsed is False:
+        return base + "delivery on time as of the sweep run" + suffix
+    return base + "delivery state unknown" + suffix
+
+
+def _sweep_outcome(row: Row, read: Any) -> tuple[str, Any]:
+    """(outcome text, facts or None) of one observer row against the usable rows of the file.
+
+    First match wins: (1) an empty, absent or UNKNOWN dispatch id never joins; (2) a key of the
+    sweep rows is matched whatever the row's Run; (3) no key, and the row's Run is empty,
+    UNKNOWN or not in the file's ``scope_runs`` (a recorded scope only): outside the scope;
+    (4) otherwise no sweep row. ``JOIN_ENABLED`` False skips (2) and (3). Nothing is merged by
+    guess: a repeated sweep row id was already dropped by the reader.
+    """
+    key = row.dispatch_id
+    if not isinstance(key, str) or not key or "dispatch_id" in row.absent_fields:
+        return SWEEP_NO_ROW, None
+    if not JOIN_ENABLED:
+        return SWEEP_NO_ROW, None
+    facts = read.rows.get(key)
+    if facts is not None:
+        return "matched", facts
+    run = row.run_id
+    if read.scope_runs and not (
+        isinstance(run, str) and run and run in read.scope_runs
+    ):
+        return SWEEP_OUTSIDE_SCOPE, None
+    return SWEEP_NO_ROW, None
+
+
+def _known(value: Any) -> str:
+    return "unknown" if value is None else str(value)
+
+
+def _sweep_group_lines(
+    row: Row, ctx: _SweepContext, items: tuple[tuple[str, str], ...] = ()
+) -> tuple[tuple[str, str], ...]:
+    """The "sweep" group of the inspector: every field is labelled exactly ``sweep`` and the
+    line names its own subject. ``items`` (the collapsible items and the open-session line) go
+    before the counts line, which is the last line of the group."""
+    suffix = f" ({ctx.label})" if ctx.label else ""
+    lines: list[tuple[str, str]] = [("sweep", ctx.file_line)]
+    read = ctx.read
+    if read is None:
+        lines.append(("sweep", SWEEP_UNAVAILABLE))
+        counts = (
+            f"sweep rows unknown, observer rows {ctx.observer_rows}, sweep cut: unknown"
+        )
+    else:
+        outcome, facts = _sweep_outcome(row, read)
+        lines.append(("sweep", f"join: {outcome}{suffix}"))
+        if facts is not None:
+            issue = (
+                "unknown"
+                if facts.issue_number is None
+                else f"#{facts.issue_number} (from branch name)"
+                + (f" {facts.issue_url}" if facts.issue_url else "")
+            )
+            lines += [
+                (
+                    "sweep",
+                    f"class and rule: {_known(facts.cls)} / {_known(facts.rule)}{suffix}",
+                ),
+                ("sweep", f"evidence: {_known(facts.evidence)}{suffix}"),
+                ("sweep", f"policy: {_known(facts.policy)}{suffix}"),
+                (
+                    "sweep",
+                    f"safe to close reason: {_known(facts.safe_to_close_reason)}{suffix}",
+                ),
+                ("sweep", f"summary: {_known(facts.summary)}{suffix}"),
+                ("sweep", f"lifecycle: {_known(facts.lifecycle)}{suffix}"),
+                ("sweep", f"issue: {issue}{suffix}"),
+                ("sweep", f"pull request: {SWEEP_PR_UNKNOWN}{suffix}"),
+                ("sweep", f"branch: {_known(facts.branch)}{suffix}"),
+                ("sweep", f"worktree path: {_known(facts.worktree_path)}{suffix}"),
+            ]
+        lines.append(("sweep", f"dispatch id: {_field(row, 'dispatch_id')}{suffix}"))
+        if facts is not None and facts.duplicate_note:
+            lines.append(("sweep", f"note: {facts.duplicate_note}{suffix}"))
+        counts = (
+            f"sweep rows {read.sweep_rows}, observer rows {ctx.observer_rows}, "
+            f"sweep cut: {'yes' if read.cut else 'no'}"
+        )
+    # the recommendation is a fact about one sweep row; the watcher state is about the file
+    facts = None if read is None else _sweep_outcome(row, read)[1]
+    if read is None:
+        rec_body = SWEEP_UNAVAILABLE
+    elif facts is None:
+        rec_body = _sweep_outcome(row, read)[0]
+    else:
+        rec_body = _known(facts.recommendation) + suffix
+    lines.extend(_item_lines("recommendation", ctx, rec_body))
+    lines.extend(_item_lines("watcher state", ctx, _watcher_text(ctx)))
+    lines.append(("sweep", OPEN_SESSION_LINE))
+    lines.extend(items)
+    lines.append(("sweep", counts + suffix))
+    return tuple(lines)
+
+
+def _desk_sweep_fields(row: Row, ctx: _SweepContext) -> tuple[tuple[str, str], ...]:
+    """The four sweep fields of the desk (``DESK_SWEEP_LABELS``): the sweep file line, class and
+    rule, the summary and the lifecycle word, or the outcome text when there are no facts."""
+    suffix = f" ({ctx.label})" if ctx.label else ""
+    if ctx.read is None:
+        outcome, facts = SWEEP_UNAVAILABLE, None
+    else:
+        outcome, facts = _sweep_outcome(row, ctx.read)
+    if facts is None:
+        return (
+            (DESK_SWEEP_LABELS[0], ctx.file_line),
+            (DESK_SWEEP_LABELS[1], outcome + suffix),
+            (DESK_SWEEP_LABELS[2], "unknown"),
+            (DESK_SWEEP_LABELS[3], "unknown"),
+        )
+    return (
+        (DESK_SWEEP_LABELS[0], ctx.file_line),
+        (DESK_SWEEP_LABELS[1], f"{_known(facts.cls)} / {_known(facts.rule)}{suffix}"),
+        (DESK_SWEEP_LABELS[2], _known(facts.summary) + suffix),
+        (DESK_SWEEP_LABELS[3], _known(facts.lifecycle) + suffix),
+    )
+
+
+def _inspector(
+    row: Row,
+    result: Any,
+    snapshot: Any,
+    sweep_text: str | None = None,
+    sweep_group: tuple[tuple[str, str], ...] | None = None,
+) -> tuple[tuple[str, str], ...]:
     lines: list[tuple[str, str]] = [
         ("dispatchId", _field(row, "dispatch_id")),
         ("taskId", _field(row, "task_id")),
@@ -529,7 +868,11 @@ def _inspector(row: Row, result: Any, snapshot: Any) -> tuple[tuple[str, str], .
     )
     if snapshot is not None:
         lines.append(("runs seen", aggregate(len(runs), unknown_runs)))
+    if sweep_group is not None:  # the group starts with the sweep file line
+        lines.extend(sweep_group)
     lines.extend((fact, UNAVAILABLE) for fact in UNAVAILABLE_FACTS)
+    if sweep_text is not None and sweep_group is None:
+        lines.append(("sweep", sweep_text))
     if snapshot is not None:
         lines.extend(("source warning", warning) for warning in snapshot.warnings)
     if result.diagnostic:
@@ -554,6 +897,9 @@ def _row_view(
     changed: bool,
     mode: str,
     force_not_reobserved: bool = False,
+    sweep_text: str | None = None,
+    sweep_ctx: _SweepContext | None = None,
+    sweep_shown: bool = False,
 ) -> RowView:
     stamp = parse_timestamp(row.evidence_last_observed_at)
     age = "unknown" if stamp is None else format_age(clock.wall() - stamp)
@@ -579,8 +925,15 @@ def _row_view(
         frozen=frozen,
         historical=is_historical(row),
         selected=selected,
-        inspector=_inspector(row, result, snapshot),
+        inspector=_inspector(
+            row,
+            result,
+            snapshot,
+            sweep_text,
+            None if sweep_ctx is None else _sweep_group_lines(row, sweep_ctx),
+        ),
         raw=row,
+        sweep_lifecycle=_row_lifecycle(row, sweep_ctx) if sweep_shown else None,
     )
 
 
@@ -894,6 +1247,7 @@ def _desk(
     partial: bool,
     worker_state: str,
     as_of: str,
+    sweep_ctx: _SweepContext | None = None,
 ) -> DeskView | None:
     """The Decision Desk, or None unless the link is on and a question is selected (R3).
 
@@ -925,6 +1279,8 @@ def _desk(
                 ("evidence age", row.evidence_age),
                 ("resource.worktreeId", _field(row.raw, "worktree_id")),
             )
+            if sweep_ctx is not None:  # only with the sweep shown (a stage 2 addition)
+                fields += _desk_sweep_fields(row.raw, sweep_ctx)
             notes.append(DESK_WORKTREE_NOTE)
             if not row.raw.reobserved:
                 notes.append(DESK_NOT_REOBSERVED)
@@ -965,8 +1321,18 @@ def _changes(rows: tuple[Row, ...], session: Session) -> tuple[frozenset, int]:
     return frozenset(flagged), len(flagged) + removed
 
 
-def build_view(result: Any, session: Session, clock: Any) -> View:
-    """Pure: the same inputs always give an equal ``View``. ``result`` is a ``CycleResult``."""
+def build_view(
+    result: Any,
+    session: Session,
+    clock: Any,
+    sweep_max_age: float | None = None,
+    show_sweep: bool = False,
+) -> View:
+    """Pure: the same inputs always give an equal ``View``. ``result`` is a ``CycleResult``.
+
+    ``sweep_max_age`` is the ``--sweep-max-age`` limit in seconds (None: no limit).
+    ``show_sweep`` switches the sweep line on (the commands do); off, the screen is the
+    recorded release-1 and link-off surface, byte for byte."""
     snapshot = result.snapshot
     coverage = result.coverage
     state = source_state(result, clock)
@@ -1010,11 +1376,33 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
     if result.code == "overrun":
         cells.append(f"cycle overran ({int(result.duration)}s)")
     header2 = "  ".join(cells)
+    sweep_read = getattr(result, "sweep", None)
+    sweep_text = (
+        _sweep_text(sweep_read, clock.wall(), sweep_max_age, rows)
+        if show_sweep
+        else None
+    )
+    export_sweep = (
+        _sweep_export(sweep_read, clock.wall(), sweep_max_age) if show_sweep else None
+    )
+    sweep_ctx = (
+        _sweep_context(
+            sweep_read,
+            sweep_text,
+            clock.wall(),
+            sweep_max_age,
+            rows,
+            session.expanded,
+        )
+        if show_sweep
+        else None
+    )
     screen_header2 = "  ".join(
         [
             panel.screen_cell if panel is not None and c == messages_cell else c
             for c in cells
         ]
+        + ([sweep_text] if sweep_text is not None else [])
     )
 
     collected_text = _collected_text(coverage)
@@ -1058,6 +1446,9 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
             selected=row.identity == session.selected,
             changed=row.identity in flagged,
             mode=mode,
+            sweep_text=sweep_text,
+            sweep_ctx=sweep_ctx,
+            sweep_shown=export_sweep is not None,
             **extra,
         )
 
@@ -1143,6 +1534,11 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
         screen_header2=screen_header2,
         screen_header1=screen_header1,
         screen_counts_tokens=tuple(screen_tokens),
+        sweep_text=sweep_text,
+        sweep_keys=sweep_ctx is not None,
+        inspector_help=INSPECTOR_HELP if sweep_ctx is None else INSPECTOR_HELP_SWEEP,
+        sweep_state=None if export_sweep is None else export_sweep[0],
+        sweep_age_seconds=None if export_sweep is None else export_sweep[1],
         questions=panel,
         desk=_desk(
             panel,
@@ -1152,6 +1548,7 @@ def build_view(result: Any, session: Session, clock: Any) -> View:
             partial=bool(partial),
             worker_state=state,
             as_of=as_of,
+            sweep_ctx=sweep_ctx,
         ),
     )
 
@@ -1263,6 +1660,11 @@ def apply_key(
         top = session.inspector_scroll + step
         top = min(max(top, 0), max(inspector_line_bound(view.inspector) - 1, 0))
         return replace(session, inspector_scroll=top), Effect.NONE
+    if inspecting and view.sweep_keys and char in ("r", "w", "x"):
+        if char == "x":  # collapse all
+            return replace(session, expanded=frozenset()), Effect.NONE
+        item = "recommendation" if char == "r" else "watcher state"
+        return replace(session, expanded=session.expanded ^ {item}), Effect.NONE
     if char == "q":
         return replace(session), Effect.QUIT
     if char == "e":

@@ -1,0 +1,6 @@
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-081956/TASK-WF-issueSummary-20261203-081956.md
+    sha256: 6b9c098fa575c5fcb81c954aabd914c40399b97624bb726d7e276d42be5925b6
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-081956/source.md
+    sha256: 7c249a925c232319649589485ac4012f20cef70b580d292753e1a96d4439cd63
+file_count: 2

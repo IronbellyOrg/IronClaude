@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/adversarial/merged-output.md"
+  convergence_score: 0.886
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/adversarial/adversarial/"
+  status: "success"
+  base_variant: "haiku:refactorer"
+  unresolved_conflicts: 9
+  unresolved_conflict_ids: [C-024, A-005, A-006, X-002, C-010, A-013, C-031, X-008, C-001]
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  invariant_notes: "4 HIGH unaddressed items (INV-001, INV-014, INV-026, INV-027) were converted into requirements in the merged output (rounds/invariant-resolution.md); 19 MEDIUM and LOW items stay open risks."
+  rounds: "1, 2, 2.5 (round 3 skipped: 70/79 = 0.886 >= 0.75)"
+  post_merge_validation: "structural, references (356/356 resolved), contradiction re-scan passed per merge-log.md; the orchestrator then corrected the agent counts (49 agents, 32 without a model line) in the merged output"

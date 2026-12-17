@@ -1,0 +1,80 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/audit.log
+confidence_calibrated: 0.73
+escalation_rule_matched: 6
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.9091
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-006]
+best_practice_grade: 3
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: 4982ef99d02b83cc98490699ee261dbd2733f51343f7250dc9cc909926354dde
+  spec: 9a52b9a0f75490eac7f6992f0a482aeba911f9eacf93c20b39f765473fb86711
+input_tree_sha256: 352dfdeeae34d18bc772a34726b3aa2ff6df4dac8e130db72479b072d8664928
+input_tree_file_count: 36
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 71
+citations_revalidated: 71
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 6
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-900/.dev/reflect/pre-issuesummary-20261203223840/adversarial
+adversarial_convergence_score: 0.73
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 5, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+telemetry:
+  degraded_components: ["graph:stale", "t2-reviewers:2-of-3", "adversarial-depth:quick", "executor-class-collision:sonnet", "metrics-json:not-written"]
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [analyzer, qa]
+  fallback_path: null
+  memory_persist_failed: false
+  note: "UC-1 skill invoked by sc:workflow Wave 4 (advisory); metrics.json and .dev/reflect/runs.jsonl were not written"

@@ -1,0 +1,96 @@
+# Strip the ClickUp iteration skill back to the SC exemplar shape
+
+Status: IN PROGRESS. Sections 1 and 2 are written before any removal; sections 3 to 8 are filled as the work proceeds.
+Base commit: 013c976e4. Branch: clayphi/iteration-clickup-build-c1. Skill: `sc-iteration-clickup-protocol`, command `iteration-clickup`.
+Git stash `c1f-uncommitted-work-16dec` was not applied and not dropped.
+Paths below are repo-relative. "Exemplars" are `sc-closeout-protocol`, `sc-issue-protocol`, `sc-workflow-protocol`, `sc-implement-protocol` and `sc-pr-submit-protocol` under `src/superclaude/skills/`.
+
+## 1. The template, from what the exemplars and the rules say
+
+### The numbers that exist in the rules (quoted, none invented)
+
+- Command: "~80-150 lines", "Thin dispatch stub: flags, usage, examples, boundaries, Activation handoff" (`docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:53`, again at 786 and 1212). `make lint-architecture` warns above 200 lines and fails above 500 (`Makefile:435-446`). It also checks that command and skill link each other (`Makefile:405`) and that a paired command has `## Activation` (`Makefile:450`).
+- SKILL.md: "~200-500 lines" (guide line 54), "under 500 lines (behavioral intent only)" (guide lines 788 and 1213), "SKILL.md contains behavioral intent (WHAT and WHEN)" (guide line 686). Our SKILL.md is 138 lines and our command is 98, so no number forces a change. This strip sets no size limit anywhere.
+- The exemplars' own tests hold `len(SKILL.md lines) < 500` (`tests/skills/test_closeout_protocol.py:3888`, `tests/skills/test_issue_protocol.py:147`). Ours has no such test and none is added.
+- `CLAUDE.md` rule: an installed primitive never tells an agent to read or verify a path under `src/superclaude/` (project `CLAUDE.md`, section "Never Hardcode `src/superclaude/` Paths in Installed Primitives").
+- Guide checklist: refs hold "algorithm and template details (HOW content)", SKILL.md "declares when each ref should be loaded", has "Input contract ... STOP/WARN", "Output contract", "Will Do / Will Not Do" (guide lines 786-800).
+
+### What each file type holds in the exemplars (and does not)
+
+| File type | Exemplars put in it (evidence) | Exemplars do not put in it (evidence) |
+|---|---|---|
+| Command | Frontmatter, one-paragraph purpose, Triggers, Usage, Options table (argument, required, meaning), STOP rules for usage errors, Examples, Outputs paragraph, Boundaries Will/Will Not, Activation, Related Commands (`src/superclaude/commands/closeout.md:1-100`; `issue.md` sections at 23, 27, 34, 54, 72, 89, 102, 122, 130) | Protocol steps or script behaviour: closeout's Outputs says what the block holds in one paragraph (`closeout.md:54`), not field rules; the guide says the command "contains zero protocol logic" (guide line 786) |
+| SKILL.md | What the session does and when it calls which script: purpose (`sc-closeout-protocol/SKILL.md:18-23`); a Files table of path and "Loaded or used" (`:27-44`); call rules (`:46-54`); waves, each naming the one script call and what to do with its one-line answer (`:56-68`); a short Return contract paragraph (`:70-72`); an Error handling table of scenario and behaviour, one sentence per row, with the code named in the row (`:74-97`); Will Do and Will Not Do (`:99-127`). The same shape holds in `sc-issue-protocol/SKILL.md:24-63` (files), `:186-220` (error table), `:222-242` (Will, Will Not), in `sc-implement-protocol/SKILL.md:31-52` (STOP table: code, trigger, writes, ledger) and in `sc-workflow-protocol/SKILL.md:43-111` (waves with a `**Ref:**` line) | The logic of the scripts. Closeout: "Every status comes from a table in a script" (`:23`) and "Every write to GitHub or Orca is made by `scripts/settle.sh`" (`:50`). pr-submit: the deterministic decisions "are owned by the importable `superclaude.pr_submit` Python core; this SKILL.md owns sequencing ... and the `gh`/`git` I/O" (`sc-pr-submit-protocol/SKILL.md:38-41`). Workflow: "every copy and move through `remediate.py` only" (`sc-workflow-protocol/SKILL.md:103`) |
+| refs | What the session must judge, write or say in one wave: closeout `refs/done-check.md:1-25` (how the model reads the evidence and writes the verdict), `refs/settle.md:42-80` (the fixed sentences a script prints and checks at run time; line 3 says the script reads the table), `refs/result.md:9-31` (the field table of the printed block). Workflow `refs/return-contract.md:1-71` (the contract keys and the status mapping), `refs/input-parse.md` (the input checks the session itself makes) | A narrated copy of a script step by step. No exemplar ref lists "what each verb writes", a per-step stop list for a script, or the rules a script applies row by row. The one exemplar ref that holds sentences is the single copy and its script reads it (`settle.md:3`) |
+| data | One closed list a script reads: closeout `scripts/deny-names.txt`, read by `settle.sh` (`SKILL.md:42`) | A second copy of it in prose that a test compares cell by cell |
+| scripts | All deterministic logic and every write | Not described sentence by sentence in prose |
+| tests | The driver and script behaviour tests (the bulk of `tests/skills/test_closeout_protocol.py`, about 6000 lines). Structure tests: frontmatter, headings present (`## Will Do`, `## Will Not Do`, `## Error handling`) (`test_closeout_protocol.py:3871-3888`), every named path exists and every file is named (`:3896-3913`), every stop code is in the error table and the reverse (`:3915-3937`), no dash and no machine path (`:4097`), no forbidden command in a script (`:4241`), template shape (`:3706`, `:4003`). Issue: frontmatter, files and named paths (`test_issue_protocol.py:140-163`), command Will/Will Not equals skill's (`:838`) | A test that copies SKILL.md or a ref, edits one sentence and expects a checker to fail. The only copy-and-break tests in the exemplars break a template (`test_issue_protocol.py:866`, `:926-943`, `:993`). No exemplar test pins a ref table cell by cell to a script or data file; the closed-token checks of closeout (`:4587`, `:5853`) compare a script's tokens, not sentences |
+
+### The one-page template
+
+1. Command: the exemplar sections only, as today. Purpose, Triggers, Usage, Options or forms, usage STOP rules, Examples, Outputs (one paragraph), Boundaries, Activation, Related Commands.
+2. SKILL.md: purpose; Files table (path, loaded or used); Rules the session follows; Steps (when each driver verb runs, one short row each); what to say to the person; one Result block paragraph; Error handling table (scenario, code, what the session does, one sentence each); Will Do; Will Not Do.
+3. refs: only what the session itself does or says in a step (run the worker, relay a path, answer a ruling), or a contract shape another skill reads (the return contract). Nothing that tells how a driver verb works inside.
+4. data: `data/error-codes.json` stays the one place for exit code, kind, steps, meaning and told sentence, because the driver reads it.
+5. Tests: the driver and library behaviour tests stay. Structure tests are those the exemplars have: frontmatter and tools, headings present, files table equals the folder, every code of the data file is in the error table and the reverse, no wide dash, no forbidden write command, no literal ids, templates shape. No copy-and-break test of prose. No test that pins a sentence of prose to code.
+
+## 2. The removal list (written before any removal)
+
+Each line: what (file and section), and why it is more than the template. "Driver" means `scripts/iterclick.py` and `scripts/lib/`. The driver is not changed.
+
+SKILL.md (`src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md`)
+- R1. Files table rows for the nine deleted refs, the note on class A stubs, and the count "the 32 codes": restates the folder and data. The table stays in the exemplars' shape (path, loaded or used).
+- R2. Rules: the long derivation of `<key>` and the per-verb reading rules are cut to the one short rule the session needs to build `--run <folder>`.
+- R3. Steps: the start-form paragraph is cut to one line per form; the table keeps verb and ref but loses restated driver behaviour in "What it does"; four rows S5 to S8 become one row with the fixed sentence the session says (replaces refs `approve.md` and `apply.md`).
+- R4. The three waits: the reasons that restate driver behaviour (what a resume without `--refresh` reads, receipt-import details) are cut; the three `DECISION NEEDED:` cases stay.
+- R5. Result block section: the ten keys list and outcome words are cut to one sentence pointing at `refs/return-contract.md` (the keys are also in `templates/build/result.md`).
+- R6. Error handling: the third paragraph and the closing paragraph ("Every verb that takes `--run` can also stop ...") are removed; every table cell loses per-code detail (take-over rules, which verb writes which file before it stops, S9 variants, cause lists, resume rules) and keeps scenario, codes and one sentence of what the session does. Exit codes, kinds and told sentences live in `data/error-codes.json` only.
+
+refs (`src/superclaude/skills/sc-iteration-clickup-protocol/refs/`)
+- R7. `errors.md` deleted (38 lines): a cell-by-cell copy of `data/error-codes.json` (exit, kind, steps, told) that a test compares to the data. The session reads the told sentence from the data file.
+- R8. `files.md` deleted: the "which file does each verb write" table; the driver decides it.
+- R9. `read.md` deleted: describes `read` row by row (search scope, listing, closed rule, GitHub reads, generations, stops). The session only runs `read`.
+- R10. `derive.md` deleted: describes `derive` row by row (wanted items, reconcile, unmapped match, stops, what it writes). The waits that need a person stay in SKILL.md.
+- R11. `rollover.md` deleted: the 12 outcome rules and the action table are `lib/rollover.py` written out in prose.
+- R12. `handmade.md` deleted: the rules for which tasks count as hand-made are `derive` code written out.
+- R13. `import.md` deleted: how the driver imports receipts and its stop list; the session never calls `import` in a normal start (the file says so itself).
+- R14. `approve.md` and `apply.md` deleted: scaffolds for steps that are not built; their one instruction (the fixed sentence) moves into the Steps text of SKILL.md, nothing else is added.
+- R15. `intake.md`: the "Order of S0" list of 12 steps with every stop condition, and the stop codes in the team-file bullets, are cut. The ruling flags and the run-folder rule stay (the session must pass them).
+- R16. `texts.md`: the driver command line, the six rule names and the cause lists are cut. Prepare, start the worker, check, one replacement stay.
+- R17. `preview.md`: "Stops", "What it writes" (machine files), "The codes" digest paragraph and "After preview" are cut. What the person finds in each owner file stays.
+- R18. `return-contract.md`: the section "What this skill reads of a planning run" (about 85 lines, restates `READ_CONTRACT` of `lib/inputs.py` key by key) is cut, and the line shapes of the `finish`, `resume` and `status` verbs. The contract keys, the outcome-to-status table and the person-side use stay.
+
+Command (`src/superclaude/commands/iteration-clickup.md`)
+- R19. The Outputs paragraph's sentence about which files start as stubs, and the behaviour text in the "What it does" cells of the forms table, are cut to the exemplars' one-line meanings. Triggers, Usage, Examples, STOP rules, Boundaries, Activation and Related stay.
+
+Design page (`docs/designs/sc-iteration-clickup.md`)
+- R20. Section 5.2 "Every file" table, section 11.3 "All 32 codes" table and its exit-code paragraph, section 14 "Verb and arguments" table, the "Library modules" signature table and the exit-code paragraph of "Rules every verb follows": restate the driver and the data file. Each is replaced by one sentence naming where the truth is (the driver, `data/error-codes.json`). Mentions of the deleted refs are corrected. All design reasons, decisions and open questions stay. The dated brainstorm copy `.dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md` is history (it already differs from the page) and is not edited.
+
+Other docs
+- R21. `docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md` line 712: the words "one ref per step" are corrected to the new shape.
+
+Tests
+- R22. `tests/skills/test_iteration_clickup_protocol.py`: remove the exact-order heading check (keep that the three exemplar headings are present), the steps-table-equals-files-table check, the lead-sentence check, the not-built-wording check, the errors.md cell comparison, the "every code is named in a test file" scan, and every copy-and-break test of SKILL.md or a ref (counted in section 4). Keep: name and tools, files table equals folder, every code of the data file is in the error table and the reverse, template shape checks (class A, P, B) and their copy-and-break tests (the exemplars have those for templates), no literals, no orca command, no dash, no write verb, no source path, no read of an owner file, imports, token name, planning names, not ignored.
+- R23. `tests/commands/test_iteration_clickup_command.py`: remove the copy-and-break tests of the command text (counted in section 4). Keep the positive checks, including that the command Will/Will Not equal the skill's (the exemplar `test_issue_protocol.py:838` has it).
+- R24. `tests/skills/iteration_clickup/test_inputs_contract.py`: remove the tests and helpers that pin the deleted ref section to `READ_CONTRACT` (`check_read_section`, `READ_SECTION_BREAKS`, `check_driver_uses`, `check_tmp_clause` and their tests). Keep the tests of `READ_CONTRACT` itself and the scan of the planning-run paths the driver uses; its message stops naming the ref.
+
+Kept on purpose (the exemplars have the same): purpose, Files table, Rules, Steps, the three waits, Result block paragraph, Error handling table in scenario/codes/behaviour shape, Will Do / Will Not Do, the data file, the templates, the driver and library behaviour tests, the return-contract behaviour tests.
+
+## 3. Before and after counts (lines, table rows per file)
+{{TODO}}
+
+## 4. Tests removed and why
+{{TODO}}
+
+## 5. Check rounds and findings
+{{TODO}}
+
+## 6. Test and lint output (failures named, base-commit status)
+Base commit, before any change: `tests/skills/test_iteration_clickup_protocol.py`, `tests/skills/test_iteration_clickup_return_contract.py`, `tests/commands/test_iteration_clickup_command.py`, `tests/skills/test_worker_contract.py` and `tests/skills/test_turn_end_marker.py` together: 1517 passed in 26.44 s (run before the first edit).
+{{TODO}}
+
+## 7. Deviations
+{{TODO}}
+
+## 8. Not verified
+{{TODO}}

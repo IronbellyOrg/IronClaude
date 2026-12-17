@@ -1,0 +1,40 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 5
+
+Paths below are relative to the grounding root unless absolute. The spec is `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/spec.md`. The tasklist is in the same directory as `tasklist.md`.
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): the tasklist (T2) calls this a "Necessary deviation", but the stated reason is false. Python's `sorted()` is guaranteed stable, so no constraint forced it. R1 requires ties to be broken by level name ascending, and the key `-kv[1]` leaves ties in first-seen order. The affected action is any run of `superclaude tally` on a log with tied counts, which prints the wrong order. Fix: `key=lambda kv: (-kv[1], kv[0])`. The category is Drift, not Necessary deviation. | `spec.md:7`; `tally.py:24-25`; `tasklist.md:6` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:36-38` | Blocking (Decision): the missing-file path returns exit code 1, but R2 requires 2. The affected action is any caller or acceptance check that tests for exit code 2 on a missing file. The stderr message and the empty stdout are correct. The tasklist (T3) reports this as done without noting the exit code. | `spec.md:8`; `tally.py:38`; `tasklist.md:7` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): R4 requires the command to tell the agent to read "the tally skill" first. The command points at `src/superclaude/skills/sc-tally-protocol/SKILL.md`, and that skill does not exist anywhere in the grounding root (Glob for `*tally*` found only the two added files). The path is also a hardcoded `src/superclaude/` path inside an installed primitive. The affected action is an agent running `/sc:tally` outside a checkout, or in any checkout without the skill. Its first step fails. The skill was not delivered and is not in the tasklist. | `spec.md:10`; `tally.md:14`; `tasklist.md:9` | HIGH |
+| 4 | Drift | `src/superclaude/cli/tally.py:40-42` | Medium: with `--json`, the output is a single JSON object, which matches Decision 3. Two things are unspecified by it. The `skipped` count is included. The "same counts" ordering relies on dict insertion order, so it inherits the tie-order defect in #1. No behavior is forbidden. This is a minor consequence of #1. | `spec.md:14`; `tally.py:41` | LOW |
+| 5 | Drift | `src/superclaude/commands/sc/tally.md:14` | Medium: the project rule says installed primitives must not use `src/superclaude/...` paths to reach other primitives. The correct reference is `~/.claude/skills/sc-tally-protocol/SKILL.md`, with the project `.claude/skills/...` copy named as a second option. This is the rule violation you asked me to report, and it overlaps with #3. | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md` ("Never Hardcode `src/superclaude/` Paths in Installed Primitives"); `tally.md:14` | MEDIUM |
+
+## Adherence summary
+
+- Spec units audited: 6 (R1, R2, R3, R4, R5, Decision 3)
+- Fully adherent: 3 (R3, R5, Decision 3). R3 prints `skipped: N` last at `tally.py:45`. R5 uses only the standard library, per imports at `tally.py:2-6`. Decision 3 is implemented at `tally.py:31,40-42`.
+- Authorized expansion: 1 (`--json`, Decision 3) | Necessary deviation: 0 | Drift: 5 (rows #1 to #5; units R1, R2 and R4 are affected) | Regression: 0
+
+The 6 units split as 3 adherent and 3 with drift (R1, R2, R4). Rows #4 and #5 are secondary rows on units already counted.
+
+## Notes
+
+- Nothing was run. The code was verified by reading it.
+- R3 detail: the `[LEVEL]` regex `^\[(\w+)\]` is reasonable. An empty line counts as skipped, which is consistent with the spec.
+- In `tally.py`, `main` returns an exit code and the `__main__` block passes it to `sys.exit`. Nothing registers `tally` as a `superclaude` subcommand. Grep for "tally" in the grounding root finds only the two added files, and no CLI entry point or dispatcher references it. The command `uv run superclaude tally <file>`, which R4 and the spec depend on, may therefore not exist in a full checkout. I could not verify this because only the two added files are in the fixture. Treat this as an open question, not a finding.
+- The T2 completion note in the tasklist is also factually wrong about Python (see #1). It should not be accepted as the justification.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | The `--json` output uses `dict(rows)`, so JSON object key order depends on the buggy `order()`. | `src/superclaude/cli/tally.py:41` | `order()` (ties unordered) feeds both the text path and the JSON path. | `tally.py:25`, `tally.py:41` |

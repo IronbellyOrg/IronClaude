@@ -1,0 +1,4 @@
+84c3ac2e8812dc9c614378e13b871b9d005743aa
+A1 r1-1 F1.1 minor ./artifacts/template-checks-tools/build-facts.txt:1 ac=scope n,y,n,n The line says the temporary copy was removed after the run, but no script removed it; the anchor the reviewer gave is not in that line, so it is not a confirmed blocker, and the temporary directory was deleted by hand after the review, which makes the line true.
+A1 r1-1 F1.2 note ./artifacts/template-checks.md:40 ac=T10.AC2 n,n,n,n Row 3.3 says the assertions were re-stated but does not tie them to the test lines named in baseline.md rows 5.1 to 5.3.
+A1 r1-1 F1.3 note ./artifacts/template-checks.md:16 ac=scope n,n,n,n Row 1.9 is tagged SOURCE for the last-line rule, but its second half, that the lookup count of variant B includes its repeated Testing Methods text, is an inference the cited line does not state.

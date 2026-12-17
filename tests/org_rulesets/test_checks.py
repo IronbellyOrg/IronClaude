@@ -60,6 +60,7 @@ def test_read_repo_uses_the_canonical_spelling(make, orr, fake_runner_cls):
             "repos/ACME/Acme-One": repo_answer(ok),
             f"{REPO}/branches/master": ok({}),
             f"{REPO}/branches/integration": fake_runner_cls.http(404),
+            f"{REPO}/branches/staging": fake_runner_cls.http(404),
         }
     )
     info = orr.read_repo(runner, "ACME", "Acme-One")
@@ -69,6 +70,23 @@ def test_read_repo_uses_the_canonical_spelling(make, orr, fake_runner_cls):
     assert info["refusals"] == []
     # the branch calls name the canonical repo in full
     assert runner.commands[1].argv[-1] == f"{REPO}/branches/integration"
+
+
+def test_read_repo_finds_the_three_role_branches_in_write_order(
+    make, orr, fake_runner_cls
+):
+    ok = fake_runner_cls.ok
+    runner = make(
+        {
+            REPO: repo_answer(ok),
+            f"{REPO}/branches/integration": ok({}),
+            f"{REPO}/branches/staging": ok({}),
+            f"{REPO}/branches/master": ok({}),
+        }
+    )
+    info = orr.read_repo(runner, "acme", "acme-one")
+    assert info["existing"] == ["integration", "staging", "master"]
+    assert info["refusals"] == []
 
 
 @pytest.mark.parametrize(
@@ -91,6 +109,7 @@ def test_read_repo_refusal_reasons(make, orr, fake_runner_cls, changes, reasons)
             REPO: repo_answer(ok, **changes),
             f"{REPO}/branches/master": ok({}),
             f"{REPO}/branches/integration": ok({}),
+            f"{REPO}/branches/staging": fake_runner_cls.http(404),
         }
     )
     assert orr.read_repo(runner, "acme", "acme-one")["refusals"] == reasons
@@ -110,6 +129,7 @@ def test_read_repo_branch_lookup_failure_is_a_refusal(make, orr, fake_runner_cls
             REPO: repo_answer(ok),
             f"{REPO}/branches/master": fake_runner_cls.http(500),
             f"{REPO}/branches/integration": ok({}),
+            f"{REPO}/branches/staging": fake_runner_cls.http(404),
         }
     )
     info = orr.read_repo(runner, "acme", "acme-one")

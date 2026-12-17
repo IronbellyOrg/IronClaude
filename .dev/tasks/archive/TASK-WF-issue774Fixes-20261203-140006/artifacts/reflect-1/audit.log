@@ -1,0 +1,16 @@
+{"wave":0,"step":1,"timestamp":"2026-12-03T14:01:30Z","outcome":"ok","evidence_ref":null,"note":"mode pre from --mode; second reflect run of this issue (the regenerated package)"}
+{"wave":0,"step":4,"timestamp":"2026-12-03T14:01:51Z","outcome":"ok","evidence_ref":"artifacts/input-snapshot.yaml","note":"tree hash of 2 files; output root artifacts/reflect-1 excluded"}
+{"wave":0,"step":5,"timestamp":"2026-12-03T14:02:00Z","outcome":"warn","evidence_ref":null,"note":"3 classes requested; executor class unknown"}
+{"wave":0,"step":7,"timestamp":"2026-12-03T14:02:05Z","outcome":"ok","evidence_ref":null,"note":"memory hydrate: docs/memory/reflect/deviation-patterns-issue-774.md read (1 hit); no last-pass file in this worktree (1 miss)"}
+{"wave":1,"step":"1B.0","timestamp":"2026-12-03T14:02:30Z","outcome":"ok","evidence_ref":"t1-card.md","note":"parsed 0, inferred 26 (same rows as the first review)"}
+{"wave":1,"step":"1B.2b","timestamp":"2026-12-03T14:02:30Z","outcome":"warn","evidence_ref":"artifacts/tier_decision.yaml","note":"coverage_degraded parsed-sparse; Tier 1 stop forbidden"}
+{"wave":1,"step":"1D","timestamp":"2026-12-03T14:03:19Z","outcome":"ok","evidence_ref":null,"note":"Tier 1 card calibrated 0.69"}
+{"wave":2,"step":1,"timestamp":"2026-12-03T14:03:30Z","outcome":"ok","evidence_ref":"artifacts/tier_decision.yaml","note":"Tier 2"}
+{"wave":3,"step":"3B.0","timestamp":"2026-12-03T14:02:50Z","outcome":"ok","evidence_ref":"reviewer-briefs/","note":"3 briefs written"}
+{"wave":3,"step":"3A","timestamp":"2026-12-03T14:06:58Z","outcome":"warn","evidence_ref":"reviewer-cards/","note":"3 reviewer cards; identities not verified"}
+{"wave":3,"step":"3C","timestamp":"2026-12-03T14:11:09Z","outcome":"warn","evidence_ref":"reviewer-cards/calibration.md","note":"3 per-card calibrations on sonnet class; calibrator_diversity degraded"}
+{"wave":4,"step":1,"timestamp":"2026-12-03T14:11:11Z","outcome":"ok","evidence_ref":"adversarial/merged-verdict.yaml","note":"adversarial protocol applied, depth quick; merge_method adversarial; convergence 0.9412"}
+{"wave":5,"step":"5.0","timestamp":"2026-12-03T14:11:11Z","outcome":"ok","evidence_ref":null,"note":"adversarial skill present (already loaded in this session); no fallback"}
+{"wave":5,"step":"5.x","timestamp":"2026-12-03T14:12:20Z","outcome":"ok","evidence_ref":"adversarial/adversarial/merged-verdict.md","note":"evidence validator: 62 citations, 0 dropped (zero-drop-flag true)"}
+{"wave":5,"step":"5.y","timestamp":"2026-12-03T14:13:00Z","outcome":"ok","evidence_ref":"artifacts/input-snapshot.yaml","note":"input drift check by inspection: plan and source unmodified since Wave 0"}
+{"wave":5,"step":"5.z","timestamp":"2026-12-03T14:13:30Z","outcome":"ok","evidence_ref":"REPORT.md","note":"report and return contract written; review verdict FAIL"}

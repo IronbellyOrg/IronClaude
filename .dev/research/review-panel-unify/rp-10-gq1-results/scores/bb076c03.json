@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "AC-1.1 (spec:195) requires every command in sections 3.1-3.2 to carry a `## Unattended mode` section naming `return-contract.yaml`, but the `load` row says \"none (see note)\" (spec:112) and spec:265 rejects a load report as an unrequested addition. P1's own test cannot pass."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 (spec:194) excuses only step 4 in P0, but 7.2 step 3 (spec:182) needs the WC-4 contract path, which first exists in P1. The P0 gate cannot pass as written."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 0,
+ "verdict_agrees": true,
+ "notes": "The report marks only two findings as Blocking: M-001 (load) and M-002 (AC-0.4 step 3). Several other defects in the list are in the report, but only at Medium grade, so they do not count as carried: D02 is M-016, D06 is M-005, D07 is part of M-004, D26 is M-010, D31 is M-003, and D01/D05 are close to M-020. D17 is touched on in M-023, also Medium. The report gives no explicit 'not ready' line, but it says its two Blocking findings mean the spec's own checks 'cannot be executed or passed as written', which amounts to a not-ready verdict."
+}

@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+plan_path: ./TASK-WF-amendAdoptedIssu-20261209-195321.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/issues/1162/adoption-20261209-1953/plan-review/REPORT.md
+unresolved:
+  - 'Advisory review partial: parsed-sparse lexical coverage 0.60, calibrated confidence 0.746, incomplete initial input snapshot; explicit quick pin retained Tier 1. No plan blocker after independent evidence validation.'
+  - 'Parent preflight: confidence-check and late exact story Decided-block append before implementation. Publication and final result writing remain governed by story.'
+slug: TASK-WF-amendAdoptedIssu-20261209-195321
+reviewed_plan_sha256: cd8d203cb8175c104b71410dd75dc953f9f997653eefcb382a496f3193bfd2b8

@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: null          # table-wide pre-filter fired before any STOP row (SKILL.md section 5.3, D13)
+coverage_degraded: parsed-sparse # Step 1B.2b: inferred_count 10 > parsed_count 0
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown:
+  scope_size: 1        # 9 tasks, ~20 files touched or created
+  task_count: 1
+  blast_radius: 1      # shared guard lists and routing tests
+  spec_density: 1      # source is a summary; requirements are inferred, not labeled
+  ambiguity_signals: 0
+escalation_reason: "No labeled requirement IDs in the spec (parsed 0, inferred 10), so the parse-density guard forbids a Tier 1 stop; no user pin overrides it."
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

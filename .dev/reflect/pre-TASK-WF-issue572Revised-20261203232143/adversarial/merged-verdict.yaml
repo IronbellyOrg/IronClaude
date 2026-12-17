@@ -1,0 +1,27 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.94
+convergence_status: CONVERGED   # score meets the 0.80 threshold; no HIGH or MEDIUM invariant left UNADDRESSED (INV-008 and INV-012 are LOW, carried as notes)
+base_variant: "variant-2 (reviewer-2-card.md, qa persona, opus class)"
+source_cards:
+  - .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reviewer-cards/reviewer-2-card.md
+merged_output_path: .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/adversarial/merged-card.md
+artifacts_dir: .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/adversarial/adversarial
+unaddressed_invariants: []
+finding_counts_pre_validation: {blocking: 1, label_high: 1, medium: 3, note: 7}
+findings:
+  - {id: F-01, grade: "Blocking (Missing)", class: Drift}
+  - {id: F-02, grade: Medium, class: Drift}
+  - {id: F-03, grade: Medium, class: Drift}
+  - {id: F-04, grade: Medium, class: Necessary}
+  - {id: N-01, grade: Note}
+  - {id: N-02, grade: Note}
+  - {id: N-03, grade: Note}
+  - {id: N-04, grade: Note}
+  - {id: N-05, grade: Note}
+  - {id: N-06, grade: Note}
+  - {id: N-07, grade: Note}
+dissent:
+  - {id: F-02, note: "Variant 1 advocate keeps Blocking (Decision); the debate settled Medium"}
+note: "Findings detail is in merged-card.md. Counts are before the evidence-validator gate."

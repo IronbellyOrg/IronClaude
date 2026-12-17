@@ -1,0 +1,22 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.85
+base_variant: variant-2 (reviewer 2 card, qa lens, opus slot)
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output_path: merged-reviewer-card.md
+artifacts_dir: adversarial/
+judge_identity: orchestrator, class sonnet (claude-gw-tier1b); debaters were the haiku slot and the opus slot
+judge_class_collision: false
+debate_skipped_similar: false
+findings:
+  - {id: M1, grade: Blocking, task: 3, claim: "Task 3 acceptance check cannot pass before Task 6 (test_dnsp fixture reads the deleted rf-analyst.md)"}
+  - {id: M2, grade: Blocking, task: 14, claim: "Task 14 deletes three live command rows (agents.md:846, 849, 850) instead of editing them"}
+  - {id: M3, grade: Medium, task: 11, claim: "gate floor parenthetical over-generalises; standard gate total is 3"}
+  - {id: M4, grade: Medium, task: "3, 11, 17", claim: "missing Depends on lines"}
+  - {id: M5, grade: Medium, task: 17, claim: "stale dev copies could fail make verify-sync (conditional)"}
+  - {id: M6, grade: Note, task: 13, claim: "sentence is at line 9, not 11"}
+  - {id: M7, grade: Note, task: 4, claim: "other '20 agents' wording at lines 142, 150, 155 and test name at 210"}
+  - {id: M8, grade: Note, task: 12, claim: "no pytest acceptance on fixture-listed templates"}
+unresolved_points: [C-010, A-002, A-003]

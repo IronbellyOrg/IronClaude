@@ -1,0 +1,23 @@
+# Wave 3C blind calibration of reviewer-1-card.yaml (confidence-calibrator, opus class)
+calibration:
+  citation_grounding: 0.85
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.85
+  risk_surface_coverage: 0.88
+  recommendation_actionability: 0.68
+  C: 0.81
+  rationale: >-
+    Checked citations match (test_asks.py:70-85, test_report.py:768-801, test_classify.py:176-197, store.py:135-145, report.py:23-26, source.md:37-38).
+    Some summary claims uncited (no resolution consumer outside store.py, tests read only ["resolved"], REPORT.md:62).
+    Tasks 1-2 not reviewed one by one; risks well covered; only F1 and F6 state a fix check.
+  per_finding:
+    F1: 0.90
+    F2: 0.93
+    F3: 0.75
+    F4: 0.65
+    F5: 0.72
+    F6: 0.60
+    F7: 0.88
+    F8: 0.78
+    F9: 0.62
+calibrator_note: did not check F6's caller lines, _tail_result at test_classify.py:1672, REPORT.md:62, or sweep/asks.py:140,198,317

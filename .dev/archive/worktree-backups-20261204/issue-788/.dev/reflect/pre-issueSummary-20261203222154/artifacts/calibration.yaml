@@ -1,0 +1,31 @@
+# Blind calibration results (confidence-calibrator agent, five-dimension mean from refs/reflection-rubric.md)
+calibrator_agent: confidence-calibrator (agent file pins model: sonnet)
+calibrator_diversity: degraded      # all three alias classes are reviewers, so no disjoint class exists
+t1_card:
+  path: t1-card.md
+  self_reported: 0.88
+  calibrated: 0.68
+  dimensions: {citation_grounding: 0.88, coverage_completeness: 0.75, deviation_classification: 0.45, risk_surface: 0.62, actionability: 0.72}
+  note: >-
+    The calibrator reported one non-verifying citation (INF-004 quote at source.md:7). The orchestrator
+    re-Read source.md:7 and the card quote is an exact substring of that line, so the claim is not accepted;
+    the score is kept as returned (blind calibration is not edited).
+reviewer_cards:
+  - card: reviewer-cards/reviewer-1-card.yaml
+    persona: analyzer
+    calibrated: 0.82
+    dimensions: {citation_grounding: 0.95, coverage_completeness: 0.85, deviation_classification: 0.80, risk_surface: 0.65, actionability: 0.85}
+    citations_failed: 0
+  - card: reviewer-cards/reviewer-2-card.yaml
+    persona: qa
+    calibrated: 0.66
+    dimensions: {citation_grounding: 0.65, coverage_completeness: 0.80, deviation_classification: 0.65, risk_surface: 0.50, actionability: 0.70}
+    citations_failed: 0
+    note: zero-finding card; thin evidence (the helper-source claim carries no citation), which is what holds the score down
+  - card: reviewer-cards/reviewer-3-card.yaml
+    persona: refactorer
+    calibrated: 0.82
+    dimensions: {citation_grounding: 0.93, coverage_completeness: 0.85, deviation_classification: 0.75, risk_surface: 0.70, actionability: 0.85}
+    citations_failed: 0
+    note: calibrator called approval_record.py:49-54 a weak citation for F1 (it shows ApprovalError, not the intent path)
+confidence_calibrated: 0.68          # the Tier 1 calibrated score is the contract value; the three card scores weight the merge

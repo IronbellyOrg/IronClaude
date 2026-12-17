@@ -274,8 +274,16 @@ def _recount(m: dict) -> None:
     m["reviewers_complete"] = sum(1 for c in latest.values() if c == "complete")
 
 
-def advance_stage(m: dict, stage: str, payload: dict | None = None) -> bool:
-    """Commit `stage` with `payload`; True when the manifest changed, False for an identical replay."""
+def advance_stage(
+    m: dict,
+    stage: str,
+    payload: dict | None = None,
+    expected_ids: frozenset[str] | None = None,
+) -> bool:
+    """Commit `stage` with `payload`; True when the manifest changed, False for an identical replay.
+
+    `expected_ids` (the reviewer_id values of panel/resolution.json, passed by the CLI when it can read them) makes the
+    panel `collected` gate name the reviewers that are missing; without it the gate compares counts."""
     payload = payload or {}
     if stage not in STATES or stage == "frozen":
         raise OutOfOrder(f"{stage!r} is not a stage that can be advanced to")
@@ -314,6 +322,26 @@ def advance_stage(m: dict, stage: str, payload: dict | None = None) -> bool:
         if res > req:
             raise Invalid("reviewers_resolved cannot exceed reviewers_requested")
         m["reviewers_requested"], m["reviewers_resolved"] = req, res
+    if stage == "collected" and m.get("t2_engine_effective") == "panel":
+        # attempts can only be recorded while their stage is open, so the check is here and not after
+        recorded = {
+            a["reviewer_id"] for a in m["attempts"] if a["stage"] == "collected"
+        }
+        resolved = m.get("reviewers_resolved") or 0
+        # the count always applies, so a resolution.json that lists fewer ids than were resolved cannot lower the bar
+        missing = sorted(set(expected_ids or ()) - recorded)
+        if missing:
+            detail = f"no recorded attempt for {', '.join(missing)}"
+        else:
+            detail = f"{len(recorded)} recorded, {resolved} resolved"
+        if missing or len(recorded) < resolved:
+            raise Invalid(
+                f"collected needs a recorded attempt for every resolved reviewer: {detail}; "
+                f"record each missing one with: superclaude review manifest advance "
+                f"--out <dir> --stage collected --reviewer-id <id> --attempt-id 1 --completion complete "
+                f"(--completion failed for a reviewer that failed; "
+                f"use the reviewer_id values of panel/resolution.json)"
+            )
     m["stages"][stage] = {
         "payload_sha256": digest,
         "outputs": dict(outputs),
@@ -335,8 +363,12 @@ def record_attempt(
     attempt_id: str,
     completion: str,
     payload: dict | None = None,
+    allowed_ids: frozenset[str] | None = None,
 ) -> bool:
-    """Record one attempt of one reviewer in an open per-reviewer stage; False for an identical replay."""
+    """Record one attempt of one reviewer in an open per-reviewer stage; False for an identical replay.
+
+    `allowed_ids` (the reviewer_id values of panel/resolution.json, passed by the CLI when it can read them) refuses an
+    id that is not one of the resolved reviewers."""
     if stage not in PER_REVIEWER_STAGES:
         raise OutOfOrder(
             f"attempts are recorded only for {', '.join(PER_REVIEWER_STAGES)}"
@@ -345,6 +377,11 @@ def record_attempt(
         raise Invalid(f"completion must be one of {', '.join(COMPLETIONS)}")
     if not reviewer_id or not attempt_id:
         raise Invalid("reviewer_id and attempt_id are required for an attempt")
+    if allowed_ids and reviewer_id not in allowed_ids:
+        raise Invalid(
+            f"{reviewer_id!r} is not a resolved reviewer; the reviewer_id values of panel/resolution.json are "
+            f"{', '.join(sorted(allowed_ids))}"
+        )
     entry = {
         "stage": stage,
         "reviewer_id": reviewer_id,

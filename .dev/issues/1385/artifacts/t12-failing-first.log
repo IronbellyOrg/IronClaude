@@ -1,0 +1,3 @@
+FAILED tests/docs/test_release_procedure.py::test_page_has_the_go_wrong_table
+FAILED tests/docs/test_release_procedure.py::test_step5_says_the_merge_back_is_also_done_after_a_declined_tag
+========================= 2 failed, 78 passed in 1.76s =========================

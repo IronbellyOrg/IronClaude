@@ -84,7 +84,7 @@ The skill MUST resolve a mode (UC-1 or UC-2) before any wave runs.
 - `--depth quick | standard | deep` — Tier-1-only / Tier-1-then-rubric / force-Tier-2 (see §5)
 - `--tier 1 | 2 | auto` — explicit tier pin (overrides rubric); `auto` is default
 - `--reviewers N` — number of Tier 2 reviewers (2-3; default 3, clamped by `--depth`)
-- `--t2-engine legacy | shadow` — Tier 2 engine for UC-1 (default `legacy`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` is rejected with `"--t2-engine panel ships in Stage 3; use legacy or shadow."`; any other value STOPs. With `legacy` the panel code is never called.
+- `--t2-engine legacy | shadow | panel` — Tier 2 engine for UC-1 (default `panel`; read only at the start of Wave 3 and only when the final tier is 2; see §4.3a). `panel` (the default) runs the shared review panel as the Tier 2 reviewer set; `legacy` (opt-out) runs the Wave 3 rotation of §7.1; any other value STOPs. With `legacy` the panel code is never called.
 - `--output <dir>` — output directory (default `.dev/reflect/<mode>-<slug>-<YYYYMMDDHHMMSS>/`)
 - `--coverage-floor <float>` — optional override of the T1 coverage stop floor (default 0.90; high-safety profile may set to 0.95)
 - `--no-mcp`, `--no-evidence-validator` (debug only; auto-warns), `--remediate` (offer Tier 3: the plan route, `sc:workflow` then `/sc:implement`)
@@ -308,7 +308,7 @@ Emit `interaction_effects_scanned: true` in the contract when this step runs; `i
 
 ### 4.3a T2 engine selection (`--t2-engine`)
 
-With the default `--t2-engine legacy` the panel code is never called, the Wave 3 reviewer rotation of §7.1 runs exactly as before, and contract 1.9.0 is unchanged (no stable field, `merge_method` value or contract version changes). `--t2-engine shadow` additionally runs the panel offline for measurement, UC-1 only (Stage 2); the legacy rotation and the Wave 4 debate stay authoritative, and everything the panel writes goes under `<output>/panel/` and into telemetry. In UC-2 (post-execution) runs the flag is accepted and ignored until Stage 5.
+The default engine is `--t2-engine panel` (the G-Q1 check of issue 1007 passed under its frozen rule); `legacy` stays selectable as the opt-out. With `--t2-engine legacy` the panel code is never called, the Wave 3 reviewer rotation of §7.1 runs exactly as before, and contract 1.9.0 is unchanged (no stable field, `merge_method` value or contract version changes). `--t2-engine shadow` additionally runs the panel offline for measurement, UC-1 only (Stage 2); the legacy rotation and the Wave 4 debate stay authoritative, and everything the panel writes goes under `<output>/panel/` and into telemetry. `--t2-engine panel` (the default) runs the panel as the Tier 2 reviewer set for UC-1, only after the final tier is 2, with the template `@wonsol`; the legacy Wave 4 debate, calibration, evidence gate and contract builder stay authoritative and unchanged, and contract 1.9.0 is unchanged (see the panel-mode block after the shadow steps). In UC-2 (post-execution) runs the flag is accepted and ignored until Stage 5.
 
 The panel is a Tier 2 mechanism and is called only after the **final** tier is 2. Order of decisions: (1) Wave 0 alias routing (§4 Wave 0 step 0.5) and executor class (§7.1); (2) budget pre-flight (§4.0 step 0.9); (3) Waves 1-2: the T1 card, coverage map, blind calibration of the T1 card, rubric; (4) only now `--t2-engine` is read, at the start of Wave 3. Both the requested and the effective engine are written to `tier_decision.yaml` (§5.4) and, when the panel runs, to its manifest.
 
@@ -316,7 +316,7 @@ The panel is a Tier 2 mechanism and is called only after the **final** tier is 2
 
 - **D1.** A `--depth quick`, `--tier 1`, `--no-escalate` or rubric-stopped T1 run never calls the panel and never reads `--t2-engine`.
 - **D2.** The engine flag is checked after the depth, pin, budget and rubric decisions, never before.
-- **D3.** A run pinned to T2 (`--depth deep` or `--tier 2`) whose reviewer pool yields fewer than 2 distinct eligible classes does not silently run T1 or one reviewer. The §7.1 WARN (`"executor class collides with reviewer pool; N=2 floor cannot be satisfied with disjoint set."`) and `executor_exclusion_degraded: true` (when exclusion caused it) apply under every engine, as today. The further effects apply **only when the effective engine is `panel`, which ships in Stage 3**: `t2_floor_unmet` is added to `degraded_components` (a benign token, outside the chain-critical set), `status` is forced to `partial`, and REPORT.md opens with a banner naming the unmet floor. Under `shadow` the legacy rotation decides (including its existing §7.1 degrade), and `t2_floor_unmet` is recorded in the panel telemetry only: no `degraded_components` entry, no `status` change, no banner. A rubric-driven escalation keeps the existing silent-safe T1 degrade of §7.1 with the WARN. N=2 is the minimum in every case.
+- **D3.** A run pinned to T2 (`--depth deep` or `--tier 2`) whose reviewer pool yields fewer than 2 distinct eligible classes does not silently run T1 or one reviewer. The §7.1 WARN (`"executor class collides with reviewer pool; N=2 floor cannot be satisfied with disjoint set."`) and `executor_exclusion_degraded: true` (when exclusion caused it) apply under every engine, as today. The further effects apply **only when the effective engine is `panel`**: `t2_floor_unmet` is added to `degraded_components` (a benign token, outside the chain-critical set), `status` is forced to `partial`, and REPORT.md opens with a banner naming the unmet floor. Under `shadow` the legacy rotation decides (including its existing §7.1 degrade), and `t2_floor_unmet` is recorded in the panel telemetry only: no `degraded_components` entry, no `status` change, no banner. A rubric-driven escalation keeps the existing silent-safe T1 degrade of §7.1 with the WARN. N=2 is the minimum in every case.
 - **D4.** Unsupported cells (gateway, a null `launch`, an unmapped model) run the legacy rotation and record `panel_fallback_reason`.
 - **D5.** `N_eff = min(--reviewers, alias count, 3)`; the anchor (the template's fixed slot, resolved first) is never dropped.
 
@@ -325,7 +325,7 @@ The panel is a Tier 2 mechanism and is called only after the **final** tier is 2
 | `--depth quick` | T1 only | No | `--t2-engine` is not read (D1) |
 | `--tier 1`, `--no-escalate` | T1 | No | not read (D1); `--no-escalate` warns if C < 0.85 |
 | `--depth standard`, rubric stops | T1 | No | not read (D1) |
-| `--depth standard`, rubric escalates | T1 work, then T2 | Only with `--t2-engine shadow` (and `panel` from Stage 3) | with `legacy`, never |
+| `--depth standard`, rubric escalates | T1 work, then T2 | By default (`--t2-engine panel`) and with `--t2-engine shadow` | with `--t2-engine legacy`, never |
 | `--depth deep` | forced T2 | as the row above | D3 applies; `deep` never means more reviewers |
 | `--tier 2` | forced T2 | as the row above | D3 applies |
 | `--budget-remaining N`, N < 5 | STOP | No | |
@@ -347,6 +347,25 @@ The panel is a Tier 2 mechanism and is called only after the **final** tier is 2
 8. **After the evidence validator.** Write the finding ids it kept to `<output>/panel/kept-ids.txt`, one `reviewer-<N>:<finding id>` per line (each reviewer numbers its own findings, so a bare id would keep that id in every card) and run `superclaude review cluster <output>/panel/cards --snapshot <output>/artifacts/input-snapshot.yaml --out <output> --kept <output>/panel/kept-ids.txt` (the `clusters_kept` pass; `clusters.json` is not touched). Advance `validated`.
 9. **Identity.** Record `identity_source` from the S-ID spike: `observed` when the adapter read the reviewer's resolved model id from its transcript, `requested-pinned` (an unverified assumption) when it only knows the model it asked for. Compare each card's `reviewer_model_self_report` with the pin; a mismatch sets `identity_mismatch_suspected: true` in telemetry and in `<output>/panel/notes.md`. While the identity is `requested-pinned` or the executor class is unknown, the panel notes make no claim of verified independence.
 10. **Publish.** Before it, confirm that the contract records `reviewer_personas` and `reviewer_models` (the legacy rotation as it ran, as in §9.1) and no top-level key outside the stable list; every shadow field goes under `telemetry:`. After the legacy writers have written `REPORT.md`, `return-contract.yaml` and `audit.log`, run `superclaude review manifest advance --out <output> --stage published`: it records their hashes and rewrites nothing. The panel telemetry fields are listed in §9.2 under `telemetry:`; the three stable-contract files stay as the legacy writers produce them, with `contract_version` 1.9.0.
+
+**Panel-mode steps (UC-1, effective engine `panel`).** The default engine, as §3.1 states. Under `panel` the panel's reviewers replace the legacy Wave 3 rotation of §7.1. The steps are the shadow steps 1 to 10 above, by number, with the differences below; nothing else in them changes, and a step that cannot run is rule D4. What the panel decides and what it leaves to the legacy path:
+
+| Part | Under `panel` | Where |
+|---|---|---|
+| Reviewer selection | panel-authoritative: the `@wonsol` resolution, cut to `N_eff` (D5), anchor first | difference (a) and (b) |
+| Findings capture | panel-authoritative: a findings-v2 block in every card, parsed, one bounded re-ask | shadow step 4 |
+| Calibration | legacy, unchanged | shadow step 5 |
+| Clustering and citation pre-check | flag-only: flagged citations join the evidence-validator re-read set and nothing else | shadow step 6 |
+| Debate and verdict | legacy, unchanged: Wave 4 through `sc-adversarial-protocol`; `merge_method` keeps its two legal values | shadow step 7 |
+| Evidence validator, contract builder | legacy, unchanged; every panel field goes under `telemetry:` | shadow steps 8 to 10 |
+
+- **(a) Template and freeze.** Step 1 resolves `@wonsol`, not `@reflect-pre` (the shadow template; the panel engine does not use it): `superclaude review panel resolve --template @wonsol --run-id <reflect run id> --kind first --env anthropic-only --hard-exclude-class <executor class> --strict-distinct`, with the executor-class and fail-open rules of shadow step 1. The `@reflect-pre-x2` anchor replacement belongs to shadow only: an `ExclusionExhausted` anchor, or a null `launch`, is rule D4. `wonsol` is not a `reflect-` template, so the checks that `validate_reflect_profile` makes for those apply here by this text: no resolved model is a Fable model or sits in Tier 0, no more than 3 reviewers, every resolved model has a `classes` entry in the tier file, and every `launch` is `sonnet`, `opus` or `haiku`; a resolution that breaks one is rule D4. `manifest init` takes `--t2-engine-requested panel --t2-engine-effective panel`. With `--env anthropic-only` the resolution can hold fewer than 3 reviewers (2 on the day of writing: sonnet on the anchor slot and haiku); N=2 still meets the floor of §7.1, below it is rule D3 or D4.
+- **(b) Counts.** The `resolved` payload holds `reviewers_requested` = `N_eff` and `reviewers_resolved` = the reviewers kept, the first `N_eff` entries of `panel/resolution.json`, never above `reviewers_requested` (`superclaude review manifest` refuses that).
+- **(c) Dispatch and cards.** Each kept reviewer is launched on its resolved model (its `launch` alias) with the persona of its resolution order, and its card is written to `<output>/reviewer-cards/reviewer-<N>-card.yaml`, the path the legacy cards use and the unchanged Wave 4 call reads (`--compare <output>/reviewer-cards/reviewer-1-card.yaml,...`, §8). The call names one card per reviewer that ran: with two reviewers (`@wonsol` in an anthropic-only run keeps two) it names `reviewer-1-card.yaml,reviewer-2-card.yaml` and no `reviewer-3-card.yaml` is read, as for a legacy run at the N=2 floor (§7.1); the `panel/cards/reviewer-<N>.md` copies of shadow step 5 are written for the cluster command. There is no parity step and no `panel_parity` value. `reviewer_personas` and `reviewer_models` record the reviewers that ran.
+- **(d) Briefs and calibrator.** The briefs are the legacy briefs plus the findings-block instruction line of `refs/reviewer-spec.md` (added when the effective engine is `shadow` or `panel`). The calibrator brief carries the one line of shadow step 5, which is not repeated here.
+- **(e) Fallback.** A cell the panel cannot serve (gateway, a null `launch`, an unmapped model, a broken check of (a)) runs the legacy rotation, records `t2_engine_effective: legacy` and `panel_fallback_reason`, and the run continues as legacy.
+- **(f) Unchanged tail.** Shadow steps 7 to 10 (debate, evidence validator, identity, publish) apply as written: `<output>/adversarial/merged-verdict.yaml` is still written, no top-level contract key is added, and `contract_version` stays 1.9.0.
+- **(h) Record every attempt.** For each reviewer kept, record its attempt with `--reviewer-id` (the `reviewer_id` of `panel/resolution.json`), `--attempt-id 1` and `--completion`, for the `dispatched` stage and again for the `collected` stage (`--completion failed` for a reviewer that failed); advancing `collected` is refused until every resolved reviewer has a `collected` attempt, and the error names the command to run.
 
 ### 4.5 Wave 5 — Detailed step addition
 
@@ -450,9 +469,9 @@ per_signal_breakdown:
   spec_density: <0-2>
   ambiguity_signals: <0-2>
 escalation_reason: <string>        # human-readable rationale
-t2_engine_requested: legacy | shadow | null  # §4.3a: the --t2-engine value as passed; null when the final tier is 1 (the flag is not read); `panel` is added in Stage 3
-t2_engine_effective: legacy | shadow | null  # §4.3a: the engine that ran; null when the final tier is 1
-panel_fallback_reason: <string> | null  # §4.3a rule D4: why a requested non-legacy engine ran the legacy rotation; null otherwise
+t2_engine_requested: legacy | shadow | panel | null  # §4.3a: the --t2-engine value as passed, `panel` (the default) when the flag is absent; null when the final tier is 1 (the flag is not read)
+t2_engine_effective: legacy | shadow | panel | null  # §4.3a: the engine that ran (`legacy` when `--t2-engine legacy` was passed or a requested `panel` or `shadow` fell back); null when the final tier is 1
+panel_fallback_reason: <string> | null  # §4.3a rule D4: why a requested `shadow` or `panel` engine ran the legacy rotation; null otherwise
 ```
 
 The three engine keys are additive audit keys of this artifact, not contract fields; `contract_version` stays 1.9.0.
@@ -949,9 +968,9 @@ handoff_persist_failed: <bool>   # FR-3, retired in 6.1.0: always false, no hand
 type_hierarchy_invoked: false   # constant false since #323 (the type-hierarchy step was removed; kept so the audit-log shape stays stable)
 summarize_changes_invoked: false   # constant false since #323 (no change-summary corroboration exists)
 references_extended_info_used: false   # constant false since #323 (step 4 is a Grep + Read; no extended-info call)
-telemetry:   # Stage 2 panel fields (§4.3a, `--t2-engine shadow`); nest them here, never at the top level of the contract
-  t2_engine_requested: legacy | shadow
-  t2_engine_effective: legacy | shadow
+telemetry:   # panel fields (§4.3a, `--t2-engine shadow` or `panel`, and `panel` is the default); nest them here, never at the top level of the contract
+  t2_engine_requested: legacy | shadow | panel   # `panel` when the flag is absent
+  t2_engine_effective: legacy | shadow | panel   # `legacy` for `--t2-engine legacy` or after a fallback
   panel_fallback_reason: <string> | null
   t2_floor_unmet: <bool>   # rule D3 under `shadow`: telemetry only (no degraded_components entry, no status change, no banner)
   identity_source: observed | requested-pinned

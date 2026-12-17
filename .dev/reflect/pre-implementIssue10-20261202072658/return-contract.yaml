@@ -1,0 +1,80 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/audit.log
+confidence_calibrated: 0.82
+escalation_rule_matched: 5
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.25
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-003, INF-004]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: cc5b00162b978a0538a93dcae16c8c04b1d86de86c634c57a657357c9aee6765
+  spec: c6c3ca91ebdc6924ab4bfbd6ef7d4db59c4f1337b9dfacb963e87816bf982399
+input_tree_sha256: 8c8b4aa0dc3271f4c30b608a222b17a041996e466ef974dc0c83edd304f2b172
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 70
+citations_revalidated: 64
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/reviewer-cards/reviewer-2-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1002/.dev/reflect/pre-implementIssue10-20261202072658/adversarial/adversarial
+adversarial_convergence_score: 0.714
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 8, note: 6}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+promotion_action: not-applicable
+degraded_components: [graph:stale, calibrator-diversity, executor-class-unresolved, memory-persist-skipped]
+telemetry:
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  reviewer_models: [sonnet, haiku, opus]
+  reviewer_personas: [analyzer, qa, refactorer]
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  memory_persist_failed: true

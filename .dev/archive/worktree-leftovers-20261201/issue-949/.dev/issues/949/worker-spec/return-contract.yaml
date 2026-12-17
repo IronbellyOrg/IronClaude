@@ -1,0 +1,36 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: ".dev/issues/949/worker-spec/seed-brief.md"
+merged_output_path: ".dev/issues/949/worker-spec/merged-requirements.md"
+convergence_score: 0.915
+adversarial_artifacts_dir: ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/"
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: design
+handoff_output_path: null
+unresolved_conflicts: ["C-001", "C-005", "X-001", "X-004", "11 HIGH invariants UNADDRESSED (see unaddressed_invariants in the adversarial contract)"]
+partial_reason: "Diff-point convergence 0.915 passes the 0.75 threshold, but the invariant gate is BLOCKED_BY_INVARIANTS: 11 HIGH-severity invariants stay open and 4 diff points are unresolved. The merged spec carries them as requirements and open owner decisions."
+telemetry:
+  agent_spec: "opus:architect,sonnet:analyzer,haiku:backend (standard depth, blind mode, 3 proposals)"
+  wave_durations_ms: "not measured"
+  token_usage: "not measured"
+  coordinator_scope_changes: "msg_a740bec12df3 (brainstorm only, no /sc:design) and msg_09458ca29763 (add four coordinator gaps) applied"
+worker_contract_version: "1"
+worker_status: partial
+command: '/sc:brainstorm "issue 949 @.dev/issues/949/issue-summary.md" --blind --handoff design --unattended --output .dev/issues/949/worker-spec'
+report_path: ".dev/issues/949/worker-spec/merged-requirements.md"
+artifacts:
+  - ".dev/issues/949/worker-spec/seed-brief.md"
+  - ".dev/issues/949/worker-spec/enrichment/codebase-context.md"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/return-contract.yaml"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/merged-output.md"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/return-contract.yaml"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/gap-probe.md"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/invariant-probe.md"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/debate-transcript.md"
+  - ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/merge-log.md"
+  - ".dev/issues/949/worker-spec/handoff/1-brainstorm.md"

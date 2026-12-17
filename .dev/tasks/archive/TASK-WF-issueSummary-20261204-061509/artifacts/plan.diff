@@ -1,0 +1,59 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261204-053833
++slug: TASK-WF-issueSummary-20261204-061509
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -133,7 +133,7 @@
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/pr_submit/test_loop_guard.py -v` passes with the new default, clean-exit, six-round and constant-agreement cases and with all previous cases.
+-- The default-budget case fails if the default is 2 (counter would stop at 2) and the six-round row fails if the cap is 5.
++- The default-budget case fails if the default is 2 (counter would stop at 2); the six-round row checks six-round execution, and Task 9's parser test is the check that 6 is accepted and 7 rejected.
+ - The decline fallback test still asserts `effective_max_rounds == 1`.
+ 
+ ## Task 11: Move the residual-findings upper-bound edge case to the new hard cap
+@@ -143,8 +143,8 @@
+ In `tests/pr_submit/test_edge_cases.py` update EC-13 (`test_ec13_monitor3_maxrounds5_upper_bound`, lines 226 to 238) to use `max_rounds=6` and assert `round_counter == 6` and `push_count == 6`, and rename it and fix its docstring to `--max-rounds 6`. Leave `test_ec8_max_rounds_zero_never_remediates`, the explicit `max_rounds=2` cases (lines 83 and 88) and the fixture-driven case at line 147 unchanged.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/pr_submit/test_edge_cases.py -v` passes and the upper-bound case covers the new cap of 6.
+-- The case fails if `HARD_CAP_MAX_ROUNDS` stays at 5 or the gate stops at 5 pushes.
++- `uv run pytest tests/pr_submit/test_edge_cases.py -v` passes and the upper-bound case runs six rounds.
++- The case fails if the gate stops at 5 pushes; Task 9's parser test is the check that 6 is accepted and 7 rejected.
+ 
+ ## Task 12: Fix every other pr_submit test that assumed the old default budget
+ 
+@@ -163,12 +163,12 @@
+ 
+ Depends on: Task 3, Task 4, Task 5, Task 6, Task 7, Task 8, Task 9, Task 10, Task 11, Task 12
+ 
+-Run `make sync-dev` so the gitignored development copies under `.claude/` of the edited command file, protocol skill and loop-guard reference match `src/superclaude/`. Then run `make verify-sync`, `make lint` and `make test`. Fix any failure that the change caused in a file this plan edits; a failure that exists on `origin/integration` without this change is reported, not fixed. Leave everything under `.claude/` unstaged; only the `src/`, `docs/` and `tests/` edits are staged.
++Run `make sync-dev` so the gitignored development copies under `.claude/` of the edited command file, protocol skill and loop-guard reference match `src/superclaude/`. Then run `make verify-sync`, `make lint` and `make test`. Fix any failure that the change caused in a file this plan edits; a failure that exists on `origin/integration` without this change is reported, not fixed. Leave everything under `.claude/` unstaged; stage the `src/`, `docs/` and `tests/` edits and `.dev/tasks` (the task package and its `artifacts/`) with `git add .dev/tasks`.
+ 
+ Acceptance criteria:
+ - `make verify-sync` reports that `src/superclaude/` and `.claude/` agree.
+ - `make lint` passes and `make test` passes, or each remaining failure is shown to fail identically on `origin/integration` and is named in the result.
+-- `git status --short` lists no path under `.claude/` as staged and no file outside `src/superclaude/pr_submit/`, `src/superclaude/commands/pr-submit.md`, `src/superclaude/skills/sc-pr-submit-protocol/`, `docs/user-guide/`, `docs/testing/v5.0.0/user/D07-pr-submit.md` and `tests/pr_submit/` as modified by this plan.
++- `git status --short` lists no path under `.claude/` as staged and no file outside `src/superclaude/pr_submit/`, `src/superclaude/commands/pr-submit.md`, `src/superclaude/skills/sc-pr-submit-protocol/`, `docs/user-guide/`, `docs/testing/v5.0.0/user/D07-pr-submit.md`, `tests/pr_submit/` and `.dev/tasks` as modified by this plan.
+ 
+ ## Phase 6: Live evidence
+ 
+@@ -176,9 +176,12 @@
+ 
+ Depends on: Task 13
+ 
++Before the PR is opened, in the live session launched from this worktree, Read the command file and the protocol skill that session loads (the worktree copies under `.claude/commands/sc/` and `.claude/skills/sc-pr-submit-protocol/` that Task 13 synchronized; do not run `superclaude install` or edit any installed copy outside the worktree) and confirm they say default 4 and hard cap 6. Record which copy was read and the line that was read. If the copy the session follows still says default 2 and hard cap 5, write `outcome: blocked` with that reason and do not open the PR.
++
+ On a disposable branch, open a PR against the fork with `/sc:pr-submit --monitor 3` and no `--max-rounds` flag, with the repository named explicitly as `IronbellyOrg/IronClaude` on every `gh` call, so the run uses the new default of 4. Arrange sequential, distinct, verifiable review findings from the configured reviewers (Augment and Codex) so that each pushed fix is followed by an attributed re-review with a new finding, until a fourth fix push lands, then a clean re-review or the default budget ends the run. Do not use `--max-rounds`, do not merge, and close the disposable PR afterward. Write the record to `./artifacts/live-run.md`: the PR URL (it must be under `https://github.com/IronbellyOrg/IronClaude/pull/`), the branch, the exact command line, the run-log path, the sequence of fix commits and pushes with their SHAs, the final `status` value (`terminal_clean` or `terminal_max_rounds`), `round_counter`, `push_count` and the reviewers' `present`/`absent`/`incomplete` states. If a reviewer is unavailable or no fourth attributable finding can be obtained, write `outcome: blocked` with the reason and what was observed, and never describe it as a pass; do not confuse missing reviewer activity with the oversized-PR decline clamp.
+ 
+ Acceptance criteria:
+ - `./artifacts/live-run.md` exists and records `outcome: succeeded` only if the run log shows four fix pushes (`push_count >= 4`, `round_counter == 4` or a clean exit after the fourth) with no `--max-rounds` override in the recorded command; otherwise it records `outcome: blocked` with the reason.
+ - The recorded PR URL is on `IronbellyOrg/IronClaude`, the PR is closed and not merged, and nothing was pushed to `master`, `main` or the upstream repository.
+ - The record states the final `status` and the reviewer states exactly as the run reported them.
++- The record names the copy of the command file and protocol skill that was read before the PR was opened and the line showing default 4 and hard cap 6; if that line shows 2 and 5, the record is `outcome: blocked` and no PR was opened.

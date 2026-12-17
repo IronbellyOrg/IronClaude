@@ -1,0 +1,12 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T18:47:47Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T18:47:54Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T18:47:54Z SCHEDULE: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AL/schedule.tsv; this part runs l09 l10
+# 2026-12-02T18:48:24Z SANDBOX master built at /tmp/gq1-sb-AL-2/master (HEAD 4dc6a60b4)
+# 2026-12-02T18:48:24Z RUNS start (set AL part 2): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+l09	L	AL	2026-12-02T18:48:41Z	2026-12-02T19:12:53Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 1)
+l10	L	AL	2026-12-02T18:48:41Z	2026-12-02T19:29:58Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID session served ids outside the pinned set: ['claude-gw-tier1b', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5'] (attempt 1; guard blocks 1)
+l10	L	AL	2026-12-02T19:30:00Z	2026-12-02T20:21:09Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2; guard blocks 0)
+# 2026-12-02T20:21:09Z RUNS finished (part 2 of set AL): valid runs among l09 l10: l09 l10 
+RUNS DONE
+# 2026-12-02T20:21:14Z l10: attempt 1 counts (valid under departure 9); attempt 2 also valid but not counted, kept in runs/not-counted/l10-a2

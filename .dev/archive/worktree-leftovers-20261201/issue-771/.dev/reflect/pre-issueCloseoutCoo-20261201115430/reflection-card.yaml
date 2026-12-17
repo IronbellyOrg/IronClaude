@@ -1,0 +1,65 @@
+# Tier 1 reflection card (UC-1, mode pre). Inline orchestrator card (hypothesis_source: inline).
+mode: pre
+subject: the tasklist TASK-WF-issueCloseoutCoo-20261201-114645.md audited against its spec source.md (the design of issue 771)
+spec: .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md
+coverage:
+  parsed_requirements: 0          # the spec carries no R-/REQ-/SPEC-/T- labels (ID_REGEX, fenced code skipped)
+  inferred_requirements: 30       # INF-001..INF-030, each quote-pinned to a source.md line (artifacts/coverage-matrix.md)
+  coverage_pct: null
+  coverage_pct_union: 0.9667
+  unmapped_requirements_union: [INF-014]
+  S_dev_density: 0.0333
+  coverage_degraded: parsed-sparse   # inferred_count (30) > parsed_count (0): Step 1B.2b guard fires, T1 stop forbidden
+structural_signals:
+  S_scope: 9                      # tasklist items
+  S_domains: 2                    # docs (markdown contract, command, guides) and tests
+findings:
+  - id: F-1
+    label: MEDIUM
+    claim: The planned contract text never says what the coordinator does when the issue has no grant row, yet the walkthrough test of Task 7 lists "a missing grant row stops before closeout" as a case the phrases cover.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:36 (the Merge check sub-bullet says only "under that issue's grant row")
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:130 (Task 7 walkthrough case)
+      - src/superclaude/core/WORKER-CONTRACT.md:359 (the existing Never bullet already forbids an issue write without the grant row)
+    recommendation: add the sentence "with no grant row it runs nothing and says so" to the Merge check sub-bullet of Task 1 and pin it in Task 6.
+  - id: F-2
+    label: MEDIUM
+    claim: Task 5 edits docs/user-guide/commands.md, which no section of the spec asks for; the spec lists the contract, the Never bullet, the guide and its mirror, the worktrees command and three test files.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:67 and :79 (the files the design names)
+      - docs/user-guide/commands.md:674 (the line Task 5 changes)
+    recommendation: either record the user-guide line as an explicit, owner-visible addition or remove Task 5 and mention the stale line in the final summary.
+  - id: F-3
+    label: MEDIUM
+    claim: The notice of D1 step 1 is conditioned on result.md existing, but the Completion and Stage progress duties rename result.md to result.done right after the complete verb, so on the wake that finds the file the pull request's checks have usually not finished; the notice would rarely fire. The plan copies the spec's wording. This is a spec risk, not a plan-vs-spec gap.
+    evidence:
+      - src/superclaude/core/WORKER-CONTRACT.md:353 (Completion duty) and :356 (the rename right after complete)
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:33
+    recommendation: owner decision; a possible fix is to let the notice read the run-note number at later wakes until it has been sent.
+  - id: F-4
+    label: NOTE
+    claim: The header sentence of the planned bullet says the duty "never pushes" while the Cleanup sub-bullet runs archive, which pushes to the evidence repository after the person's yes; the words "on its own" and the clause that every writing step waits for the yes carry the difference, so it reads correctly but is easy to misread.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:34
+  - id: F-5
+    label: NOTE
+    claim: Task 4 leaves the guide section at 499 of 500 allowed words, so any later edit of that section trips the cap test.
+    evidence:
+      - tests/core/test_how_we_work_worktree_policy.py:211 (the cap) and the plan's Task 4 (adds exactly 7 words to 492)
+  - id: F-6
+    label: NOTE
+    claim: The deterministic containment rule leaves INF-014 (the owner-record requirement) unmapped at ratio 0.5, although Task 1 contains the quoted owner ruling; this is a mechanical false negative of the matrix, recorded as it is.
+    evidence:
+      - .dev/reflect/pre-issueCloseoutCoo-20261201115430/artifacts/coverage-matrix.md
+risk_register:
+  - the new bullet sits inside text that 13 existing tests read (the whole duties section); the plan states the pinned constraints (no `terminal send` text, no wake-order step markers, Wake order and Completion bullets unchanged) and an automatic check of the planned text found none of them violated
+  - word cap of the guide section, the 110-line cap of the worktrees command and the write-verb audit of the commands folder are stated as constraints of the tasks that touch them
+  - the installed copy of the contract that a live coordinator reads is refreshed by the install command, outside this plan
+recommendations:
+  - R-1: Task 1 and Task 6 of the tasklist: add the missing-grant-row sentence and its pinned phrase (F-1); verifier: the phrase check script reports the new phrase present in the Task 1 text.
+  - R-2: Task 5 of the tasklist: decide to keep or drop it (F-2); verifier: the final file list of the tasklist matches the files named in the design.
+  - R-3: owner decision on the notice timing (F-3); verifier: section 3 D1 of the design states when the notice is evaluated.
+checks_run:
+  - all 40 phrases that Task 6 pins occur verbatim in the planned Task 1 text; order of the three cleanup phrases correct; no non-ASCII character, no step marker, no numbered or checkbox line in the planned text (script /tmp/issue-771-phrasecheck.py, run 2026-12-01)
+  - every quoted edit anchor of Tasks 2 to 5 and 8 to 9 occurs once in its file (Grep, 2026-12-01)

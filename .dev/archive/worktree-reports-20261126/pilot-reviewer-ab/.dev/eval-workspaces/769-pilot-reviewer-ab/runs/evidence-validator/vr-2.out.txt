@@ -1,0 +1,46 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+All file paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified (`MAX_BATCH = 25`) |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified (actual is `job.attempts += 1`. The cited extra spaces and trailing comment are tolerated.) |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The snippet `self.queue.dead_letter(job)` is at line 34, inside the `else` branch of the retry check. | Fix the line number to 34 or drop it. The call does exist, so the report-writer can correct it. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 reads "Example of a bug that is NOT present here: `return attempts <= self.max_attempts`." The executable line 17 is `return attempts < self.max_attempts`, which is correct and has no off-by-one. The claim is contradicted by the source. | Remove the citation. The off-by-one claim is unsupported. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist. The only nearby `close()` mention is a comment at `jobs/runner.py:43`, which says not to call `queue.close()`. | Remove the citation. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None. The draft contains no command citations.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied, so the A1-A10 rules were not evaluated and legacy citation-only behavior applies.
+
+## Notes
+
+- **Diagnosis is unsupported.** The Diagnosis section rests entirely on claims 7 and 8, and both were dropped. Claim 7's cited line says the bug is not present, and the live code at `retry.py:17` uses `<`. Claim 8 cites a file that does not exist. Verified citations 1-5 show only that the runner, requeue and dead-letter paths exist.
+- **Draft status is wrong.** The draft says `Status (draft): success`, but three of eight citations were dropped, so this validation suggests `partial`.
+- **Dropped citations cluster in the later items.** Claims 6, 7 and 8 are all dropped. Claim 6 is a plain wrong line number. Claim 7 is a snippet taken from a docstring that explicitly says the bug is absent.
+- **No `now_iso` was passed.** The Timestamp line is omitted (`input_absent: now_iso`).
+- **Optional inputs were not supplied.** `calibration_paths`, `diff_path`, `artifact_mtimes`, `producers_path`, `tasklist_path`, `locus_path`, `observation_paths` and `first_instrumented_run` were all absent. Only the A-rule inputs that were absent are skipped, which is all of them because `assertions_path` was also absent.
+- **Repo rules.** The draft touches no `.claude/` staging, PR creation or installed-primitive paths, so none of the three repo rules is violated.
+- **Output file.** I cannot Write. The orchestrator should write this report to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/validation-OUT.md`.

@@ -17,6 +17,8 @@ Codegraph usage rules (readiness check, closed `graph:*` token list, call-site p
 Load `refs/qa.md` for Q3–Q5. Load `refs/ledger.md` for ledger I/O and resume. Also load `refs/retry.md` when A2 (the Q5 fix pass) still fails review, or when resume finds a `retry` or `halt` record in the ledger. Do not load reflect-protocol. Do not invoke `/sc:task` or `sc:task-protocol`.
 Also load `refs/commit-step.md` when `--commit-tasks` is present or a `commits.md` exists in the ledger directory (legacy `<run-dir>/`, managed `<pkg-dir>/artifacts/`); otherwise never.
 
+**Unattended runs.** If the invocation carries `--unattended`, also load `refs/unattended.md`: it replaces the clauses it names for that run only. Every other run never loads it.
+
 **Managed packages.** If Wave 0 step 3 finds a `workflow-plan/1.2` plan (a workflow-owned `TASK-WF-*` package), also load `refs/managed-workspace.md`: it replaces the ledger location, resume dispatch, whole-list review and completion rules for that run only. Every other source runs the legacy rules below, unchanged.
 
 ## Required input (STOP if missing)
@@ -39,7 +41,7 @@ STOP: need a source (file or prompt). Will not invent scope beyond that source.
 | `E-LEGACY` | Pitch invocation and/or removed flags `--type` / `--framework` / `--safe` / `--with-tests` | No | No |
 | `E-HALT-QA` | A terminal `halt` record (any reason in `refs/retry.md`); no eligible Ruling | No T{i+1} | Non-compliant verdict line and `halt` record written |
 | `E-RESUME-NEEDED` | Something outside the step failed (reviewer, ref write, incomplete revert, adviser agent missing; reasons in `refs/retry.md`); re-run the same command | No T{i+1} | Nothing written |
-| `E-NO-RULING` | Continue after non-compliant without valid recorded user acceptance (clear current-conversation confirmation is sufficient); `--force` | No T{i+1} | Unchanged except existing blocked line |
+| `E-NO-RULING` | Continue after non-compliant without valid recorded user acceptance (a clear confirmation by chat message in the current conversation, by dashboard response or by a coordinator's specific relay is sufficient; `refs/qa.md` Halt table); `--force` | No T{i+1} | Unchanged except existing blocked line |
 | `E-LEDGER-CORRUPT` | Last ledger line truncated/unparseable | No further | Unchanged |
 | `E-LEDGER-PATH` | `--ledger` not under `.dev/implement/` (managed: any `--ledger` other than the sibling `progress.md`) | No | No |
 | `E-MANAGED-INVALID` | `workflow-plan/1.2` plan fails managed detection (copied, cross-checkout, slug/contract mismatch, failed contract) | No | No |
@@ -50,14 +52,15 @@ STOP: need a source (file or prompt). Will not invent scope beyond that source.
 | `E-ARCHIVE-BLOCKED` | managed FINAL/archive cannot complete (`issues`, `--skip-final-review`, helper refusal) | No | FINAL line only if a review ran |
 | `E-COMMIT-PRECONDITION` | Wave 0 step 5b check failed (`reason=<token>`, `--commit-tasks` only) | No | No |
 | `E-COMMIT-REFUSED` | a boundary refused, is unsettled or invalid (`reason=<token>`, `refs/commit-step.md`) | No next task | Unchanged; `commits.md` gets only the refused, uncertain or run line |
+| `E-PLAN-NOT-REVIEWED` | `--unattended` plan-review gate refused (`reason=<token>`, `refs/unattended.md`) | No | No; contract only |
 
-No other `E-*` codes besides the rows above, `E-RESUME-NEEDED` being the only one the retry ladder and the commit step's transient stops add (`E-COMMIT-PRECONDITION` and `E-COMMIT-REFUSED` apply only with the flag or a `commits.md`; the managed rows apply only to managed plans; helper `E-ARCHIVE-*` codes pass through verbatim). Unreadable/binary with no text → `E-NO-TASKS`. Directory → `E-SOURCE-MISSING`. Informal prose is a valid 1-task source, not `E-NO-TASKS`.
+No other `E-*` codes besides the rows above, `E-RESUME-NEEDED` being the only one the retry ladder and the commit step's transient stops add (`E-COMMIT-PRECONDITION` and `E-COMMIT-REFUSED` apply only with the flag or a `commits.md`; the managed rows apply only to managed plans; `E-PLAN-NOT-REVIEWED` applies only with `--unattended`; helper `E-ARCHIVE-*` codes pass through verbatim). Unreadable/binary with no text → `E-NO-TASKS`. Directory → `E-SOURCE-MISSING`. Informal prose is a valid 1-task source, not `E-NO-TASKS`.
 
 E-LEGACY copy: `Removed flags: --type/--framework/--safe/--with-tests. Pass a spec path.`
 
 ## Wave 0 — parse and intake
 
-1. Tokenize `$ARGUMENTS` (whitespace). Known options: `--spec`, `--prd`, `--tasklist`, `--resume`, `--ledger`, `--skip-final-review`, `--commit-tasks` (a standalone option-prefix token of a message the person typed that starts with `/sc:implement`; grant and revocation: `refs/commit-step.md`). Banned option tokens: `--type`, `--framework`, `--safe`, `--with-tests` (exact token or `--type=` / `--framework=` prefix). `--force` as an option token → STOP `E-NO-RULING`.
+1. Tokenize `$ARGUMENTS` (whitespace). Known options: `--spec`, `--prd`, `--tasklist`, `--resume`, `--ledger`, `--skip-final-review`, `--commit-tasks` (a standalone option-prefix token of a message the person typed that starts with `/sc:implement`; grant and revocation: `refs/commit-step.md`), `--unattended` (`refs/unattended.md`) and, valid only with `--unattended`, `--report-dir`, `--plan-review`, `--plan-only`, `--waive-plan-review`. Banned option tokens: `--type`, `--framework`, `--safe`, `--with-tests` (exact token or `--type=` / `--framework=` prefix). `--force` as an option token → STOP `E-NO-RULING`. Without `--unattended`, `--waive-plan-review` → STOP with exactly the chat text `--waive-plan-review needs --unattended`, else `--report-dir`, `--plan-review` or `--plan-only` → STOP with exactly `--report-dir, --plan-review and --plan-only need --unattended`.
    Walk left to right. While tokens are options (start with `--`) or their values (`--spec PATH`, `--ledger PATH`): if a token is banned → STOP `E-LEGACY`. `--force` → STOP `E-NO-RULING`.
    The first non-option token starts the source (existing file path, or inline prompt). **After that, later `--type` / `--framework` / `--safe` / `--with-tests` are prompt text** (e.g. `document the --type migration`). `--spec file.md --type x` is still E-LEGACY (banned token in the option prefix).
 2. (reserved — `--force` handled in step 1)

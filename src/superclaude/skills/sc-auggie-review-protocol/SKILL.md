@@ -340,14 +340,14 @@ duration_sec: <N>
    - Review URL (if posted)
 3. **Offer the remediation chain** (only if `--remediation-offer` AND `findings_count.critical + findings_count.high > 0`):
    - Read `refs/remediation-handoff.md` and use the exact prompt template there.
-   - The offer must list the five phases and ask one yes/no question.
+   - The offer must list the five phases and ask one yes/no question; end that message with one line that starts exactly `DECISION NEEDED:` followed by that question.
    - Under `--unattended` (shared rules: `~/.claude/WORKER-CONTRACT.md`) this step is off: the offer is not made and `remediation_offered` is `false`.
 4. If the user accepts, run the same chain for every review `--depth` (see `refs/remediation-handoff.md`):
    - **Phase A**: Invoke `/sc:design <REVIEW.md path> --type architecture --format spec --output <output-dir>/remediation-spec.md`
    - **Phase B**: build `remediation-workflow-source.md` (spec copy + `## References` + any `## Review Feedback` from `remediation-review-notes.md`, list syntax flattened with every line's text kept) and invoke `Skill sc:workflow-protocol` on THAT file (not the bare spec) with `--depth standard --handoff none` (never `--handoff implement`, never `--output`), yielding the tasklist package `.dev/tasks/to-do/<id>/<id>.md`
    - **Phase C**: consume the pre-review `sc:workflow` already ran (`reflect_status` / `reflect_report_path` in its return contract; do not re-run `/sc:reflect --mode pre`)
-   - If the Phase C review flags issues, surface them and ask the user whether to refactor or accept-as-is
-   - **Phase D (execution)**: Wait for explicit user sign-off, then the user runs `/sc:implement <pkg>/<id>.md` — the skill does NOT auto-execute
+   - If the Phase C review flags issues, surface them and ask the user whether to refactor or accept-as-is (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question and the two options)
+   - **Phase D (execution)**: Wait for explicit user sign-off (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question), then the user runs `/sc:implement <pkg>/<id>.md` — the skill does NOT auto-execute
    - **Phase E**: After execution completes, invoke `/sc:reflect --mode post --spec <remediation-spec.md> --tasklist <pkg-now>/<id>.md --task-log <pkg-now>/progress.md --diff <baseline_ref>` (`<pkg-now>` = `to-do/<id>` or `done/<id>` after implement archives it) BEFORE the user commits. Block on validation failures, do not proceed to commit suggestion.
 5. Return the structured output contract.
 

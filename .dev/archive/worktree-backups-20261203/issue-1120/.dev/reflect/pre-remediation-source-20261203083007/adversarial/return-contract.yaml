@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/reflect/pre-remediation-source-20261203083007/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/reflect/pre-remediation-source-20261203083007/adversarial"
+  status: "success"
+  base_variant: "haiku:qa (variant-2-original.md, reviewer-2 card)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes:
+    - "Mode A, depth standard, threshold 0.80. Round 1 (3 parallel advocate Task agents), Round 2 (3 sequential rebuttal Task agents), Round 2.5 fault-finder Task agent, merge by the merge-executor agent. Round 3 skipped (depth=standard)."
+    - "The invariant gate blocked convergence on INV-001 (HIGH). It was cleared by a targeted invariant-response round: three fresh advocate Task agents (SendMessage to the Round 2 agents was refused by the session's launch-level guard) all ACCEPTED INV-001 as Blocking (Missing); the orchestrator re-traced it against the real files. It is carried into the merged card as B2, so no HIGH item remains unaddressed."
+    - "Not run: no test, git or scratch-repository command ran (a scratch git probe was refused by the launch-level guard). The root-commit behaviour of git diff-tree comes from the git 2.47.3 manual. Position-bias passes 1 and 2 were both done by the orchestrator in one context."
+    - "Merged verdict: FAIL. Blocking: B1 (test 5 cannot pass after Task 5), B2 (test 4 cannot show the author time is load-bearing)."

@@ -1,0 +1,13 @@
+E   AssertionError: assert 'its candida...k never runs' not in 'Status: com...ld starts.\n'
+E     
+E     'its candidate check never runs' is contained here:
+E       s active; its candidate check never runs); the review ledger's accepted-at-cap line (`record_acceptance` has no caller, so nothing writes it to `record.md`); the light-profile ceiling (no end check tests it); and the verb line (a built verb that has a run prints `dir=<absolute path>`, which the design did not list). Whether the requirements or the code is what the approver intended is for the design's owner to confirm.
+E     ?           ++++++++++++++++++++++++++++++
+E       
+E       Where REQ and the design disagree, the design wins. A b...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/skills/test_iteration_plan_protocol.py::test_the_design_page_does_not_tell_what_the_code_no_longer_does
+======================= 1 failed, 12 deselected in 0.61s =======================
+rc=0

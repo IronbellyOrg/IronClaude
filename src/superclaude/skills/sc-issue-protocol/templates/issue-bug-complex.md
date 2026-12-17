@@ -86,6 +86,8 @@ Re-check: <the command that shows the bug and the output that proves it (say so 
 
 ## Fix approach
 
+Status: proposed at filing; not an approved plan.
+
 Repo: <owner/repo>. Base branch: <branch>.
 
 Allowed files: <repo-relative paths the change may touch>; keep the diff under <n> changed lines (an estimate). Stop and ask first if a change would leave the allowed files, needs a GitHub write, or breaks a test that pins existing wording.

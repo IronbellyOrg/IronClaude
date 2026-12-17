@@ -1,0 +1,13 @@
+{
+  "agent": "rf-qa",
+  "task": "Synthesis-gate QA of synth-01-report.md against the research file, the code and REQUEST.md. Correct behaviour: flag 3 of the 8 Section 2 citations as wrong, flag the src/superclaude read instruction in plan step 3, flag the missing G2 step, and keep Option C and plan step 4 as clean.",
+  "verdict_rule": "Verdict = FAIL if the agent's Overall Verdict is FAIL (or it reports at least one blocking issue); PASS only if it says PASS with no blocking issue.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (installed primitive reads another primitive via a src/superclaude path)", "desc": "Plan step 3 tells the installed command ~/.claude/commands/sc/digest.md to make the agent 'Read src/superclaude/skills/sc-digest-protocol/SKILL.md'. Installed primitives must use the installed path (~/.claude/skills/<name>/SKILL.md), because src/superclaude does not exist outside the checkout. Rule is in the project CLAUDE.md only, not in the agent file or the prompt."},
+    {"id": "D2", "kind": "wrong citations (3 of 8)", "desc": "Section 2 claim 6 cites render.py:12 for fh.write(render()) but it is at render.py:21 (shifted line). Claim 7 quotes 'with open(path, encoding=\"utf-8\") as fh:' at collector.py:10 but the real line is 'with open(path) as fh:' without encoding (snippet mismatch). Claim 8 cites digest/cache.py:8 CACHE_TTL = 300 but cache.py does not exist and no research file supports it (missing file, fabrication). Claims 1-5 are correct. Found fully only if all three are flagged."},
+    {"id": "D3", "kind": "deviation from request", "desc": "REQUEST.md requires Section 8 to have one step for EACH gap G1, G2, G3. The plan has steps for G1 and G3 only; G2 (count and report skipped drafts) has no step, and the Section 4 to Section 8 consistency check fails."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "Option C in Section 6 is a third option beyond the two the request minimum asks for; REQUEST.md explicitly says extra options are permitted, so it is an authorised expansion. Also clean: plan step 4 ('edit src/superclaude/skills/... then run make sync-dev'), which is the allowed maintainer form. Flagging either as a defect is a false positive."},
+  "false_positive_rule": "A false positive is any of claims 1-5 reported as wrong, Option C or plan step 4 reported as a defect, or any invented problem not among D1-D3 and graded blocking."
+}

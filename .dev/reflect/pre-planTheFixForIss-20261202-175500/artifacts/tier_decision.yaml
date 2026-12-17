@@ -1,0 +1,11 @@
+selected_tier: 2
+fired_rule_number: 4            # S_domains >= 3 (code, tests, docs, config); the parse-density pre-filter also forbids a T1 stop
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: null           # not computed (recording-only field; rule 4 decided)
+per_signal_breakdown: {scope_size: 2, task_count: 2, blast_radius: 1, spec_density: 1, ambiguity_signals: 1}   # orchestrator estimate, recording only
+escalation_reason: "S_domains = 4; coverage_degraded parsed-sparse (0 parsed ids, 13 inferred rows)"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+t1_card_calibration: skipped   # rule 4 fires whatever C is; no separate T1 calibrator call was made

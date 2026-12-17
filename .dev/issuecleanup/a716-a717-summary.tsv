@@ -1,0 +1,42 @@
+782	1	keep open with changes: (1) move the Activation requirement and its test to the command file (`commands/coordi	P2. It is the 	medium, M. Roughly one skill with SKILL.
+783	1	keep open with changes: (1) limit the test to the skill's own files (`SKILL.md` and `refs/`) as `tests/skills/	P2. A small, w	simple, S. Copy of an existing test and 
+784	1	keep open with changes: (1) decide and write in the issue whether the block is YAML like the claim and closeou	P3. It reports	medium, M. The format and test are a cop
+785	2	keep open with changes: (1) say "stage S14 / the coordinator skill's start step" instead of "wave 0"; (2) list	P2. The coordi	simple, S. One start step in a skill ref
+786	2	keep open with changes: (1) sequence it after #755's Run rule and owner decision and cite #755 as its source o	P2. The failur	medium, M. Run create-or-reuse logic, a 
+787	2	keep open with changes: (1) say it is blocked by C1 (#782) and by the unbuilt `refuse(argv)` (FR-26, S13); (2)	P3. It is a gu	medium, M. The test must parse a skill's
+788	3	keep open with changes: (1) drop or park S06-F9 (`orca reference add/find`) until #780 is fixed and the owner 	P2: it is the 	complex, L: several Orca verbs with faul
+789	3	keep open with changes: (1) move S08-F8 into #791 (C10) so the issue re-read is built once; (2) park S05-F18 w	P3: nothing fa	medium, S: a hash step, one field in an 
+790	3	keep open with changes: (1) cut the item to the Fixes/Refs rule plus the no-secrets line and its golden tests,	P2: the Fixes/	medium, M: Fixes/Refs plus golden tests 
+791	4	keep open with changes: (1) deliver the request through the Orca mailbox, not the terminal; (2) drop the Monda	P3: the 5-minu	medium, M: a template, a field parser, a
+792	4	keep open with changes: (1) validate `return-contract.yaml` (WC-4 fields) by adding the required-field check o	P2: later step	simple, S: one table-driven validator an
+793	4	keep open with changes: (1) make the playbook a thin ref that points at `WORKER-CONTRACT.md` rows, not a copy;	P3: the states	simple, S: one refs file that points at 
+794	5	keep open with changes: (1) split it into "gate as display, closed when the recorded chat answer exists" (smal	P3: a visibili	complex; L. The gate display slice alone
+795	5	keep open with changes: mark it parked and blocked by #720 and #719 in the issue text; remove it from the "pha	P3: parked by 	medium; M. A new entry writer with a fix
+796	5	close as no longer relevant: R38 (requirements.md:64) rejects the plan check and the wake file this item is bu	P3: the need i	complex; L. A coordinator state machine 
+797	6	Keep open with changes: (1) add a first line that the item is blocked until the owner rules whether R38's "rea	P3: the person	complex, L: 13 closed reasons of which 3
+798	6	Merge into #797: the key has no consumer without the merge gate, both depend on the same R38 ruling, and the o	P3: no code re	simple, S: as written it is one constant
+799	6	Keep open with changes: (1) add the re-approval step before any round-n worker (FR-35, OD-2); (2) remove the d	P3: it only im	complex, L: new branch lifecycle in a re
+800	7	keep open with changes: (1) the done-when must also fail on `release_pending` and `release_unknown`, not only 	P2: a real gap	simple, S: one wave step plus one check 
+801	7	keep open with changes: (1) merge S10-F47 into S09-F10 as one `rm` rule and keep S10-F47's extra refusals; ask	P2: safety con	medium, M: five separate rules with diff
+802	7	keep open with changes: (1) recommend changing the done-when to "masked with a visible marker, never rejected,	P3: the dash r	medium, M: the dash rule already exists 
+803	8	keep open with changes: (1) store the tiers as requests and record `launch.effective`, as D15:78 says; (2) sta	P3: phase 3 of	medium, M: a loader change, a fallback w
+804	8	close as no longer relevant: the overview belonged to the rejected registry repository (D15 VERDICT:77, SPEC.m	P3: nothing de	simple, S: one file per repo plus one li
+805	8	keep open with changes: (1) make the first step an owner decision in chat: name the home of the coordinator sp	P3: phase 3, n	medium, S: documentation only (a diff li
+806	9	merge into #782 (C1). Reason: C1 already owns the skill's file-table test and sits in the same first step; add	P2: it is in t	simple, S: one parametrized test module 
+807	9	keep open with changes: (1) drop S12-F18 and S12-F20 as already enforced by `test.yml` and the Contract 3 work	P3: three of t	medium, M: no large code, but S14-F3 nee
+808	9	keep open with changes: mark it "deferred, three triggers" (owner says a push is wanted with a cap number; sen	P3: reserved b	medium, S to M: one function that sends 
+809	1	merge into #716: the part of W1 that is still unmet is the `--take` flag of `/sc:coordinator`; note in #716 th	P3: the danger	simple, XS for the part that can be buil
+810	1	keep open with changes: re-scope W2 so it is built only after #770 and #716 settle the watcher-to-coordinator 	P3: nothing br	complex, L: it needs a wake transport, a
+811	1	keep open with changes: first wait for #774 to settle the live cadence, then re-scope W3 as (1) `issue-watch s	P3: low value 	medium, S in this repository (a config k
+812	2	Keep open with changes: (1) restate it as "no-header case only": keep the header value as the floor, start at 	P3 (Low): no t	Medium, M. It spans `github.py`, `cycle.
+813	2	Close as no longer relevant: the owner's R18 and R28 replaced the manual lock and restart tests with the autom	P3 (Low): the 	Simple, XS. The procedure is in `docs/de
+814	2	Keep open with changes: (1) drop "blocks switch-on" and the 24-hour shadow run, restate it as "a read-only sca	P3 (Low): noth	Simple, S. A read-only script (read the 
+815	3	keep open with changes: (1) make #722 the stated blocker; (2) add to "Done when" that the token the launched c	P3: the umbrel	simple, S: most likely no code (the `gh`
+816	3	keep open with changes: (1) add that the owner picks the alert sink in chat first (the issue says "choose wher	P2: the watche	medium, M: a new audit reader, a new sta
+817	3	keep open with changes: (1) rewrite "Done when" so it does not rely on `gh_calls` falling (add a conditional-h	P3: a deferred	complex, L: per-read ETag storage in the
+818	4	keep open with changes: (1) replace "the S17 record" with the live-test record or #442's observation file; (2)	P2: a cheap, s	simple for the observation (read the mod
+819	4	keep open with changes: (1) lead with the finding that every real launch so far ended `unknown` with a null id	P3 as written 	medium, M: first a live capture of a rea
+820	4	keep open with changes: (1) replace "created at switch-on" with "created now, due about 2026-11-30" (the owner	P2: due 2026-1	simple, S: the review is a one-off (run 
+821	5	keep open with changes: (1) say in the item which states are "finished" and require that an entry is dropped o	P3: the trigge	medium, S: the code is small (one pure f
+822	5	keep open with changes: narrow it to the half that is missing (non-persistent types such as tmpfs and ramfs, a	P3: network fo	simple, S: a few lines beside `NETWORK_F
+823	5	keep open with changes: (1) replace the gate "after the S17 live tests" with "after a real first-run/enable re	P2: the runboo	medium, M: documentation only, but it to

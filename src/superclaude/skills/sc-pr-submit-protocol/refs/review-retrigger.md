@@ -48,7 +48,7 @@ gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body="auggie revi
   `rereview_request_count` or `round_counter`. `S5C_SILENCE_REREQUEST` is consider-once, not POST-now.
   Never treat an Augment decline comment as this POST (unreachable: decline is activity). The silence
   poke is Augment-only; Codex is never poked.
-- The actual POST is performed by `scripts/retrigger-review.sh --pr <N> [--body <phrase>]` (the script wraps this in the
+- The actual POST is performed by `scripts/retrigger-review.sh --pr <N> --repo "$REPO" [--body <phrase>]` (the script wraps this in the
   shared `set -euo pipefail` / `die()` / arg-guard / `command -v gh` shape with a SoT footer).
 
 ## 3. Watermark / attribution
@@ -102,6 +102,12 @@ filters older unresolved root findings; outdated roots still need independent ev
 > Augment and Codex comments of one cycle count once), is monotonic and
 > `rereview_request_count <= max_rounds`. The re-trigger does **not** itself increment
 > `round_counter`; INV-001's edge and gate are unchanged.
+
+The initial review triggers of the draft guard are not push cycles: they carry the reserved cycle `run`
+and are excluded from `rereview_request_count`. They are posted while the PR is still a draft, right
+after the poll baseline is captured, so a review that answers them is never older than the baseline
+(`refs/merge-guard.md`, Engage). The re-trigger comments of later push cycles also go out while the PR
+is a draft, because the guard stays held until its final decision.
 
 The `round_counter` ticks ONLY when the subsequent poll attributes the re-review to our pushed SHA (the
 relocated INV-001 increment at `S5_AWAITING_REREVIEW → S2_CLASSIFY`), once per cycle however many

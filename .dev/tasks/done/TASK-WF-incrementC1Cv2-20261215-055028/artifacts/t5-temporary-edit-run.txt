@@ -1,0 +1,6 @@
+E    +  where False = <built-in method startswith of str object at 0x775ba8e03ea0>('ITERCLICK finish stop code=E-CLK-READ step=finish')
+E    +    where <built-in method startswith of str object at 0x775ba8e03ea0> = 'ITERCLICK finish stop code=E-CLK-RATE-LIMITED step=finish retry_after=2030-03-17T17:46:41Z'.startswith
+E    +      where 'ITERCLICK finish stop code=E-CLK-RATE-LIMITED step=finish retry_after=2030-03-17T17:46:41Z' = <tests.skills.iteration_clickup.verbs.Done object at 0x775ba90ec040>.line
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_clickup/test_finish.py::test_a_rate_limit_the_helper_cannot_absorb_stops_finish_and_is_not_a_scan_note
+======================= 1 failed, 31 deselected in 0.36s =======================

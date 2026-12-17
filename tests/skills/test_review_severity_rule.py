@@ -1,9 +1,9 @@
-"""Static pins for the review severity rule and the 2-fix-cycle review cap.
+"""Static pins for the review severity rule and the 3-fix-cycle review cap.
 
 Rule (``src/superclaude/output-styles/pragmatic.md``, bullets S1-S5): every
 review finding is blocking or minor; minor findings are notes that never fail a
 review, are never rechecked and never trigger a fix pass; a review loop runs at
-most 2 fix cycles (3 reviews) and then escalates the open blocking findings to
+most 3 fix cycles (4 reviews) and then escalates the open blocking findings to
 the user. The edit tables ``fixtures/review_severity_cap_edits.yaml`` and
 ``fixtures/review_severity_sweep_edits.yaml`` are byte copies of the plan's
 cap-edits.yaml and sweep-edits.yaml; every row must stay applied.
@@ -69,7 +69,7 @@ BINARY_VERDICT_BULLET = (
 S_OPENINGS = (
     "- Grade every review finding as blocking or minor.",
     "- Minor findings never fail a review:",
-    "- A review loop (review, fix, re-review) runs at most 2 fix cycles",
+    "- A review loop (review, fix, re-review) runs at most 3 fix cycles",
     "- A protocol that defines its own severity model,",
     "- On a CRITICAL / IMPORTANT / MINOR scale,",
 )
@@ -234,9 +234,9 @@ def test_c_reflect_reviewer_grade_bullets_pinned():
 
 # --- (d) canonical cap text and at-cap clause -------------------------------
 
-CANONICAL_CAP_TEXT = "at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings"
+CANONICAL_CAP_TEXT = "at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings"
 AT_CAP_CLAUSES = (
-    "After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings",
+    "After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings",
     "HALT and escalate to the user with the open blocking findings",
 )
 
@@ -282,7 +282,7 @@ def _failing_rows(fixture: str) -> list[str]:
 
 def test_e_every_cap_edits_row_holds():
     rows = _rows("review_severity_cap_edits.yaml")
-    assert len(rows) == 58
+    assert len(rows) == 52
     bad = _failing_rows("review_severity_cap_edits.yaml")
     assert not bad, "cap-edits rows not applied:\n" + "\n".join(bad)
 
@@ -308,31 +308,23 @@ def test_ej_fixtures_are_byte_copies_of_the_plan_tables():
 # --- (f) old cap numbers do not come back -----------------------------------
 
 CAP_REGRESSION = re.compile(
-    r"(max(imum)?|after|up to) [3-9] (fix|fix-verify|correction) (cycles?|loops?|attempts?)"
-    r"|(failing|failed) [3-9] fix cycles|max-[3-9]-cycles?|\b[3-9]-(fix-)?cycles?\b"
-    r"|fix cycles?: [3-9]\b|after [3-9] failed cycles",
+    r"(max(imum)?|after|up to) [4-9] (fix|fix-verify|correction) (cycles?|loops?|attempts?)"
+    r"|(failing|failed) [4-9] fix cycles|max-[4-9]-cycles?|\b[4-9]-(fix-)?cycles?\b"
+    r"|fix cycles?: [4-9]\b|after [4-9] failed cycles",
     re.IGNORECASE,
 )
-# (path, text the line must contain): sc-cli-eval's manifest fix loop is not a review loop.
-CAP_REGRESSION_ALLOW = {
-    (
-        "src/superclaude/skills/sc-cli-eval-protocol/SKILL.md",
-        "Max 3 fix loops, then report blocked",
-    ),
-    (
-        "src/superclaude/skills/sc-cli-eval-protocol/refs/create-pipeline.md",
-        "(max 3 fix loops), then report blocked",
-    ),
-}
+# (path, text the line must contain). Empty since the review-loop cap became 3 fix cycles:
+# sc-cli-eval's "max 3 fix loops" (a manifest fix loop, not a review loop) no longer matches the matcher.
+CAP_REGRESSION_ALLOW: set[tuple[str, str]] = set()
 
 
 @pytest.mark.parametrize(
     "scratch",
     [
-        "Max 3 fix cycles",
-        "phase-gate QA failing 3 fix cycles",
-        "after 3 failed cycles",
-        "max-3-cycles",
+        "Max 4 fix cycles",
+        "phase-gate QA failing 4 fix cycles",
+        "after 4 failed cycles",
+        "max-4-cycles",
     ],
 )
 def test_f_regression_matcher_fires(scratch):

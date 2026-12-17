@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201115430/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201115430/adversarial"
+  status: "success"
+  base_variant: "variant-3 (reviewer 3, refactorer/opus)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes:
+    - "Round 2.5 left 4 HIGH UNADDRESSED invariants (INV-001, INV-002, INV-004, INV-005); one parallel invariant-response round addressed all four (Round 3 is deep-only and did not run)."
+    - "Inputs are YAML cards copied as variant-N-original.md (Mode A naming); non-markdown warning logged in diff-analysis.md."
+    - "Base selection went to tiebreaker level 1 (V2 0.827 vs V3 0.823; debate points 13 vs 14); both rubric passes were run by the orchestrator in one context."
+    - "Merged verdict: FAIL, finding_counts {blocking: 6, medium: 9, note: 9}, 7 discarded entries."

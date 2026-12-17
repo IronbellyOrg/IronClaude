@@ -1,0 +1,95 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1108/.dev/reflect/pre-design-20261204055304/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1108/.dev/reflect/pre-design-20261204055304/audit.log
+confidence_calibrated: 0.88
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.6875
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-005, INF-011, INF-015, INF-016]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+input_sha256:
+  tasklist: 2e1dcc696f33bfb9
+  spec: 5ec6f39f3e300951
+input_tree_sha256: 32ad9342314cdd27
+input_tree_file_count: 13
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1108/.dev/reflect/pre-design-20261204055304/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 44
+citations_revalidated: 44
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1108/.dev/reflect/pre-design-20261204055304/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1108/.dev/reflect/pre-design-20261204055304/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1108/.dev/reflect/pre-design-20261204055304/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 2, note: 7}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+
+telemetry:
+  reviewer_models: [claude-gw-tier2, claude-gw-tier1a]
+  reviewer_personas: [analyzer, qa]
+  reviewer_vendors: [anthropic, anthropic]
+  degraded_components: [graph:stale, env-aliases-two-reviewer-pool]
+  fallback_path: null
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  zero_drop_flag: true
+  memory_hits: 0
+  memory_misses: 2
+  judge_identity: unknown
+  judge_class_collision: unknown
+  note: "Reverse-order scoring pass and the debate scoring ran in the orchestrating session; reviewer isolation snapshot not used (--isolate-reviewers off); the sc-adversarial-protocol steps were run by the orchestrator with advocate, fault-finder and merge-executor sub-agents."

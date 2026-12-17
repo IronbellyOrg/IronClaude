@@ -1,0 +1,5 @@
+# T2 before the fix (old reset_wave, test added)
+$ uv run pytest tests/skills/iteration_plan/test_worker_preflight.py -k rebuilt_wave_forgets -x -q
+E   AssertionError: ITERPLAN worker error code=E-ITER-WORKER-STALLED message="a worker for cards/batch-01.md was already replaced once: the wave stops" run=iteration-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2027/test_a_rebuilt_wave_forgets_th0/runs/iteration-4-20261212-0600
+E   assert 4 == 0
+======================= 1 failed, 44 deselected in 0.30s =======================

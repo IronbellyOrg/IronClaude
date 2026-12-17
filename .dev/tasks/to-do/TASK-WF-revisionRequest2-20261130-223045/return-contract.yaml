@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-revisionRequest2-20261130-223045
+plan_path: ./TASK-WF-revisionRequest2-20261130-223045.md
+source_path: ./source.md
+source_origin: .dev/issues/761/revision-request-20261130.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-761/.dev/reflect/pre-revisionRequest2-20261130212811/re-review-2/card.md
+unresolved:
+  - "reflect_status records review 3 of 3: PASS with one Note (N8), no blocking finding open, and its scope is the changed lines of fix cycle 2 plus the four prior blockers (MC-01, MC-02, MC-03, N1; MC-01 and MC-02 were confirmed not regressed). It is not a full review of the plan. The full review is .dev/reflect/pre-revisionRequest2-20261130212811/REPORT.md (Tier 2, opus and haiku reviewers, adversarial merge, convergence 0.95; verdict FAIL with 3 blocking, repaired in fix cycle 1); review 2 of 3 is re-review-1/card.md (MC-03 open, N1 new, repaired in fix cycle 2)."
+  - "Follow-up candidates, not repaired (Medium and Note findings never start a fix pass): MC-04 (Task 15's fast-forward record content, now partly covered by the N1 repair), MC-05 (routing of the #698 closing: Task 5 omits gaps 1, 7, 8, 12 and the search-scope row U-34, Tasks 11 to 13 do not read evidence-698.md, Task 10 places #891 lines 365 to 397 in gap 2 though they are in gap 1; the most likely to leave a stale slot S8 or row U-34), MC-06 (changed-cited-files.tsv maps by full path only), MC-07 (duplicate register rows for PR 933 and #943), MC-08 to MC-11, and from re-review 1: N2 (the hash-versus-feed check accepts any earlier record), N3 (Task 18's agreement check omits the premise and simplification columns), N4 (the search/issues API naming form), N5 to N7, and from re-review 2: N8. Each is described in REPORT.md and the two re-review cards."
+  - "Fix cycles: 2 (the cap). Both were within the cap; no escalation. Evidence validator of review 1: 79 citations re-read, 2 sub-claims dropped, 5 corrections; calibrator and executor are one model class and the reviewer pool had two classes (degraded diversity)."
+  - "The plan ends at the second G2 print and writes nothing outside .dev/issues/761/ and its own package; publish steps P1 to P5, the pull request and the comment on #761 are out of this plan and wait for the supervising session's go on the new draft hash."
+supersedes: TASK-WF-revisionRequest2-20261130-221020
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 3}
+fix_cycles: 2

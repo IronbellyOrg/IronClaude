@@ -1,0 +1,2 @@
+fe8b7c4984feb9586024ac88ad9c22ea26844d3231b56c50d8682ae7d1491dba  .dev/tasks/to-do/TASK-WF-issueSummary-20261203-121323/source.md
+62f30b14cdc1acc73b724bf1b7742907afd9c24880e437e38acdf15761ff9d98  .dev/tasks/to-do/TASK-WF-issueSummary-20261203-121323/TASK-WF-issueSummary-20261203-121323.md

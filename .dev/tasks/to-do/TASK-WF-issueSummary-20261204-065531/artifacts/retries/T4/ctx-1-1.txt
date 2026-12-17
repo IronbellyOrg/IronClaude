@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: main.py registers command groups by deferred import; tests/cli/test_cli_registration.py and tests/cli/test_issue_pipeline_registered.py read main.commands and both pass in the full tests/cli run (artifact t4-tests.log). The .gitignore rule is read by git only. Five tests in tests/cli fail for environment reasons in files this task did not touch (missing dev sync copies; the ruff module is absent from the venv); see the note at the end of t4-tests.log.

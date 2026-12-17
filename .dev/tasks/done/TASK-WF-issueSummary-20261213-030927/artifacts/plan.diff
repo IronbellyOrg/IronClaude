@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261213-023043
++slug: TASK-WF-issueSummary-20261213-030927
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-13"
+@@ -28,13 +28,13 @@
+ 
+ Covers: REQ-1324001
+ 
+-In `src/superclaude/cli/asks/relay.py` add a private helper `_scope_root(payload)` that returns `payload["scope"]["root"]` only when `scope` is a dict and the root is a non-empty string, else None. Make `coverage_unknown` return True first (before its `ask_coverage` branch) when the helper gives None, and make `own_project_asks` read the root through the same helper (today a `scope` that is not a dict raises AttributeError, which the handler of `relay.check` does not name). Update the `coverage_unknown` docstring. Effect: `relay._scan` then passes `coverage_complete=False` to `store.observe`, so nothing is closed, `relay.check` exits 0 and records no scan time, and `relay.send` reports the scan as `coverage-unknown`. A real sweep always writes the root (`to_json` in `src/superclaude/cli/sweep/report.py`), so a real payload is unaffected.
++In `src/superclaude/cli/asks/relay.py` add a private helper `_scope_root(payload)` that returns `payload["scope"]["root"]` only when `scope` is a dict and the root is a non-empty string, else None. Make `coverage_unknown` return True first (before its `ask_coverage` branch) when the helper gives None, and make `own_project_asks` read the root through the same helper. Also make `single_run` read `runs` only when `scope` is a dict, so a non-dict `scope` gives no Run (F-1: today a `scope` that is not a dict raises AttributeError in `own_project_asks` and in `single_run`, which `_scan` and `send` call; the handler of `relay.check` does not name it and `relay.send` has no handler). Update the `coverage_unknown` docstring. Effect: `relay._scan` then passes `coverage_complete=False` to `store.observe`, so nothing is closed, `relay.check` exits 0 and records no scan time, and `relay.send` reports the scan as `coverage-unknown` and lists any pending ask as failed with "no single Run to send to" (F-1). A real sweep always writes the root (`to_json` in `src/superclaude/cli/sweep/report.py`), so a real payload is unaffected.
+ 
+ Update the dependents that pin the old behaviour. In `tests/sweep/test_relay_contract.py` the row `"scope.root"` of `MUTATION_CLASS` is "must-fail" (a missing root made `check` return 1), and `test_every_consumed_field_has_a_mutation_class` asserts that must-fail set contains `scope.root`: change the row to "fail-open", reduce that assertion to `scope.runs`, and fix the comment block above the table and the `TYPES` comment for `scope.root`. In `tests/asks/test_asks.py` the payload helper `payload_of` already carries a root, and `test_only_the_destination_projects_asks_are_kept` still expects `own_project_asks` to keep only the `orca:` rows when the root is missing.
+ 
+ Acceptance criteria:
+ - New tests in `tests/asks/test_asks.py` fail before the change: `relay.coverage_unknown` is True for a payload with `ask_coverage.complete` True and no `scope.root`, with an empty-string root, with a non-string root, and with a `scope` that is not a dict (no exception raised).
+-- `relay.check` on such a payload exits 0, `run_ledger.last_scan(...)` stays None, and a pending row in the ask ledger is not closed.
++- `relay.check` on such a payload exits 0, `run_ledger.last_scan(...)` stays None, and a pending row in the ask ledger is not closed. This holds for a `scope` of `["x"]` too, and `relay.send` on that payload returns `scan` `coverage-unknown` and raises nothing (F-1).
+ - In `tests/sweep/test_relay_contract.py` deleting or renaming `scope.root` now gives exit 0 from `relay.check` (class "fail-open"), and `scope.runs` stays "must-fail".
+ - `uv run pytest tests/asks tests/sweep/test_relay_contract.py tests/sweep/test_report.py -q` passes.
+ 
+@@ -112,12 +112,13 @@
+ 
+ Covers: REQ-1324001
+ 
+-`RUN_LEDGER_ORCA` in `src/superclaude/cli/sweep/module.py` types the `<cursor>` placeholder as `probes.CURSOR_RE` (`[!-,.-~][ -~]{0,2047}`: no leading dash, printable ASCII, at most 2048 characters), but `_fetch_workers` in `src/superclaude/cli/sweep/ledger.py` accepts any string `nextCursor` it has not seen before, so a cursor the policy would refuse is sent to Orca unchecked and any future runtime check of these calls would fail on it. `ledger.py` already imports from `.probes`, so import `CURSOR_RE` too and, in `_fetch_workers`, raise `OrcaFailure` (new message, in the style of the existing ones: the cursor for the Run is outside the allowed form) when `re.fullmatch(CURSOR_RE, cursor)` fails. Keep the existing repeated-or-missing cursor failure. Whether real Orca cursors always fit this shape is not verified here (no live call); note that in the guide in Task 8.
++`RUN_LEDGER_ORCA` in `src/superclaude/cli/sweep/module.py` types the `<cursor>` placeholder as `probes.CURSOR_RE` (`[!-,.-~][ -~]{0,2047}`: no leading dash, printable ASCII, at most 2048 characters), but `_fetch_workers` in `src/superclaude/cli/sweep/ledger.py` accepts any string `nextCursor` it has not seen before, so a cursor the policy would refuse is sent to Orca unchecked and any future runtime check of these calls would fail on it. `tests/run_ledger/test_imports.py` lets `ledger.py` take only `RUN_ID_RE` and `parse_time` from `.probes`, so keep a local copy of the pattern in `ledger.py` (F-2) and, in `_fetch_workers`, raise `OrcaFailure` (new message, in the style of the existing ones: the cursor for the Run is outside the allowed form) when `re.fullmatch(CURSOR_RE, cursor)` fails. Keep the existing repeated-or-missing cursor failure. Whether real Orca cursors always fit this shape is not verified here (no live call); note that in the guide in Task 8.
+ 
+ Acceptance criteria:
+ - A new test in `tests/sweep/test_ledger_input.py` fails before the change: `_fetch_workers` with a runner that returns `hasMore` true and `nextCursor` of `-x`, an empty string, 2049 characters, a string with a newline, and `café` raises `OrcaFailure` before a second `worker-list` call is made; cursors `abc.DEF-123`, `cur_1==` and a 2048-character string are accepted.
+ - A new test in `tests/engine/test_allowlist_sweep.py` runs the same cursor list through `check(sweep_module.RUN_LEDGER_ORCA, argv)` and asserts the ledger accepts a cursor exactly when the policy does, so the two cannot drift.
+-- `tests/engine/test_callsite_inventory.py` (page cursor `c1`) and `tests/engine/test_allowlist_sweep.py` pass; `uv run pytest tests/sweep/test_ledger_input.py tests/engine -q` passes.
++- A test in `tests/sweep/test_ledger_input.py` asserts the local copy in `ledger.py` equals `probes.CURSOR_RE` (the test may import both; `ledger.py` itself still takes only `RUN_ID_RE` and `parse_time` from probes) (F-2).
++- `tests/engine/test_callsite_inventory.py` (page cursor `c1`) and `tests/engine/test_allowlist_sweep.py` pass; `uv run pytest tests/sweep/test_ledger_input.py tests/engine tests/run_ledger -q` passes, so `tests/run_ledger/test_imports.py` still holds (F-2).
+ 
+ ## Phase 4: Owner rules and guide
+ 

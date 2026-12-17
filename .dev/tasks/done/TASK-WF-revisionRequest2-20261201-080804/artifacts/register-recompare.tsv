@@ -1,0 +1,132 @@
+S-01	OPEN; updatedAt 2026-11-28T21:19:28Z	OPEN; updated_at 2026-11-28T21:19:28Z; comments 4	same	2026-11-30T23:03:54Z
+S-38	OPEN; updatedAt 2026-11-26T11:26:33Z	OPEN; updated_at 2026-11-26T11:26:33Z; comments 2	same	2026-11-30T23:03:54Z
+S-39	OPEN; updatedAt 2026-11-26T11:26:37Z	OPEN; updated_at 2026-11-26T11:26:37Z; comments 2	same	2026-11-30T23:03:54Z
+S-40	OPEN; updatedAt 2026-11-26T11:26:36Z	OPEN; updated_at 2026-11-26T11:26:36Z; comments 2	same	2026-11-30T23:03:55Z
+S-41	OPEN; updatedAt 2026-11-26T11:26:30Z	OPEN; updated_at 2026-11-26T11:26:30Z; comments 2	same	2026-11-30T23:03:55Z
+S-42	OPEN; updatedAt 2026-11-26T11:26:11Z	OPEN; updated_at 2026-11-26T11:26:11Z; comments 3	same	2026-11-30T23:03:55Z
+S-43	OPEN; updatedAt 2026-11-26T19:22:35Z	CLOSED completed closed 2026-11-30T19:28:33Z; updated_at 2026-11-30T19:28:33Z; comments 4	changed	2026-11-30T23:03:56Z
+S-44	OPEN; updatedAt 2026-11-26T11:26:42Z	OPEN; updated_at 2026-11-26T11:26:42Z; comments 2	same	2026-11-30T23:03:56Z
+S-45	OPEN; updatedAt 2026-11-26T11:26:14Z	OPEN; updated_at 2026-11-26T11:26:14Z; comments 4	same	2026-11-30T23:03:57Z
+S-46	OPEN; updatedAt 2026-11-26T05:19:33Z	OPEN; updated_at 2026-11-26T05:19:33Z; comments 1	same	2026-11-30T23:03:57Z
+S-49	OPEN; updatedAt 2026-11-27T22:39:57Z	OPEN; updated_at 2026-11-27T22:39:57Z; comments 2	same	2026-11-30T23:03:57Z
+S-50	MERGED 2026-11-26T04:06:32Z; merge commit 6011aaa18a341b4ee1d2406a73e6213d245b2e4a	state closed, merged true; merged_at 2026-11-26T04:06:32Z; merge_commit_sha 6011aaa18a341b4ee1d2406a73e6213d245b2e4a; base integration	same	2026-11-30T23:03:58Z
+S-51	MERGED 2026-11-23T17:46:37Z; merge commit ca7c15661be406328a440bb4fff8118b73b22e0a	state closed, merged true; merged_at 2026-11-23T17:46:37Z; merge_commit_sha ca7c15661be406328a440bb4fff8118b73b22e0a; base main	same	2026-11-30T23:03:58Z
+S-53	OPEN; updatedAt 2026-11-26T18:26:44Z	OPEN; updated_at 2026-11-26T18:26:44Z; comments 2	same	2026-11-30T23:03:58Z
+S-54	CLOSED; updatedAt 2026-11-26T18:41:25Z	CLOSED completed closed 2026-11-26T13:56:00Z; updated_at 2026-11-26T18:41:25Z; comments 11	same	2026-11-30T23:03:59Z
+S-55	CLOSED; updatedAt 2026-11-26T04:50:02Z	CLOSED completed closed 2026-11-26T04:49:32Z; updated_at 2026-11-26T04:50:02Z; comments 7	same	2026-11-30T23:03:59Z
+S-56	CLOSED; updatedAt 2026-11-25T14:22:25Z	CLOSED completed closed 2026-11-24T14:14:23Z; updated_at 2026-11-25T14:22:25Z; comments 4	same	2026-11-30T23:04:00Z
+S-57	CLOSED; updatedAt 2026-11-26T19:05:39Z	CLOSED completed closed 2026-11-26T19:05:41Z; updated_at 2026-11-26T19:05:39Z; comments 6	same	2026-11-30T23:04:00Z
+S-58	OPEN; updatedAt 2026-11-26T18:26:47Z	OPEN; updated_at 2026-11-26T18:26:47Z; comments 2	same	2026-11-30T23:04:00Z
+S-59	OPEN; updatedAt 2026-11-26T18:26:58Z	OPEN; updated_at 2026-11-26T18:26:58Z; comments 1	same	2026-11-30T23:04:01Z
+S-60	OPEN; updatedAt 2026-11-26T18:27:00Z	OPEN; updated_at 2026-11-26T18:27:00Z; comments 2	same	2026-11-30T23:04:01Z
+S-61	OPEN; updatedAt 2026-11-28T16:33:13Z	OPEN; updated_at 2026-11-28T16:33:13Z; comments 2	same	2026-11-30T23:04:02Z
+S-62	OPEN; updatedAt 2026-11-28T16:33:25Z	OPEN; updated_at 2026-11-28T16:33:25Z; comments 1	same	2026-11-30T23:04:02Z
+S-63	OPEN; updatedAt 2026-11-29T00:37:48Z	CLOSED completed closed 2026-11-29T14:05:24Z; updated_at 2026-11-29T14:05:24Z; comments 5	changed	2026-11-30T23:04:03Z
+S-64	OPEN; updatedAt 2026-11-26T18:09:22Z	OPEN; updated_at 2026-11-26T18:09:22Z; comments 0	same	2026-11-30T23:04:03Z
+S-65	OPEN; updatedAt 2026-11-26T05:19:37Z	OPEN; updated_at 2026-11-26T05:19:37Z; comments 1	same	2026-11-30T23:04:03Z
+S-66	OPEN; updatedAt 2026-11-26T05:19:42Z	OPEN; updated_at 2026-11-26T05:19:42Z; comments 1	same	2026-11-30T23:04:04Z
+S-67	OPEN; updatedAt 2026-11-26T05:19:48Z	OPEN; updated_at 2026-11-26T05:19:48Z; comments 1	same	2026-11-30T23:04:04Z
+S-68	OPEN; updatedAt 2026-11-26T11:51:42Z	OPEN; updated_at 2026-11-26T11:51:42Z; comments 0	same	2026-11-30T23:04:05Z
+S-69	OPEN; updatedAt 2026-11-29T00:06:00Z	OPEN; updated_at 2026-11-29T00:06:00Z; comments 3	same	2026-11-30T23:04:05Z
+S-70	OPEN; updatedAt 2026-11-26T11:24:54Z	OPEN; updated_at 2026-11-26T11:24:54Z; comments 8	same	2026-11-30T23:04:05Z
+S-71	OPEN; updatedAt 2026-11-27T19:50:47Z	OPEN; updated_at 2026-11-27T19:50:47Z; comments 0	same	2026-11-30T23:04:06Z
+S-72	OPEN; updatedAt 2026-11-27T21:27:51Z	OPEN; updated_at 2026-11-27T21:27:51Z; comments 0	same	2026-11-30T23:04:06Z
+S-73	OPEN; updatedAt 2026-11-24T18:14:46Z	OPEN; updated_at 2026-11-24T18:14:46Z; comments 4	same	2026-11-30T23:04:07Z
+S-74	OPEN; updatedAt 2026-11-24T19:13:00Z	OPEN; updated_at 2026-11-24T19:13:00Z; comments 0	same	2026-11-30T23:04:07Z
+S-75	OPEN; updatedAt 2026-11-27T21:27:42Z	OPEN; updated_at 2026-11-27T21:27:42Z; comments 0	same	2026-11-30T23:04:07Z
+S-76	OPEN; updatedAt 2026-11-26T21:32:31Z	OPEN; updated_at 2026-11-26T21:32:31Z; comments 3	same	2026-11-30T23:04:08Z
+S-77	OPEN; updatedAt 2026-11-26T19:05:05Z	OPEN; updated_at 2026-11-26T19:05:05Z; comments 0	same	2026-11-30T23:04:08Z
+S-79	OPEN; updatedAt 2026-11-28T16:33:18Z	OPEN; updated_at 2026-11-28T16:33:18Z; comments 2	same	2026-11-30T23:04:09Z
+S-87	OPEN; updatedAt 2026-11-28T16:33:46Z	OPEN; updated_at 2026-11-28T16:33:46Z; comments 3	same	2026-11-30T23:04:09Z
+S-88	OPEN; updatedAt 2026-11-26T11:26:18Z	OPEN; updated_at 2026-11-26T11:26:18Z; comments 2	same	2026-11-30T23:04:09Z
+S-89	OPEN; updatedAt 2026-11-26T05:19:49Z	OPEN; updated_at 2026-11-26T05:19:49Z; comments 1	same	2026-11-30T23:04:10Z
+S-90	OPEN; updatedAt 2026-11-27T21:06:25Z	OPEN; updated_at 2026-11-27T21:06:25Z; comments 2	same	2026-11-30T23:04:10Z
+S-91	OPEN; updatedAt 2026-11-27T22:03:36Z	OPEN; updated_at 2026-11-27T22:03:36Z; comments 0	same	2026-11-30T23:04:11Z
+S-95	OPEN; updatedAt 2026-11-27T19:03:00Z	OPEN; updated_at 2026-11-27T19:03:00Z; comments 1	same	2026-11-30T23:04:11Z
+S-96	CLOSED; updatedAt 2026-11-23T19:44:48Z	CLOSED not_planned closed 2026-11-23T19:44:48Z; updated_at 2026-11-23T19:44:48Z; comments 1	same	2026-11-30T23:04:11Z
+S-98	OPEN; updatedAt 2026-11-26T11:26:16Z	OPEN; updated_at 2026-11-26T11:26:16Z; comments 3	same	2026-11-30T23:04:12Z
+S-99	OPEN; updatedAt 2026-11-26T05:19:43Z	OPEN; updated_at 2026-11-26T05:19:43Z; comments 1	same	2026-11-30T23:04:12Z
+S-100	OPEN; updatedAt 2026-11-26T11:26:04Z	OPEN; updated_at 2026-11-26T11:26:04Z; comments 6	same	2026-11-30T23:04:13Z
+S-101	OPEN; updatedAt 2026-11-26T05:19:22Z	OPEN; updated_at 2026-11-26T05:19:22Z; comments 2	same	2026-11-30T23:04:13Z
+S-102	OPEN; updatedAt 2026-11-26T05:19:38Z	OPEN; updated_at 2026-11-26T05:19:38Z; comments 1	same	2026-11-30T23:04:14Z
+S-103	OPEN; updatedAt 2026-11-26T18:27:03Z	OPEN; updated_at 2026-11-26T18:27:03Z; comments 3	same	2026-11-30T23:04:14Z
+S-104	OPEN; updatedAt 2026-11-26T05:19:40Z	OPEN; updated_at 2026-11-26T05:19:40Z; comments 1	same	2026-11-30T23:04:14Z
+S-105	OPEN; updatedAt 2026-11-26T05:19:41Z	OPEN; updated_at 2026-11-26T05:19:41Z; comments 1	same	2026-11-30T23:04:15Z
+S-106	OPEN; updatedAt 2026-11-28T16:33:20Z	OPEN; updated_at 2026-11-28T16:33:20Z; comments 1	same	2026-11-30T23:04:15Z
+S-107	OPEN; updatedAt 2026-11-26T18:27:05Z	OPEN; updated_at 2026-11-26T18:27:05Z; comments 2	same	2026-11-30T23:04:16Z
+S-108	OPEN; updatedAt 2026-10-29T10:03:36Z	OPEN; updated_at 2026-10-29T10:03:36Z; comments 3	same	2026-11-30T23:04:16Z
+S-111	CLOSED; updatedAt 2026-11-25T01:00:40Z	CLOSED not_planned closed 2026-11-25T01:00:40Z; updated_at 2026-11-25T01:00:40Z; comments 1	same	2026-11-30T23:04:16Z
+S-112	OPEN; updatedAt 2026-11-26T11:26:21Z	OPEN; updated_at 2026-11-26T11:26:21Z; comments 4	same	2026-11-30T23:04:17Z
+S-113	OPEN; updatedAt 2026-11-28T13:27:27Z	CLOSED completed closed 2026-11-30T20:15:04Z; updated_at 2026-11-30T20:15:04Z; comments 10	changed	2026-11-30T23:04:17Z
+S-114	OPEN; updatedAt 2026-11-27T12:20:32Z	OPEN; updated_at 2026-11-27T12:20:32Z; comments 2	same	2026-11-30T23:04:18Z
+S-115	MERGED 2026-11-26T21:36:36Z; merge commit 8d0d73a120ca02327b1fa3a1f1353623c2d04541	state closed, merged true; merged_at 2026-11-26T21:36:36Z; merge_commit_sha 8d0d73a120ca02327b1fa3a1f1353623c2d04541; base integration	same	2026-11-30T23:04:18Z
+S-116	CLOSED; updatedAt 2026-11-28T01:25:59Z	CLOSED completed closed 2026-11-28T01:25:59Z; updated_at 2026-11-28T01:25:59Z; comments 10	same	2026-11-30T23:04:18Z
+S-117	OPEN; updatedAt 2026-11-26T05:19:54Z	OPEN; updated_at 2026-11-26T05:19:54Z; comments 1	same	2026-11-30T23:04:19Z
+S-118	OPEN; updatedAt 2026-11-26T05:20:02Z	OPEN; updated_at 2026-11-26T05:20:02Z; comments 1	same	2026-11-30T23:04:19Z
+S-119	OPEN; updatedAt 2026-11-26T11:26:05Z	OPEN; updated_at 2026-11-26T11:26:05Z; comments 3	same	2026-11-30T23:04:20Z
+S-120	CLOSED; updatedAt 2026-11-24T13:00:43Z	CLOSED completed closed 2026-11-24T13:00:34Z; updated_at 2026-11-24T13:00:43Z; comments 5	same	2026-11-30T23:04:20Z
+S-123	OPEN; updatedAt 2026-11-27T14:47:58Z	OPEN; updated_at 2026-11-27T14:47:58Z; comments 11	same	2026-11-30T23:04:20Z
+S-124	OPEN; updatedAt 2026-11-26T18:26:50Z	OPEN; updated_at 2026-11-26T18:26:50Z; comments 3	same	2026-11-30T23:04:21Z
+S-125	OPEN; updatedAt 2026-11-28T16:33:23Z	OPEN; updated_at 2026-11-28T16:33:23Z; comments 2	same	2026-11-30T23:04:21Z
+S-127	comment last updated 2026-11-21T12:30:43Z; issue OPEN, updatedAt 2026-11-23T17:41:00Z	comment updated_at 2026-11-21T12:30:43Z (created 2026-11-21T12:30:43Z, ironbelly); issue OPEN, updated_at 2026-11-23T17:41:00Z, comments 7	same	2026-11-30T23:04:22Z
+S-128	OPEN; updatedAt 2026-11-26T11:26:13Z	OPEN; updated_at 2026-11-26T11:26:13Z; comments 3	same	2026-11-30T23:04:22Z
+S-129	OPEN; updatedAt 2026-11-26T11:25:43Z	OPEN; updated_at 2026-11-26T11:25:43Z; comments 2	same	2026-11-30T23:04:23Z
+S-130	OPEN; updatedAt 2026-11-26T05:19:56Z	OPEN; updated_at 2026-11-26T05:19:56Z; comments 1	same	2026-11-30T23:04:23Z
+S-137	OPEN; updatedAt 2026-11-26T18:26:54Z	CLOSED completed closed 2026-11-30T02:57:31Z; updated_at 2026-11-30T02:57:31Z; comments 3	changed	2026-11-30T23:04:24Z
+S-147	OPEN; updatedAt 2026-11-27T19:51:11Z	OPEN; updated_at 2026-11-29T21:26:27Z; comments 4	changed	2026-11-30T23:04:24Z
+S-148	OPEN; updatedAt 2026-11-26T11:25:54Z	OPEN; updated_at 2026-11-26T11:25:54Z; comments 2	same	2026-11-30T23:04:24Z
+S-149	OPEN; updatedAt 2026-11-26T15:52:38Z	OPEN; updated_at 2026-11-30T23:03:24Z; comments 0	changed	2026-11-30T23:04:25Z
+S-150	CLOSED; updatedAt 2026-11-25T14:48:07Z	CLOSED completed closed 2026-11-25T14:48:07Z; updated_at 2026-11-25T14:48:07Z; comments 0	same	2026-11-30T23:04:25Z
+S-152	OPEN; updatedAt 2026-11-26T05:19:52Z	OPEN; updated_at 2026-11-26T05:19:52Z; comments 2	same	2026-11-30T23:04:26Z
+S-153	OPEN; updatedAt 2026-11-26T05:19:55Z	OPEN; updated_at 2026-11-26T05:19:55Z; comments 1	same	2026-11-30T23:04:26Z
+S-154	CLOSED; updatedAt 2026-11-24T22:10:06Z	CLOSED not_planned closed 2026-11-24T22:10:06Z; updated_at 2026-11-24T22:10:06Z; comments 1	same	2026-11-30T23:04:26Z
+S-155	CLOSED; updatedAt 2026-11-24T22:10:19Z	CLOSED not_planned closed 2026-11-24T22:10:19Z; updated_at 2026-11-24T22:10:19Z; comments 1	same	2026-11-30T23:04:27Z
+S-156	OPEN; updatedAt 2026-11-26T11:25:52Z	OPEN; updated_at 2026-11-26T11:25:52Z; comments 4	same	2026-11-30T23:04:27Z
+S-157	OPEN; updatedAt 2026-11-26T04:48:07Z	OPEN; updated_at 2026-11-26T04:48:07Z; comments 0	same	2026-11-30T23:04:27Z
+S-158	MERGED 2026-11-20T01:16:58Z; merge commit 8b2ce556c691ed53490c1c7f3ab7f56275491c02	state closed, merged true; merged_at 2026-11-20T01:16:58Z; merge_commit_sha 8b2ce556c691ed53490c1c7f3ab7f56275491c02; base master	same	2026-11-30T23:04:28Z
+S-159	MERGED 2026-11-22T10:08:02Z; merge commit 6b17a7449f9400a9acc4140d6ce48dec93a9de8e	state closed, merged true; merged_at 2026-11-22T10:08:02Z; merge_commit_sha 6b17a7449f9400a9acc4140d6ce48dec93a9de8e; base master	same	2026-11-30T23:04:28Z
+S-160	CLOSED; updatedAt 2026-11-23T19:44:53Z	CLOSED completed closed 2026-11-23T19:44:53Z; updated_at 2026-11-23T19:44:53Z; comments 3	same	2026-11-30T23:04:29Z
+S-161	CLOSED; updatedAt 2026-11-20T01:17:00Z	CLOSED completed closed 2026-11-20T01:17:00Z; updated_at 2026-11-20T01:17:00Z; comments 2	same	2026-11-30T23:04:29Z
+S-162	OPEN; updatedAt 2026-11-26T14:09:30Z	OPEN; updated_at 2026-11-26T14:09:30Z; comments 0	same	2026-11-30T23:04:29Z
+S-163	OPEN; updatedAt 2026-11-26T18:41:29Z	OPEN; updated_at 2026-11-26T18:41:29Z; comments 11	same	2026-11-30T23:04:30Z
+S-164	CLOSED; updatedAt 2026-11-27T17:10:23Z	CLOSED completed closed 2026-11-27T17:10:23Z; updated_at 2026-11-27T17:10:23Z; comments 2	same	2026-11-30T23:04:30Z
+S-173	OPEN; updatedAt 2026-11-03T13:06:25Z	OPEN; updated_at 2026-11-03T13:06:25Z; comments 1	same	2026-11-30T23:04:30Z
+S-174	MERGED 2026-11-29T00:03:56Z; merge commit 42d9639bbb39c3b1591946b59e9406057df96679	state closed, merged true; merged_at 2026-11-29T00:03:56Z; merge_commit_sha 42d9639bbb39c3b1591946b59e9406057df96679; base integration	same	2026-11-30T23:04:31Z
+S-176	OPEN; updatedAt 2026-11-28T16:33:36Z	OPEN; updated_at 2026-11-28T16:33:36Z; comments 3	same	2026-11-30T23:04:31Z
+S-177	OPEN; updatedAt 2026-11-26T11:25:51Z	OPEN; updated_at 2026-11-26T11:25:51Z; comments 3	same	2026-11-30T23:04:32Z
+S-178	OPEN; updatedAt 2026-11-26T05:19:46Z	OPEN; updated_at 2026-11-26T05:19:46Z; comments 1	same	2026-11-30T23:04:32Z
+S-181	OPEN; updatedAt 2026-11-27T13:36:29Z	OPEN; updated_at 2026-11-27T13:36:29Z; comments 6	same	2026-11-30T23:04:32Z
+S-182	OPEN; updatedAt 2026-11-26T18:26:34Z	OPEN; updated_at 2026-11-26T18:26:34Z; comments 1	same	2026-11-30T23:04:33Z
+S-183	OPEN; updatedAt 2026-11-26T05:20:04Z	OPEN; updated_at 2026-11-26T05:20:04Z; comments 1	same	2026-11-30T23:04:33Z
+S-184	OPEN; updatedAt 2026-11-26T05:19:29Z	OPEN; updated_at 2026-11-26T05:19:29Z; comments 1	same	2026-11-30T23:04:34Z
+S-185	CLOSED; updatedAt 2026-11-25T01:00:48Z	CLOSED not_planned closed 2026-11-25T01:00:48Z; updated_at 2026-11-25T01:00:48Z; comments 1	same	2026-11-30T23:04:34Z
+S-187	comment last updated 2026-11-23T17:41:00Z; issue OPEN, updatedAt 2026-11-23T17:41:00Z	comment updated_at 2026-11-23T17:41:00Z (created 2026-11-21T12:36:30Z, ironbelly); issue OPEN, updated_at 2026-11-23T17:41:00Z, comments 7	same	2026-11-30T23:04:35Z
+S-194	OPEN; updatedAt 2026-11-26T05:19:26Z	OPEN; updated_at 2026-11-26T05:19:26Z; comments 1	same	2026-11-30T23:04:36Z
+S-195	CLOSED; updatedAt 2026-11-23T01:49:03Z	CLOSED not_planned closed 2026-11-23T01:49:03Z; updated_at 2026-11-23T01:49:03Z; comments 19	same	2026-11-30T23:04:36Z
+S-196	gh repo list IronbellyGroup --limit 1000: limit 1000, count 18, total 18; orgs/IronbellyGroup: public_repos 0, total_private_repos 18, owned_private_repos 18; all PRIVATE, one archived (GFxAI-Product)	gh repo list IronbellyGroup --limit 1000: limit 1000, count 18, total 18; orgs/IronbellyGroup: public_repos 0, total_private_repos 18, owned_private_repos 18; 18 private, archived: GFxAI-Product; same 18 names	same	2026-11-30T23:06:07Z to 2026-11-30T23:06:08Z
+S-197	18 repositories of S-196 read, none denied; non-pull-request issues: GFxAI 2 (pages of 100 and 52 items), GDHQ 2 (11 items), other 16 repositories 0; 4 in all; keyword matches 0	18 repositories of S-196 read, denied: 0; non-pull-request issues: GFxAI 2 (pages of 100 and 52 items), GDHQ 2 (11 items), other 16 repositories 0; 4 in all; keyword matches 0; no page cut	same	2026-11-30T23:06:08Z to 2026-11-30T23:06:16Z
+S-201	MERGED 2026-11-24T14:14:21Z; merge commit f75cf81e3bf9ad61e22bb2e8b81052aba233fc5b	state closed, merged true; merged_at 2026-11-24T14:14:21Z; merge_commit_sha f75cf81e3bf9ad61e22bb2e8b81052aba233fc5b; base master	same	2026-11-30T23:04:36Z
+S-202	CLOSED; updatedAt 2026-11-25T01:00:52Z	CLOSED not_planned closed 2026-11-25T01:00:52Z; updated_at 2026-11-25T01:00:52Z; comments 1	same	2026-11-30T23:04:37Z
+S-203	limit 1000, count 27, total 27 (search total_count), complete; 21 open (is:open 21), 6 closed	limit 1000, count 28, total 28 (search total_count), complete; 18 open (is:open 18; 17 assigned to ironbelly, unassigned #905), 10 closed (#891, #766, #751, #703, #699, #698, #597, #517, #442, #326); #468 now carries the label	changed	2026-11-30T23:06:16Z to 2026-11-30T23:06:18Z
+S-205	OPEN; updatedAt 2026-11-23T17:41:00Z	OPEN; updated_at 2026-11-23T17:41:00Z; comments 7	same	2026-11-30T23:04:37Z
+S-206	MERGED 2026-11-27T21:56:45Z; merge commit 0aaf1143c87726fd5fef7dfa224ee8fc088dedbc	state closed, merged true; merged_at 2026-11-27T21:56:45Z; merge_commit_sha 0aaf1143c87726fd5fef7dfa224ee8fc088dedbc; base main	same	2026-11-30T23:04:37Z
+S-208	project 1: limit 1000, count 16, total 16, complete; of Coder #516, #531, #552, #515 only #552 (Backlog); project 2: limit 1000, count 332, total 332, complete; no Coder item; #925 on it (Backlog)	project 1: limit 1000, count 16, total 16, complete; of Coder #516, #531, #552, #515 only #552 (Backlog); project 2: limit 1000, count 347, total 347, complete; 1 Coder item (Coder #544, Backlog, added 2026-11-30T23:03:22Z); #925 on it (Backlog)	changed	2026-11-30T23:06:18Z to 2026-11-30T23:06:29Z
+S-209	OPEN; updatedAt 2026-11-25T16:31:53Z	OPEN; updated_at 2026-11-25T16:31:53Z; comments 0	same	2026-11-30T23:04:38Z
+S-210	MERGED 2026-11-20T22:09:24Z; merge commit 2ea524514154bde03258a7d7d8a0265c371609af	state closed, merged true; merged_at 2026-11-20T22:09:24Z; merge_commit_sha 2ea524514154bde03258a7d7d8a0265c371609af; base master	same	2026-11-30T23:04:38Z
+S-211	CLOSED; updatedAt 2026-11-25T01:19:21Z	CLOSED not_planned closed 2026-11-25T01:19:21Z; updated_at 2026-11-25T01:19:21Z; comments 2	same	2026-11-30T23:04:39Z
+S-220	MERGED 2026-11-23T18:06:37Z; merge commit 6fce3651be8cbebf2d25d45e5edb80700f42dc4d	state closed, merged true; merged_at 2026-11-23T18:06:37Z; merge_commit_sha 6fce3651be8cbebf2d25d45e5edb80700f42dc4d; base master	same	2026-11-30T23:04:39Z
+S-221	MERGED 2026-11-23T19:06:27Z; merge commit 784254002656a5602a6489c362e991bbc0546aed	state closed, merged true; merged_at 2026-11-23T19:06:27Z; merge_commit_sha 784254002656a5602a6489c362e991bbc0546aed; base master	same	2026-11-30T23:04:39Z
+S-222	MERGED 2026-11-23T22:14:48Z; merge commit 5bae2f9c35b544c8a76e0e323ff852b5f8b97d72	state closed, merged true; merged_at 2026-11-23T22:14:48Z; merge_commit_sha 5bae2f9c35b544c8a76e0e323ff852b5f8b97d72; base master	same	2026-11-30T23:04:40Z
+S-223	MERGED 2026-11-23T22:41:49Z; merge commit a7ae3dd30fcf88aaab655c37e94e58e121c2d863	state closed, merged true; merged_at 2026-11-23T22:41:49Z; merge_commit_sha a7ae3dd30fcf88aaab655c37e94e58e121c2d863; base master	same	2026-11-30T23:04:40Z
+S-225	project 2: limit 1000, count 332, total 332 (totalCount), complete	project 2: limit 1000, count 347, total 347 (totalCount), complete; fields: #772 Backlog, Iteration 3, size M, ironbelly; #774 Backlog, Iteration 3, size M, ironbelly; #775 Backlog, no Iteration, size M, no assignee; #777 Backlog, Iteration 3, size S, ironbelly; #820 Backlog, no Iteration, no size, no assignee; #823 Backlog, no Iteration, no size, no assignee; #869 Backlog, no Iteration, no size, no assignee; #900 Backlog, no Iteration, no size, ironbelly	changed	2026-11-30T23:06:29Z to 2026-11-30T23:06:36Z
+S-226	gh search issues docs watcher, limit 50: IronClaude count 50, total 73 (truncated), Coder 4/4, IronOrca 0/0, IronFlow 1/1; stale docs (IronClaude): total 101, pages 100 and 1; open issues (REST, limit 100 per page): IronClaude count 142, total 142; Coder 23/23; IronOrca 8/8; IronFlow 2/2	gh search issues docs watcher, limit 50: IronClaude count 50, total 77, Coder count 4, total 4, IronOrca count 0, total 0, IronFlow count 1, total 1 (IronClaude truncated; REST items 77, incomplete_results false); stale docs (IronClaude): total 102, pages 100 and 2; open issues (REST, limit 100 per page): IronClaude count 146, total 146; Coder count 23, total 23; IronOrca count 8, total 8; IronFlow count 2, total 2	changed	2026-11-30T23:06:36Z to 2026-11-30T23:06:52Z
+S-230	CLOSED; updatedAt 2026-11-27T03:27:48Z	CLOSED not_planned closed 2026-11-27T03:27:48Z; updated_at 2026-11-27T03:27:48Z; comments 3	same	2026-11-30T23:04:41Z
+S-231	CLOSED; updatedAt 2026-11-24T14:13:34Z	CLOSED not_planned closed 2026-11-24T14:13:33Z; updated_at 2026-11-24T14:13:34Z; comments 5	same	2026-11-30T23:04:41Z
+S-232	CLOSED; updatedAt 2026-11-18T19:39:55Z	CLOSED not_planned closed 2026-11-18T19:39:55Z; updated_at 2026-11-18T19:39:55Z; comments 2	same	2026-11-30T23:04:41Z
+S-233	OPEN; updatedAt 2026-11-27T18:52:37Z	OPEN; updated_at 2026-11-30T21:14:38Z; comments 11	changed	2026-11-30T23:04:42Z
+S-234	CLOSED; updatedAt 2026-11-18T20:59:56Z	CLOSED completed closed 2026-11-18T20:59:56Z; updated_at 2026-11-18T20:59:56Z; comments 2	same	2026-11-30T23:04:42Z
+S-235	OPEN; updatedAt 2026-11-28T16:33:10Z	OPEN; updated_at 2026-11-30T03:05:47Z; comments 5	changed	2026-11-30T23:04:42Z
+S-236	CLOSED; updatedAt 2026-11-25T01:00:36Z	CLOSED not_planned closed 2026-11-25T01:00:35Z; updated_at 2026-11-25T01:00:36Z; comments 1	same	2026-11-30T23:04:43Z
+S-237	CLOSED; updatedAt 2026-11-24T22:10:10Z	CLOSED not_planned closed 2026-11-24T22:10:10Z; updated_at 2026-11-24T22:10:10Z; comments 1	same	2026-11-30T23:04:43Z
+S-238	CLOSED; updatedAt 2026-11-24T22:10:23Z	CLOSED not_planned closed 2026-11-24T22:10:23Z; updated_at 2026-11-24T22:10:23Z; comments 1	same	2026-11-30T23:04:44Z
+S-239	OPEN; updatedAt 2026-11-17T02:22:05Z	OPEN; updated_at 2026-11-17T02:22:05Z; comments 5	same	2026-11-30T23:04:44Z

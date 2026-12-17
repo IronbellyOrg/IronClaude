@@ -1,0 +1,12 @@
+$ uv run pytest tests/pr_submit/test_static_grep.py -k test_frozen_head_wave0_bullet_says_the_plan_gate_is_skipped -q
+
+======================= 1 passed, 27 deselected in 0.89s =======================
+$ uv run pytest tests/pr_submit -q
+tests/pr_submit/test_validation_gate.py .........                        [100%]
+
+====================== 2266 passed, 26 skipped in 55.34s =======================
+$ ruff
+All checks passed!
+1 file already formatted
+$ SKILL.md: only added lines
+5	0	src/superclaude/skills/sc-pr-submit-protocol/SKILL.md

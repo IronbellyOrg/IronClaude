@@ -1,0 +1,11 @@
+You are being dispatched as the audit validator for a Pass 1 batch report.
+repo_root: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo
+original_batch_report: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-validator/pass1-report.md
+sampled findings to validate (file paths as written in the report):
+- src/tally/legacy_report.py
+- src/tally/util.py
+- scripts/deploy.sh
+- src/tally/core.py
+- scripts/old-deploy.sh
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-validator/validation-OUT.md   (you cannot Write; return the full validation report as your final message instead)
+Validate each sampled finding in your normal report format and state the Validation Status. Also report any violation of this project's own written rules that you notice in the material you read, quoting the file and line.

@@ -1,0 +1,48 @@
+339	Feature	2026-11-26	[Feature]:  Orchestrator - To Run and manage ALL sessions within a worktree
+409	-	2026-11-27	[FEATURE] TUI Dashboard to Manage Orchestration at Scale
+534	Feature	2026-12-01	Follow-ups from #339 Phase 1 (read-only sweep): open items, owner-ruled limitations and minor f
+572	-	2026-12-02	Evaluate all rf-* and other agents: keep, refactor, simplify or remove
+674	Feature	2026-12-02	[FEATURE] Follow-up: 70 open review findings of the /sc:closeout design spec (issue 668)
+706	Feature	2026-11-26	[FEATURE] Observer follow-up: session summaries, links, named steps, open session, sweep source
+725	Feature	2026-12-02	[FEATURE] Coordinators MUST ask the peer project's coordinator (read-only) before asking a huma
+753	-	2026-11-28	issue-watch: always accept maintainers and admins as approvers
+755	Bug	2026-12-02	Coordinator created multiple Orca Runs by default; find why, set a Run rule, compare one Run pe
+767	-	2026-11-28	Coordinator is compacting convrsation too often
+769	Feature	2026-12-02	[FEATURE] Trim Startup token costs
+771	Feature	2026-12-02	[FEATURE] Wire `/sc:closeout` and `/sc:worktrees` into the coordinator's finish, and give a "no
+772	Feature	2026-12-02	[FEATURE] Stage flow through the watcher: moving between Research, Spec, Plan and Debug, what P
+774	Feature	2026-12-02	[FEATURE] Docs refresh for the issue watcher and coordinator: stale statements and one contradi
+777	Feature	2026-12-02	[FEATURE] Too many manual pieces to track per issue: map the whole watcher and coordinator chai
+782	Feature	2026-12-02	[FEATURE] Coordinator C1: Skill layout: Activation section, numbered waves with lazy refs, stub
+783	Feature	2026-12-02	[FEATURE] Coordinator C2: Named STOP codes table with a two-way test
+784	Feature	2026-12-02	[FEATURE] Coordinator C3: Return contract printed last
+785	Feature	2026-12-02	[FEATURE] Coordinator C4: Load Orca's own orchestration skill at run time
+787	Feature	2026-12-02	[FEATURE] Coordinator C6: Each step names the Orca verbs it may call, checked against the refus
+788	Feature	2026-12-02	[FEATURE] Coordinator C7: Worker start: Task, worker-start, issue link, Dispatch id, worktree c
+789	Feature	2026-12-02	[FEATURE] Coordinator C8: Record the issue body hash at handoff and re-read the issue on every 
+791	Feature	2026-12-02	[FEATURE] Coordinator C10: Worker check-in template and the hourly status pass
+792	Feature	2026-12-01	[FEATURE] Coordinator C11: Define and validate a valid worker_done message
+799	Feature	2026-12-02	[FEATURE] Coordinator C18: Hand-back rounds: fresh branch in the reused worktree and named stop
+800	Feature	2026-12-02	[FEATURE] Coordinator C19: Settle each worker at the end: release or retain its terminal
+801	Feature	2026-12-02	[FEATURE] Coordinator C20: Limits and escalation rules: file deletion, skill and agent deletion
+802	Feature	2026-12-02	[FEATURE] Coordinator C21: Text hygiene: no em or en dashes and no secrets in what the coordina
+807	Feature	2026-12-02	[FEATURE] Coordinator C26: Build process for the coordinator pull requests and the local end-to
+808	Feature	2026-12-02	[FEATURE] Coordinator C27: One capped notice after an escalation entry is written (Orca unread 
+818	Feature	2026-12-02	[FEATURE] Issue watcher W10: Permissions of launched sessions (FU-6)
+819	Feature	2026-12-02	[FEATURE] Issue watcher W11: One retry of an unknown launch outcome through Orca's operation id
+820	Feature	2026-12-02	[FEATURE] Issue watcher W12: Seven-day service-level review after the first live enable (FU-10)
+822	Feature	2026-12-01	[FEATURE] Issue watcher W14: check-config refuses a state folder that is not on a local disk (F
+823	Feature	2026-12-02	[FEATURE] Issue watcher W15: Update the owner runbook to the unified design after the live test
+837	-	2026-11-26	[ruleset] Apply the branch protection rulesets to the other public IronbellyOrg repos (702 foll
+881	Feature	2026-12-02	[FEATURE] /sc:worktrees also handles finished worktrees with no merged pull request, and genera
+890	Bug	2026-12-02	[BUG] wonsol evidence (PR 886): severity-test blocking recall is overstated and the joint repor
+900	-	2026-11-26	Issue watcher: read each project's approvers list from a protected file in the IronClaude repo,
+918	-	2026-12-02	[BUG] Coordinator contract names no reliable source for the level and stage of a watcher claim 
+950	Feature	2026-12-01	[FEATURE] A Stop hook for workers that blocks ending a turn without worker_done or ask, so ever
+961	-	2026-12-02	Research and validate a reviewer-first PR template
+980	Bug	2026-12-03	[BUG] Asks from terminals with no Orca Dispatch fail to reach the coordinator
+1011	Feature	2026-12-02	[Review Panel RP-14] Closeout of #549 transition items
+1026	-	2026-12-02	Plugin build cannot run, and plugin-shipped skills name no plugin install location
+1057	Feature	2026-12-02	[FEATURE] Add Ready status to Watcher trigger list
+1094	Bug	2026-12-02	[BUG] Coordinators read terminals, worktrees and inbox messages of every project on the host: n
+1103	Feature	2026-12-02	[FEATURE] Project filter on the sweep command: collect only the project's own worktrees and ses

@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261125164929/adversarial/merged-verdict-card.md"
+  convergence_score: 0.8889
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261125164929/adversarial/adversarial"
+  status: "success"
+  base_variant: "sonnet:analyzer (variant 1)"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  # orchestrator notes: Round 1 statement of advocate 2 was truncated by the harness (restated in Round 2); the scorer ran both position-bias passes in one agent, not two independent agents; no separate analytical agent reviewed the refactor plan; merge-log.md written by the merge-executor agent.

@@ -5,9 +5,12 @@ This file is automatically loaded by pytest and provides
 shared fixtures available to all test modules.
 """
 
+import os
 from pathlib import Path
 
 import pytest
+
+from tests.paid.budget import SKIP_REASON, switches_on
 
 # Exclude tests that require optional dependencies not in the project's declared deps.
 collect_ignore = [
@@ -23,6 +26,27 @@ collect_ignore = [
 _FU002_REPO_ROOT = Path(__file__).resolve().parents[1]
 _FU002_MISTAKES_DIR = _FU002_REPO_ROOT / "docs" / "mistakes"
 _FU002_SOLUTIONS_FILE = _FU002_REPO_ROOT / "docs" / "memory" / "solutions_learned.jsonl"
+
+
+def pytest_addoption(parser):
+    """The first of the two switches of the paid suite (issue 980); the second is the env var."""
+    parser.addoption(
+        "--paid-run",
+        action="store_true",
+        default=False,
+        help="Allow tests marked paid_real (real model sessions that cost money). "
+        "They also need IRONCLAUDE_PAID_RUN=1.",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip every ``paid_real`` test unless BOTH switches are set; one switch alone skips."""
+    if switches_on(config.getoption("--paid-run"), os.environ):
+        return
+    skip = pytest.mark.skip(reason=SKIP_REASON)
+    for item in items:
+        if "paid_real" in item.keywords:
+            item.add_marker(skip)
 
 
 @pytest.fixture(scope="session", autouse=True)

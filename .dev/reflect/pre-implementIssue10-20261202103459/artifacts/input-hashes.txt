@@ -1,0 +1,4 @@
+f56c329018dd7188c96eddbd0c14d438397d61a889854d55c1c6285358bff17b  .dev/research/review-panel-unify/rp-1-baseline-and-evidence-accounting.md
+ef35505ec12fa8db35637f266ee24fc71fc746cd269e68fb436f4fe8a618b1a2  .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-103232/TASK-WF-implementIssue10-20261202-103232.md
+2426cd1cd6dfc3300bf0941350e252259b91f33cad0574baa9e8c73a46f4d9de  .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-103232/artifacts/codegraph-grounding.md
+acd04f3ad6d80a7dcff8d7319b0b355488c0b7e5a3cdcd2b8c6ab404c857b36b  .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-103232/source.md

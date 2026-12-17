@@ -1,0 +1,113 @@
+contract_version: "1.9.0"
+status: partial                      # 2 citations dropped by the evidence validator; review verdict is FAIL (4 Blocking)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-774/.dev/tasks/to-do/TASK-WF-issueSummary-20261203-134156/artifacts/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-774/.dev/tasks/to-do/TASK-WF-issueSummary-20261203-134156/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.81
+escalation_rule_matched: null        # table-wide pre-filter (coverage_degraded) forced Tier 2 before any row
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.9615
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-026]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false              # UC-1: no verification run
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: no-side-effect-requirements
+input_sha256: {tasklist: 861385d7410185c6b7a1934ef47bc31560700e51d1be36bcd1b63a804e59231c, spec: 5d312e938bfcc4246504af5bd4d8390b907b6ac63f993a305c8f32e694022984}
+input_tree_sha256: de527c1edb6aeae0995e6ce1c83ef24cd2a2bb347a34a4301c20808e9d4dd5c9
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-774/.dev/tasks/to-do/TASK-WF-issueSummary-20261203-134156/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false          # not recomputed before Wave 5: no input file was edited between Wave 0 and Wave 5 (plan, source.md and the grounding note were written before Wave 0)
+input_drift_diff: null
+citations_total: 67
+citations_revalidated: 67
+citations_dropped: 2
+citations_dropped_extrapolated: 2
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: adversarial/adversarial
+adversarial_convergence_score: 0.9545
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full       # three distinct classes were requested; identity unverified (see telemetry)
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 0, medium: 7, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+telemetry:
+  reviewer_models: [sonnet, haiku, opus]          # requested
+  reviewer_personas: [analyzer, qa, refactorer]
+  degraded_components: [graph:degraded, calibrator-diversity, executor-class-unresolved]
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy

@@ -1,0 +1,43 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-980/.dev/reflect/pre-planTheFixForIss-20261202-175500/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-980/.dev/reflect/pre-planTheFixForIss-20261202-175500/audit.log
+confidence_calibrated: 0.79
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.9231
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-007]
+input_tree_sha256: d63529564fe3a899478b433727dbbd44df67d8d1ed5a11614f5d8248b31db59a
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-980/.dev/reflect/pre-planTheFixForIss-20261202-175500/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 12
+citations_revalidated: 12
+citations_dropped: 0
+citations_inferred: 2
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards: [reviewer-cards/reviewer-1-card.md, reviewer-cards/reviewer-2-card.md]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-980/.dev/reflect/pre-planTheFixForIss-20261202-175500/adversarial/
+adversarial_convergence_score: 0.95
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 6, note: 3}
+needs_human_decision: false
+user_decision_required: false
+degraded_components: [graph:stale-edges, env-aliases-unresolved-executor]
+executor_class_resolved: false

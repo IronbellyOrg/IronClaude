@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "S_domains is 3 (docs, code, tests), so rule 4 escalates; parsed-sparse labelling also forbids a Tier 1 stop"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+note: "Second review of the regenerated plan. Executor class (sonnet slot) excluded from the reviewer pool, so reviewers are haiku and opus (N=2); calibrator is sonnet. The Tier 1 calibration runs in parallel with the Tier 2 reviewers because rule 4 does not depend on C."

@@ -1,0 +1,25 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.8095
+base_variant: "opus:qa (reviewer 2 card)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output_path: adversarial/merged-output.md
+artifacts_dir: adversarial/adversarial
+finding_counts: {blocking: 3, label_high: 1, medium: 6, note: 2}
+findings:
+  - {id: B1, grade: "Blocking (Decision)", subject: "Task 4 stage and level validation before adopt_show"}
+  - {id: B2, grade: "Blocking (Missing)", label: HIGH, subject: "Task 5 read-only test lacks file-write patches and the command-level run"}
+  - {id: B3, grade: "Blocking (Decision)", subject: "Task 8 acceptance check cannot pass as written"}
+  - {id: M1, grade: Medium, subject: "no pin for the no-approved word and the authorizes-nothing clause"}
+  - {id: M2, grade: Medium, subject: "output schema and counts keys not pinned"}
+  - {id: M3, grade: Medium, subject: "Task 3 duplicate Stage and Level lines undefined"}
+  - {id: M4, grade: Medium, subject: "Constraints misstate the import-boundary scan scope"}
+  - {id: M5, grade: Medium, subject: "sort key undefined for report rows without issue"}
+  - {id: M6, grade: Medium, subject: "Task 6 omits an explicit --config path"}
+  - {id: N1, grade: Note, subject: "Task 1 grep check trips on test names"}
+  - {id: N2, grade: Note, subject: "governed array row fields undefined"}
+unresolved_conflicts: 0
+dissent_recorded: "Variant 1 advocate keeps the no-approved assertion as Blocking (Missing); merged card grades it Medium (M1)"
+invariant_gate: "INV-022 (HIGH) cleared by refactor-plan.md Change 1; ten MEDIUM and eight LOW probe items carried as follow-up candidates"

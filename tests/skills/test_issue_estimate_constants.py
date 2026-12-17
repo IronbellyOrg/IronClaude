@@ -1,14 +1,14 @@
 """Static tests for refs/estimate.md of the sc-issue-protocol skill (issue 721, task 6).
 
 Enforcement type: STATIC (skill package text). Pins the one machine-read constants
-block (ten keys, valid JSON, the shipped state with every owner value null), the
-`Definition:` paragraphs and the FR-27 rule that no other ref or agent file repeats
-one of their sentences, and the final text of the sections `Phases` and
-`Shadow records`.
+block (ten keys, valid JSON, the shipped state of phase 3 with the owner values Clay
+set on 3 Dec 2026), the `Definition:` paragraphs and the FR-27 rule that no other
+ref or agent file repeats one of their sentences, and the final text of the sections
+`Phases` and `Shadow records`.
 
 The shape checks run on fixture copies as well as on the shipped file, so a later
-owner edit of the shipped block (Clay sets a floor, say) breaks only the one test
-that pins the shipped null state, and the checks themselves stay proven.
+owner edit of the shipped block (Clay changes the floor, say) breaks only the one
+test that pins the shipped state, and the checks themselves stay proven.
 """
 
 import json
@@ -50,6 +50,16 @@ FIXED = {
     "table_path": "data/estimate-table.json",
 }
 OWNER_KEYS = [k for k in KEYS if k not in ("phase", *FIXED)]
+# The owner values Clay set on 3 Dec 2026 (owner-wrapup-1.md of issue 721).
+SHIPPED_OWNER_VALUES = {
+    "floor": 3,
+    "primary_idle_s": 900,
+    "clock_end": "merge",
+    "band_simple_medium_h": 4,
+    "range_quantiles": ["p25", "p75"],
+    "allowance_form": "total_share",
+    "allowance": 0,
+}
 ALLOWANCE_FORMS = (
     "share_per_component",
     "fixed_hours_per_day_per_component",
@@ -141,14 +151,18 @@ def _owner_problems(consts: dict) -> list[str]:
 
 
 def shipped_state_problems(text: str) -> list[str]:
-    """What differs from the shipped state: phase 1, two fixed paths, owner values null."""
+    """What differs from the shipped state: phase 3, two fixed paths, Clay's owner values."""
     problems = shape_problems(text)
     if problems:
         return problems
     consts = json.loads(constants_blocks(text)[0])["estimate_constants"]
-    if consts["phase"] != 1:
-        problems.append("phase is not 1")
-    problems += [f"{k} is not null" for k in OWNER_KEYS if consts[k] is not None]
+    if consts["phase"] != 3:
+        problems.append("phase is not 3")
+    problems += [
+        f"{k} is not {json.dumps(v)}"
+        for k, v in SHIPPED_OWNER_VALUES.items()
+        if consts[k] != v
+    ]
     return problems
 
 
@@ -217,10 +231,10 @@ def test_shipped_block_is_valid_json_with_exactly_the_ten_keys():
 
 def test_shipped_block_is_in_the_shipped_state():
     consts = json.loads(constants_blocks(_text(ESTIMATE))[0])["estimate_constants"]
-    assert consts["phase"] == 1
+    assert consts["phase"] == 3
     assert consts["registry_path"] == FIXED["registry_path"]
     assert consts["table_path"] == FIXED["table_path"]
-    assert [k for k in OWNER_KEYS if consts[k] is not None] == []
+    assert {k: consts[k] for k in OWNER_KEYS} == SHIPPED_OWNER_VALUES
     assert shipped_state_problems(_text(ESTIMATE)) == []
 
 
@@ -231,19 +245,24 @@ def test_shipped_block_holds_no_ellipsis():
 # --- the same checks on fixture copies --------------------------------------------
 
 
-def test_fixture_copy_with_owner_values_set_keeps_the_shape_and_loses_the_null_state():
+def test_fixture_copy_with_other_owner_values_keeps_the_shape_and_loses_the_shipped_state():
     text = with_constants(
         _text(ESTIMATE),
         floor=5,
-        primary_idle_s=900,
-        clock_end="merge",
-        band_simple_medium_h=4,
+        primary_idle_s=1800,
+        clock_end="close",
+        band_simple_medium_h=6,
         range_quantiles=[0.25, 0.75],
         allowance_form="share_per_component",
         allowance={"human_wait": 0.1, "interruption": 0.2, "downtime": 0.0},
     )
     assert shape_problems(text) == []
-    assert shipped_state_problems(text) == [f"{k} is not null" for k in OWNER_KEYS]
+    assert shipped_state_problems(text) == [
+        f"{k} is not {json.dumps(SHIPPED_OWNER_VALUES[k])}" for k in OWNER_KEYS
+    ]
+    nulls = with_constants(_text(ESTIMATE), **dict.fromkeys(OWNER_KEYS))
+    assert shape_problems(nulls) == []
+    assert len(shipped_state_problems(nulls)) == len(OWNER_KEYS)
 
 
 @pytest.mark.parametrize(
@@ -257,7 +276,7 @@ def test_fixture_copy_with_owner_values_set_keeps_the_shape_and_loses_the_null_s
         ({"clock_end": "never"}, "clock_end is set to a value of the wrong kind"),
         ({"primary_idle_s": "900"}, "primary_idle_s is set to a value"),
         ({"allowance_form": "other"}, "allowance_form is set to a value"),
-        ({"allowance": 0.1}, "must be set together"),
+        ({"allowance_form": None, "allowance": 0.1}, "must be set together"),
         (
             {"allowance_form": "total_share", "allowance": {"human_wait": 1}},
             "total_share is not a number",
@@ -330,14 +349,21 @@ def test_the_grep_test_catches_a_restated_sentence():
 
 def test_phases_section_states_the_state_and_names_the_status_document():
     body = normalize(section(_text(ESTIMATE), "Phases"))
-    assert "Phase 1 is live" in body
-    assert "shadow mode" in body
-    assert "Phase 2, the switch, is blocked" in body
-    assert "Phase 3, adoption, is blocked" in body
+    assert "Phase 3, adoption, is live from the adoption commit" in body
+    assert "Phase 2, the switch, came first" in body
+    assert "Issue 772 merged on 3 Dec 2026" in body
+    assert "no earlier estimator exists" in body
+    assert "no back-test gate is built" in body
+    assert "acceptance values" not in body  # adoption no longer waits for them
     assert "`estimator-status.md`" in body
     assert "evidence folder of the repository" in body
     assert ".dev/" not in body
-    assert "the headline line `- Effort estimate: N hours` is still" in body
+    assert (
+        "The lookup script now writes the headline line `- Effort estimate: N hours`"
+        " as the class p50" in body
+    )
+    assert "else as the breakdown `Total:`" in body
+    assert "starts with `no adopted reference class: worker breakdown total`" in body
 
 
 def test_shadow_records_section_states_the_record_rules():

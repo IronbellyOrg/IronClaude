@@ -1,0 +1,15 @@
+## full run line
+tests/docs/test_release_procedure.py ................................... [ 99%]
+.....                                                                    [100%]
+
+============================ 1730 passed in 12.33s =============================
+## S13
+tests/core/test_how_we_work_routing_table.py .                           [100%]
+
+====================== 1 passed, 121 deselected in 0.06s =======================
+## make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+lint exit 0

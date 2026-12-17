@@ -1,0 +1,22 @@
+selected_tier: 2
+fired_rule_number: null            # table-wide pre-filter fired before any row (D13)
+coverage_degraded: parsed-sparse   # inferred_count 6 > parsed_count 0
+surface_unreached: null
+composite_score: 5.0
+per_signal_breakdown:
+  scope_size: 1        # 7 tasklist items
+  task_count: 1
+  blast_radius: 1      # agents, tests, installer data, changelog
+  spec_density: 1      # spec has no requirement ids
+  ambiguity_signals: 1 # parsed-sparse
+escalation_reason: "Step 1B.2b parse-density guard: coverage_degraded parsed-sparse forbids the Tier 1 stop"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+executor_class_source: unknown        # no --executor-model flag, no EXECUTOR_MODEL_CLASS, no task log; the session self-identifies as claude-gw-tier1b, which equals ANTHROPIC_DEFAULT_SONNET_MODEL (sonnet class), and sonnet was excluded from the reviewer pool on that basis
+executor_class_resolved: false
+executor_class: sonnet (self-identified)
+reviewer_classes: [haiku, opus]       # sonnet removed by executor-class exclusion; N=2 floor met
+calibrator_class: sonnet              # disjoint from reviewers; equals executor class (three-way partition weakened, noted)
+t2_model_class_diversity: full        # 3 distinct aliases resolved: tier1a, tier1b, tier2
+t2_vendor_diversity: single

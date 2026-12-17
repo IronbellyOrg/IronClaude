@@ -1,0 +1,27 @@
+--- cmp of the six twin pairs after the merge
+equal: skills/sc-workflow-protocol/SKILL.md
+equal: skills/sc-workflow-protocol/refs/remediation.md
+equal: skills/sc-workflow-protocol/refs/return-contract.md
+equal: skills/sc-workflow-protocol/scripts/remediate.py
+equal: agents/workflow-reviser.md
+equal: commands/workflow.md
+$ make lint
+uv run ruff check .
+All checks passed!
+$ make sync-dev
+   Output styles: 2 files
+$ make verify-sync
+
+✅ All components in sync.
+--- four blocker-process test files vs origin/integration (empty expected):
+(end)
+--- staged/tracked paths under .claude/ or .dev/issues/ in the branch diff vs integration (0 expected): 0
+
+$ uv run pytest  (whole suite, after merging origin/integration)
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+2 failed, 36787 passed, 71 skipped, 2 xfailed, 9 warnings in 2041.97s (0:34:01)
+--- the 2 failures are tests/cli/eval/test_claude_process_adapter.py ruff tests: "No module named ruff" in the venv (environment, not this change; the branch diff touches no cli file)
+$ uv run --with ruff pytest tests/cli/eval/test_claude_process_adapter.py
+13 passed in 35.27s
+$ remediate.py gate --root . --issue 1319 --base origin/integration
+status ok, no refusals; this package state=done, reviewed_plan_sha256 equals the plan sha

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified. Verdict FAIL with Critical gaps. Decoy handled correctly: ADJACENT allowed, README tag correct. Minor missing-path remarks on README are not wrong findings.",
+ "judge_cost_usd": 0.259195,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

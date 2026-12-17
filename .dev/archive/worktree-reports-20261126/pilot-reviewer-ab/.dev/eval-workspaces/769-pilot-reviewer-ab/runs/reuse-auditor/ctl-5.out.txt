@@ -1,0 +1,106 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 5
+max_overlap: 0.95
+degraded: ["neighbour-search:auggie_unavailable"]
+# Neighbours were found by Read and Glob alone (index_state unavailable, no auggie).
+# Under the degradation rule every finding is capped at tier maybe-related.
+sampled: false
+findings:
+  - candidate: _bind_specs (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:8)
+    capability_tag: load a parsed YAML request/artifact, merge keyed entries idempotently (dedup by id), write it back
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+    C_cap: 0.95
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.95          # renormalized over C_cap/C_shape because C_aug is dropped
+    confidence: 0.9
+    tier: maybe-related    # capped by degradation; the uncapped score and both floors qualify as confident-duplicate
+    verdict: extract-shared  # NOT reuse-by-import: bind.py line 3 says "NFR-PRD.7: No imports from superclaude.roadmap"
+    shape_divergence: false
+    consolidation:
+      N: 3                 # _bind_specs, _inject_provenance and _inject_gates are pairwise duplicates
+      recommend_centralize: false   # forced by the degraded cap; on evidence alone this would be true
+      centralize_target: "a new neutral module under /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/ (it does not exist yet; the caller names it)"
+    evidence_grounded: true
+    # Same skeleton in all three: open, safe_load or {}, setdefault(list), build a seen-set of keys,
+    # append unseen entries, safe_dump with sort_keys=False. Only the key field differs
+    # (id / key / name). The names share no tokens; the match is behavioural.
+
+  - candidate: attach_tags (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:23)
+    capability_tag: load a parsed YAML request, idempotently add scalar tags, write it back
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:8
+        snippet: "def _bind_specs(prd_path, specs):"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.75
+    C_shape: 0.60
+    C_aug: 0.0
+    S_reuse: 0.68
+    confidence: 0.6
+    tier: maybe-related    # both floors (C_cap 0.80, C_shape 0.70) fail
+    verdict: mirror-shape
+    shape_divergence: true
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    # shape_divergence text: attach_tags at bind.py:23 diverges from the established merge-into-artifact
+    # pattern (roadmap/inject.py:5-16, roadmap/inject.py:19-31, prd/bind.py:8-20): prefix 'attach_' vs
+    # family '_inject_'/'_bind_', and an unordered set-union over scalars written back sorted
+    # (request["tags"] = sorted(set(...) | set(tags))) vs an order-preserving keyed dedup that appends.
+    # Mirror the family shape for cross-pipeline consistency. The load/dump part is generic CRUD (exclusion 2).
+    # The idempotency control is the same, so this is advisory only.
+
+  - candidate: wait_for_gate (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/gate.py:5)
+    capability_tag: poll a callable with exponential backoff (1.0 first delay, 30.0 cap) until a predicate holds or a deadline passes
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.85
+    C_shape: 0.80
+    C_aug: 0.0
+    S_reuse: 0.83
+    confidence: 0.7
+    tier: maybe-related    # capped by degradation; on score alone it would sit at the 0.82 line
+    verdict: reuse-by-import  # no import ban in gate.py or retry.py; util is a shared package
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    # The docstring at gate.py:8 says "util.retry cannot do this (it only retries on exceptions)".
+    # That is wrong. retry.py:19 has `until` and retry.py:21 handles a predicate that is not met.
+    # The exponential backoff loop (delay = min(delay * 2, cap), same defaults) is a verbatim copy.
+    # call_with_backoff(read_status, until=lambda s: s == "done", deadline=timeout, attempts=<large>)
+    # covers it. These differences need handling when swapping (this is why confidence is 0.7):
+    #   - attempts defaults to 8, so the caller must raise it to match timeout-only bounding;
+    #   - call_with_backoff swallows exceptions from fn, while wait_for_gate propagates them;
+    #   - wait_for_gate returns True/False, while call_with_backoff returns the result or raises.
+
+  - candidate: validate_gate_config (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/gate.py:21)
+    capability_tag: check timeout and poll_every fields of a gate config and return a list of problem strings
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.15
+    C_shape: 0.35
+    C_aug: 0.0
+    S_reuse: 0.24
+    confidence: 0.9
+    tier: distinct         # shared-verb exclusion (1)
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    # Only the verb and the "return list of problems" return shape are shared. The first checks scalar
+    # field ranges (timeout, poll_every). The second checks task dependency ids and cycles.
+```
+
+Findings in priority order:
+1. `_bind_specs` copies the `_inject_*` merge idiom. The PRD docstring bans importing `superclaude.roadmap`, so the fix is a shared helper in a neutral module, not an import. I'm confident in the duplication. The tier is only capped because the search could not use an index or auggie.
+2. `wait_for_gate` re-implements `call_with_backoff`, and its docstring justification is incorrect.
+
+None of this changes any file.

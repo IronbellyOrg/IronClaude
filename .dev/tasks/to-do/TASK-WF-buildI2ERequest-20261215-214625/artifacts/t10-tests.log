@@ -1,0 +1,49 @@
+$ uv run pytest tests/skills/test_iteration_plan_protocol.py tests/commands/test_iteration_plan_command.py tests/skills/test_iteration_plan_return_contract.py -q
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1307 items
+
+tests/skills/test_iteration_plan_protocol.py ........................... [  2%]
+........................................................................ [  7%]
+........................................................................ [ 13%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 35%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 73%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+.............................................................            [ 89%]
+tests/commands/test_iteration_plan_command.py .......................... [ 91%]
+........................................................................ [ 96%]
+......                                                                   [ 97%]
+tests/skills/test_iteration_plan_return_contract.py .................... [ 98%]
+...............                                                          [100%]
+
+============================ 1307 passed in 14.60s =============================
+exit code: 0
+
+$ uv run --with ruff==0.15.20 ruff check tests/
+All checks passed!
+exit code: 0
+
+$ uv run --with ruff==0.15.20 ruff format --check tests/
+952 files already formatted
+exit code: 0
+
+$ uv run --with ruff==0.15.20 ruff check .dev/brainstorms/20261209-iteration-planning-skill/probe-i2e/ (the probe and the changed-word scan)
+All checks passed!
+exit code: 0
+$ uv run --with ruff==0.15.20 ruff format --check .dev/brainstorms/20261209-iteration-planning-skill/probe-i2e/
+2 files already formatted
+exit code: 0

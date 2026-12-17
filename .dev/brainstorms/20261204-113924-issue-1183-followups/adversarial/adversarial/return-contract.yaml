@@ -1,0 +1,25 @@
+# Return contract of /sc:adversarial (Mode B, depth deep, blind) for the brainstorm of issue 1183.
+# Paths are relative to the worktree root /home/coder/workspaces/worktrees/IronClaude/issue-1183.
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261204-113924-issue-1183-followups/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261204-113924-issue-1183-followups/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+
+# Notes (not part of the stable contract):
+# - convergence_score is agreed points over total convergence points: 29 of 29 after Round 2 (25 of 29 after Round 1).
+# - The invariant probe (Round 2.5) found 2 HIGH unaddressed findings; they were verified and resolved in Round 3 by amendments all
+#   three advocates accepted, so unaddressed_invariants is empty. 7 MEDIUM and 9 LOW findings were amended or accepted as the 12 named
+#   residuals listed in round3-advocate-B.md ("Residuals") and in the "Risks and rollback" section of the merged document.
+# - Score: variant A 0.910 (quant 0.886, qual 28 of 30), variant C 0.888, variant B 0.886; the two top scores were within 5 percent,
+#   so the tiebreaker (debate performance) was applied and confirmed A. See base-selection.md.
+# - Plan review: refactor-plan-review.md FAIL (3 blocking), one fix cycle, refactor-plan-review-2.md PASS with notes.
+# - Merge: merge-log.md, 30 of 30 changes applied, post-merge validation passed; re-checked independently by the orchestrator.
+# - Two advocate agents (round 2 and round 3, variant C) did not write their files; their returned text, truncated by the transport,
+#   is saved with a provenance note in round2-advocate-C.md and round3-advocate-C.md.

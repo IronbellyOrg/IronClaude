@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-runuseSource-20261202-002217
++slug: TASK-WF-runuseSource-20261202-002517
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-01"
+@@ -57,7 +57,7 @@
+ 
+ ## Task 3: Add tests/skills/test_run_use_procedure.py with the procedure checks
+ 
+-Create `tests/skills/test_run_use_procedure.py` in the style of `tests/skills/test_worker_contract.py`: a module docstring, `_REPO = Path(__file__).resolve().parents[2]`, module-level `PROCEDURE_PATH = _REPO / "docs" / "developer-guide" / "orca-run-use-test.md"` and `RESULT_PATH` for the result file so a test can point them at a `tmp_path` copy with `monkeypatch`, constants `LIVE_RUN_IDS` (the four ids) and `LIVE_RUNTIME_ID`, and a `_check_procedure(text)` function that raises `AssertionError` with a message naming the missing item. `_check_procedure` requires the seven headings of Task 1, the literal strings listed in the acceptance criteria of Task 1, `O1` to `O5`, that every line containing `orca ` and a mutating verb (`run-create`, `run-use`, `worker-start`, `send`, `reply`, `serve`) also contains `env -i`, and that the text `orchestration reset` appears only inside a sentence containing `never`. It also requires (M-B1) both `orca status --json` and `orca orchestration run-list --json` inside the `## Guard` section; each of the four live Run ids on a line that also contains `must not appear`, one line per id; and both guard commands in document order before the first line containing `run-create` or `run-use`. One test, `test_procedure_has_isolation_guard_steps_and_observations`, calls it on the real file.
++Create `tests/skills/test_run_use_procedure.py` in the style of `tests/skills/test_worker_contract.py`: a module docstring, `_REPO = Path(__file__).resolve().parents[2]`, module-level `PROCEDURE_PATH = _REPO / "docs" / "developer-guide" / "orca-run-use-test.md"` and `RESULT_PATH` for the result file so a test can point them at a `tmp_path` copy with `monkeypatch`, constants `LIVE_RUN_IDS` (the four ids) and `LIVE_RUNTIME_ID`, and a `_check_procedure(text)` function that raises `AssertionError` with a message naming the missing item. `_check_procedure` requires the seven headings of Task 1, the literal strings listed in the acceptance criteria of Task 1, `O1` to `O5`, that every line containing `orca ` and a mutating verb (`run-create`, `run-use`, `worker-start`, `send`, `reply`, `serve`) also contains `env -i`, and that the text `orchestration reset` appears only inside a sentence containing `never`. It also requires (M-B1) both `orca status --json` and `orca orchestration run-list --json` inside the `## Guard` section; each of the four live Run ids on a line that also contains `must not appear`, one line per id; and both guard commands in document order before the first line of the `## Steps` section that contains `run-create` or `run-use` (F1: prose mentions in `## Purpose`, `## Hard rules` and `## Isolation design` are not checked by this condition). One test, `test_procedure_has_isolation_guard_steps_and_observations`, calls it on the real file.
+ 
+ Acceptance criteria:
+ - `tests/skills/test_run_use_procedure.py` exists, imports only the standard library and `pytest`, and never imports `subprocess`, `socket` or `requests`.
+@@ -79,7 +79,7 @@
+ 
+ ## Task 5: Add the negative-case tests that prove each checker fails when its content is removed
+ 
+-In `tests/skills/test_run_use_procedure.py` add parametrized tests that write mutated copies into `tmp_path`, point `PROCEDURE_PATH`, `RESULT_PATH` and `CONTRACT_PATH` at them with `monkeypatch.setattr`, and assert the matching checker raises `AssertionError`: remove each required heading of the procedure one at a time; remove `env -i` from a mutating command line; add a line `orca orchestration reset --all` without `never`; remove one of the four live Run ids from the procedure; set the result verdict to `PASS` with an empty disposable runtime id; set it to `PASS` with equal runtime ids; set an unknown verdict `MAYBE`; add a live Run id to the result file; delete the `a disposable test showed` clause from a copy of the contract. Also (M-B1): remove one guard command from the `## Guard` section; put a live Run id on a line without `must not appear`; move a `run-create` line above the guard commands. This follows the pattern of `test_rule_check_fails_when_rule_removed` in `tests/skills/test_worker_contract.py`.
++In `tests/skills/test_run_use_procedure.py` add parametrized tests that write mutated copies into `tmp_path`, point `PROCEDURE_PATH`, `RESULT_PATH` and `CONTRACT_PATH` at them with `monkeypatch.setattr`, and assert the matching checker raises `AssertionError`: remove each required heading of the procedure one at a time; remove `env -i` from a mutating command line; add a line `orca orchestration reset --all` without `never`; remove one of the four live Run ids from the procedure; set the result verdict to `PASS` with an empty disposable runtime id; set it to `PASS` with equal runtime ids; set an unknown verdict `MAYBE`; add a live Run id to the result file; delete the `a disposable test showed` clause from a copy of the contract. Also (M-B1): remove one guard command from the `## Guard` section; put a live Run id on a line without `must not appear`; move the first `run-create` command line of `## Steps` above the `## Guard` section (F1). This follows the pattern of `test_rule_check_fails_when_rule_removed` in `tests/skills/test_worker_contract.py`.
+ 
+ Acceptance criteria:
+ - Each mutation above has its own parametrized case id, and `uv run pytest tests/skills/test_run_use_procedure.py -v` passes with every case raising `AssertionError` from the checker.

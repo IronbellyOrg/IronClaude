@@ -1,0 +1,11 @@
+1c4f9e33a11d6260511abaf21d1adb4c40114007 tree=dd46770b0aadfe52637f83a5142c254bf1f367d8
+T12.AC1 met @tests/skills/test_release_testing_file_tests.py:2096
+T12.AC2 met @tests/skills/test_release_testing_file_tests.py:2242
+F1.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:892 anchor="without anything that could be read as a body slot or as a marker line" chk=n,y,n,n family=injection-neutral fix=make neutral repeat the {{ replacement until no {{ is left and add a test with {{{ in a step title first=A1 origin=new: neutral turns {{{ROW}} into { {{ROW}} which still holds a slot; a step title like that makes rows create two issues and then refuse gh_failed at the unfilled-slot guard, and every rerun stops at the same row; the comment that everything that can refuse is done before the first create is untrue for this input
+F1.2 sev=minor ac=T12.AC1 at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:897 chk=n,n,n,n family=test-gap: removing the --> replacement leaves all rows tests passing
+F1.3 sev=note ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:432 chk=n,n,n,n family=human-rule: a GnnC row whose Tier C steps are all PERSON in a file that also has Tier A or B steps gets Runner live; Task 18 README must say where PERSON goes
+F1.4 sev=note ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:935 chk=n,n,n,n family=marker-agreement: the Tier C marker agrees with D5.7 and the plan text
+F1.5 sev=note ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1220 chk=n,n,n,n family=catalogue-guard: a repeated catalogue id files that row twice; Task 25 uniqueness test covers it
+F1.6 sev=note ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1068 chk=n,n,n,n family=promotion-pr: lookup is sound and read-only; body reads #none found when none is found
+F1.7 sev=note ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1147 chk=n,n,n,n family=tokens: no_parent, no_steps, bad_catalogue, too_many_rows are not in the design token list; document them in the skill text
+F1.1 resolved

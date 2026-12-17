@@ -1,0 +1,5 @@
+fbaf488bd19966f5cecd45ddca1e34d45455242c c4e08bd07cf81dea3911f8ca7de29859e614a2d7
+F1.1 regressed
+T14.AC3: unmet src/superclaude/hooks/scripts/launch-level-guard.sh:474 (F2.1, F2.2)
+F2.1 sev=blocking trigger=B1 ac=T14.AC3 at=src/superclaude/hooks/scripts/launch-level-guard.sh:433-434 anchor="a bound worker running `orchestration send --to dispatch:<other worker>` and one addressed to `@all` are each blocked" chk=y,n,n,n family=address-rule-word-forms fix=require the raw command to be one line of plain words and quoted strings first=A2 origin=fix-induced: a backslash-newline continuation hides the --to from the word view
+F2.2 sev=blocking trigger=B1 ac=T14.AC3 at=src/superclaude/hooks/scripts/launch-level-guard.sh:432 anchor="a bound worker running `orchestration send --to dispatch:<other worker>` and one addressed to `@all` are each blocked" chk=y,n,n,n family=address-rule-word-forms fix=require the raw command to be one line of plain words and quoted strings first=A1 origin=new: a glob such as --t* expands to a --to file name and the guard sees --t

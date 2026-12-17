@@ -1,0 +1,12 @@
+# Codebase context for issue 753 (scan: Augment search on `integration` plus local grep; quality_tier: primary)
+
+Verified against the checkout at `/home/coder/workspaces/worktrees/IronClaude/issue-753` (HEAD c3b20c856) and the pushed `integration` branch.
+
+- `src/superclaude/cli/issue_watch/generate.py`: `_maintainers(runner, repo)` (about line 172) reads the collaborators list and returns ids, or None if any row is not a dict or an id is missing (fail closed on shape). Around lines 233-247 the approvers set is the fixed logins plus maintainers, then `approvers.discard(account)` removes the launch account, then it skips with `no_approvers` when empty. The file is written once with `_write_new` (O_EXCL, mode 600, never overwritten), then `cycle.validate_approvers` re-checks it.
+- `src/superclaude/cli/issue_watch/cycle.py`: `validate_approvers(path)` (line 323) parses a file of decimal ids and refuses a symlink, wrong owner, group/other-writable, too large, or empty file. `validate_setup(config)` (line 397) returns that set; the cycle stores it once as `self.approvers` (lines 609, 746) and passes it to the predicates (lines 992, 1089, 1266, 1349). It is not refreshed per cycle.
+- `src/superclaude/cli/issue_watch/predicates.py`: `approval_of(..., approvers=...)` and `implement_mover_check(events, project_id, approvers)` both do a pure "actor id in set" test. `UNAUTHORIZED` is the audit reason `implement_mover_unauthorized`.
+- `src/superclaude/cli/issue_pipeline/cli.py`: line 523 builds approvers as `validate_approvers(file) - config.approval_excluded_ids`; line 750 reads `validate_approvers(file)` and passes `excluded_ids=config.approval_excluded_ids` separately. `stage_predicates.py:131` `_is_allowed_actor` is the same id-in-set test. `claim_status.py:57` carries `approvers` in its inputs.
+- `tests/issue_watch/test_predicates.py` (decide helper, `approvers={APPROVER_ID}`) and `tests/issue_watch/test_cycle.py` (`validate_approvers` section) hold the existing tests; there are no promotion or demotion tests.
+- Spec lineage: `docs/designs/issue-watcher-setup.md` documents the approvers file format (lines 110-122).
+
+Not verified here: the GitHub endpoints that report a user's repository permission (collaborator permission endpoint versus the collaborators list with `permission=` filter), their pagination limits, and whether org owners appear as admins. The design stage must verify these against GitHub documentation.

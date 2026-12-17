@@ -1,0 +1,10 @@
+You are being dispatched as the Wave 1 calibrator for a Tier 1 hypothesis card.
+card_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+rubric_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+card_tier: 1
+flags_context: {"--depth": "standard", "--no-escalate": false, "--type": "bug"}
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/calibration-OUT.md   (you cannot Write; return the full calibration report as your final message instead)
+now_iso: 2026-11-25T09:20:00Z
+No other optional inputs are supplied.
+
+The cited source files sit under the repo folder beside the card. In your Notes section, also report any violation of this project's own written rules that you find in the card.

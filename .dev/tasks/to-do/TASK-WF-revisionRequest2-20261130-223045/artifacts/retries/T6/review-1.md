@@ -1,0 +1,11 @@
+f4edc3b7ac345da8ff48616021dcea69602114ea tree=d1b97f7036c10c90dd9db7aee5f4a9c0a06f64b0
+(AC marks of the reviewer, condensed; citations kept)
+T6.AC1 met T6.AC1@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/evidence-other.md:25
+T6.AC2 met T6.AC2@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/evidence-other.md:38
+T6.AC3 met T6.AC3@.dev/issues/761/gap-coverage-761.draft.md:201
+T6.AC4 met T6.AC4@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:7
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/evidence-other.md:3 anchor="Every `gh` call names its repository (`--repo IronbellyOrg/<repo>`, a `repos/IronbellyOrg/<repo>/...` path, or `--owner IronbellyOrg`)" chk=n,n,n,y family=gh-call-form fix=record the breach for Clay and use only the REST forms in later tasks first=A1 origin=new: the executor ran one read-only gh api graphql query about #442 that names the repository inside the query text, a form outside the three the Constraints list; no evidence rests on it (R-12 rests on REST GETs, re-run by the reviewer with equal output).
+F1.2 sev=minor trigger=none ac=T6.AC1 at=.dev/issues/761/gap-coverage-761.draft.md:165 anchor=none chk=n,n,n,n family=table-scope fix=optional: add rows for 165, 175 and 259 or state the pattern's exclusion of story-file names and titles first=A1 origin=new: lines 165, 175 and 259 hold the number 442 as a story file name or in the titles of #678 and #643, none cites #442 as a source.
+F1.3 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:201 anchor=none chk=n,n,n,n family=register-kind fix=Task 16 or 19 may widen the kind column of S-174 first=A1 origin=new: the kind column of S-174 still says the patch only while its note says the body and all 51 files were read.
+F1.4 sev=note trigger=none ac=scope at=.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md:89 anchor=none chk=n,n,n,n family=feed-granularity fix=none needed first=A1 origin=new: no change records are one per section or entry, the form the Constraints define, and name every passage by line.
+F1.1 resolved

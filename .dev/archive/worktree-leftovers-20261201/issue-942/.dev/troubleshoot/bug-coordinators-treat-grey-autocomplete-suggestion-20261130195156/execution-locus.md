@@ -1,0 +1,8 @@
+# Execution locus card (Wave 1 step 1b), re-derived this run
+
+- PRINT-SITE: a coordinator session's decision not to send a message to a worker; reported in issue 942 as "mistook the grey suggestion 'close it by hand' for text a person had typed". No log line, stack trace or transcript was pasted; the original terminal text is not in the issue.
+- RUN-SITE: src/superclaude/core/WORKER-CONTRACT.md:124 (S3 empty prompt), :132 (S11 unknown), :139 (A3 positive idle check), :141 (input veto), :174 (API-error empty prompt), :323 (issue-pipeline continuation, :321 names the probe, :324 repeats it) @ the coordinator's Claude session, which applies those written rules to the result of `orca terminal read --terminal <handle> --screen --json`. No code in this repository classifies the prompt; the "idle-prompt probe" is a model judgement on read output.
+- SAME-ENV: unknown (the incident session, its Claude Code version and its Orca host are not named; the captures were taken on Claude Code 2.1.332 and Orca 1.4.245-aidev02.5fa1a6608658 in a disposable session, so they show what that pair returns, not what the incident session saw)
+- OBSERVE-VIA: artifact-file (captured evidence only: the eight capture files saved by the coordinator at /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/troubleshoot/bug-coordinators-treat-grey-autocomplete-suggestion-20261130130400/artifacts/captures/). This session may not read or type into another terminal (launch-level guard), so no new capture can be taken here.
+- re-run permitted: unknown
+- runs-in for every card: coordinator-claude-session reading orca terminal output (capture venue: disposable capture-942 session, Claude Code 2.1.332, Orca 1.4.245)

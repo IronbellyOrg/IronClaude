@@ -1,0 +1,8 @@
+# Issue 1057 owner grants and coordinator record
+
+- 2026-12-02 05:42 UTC: owner pasted `/sc:issue --create "Add Ready status to Watcher trigger list"` with the requirements and "Once this issue is created ... claim with a full pipeline + submit". Issue 1057 created (feature, type Feature, Complexity Simple at quick depth).
+- Claim done by the coordinator: assigned, accuracy check (out_of_date) and claim comment posted, worktree `/home/coder/workspaces/worktrees/IronClaude/issue-1057` (branch `ironbelly/issue-1057`), agent launched at level `full` with `--submit`, as the owner said.
+- Open design points the agent must settle in its design step (owner has not decided them): Ready reverses "Ready triggers nothing"; the no-stage prompt form; completion and Status movement for a Ready claim; Pipeline None and Worktree for Ready; the interaction with Ready as a source Status of Implement. Bring the design result to the owner when the agent reports.
+- Complexity: the issue was created as Simple (quick depth) but the claim sized it complex, 20 hours. The Complexity field was not changed.
+- Not given: the merge (owner only).
+- 2026-12-02 05:59 UTC: owner answered the open design points in chat. (1) Leaves Ready: as soon as the worker begins work, status becomes In progress (agent or coordinator moves it). (2) Ready with Pipeline None: nothing, a Pipeline is required. (3) Ready with Worktree: same as /sc:issue --claim with pipeline worktree. (4) Ready is NOT a source status for Implement; it is the source status for /sc:recommend, as in a no-stage claim; the first steps can include implement but are not limited to it. Relayed to session term_841be8aa-7e5d-46dc-b00f-f5e9d71757b1 at 05:59. Still the agent's: the exact no-stage prompt pattern.

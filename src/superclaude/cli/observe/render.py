@@ -33,13 +33,13 @@ from superclaude.cli.observe.view import (
     DESK_EVIDENCE_TITLE,
     DESK_HIDDEN,
     DESK_SELECTED_HIDDEN,
+    DESK_SWEEP_LABELS,
     DESK_TEXT_LINES,
     DESK_TITLE,
     DESK_WORKTREE_NOTE,
     FROZEN_MARKER,
     INSPECTOR_ABOVE_TEXT,
     INSPECTOR_BELOW_TEXT,
-    INSPECTOR_HELP,
     INSPECTOR_TITLE,
     LEDGER_LEGEND,
     NO_MATCH_TEXT,
@@ -876,6 +876,8 @@ def _desk_rows(fields: tuple[tuple[str, str], ...]) -> list[tuple[str, str, str]
         rows.append(("worktree", "unknown", "muted"))
     else:
         rows.append(("worktree", f"{worktree}  (this session only)", "body"))
+    # The sweep fields (only present with the sweep shown): plain text, one row each.
+    rows += [(name, got[name], "body") for name in DESK_SWEEP_LABELS if name in got]
     return rows
 
 
@@ -1416,7 +1418,7 @@ def _compose(
     top = head + gap_part + tail
 
     if view.focus == "inspector" and view.inspector is not None:
-        footer_lines = [seg(clip(INSPECTOR_HELP, width, policy), "muted")]
+        footer_lines = [seg(clip(view.inspector_help, width, policy), "muted")]
         body = _inspector_lines(
             view, policy, max(policy.height - len(top) - len(footer_lines), 1)
         )

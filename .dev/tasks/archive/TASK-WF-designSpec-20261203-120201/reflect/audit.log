@@ -1,0 +1,22 @@
+{wave: 0, step: 1, outcome: ok, evidence_ref: null, note: "mode pre (explicit), spec and tasklist given"}
+{wave: 0, step: 2, outcome: ok, evidence_ref: null, note: "inputs read"}
+{wave: 0, step: 3, outcome: ok, evidence_ref: null, note: "sc-adversarial-protocol loads (called in Wave 4); no separate --help probe"}
+{wave: 0, step: 4, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml, note: "tree hash over tasklist and spec; output root pinned to reflect/, which is inside the package and overlaps no input"}
+{wave: 0, step: 5, outcome: ok, evidence_ref: artifacts/tier_decision.yaml, note: "3 aliases (tier1a, tier1b, tier2); executor class sonnet slot excluded from reviewers; N=2"}
+{wave: 0, step: 6, outcome: warn, evidence_ref: null, note: "t2_vendor_diversity single"}
+{wave: 0, step: 7, outcome: skip, evidence_ref: null, note: "memory hydrate skipped"}
+{wave: 0, step: 9, outcome: skip, evidence_ref: null, note: "no --budget-remaining"}
+{wave: 1, step: "1A", outcome: ok, evidence_ref: reflection-card.md, note: "Grep/Read floor; codegraph graph:unlisted; Augment not called"}
+{wave: 1, step: "1B.0", outcome: ok, evidence_ref: artifacts/coverage-matrix.md, note: "pass 1 zero ids; pass 2 51 rows (2 initially dropped on a wrong line number, corrected); union 0.8235"}
+{wave: 1, step: "1B.2b", outcome: warn, evidence_ref: artifacts/tier_decision.yaml, note: "coverage_degraded parsed-sparse"}
+{wave: 1, step: "1C", outcome: ok, evidence_ref: reflection-card.md, note: "inline card by orchestrator (no root-cause-analyst agent)"}
+{wave: 1, step: "1D", outcome: ok, evidence_ref: reviewer-cards/calibration.yaml, note: "C 0.69, run in parallel with Wave 3"}
+{wave: 2, step: 1, outcome: ok, evidence_ref: artifacts/tier_decision.yaml, note: "rule 4 fired: tier 2"}
+{wave: 3, step: "3B", outcome: ok, evidence_ref: reviewer-briefs/, note: "2 reviewers: haiku analyzer, opus qa (reflect-reviewer agent type)"}
+{wave: 3, step: "3C", outcome: ok, evidence_ref: reviewer-cards/calibration.yaml, note: "2 calibrations, 0.81 and 0.78"}
+{wave: 4, step: 1, outcome: ok, evidence_ref: adversarial/adversarial/, note: "full 5-step pipeline; round 2 via fresh subagents; invariant probe blocked convergence (2 HIGH)"}
+{wave: 4, step: "EV-1", outcome: ok, evidence_ref: adversarial/merged-verdict.yaml, note: "merge_method adversarial on disk; 2 reviewer cards on disk"}
+{wave: 5, step: "5.x", outcome: ok, evidence_ref: artifacts/input-snapshot.yaml, note: "input tree hash recomputed: unchanged"}
+{wave: 5, step: validator, outcome: warn, evidence_ref: adversarial/merged-output.md, note: "evidence-validator: 2 citations dropped, 4 line-offs corrected; status partial"}
+{wave: 6, step: all, outcome: skip, evidence_ref: null, note: "no --remediate"}
+{wave: 7, step: all, outcome: skip, evidence_ref: null, note: "UC-1: promotion not applicable"}

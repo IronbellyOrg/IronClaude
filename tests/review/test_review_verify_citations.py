@@ -95,6 +95,60 @@ def test_each_flag_and_a_clean_citation(repo):
     assert rows[("r1", "RANGE")]["advisory"] is False
 
 
+def test_the_shared_check_flags_a_findings_v1_core_finding_with_a_bad_citation(repo):
+    """G4 paired test: one shared function, used by a core (findings-v1) finding and by verify-citations."""
+    from superclaude.cli.review import findings as fnd
+
+    _tmp, root = repo
+    snap = {"src/a.py", "src/nope.py"}
+
+    def core(fid, *cits):
+        obj = json.loads(_line(fid, "x", 1, 1))
+        obj["citations"] = [
+            {"role": "source", "path": p, "line_start": s, "line_end": e, **q}
+            for p, s, e, q in cits
+        ]
+        return json.dumps(obj)
+
+    text = (
+        "r\n\n## Findings block\n\n```findings-v1\n"
+        + "\n".join(
+            [
+                core("MISS", ("src/nope.py", 1, 1, {})),
+                core("RANGE", ("src/a.py", 2, 9, {})),
+                core(
+                    "QUOTE",
+                    ("src/a.py", 1, 1, {"quote": "words that are not in the file"}),
+                ),
+                core("GOOD", ("src/a.py", 1, 2, {"quote": "alpha beta gamma delta"})),
+            ]
+        )
+        + "\n```\n"
+    )
+    block = fnd.parse_block(text)
+    assert block["ok"] is True, block["errors"]
+    cache: dict = {}
+    got = {
+        f["id"]: fnd.check_finding_citations(f, snap, root.resolve(), cache)[0]
+        for f in block["findings"]
+    }
+    assert [got[k][2] for k in ("MISS", "RANGE", "QUOTE", "GOOD")] == [
+        "missing-file",
+        "out-of-range",
+        "quote-not-found",
+        None,
+    ]
+    assert got["MISS"][3] == "not-readable"
+    # a malformed citation is skipped and still counted
+    bad = {"citations": [{"role": "x"}, got["GOOD"][1]]}
+    rows = fnd.check_finding_citations(bad, snap, root.resolve(), cache)
+    assert [r[0] for r in rows] == [2]
+    # verify_cmd keeps no copy of the check
+    from superclaude.cli.review import verify_cmd
+
+    assert not hasattr(verify_cmd, "_check") and not hasattr(verify_cmd, "_norm")
+
+
 def test_a_coverage_linked_finding_is_checked_when_the_context_is_given(repo):
     tmp, root = repo
     row = json.loads(_line("COV", "src/nope.py", 1, 1))

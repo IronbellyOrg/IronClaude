@@ -1,0 +1,28 @@
+[
+  {
+    "dispatch_id": "ctx_aaaaaaaaaaaa",
+    "would_block_rows": 2,
+    "counted_rows": 2,
+    "session_ids": [
+      "sess-a",
+      "sess-b"
+    ],
+    "more_than_one_session": true,
+    "times": [
+      "2026-12-12T08:00:10Z",
+      "2026-12-12T08:00:40Z"
+    ]
+  },
+  {
+    "dispatch_id": "ctx_bbbbbbbbbbbb",
+    "would_block_rows": 1,
+    "counted_rows": 1,
+    "session_ids": [
+      "sess-d"
+    ],
+    "more_than_one_session": false,
+    "times": [
+      "2026-12-12T09:10:00Z"
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: _read_contracts is called by collect (probes.py, now passing root=root.resolve()) and by tests/sweep/test_probes_allowlist.py (positional calls unchanged, covered in this diff). The records and SourceCoverage rows it returns are read by src/superclaude/cli/sweep/classify.py (_contract_for, _rule_finished, _source_flags) and report.py; handling a kept copy there is Task 7 and Task 8, and the window check is Task 6, none of which belong to this task. The full tests/sweep run (artifact t5-tests.log) passes.

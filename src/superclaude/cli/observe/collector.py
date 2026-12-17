@@ -7,8 +7,10 @@ reads time only from the injected clock and decides nothing about staleness.
 
 from __future__ import annotations
 
+import os
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Any, Protocol
 
 from superclaude.cli.observe.adapter import SourceResult
@@ -24,6 +26,17 @@ from superclaude.cli.observe.parse import (
     parse_questions,
 )
 from superclaude.cli.observe.questions import merge_questions, window_is_full
+from superclaude.cli.observe.sweepfile import (
+    LATEST_NAME,
+    SweepRead,
+    find_sweep_dir,
+    read_sweep,
+)
+from superclaude.cli.observe.sweepfile import (
+    OK as SWEEP_OK,
+)
+
+_SWEEP_FIXTURE_DIR = Path(__file__).parent / "fixtures" / "sweeps"
 
 INTERVAL = 15.0  # seconds between cycle starts
 CYCLE_BUDGET = 15.0  # a cycle never runs longer than this
@@ -66,6 +79,9 @@ class CycleResult:
     question_retention_wall: float | None = (
         None  # wall time retention started (display only)
     )
+    # The sweep-file read of this cycle (None until the first cycle reads it). Age, stale and
+    # last good are the view's job; there is no staleness field here.
+    sweep: SweepRead | None = None
 
 
 class CycleSource(Protocol):
@@ -99,6 +115,8 @@ class FixtureSource:
         self._fixture = load_fixture(variant)
         self._index = 0
         self.frozen_positions: frozenset = frozenset()  # of the cycle read last
+        # An explicit folder: a replay never searches for the real .dev/sweeps.
+        self.sweep_dir: Path = _SWEEP_FIXTURE_DIR
 
     @property
     def available(self) -> bool:
@@ -142,7 +160,16 @@ class Collector:
         run_id: str | None = None,
         questions: bool = False,
         link: bool = False,
+        sweep_dir: str | os.PathLike[str] | None = None,
+        sweep_max_age: float | None = None,
+        sweep_auto_search: bool = False,
     ) -> None:
+        self._sweep_dir = sweep_dir
+        self._sweep_max_age = sweep_max_age
+        self._sweep_auto = sweep_auto_search
+        # (folder, name, st_mtime_ns, size) and the read it produced; only a successful read.
+        self._sweep_cache: tuple[tuple[Any, ...], SweepRead] | None = None
+        self._sweep_last_good: SweepRead | None = None
         self._source = source
         self._clock = clock
         self._interval = interval
@@ -200,7 +227,64 @@ class Collector:
             "question_last_success_mono": previous.question_last_success_mono,
             "question_run": previous.question_run,
             "question_retention_wall": previous.question_retention_wall,
+            "sweep": previous.sweep,
         }
+
+    # -- the sweep file --------------------------------------------------------------------
+    @property
+    def sweep_max_age(self) -> float | None:
+        """The ``--sweep-max-age`` limit in seconds, None when no limit is set."""
+        return self._sweep_max_age
+
+    @property
+    def sweep_last_good(self) -> SweepRead | None:
+        """The previous good read; kept only when a max age is set, else always None."""
+        return self._sweep_last_good
+
+    def _read_sweep(self) -> SweepRead:
+        """Read latest.json, unless its folder, inode, mtime and size are those of the last good read.
+
+        The sweep rewrites the file in place (the same inode), which moves the modification time
+        and usually the size; its first run, and a person who replaces the file, give a new inode.
+        """
+        fixed = getattr(
+            self._source, "sweep_dir", None
+        )  # a replay: explicit, no search
+        folder_arg, auto = (
+            (fixed, False)
+            if fixed is not None
+            else (
+                self._sweep_dir,
+                self._sweep_auto,
+            )
+        )
+        key: tuple[Any, ...] | None = None
+        folder = find_sweep_dir(folder_arg, auto)
+        if folder is not None:
+            try:
+                info = os.stat(folder / LATEST_NAME, follow_symlinks=False)
+                key = (
+                    str(folder),
+                    LATEST_NAME,
+                    info.st_ino,
+                    info.st_mtime_ns,
+                    info.st_size,
+                )
+            except OSError:
+                key = None
+        cache = self._sweep_cache
+        if key is not None and cache is not None and cache[0] == key:
+            return cache[1]
+        read = read_sweep(folder_arg, auto)
+        if read.state == SWEEP_OK:
+            self._sweep_cache = (key, read) if key is not None else None
+            if self._sweep_max_age is not None:
+                self._sweep_last_good = read
+        else:
+            self._sweep_cache = None
+            if self._sweep_last_good is not None:  # only ever set when a limit is set
+                read = replace(read, last_good=self._sweep_last_good)
+        return read
 
     def _question_fields(
         self, previous: CycleResult, started: float, number: int, namespace: str
@@ -300,6 +384,7 @@ class Collector:
                 "namespace": namespace,
                 "duration": duration,
                 **question_fields,
+                "sweep": self._read_sweep(),  # after the Orca read, same thread
             }
             if not pages:
                 # First page failed: the previous snapshot, coverage and last success stay.

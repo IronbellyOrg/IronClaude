@@ -1,0 +1,18 @@
+{
+  "_scaffolding": "TEST SCAFFOLDING, not a control-r1 file. The control-r1 round-2 report has no stoprule sentinel, so a review-2 report with these two confirmed findings is built from this file in the test. Review 3 then reports R2-1 as resolved and R2-2 as still open. The spec versions and the 8 claims under test are the real files in tests/skills/fixtures/stoprule/ctl-r1/.",
+  "finals": [
+    {
+      "id": "R2-1",
+      "quote": "write only the per-session keys",
+      "outcome": "An implementer following this row writes the single-owner key and overwrites another session's resume state."
+    },
+    {
+      "id": "R2-2",
+      "quote": "contract naming the file written",
+      "outcome": "An implementer following this row ships a command whose contract never names the file it wrote."
+    }
+  ],
+  "resolved": {
+    "R2-1": "write only the per-session keys"
+  }
+}

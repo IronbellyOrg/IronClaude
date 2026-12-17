@@ -1,0 +1,14 @@
+.dev/tasks/to-do/TASK-WF-issueSummary-20261203-223214/TASK-WF-issueSummary-20261203-223214.md
+.dev/tasks/to-do/TASK-WF-issueSummary-20261203-223214/artifacts/codegraph-grounding.md
+.dev/tasks/to-do/TASK-WF-issueSummary-20261203-223214/source.md
+src/superclaude/core/WORKER-CONTRACT.md
+src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+src/superclaude/skills/sc-coordinator-protocol/refs/chain.md
+src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
+src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh
+tests/commands/test_coordinator_command.py
+tests/skills/test_coordinator_guide_load.py
+tests/skills/test_coordinator_protocol.py
+tests/skills/test_coordinator_return_contract.py
+tests/skills/test_coordinator_startup_contract.py

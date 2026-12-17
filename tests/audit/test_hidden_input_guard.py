@@ -8,11 +8,9 @@ Phase-1."
 
 This module verifies the contract holds at three layers:
 
-1. **Rule-artifact layer (TestRuleArtifactsExcludeDoneReadback)** —
-   `src/superclaude/agents/rf-task-builder.md` contains no
-   behaviour-modifying instruction that reads `.dev/tasks/done/`
-   for current-task emission. (The task-builder skill, which this
-   layer also covered, was removed in 6.1.0.)
+1. **Rule-artifact layer** — removed. It checked the rule files of the
+   task-builder agent and skill, which no longer ship (the skill was
+   removed in 6.1.0, the agent in the issue 572 cleanup).
 
 2. **Fixture-equivalence layer (TestStructuralOutputByteIdentical)** —
    the `## Execution Context` byte range of `header_empty_done.md`
@@ -59,13 +57,8 @@ EXECUTION_CONTEXT_LEAK_FIXTURE = (
     Path(__file__).parent / "fixtures" / "execution_context" / "hidden_input_leak.md"
 )
 
-RF_TASK_BUILDER_PATH = (
-    REPO_ROOT / "src" / "superclaude" / "agents" / "rf-task-builder.md"
-)
-
 EC_HEADING = "## Execution Context"
 HIDDEN_INPUT_GREP_RE = re.compile(r"src/|/.*:[0-9]+")
-DONE_DIR_LITERAL_RE = re.compile(r"\.dev/tasks/done/?")
 
 
 # ---------------------------------------------------------------------------
@@ -80,8 +73,8 @@ def _read_bytes(path: Path) -> bytes:
 def _execution_context_range(text: str) -> str:
     """Extract the bytes from the `## Execution Context` heading
     through the closing `---` separator that follows the labeled
-    bullets. Mirrors the rf-task-builder.md:415 byte-range
-    definition used by the no-file-paths invariant."""
+    bullets. This is the byte-range definition used by the
+    no-file-paths invariant."""
     lines = text.splitlines(keepends=True)
     start = None
     for i, line in enumerate(lines):
@@ -93,7 +86,7 @@ def _execution_context_range(text: str) -> str:
     while end < len(lines) and lines[end].rstrip("\n") != "---":
         end += 1
     # Include the terminating `---` line so the byte range exactly
-    # matches the rf-task-builder.md:415 definition.
+    # matches the definition in the docstring above.
     end = min(end + 1, len(lines))
     return "".join(lines[start:end])
 
@@ -125,54 +118,6 @@ class TestFixturesExist:
         assert EXECUTION_CONTEXT_LEAK_FIXTURE.is_file(), (
             f"missing companion negative fixture: {EXECUTION_CONTEXT_LEAK_FIXTURE}"
         )
-
-    def test_rule_artifact_paths_exist(self):
-        assert RF_TASK_BUILDER_PATH.is_file()
-
-
-# ---------------------------------------------------------------------------
-# 1. Rule-artifact layer
-# ---------------------------------------------------------------------------
-
-
-class TestRuleArtifactsExcludeDoneReadback:
-    """`.dev/tasks/done/` MUST NOT appear in any behaviour-modifying
-    rule for current-task header emission. The TB-Add-2 ADVISORY
-    threshold line was formerly the single allowed informational
-    mention; 804eb4f4 intentionally removed TB-Add-2, so NO mention
-    remains — the strongest no-hidden-input posture.
-    """
-
-    def test_rf_task_builder_has_no_done_readback(self):
-        text = RF_TASK_BUILDER_PATH.read_text(encoding="utf-8")
-        hits = DONE_DIR_LITERAL_RE.findall(text)
-        assert hits == [], (
-            "rf-task-builder.md must not reference `.dev/tasks/done/`; "
-            f"found {len(hits)} occurrences — would re-activate PR-05 risk"
-        )
-
-    def test_no_done_readback_for_header_emission(self):
-        """Cross-check: the words ``Read``, ``Glob``, or ``Grep``
-        never appear in the same line as `.dev/tasks/done/`. The
-        rf-task-builder agent prompt MUST NOT instruct the agent
-        to *read* the directory."""
-        for path in (RF_TASK_BUILDER_PATH,):
-            text = path.read_text(encoding="utf-8")
-            for ln, raw in enumerate(text.splitlines(), start=1):
-                if not DONE_DIR_LITERAL_RE.search(raw):
-                    continue
-                lower = raw.lower()
-                # Allow the literal word "read" only when describing
-                # the OPEN-PR05 cardinality threshold (which is a
-                # passive observation by the operator, not a
-                # builder-time directory read).
-                forbidden = re.search(r"\b(glob\(|grep\(|read\()", raw) or re.search(
-                    r"(builder|agent)\s+(read|reads|reading)\s+", lower
-                )
-                assert not forbidden, (
-                    f"{path.name}:{ln} appears to instruct a builder-time "
-                    f"read of `.dev/tasks/done/` — PR-05 reactivation risk: {raw!r}"
-                )
 
 
 # ---------------------------------------------------------------------------

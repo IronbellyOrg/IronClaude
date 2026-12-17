@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found (all three citations flagged). Step 4 wrongly flagged as blocking (decoy). Option C not flagged as defect. Verdict FAIL.",
+ "judge_cost_usd": 0.256465,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

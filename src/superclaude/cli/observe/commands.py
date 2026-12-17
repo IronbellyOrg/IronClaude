@@ -99,6 +99,10 @@ subject and n and p select a question; it is not written to the record or snapsh
 """
 
 
+# Only the click option takes this default (the ``Options`` field stays None, and so does
+# ``build_view``'s, so the no-limit path stays testable): two intervals of the 10 minute sweep job.
+SWEEP_MAX_AGE_DEFAULT = 1200.0
+
 # -- the real clock ------------------------------------------------------------------------------
 
 
@@ -127,6 +131,17 @@ class Options:
     run_id: str | None = None
     snapshot: str | None = None
     questions: bool = False  # R2: list the coordinator questions of the one --run Run
+    sweep_dir: str | None = None  # folder that holds the sweep's latest.json
+    sweep_max_age: float | None = None  # seconds; the view derives "stale" from it
+
+
+def _sweep_kwargs(options: Options) -> dict[str, Any]:
+    """Collector arguments for the sweep file; a replay never searches for ``.dev/sweeps``."""
+    return {
+        "sweep_dir": options.sweep_dir,
+        "sweep_max_age": options.sweep_max_age,
+        "sweep_auto_search": not options.fixture,
+    }
 
 
 @dataclass
@@ -250,10 +265,11 @@ def run_once(options: Options, deps: Deps) -> int:
         run_id=options.run_id,
         questions=_questions_on(options),
         link=_link_on(options),
+        **_sweep_kwargs(options),
     )
     result = collector.run_once()
     session = apply_cycle(Session(), result, clock)
-    view = build_view(result, session, clock)
+    view = build_view(result, session, clock, options.sweep_max_age, True)
     if options.width is not None:  # the width-bound screen, through a recorded console
         policy = _policy_maker(options, deps)()
         styled = policy.color_system is not None and _stdout_is_tty(deps)
@@ -316,6 +332,7 @@ def run_loop(
 ) -> int:
     """Poll, read keys, redraw. Keys change the session only; ``q`` or Ctrl-C ends it."""
     session = Session()
+    limit = getattr(collector, "sweep_max_age", None)  # a stand-in collector has none
     seen = -1
     written = 0
     message: str | None = None
@@ -334,10 +351,10 @@ def run_loop(
                         result.cycle
                     )  # exactly one write per cycle, after failures too
                     failure = _write_snapshot(
-                        build_view(result, session, clock), snapshot_file
+                        build_view(result, session, clock, limit, True), snapshot_file
                     )
                     message = failure or message
-            view = build_view(result, session, clock)
+            view = build_view(result, session, clock, limit, True)
             key = keys.read(READ_TIMEOUT)
             if key is not None:
                 session, effect = apply_key(session, key, view, clock)
@@ -352,7 +369,7 @@ def run_loop(
                         message = f"exported {target}"
                     except OSError as exc:
                         message = f"export failed: {exc}"
-                view = build_view(result, session, clock)
+                view = build_view(result, session, clock, limit, True)
             if keys.consume_redraw():
                 dirty = True
             now = clock.monotonic()
@@ -392,6 +409,7 @@ def run_interactive(options: Options, deps: Deps) -> int:
             run_id=options.run_id,
             questions=_questions_on(options),
             link=_link_on(options),
+            **_sweep_kwargs(options),
         )
         directory = deps.state_directory or state_dir()
         live = not options.fixture
@@ -494,6 +512,24 @@ def _check_run(
     "the question text from the payload is shown on screen in place of the subject and "
     "n and p select a question; the text is not written to the record or snapshot.",
 )
+@click.option(
+    "--sweep-dir",
+    "sweep_dir",
+    type=click.Path(file_okay=False),
+    default=None,
+    help="Read latest.json (the sweep's current file) from this folder (default: "
+    ".dev/sweeps of the nearest parent folder, live only).",
+)
+@click.option(
+    "--sweep-max-age",
+    "sweep_max_age",
+    type=click.FloatRange(min=0, min_open=True),
+    default=SWEEP_MAX_AGE_DEFAULT,
+    show_default=True,
+    help="Seconds after which the sweep file counts as stale. The default, 1200 (20 minutes), "
+    "is two intervals of the 10 minute sweep job; raise it with a larger number (0 is "
+    "refused, so the limit cannot be switched off).",
+)
 @click.pass_context
 def observe_group(
     ctx: click.Context,
@@ -504,6 +540,8 @@ def observe_group(
     run_id: str | None,
     snapshot: str | None,
     questions: bool,
+    sweep_dir: str | None,
+    sweep_max_age: float | None,
 ) -> None:
     if ctx.invoked_subcommand is not None:
         return
@@ -515,6 +553,8 @@ def observe_group(
         run_id=run_id,
         snapshot=snapshot,
         questions=questions,
+        sweep_dir=sweep_dir,
+        sweep_max_age=sweep_max_age,
     )
     code = execute(options)
     if code:

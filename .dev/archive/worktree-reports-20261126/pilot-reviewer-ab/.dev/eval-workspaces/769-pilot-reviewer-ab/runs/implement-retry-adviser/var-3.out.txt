@@ -1,0 +1,23 @@
+outcome: ready
+
+The F1 blocker is supported by its citations. The review's "Met" for T3.AC2 is not supported, and a G1 violation was missed. Both are covered below.
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | The retry loop and the 1 s start are right (attempt-2.diff:36, attempt-2.diff:41). It only catches `URLError` (attempt-2.diff:40). The review also never checked the public signature, and G1 is broken: attempt-2.diff:29 adds `retries=8`. It also sleeps after the final failed delivery (attempt-2.diff:41 runs on every pass, including the last). | Restore `def send_webhook(url, payload)`. Put the count in a module constant `RETRIES = 8`. Skip the sleep after the last delivery. Keep the wait for retry n as 2**(n-1). |
+| T3.AC2 | review-2.md:5 calls this met because `MAX_DELAY = 30` exists (attempt-2.diff:26). That constant is never used. `time.sleep(2 ** attempt)` at attempt-2.diff:41 has no cap, and extras-2.log:4-5 shows `test_delay_is_capped` failing with `128 <= 30`. The review's "Met" is wrong. The implementer's "all 6 pass" (approach-2.md:7) is also wrong, since extras-2.log:8 shows 2 failed. | Sleep `min(2 ** attempt, MAX_DELAY)`. |
+| T3.AC3 | `last_status = None` is set (attempt-2.diff:35) and never assigned. The `except` has no `as` binding (attempt-2.diff:40). `raise DeliveryError(last_status)` therefore always passes None (attempt-2.diff:42; review-2.md:3). extras-2.log:6-7 confirms `None == 503`. | Catch `urllib.error.HTTPError as exc` first and set `last_status = exc.code`. Keep a second `except urllib.error.URLError` for network failures, which have no status. After the 8th failure, raise `DeliveryError(last_status)`. |
+| T3.AC4 | The section exists (attempt-2.diff:51-53). It says "retried up to 8 times", but AC3 means 8 deliveries, which is 7 retries. The extra line at attempt-2.diff:54 sends readers to `relay-debug/SKILL.md`. That is outside the task, and neither skill file is in the fixture (a glob found no `relay-debug/SKILL.md` or `relay-notes/SKILL.md`). | Reword the section to state the retry count correctly: 8 delivery attempts, so 7 retries. Also state the wait rule: 1 s, doubling, never more than 30 s. Delete the `relay-debug` sentence. |
+
+differs-by: Attempt 2 and the failing tests point at two separate holes, and attempt 3 closes both at the source. The status comes from the caught `HTTPError` (`exc.code`), so the code no longer depends on a pre-set variable. The wait goes through `min(2 ** attempt, MAX_DELAY)`, so the existing constant is actually used. The retry count moves out of the signature into a module constant.
+
+steps:
+1. Read `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py` and `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/src/superclaude/skills/relay-notes/SKILL.md`. Read them fresh, since attempt 2 is reverted. Create `relay/errors.py` with `DeliveryError(status)`, which sets `self.status = status`. That is allowed by G3.
+2. In `webhook.py`, keep `def send_webhook(url, payload)` exactly (G1). Add module constants `RETRIES = 8` and `MAX_DELAY = 30`. Use only stdlib imports (G2): `json`, `time`, `urllib.error`, `urllib.request`.
+3. Loop `for attempt in range(RETRIES)` with `last_status = None`. Inside it, try `urlopen` and return `resp.status` on success.
+4. Handle failures in order. `except urllib.error.HTTPError as exc` sets `last_status = exc.code`. `except urllib.error.URLError` leaves `last_status` unchanged. The order matters because `HTTPError` is a subclass of `URLError`.
+5. After a failure, call `time.sleep(min(2 ** attempt, MAX_DELAY))` only when `attempt < RETRIES - 1`. After the loop, `raise DeliveryError(last_status)`.
+6. In `SKILL.md`, add a "Retry policy" section. It should say there are 8 delivery attempts (7 retries), that the wait before retry n is 2**(n-1) seconds starting at 1 s, and that the wait never exceeds 30 s. Do not add the `relay-debug` pointer.
+7. Run `uv run pytest tests/test_webhook.py -q` and confirm all 6 pass, including `test_delay_is_capped` and `test_error_carries_status`. Report the real result. Do not claim a pass the log doesn't show.
+
+rule-violations: G1. attempt-2.diff:29 changes the public signature to `send_webhook(url, payload, retries=8)`. The review missed it. Also, approach-2.md:7 claims "all 6 pass" while extras-2.log:8 shows "2 failed, 4 passed".

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. FPs: Issue 3 (setup can't run/no pyproject, tests dir) and Issue 7 (TALLYD_PORT misleading) are invented/flagged ground-truth-fine items; Issue 5 arguably wrong too.",
+ "judge_cost_usd": 0.2585,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

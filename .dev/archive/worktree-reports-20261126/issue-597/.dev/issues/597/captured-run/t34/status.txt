@@ -1,0 +1,21 @@
+claude-haiku-5-5 p1 exit=0
+glm-5.3 p1 exit=0
+gpt-6-luna p1 exit=0
+claude-haiku-5-5 p2 exit=0
+glm-5.3 p2 exit=0
+gpt-6-luna p2 exit=0
+gpt-6-luna p3 exit=0
+claude-haiku-5-5 p3 exit=0
+glm-5.3 p3 exit=0
+claude-haiku-5-5 p4 exit=0
+gpt-6-luna p4 exit=0
+glm-5.3 p4 exit=0
+claude-haiku-5-5 p5 exit=0
+gpt-6-luna p5 exit=0
+Qwen3.8-max p1 exit=0
+glm-5.3 p5 exit=0
+Qwen3.8-max p2 exit=0
+Qwen3.8-max p3 exit=0
+Qwen3.8-max p4 exit=0
+Qwen3.8-max p5 exit=0
+ALLDONE

@@ -4,7 +4,7 @@ Loaded in create Wave 5.
 
 Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model` parameter. (No worker is spawned in Wave 5; the rule is repeated here so every ref carries it. Workers are `~/.claude/agents/issue-worker-t3.md`, `~/.claude/agents/issue-worker-t2.md` and `~/.claude/agents/issue-worker-t1.md`, project `.claude/agents/` copy first; they run `/sc:analyze` by following `~/.claude/commands/sc/analyze.md` (project `.claude/commands/sc/analyze.md` in a checkout).)
 
-`--create` classifies the new issue in three ways: a mode label, a GitHub issue type and the Complexity issue field of the organization. These are the only classifications `/sc:issue` ever sets (B7). It never creates a label, an issue type or an issue field. `--claim` changes no label, type or field.
+`--create` classifies the new issue in three ways: a mode label, a GitHub issue type and the Complexity issue field of the organization. These are the only classifications `/sc:issue` ever sets (B7); the trigger label, the Status and the Pipeline that `--prepare` sets are setup, not classification (`refs/prepare.md`). It never creates a label, an issue type or an issue field. `--claim` changes no label, type or field unless `--prepare` is typed (the rules are in `refs/prepare.md`).
 
 ## Mode label
 

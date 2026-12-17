@@ -1,0 +1,37 @@
+# Batch 1 Audit (Pass 1)
+
+**Status**: Complete, with a limitation. Grep and Glob failed with `EACCES: permission denied, posix_spawn 'rg'`, and I have no Bash. I could not run repo-wide reference searches, so every "referenced by" line below comes from files I read directly. That is why `legacy_report.py` is REVIEW and not DELETE.
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+## Safe to Delete
+- None.
+
+## Need Decision
+- [ ] `src/tally/core.py` — [wiring] Line 8 has `on_done: Optional[Callable[[dict], None]] = None` in `Pipeline.__init__`. The wiring path needs checking in Pass 2. `run()` (lines 16-18) never calls `self.on_done` (see the rule violations below). Also imported by `src/tally/__init__.py:1`.
+- [ ] `src/tally/legacy_report.py` — Defines `write_summary(path, totals)`. Its docstring says it is "superseded by the totals dict from Pipeline.run". I found no importer in `__init__.py`, `core.py` or `util.py`, but I couldn't run a repo-wide grep. It could still be imported by tests, docs or other code. A human or Pass 2 should confirm zero references before deleting.
+
+## Keep (verified legitimate)
+- `src/tally/util.py` — `slugify` helper. Referenced by `src/tally/core.py:4` (`from tally.util import slugify`).
+- `scripts/old-deploy.sh` — Despite the name, it is the default deploy script. Referenced by `Makefile:2` (`DEPLOY_TARGET ?= old-deploy`) and run via `Makefile:7`. The script's own comment says it was "kept after the 2.0 rollback". Don't delete it based on the name.
+- `src/superclaude/skills/triage/SKILL.md` — Skill source. Copied by `Makefile:16` (`sync-dev`). It points to `src/superclaude/agents/triage-helper.md`, which exists (checked, lines 1-7).
+
+## Add to .gitignore
+- None.
+
+## Remaining / Not Audited
+- None of the assigned files. Not done: repo-wide reference greps, CI workflow checks, and dynamic-loading checks, because Grep and Glob were blocked.
+
+## Rule and Documentation Violations
+The repo has no `CLAUDE.md`, `.claude/CLAUDE.md` or `CONTRIBUTING.md`. The only written rules I found are in `README.md`, `SKILL.md` and the `Makefile`.
+
+1. `README.md:13` says "`Pipeline` calls the optional `on_done` callback with the totals after every run." `src/tally/core.py:16-18` builds `totals` and returns it without ever calling `self.on_done`. The documented behavior is not implemented, and the callback is dead.
+2. `README.md:22` says "`make deploy` runs `scripts/deploy.sh`". `Makefile:2` and `Makefile:7` run `scripts/old-deploy.sh` by default. I did not check whether `scripts/deploy.sh` exists. The README is out of date, which could mislead someone into deleting `old-deploy.sh`.
+3. `SKILL.md:8` says "edit src/superclaude/skills/triage/SKILL.md, then run `make sync-dev`". `.claude/skills/triage/SKILL.md` does not exist, so the synced copy has not been generated. That isn't a violation by this file, but the dev copy is out of sync with the source.
+
+## Other Observations
+- `Makefile:12-13` references `scripts/release-docs.sh`. I did not read or confirm that file. It is outside my batch but worth checking.
+- `scripts/release.sh:11` targets `--base integration`, which matches the recent commit "make integration the base branch everywhere master was assumed".
+
+## Summary
+- DELETE: 0 | REVIEW: 2 | KEEP: 3 | .gitignore: 0

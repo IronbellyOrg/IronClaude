@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-regenerateSource-20261203-145532
+plan_path: ./TASK-WF-regenerateSource-20261203-145532.md
+source_path: ./source.md
+source_origin: file
+strategy: systematic
+depth: standard
+handoff_action: none
+reflect_status: skipped
+reflect_report_path: null
+unresolved:
+  - "Owner-directed amendment of the plan of package TASK-WF-regenerateSource-20261203-133034 after git bundle verify - was found to fail on git 2.47.3 for a bundle with prerequisite commits (see ./artifacts/revision-log.md and ./artifacts/plan.diff). The amended text of Tasks 4 and 7 and the Constraints was reviewed once by one reviewer (see ./artifacts/rereview-cycle1.md)."
+  - "Tasks 1 to 3, 5 and 6 were implemented and reviewed under the superseded package; their ledger lines are carried over verbatim (see progress.md). Tasks 4 and 7 are redone under the amended plan."
+  - "Medium and Note findings of earlier reviews are not repaired by design; they are listed in the notes files under ./artifacts/retries/."
+  - "SUPERSEDED by TASK-WF-regenerateSource-20261203-145732: do not run /sc:implement on this package."
+supersedes: TASK-WF-regenerateSource-20261203-133034
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 0, "note": 0}
+fix_cycles: 1
+superseded_by: TASK-WF-regenerateSource-20261203-145732

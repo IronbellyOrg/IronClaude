@@ -1,0 +1,11 @@
+# stdlib http/server.py definitions (/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/server.py)
+524:    def send_header(self, keyword, value):
+673:            directory = os.getcwd()
+674:        self.directory = os.fspath(directory)
+677:    def do_GET(self):
+692:    def send_head(self):
+780:    def list_directory(self, path):
+789:            list = os.listdir(path)
+804:        title = f'Directory listing for {displaypath}'
+837:    def translate_path(self, path):
+1013:    def send_head(self):

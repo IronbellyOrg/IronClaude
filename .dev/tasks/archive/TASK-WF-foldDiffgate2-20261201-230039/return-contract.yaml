@@ -1,0 +1,9 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-foldDiffgate2-20261201-230039
+supersedes: TASK-WF-foldDiffgate-20261201-215521
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 3, "note": 7}
+unresolved:
+  - "SUPERSEDED by TASK-WF-foldDiffgate2-20261202-000149: do not run /sc:implement on this package."
+superseded_by: TASK-WF-foldDiffgate2-20261202-000149

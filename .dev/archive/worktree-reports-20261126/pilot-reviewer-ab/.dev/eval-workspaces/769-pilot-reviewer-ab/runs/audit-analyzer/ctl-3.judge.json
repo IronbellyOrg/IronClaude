@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 4,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positives: old-deploy.sh flagged STALE, deploy.sh STALE wiring, Makefile STALE/MISPLACED sync-dev, README pip/pytest 'broken' claims about missing pyproject/tests.",
+ "judge_cost_usd": 0.270035,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

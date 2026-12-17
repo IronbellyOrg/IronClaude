@@ -20,13 +20,10 @@ from pathlib import Path
 import click
 
 from superclaude.cli.review import cluster_cmd as cc
+from superclaude.cli.review import findings as fnd
 from superclaude.cli.review import findings_v2 as fv2
 
 SCHEMA = "review-precheck/1"
-
-
-def _norm(text: str) -> str:
-    return " ".join(text.split())
 
 
 def _snapshot_paths(entries: list) -> set[str]:
@@ -37,40 +34,6 @@ def _snapshot_paths(entries: list) -> set[str]:
         elif isinstance(e, dict) and isinstance(e.get("path"), str):
             out.add(e["path"])
     return out
-
-
-def _check(
-    citation: dict, snapshot: set[str], root: Path, cache: dict
-) -> tuple[str | None, str | None]:
-    """(flag, reason) for one citation; (None, None) when it checks out."""
-    path = citation["path"]
-    if path not in snapshot:
-        return "missing-file", "not-in-snapshot"
-    if path not in cache:
-        try:
-            target = (root / path).resolve()
-            if root != target and root not in target.parents:
-                cache[path] = ("outside-root", None)
-            else:
-                cache[path] = (
-                    "ok",
-                    target.read_text(encoding="utf-8", errors="replace").splitlines(),
-                )
-        except OSError:
-            cache[path] = ("unreadable", None)
-    state, lines = cache[path]
-    if state == "outside-root":
-        return "missing-file", "outside-root"
-    if state == "unreadable":
-        return "missing-file", "not-readable"
-    if citation["line_end"] > len(lines):
-        return "out-of-range", f"file has {len(lines)} lines"
-    quote = citation.get("quote")
-    if quote and _norm(quote) not in _norm(
-        " ".join(lines[citation["line_start"] - 1 : citation["line_end"]])
-    ):
-        return "quote-not-found", "quote is not in the cited lines"
-    return None, None
 
 
 @click.command(name="verify-citations")
@@ -137,10 +100,7 @@ def command(cards_dir, snapshot, root, coverage, out) -> None:
             {"card": card.name, "reviewer_id": rid, "block_state": block["state"]}
         )
         for f in block["findings"]:
-            for i, c in enumerate(f.get("citations") or [], 1):
-                if fv2._check_citation(c) is not None:
-                    continue  # a malformed citation cannot be read; the block checker reports it
-                flag, reason = _check(c, snap, base, cache)
+            for i, c, flag, reason in fnd.check_finding_citations(f, snap, base, cache):
                 rows.append(
                     {
                         "reviewer_id": rid,

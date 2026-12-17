@@ -1,0 +1,41 @@
+input_tree_sha256: 86dbf88dc31d38474bd0c4790e3e314e58a9bb13a4195c996ab65f815331f5f2
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md
+    sha256: 3384e94a280d38bc1d0651b19286368af4ad818cb7e498710a3eea74db69db2d
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/artifacts/codegraph-grounding.md
+    sha256: ab59c08ac5ac370d7b0b11ebf5f8609375ee02f1fb21e42edc58878d42366fcd
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/source.md
+    sha256: f94c5b325d338456dafeb5df27610478e2178303915d7115a7db02697f468409
+  - path: docs/testing/v5.0.0/README.md
+    sha256: 51217143fce84a84ce3f58cc4f517072f9733dcf69949dae8986dd31b080109b
+  - path: docs/testing/v5.0.0/user/D07-pr-submit.md
+    sha256: 57b0e10451d7887c6ec8d172a897f81ff1d6531b4764a19f0c9ae434dc5ffa34
+  - path: docs/user-guide/commands.md
+    sha256: baa583fd8bd2e786e309a1d1b80f987cb59e546982b88fcb21b4687b2f6c9be8
+  - path: docs/user-guide/flags.md
+    sha256: 7c47f57d11f2dabe654cb80dfd1b1a2fddca48aacb67fce854ff9f4afa7fd442
+  - path: src/superclaude/commands/pr-submit.md
+    sha256: dcf9c23d47e2d6b4a1d5bda5b3f5fcd6e027f8512be6db1d378ced1fedfc7064
+  - path: src/superclaude/pr_submit/fsm.py
+    sha256: 28c6cecabc42c1f5d5b5f5f2f59cc51af0fb9fde2e59eeb030e1b8910141a255
+  - path: src/superclaude/pr_submit/loop_guard.py
+    sha256: 3f1c59f67f7e22d811e4b4c95a02ea5652e26b3cb23ee04c49a039ed6ccd2093
+  - path: src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+    sha256: 2478b775b03ddbbb21012cf43bfd4b742b546a9827d14fcebdf9c0219a31c06b
+  - path: src/superclaude/skills/sc-pr-submit-protocol/refs/auggie-fallback.md
+    sha256: 68e4b10bc346fc4829e94a011115e009498cbeeb78666867940c5e29aede45d0
+  - path: src/superclaude/skills/sc-pr-submit-protocol/refs/loop-guard.md
+    sha256: f33c7ec0535a727e7c52db1f01315ee1819fc2829f5ca7ebb6a074839cf3c219
+  - path: tests/pr_submit/fixtures/round-sequence-residual-x3.json
+    sha256: 6615cd422221a00d9f98e66acb55813cc022b8b85fe62f41735149c1e724855e
+  - path: tests/pr_submit/test_conflict_e2e.py
+    sha256: 7f4563d6ec32d0ca2d00b2609867bbc353c375dc669ed8824c5b992edccf5d8e
+  - path: tests/pr_submit/test_edge_cases.py
+    sha256: f27754939e43f83e7aa1b9ed604fd93dc7cbbc451e5640d2cf1ee4bc329ee387
+  - path: tests/pr_submit/test_loop_guard.py
+    sha256: a10d1ad1d7a6a06f3b589c2ef9d8766bb244240b5e8131beceff2af9f8b49e58
+  - path: tests/pr_submit/test_skill_parse.py
+    sha256: 82ef46e0c90604cfcd8c1604d8d44286959e019f4763f29c469b3df5b1d9be40
+  - path: tests/skills/test_worker_contract.py
+    sha256: 498d116aa9ada8f19b786f21348c68e317037d62612eb0b5e79c1e15c84186e0
+file_count: 19

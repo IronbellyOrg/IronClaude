@@ -1,0 +1,14 @@
+calibrator_model_class: claude-gw-tier1a (blind calibrator; card only)
+calibration: blind
+per_dimension:
+  citation_grounding: {score: 0.85, reason: "17 of 20 checked citations resolve exactly; spec:437 and cycle.py:37-43 are loose; M1 and M2 are tagged [INFERRED]"}
+  coverage_completeness: {score: 0.72, reason: "union 0.8828 is below the 0.90 floor; card lists unmapped rows and hand-checks R-1, R-3, R-4; R-6 to R-8, INF-004, INF-074, INF-108 only asserted"}
+  deviation_classification_clarity: {score: 0.45, reason: "severity grades used, not the rubric's four categories; M3 partly cancels itself"}
+  risk_surface_coverage: {score: 0.65, reason: "U-10, first-launch path and first_run clock named; no blast radius for Task 6's five call sites or the extended argv scan"}
+  recommendation_actionability: {score: 0.55, reason: "findings name task and line but give no concrete fix or success criterion"}
+C: 0.64
+notes:
+  - "C below 0.85, so the rubric escalates; the tier decision was already forced to Tier 2 by rule 4 (3 domains) and by coverage_degraded parsed-sparse."
+  - "M3 may be a Note: its last sentence says Task 5 already states the case it calls unstated (plan:115)."
+  - "spec:437 is the part 3 binding line; the text that supersedes the collaborator-check ban is spec:441. cycle.py:37-43 holds timeout constants, not a Deadline class."
+  - "Saved by the orchestrator from the read-only calibrator's returned YAML (shortened, content unchanged)."

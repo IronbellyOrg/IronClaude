@@ -1,0 +1,1 @@
+extras skipped: the deliverable is a markdown draft and package artifacts; no lint, typecheck or test command applies (lint:skip typecheck:skip test:skip)

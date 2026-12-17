@@ -1,0 +1,56 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-823/.dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-823/.dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/audit.log
+confidence_calibrated: 0.47
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.375
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-003, INF-004, INF-006, INF-007]
+input_tree_sha256: 13c189661efe840abef05c935502662a67d224deda1df314ea6ec1e91f638462
+input_tree_file_count: 20
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-823/.dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 37
+citations_revalidated: 37
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/reviewer-cards/reviewer-2-card.md
+  - .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_plan_path: null
+finding_counts: {blocking: 2, label_high: 2, medium: 5, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+needs_human_decision: false
+per_task_verdicts: []
+promotion_action: not-applicable
+unaddressed_invariants: [INV-004]
+telemetry:
+  degraded_components: [graph:absent, calibrator_diversity]
+  executor_class_resolved: false
+  reviewer_models_requested: [sonnet, haiku, opus]
+  reviewer_models_observed: [claude-gw-tier1b, GPT-5.2, claude-gw-tier1a]
+  reviewer_isolation: disabled
+  memory_persist_tracked_skipped: true

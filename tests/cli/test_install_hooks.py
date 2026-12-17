@@ -106,6 +106,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "launch-level-pre-push.sh",
         "run-ledger-record.sh",
         "estimate-agent-guard.sh",
+        "iterplan-worker-guard.sh",
         "worker-stop-guard.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
@@ -1148,8 +1149,8 @@ def test_launch_level_guard_script_is_packaged_listed_executable_and_mirrored():
 
 # T-23 / NFR-008: a byte change to the packaged L2 hook without a version bump
 # fails here. Bump L2_VERSION_LINE in the hook and here, then re-pin the sha256.
-L2_VERSION_LINE = "# launch-level-pre-push-version: 2"
-L2_HOOK_SHA256 = "c2b559e5c62720944a97190da724ee74caa7487234d9a401ce4a20f9586cc26c"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 4"
+L2_HOOK_SHA256 = "dc0af04aaee329fc9d563344da619c2f2ef015083ca4fdfcd1f2dab987b9c0c1"
 
 
 def test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored():

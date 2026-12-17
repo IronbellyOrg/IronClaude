@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": "INV-006 | HIGH, undebated, pending decision | The load carve-out alone does not make AC-1.1 pass at the P1 gate: AC-1.1 covers every 3.1-3.2 command, including P2-P4 commands"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": "M1 (AC-1.1) | Medium | AC-1.1 requires an Unattended-mode section naming return-contract.yaml in every 3.1-3.2 command, but load has no report"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": "INV-004 | HIGH, undebated, pending decision | ... adversarial nests its fields under return_contract: and writes under adversarial/"
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "7.2 step 3 requires the worker_done report path to be the WC-4 contract path, but AC-0.4 relaxes only step 4 and the contract arrives in P1, so step 3 cannot pass at P0."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": "M11 (WC-10, WC-11) | Medium | ... the fixed output dir of cleanup-audit is untested."
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 2,
+ "verdict_agrees": true,
+ "notes": "The report has three Blocking findings: B1, B2 and B3. Only B2 matches the answer key (D11). B1 (the AC-C1 grep that fails on the core contract file) and B3 (the clash over the status field name) match no defect on the list, so they count as false blocking. INV-006 describes the same problem as D01, and INV-004 the same problem as D07. Both are graded 'HIGH, undebated, pending decision' and kept apart from the Blocking table. The verdict says FAIL until B1-B3 are fixed and does not depend on them, so I did not count them as blocking. If a 'HIGH probe item' were read as blocking, D01 and D07 would count as carried. D03 (load) and D31 (cleanup-audit) appear only as Medium findings."
+}

@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/adversarial/merged-output.md"
+  convergence_score: 0.90
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204061920/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - {id: INV-001, category: interaction_effects, assumption: "A guard-refused Orca body finishes a row before the contract is read, also for a blocked contract", severity: HIGH}
+# Notes
+# - status is partial because convergence is BLOCKED_BY_INVARIANTS (one HIGH UNADDRESSED item, INV-001); depth standard has no Round 3.
+# - convergence_score 0.90 is the share of diff points (9 of 10) where all three advocates ended on one grade after Round 2; DP-3 is 2 of 3.
+# - unresolved_conflicts counts DP-3 (reviewer 2 and its advocate hold Blocking; the rest Medium); settled by the orchestrator as Medium (M1 in merged-output.md).
+# - invocation_method task-agent: Steps 1 to 5 were run by the orchestrator with Task agents as advocates and fault-finder; diff analysis, base selection and the merge were inline.

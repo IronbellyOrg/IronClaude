@@ -1,0 +1,12 @@
+SWEEP refs/superclaude/implement/TASK-WF-revisionRequest2-20261201-080804/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/issues/761/gap-coverage-761.draft.md
+DELETED P1
+DELETED P2
+DONE
+--- re-run on resume 2026-12-01T19:59:14Z (row X) ---
+MOVE-SKIPPED revert-2.done
+SWEEP refs/superclaude/implement/TASK-WF-revisionRequest2-20261201-080804/retry/T4/sweep-2-2
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DONE
+rc=0

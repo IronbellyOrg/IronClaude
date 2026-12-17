@@ -38,7 +38,7 @@ def _point(data_copy, **fields):
 def test_default_resolves_to_a_template_by_reference():
     name = json.loads((DATA / "review-default.json").read_text())["template"]
     assert pnl.default_template_name() == name
-    assert pnl.load_panel()["template_id"] == name == "wonsol"
+    assert pnl.load_panel()["template_id"] == name
 
 
 @pytest.mark.parametrize(

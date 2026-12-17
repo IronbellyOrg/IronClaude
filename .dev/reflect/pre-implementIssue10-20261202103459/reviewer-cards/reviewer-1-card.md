@@ -1,0 +1,20 @@
+persona: analyzer
+model_class: sonnet
+model: claude-gw-tier1b
+reviewer_model_self_report: claude-gw-tier1b
+
+## Verdict
+needs-changes: two acceptance checks (Task 1 line 42, Task 7 line 130) cannot be passed or do not test what they claim, and the integration hash can drift between Task 2 and Task 6.
+
+## Findings
+- R1-F1, Blocking (Decision: Task 1 acceptance, "No worktree or branch was changed"). The check says `git branch -a` is "the same before and after the capture". The task captures `git branch -a` once and never says to take a "before" snapshot. Task 1 also runs `git fetch origin`, which can update remote-tracking refs. RP-1 section 6 records that other sessions change worktrees and branches in this shared repository during a run, so literal equality does not hold. Citation: .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-103232/TASK-WF-implementIssue10-20261202-103232.md:42, and .dev/research/review-panel-unify/rp-1-baseline-and-evidence-accounting.md:88. Consequence: Task 1 cannot close honestly, or the executor falsifies it. Fix: replace it with "this run issued no command that deletes or moves a worktree or branch (list the commands run); any difference in `git branch -a` is explained by session activity and named in the file".
+- R1-F2, Blocking (Decision: Task 7 acceptance, "only the allowed file changed", spec Done-when last item). `git diff --name-only origin/integration` does not list untracked files, and nothing in the plan says to stage the record. As written it prints nothing for the new record, so the check fails or is vacuous. It also would not catch other untracked or staged files. Citation: .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-103232/TASK-WF-implementIssue10-20261202-103232.md:130, and .dev/tasks/to-do/TASK-WF-implementIssue10-20261202-103232/source.md:26. Consequence: the scope check either cannot pass or proves nothing about scope. Fix: stage the record and `.dev/tasks`, then use `git diff --cached --name-only origin/integration`, and use `git status --short` for stray files; name the allowed extras or say they stay unstaged.
+- R1-F3, Medium. Task 2 fixes the integration hash in the record header from Task 1's evidence. Task 6 rebases onto `origin/integration` first, and may run on a fresh `origin/integration` if PR 951 or 953 merged. The record can name one commit in the header and another in the G-A section. Task 7 asks for the hash the gate used but does not say what to do with the header. Citation: TASK-WF-implementIssue10-20261202-103232.md:55, :114, :126. Fix: in Task 7, state both hashes; if integration moved, re-run Task 1's capture or label the sections "as of <hash/time>".
+- R1-F4, Medium. The posting ban is a Constraint; only Task 3 has an acceptance bullet for it (line 72). Tasks 4 to 7 have none, and Task 7's final scan covers only secrets and "unmerged work called done". Citation: TASK-WF-implementIssue10-20261202-103232.md:21, :72, :126. Fix: add to Task 7 acceptance "no `gh issue comment`, `gh pr comment` or other posting command appears in `t1-evidence.md` or `t6-ga.log`".
+- R1-F5, Note. The Constraints list of read-only evidence commands (line 20) omits commands Task 1 runs: `git fetch origin`, `git rev-parse`, and a listing of the archive folder. `git fetch` writes remote-tracking refs. Citation: TASK-WF-implementIssue10-20261202-103232.md:20, :35.
+- R1-F6, Note. Task 4 pastes the full `orca worktree list` and `git branch -a` output; with about 25 or more worktrees this likely exceeds the roughly 150-line budget (line 131 allows a stated reason), and the output carries home paths and login-prefixed branch names. Citation: TASK-WF-implementIssue10-20261202-103232.md:78, :131.
+
+## Coverage check
+Read the brief, the tasklist and the spec in full. Gate C and AC4 (Task 2), AC5 and AC8 under D11 (Task 3), AC6 and removed worktrees (Task 4), waiting-for-PR rows (Task 5), G-A order (Task 6) covered. "Only the allowed file changed" (Task 7) defective (R1-F2). Bans in Constraints; only the posting ban weakly guarded (R1-F4). Not verified: RP-1 itself (taken from the brief excerpt) and PR descriptions.
+
+confidence: 0.8

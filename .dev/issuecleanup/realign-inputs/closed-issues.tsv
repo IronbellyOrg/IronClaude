@@ -1,0 +1,157 @@
+2	v1.4 Feedback	COMPLETED	2026-05-20
+29	cleanup_audit/executor.py calls undefined process.is_running()/stop()	NOT_PLANNED	2026-11-23
+60	Pre-existing ruff debt: 35 errors in unrelated test files	COMPLETED	2026-05-25
+143	sprint executor: 3 e2e-surfaced harness nits (phase_name parse, files_changed=0, advisory checkpoint BLOCK)	NOT_PLANNED	2026-11-23
+201	Lack of adaptive and historic TDD process to gate relases	NOT_PLANNED	2026-11-17
+239	Model names Hard Coded into CCSession	COMPLETED	2026-10-29
+246	CCSession - If Claude Code closed without a prompt - session deleted in claude code by not in ccsession	COMPLETED	2026-10-29
+263	Refactor /sc:auggie-review remediation chain: task-builder -> /sc:workflow, /task -> /sc:implement	COMPLETED	2026-10-25
+302	[feat]sc-issue command	COMPLETED	2026-11-04
+304	Review the onboarding deck (PR #303): workflows are changing fast	DUPLICATE	2026-10-29
+305	[Feature]:  [featRel] pr-submit Conflict Resolution	COMPLETED	2026-11-05
+311	[Feature]: ccsession tier access from Coder groups instead of usernames	COMPLETED	2026-10-29
+315	[Bug]: Agent spawned worktree sessins stuck at CCSession Session Name prompt	COMPLETED	2026-11-05
+320	Compare PR #303 onboarding guidance with recovered SC/BMAD command research	NOT_PLANNED	2026-11-17
+323	[Feature]: Replace Codememory-mcp with CodeGraph	COMPLETED	2026-10-31
+324	[Other]: Remove Serena	COMPLETED	2026-11-04
+325	[Feature]:  Unified Rename Command	COMPLETED	2026-10-30
+330	[Feature]:  Ensure Ponytail is installed/added as a plugin on all workspaces	COMPLETED	2026-11-04
+331	[Feature]: Automated Github Issue / Task Watcher and Routing Service	COMPLETED	2026-11-08
+332	/sc:load lists a Write step but has no .superclaude/.gitignore instruction	NOT_PLANNED	2026-11-23
+341	ccsession: shared gateway shim dies when the terminal that started it closes (stalls other sessions)	COMPLETED	2026-11-02
+346	Document review loops do not converge: revisers add mechanisms, re-reviews re-attack the whole spec, no growth or scope limits	COMPLETED	2026-11-17
+347	[Bug]: CCSession Doesn't respect worktree separation in suggested sessionlist upon new start/resume	COMPLETED	2026-11-02
+357	Block bare python/python3/pip in Bash with a PreToolUse hook (UV rule is text-only)	COMPLETED	2026-11-04
+361	[featRel] pr-submit: late conflict re-sync during the CI wait (P3 of #305)	COMPLETED	2026-11-09
+363	Build a Windows x64 self-hosted GitHub Actions runner on Proxmox for org projects	NOT_PLANNED	2026-11-17
+364	Build a Linux arm64 self-hosted GitHub Actions runner (Proxmox arm64 or arm64 host) for org projects	NOT_PLANNED	2026-11-17
+365	[scratch] /sc:issue claim probe A (safe to close)	COMPLETED	2026-11-04
+366	[scratch] /sc:issue claim probe B, closed case (safe to close)	COMPLETED	2026-11-04
+370	[BUG] Scratch probe (quick): origin_repo.py rejects ssh:// and user@ GitHub origin URLs	COMPLETED	2026-11-04
+371	[BUG] Scratch probe (standard): origin_repo.py rejects ssh:// and user@ GitHub origin URLs	COMPLETED	2026-11-04
+372	[BUG] Scratch probe (deep): origin_repo.py rejects ssh:// and user@ GitHub origin URLs	COMPLETED	2026-11-04
+375	[Feature]: pr-submit status change feature	COMPLETED	2026-11-07
+381	pr-submit monitor: a finished Augment review is never classified when its inline comment is stamped 1 second after the review	NOT_PLANNED	2026-11-17
+382	pr-submit monitor: a review whose Cosmos marker is invalid JSON waits the full timeout with no explanation	COMPLETED	2026-11-11
+384	[FEATURE] Primitives need to use ccsession model aliases instead of CC defaults	COMPLETED	2026-11-05
+387	Hook block-bare-python.sh misses python3 in an unquoted shell heredoc and in a coproc body	COMPLETED	2026-11-24
+389	ccsession prints its status lines on standard output, so superclaude eval reads the Claude version as 127.0.0	COMPLETED	2026-11-05
+390	ccsession: start Claude through the shim without --dangerously-skip-permissions (read-only checkers such as reflect)	COMPLETED	2026-11-05
+392	ccsession tier failover: retry then switch on every server error, single-model fallback, kept log	COMPLETED	2026-11-10
+394	[FEATURE] Hook that enforces the launch level of claim-launched agents	COMPLETED	2026-11-17
+395	ccsession ignores the org default model ANTHROPIC_MODEL and launches the tier alias instead	COMPLETED	2026-11-05
+401	[BUG] cli_portify run_with_timeout raises only after a hung step finishes, and no production step uses it	NOT_PLANNED	2026-11-23
+404	[BUG] A full test run rewrites a tracked file in the repository	COMPLETED	2026-11-06
+405	fix(ccsession): installer can persist shim URL as gateway, causing 502 after shim exits	COMPLETED	2026-11-06
+407	[BUG] Users who should default to Tier 1b are defaulting to GPT 6.1 Sol	COMPLETED	2026-11-07
+408	[BUG] Gateway tier aliases lose context limits and duplicate model picker entries	COMPLETED	2026-11-07
+412	[BUG] Agents must launch Claude(CLI) sessions instead of New Terminal	COMPLETED	2026-11-07
+421	[BUG] sc:pr-submit reports Codex clean and terminal_clean while Codex's security review is still running	COMPLETED	2026-11-24
+431	[BUG] Orchestrator waits on workers that went quiet because its alive check relies on weak signals	COMPLETED	2026-11-17
+435	[BUG] Flaky test: test_parallel_generate_runs_on_separate_threads compares reusable thread ids	COMPLETED	2026-11-17
+438	[FEATURE] Make /sc:issue --create set issue types and fields instead of labels	COMPLETED	2026-11-10
+440	[BUG] The 1 second speed check for the launch-level guard never runs in CI	COMPLETED	2026-11-08
+441	[FEATURE] Build the L2 pre-push layer of the launch-level guard, then make a missing L2 a refusal	COMPLETED	2026-11-10
+443	[BUG] ccsession tests pick a gateway port inside the shim port window and the launcher correctly refuses	COMPLETED	2026-11-08
+444	[FEATURE] Evaluate the value, implications and unlocks or rethinks related to /sc:orchestrator having a Sub-Orchestrator or Coordinator mode	NOT_PLANNED	2026-11-23
+450	[FEATURE] Roll out the issue watcher: live test, shadow run, cron (follow-up to #331)	COMPLETED	2026-11-24
+452	[TEST] throwaway issue for /sc:issue --claim live check (close after use)	COMPLETED	2026-11-08
+454	[BUG] Restore MCP tool access after the move behind the central LiteLLM proxy	COMPLETED	2026-11-08
+456	[BUG] pr-submit waits the full timeout on an Augment review whose status marker is missing its closing brace	COMPLETED	2026-11-11
+460	[FEATURE] TEST ONLY: #438 manual check (feature)	NOT_PLANNED	2026-11-09
+461	[BUG] TEST ONLY: #438 manual check (bug)	NOT_PLANNED	2026-11-09
+462	[BUG] Opus 5.5 defaults in orchestrator-spawned sessions: honor the user default model for their Coder role	NOT_PLANNED	2026-11-17
+463	[FEATURE] Intelligent Jev or decision-model-based model and effort router: research	NOT_PLANNED	2026-11-17
+466	[FEATURE] Temporary acceptance test for issue 438: feature classification	NOT_PLANNED	2026-11-09
+467	[BUG] Temporary acceptance test for issue 438: bug classification	NOT_PLANNED	2026-11-09
+470	Research pipeline blocks before research: inventory deadlock, schema conflict and unsafe resume; simplify research-only flow	NOT_PLANNED	2026-11-24
+472	[BUG] superclaude update help text omits session setup, templates and user setup	COMPLETED	2026-11-09
+473	[BUG] install-skill help should use a valid skill in its examples	COMPLETED	2026-11-09
+476	[BUG] sprint status and sprint logs advertise log reading but only print placeholders	NOT_PLANNED	2026-11-18
+488	[FEATURE] ccsession tiers: Tier 3 becomes Tier 2b, new Tier 3 (GLM 5.3, Grok 4.7, Qwen 3.8), Tier 4 adds Claude Haiku 5.5	COMPLETED	2026-11-17
+495	[BUG] cli-portify run --dry-run help conflicts with documented and actual behavior	NOT_PLANNED	2026-11-17
+496	[BUG] sprint run treats CI=0 and false-like environment values as automatic confirmation	NOT_PLANNED	2026-11-18
+501	[BUG] swarm refactor-find recommends unavailable /sc:code-review command	COMPLETED	2026-11-24
+502	[BUG] swarm refactor-find recommends unavailable /sc:code-review command	NOT_PLANNED	2026-11-11
+504	[FEATURE] Add codegraph to agents analyze, design, implement and workflow	COMPLETED	2026-11-11
+505	[BUG] business-panel lacks description field used by /sc:help	COMPLETED	2026-11-18
+506	[BUG] improve and cleanup usage instructions conflict with their examples	COMPLETED	2026-11-18
+507	[FEATURE] Coordinators apply --unattended consistently on worker Command lines	COMPLETED	2026-11-11
+510	[BUG] doctor accepts missing codegraph registration; checklist and test expectations conflict	COMPLETED	2026-11-18
+512	[FEATURE] Add MCP servers to the skills and commands that lack them (audit findings and exact edits)	COMPLETED	2026-11-12
+521	[BUG] roadmap run --dry-run creates an unnecessary empty output directory	NOT_PLANNED	2026-11-18
+522	[BUG] roadmap run --dry-run creates an unnecessary empty output directory	NOT_PLANNED	2026-11-12
+523	[FEATURE] Add muse-ember-1.0 as a Tier 4 model	COMPLETED	2026-11-24
+524	[BUG] roadmap halt retry suggestion omits the original output directory	NOT_PLANNED	2026-11-18
+525	Review Cluster Pairs Same Problem - PR519	NOT_PLANNED	2026-11-17
+526	Review Cluster Pairs Same Problem - PR519: P01-P10	NOT_PLANNED	2026-11-17
+527	Review Cluster Pairs Same Problem - PR519: P11-P20	NOT_PLANNED	2026-11-17
+528	Review Cluster Pairs Same Problem - PR519: P21-P30	NOT_PLANNED	2026-11-17
+529	Review Cluster Pairs Same Problem - PR519: P31-P40	NOT_PLANNED	2026-11-17
+530	Review Cluster Pairs Same Problem - PR519: P41-P50	NOT_PLANNED	2026-11-17
+533	[BUG] roadmap validate reports Complete with zero findings after a failed review	NOT_PLANNED	2026-11-18
+535	[BUG] Sprint tmux child command drops resume, task parallelism and disabled handoff	NOT_PLANNED	2026-11-18
+536	[BUG] PM promises automatic memory restoration but startup does not activate it	COMPLETED	2026-11-18
+537	[BUG] roadmap and tasklist validation expose tracebacks for missing inputs	NOT_PLANNED	2026-11-18
+538	[BUG] tasklist validation selects unrelated Markdown files from its default directory	NOT_PLANNED	2026-11-18
+542	[BUG] ic expands unrelated environment variables as model aliases	COMPLETED	2026-11-18
+543	[BUG] ic reports an internal shell error when the preset argument is missing	COMPLETED	2026-11-18
+544	[BUG] ic help fails when its environment file contains a failing command	COMPLETED	2026-11-18
+545	[BUG] recommend help advertises a Python module command that cannot run	COMPLETED	2026-11-18
+546	Enforce the requested model: a pre-event hook that rejects any launch whose model breaks the defined rules (v1), after an Opus misuse incident	NOT_PLANNED	2026-11-24
+547	sweep: git status can run repository-configured programs (fsmonitor, filters, submodules)	COMPLETED	2026-11-14
+551	Model-policy hook v1: design decisions, restrictions it would impose, and where it is wanted (follow-up to #546)	NOT_PLANNED	2026-11-17
+554	[BUG][Major] cli-portify ignores the configured maximum review iterations	NOT_PLANNED	2026-11-18
+557	swarm: resume loses handoff context, raw paths are absent, help and dashboard mislead	COMPLETED	2026-11-24
+558	[BUG] cli-portify exits zero after returning a failed pipeline outcome	NOT_PLANNED	2026-11-17
+559	[BUG] cli-portify schedules user-review-p1 without a dispatch handler	NOT_PLANNED	2026-11-17
+566	[BUG] swarm resume loses lens, next command and caller metadata	COMPLETED	2026-11-24
+567	[BUG] swarm advertises raw artifact paths absent from the post-resume inventory	COMPLETED	2026-11-24
+568	[BUG] swarm help advertises unsupported custom-prompt-dir run option	COMPLETED	2026-11-24
+569	[BUG] swarm dashboard component drops worker rows across incremental event batches	COMPLETED	2026-11-24
+573	[FEATURE] Documentation skill retirement: source findings and optional simplification tests	NOT_PLANNED	2026-11-18
+574	[FEATURE] Install and evaluate fast-jev compaction (HOLD: no live testing yet)	COMPLETED	2026-11-16
+575	[FEATURE] Install and evaluate jev-pruner (HOLD: no live testing yet)	COMPLETED	2026-11-16
+576	Set up a local inference node on the RTX 3090 and the incoming RTX 4090	NOT_PLANNED	2026-11-17
+578	[BUG] Investigation expands into repeated summary reviews without reaching assignment disposition	COMPLETED	2026-11-17
+580	Decide whether to build a rule-based Bash output pruner (follow-up to #574 and #575)	NOT_PLANNED	2026-11-17
+593	[ob-442 disposable T1] launch-level observation target	NOT_PLANNED	2026-11-17
+594	[ob-442 disposable T2] launch-level observation target	NOT_PLANNED	2026-11-17
+595	[ob-442 disposable T3] launch-level observation target	NOT_PLANNED	2026-11-17
+596	[ob-442 disposable T4] launch-level observation target	NOT_PLANNED	2026-11-17
+600	[FEATURE] Update HOW-WE-WORK.md routing text for the auggie-review deep offer (task-builder/task already gone)	COMPLETED	2026-11-24
+606	[FEATURE] Observer visual parity: bring the dashboard theme, frames and layout up to the design mockups	COMPLETED	2026-11-20
+607	[BUG] ccsession launch takes 20 seconds and 5-10% of the CPU when session list is large	COMPLETED	2026-11-18
+624	[FEATURE] Surgical Remediation instead of Regeneration	COMPLETED	2026-11-20
+638	[FEATURE] ccsession: tell human-saved sessions from agent-saved ones, and keep them for different times	COMPLETED	2026-11-18
+642	[ob-442 disposable T1] launch-level observation target	NOT_PLANNED	2026-11-18
+643	[ob-442 disposable T2] launch-level observation target	NOT_PLANNED	2026-11-18
+644	[ob-442 disposable T3] launch-level observation target	NOT_PLANNED	2026-11-18
+645	[ob-442 disposable T4] launch-level observation target	NOT_PLANNED	2026-11-18
+647	[FEATURE] Release 6.1.0: remove the task and documentation bundle (Part B of #571)	COMPLETED	2026-11-19
+648	Measure codegraph first-index memory when several builds run at the same time on one workspace	COMPLETED	2026-11-24
+651	[FEATURE] Require Priority, Fix approach and Test plan sections in every /sc:issue --create template	COMPLETED	2026-11-19
+655	[FEATURE] Issue-polling orchestrator: poll assigned issues, claim them and launch the worker (replaces #450)	NOT_PLANNED	2026-11-23
+665	[FEATURE] Handle the 21 Medium review findings in the plan for #655	NOT_PLANNED	2026-11-24
+668	[FEATURE] Add /sc:closeout: settle a merged pull request, its issue and its worker	COMPLETED	2026-11-20
+669	[FEATURE] Daily log of merged pull requests per person across both Ironbelly orgs, adapted from Jay's generator	COMPLETED	2026-11-20
+675	[FEATURE] Follow-up: 54 open review findings of the additions A to E draft (issue 655)	NOT_PLANNED	2026-11-24
+679	[ob-442 disposable T4] launch-level observation target	NOT_PLANNED	2026-11-19
+687	[FEATURE] Daily cleanup of merged worktrees	COMPLETED	2026-11-23
+689	[FEATURE] /sc:issue: plan everything at creation (brainstorm and design included), add an other mode, and make claim go straight to workflow and implement	NOT_PLANNED	2026-11-23
+691	Write the claim launch result to a file so scripts do not depend on the agent's summary	COMPLETED	2026-11-21
+704	[ob-691 disposable] live check of launch-result.json	NOT_PLANNED	2026-11-20
+710	[FEATURE] Use CPA Manager quota data to spend tokens on keys about to reset, and route heavy workflows to a chosen key	NOT_PLANNED	2026-11-24
+712	[ob-442 disposable T1] launch-level observation target	NOT_PLANNED	2026-11-22
+713	[ob-442 disposable T2] launch-level observation target	NOT_PLANNED	2026-11-22
+714	[ob-442 disposable T3] launch-level observation target	NOT_PLANNED	2026-11-22
+715	[ob-442 disposable T4] launch-level observation target	NOT_PLANNED	2026-11-22
+737	[BUG] ccsession failover does not move to the next model when GLM 5.3 rejects an image in the conversation	COMPLETED	2026-11-23
+751	[BUG] The issue watcher never retries a failed first run, so the label, state and enabled flag stay manual	COMPLETED	2026-11-24
+764	[BUG] Playwright plugin fails on every browser call in Coder workspaces; make it use the installed Chromium	COMPLETED	2026-11-24
+796	[FEATURE] Coordinator C15: Plan request handling in the coordinator: record first, acknowledge second, run the plan mode, failure rules	NOT_PLANNED	2026-11-24
+798	[FEATURE] Coordinator C17: Default list of merge-safety files	NOT_PLANNED	2026-11-24
+804	[FEATURE] Coordinator C23: Short overview file for each configured repo	NOT_PLANNED	2026-11-24
+806	[FEATURE] Coordinator C25: Template tests: one test per template and a test that every writing step names a template	NOT_PLANNED	2026-11-24
+809	[FEATURE] Issue watcher W1: Switch-on baseline: issues already assigned count as seen, with a hand-over command	NOT_PLANNED	2026-11-24
+813	[FEATURE] Issue watcher W5: Live firing tests before enabling: two-process lock test and restart test	NOT_PLANNED	2026-11-24

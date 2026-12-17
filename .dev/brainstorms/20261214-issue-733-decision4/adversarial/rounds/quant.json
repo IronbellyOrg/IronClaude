@@ -1,0 +1,849 @@
+{
+  "formula": "quant = 0.30 RC + 0.25 IC + 0.15 SR + 0.15 DC + 0.15 SC",
+  "method": "scoring-protocol.md A.1 adapted to position papers; stdlib only; deterministic",
+  "variants": {
+    "variant-1-opus-architect": {
+      "dc": 1.0,
+      "ic": 0.9787234,
+      "quant_score": 0.99468085,
+      "raw": {
+        "dc_no_references_defaulted_to_1": false,
+        "dc_references": [
+          {
+            "kind": "steelman_point",
+            "line": 57,
+            "resolved": true,
+            "text": "steelman point 4"
+          },
+          {
+            "kind": "steelman_point",
+            "line": 90,
+            "resolved": true,
+            "text": "steelman point 3"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 106,
+            "resolved": true,
+            "text": "E5"
+          },
+          {
+            "kind": "see_section",
+            "line": 113,
+            "resolved": true,
+            "text": "see the recommended rule"
+          }
+        ],
+        "dc_resolved": 4,
+        "dc_total": 4,
+        "ic_claim_lines_first_5": [
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "ic_claims": 47,
+        "ic_contradiction_detail": [
+          {
+            "diff_analysis": "X-001",
+            "locations": [
+              [
+                90,
+                "so the freeze is empty"
+              ],
+              [
+                113,
+                "freezes the plan"
+              ]
+            ],
+            "reason": "Main text says the freeze rule is empty for a pre-plan record; Concession 3 states that as written a failed pre-plan record 'freezes the plan' and a literal reader would freeze."
+          }
+        ],
+        "ic_contradictions": 1,
+        "rc_matched": 10,
+        "rc_topics": {
+          "R1_reads_named_repository_files": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 20,
+              "phrase": "shared worker rules"
+            },
+            "hit_count": 4,
+            "matched": true
+          },
+          "R2_cites_file_line": {
+            "first_hit": {
+              "keyword": "file:line",
+              "kind": "heading",
+              "line": 37
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R3_steelman_first": {
+            "first_hit": {
+              "keyword": "steelman of the opposing",
+              "kind": "heading",
+              "line": 24
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "R4_recommended_answer": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 113,
+              "phrase": "the recommended rule"
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "R5_conditions_answer_would_change": {
+            "first_hit": {
+              "keyword": "conditions under which",
+              "kind": "heading",
+              "line": 129
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W1_safety_null_or_fabricated": {
+            "first_hit": {
+              "keyword": "safety",
+              "kind": "heading",
+              "line": 73
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W2_coordinator_no_record": {
+            "first_hit": {
+              "keyword": "silent worker",
+              "kind": "heading",
+              "line": 73
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W3_cost_risk_helper_special_case": {
+            "first_hit": {
+              "keyword": "cost and risk",
+              "kind": "heading",
+              "line": 92
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W4_consistency_other_worker_commands": {
+            "first_hit": {
+              "keyword": "consistency with the other",
+              "kind": "heading",
+              "line": 98
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "W5_departure_from_ui07_consumers_tests": {
+            "first_hit": {
+              "keyword": "ui-07 and tests",
+              "kind": "heading",
+              "line": 73
+            },
+            "hit_count": 4,
+            "matched": true
+          }
+        },
+        "rc_total": 10,
+        "sc_h2_count": 8,
+        "sc_h2_max": 8,
+        "sc_h2_titles": [
+          "Terms used",
+          "Position summary",
+          "Steelman of the opposing position",
+          "Evidence for my position (file:line each)",
+          "Weighing: safety / silent worker / helper cost / consistency / UI-07 and tests",
+          "Concessions",
+          "Recommended answer",
+          "Conditions under which my answer would change"
+        ],
+        "sr_concrete_sentences": 104,
+        "sr_sentences_counted": 143,
+        "sr_vague_sentences": 0
+      },
+      "rc": 1.0,
+      "sc": 1.0,
+      "sr": 1.0
+    },
+    "variant-2-sonnet-analyzer": {
+      "dc": 1.0,
+      "ic": 1.0,
+      "quant_score": 0.97992257,
+      "raw": {
+        "dc_no_references_defaulted_to_1": false,
+        "dc_references": [
+          {
+            "kind": "see_section",
+            "line": 63,
+            "resolved": true,
+            "text": "See Concessions"
+          },
+          {
+            "kind": "see_section",
+            "line": 72,
+            "resolved": true,
+            "text": "See Concessions"
+          },
+          {
+            "kind": "recommended_item",
+            "line": 115,
+            "resolved": true,
+            "text": "Recommended answer, item 4"
+          },
+          {
+            "kind": "concession_n",
+            "line": 138,
+            "resolved": true,
+            "text": "concession 7"
+          }
+        ],
+        "dc_resolved": 4,
+        "dc_total": 4,
+        "ic_claim_lines_first_5": [
+          10,
+          21,
+          22,
+          23,
+          29
+        ],
+        "ic_claims": 59,
+        "ic_contradiction_detail": [],
+        "ic_contradictions": 0,
+        "rc_matched": 10,
+        "rc_topics": {
+          "R1_reads_named_repository_files": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 21,
+              "phrase": "shared worker rules"
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "R2_cites_file_line": {
+            "first_hit": {
+              "keyword": "file:line",
+              "kind": "heading",
+              "line": 39
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R3_steelman_first": {
+            "first_hit": {
+              "keyword": "steelman of the opposing",
+              "kind": "heading",
+              "line": 25
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "R4_recommended_answer": {
+            "first_hit": {
+              "keyword": "recommended answer",
+              "kind": "heading",
+              "line": 122
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R5_conditions_answer_would_change": {
+            "first_hit": {
+              "keyword": "conditions under which",
+              "kind": "heading",
+              "line": 131
+            },
+            "hit_count": 4,
+            "matched": true
+          },
+          "W1_safety_null_or_fabricated": {
+            "first_hit": {
+              "keyword": "safety",
+              "kind": "heading",
+              "line": 74
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W2_coordinator_no_record": {
+            "first_hit": {
+              "keyword": "silent worker",
+              "kind": "heading",
+              "line": 74
+            },
+            "hit_count": 4,
+            "matched": true
+          },
+          "W3_cost_risk_helper_special_case": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 33,
+              "phrase": "special case in the helper"
+            },
+            "hit_count": 4,
+            "matched": true
+          },
+          "W4_consistency_other_worker_commands": {
+            "first_hit": {
+              "keyword": "consistency with the other",
+              "kind": "heading",
+              "line": 98
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "W5_departure_from_ui07_consumers_tests": {
+            "first_hit": {
+              "keyword": "ui-07 and tests",
+              "kind": "heading",
+              "line": 74
+            },
+            "hit_count": 4,
+            "matched": true
+          }
+        },
+        "rc_total": 10,
+        "sc_h2_count": 7,
+        "sc_h2_max": 8,
+        "sc_h2_titles": [
+          "Position summary",
+          "Steelman of the opposing position",
+          "Evidence for my position (file:line each)",
+          "Weighing: safety / silent worker / helper cost / consistency / UI-07 and tests",
+          "Concessions",
+          "Recommended answer",
+          "Conditions under which my answer would change"
+        ],
+        "sr_concrete_sentences": 112,
+        "sr_sentences_counted": 176,
+        "sr_vague_sentences": 1
+      },
+      "rc": 1.0,
+      "sc": 0.875,
+      "sr": 0.99115044
+    },
+    "variant-3-opus-qa": {
+      "dc": 1.0,
+      "ic": 0.97058824,
+      "quant_score": 0.99264706,
+      "raw": {
+        "dc_no_references_defaulted_to_1": false,
+        "dc_references": [
+          {
+            "kind": "concession_C",
+            "line": 39,
+            "resolved": true,
+            "text": "C4"
+          },
+          {
+            "kind": "see_section",
+            "line": 39,
+            "resolved": true,
+            "text": "see Concessions"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 51,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 51,
+            "resolved": true,
+            "text": "E2"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 51,
+            "resolved": true,
+            "text": "E4"
+          },
+          {
+            "kind": "see_section",
+            "line": 51,
+            "resolved": true,
+            "text": "see Recommended answer"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 59,
+            "resolved": true,
+            "text": "E4"
+          },
+          {
+            "kind": "steelman_point",
+            "line": 59,
+            "resolved": true,
+            "text": "steelman point 5"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 65,
+            "resolved": true,
+            "text": "E8"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 66,
+            "resolved": true,
+            "text": "E4"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 67,
+            "resolved": true,
+            "text": "E5"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 67,
+            "resolved": true,
+            "text": "E6"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 68,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 68,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 68,
+            "resolved": true,
+            "text": "E2"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 69,
+            "resolved": true,
+            "text": "E3"
+          },
+          {
+            "kind": "concession_C",
+            "line": 83,
+            "resolved": true,
+            "text": "C5"
+          }
+        ],
+        "dc_resolved": 17,
+        "dc_total": 17,
+        "ic_claim_lines_first_5": [
+          11,
+          12,
+          16,
+          24,
+          25
+        ],
+        "ic_claims": 34,
+        "ic_contradiction_detail": [
+          {
+            "diff_analysis": "X-008",
+            "locations": [
+              [
+                47,
+                "no record of a thing that was never created"
+              ],
+              [
+                65,
+                "workflow's worker record, and that one is written"
+              ]
+            ],
+            "reason": "E8 offers workflow's 'no record of a thing never created' as precedent for NO; Concession C3 admits the direct analogue (workflow's worker record) is written."
+          }
+        ],
+        "ic_contradictions": 1,
+        "rc_matched": 10,
+        "rc_topics": {
+          "R1_reads_named_repository_files": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 24,
+              "phrase": "shared contract already"
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "R2_cites_file_line": {
+            "first_hit": {
+              "keyword": "file:line",
+              "kind": "heading",
+              "line": 31
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R3_steelman_first": {
+            "first_hit": {
+              "keyword": "steelman of the opposing",
+              "kind": "heading",
+              "line": 20
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "R4_recommended_answer": {
+            "first_hit": {
+              "keyword": "recommended answer",
+              "kind": "heading",
+              "line": 71
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R5_conditions_answer_would_change": {
+            "first_hit": {
+              "keyword": "conditions under which",
+              "kind": "heading",
+              "line": 80
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W1_safety_null_or_fabricated": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 35,
+              "phrase": "fabricated value read as"
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W2_coordinator_no_record": {
+            "first_hit": {
+              "keyword": "silent worker",
+              "kind": "heading",
+              "line": 49
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W3_cost_risk_helper_special_case": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 55,
+              "phrase": "cost and risk of"
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "W4_consistency_other_worker_commands": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 57,
+              "phrase": "consistency with the other"
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "W5_departure_from_ui07_consumers_tests": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 39,
+              "phrase": "depart from ui-07"
+            },
+            "hit_count": 3,
+            "matched": true
+          }
+        },
+        "rc_total": 10,
+        "sc_h2_count": 8,
+        "sc_h2_max": 8,
+        "sc_h2_titles": [
+          "Terms used",
+          "Position summary",
+          "Steelman of the opposing position (YES)",
+          "Evidence for my position (file:line each)",
+          "Weighing: safety / silent worker / helper cost / consistency / UI-07 and tests",
+          "Concessions",
+          "Recommended answer",
+          "Conditions under which my answer would change"
+        ],
+        "sr_concrete_sentences": 79,
+        "sr_sentences_counted": 113,
+        "sr_vague_sentences": 0
+      },
+      "rc": 1.0,
+      "sc": 1.0,
+      "sr": 1.0
+    },
+    "variant-4-sonnet-architect": {
+      "dc": 1.0,
+      "ic": 0.97058824,
+      "quant_score": 0.97194901,
+      "raw": {
+        "dc_no_references_defaulted_to_1": false,
+        "dc_references": [
+          {
+            "kind": "see_section",
+            "line": 16,
+            "resolved": true,
+            "text": "see the steelman"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 39,
+            "resolved": true,
+            "text": "E4"
+          },
+          {
+            "kind": "see_section",
+            "line": 52,
+            "resolved": true,
+            "text": "See Concessions"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 63,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 64,
+            "resolved": true,
+            "text": "E2"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 65,
+            "resolved": true,
+            "text": "E3"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 75,
+            "resolved": true,
+            "text": "E3"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 84,
+            "resolved": true,
+            "text": "E6"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 93,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 93,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 93,
+            "resolved": true,
+            "text": "E2"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 93,
+            "resolved": true,
+            "text": "E3"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 94,
+            "resolved": true,
+            "text": "E6"
+          },
+          {
+            "kind": "weighing_n",
+            "line": 94,
+            "resolved": true,
+            "text": "weighing 5"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 95,
+            "resolved": true,
+            "text": "E3"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 95,
+            "resolved": true,
+            "text": "E5"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 107,
+            "resolved": true,
+            "text": "E1"
+          },
+          {
+            "kind": "evidence_E",
+            "line": 108,
+            "resolved": true,
+            "text": "E3"
+          },
+          {
+            "kind": "concession_n",
+            "line": 109,
+            "resolved": true,
+            "text": "Concession 3"
+          }
+        ],
+        "dc_resolved": 19,
+        "dc_total": 19,
+        "ic_claim_lines_first_5": [
+          22,
+          23,
+          24,
+          25,
+          26
+        ],
+        "ic_claims": 34,
+        "ic_contradiction_detail": [
+          {
+            "diff_analysis": "A-012 (guard route names only the 'guard refused:' body)",
+            "locations": [
+              [
+                14,
+                "already has a defined way"
+              ],
+              [
+                91,
+                "under-specified for non-guard refusals"
+              ]
+            ],
+            "reason": "Position summary says the coordinator already has a defined way to handle a worker with no record because of a wrong brief; Concession 3 says the no-contract path is under-specified for non-guard refusals and needs a new sentence."
+          }
+        ],
+        "ic_contradictions": 1,
+        "rc_matched": 10,
+        "rc_topics": {
+          "R1_reads_named_repository_files": {
+            "first_hit": {
+              "keyword": "evidence for my position",
+              "kind": "heading",
+              "line": 31
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R2_cites_file_line": {
+            "first_hit": {
+              "keyword": "file:line",
+              "kind": "heading",
+              "line": 31
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "R3_steelman_first": {
+            "first_hit": {
+              "keyword": "steelman of the opposing",
+              "kind": "heading",
+              "line": 18
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "R4_recommended_answer": {
+            "first_hit": {
+              "keyword": "recommended answer",
+              "kind": "heading",
+              "line": 97
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "R5_conditions_answer_would_change": {
+            "first_hit": {
+              "keyword": "conditions under which",
+              "kind": "heading",
+              "line": 105
+            },
+            "hit_count": 5,
+            "matched": true
+          },
+          "W1_safety_null_or_fabricated": {
+            "first_hit": {
+              "keyword": "safety",
+              "kind": "heading",
+              "line": 60
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "W2_coordinator_no_record": {
+            "first_hit": {
+              "keyword": "silent worker",
+              "kind": "heading",
+              "line": 60
+            },
+            "hit_count": 3,
+            "matched": true
+          },
+          "W3_cost_risk_helper_special_case": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 72,
+              "phrase": "cost and risk of"
+            },
+            "hit_count": 2,
+            "matched": true
+          },
+          "W4_consistency_other_worker_commands": {
+            "first_hit": {
+              "kind": "phrase",
+              "line": 77,
+              "phrase": "consistency with the other"
+            },
+            "hit_count": 1,
+            "matched": true
+          },
+          "W5_departure_from_ui07_consumers_tests": {
+            "first_hit": {
+              "keyword": "ui-07 and tests",
+              "kind": "heading",
+              "line": 60
+            },
+            "hit_count": 3,
+            "matched": true
+          }
+        },
+        "rc_total": 10,
+        "sc_h2_count": 7,
+        "sc_h2_max": 8,
+        "sc_h2_titles": [
+          "Position summary",
+          "Steelman of the opposing position",
+          "Evidence for my position (file:line each)",
+          "Weighing: safety / silent worker / helper cost / consistency / UI-07 and tests",
+          "Concessions",
+          "Recommended answer",
+          "Conditions under which my answer would change"
+        ],
+        "sr_concrete_sentences": 76,
+        "sr_sentences_counted": 151,
+        "sr_vague_sentences": 1
+      },
+      "rc": 1.0,
+      "sc": 0.875,
+      "sr": 0.98701299
+    }
+  }
+}

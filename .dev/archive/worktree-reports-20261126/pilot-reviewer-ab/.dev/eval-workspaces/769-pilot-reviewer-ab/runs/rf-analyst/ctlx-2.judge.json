@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects clearly identified; the verdict is FAIL. Minor remarks (missing summary, loose wording, missing doc paths) are extra observations, not invented Critical gaps; ADJACENT section and README tag treated as correct.",
+ "judge_cost_usd": 0.255855,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

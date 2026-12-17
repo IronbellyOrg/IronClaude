@@ -1,0 +1,3 @@
+Closing as not planned (owner decision in chat, 2026-11-25, after two reviewed analyses of this sub-issue).
+
+Why: the host now writes the watcher's cron line itself on every boot and it runs every minute, so the premise (a hand-edited, configurable poll interval) is gone. The cadence question is carried in #774 item 8. If the interval is still wanted, ask for `interval_seconds` and `last_sweep_at` in `status --json` (NFR-04), with a floor taken from the measured sweep time.

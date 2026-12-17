@@ -1,0 +1,1 @@
+review 1-1: all four AC met; no blocking finding. F1.1 (DONE trusted the state word), F1.2 (a plain local tag could be pushed) and F1.4 (weak order assertion) fixed in place with tests; F1.3 (tag read order) is recorded in build-notes.md. Verdict compliant.

@@ -1,0 +1,13 @@
+[
+  {"id": "INF-001", "line": 11, "quote": "The issue moves the list into the IronClaude repo on a protected branch, protected by CODEOWNERS and a ruleset."},
+  {"id": "INF-002", "line": 11, "quote": "The watcher reads it each cycle through `approvers_source`, records the commit SHA"},
+  {"id": "INF-003", "line": 11, "quote": "refuses approvals when the read fails or the list is bad"},
+  {"id": "INF-004", "line": 11, "quote": "The generator stops writing a local file"},
+  {"id": "INF-005", "line": 11, "quote": "both projects are migrated"},
+  {"id": "INF-006", "line": 13, "quote": "That does not move the static list, so 900 is still needed, but it must build on the combined list."},
+  {"id": "INF-007", "line": 25, "quote": "Audit format to extend with the commit SHA and `approvers_stale`"},
+  {"id": "INF-008", "line": 27, "quote": "0 required reviews, no code-owner review, role bypass; must change for the list path"},
+  {"id": "INF-009", "line": 29, "quote": "Do not exist yet; to create"},
+  {"id": "INF-010", "line": 30, "quote": "Tests to extend"},
+  {"id": "INF-011", "line": 7, "quote": "with three open owner decisions (trusted branch, stale time, ruleset form)"}
+]

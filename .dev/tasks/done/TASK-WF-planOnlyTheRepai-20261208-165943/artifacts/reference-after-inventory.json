@@ -1,0 +1,149 @@
+[
+  {
+    "contract": "artifacts/reference-after/fresh/test_quickstart_lens_bare_revi0/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  },
+  {
+    "contract": "artifacts/reference-after/resume/test_fresh_and_completed_resum0/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  },
+  {
+    "contract": "artifacts/reference-after/resume/test_fresh_and_completed_resum1/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  },
+  {
+    "contract": "artifacts/reference-after/resume/test_fresh_and_completed_resum2/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  },
+  {
+    "contract": "artifacts/reference-after/resume/test_fresh_and_completed_resum3/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  },
+  {
+    "contract": "artifacts/reference-after/resume/test_fresh_and_completed_resum4/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  },
+  {
+    "contract": "artifacts/reference-after/resume/test_fresh_and_completed_resum5/out/return-contract.yaml",
+    "siblings": [
+      ".swarm-state.json",
+      "bare-review-00-lens-default-model-0.final.md",
+      "bare-review-00-lens-default-model-0.meta.json",
+      "bare-review-00-lens-default-model-0.raw.md",
+      "bare-review-01-lens-default-model-0.final.md",
+      "bare-review-01-lens-default-model-0.meta.json",
+      "bare-review-01-lens-default-model-0.raw.md",
+      "bare-review-02-lens-default-model-0.final.md",
+      "bare-review-02-lens-default-model-0.meta.json",
+      "bare-review-02-lens-default-model-0.raw.md",
+      "done.json",
+      "execution-log.jsonl",
+      "execution-log.md",
+      "manifest.json",
+      "merged.md",
+      "return-contract.yaml"
+    ]
+  }
+]

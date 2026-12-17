@@ -1,0 +1,10 @@
+$ uv run pytest tests/pr_submit/test_skill_parse.py -k frozen_head -q
+tests/pr_submit/test_skill_parse.py .........                            [100%]
+
+======================= 9 passed, 16 deselected in 0.08s =======================
+$ uv run pytest tests/pr_submit/test_skill_parse.py -q
+
+============================== 25 passed in 0.13s ==============================
+$ uv run ruff check + format --check
+All checks passed!
+2 files already formatted

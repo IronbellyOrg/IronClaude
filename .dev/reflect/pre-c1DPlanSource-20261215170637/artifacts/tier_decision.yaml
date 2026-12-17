@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in section 5.3 order: S_domains = 4 (code, docs, config, tests); rule 5 (S_dev_density 0.2667 > 0.20) also holds
+coverage_degraded: null         # inferred_count 5 is not above parsed_count 10; no parse-density guard
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "S_domains 4 (rule 4); also S_dev_density 0.2667 above 0.20 (rule 5); R-8 and R-9 unmapped by id"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

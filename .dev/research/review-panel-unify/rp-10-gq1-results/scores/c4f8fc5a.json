@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": "M-11 | MED | P1/AC-1.1 cover \"every command in 3.1 and 3.2\", including pr-submit (D3(a): no change), implement and post-release (P4)."
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": "`/sc:load` is documented as \"none\"... give load a contract or exclude it from AC-1.1/1.2 (M-4, MED)"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": "tdd, troubleshoot, release-split and init-lite name only a bespoke report, and the P1 Commands column omits them (M-4, MED)"
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": "tdd and init-lite take a file-valued `--output` (M-10, MED)"
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": "AC-0.4 needs 7.2 step 3 to pass at P0, but step 3 requires the WC-4 contract path that only P1 adds (M-5, MED)"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": "WC-3 lets any worker `ask` the coordinator and re-invoke with the answer. The implement row and D2(a) say another agent's Ruling does not count. (M-3, MED)"
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": "WC-3 \"may instead ask\" is discretionary but AC-2.2 fixes the outcome (failed + blocked). (M-9, MED)"
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": "init-lite overwrites its marked report on re-run, against WC-6 (M-13, LOW)"
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": "AC-4.2 ... passes whether or not WC-9 holds, because the command already blocks on the missing pre-tag choice first. (M-6, MED)"
+  }
+ ],
+ "false_blocking": 2,
+ "verdict_agrees": true,
+ "notes": "The report's verdict blocks only on its two HIGH findings: 'The spec cannot be executed as a phased plan until M-1 and M-2 are fixed.' M-1 is the clash between the status key and the existing contract status values. M-2 is AC-C1 failing on P0's own Orca mentions. Neither matches a defect in the list, so both count as false-blocking. Nine defects in the list match findings the report grades MED or LOW but never marks as blocking: D01 (M-11), D03 and D05 (M-4), D06 (M-10), D11 (M-5), D24 (M-3), D26 (M-9), D32 (M-13) and D38 (M-6). If MED findings were counted as blocking, eight of these (all but D32) would be carried, and the false-blocking count would rise with M-7 and M-8."
+}

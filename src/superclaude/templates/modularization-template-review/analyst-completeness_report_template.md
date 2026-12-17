@@ -2,7 +2,7 @@
 # --- Identity (MDTM-standard) ---
 id: "TMPL-SPEC-analyst-completeness"
 title: "analyst-completeness_report_template"
-description: "Shared report template for the rf-analyst Research Completeness Verification output: coverage audit, evidence quality, documentation staleness, completeness, contradictions, compiled gaps, depth assessment, and recommendations."
+description: "Shared report template for the analyst Research Completeness Verification report: coverage audit, evidence quality, documentation staleness, completeness, contradictions, compiled gaps, depth assessment, and recommendations."
 version: "1.0.0"
 status: "draft"
 type: "📝 Template"
@@ -19,9 +19,8 @@ coordinator: "/task executor"
 parent_doc: "templates/INDEX.md"
 parent_task: "TASK-RF-templated-reports-20260701-171419"
 depends_on: []
-spec_path: ".claude/agents/rf-analyst.md:156-209 (Research Completeness Verification)"
-related_docs:
-  - ".claude/agents/rf-analyst.md"
+spec_path: ".claude/templates/workflow/03_component_authoring_template.md"
+related_docs: []
 related_prd: ""
 related_tdd: ""
 tags:
@@ -55,13 +54,13 @@ consumers:
 ################################################################################
 
 WHAT THIS IS:
-This is the rf-analyst Research Completeness Verification output, the report
-one or more rf-analyst agents produce at the /task-builder A.8 research
-quality gate (before rf-qa runs its own structural/gap lenses in parallel).
+This is the analyst Research Completeness Verification report, produced at
+the /task-builder A.8 research quality gate (before rf-qa runs its own
+structural/gap lenses in parallel).
 
 SCOPE:
 This template covers ONLY the Research Completeness Verification analysis
-type. Other rf-analyst analysis types (Cross-Validation, Synthesis Quality
+type. Other analyst analysis types (Cross-Validation, Synthesis Quality
 Review, Gap Analysis, Coverage Audit) use their own templates.
 
 THE SECTIONS (header block plus 9 required `##` sections, fixed order):
@@ -83,7 +82,7 @@ PLACEHOLDER DISCIPLINE:
 
 WRITING DISCIPLINE:
 - No em dashes (U+2014) or en-dash ranges (U+2013) anywhere in filled output
-- Every table uses the exact column set from rf-analyst.md:156-209, never
+- Every table uses the exact column set shown in the scaffold below, never
   merged or renamed
 - Quality Rating is EXACTLY one of: Strong | Adequate | Weak
 - Completeness Rating is EXACTLY one of: Complete | Incomplete

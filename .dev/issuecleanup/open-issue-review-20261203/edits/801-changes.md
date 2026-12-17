@@ -1,0 +1,14 @@
+- Added the "Updated 2026-12-03" block at the top | review recommended changes; relevance file /tmp/fu/relevance/801.md
+- Reworded "refuse(argv) list" to say it is a coordinator check built with the coordinator skill (#782), and added that the coordinator today is contract text | src/superclaude/core/WORKER-CONTRACT.md:75 (section 4); git grep "refuse(argv)" on origin/integration finds only unrelated `refuse` helpers in src/superclaude/skills/sc-git-protocol/scripts/vcs_plan.py:1742; issue 782 OPEN; owner answer on #716 of 2026-12-02T22:51:27Z (782 and 785 go ahead)
+- Replaced the "Current plan (local files, not pushed)" bullet and the per-section analysis bullet with a statement that the plan files were never pushed and are not in the repository, pointing to #716 review and comments | the cited .dev/brainstorms/20261120-pr686-unify files and .dev/implement/... sections are local-only (issue's own pick-up note)
+- Added a "Related issues" section: 716, 782, 322 (overlap with the worktree write boundary), WC-18 (PR 1065), WC-19 (PR 1100), PR 1012, PR 933, C12; nothing merged or closed | issue 322 OPEN, issue 782 OPEN, PR 1065 MERGED; WORKER-CONTRACT.md:346 (WC-19) and :361 (WC-18)
+- Made the S09-F16 relation to WC-18 explicit (extend, not duplicate) in Related issues | WORKER-CONTRACT.md:361-375 (WC-18 covers peer coordinator questions only)
+- Added a "Build order" section splitting Part A (contract text: S09-F14, S09-F16, S09-F27) from Part B (refuse-list code: S09-F10, S09-F34, S10-F47, waits for 782); no requirement dropped | review recommended change 3
+- Added "Open decisions for the owner": meaning of "ordinary files", ruling 25 status, row 5 and row 8 labels | review recommended changes 4 and 6; git grep -i "row 5|row 8|peripheral" on origin/integration src/superclaude/core and skills finds no matching coordinator table (only unrelated rows in sc-pr-submit-protocol, sc-recommend, sc-reflect-protocol)
+- Marked the quoted research citations as citing the unpushed plan files | same evidence as the plan-file change
+- Changed "The text is copied unchanged from #716" to say it is copied with the corrected wording | the What to build line now differs from #716
+not applied: Replace "ordinary files" with "files tracked inside the worker's own worktree" outright | left as an owner decision (option a) because the review says the meaning needs an owner answer and the issue text is the owner's
+not applied: Rewrite the "row 5" and "row 8" labels to current WC numbers | no current table to map them to was found; listed as an open decision instead
+not applied: Mention of issue 795 or a work-report entry | the body has no dependency on 795
+open decisions: (1) definition of "ordinary files"; (2) whether ruling 25 is an owner ruling; (3) keep "row 5"/"row 8" labels and add the table to the contract, or switch to WC rule numbers
+title: keep

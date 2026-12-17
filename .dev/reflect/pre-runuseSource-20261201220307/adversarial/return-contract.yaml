@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-runuseSource-20261201220307/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-runuseSource-20261201220307/adversarial"   # artifacts written directly here (not nested under adversarial/adversarial/), so reflect's on-disk check at <output>/adversarial/merged-verdict.yaml holds
+  status: "success"
+  base_variant: "opus:analyzer (variant 1)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []        # INV-002 and INV-003 (HIGH) carry written remedies in the merged verdict (judge resolution, no Round 3 at depth standard)
+  notes:
+    - "Debate used 2 advocates (one per card); a 3-way tie-break was not needed."
+    - "Position-bias dual pass skipped (see base-selection.md)."
+    - "Advocate and fault-finder replies arrived truncated; missing tails were requested and received before the transcript was written."

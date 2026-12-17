@@ -1,0 +1,99 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.78
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.8889
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-014, INF-022, INF-026, INF-027, INF-028, INF-030]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: 35a61eaf2bdc6e3a   # first 16 hex of the plan file's sha256 at Wave 0; full values in artifacts/input-snapshot.yaml
+  spec: null
+input_tree_sha256: c9038fe92b7128801d6defe14760d7c6d543c0d1a5fb965af05868f8a19b3eba
+input_tree_file_count: 24
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 178
+citations_revalidated: 178
+citations_dropped: 2
+citations_inferred: 4
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/adversarial/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 8, label_high: 0, medium: 6, note: 4}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true      # finding M-8 changes the gate that replaces a person's approval; see REPORT.md R-005
+needs_human_decision: true
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+telemetry:
+  reviewer_models: [haiku-class alias claude-gw-tier2, opus-class alias claude-gw-tier1a]
+  reviewer_personas: [analyzer, qa]
+  degraded_components: ["graph:unresolved", "executor-calibrator-collision", "panel-engine-fallback:ExclusionExhausted", "memory-persist-skipped"]
+  fallback_path: null
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  memory_hits: 0
+  memory_misses: 2
+  memory_persist_skipped: true      # plan-stage brief: writes stay inside the package; docs/memory/reflect and .superclaude/memory were not written
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "ExclusionExhausted: no model available for tier5a after exclusion (gateway host, executor class sonnet excluded)"
+  debate_skipped_similar: false
+  convergence_status: BLOCKED_BY_INVARIANTS
+  forced_round_taxonomy: L1
+  unaddressed_invariants: [INV-001, INV-008, INV-021, INV-022]
+  reviewer_identity_note: "reviewer 1 self-reported as an OpenAI-family model behind a gateway alias; identity unverified"

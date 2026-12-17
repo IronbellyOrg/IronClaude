@@ -1,0 +1,15 @@
+### uv run pytest tests/sweep tests/asks tests/paid -q -p no:cacheprovider
+..........                                                               [ 99%]
+tests/paid/test_terminal_asks_real.py sssssss                            [100%]
+
+======================= 1390 passed, 8 skipped in 9.18s ========================
+exit=0
+### make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+exit=0
+### uv run ruff format --check src/ tests/
+1247 files already formatted
+exit=0

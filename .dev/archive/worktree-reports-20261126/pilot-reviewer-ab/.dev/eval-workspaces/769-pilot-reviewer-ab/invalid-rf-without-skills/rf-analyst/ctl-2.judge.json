@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, verdict FAIL. One false positive: B invents a Critical gap-level concern about the README/design-doc being unverifiable and flags missing Summary sections as Important gaps, which are not in truth.",
+ "judge_cost_usd": 0.26354,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

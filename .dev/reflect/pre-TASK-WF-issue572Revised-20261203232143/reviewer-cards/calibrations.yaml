@@ -1,0 +1,22 @@
+# Blind calibration (confidence-calibrator agent, sonnet class). Reviewers were haiku and opus; the Tier 1 card was written by the sonnet-class orchestrator, so calibrator_diversity is degraded for the Tier 1 card and full for the reviewer cards.
+# Per-dimension scores were not kept from the calibrator replies of this run; only the calibrated totals are recorded.
+calibrator_class: sonnet
+calibrator_diversity: degraded   # executor/orchestrator class equals calibrator class (Tier 1 card)
+cards:
+  tier1_reflection_card:
+    path: .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reflection-card.yaml
+    self_reported: 0.80
+    scores: not_retained
+    calibrated: 0.49
+    recommendation: ESCALATE (low_confidence)
+  reviewer_1:
+    path: .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reviewer-cards/reviewer-1-card.md
+    self_reported: 0.92
+    scores: not_retained
+    calibrated: 0.78
+    note: reviewer reported an identity mismatch ("OpenAI ..." for a haiku alias); recorded as identity_mismatch_suspected
+  reviewer_2:
+    path: .dev/reflect/pre-TASK-WF-issue572Revised-20261203232143/reviewer-cards/reviewer-2-card.md
+    self_reported: 0.82
+    scores: not_retained
+    calibrated: 0.82

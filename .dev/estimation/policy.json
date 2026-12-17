@@ -74,19 +74,22 @@
     "id": "O-9",
     "owner_value": true,
     "illustration": null,
-    "reason": "no source proposes a value"
+    "reason": "no source proposes a value",
+    "status": "not applicable: no earlier estimator, owner decision 3 Dec 2026"
   },
   "confusion_cap": {
     "id": "O-9",
     "owner_value": true,
     "illustration": null,
-    "reason": "no source proposes a value"
+    "reason": "no source proposes a value",
+    "status": "not applicable: no earlier estimator, owner decision 3 Dec 2026"
   },
   "minimum_evaluable_coverage": {
     "id": "O-9",
     "owner_value": true,
     "illustration": null,
-    "reason": "no source proposes a value"
+    "reason": "no source proposes a value",
+    "status": "not applicable: no earlier estimator, owner decision 3 Dec 2026"
   },
   "exclusion_reasons": [
     "no-claim-comment",

@@ -1,0 +1,54 @@
+{
+ "ranking": [
+  "variant-1",
+  "variant-2"
+ ],
+ "margin": 0.05876783333333335,
+ "tiebreaker": "not needed (top two differ by 0.05 or more)",
+ "selected": "variant-1",
+ "detail": {
+  "variant-1": {
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 3
+   },
+   "total_met": 24,
+   "qual": 0.8,
+   "quant": 0.873333,
+   "combined": 0.8366665,
+   "invariant_met": 3,
+   "correctness_met": 5,
+   "debate_points_won": 11,
+   "disagreements": [
+    "COMP-5"
+   ],
+   "eligible": true
+  },
+  "variant-2": {
+   "subtotals": {
+    "Completeness": 3,
+    "Correctness": 2,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 2,
+    "Invariant & Edge Case Coverage": 3
+   },
+   "total_met": 19,
+   "qual": 0.6333333333333333,
+   "quant": 0.922464,
+   "combined": 0.7778986666666666,
+   "invariant_met": 3,
+   "correctness_met": 2,
+   "debate_points_won": 10,
+   "disagreements": [
+    "CORR-2",
+    "RISK-5"
+   ],
+   "eligible": true
+  }
+ }
+}

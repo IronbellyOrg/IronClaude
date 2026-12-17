@@ -2,7 +2,9 @@
 
 Part 1: the group, the shared ``--config`` option, ``build_deps`` and the verbs
 ``once``, ``status``, ``check-config`` and ``init-state``. Part 2: ``reset``
-(design 4.1, DF-03, DF-04, DF-57). This module only
+(design 4.1, DF-03, DF-04, DF-57). Part 3: the read-only ``slo`` verb, which
+prints the four service-level numbers of every audit file (design 10.3, issue
+820). This module only
 sequences calls into the package and maps results to exit codes; it holds no
 business logic and never imports ``subprocess`` (every command runs through
 ``runner.SubprocessRunner``). It never catches ``SystemExit`` or
@@ -82,10 +84,15 @@ def _make_runner() -> Runner:
 
 
 def _config_exit(exc: cycle.ConfigError) -> NoReturn:
-    """Write the stderr audit fallback and a one-line message; exit 2."""
-    audit.stderr_fallback(exc.reason, _EXIT_CONFIG)
+    """Write the stderr audit fallback and a one-line message; exit 2.
+
+    The exit is the reason's own code from the table: 2 for every configuration,
+    worktree, platform and approvers-text refusal, 3 for ``approvers_unreadable``.
+    """
+    code = cycle.exit_for(exc.reason)
+    audit.stderr_fallback(exc.reason, code)
     click.echo(f"issue-watch: {exc.reason}: {exc.detail}", err=True)
-    sys.exit(_EXIT_CONFIG)
+    sys.exit(code)
 
 
 def _load_config(config_path: Path, *, platform: bool = True) -> cycle.Config:
@@ -102,7 +109,7 @@ def _load_config(config_path: Path, *, platform: bool = True) -> cycle.Config:
 def issue_watch_group():
     """Poll GitHub for approved issues and start one Orca claim session each.
 
-    Run `once` from a timer. `status` and `check-config` are read-only;
+    Run `once` from a timer. `status`, `slo` and `check-config` are read-only;
     `init-state` creates the state directory; `reset` forfeits a guarantee.
 
     Examples:
@@ -112,6 +119,7 @@ def issue_watch_group():
         superclaude issue-watch init-state
         superclaude issue-watch once --dry-run
         superclaude issue-watch status --json
+        superclaude issue-watch slo --json
     """
 
 
@@ -149,6 +157,18 @@ def once_command(dry_run: bool, config_path: Path) -> None:
     sys.exit(result.exit_code)
 
 
+def _evidence_tag(evidence: str, ignored: int = 0) -> str:
+    """The `` [evidence: <token>]`` suffix of a status line; empty for ``complete``.
+
+    ``ignored`` (the skips line only) adds ``; ignored lines: <n>`` when above 0.
+    """
+    if evidence == "complete":
+        return ""
+    if ignored > 0:
+        return f" [evidence: {evidence}; ignored lines: {ignored}]"
+    return f" [evidence: {evidence}]"
+
+
 def _print_status(report: dict) -> None:
     """The text form of ``status`` (design 10.2)."""
     age = report["last_completed_cycle_age_seconds"]
@@ -164,6 +184,30 @@ def _print_status(report: dict) -> None:
     if streak["evidence"] != "complete":
         streak_line += f" [evidence: {streak['evidence']}]"
     click.echo(streak_line)
+    roles = report.get("approver_roles_warning")
+    if roles is not None:
+        line = f"approver roles unreadable: {roles['role_read_kind']}"
+        if roles["wait_s"] is not None:
+            line += f" (wait {roles['wait_s']}s)"
+        click.echo(line)
+    discovery = report["last_discovery"]
+    count = discovery["count"]
+    line = f"last discovery: {'unknown' if count is None else count}"
+    if discovery["sample"] == "previous":
+        line += ", previous sample"
+    if discovery["warning"]:
+        line += f" (warning: {cycle.DISCOVERY_WARN} or more)"
+    click.echo(line + _evidence_tag(discovery["evidence"]))
+    skips = report["skip_counts"]
+    by_reason = skips["by_reason"]
+    if by_reason is None:
+        shown = "unknown"
+    else:
+        shown = ", ".join(f"{k}={by_reason[k]}" for k in sorted(by_reason)) or "none"
+    click.echo(
+        f"skips in audit tail: {shown}"
+        + _evidence_tag(skips["evidence"], skips["ignored_lines"])
+    )
     counts = report["counts"]
     click.echo(
         "counts: " + (", ".join(f"{k}={counts[k]}" for k in sorted(counts)) or "none")
@@ -177,10 +221,32 @@ def _print_status(report: dict) -> None:
     click.echo(f"retry: {len(report['retry'])}")
     for item in report["retry"]:
         click.echo(f"  issue {item['issue']}: run from {item['cwd']}")
-        if item["argv"] is None:
+        line = f"    retry {item['retry_state']}"
+        if item["retry_at"] is not None:
+            line += f" at {item['retry_at']}"
+        if item["retry_reason"] is not None:
+            line += f" ({item['retry_reason']})"
+        click.echo(line)
+        if item["retry_state"] == "closed":
+            click.echo(
+                "    the one retry is closed: inspect the session in Orca first;"
+                f" run `reset {item['issue']} --forfeit-guarantee` only after"
+                " confirming that no session runs"
+            )
+        elif item["argv"] is None:
             click.echo("    (no claim prompt was recorded for this launch)")
         else:
             click.echo(f"    {shlex.join(item['argv'])}")
+            click.echo("    run it on the host that launched, as the same user")
+            click.echo("    wait until the first session has settled")
+            click.echo(
+                "    check the session list first: an id the host never saw"
+                " starts a new session"
+            )
+            click.echo(
+                "    the automatic path's approval and stage re-checks are not"
+                " applied to a hand replay"
+            )
 
 
 @issue_watch_group.command("status")
@@ -208,31 +274,105 @@ def status_command(as_json: bool, config_path: Path) -> None:
     )
 
 
-@issue_watch_group.command("check-config")
+def _print_slo(report: dict) -> None:
+    """The text form of ``slo``: one ``key: value`` line per report key (design 10.3)."""
+
+    def number(value: float | None, spec: str) -> str:
+        return "none" if value is None else format(value, spec)
+
+    click.echo(
+        f"approval_to_launch_p95_s: {number(report['approval_to_launch_p95_s'], 'g')}"
+    )
+    click.echo(f"cycle_exit0_share: {number(report['cycle_exit0_share'], '.4f')}")
+    click.echo(
+        "claimed_within_lease_share: "
+        f"{number(report['claimed_within_lease_share'], '.4f')}"
+    )
+    click.echo(f"stale_count: {report['stale_count']}")
+    click.echo(f"window_days: {report['window_days']}")
+    click.echo(f"evidence: {report['evidence']}")
+    click.echo(f"lines_read: {report['lines_read']}")
+    click.echo(f"skipped_lines: {report['skipped_lines']}")
+    click.echo(f"files_read: {', '.join(report['files_read']) or 'none'}")
+    click.echo(f"oldest_line_ts: {report['oldest_line_ts'] or 'none'}")
+    click.echo(f"read_error: {report['read_error'] or 'none'}")
+
+
+@issue_watch_group.command("slo")
+@click.option("--json", "as_json", is_flag=True, help="Print the report as JSON.")
 @_config_option
-def check_config_command(config_path: Path) -> None:
-    """Validate the configuration, worktree and approvers file; write nothing."""
-    config = _load_config(config_path)
+def slo_command(as_json: bool, config_path: Path) -> None:
+    """Report the four service-level numbers over every audit file (read-only).
+
+    Exit 0 whenever the report could be computed (it is a report, not an alert);
+    2 for an invalid configuration; 6 for an unreadable or missing store.
+    """
+    config = _load_config(config_path, platform=False)
+    clock = cycle.SystemClock()
     try:
-        cycle.validate_setup(config)
-        mtime, count = cycle.approvers_summary(config.approvers_file)
+        report = cycle.slo_report(
+            FileStore(config.state_dir), audit.AuditLog(config.state_dir), clock.now()
+        )
+    except StoreError as exc:
+        click.echo(f"issue-watch: {exc.reason}", err=True)
+        sys.exit(_EXIT_STORE)
+    if as_json:
+        click.echo(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        _print_slo(report)
+
+
+@issue_watch_group.command("check-config")
+@click.option(
+    "--roles",
+    "roles",
+    is_flag=True,
+    help="Read the repository roster and report who gains or loses authority.",
+)
+@_config_option
+def check_config_command(roles: bool, config_path: Path) -> None:
+    """Validate the configuration, worktree and approvers list; write nothing.
+
+    Reads the roster from GitHub only with --roles or when approver_roles is on. A
+    config with approvers_source always reads the list from GitHub once (one call),
+    and says which commit it read and whether the saved copy stood in for it.
+    """
+    config = _load_config(config_path)
+    source = config.approvers_source
+    try:
+        static_ids = cycle.validate_setup(config)
+        if source is None:
+            mtime, _ = cycle.approvers_summary(
+                config.approvers_file, allow_empty=config.approver_roles
+            )
+        else:
+            got = cycle.load_approvers(
+                config,
+                _make_runner(),
+                lambda: cycle.GH_TIMEOUT_S,
+                cycle.SystemClock().now(),
+                write_cache=False,
+            )
+            static_ids = got.ids
     except cycle.ConfigError as exc:
         _config_exit(exc)
     click.echo("configuration is valid")
     click.echo(f"state_dir: {config.state_dir}")
-    click.echo(f"approvers_file mtime: {mtime}")
-    click.echo(f"approvers_file entries: {count}")
-    # The launch account is also an approver: its own approval would count (R33).
-    # Setting approval_excluded_ids in the configuration excludes it.
-    try:
-        approvers = cycle.validate_approvers(config.approvers_file)
-    except cycle.ConfigError as exc:
-        _config_exit(exc)
-    if (
-        config.owner_account_id in approvers
-        and config.owner_account_id not in config.approval_excluded_ids
+    if source is None:
+        click.echo(f"approvers_file mtime: {mtime}")
+    else:
+        click.echo(f"approvers_source: {source.repo}@{source.branch}:{source.path}")
+        click.echo(f"approvers_commit: {got.commit}")
+        origin = "fresh" if got.origin == "fresh" else f"stale ({got.age_s}s)"
+        click.echo(f"approvers_origin: {origin}")
+    for line in cycle.roster_report(
+        config,
+        static_ids,
+        _make_runner(),
+        lambda: cycle.GH_TIMEOUT_S,
+        read=roles or config.approver_roles,
     ):
-        click.echo("warning: approver_is_launch_account")
+        click.echo(line)
 
 
 @issue_watch_group.command("init-state")

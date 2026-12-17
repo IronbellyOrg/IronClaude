@@ -749,3 +749,23 @@ def test_the_question_diagnostic_is_sanitized_and_bounded(argv_log, fake_clock):
     result = read_questions(source, fake_clock)
     assert result.code == "consumer-fenced"
     assert "\x1b" not in result.diagnostic and len(result.diagnostic.encode()) <= 2048
+
+
+# -- issue 706, Task 11: the sweep file adds no call to the worker tool ---------------------------------
+
+
+def test_allowed_shapes_forbidden_prefixes_and_call_cap_are_the_stored_copy():
+    assert adapter.WORKER_LIST_TEMPLATE == (
+        "orchestration", "worker-list", "--json", "--limit", "100",
+    )  # fmt: skip
+    assert adapter.DISCOVERY_TEMPLATE == ("skills", "list", "--json")
+    assert adapter.QUESTION_TEMPLATE == (
+        "orchestration", "check", "--all", "--types", "question",
+    )  # fmt: skip
+    assert FORBIDDEN_PREFIXES == frozenset(
+        {
+            "check", "--ack", "--wait", "--retry-request", "--peek", "dispatch",
+            "inbox", "run-use", "run-create", "send", "ask", "reply", "reset",
+        }
+    )  # fmt: skip
+    assert adapter.MAX_CALLS_PER_CYCLE == 5

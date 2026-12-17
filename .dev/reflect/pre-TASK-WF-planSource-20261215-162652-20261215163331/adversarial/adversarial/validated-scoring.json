@@ -1,0 +1,429 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.964792,
+      "variant_score": 0.882396,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Variant 1 covers all the audit requirements in the reviewer brief (dropped spec requirements, unpassable checks, wrong citations, dependencies, gate rules) across the whole plan: not met.",
+          "evidence": "Closing line: \"Not checked: the lines of the plan before line 60 (Tasks 1-2), `harness_orca_argvs` and `shape_ok` ... and the bodies of `tests/skills/test_worker_contract.py` beyond line 2010\". The card also says \"I Read all of the plan (lines 60-224)\", so Tasks 1 and 2 were never audited against the spec.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Variant 1 addresses edge cases and failure scenarios in the audited plan.",
+          "evidence": "F1: \"A recreate through `create_args` therefore switches a disabled job on.\" F2: \"The plan does not say what a missing key means. If it counts as false, the existing tests get `needs-migration` and fail.\" F2 also covers the case where the real `automations list` lacks the field: \"every real job is either always flagged or never flagged\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Variant 1 includes dependencies and prerequisites of the audited plan.",
+          "evidence": "\"What held up\" section: \"Dependency order: no forward dependencies.\" F7: \"Tasks 9 and 10 depend only on Task 7, so their order is not enforced either.\" F1 names the prerequisite fact that create_args hard-codes \"--enabled\" (net.py:52).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Variant 1 defines success/completion criteria (what a corrected plan must state and how the card's verdict is graded).",
+          "evidence": "Recommendations: \"F2: state that a missing `reuseSession` key keeps `exists`, and that the `exists` dict is byte-equal to today's. Add `reuseSession` to the result only on `needs-migration`.\" Verdict line: \"three blocking defects, all in Task 12 ... Three more are real but non-blocking, and two are minor.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Variant 1 specifies what is out of scope or not done by the review.",
+          "evidence": "Closing paragraph: \"Not checked: the lines of the plan before line 60 (Tasks 1-2), `harness_orca_argvs` and `shape_ok` (so F3's shape match is inferred) ... Nothing was run.\" Also F3 is tagged \"[INFERRED: I did not Read `harness_orca_argvs` or `shape_ok`...]\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Variant 1 has no factual errors or hallucinated claims: not met.",
+          "evidence": "Header paragraph: \"The T1 card's line numbers for the plan (for example \\\"tasklist:149\\\") do not match the file on disk.\" The debate (round2-rebuttal-1, X-003) found this false. F1 also says \"Three tests pin it\" including `tests/engine/test_allowlist_asks.py:120`, which feeds \"--enabled\" as a bad workspace value and is not a pin (conceded in round 2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Not every technical remedy variant-1 recommends is feasible under the stated constraints.",
+          "evidence": "Accepted pass 2. Recommendations, F1 line: 'Either change `create_args` and update the three pins, or add a disable step after the recreate.' Finding F1 itself says create_args hard-codes '--enabled' (net.py:52), so the second option recreates the job switched on and only then disables it. The spec says 'the migration never switches a job on' (source.md:209) and the plan's check says 'its `enabled` value is not changed to true' (plan:192). A switch-on followed by a disable breaks both, and the card offers that option as an equal choice without saying so. Pass 1 treated each remedy as implementable without testing it against source.md:209; that reading misses the constraint.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Recommendations: \"F1: state how a recreated job stays disabled. Either change `create_args` and update the three pins, or add a disable step after the recreate.\" \"F4: split the record and state writes from the pure answer function, and say so in Tasks 5 and 6.\" Each is an implementable plan edit.",
+          "pass_2_evidence": "Searched Findings and Recommendations. Recommendation F1 offers 'add a disable step after the recreate'. Recreating through the existing enabled job arguments would first switch the job on, violating the spec's requirement that migration never switch a job on, even if it were disabled afterwards."
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Variant 1 uses terminology consistently and accurately throughout.",
+          "evidence": "Findings use one scheme throughout: \"F1 (blocking, unpassable check)\", \"F4 (MAJOR, non-blocking, contradiction)\", \"F7 (MINOR)\", matching the findings block (\"category\":\"unpassable-check\", \"blocking\":true). Plan is called \"plan:NNN\" and spec \"source.md:NNN\" consistently.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Variant 1 has no internal contradictions: not met.",
+          "evidence": "The card says the T1 card's line numbers \"do not match the file on disk\" yet cites the same numbers itself (\"Task 12 says `--migrate` ... (plan:186, :192)\", \"plan:149\"); debate X-003 settled this. It also says \"I Read all of the plan (lines 60-224)\" while its last line says Tasks 1-2 before line 60 were not checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Variant 1's claims are supported by evidence or rationale within the document.",
+          "evidence": "Nearly every finding carries file:line citations and quoted values, e.g. F2: \"`{\\\"status\\\": \\\"exists\\\", \\\"enabled\\\": True}` at `tests/asks/test_asks.py:563-566` and `{\\\"status\\\": \\\"exists\\\", \\\"enabled\\\": False}` at `:596`. Their fake rows have no `reuseSession` key (`:552`, `:595`).\" The inferred F3 is flagged as inferred.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Variant 1 orders its sections logically (prerequisites before dependents).",
+          "evidence": "Order: verdict, \"## What I checked\" (with what held up), \"## Findings\", \"## Recommendations\", \"## Findings block\", then the reviewer self-report and the not-checked line. Scope precedes the findings, and recommendations follow them.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Variant 1 keeps a consistent hierarchy depth with no orphaned subsections.",
+          "evidence": "A single level of `##` headings (What I checked, Findings, Recommendations, Findings block) with a flat F1-F8 list under Findings; no stray deeper headings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Variant 1 separates concerns between sections.",
+          "evidence": "Scope and confirmed facts are in \"What I checked\", defects in \"Findings\", fixes in \"Recommendations\", and the machine-readable record in \"Findings block\"; each finding is graded by consequence separately from its fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Variant 1 provides navigation aids and cross-references.",
+          "evidence": "Stable IDs F1-F8 are reused in the Recommendations (\"- F1: state how a recreated job stays disabled...\") and in the findings block; plan and spec locations are given as \"plan:186\" and \"source.md:208\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Variant 1 follows the reviewer-card conventions set in the brief.",
+          "evidence": "Ends with the exact heading \"## Findings block\", a fence labelled \"findings-v2\" holding JSON lines with id, severity, blocking, category, lens \"reflect-pre\", claim, refs, citations, then the line \"reviewer_model_self_report: claude-gw-tier1b ...\". No MINOR finding is marked blocking (F7, F8).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Variant 1 uses unambiguous language (hedging marked and rare).",
+          "evidence": "Statements are definite (\"`create_args` hard-codes `\\\"--enabled\\\"` (`src/superclaude/cli/asks/net.py:52`)\"); the few hedges are explicitly labelled, e.g. \"[INFERRED: I did not Read `harness_orca_argvs` or `shape_ok`...]\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Variant 1 is concrete rather than abstract.",
+          "evidence": "F2 names exact expected dicts and lines (\"`tests/asks/test_asks.py:563-566`\", \":596\"); F5 names the missing options \"`--state-dir`, `--tab-records-dir` and `--projects-dir`\"; each recommendation names a Task or file.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Variant 1's sections each have a clear one-sentence purpose.",
+          "evidence": "Section titles state the purpose: \"What I checked\", \"Findings\", \"Recommendations\", \"Findings block\"; the opening verdict line summarises the card in one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Variant 1 defines acronyms and domain terms on first use: not met.",
+          "evidence": "Terms are used undefined: \"The T1 card\", \"`FakeOrca`\", \"`ASK_CONTROL`\", \"`needs-migration`\", \"`reuseSession`\", \"unpassable check\", \"M-c\" (\"`source.md:325` (M-c)\"). A reader without the plan and brief cannot tell what these mean.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Variant 1 identifies actionable next steps and decision points.",
+          "evidence": "A \"## Recommendations\" section gives one action per finding, e.g. \"F3: name where the removal argv goes so that `test_callsite_inventory.py:484-502` stays true, or say that test is edited.\" F1 states \"Which of those to do is a decision\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Variant-1 identifies at least 3 risks with a likelihood and impact assessment.",
+          "evidence": "Accepted pass 1. Impact is graded on every finding by severity plus a blocking flag in the findings block (F1-F3 'MAJOR' blocking true, F4-F6 'MAJOR' blocking false, F7-F8 'MINOR'). Likelihood is stated in distinct grades on at least three findings: certain for F1 ('A recreate through `create_args` therefore switches a disabled job on'), conditional for F2 ('If the real `automations list` does not carry the field, every real job is either always flagged or never flagged', tied to source.md:208 being unverified), probable and inferred for F3 ('would likely admit the harness argv. [INFERRED: ...]'), and possible for F8 ('it may never reach the Coder coordinator'). Pass 2 required an explicit probability statement and overlooked that these certainty grades are the likelihood assessment for a defect audit.",
+          "verdict": "MET",
+          "pass_1_evidence": "Eight findings, each graded by consequence: \"F1 (blocking, unpassable check)\", \"F4 (MAJOR, non-blocking, contradiction)\", \"F7 (MINOR)\"; likelihood is stated via certainty labels (\"A recreate through `create_args` therefore switches a disabled job on\" versus \"[INFERRED ...]\" for F3).",
+          "pass_2_evidence": "Searched the verdict, Findings F1-F8 and Recommendations. Severity and consequences are stated, and F3 says a policy template would 'likely' admit the harness arguments, but there are not three risks with explicit probability assessments."
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Variant 1 gives a mitigation for each identified risk.",
+          "evidence": "\"## Recommendations\" lists a fix for every finding F1 to F8, e.g. \"F7: move the `owned` `--help` check to Task 10's acceptance.\" \"F8: add the follow-up to Task 14's content list.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Variant 1 addresses failure modes and recovery procedures.",
+          "evidence": "F1 failure mode: a recreate switches a disabled job on; recovery: \"Either change `create_args` and update the three pins, or add a disable step after the recreate.\" F2 failure mode: \"the existing tests get `needs-migration` and fail\"; recovery: keep `exists` byte-equal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Variant 1 considers external dependencies and their failure scenarios.",
+          "evidence": "F2: \"`source.md:208` says the field name and the Orca verbs are unverified. If the real `automations list` does not carry the field, every real job is either always flagged or never flagged.\" F3 depends on the harness's `automations remove` verb.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Variant 1 includes a validation mechanism for risk detection.",
+          "evidence": "Recommends tests that detect each risk (\"add it to the order test\" for F6; keep `test_callsite_inventory.py:484-502` true for F3), and the card validates itself by marking unread citations: \"[INFERRED: I did not Read `harness_orca_argvs` or `shape_ok`...]\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Variant 1 addresses boundary conditions for collections (empty, single, multiple).",
+          "evidence": "F6: \"With no record, more than one connected terminal gives `ambiguous`. With no record, a connected terminal that has no match gives `unknown`. Two terminals where one is unmatched satisfy both.\" F2 also covers a listed row with no `reuseSession` key.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Variant 1 handles state-variable interactions across component boundaries.",
+          "evidence": "F4: Task 5 \"writes nothing\" but Task 4 writes the record and \"Task 6 then extends 'the decision step' so `wait` and `ambiguous` write `waiting_since` and `last_alert`\"; F1 covers the `enabled` state across migration and `create_args`.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Variant 1 identifies guard-condition gaps (missing validation, unguarded assumptions).",
+          "evidence": "F2: \"The plan does not say what a missing key means\"; F5: \"`--repo` alone cannot name that folder\" and the lock path has \"no option or environment override\"; F6: no order for overlapping rules.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Variant 1 covers count-divergence scenarios (off-by-one, inclusive/exclusive ranges).",
+          "evidence": "Searched all findings F1-F8, \"What held up\" and Recommendations. The only counts are the roster comment \"(20)\" cited as correct and \"three tests pin it\" (itself overcounted); no off-by-one or range analysis is performed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Variant 1 considers interaction effects when components combine.",
+          "evidence": "F3: adding the migration argv to `ASK_CONTROL` interacts with the harness inventory test (\"That test asserts that no ask policy admits any harness argv\"); F4 combines Tasks 4, 5 and 6; F1 combines `--migrate` with the hard-coded `--enabled`.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 1,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 2
+      },
+      "total_met": 17,
+      "denominator": 30,
+      "qual_score": 0.5666666666666667,
+      "quant_score": 0.919444,
+      "variant_score": 0.7430553333333334,
+      "invariant_met": 2,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Variant 2 covers all the audit requirements in the reviewer brief across the whole plan: not met.",
+          "evidence": "Adherence summary says \"14 task-level work units ... Fully adherent at task level: 12\" with no per-task evidence, and the card never mentions Task 12 (ask-net migration), where the debate found three blocking defects. Sections searched: Deviations, Finding details, Adherence summary, Notes.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Variant 2 addresses edge cases and failure scenarios in the audited plan.",
+          "evidence": "F1 detail: \"A normal explicit negative assertion necessarily contains that text. ... As written, the search can reject the very test the task requests.\" F2 detail: the same function has incompatible write rules across three tasks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Variant-2 includes the dependencies and prerequisites relevant to its audit.",
+          "evidence": "Accepted pass 2. Deviations F2 traces the cross-task chain: 'The preceding task requires that function to write the first standing-session record. The following task also adds persistent waiting times', with plan lines 72, 77, 87, 95 and 101-107. Notes names the plan's external prerequisites: 'Live Orca reply fields and available migration commands remain unverified implementation inputs.' The criterion asks that dependencies and prerequisites be included, not that a separate dependency-order check be run, so pass 1's objection that no dependency-order check appears does not defeat it.",
+          "verdict": "MET",
+          "pass_1_evidence": "Searched Deviations, Finding details, Adherence summary and Notes. The only dependency-like remarks are the \"preceding task\" and \"following task\" wording in F2 and the Notes line on gate rules; no statement checks task dependency order or prerequisites.",
+          "pass_2_evidence": "Deviations F2 connects the preceding record-writing task, the idle task and the following waiting-state task; Finding details F2 explains how the earlier acceptance tests must remain valid after the later task."
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Variant 2 defines success/completion criteria.",
+          "evidence": "Header: \"Verdict: FAIL. Two acceptance-check contradictions block execution. The coverage-matrix finding is non-blocking.\" F1 detail states what a passing plan needs: \"distinguish production uses from negative-test references, or explicitly choose a complete expected-argument assertion that contains no old-flag reference.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Variant-2 states what is outside its scope.",
+          "evidence": "Accepted pass 2. The header says 'Diff scope: Pre-execution audit of the plan against its source specification. No implementation diff was supplied.' Notes says 'No shell commands or tests were run and no files were changed. Live Orca reply fields and available migration commands remain unverified implementation inputs' and 'The reviewer did not treat the deferred ownership-command help check as an unconditional earlier-task failure.' These are explicit exclusions. Pass 1 wanted a list of unread files; that is a stronger standard than the criterion sets, and the debate's 'nothing under not checked' remark concerns per-task depth, not the absence of any scope statement.",
+          "verdict": "MET",
+          "pass_1_evidence": "Notes only say \"No shell commands or tests were run and no files were changed. Live Orca reply fields and available migration commands remain unverified implementation inputs.\" There is no list of files or plan ranges that were not read (searched Adherence summary and Notes); the debate conceded \"nothing under 'not checked'\".",
+          "pass_2_evidence": "The header states 'Pre-execution audit of the plan against its source specification. No implementation diff was supplied.' Notes states 'No shell commands or tests were run and no files were changed.'"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Variant-2 is not free of incorrect claims.",
+          "evidence": "Accepted pass 2, with an added error. Finding details F2: 'Correcting that boundary changes named acceptance checks, so this is blocking.' Variant-2's own round-2 rebuttal withdrew this: 'A careful implementer can pass every check', since plan:101 names waiting.py as the way out. Adherence summary: 'Fully adherent at task level: 12' with Drift on only 2 units counts Task 12 as fully adherent, but the debate settled that variant-2 missed Task 12 entirely and that Task 12 carries real defects (variant-1 F1 and F2, both still blocking after round 2). Pass 1 checked only the line citations, which are accurate, and missed these two false claims.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Its cited plan lines were confirmed in the debate (F1: negative assertion at plan:173/179 versus search at plan:180; F2: plan:72, :87, :95, :101). The matrix counts (\"five parsed rows and 34 inferred rows\", 39 total) match the T1 summary. Round 2 found no false repo fact in its three findings.",
+          "pass_2_evidence": "Searched Deviations F2, Finding details F2 and Notes. F2 says 'Correcting that boundary changes named acceptance checks, so this is blocking.' The plan already permits waiting.py, and idle-only inputs need not exercise the connected-session record write; the Round 2 rebuttal withdraws this blocking assessment."
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Variant 2's proposed remedies are technically feasible.",
+          "evidence": "F1 detail: \"limit to production uses, or explicitly choose a complete expected-argument assertion\" (an exact-argv assertion needs no flag text). F2 detail: identify \"which callable remains write-free and which callable owns the required writes\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Variant 2 uses terminology consistently and accurately: not met.",
+          "evidence": "The deviations table grades F1, F2 and F3 as \"MEDIUM\", while the findings block grades them \"severity\":\"MAJOR\" (F1 and F2 \"blocking\":true); \"MEDIUM\" is not in the brief's CRITICAL/MAJOR/MINOR vocabulary. Table headings \"Blocking (Decision)\" and the category \"Drift\" are used for pre-execution plan defects without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Variant 2 has no internal contradictions: not met.",
+          "evidence": "Table row F1: \"... | MEDIUM\" but \"Blocking (Decision)\"; the findings block gives F1 \"severity\":\"MAJOR\",\"blocking\":true. The header says \"Two acceptance-check contradictions block execution\" yet each table row is graded MEDIUM (debate item X-004).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Not all of variant-2's substantive claims are supported by evidence in the card.",
+          "evidence": "Accepted pass 2. The three findings carry plan and spec line citations, as pass 1 says. But the Adherence summary's 'Spec units audited: 14 task-level work units ... Fully adherent at task level: 12' names none of the 12 units and gives no per-task evidence for them, and the debate conceded 'Per-task evidence is thin: no per-task files read'. The card's headline completion count is unsupported, and it is wrong for Task 12.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Each table row has an Evidence cell with plan line numbers (\"requires the negative assertion at lines 173 and 179, then requires no search matches in source or tests at line 180\"), and F3 cites \"source.md:133-160, :175-199, :323-324, :326, and :328\" and the matrix \"lines 18-440\".",
+          "pass_2_evidence": "Searched Deviations, Finding details, Adherence summary and Notes. The findings have citations, but 'Fully adherent at task level: 12' is asserted without identifying those units or providing their acceptance-check audit. The completion count exceeds the support the document supplies."
+        },
+        {
+          "id": "STR-1",
+          "claim": "Variant 2 orders its sections logically.",
+          "evidence": "Header and verdict, \"## Deviations\" table, \"## Finding details\", \"## Adherence summary\", \"## Notes\", then \"## Findings block\" last, with the machine-readable block after the human-readable material.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Variant 2 keeps a consistent hierarchy depth.",
+          "evidence": "Single level of `##` headings (Deviations, Finding details, Adherence summary, Notes, Findings block) under one `#` title; no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Variant 2 separates concerns between sections.",
+          "evidence": "The table summarises each deviation, \"Finding details\" explains it, \"Adherence summary\" gives counts and \"Notes\" gives gate-rule and run-scope remarks; the Evidence column also repeats content of Finding details, a mild overlap.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Variant 2 provides navigation aids and cross-references.",
+          "evidence": "Table rows F1-F3 map to \"F1:\", \"F2:\", \"F3:\" paragraphs under \"Finding details\" and to the same IDs in the findings block; locations are given as plan and matrix line numbers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Variant 2 follows the reflect-reviewer card conventions.",
+          "evidence": "Uses the reflect-reviewer deviation-table layout (\"Total deviations: 3\", Category \"Drift\"), then the exact \"## Findings block\" heading, a \"findings-v2\" fence of JSON lines with lens \"reflect-pre\", and the line \"reviewer_model_self_report: claude-gw-tier2[1m] ...\".",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Variant-2's language is not unambiguous.",
+          "evidence": "Accepted pass 1. The severity of the two lead findings is stated three incompatible ways: the 'What diverged' cell opens 'Blocking (Decision)', the Severity column says 'MEDIUM', and the findings block says '\"severity\":\"MAJOR\",\"blocking\":true' (the debate settled this MEDIUM versus MAJOR conflict). A reader cannot tell how severe F1 and F2 are. Tasks are named by description only ('The automation-session change', 'The idle-decision task', 'The preceding task', 'The following task'), never by Task number. Pass 2 quoted F1 and F3 detail sentences that are direct, but they do not resolve the severity ambiguity.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "The table refers to tasks and flags by circumlocution: \"The idle-decision task\", \"The preceding task\", \"The following task\", \"the old session flag\", \"the automation-session change\" instead of Task numbers or `--fresh-session`; F2 asks the plan to \"establish a separate write-free function to which its no-write promise applies\".",
+          "pass_2_evidence": "Finding details F1 says 'The repository search rejects the required negative test'; F3 says 'This is a coverage-accounting defect, not evidence that all those behaviours are absent from the plan.' These statements distinguish the alleged defects explicitly."
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Variant-2 is concrete rather than abstract.",
+          "evidence": "Accepted pass 2. Deviations F1 names plan lines 173, 179 and 180 and the exact conflict; Finding details F1 names the flag '`--fresh-session`' and gives two concrete remedies: 'distinguish production uses from negative-test references, or explicitly choose a complete expected-argument assertion that contains no old-flag reference.' F2 cites lines 72, 77, 87, 95 and 101-107; F3 lists concrete spans 'source.md:133-160, :175-199, :323-324, :326, and :328' and names the concrete omitted items ('failure exit codes, logging, and refusal to launch after a command failure', 'the refreshed terminal-list check'). Pass 1's points (no Task numbers, no action for F3) are clarity and actionability gaps, not abstraction; the findings are specific, not general principles.",
+          "verdict": "MET",
+          "pass_1_evidence": "F2 and F3 stay abstract: \"persistent waiting-state writes\", \"requirement-bearing parts of the specification\", \"several final review refinements\"; no Task numbers, test names or file paths other than line ranges, and F3 gives no next action.",
+          "pass_2_evidence": "Deviations F1 names plan lines 173, 179 and 180 and the conflicting negative assertion and search; F2 names the record writes, the no-write assertion and waiting-state persistence."
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Variant 2's sections each have a clear purpose.",
+          "evidence": "Section titles state purpose: \"Deviations\", \"Finding details\", \"Adherence summary\", \"Notes\", \"Findings block\"; the header gives \"Total deviations: 3\" and a one-line verdict.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Variant-2 does not define all domain terms on first use.",
+          "evidence": "Accepted pass 2. The card explains some terms ('`--fresh-session`, the old flag that starts a fresh session'; 'pure, meaning it changes no files'), as pass 1 found. But 'Drift' is used as the Category for all three rows with no definition, 'Orca' first appears in Notes unexplained, and 'five parsed rows and 34 inferred rows' of the 'coverage matrix' is used without saying what a parsed or inferred row is. The criterion needs every term defined, so partial definition is not enough.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F1 detail: \"`--fresh-session`, the old flag that starts a fresh session\"; \"the answer function ... changes no files\" for \"pure\"; \"Spec units audited: 14 task-level work units\"; \"a coverage-accounting defect, not evidence that all those behaviours are absent from the plan\".",
+          "pass_2_evidence": "Searched the header, Deviations, Finding details and Notes. 'Drift' is used as a taxonomy category without definition, and Orca and the coverage-matrix terminology are introduced without explanation. The card does explain 'pure' later, but not every domain term."
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Variant 2 identifies actionable next steps or decision points.",
+          "evidence": "Marks decision points (\"Blocking (Decision)\") and gives fix directions: F1 \"The plan needs to distinguish production uses from negative-test references\"; F2 \"Correcting that boundary changes named acceptance checks, so this is blocking.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Variant 2 identifies at least 3 risks with a coherent likelihood and impact assessment: not met.",
+          "evidence": "Three findings, but the impact grades conflict: the table grades all three \"MEDIUM\" while the findings block gives F1 and F2 \"severity\":\"MAJOR\",\"blocking\":true. No likelihood is assessed for any finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Variant 2 gives a mitigation for each identified risk: not met.",
+          "evidence": "F1 and F2 detail paragraphs name a remedy, but F3 (\"The coverage percentage is not evidence of complete specification coverage\") ends with a description of omissions and no corrective action; there is no recommendations section.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Variant 2 addresses failure modes and recovery procedures.",
+          "evidence": "F1: \"As written, the search can reject the very test the task requests\" with the recovery \"explicitly choose a complete expected-argument assertion that contains no old-flag reference\". F2: the same function has incompatible write rules, resolved by naming which callable is write-free.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Variant-2 does not consider external dependencies together with their failure scenarios.",
+          "evidence": "Accepted pass 1. The only external-dependency statement is in Notes: 'Live Orca reply fields and available migration commands remain unverified implementation inputs.' It names the dependency but gives no failure scenario or consequence (for example, what happens if the Orca list reply lacks reuseSession, the point variant-1 F2 makes). The F3 items pass 2 cites ('failure exit codes ... refusal to launch after a command failure') are listed as rows missing from the coverage matrix, and F3 itself says it is 'not evidence that all those behaviours are absent from the plan', so they are not an analysis of how a dependency fails. The debate settled that variant-2 missed Task 12, the Orca-dependent task.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Only one line in Notes: \"Live Orca reply fields and available migration commands remain unverified implementation inputs.\" It names the dependency but gives no failure scenario or consequence; Task 12's Orca-dependent behaviour is not examined at all.",
+          "pass_2_evidence": "Finding details F3 identifies missing accounting for 'failure exit codes, logging, and refusal to launch after a command failure' and the 'refreshed terminal-list check'. Notes separately marks live Orca reply fields and migration commands as unverified inputs."
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Variant 2 includes a validation mechanism for risk detection.",
+          "evidence": "F3 audits the coverage matrix itself as a detection mechanism (\"The matrix's complete row list is at lines 18-440. Missing spans include source.md:133-160, :175-199, :323-324, :326, and :328\"), and Notes record the gate-rule check: \"No checkbox lines or numbered-list task lines were found in the plan.\"",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Variant 2 addresses boundary conditions for collections (empty, single, multiple): not met.",
+          "evidence": "Searched Deviations, Finding details, Adherence summary and Notes. None addresses empty, single or multiple-element cases (for example the overlapping one-terminal and two-terminal answers); only counts of plan tasks and matrix rows appear.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Variant 2 handles state-variable interactions across component boundaries.",
+          "evidence": "F2: \"The connected-session task requires the answer function to write the standing-session record. ... The waiting-state task requires persistent writes for answers produced by the idle-session cases.\" It identifies the write boundary across three tasks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Variant-2 does not identify guard-condition gaps in the plan.",
+          "evidence": "Accepted pass 1. F1 and F2 are contradictions between acceptance checks (Deviations F1, F2). F3 names guard-like behaviours ('preservation of branch checks, the existing-coordinator check, and the refreshed terminal-list check') only as rows missing from the coverage matrix, and states 'This is a coverage-accounting defect, not evidence that all those behaviours are absent from the plan' and 'Some of these are present in the plan.' So it explicitly does not claim a missing guard. No finding flags an unguarded assumption or missing validation, such as the undefined missing-reuseSession case. Pass 2 read F3's list as guard gaps, which F3 itself disclaims.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Searched all three findings and Notes. F1 and F2 are contradictions between acceptance checks and F3 is coverage accounting; none identifies a missing guard, validation or unguarded assumption in the plan's logic.",
+          "pass_2_evidence": "Finding details F3 names missing coverage accounting for failure exit codes and refusal to launch, preservation of branch checks, the existing-coordinator check and the refreshed terminal-list check."
+        },
+        {
+          "id": "INV-4",
+          "claim": "Variant 2 covers count-divergence scenarios (off-by-one, inclusive/exclusive ranges): not met.",
+          "evidence": "Searched Adherence summary (\"14 task-level work units ... 39 recorded coverage rows. Fully adherent at task level: 12\") and F3. Counts are reported only, with no analysis of off-by-one or range divergence.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Variant 2 considers interaction effects when components combine.",
+          "evidence": "F1: the required negative test combined with the repository-wide search check (\"A direct negative assertion contains the forbidden search text and therefore fails the search\"); F2: Tasks 4, 5 and 6 combine on one answer function.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1"
+}

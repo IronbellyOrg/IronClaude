@@ -1,0 +1,142 @@
+"""Tests for the coordinator guide loader (sc-coordinator-protocol/scripts/load-guide.sh).
+
+The real script runs with a fake ``orca`` command in a pytest temporary directory.
+Nothing here touches the network, a real Orca or the operator's ``~/.claude``.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+LOADER = (
+    REPO_ROOT
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-coordinator-protocol"
+    / "scripts"
+    / "load-guide.sh"
+)
+
+BASH = shutil.which("bash")
+TIMEOUT = shutil.which("timeout")
+
+pytestmark = pytest.mark.skipif(
+    BASH is None or TIMEOUT is None,
+    reason="bash and timeout are both needed to run the loader",
+)
+
+
+def _fake_orca(directory: Path, body: str) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    script = directory / "orca"
+    script.write_text("#!/bin/sh\n" + body)
+    script.chmod(0o755)
+
+
+def _run(
+    tmp_path: Path, path_dirs: list[Path], extra_env: dict[str, str] | None = None
+):
+    """Run the loader in an empty working directory; return (result, work dir)."""
+    work = tmp_path / "work"
+    work.mkdir(exist_ok=True)
+    env = {
+        "PATH": os.pathsep.join(str(d) for d in path_dirs),
+        "HOME": str(tmp_path / "home"),
+    }
+    env.update(extra_env or {})
+    result = subprocess.run(
+        [BASH, str(LOADER)],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    return result, work
+
+
+def _system_path() -> list[Path]:
+    return [
+        Path(p) for p in os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep) if p
+    ]
+
+
+def _assert_refusal(result, code: int, message: str, work: Path) -> None:
+    assert result.returncode == code
+    assert result.stdout == ""
+    assert result.stderr.startswith("E-COORD-NO-GUIDE: " + message)
+    assert list(work.iterdir()) == []
+
+
+def test_loader_is_executable_and_names_the_one_command():
+    text = LOADER.read_text()
+    assert os.access(LOADER, os.X_OK)
+    assert text.count("orca skills get orchestration") == 1
+    assert "LOAD_GUIDE_TIMEOUT:-60" in text
+
+
+def test_nonempty_guide_passes_through(tmp_path):
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "printf 'first line\\nsecond line\\n'\n")
+    result, work = _run(tmp_path, [bin_dir, *_system_path()])
+    assert result.returncode == 0
+    assert result.stdout == "first line\nsecond line\n"
+    assert result.stderr == ""
+    assert list(work.iterdir()) == []
+
+
+def test_nonzero_exit_is_refused(tmp_path):
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "echo 'half a guide'\nexit 1\n")
+    result, work = _run(tmp_path, [bin_dir, *_system_path()])
+    _assert_refusal(result, 3, "command failed (exit 1)", work)
+
+
+def test_absent_command_is_refused(tmp_path):
+    only = tmp_path / "only"
+    only.mkdir()
+    (only / "bash").symlink_to(BASH)
+    (only / "timeout").symlink_to(TIMEOUT)
+    result, work = _run(tmp_path, [only])
+    _assert_refusal(result, 3, "command failed (exit 127)", work)
+
+
+def test_timeout_is_refused(tmp_path):
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "sleep 5\necho late\n")
+    result, work = _run(
+        tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": "1"}
+    )
+    _assert_refusal(result, 3, "command failed (exit 124)", work)
+
+
+@pytest.mark.parametrize("limit", ["0", "00", "-1", "1.5", "abc"])
+def test_invalid_timeout_override_is_refused(tmp_path, limit):
+    # GNU timeout reads 0 as "no limit"; a hung command must never block startup.
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "sleep 5\necho late\n")
+    result, work = _run(
+        tmp_path, [bin_dir, *_system_path()], {"LOAD_GUIDE_TIMEOUT": limit}
+    )
+    _assert_refusal(result, 3, f"invalid LOAD_GUIDE_TIMEOUT ({limit})", work)
+
+
+def test_empty_output_is_refused(tmp_path):
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "exit 0\n")
+    result, work = _run(tmp_path, [bin_dir, *_system_path()])
+    _assert_refusal(result, 4, "empty guide text", work)
+
+
+def test_whitespace_only_output_is_refused(tmp_path):
+    bin_dir = tmp_path / "bin"
+    _fake_orca(bin_dir, "printf '  \\n\\t\\n \\n'\n")
+    result, work = _run(tmp_path, [bin_dir, *_system_path()])
+    _assert_refusal(result, 4, "empty guide text", work)

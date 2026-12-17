@@ -36,6 +36,10 @@ Reading: the winner depends on the weighting. The two arms with Sonnet in seat S
 - **The conditional combined arm (Sonnet panel + narrowed rule)** that the two sessions pre-agreed does not run: the Sonnet panel is not a lever and the rule failed G3. A different combination (wonsol with the narrowed rule) is a new idea that needs its own pre-registration and the owner's order.
 - **Decision-grade next step (my recommendation, for the owner):** run wonsol against a same-day ember control on at least two NEW plans (not the four used so far, which now carry three tests' worth of knowledge), with the same registered rule and the time cost stated, before any change to the panel's default models.
 
+## Rebuilding this report
+
+The published tables were produced by `joint_report.py` from score and run files. Six stronger-panel input sets are not in the repository (they are named in `run-joint.sh`), so the 0.432 versus 0.188 comparison and the bootstrap results can be read here as archived text but cannot be reproduced from the repository. Do not describe this report as rebuilt. Whether those inputs still exist elsewhere is not established. The blocking-recall column of the severity rows was computed with the pre-correction numerator (see `../20261116-severity-test/RECALL-CORRECTION.md`).
+
 ## Limits
 
 One ember-based family of panels, plans only, 36 known defects, two plans with no blocking defect, ground truth written by a model session, 5 runs per arm per plan, the four plans reused across tests, several arms run under different machine load, the Claude Code program updated twice during the day (a few runs lost to a missing binary and rerun once), originals of rerun runs never judged (so "as run" and "rerun substituted" scores coincide; the moved-aside runs are counted in the table).

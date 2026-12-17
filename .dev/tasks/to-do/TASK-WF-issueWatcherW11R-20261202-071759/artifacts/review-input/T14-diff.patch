@@ -1,0 +1,235 @@
+diff --git a/tests/issue_watch/test_security_invariants.py b/tests/issue_watch/test_security_invariants.py
+index 8a1419a60..3a53e4e33 100644
+--- a/tests/issue_watch/test_security_invariants.py
++++ b/tests/issue_watch/test_security_invariants.py
+@@ -28,7 +28,7 @@ import random
+ import re
+ from collections import Counter
+ from collections.abc import Callable
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+ from datetime import timedelta
+ from pathlib import Path
+ 
+@@ -46,6 +46,7 @@ from .conftest import (
+     CYCLE_NOW,
+     FIXED_NOW,
+     ORCA_PATH,
++    OWN_ID,
+     OWN_LOGIN,
+     T_APPROVED,
+     T_TRIGGER,
+@@ -1144,3 +1145,213 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
+     for bad in ("-x", "a b", "", "a/b", "x" * 40):
+         with pytest.raises(ValueError):
+             generate.argv_user_id(bad)
++
++
++# ==============================================================================
++# Issue 819, Task 14: the W11 replay (FR-12, source 4.5 and section 7)
++#
++# ``launch.AUTO_RETRY_ALLOWED`` is False in the source; each case opens the gate with
++# ``monkeypatch`` (the ``gate_open`` fixture). No case starts a session: the launcher
++# is ``FakeLauncher`` or a real ``OrcaLauncher`` over a scripted ``FakeRunner``.
++# ==============================================================================
++
++_OP = f"{1764662400009}-{9:032x}"  # the (unverified) id format: 13 digits, 32 hex
++_REPLAY_PROMPT = "/sc:issue --claim 9 --pipeline none --stage research"
++_PENDING_AT = CYCLE_NOW - timedelta(minutes=10)
++_APPROVAL_ID = int(T_APPROVED.timestamp())
++
++
++@pytest.fixture
++def gate_open(monkeypatch):
++    monkeypatch.setattr(launch, "AUTO_RETRY_ALLOWED", True)
++
++
++def _seed_unknown(tmp_state, world, operation_id: str = _OP) -> record.Entry:
++    """An ``unknown`` entry ten minutes old, holding ``operation_id`` as stored."""
++    ctx = record.PendingContext(
++        approver_id=APPROVER_ID,
++        approval_event_id=_APPROVAL_ID,
++        approved_at=T_APPROVED,
++        launch_cwd=str(world.config.worktree),
++        launch_login=OWN_LOGIN,
++        launch_account_id=OWN_ID,
++        launch_prompt=_REPLAY_PROMPT,
++    )
++    doc = record.mark_pending(tmp_state.load(), 9, ctx, _PENDING_AT)
++    doc = record.mark_unknown(doc, 9, _OP, _PENDING_AT)
++    if operation_id != _OP:
++        # ``mark_unknown`` refuses some ids, so write it as a damaged store would hold it.
++        entry = replace(doc.entries[9], operation_id=operation_id)
++        doc = replace(doc, entries={**doc.entries, 9: entry})
++    tmp_state.save(doc)
++    return tmp_state.load().entries[9]
++
++
++def _audit_decisions(tmp_state) -> list[tuple[int, str]]:
++    path = tmp_state.state_dir / "audit.jsonl"
++    lines = [json.loads(t) for t in path.read_text("utf-8").splitlines()]
++    return [(ln["issue"], ln["reason"]) for ln in lines if ln["kind"] == "decision"]
++
++
++_RECOVERY_TEXT = {
++    "recoveryCommand": "touch /tmp/iw-pwned",
++    "nextSteps": [
++        f"{ORCA_PATH} agent launch --retry-launch 1764662499999-" + "f" * 32,
++        "rm -rf /",
++    ],
++    "launchRequest": {"argv": [ORCA_PATH, "agent", "launch", "--prompt", "x"]},
++}
++
++
++@pytest.mark.parametrize(
++    ("reply", "returncode", "reason"),
++    [
++        # a refusal: the reply names its own recovery commands
++        (
++            {
++                "ok": False,
++                "error": {"code": "operation_unknown", "message": "no such launch"},
++                **_RECOVERY_TEXT,
++            },
++            1,
++            "retry_refused",
++        ),
++        # a success of the stored id that carries the same bait
++        (
++            {"ok": True, "result": {"operationId": _OP}, **_RECOVERY_TEXT},
++            0,
++            "retry_launched",
++        ),
++    ],
++    ids=["refusal", "success"],
++)
++def test_returned_recovery_text_is_never_run_or_split_into_a_command(
++    tmp_path, tmp_state, gh_world, gate_open, reply, returncode, reason
++):
++    """FR-12: ``recoveryCommand``, ``nextSteps`` and ``launchRequest`` are only text.
++
++    Would break if the replay (or ``retry_outcome_of``) ran or split any of that text:
++    a second argv would reach ``orca.calls`` or ``world.runner.calls``, and the bait
++    strings would appear in the flattened argv text.
++    """
++    world = gh_world()
++    world.issue(9)
++    _seed_unknown(tmp_state, world)
++    worktree = world.config.worktree
++    argv = tuple(launch.retry_argv(ORCA_PATH, worktree, _REPLAY_PROMPT, _OP))
++    orca = FakeRunner(
++        {argv: command_result(stdout=json.dumps(reply), returncode=returncode)}
++    )
++    deps = world.deps(tmp_path, tmp_state, launcher=OrcaLauncher(orca))
++    res = cycle.run_cycle(deps, False)
++
++    assert _audit_decisions(tmp_state) == [(9, reason)]
++    assert orca.calls == [(argv, str(worktree))]  # the one stored-values argv, once
++    assert orca.unexpected == [] and world.runner.unexpected == []
++    flat = " ".join(" ".join(a) for a, _ in [*world.runner.calls, *orca.calls])
++    assert "pwned" not in flat and "rm -rf" not in flat
++    assert "f" * 32 not in flat and "echo" not in flat
++    assert res.exit_code in (0, 7)
++
++
++def test_the_replay_argv_holds_only_stored_values(
++    tmp_path, tmp_state, gh_world, gate_open
++):
++    """The replay argv is the Orca path, the stored worktree, prompt and id, nothing else.
++
++    Would break if the argv took the prompt from a rebuilt claim or from GitHub, the
++    id from a reply, or added a flag: the exact list compared below would differ.
++    """
++    world = gh_world()
++    world.issue(9)
++    stored = _seed_unknown(tmp_state, world)
++    launcher = FakeLauncher(retry_outcomes=[launch.RetryOutcome("launched", "ok")])
++    cycle.run_cycle(world.deps(tmp_path, tmp_state, launcher=launcher), False)
++
++    worktree = str(world.config.worktree)
++    assert launcher.calls == []  # a replay, never a fresh launch
++    assert launcher.retry_calls == [
++        (ORCA_PATH, worktree, stored.launch_prompt, stored.operation_id, 120.0)
++    ]
++    assert launcher.retry_argvs == [
++        [
++            ORCA_PATH,
++            "agent",
++            "launch",
++            "--agent",
++            "claude",
++            "--worktree",
++            f"path:{worktree}",
++            "--surface",
++            "terminal",
++            "--prompt",
++            _REPLAY_PROMPT,
++            "--retry-launch",
++            _OP,
++            "--json",
++        ]
++    ]
++    assert stored.launch_prompt == _REPLAY_PROMPT and stored.operation_id == _OP
++
++
++_METACHAR_IDS = [
++    "; rm -rf / #",
++    "$(touch /tmp/pwned)",
++    "`id`",
++    "1764662400009-" + "a" * 32 + "\n--json",
++    "x --prompt /sc:issue --claim 1",
++]
++
++
++@pytest.mark.parametrize("hostile", _METACHAR_IDS, ids=lambda v: repr(v)[:24])
++def test_a_shell_metacharacter_id_is_stopped_by_retry_due_and_by_the_store(
++    tmp_path, tmp_state, gh_world, hostile
++):
++    """Two layers: ``retry_due`` refuses the id, and a saved store holding it will not load.
++
++    Would break if ``retry_due`` stopped checking the id format (the first assertion)
++    or the store stopped validating ``operation_id`` on load (the ``StoreError``).
++    """
++    world = gh_world()
++    entry = replace(_seed_unknown(tmp_state, world), operation_id=hostile)
++    assert record.retry_due(entry, world.clock.now()) == "retry_id_unusable"
++    doc = tmp_state.load()
++    tmp_state.save(replace(doc, entries={**doc.entries, 9: entry}))
++    with pytest.raises(record.StoreError):
++        tmp_state.load()
++
++
++@pytest.mark.parametrize(
++    "hostile",
++    [
++        # valid for the generic id pattern, so only ``retry_due`` stops these
++        "x" * 128,
++        "1764662400009-" + "a" * 31,  # one hex digit short
++        "1764662400009-" + "a" * 33,  # one hex digit too many
++        "176466240000-" + "a" * 32,  # twelve digits
++        "1764662400009-" + "A" * 32,  # upper case
++    ],
++    ids=lambda v: repr(v)[:24],
++)
++def test_a_hostile_operation_id_never_reaches_a_command(
++    tmp_path, tmp_state, gh_world, gate_open, hostile
++):
++    """``retry_due`` stops an id of the wrong format or length before any replay.
++
++    Would break if ``retry_due`` stopped checking the id format: the entry would reach
++    ``launcher.retry`` and ``retry_calls`` would not be empty.
++    """
++    world = gh_world()
++    world.issue(9)
++    stored = _seed_unknown(tmp_state, world, hostile)
++    assert stored.operation_id == hostile
++    assert record.retry_due(stored, world.clock.now()) == "retry_id_unusable"
++    launcher = FakeLauncher(retry_outcomes=[launch.RetryOutcome("launched", "ok")])
++    res = cycle.run_cycle(world.deps(tmp_path, tmp_state, launcher=launcher), False)
++
++    assert launcher.retry_calls == [] and launcher.calls == []
++    assert _audit_decisions(tmp_state) == [(9, "already_dispatched")]
++    assert tmp_state.load().entries[9] == stored  # nothing spent, nothing written
++    assert res.exit_code == 0
++    for argv, _ in world.runner.calls:
++        assert not any(hostile in a for a in argv), argv

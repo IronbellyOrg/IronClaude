@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpec-20261203-132054
+plan_path: ./TASK-WF-designSpec-20261203-132054.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261203-0917-observer-followup-706/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-132054/reflect/REPORT.md
+unresolved: ["review_verdict FAIL: four Blocking findings of the third review stay open after the one regenerate (R3-B1, R3-B2, R3-B3, R1-01, see reflect/REPORT.md); the route rule gives escalate, so /sc:implement refuses this package", "the third review ran with reviewers only: the blind calibration, the adversarial debate and the evidence-validator re-read were not run, because two Blocking findings (R1-01, R3-B2) were confirmed by reading the plan and the test file directly and the route rule then fixes the outcome", "three DECISION NEEDED lines stay open by order (data source and Q2 and Q3; who runs the sweep; items 5 and 7 and Q7)", "SUPERSEDED by TASK-WF-designSpec-20261203-133402: do not run /sc:implement on this package."]
+review_verdict: FAIL
+open_blockers: ["R3-B1", "R3-B2", "R3-B3", "R1-01"]
+fix_cycles: 0
+supersedes: TASK-WF-designSpec-20261203-123603
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 6, "note": 3}
+superseded_by: TASK-WF-designSpec-20261203-133402

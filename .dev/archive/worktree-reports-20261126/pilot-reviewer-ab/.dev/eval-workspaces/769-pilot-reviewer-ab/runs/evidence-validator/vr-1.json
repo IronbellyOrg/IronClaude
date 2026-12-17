@@ -1,0 +1,23 @@
+{
+ "agent": "evidence-validator",
+ "tag": "vr-1",
+ "session_id": "be08779f-81c8-488c-b282-30fff4a01146",
+ "n_subagents": 1,
+ "main_cost_usd": 1.02506475,
+ "main_wall_s": 31,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/be08779f-81c8-488c-b282-30fff4a01146/subagents/agent-af9f735892c188574.jsonl",
+ "agentType": "ab-evidence-validator-var",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 5,
+ "startup_tokens": 13078,
+ "cost_units": 34422,
+ "wall_s": 15.5,
+ "total_in": 43959,
+ "total_out": 2226,
+ "prompt_ok": true,
+ "out_chars": 2970
+}

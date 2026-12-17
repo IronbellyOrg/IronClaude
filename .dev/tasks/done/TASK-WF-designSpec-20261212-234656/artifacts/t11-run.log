@@ -1,0 +1,58 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1330
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 28 items
+
+tests/sweep/test_module_stages.py ............................           [100%]
+
+============================== 28 passed in 1.21s ==============================
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1330
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1321 items
+
+tests/sweep/test_asks.py .........................................       [  3%]
+tests/sweep/test_classify.py ........................................... [  6%]
+........................................................................ [ 11%]
+........................................................................ [ 17%]
+.......................................................                  [ 21%]
+tests/sweep/test_cli_contract.py ....................................... [ 24%]
+........................................................................ [ 29%]
+.............                                                            [ 30%]
+tests/sweep/test_cli_registration.py ...                                 [ 31%]
+tests/sweep/test_git_config_hole.py ..........                           [ 31%]
+tests/sweep/test_ledger_input.py ...........                             [ 32%]
+tests/sweep/test_module_stages.py ............................           [ 34%]
+tests/sweep/test_probes_allowlist.py ................................... [ 37%]
+........................................................................ [ 42%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+........................................................................ [ 64%]
+........................................................................ [ 70%]
+....................                                                     [ 71%]
+tests/sweep/test_project_scope.py ..........................             [ 73%]
+tests/sweep/test_readonly.py ...........................                 [ 75%]
+tests/sweep/test_relay_contract.py ....................................  [ 78%]
+tests/sweep/test_report.py ............................................. [ 81%]
+........................................................................ [ 87%]
+.............                                                            [ 88%]
+tests/sweep/test_scope.py ................                               [ 89%]
+tests/sweep/test_terminal_ask.py .......                                 [ 89%]
+tests/sweep/test_transcript_backward.py ........                         [ 90%]
+tests/asks/test_asks.py ................................................ [ 94%]
+...............                                                          [ 95%]
+tests/asks/test_failclosed_sentinels.py .............                    [ 96%]
+tests/asks/test_module_check.py .........                                [ 96%]
+tests/asks/test_run_discovery.py ....................................    [ 99%]
+tests/asks/test_sentinel_pins.py ....                                    [100%]
+
+============================ 1321 passed in 10.85s =============================
+# mutation check (module.py temporarily passed guess_terminal=True, then restored)
+5 failed, 23 passed in tests/sweep/test_module_stages.py: the 5 identity-free tests failed

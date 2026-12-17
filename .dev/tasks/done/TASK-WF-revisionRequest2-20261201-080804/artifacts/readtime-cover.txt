@@ -1,0 +1,46 @@
+P1.1 pairs in the evidence=194 read-log rows=229 pairs in the log=194 pairs without a row=0 rows of no pair=0
+P1.2 read rows checked against a register row=195 event rows (not checked)=1 MISS=0
+NOROW #822: 1 read pair(s) (lines 2071); no register row of that number
+NOROW #824: 3 read pair(s) (lines 1996,2070,2088); no register row of that number
+NOROW #898: 1 read pair(s) (lines 2014); no register row of that number
+NOROW #899: 1 read pair(s) (lines 2019); no register row of that number
+NOROW #915: 1 read pair(s) (lines 2012); no register row of that number
+NOROW #916: 1 read pair(s) (lines 2013); no register row of that number
+NOROW #923: 1 read pair(s) (lines 2020); no register row of that number
+NOROW #932: 1 read pair(s) (lines 2016); no register row of that number
+NOROW #942: 1 read pair(s) (lines 2017); no register row of that number
+NOROW #960: 1 read pair(s) (lines 2034); no register row of that number
+NOROW #963: 1 read pair(s) (lines 2015); no register row of that number
+NOROW #964: 1 read pair(s) (lines 2035); no register row of that number
+NOROW #969: 1 read pair(s) (lines 2038); no register row of that number
+NOROW #972: 1 read pair(s) (lines 2036); no register row of that number
+NOROW #979: 1 read pair(s) (lines 2037); no register row of that number
+NOROW #983: 1 read pair(s) (lines 2040); no register row of that number
+NOROW #986: 1 read pair(s) (lines 2043); no register row of that number
+P1.3 summary:B1: members=13 read rows inside the span=23 start attained=True end attained=True
+P1.3 summary:B2: members=9 read rows inside the span=9 start attained=True end attained=True
+P1.3 summary:B3: members=9 read rows inside the span=9 start attained=True end attained=True
+P1.3 summary:B4: members=11 read rows inside the span=20 start attained=True end attained=True
+P1.3 summary:B5: members=10 read rows inside the span=27 start attained=True end attained=True
+P1.3 summary:B6: members=8 read rows inside the span=10 start attained=True end attained=True; members with no per-source time in the evidence: #822
+P1.3 summary:B7: members=6 read rows inside the span=5 start attained=True end attained=True; members with no per-source time in the evidence: #822
+P1.3 summary:B8: members=8 read rows inside the span=55 start attained=True end attained=True
+P1.3 summary:B2B3: members=18 read rows inside the span=18 start attained=True end attained=True
+P1.3 summary:Part2: members=1 read rows inside the span=107 start attained=True end attained=True
+P2.1 rows edited=26 added=11 removed=0: edited S-38,S-39,S-40,S-41,S-42,S-43,S-44,S-45,S-53,S-58,S-60,S-61,S-62,S-63,S-65,S-69,S-79,S-89,S-103,S-118,S-125,S-247,S-248,S-250,S-251,S-252; added S-255,S-256,S-257,S-258,S-259,S-260,S-261,S-262,S-263,S-264,S-265
+EXTRA S-256: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-257: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-258: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-259: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-260: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-261: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-262: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-263: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-264: the read-time cell holds '2026-12-01T09:19:43Z', no read-log row of that source lies in it
+EXTRA S-265: the read-time cell holds '2026-12-01T09:18:42Z', no read-log row of that source lies in it
+P2.2 EXTRA entries=10
+P2.3 changed sources of section 2=7: #771,#816,#772,#818,#949,#950,#755
+P2.3 sources named by changed rows or the changed-rows list=26; without a register row=[]
+P2.4 keys=265 with two rows=0
+SECTIONS compared with D1 (all but register and whole)=25 differences=0
+failures=0

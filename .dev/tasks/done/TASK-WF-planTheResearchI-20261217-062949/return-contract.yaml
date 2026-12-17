@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planTheResearchI-20261217-062949
+plan_path: ./TASK-WF-planTheResearchI-20261217-062949.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # review 1 of 3 (full, Tier 2) was partial: 1 dropped citation, merged verdict FAIL with 2 blocking; re-review 2 of 3 covered the changed lines plus the prior blockers and passed (both resolved)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-961/.dev/reflect/pre-planTheResearchI-20261217055519/REPORT.md
+unresolved: []
+supersedes: TASK-WF-planTheResearchI-20261217-055127
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 2, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: 0601beaec01634575a2b05afdd2e8b079e6315743d23910a6c009b560052dcee

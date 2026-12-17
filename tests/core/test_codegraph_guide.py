@@ -158,6 +158,45 @@ def test_core_claude_marked_block_names_guide_once():
     assert "~/.claude/CODEGRAPH.md" in block
 
 
+_PGREP_WARNING = "pgrep -f 'codegraph\\.js (init|index)'"
+_BLOCK_MAX_BYTES = 760  # issue 769: the paragraph stays short; the guide holds the rest
+
+
+def _marked_block(text: str) -> str:
+    lines = text.splitlines()
+    return "\n".join(lines[lines.index(_BEGIN) + 1 : lines.index(_END)])
+
+
+def _block_problems(block: str) -> list[str]:
+    needed = [
+        _PGREP_WARNING,
+        "`codegraph status`",
+        "`codegraph index`",
+        "`codegraph sync`",
+        "~/.claude/CODEGRAPH.md",
+    ]
+    problems = [f"missing {item!r}" for item in needed if item not in block]
+    if len(block.encode("utf-8")) > _BLOCK_MAX_BYTES:
+        problems.append(f"block is over {_BLOCK_MAX_BYTES} bytes")
+    return problems
+
+
+def test_core_claude_codegraph_block_keeps_the_pgrep_warning_and_stays_short():
+    block = _marked_block(_CORE_CLAUDE.read_text(encoding="utf-8"))
+    assert _block_problems(block) == [], (
+        "the codegraph paragraph of src/superclaude/core/CLAUDE.md lost its pgrep "
+        "warning, a command name or the guide pointer, or grew; issue 769 trimmed it"
+    )
+
+
+def test_codegraph_block_check_fails_without_the_pgrep_text():
+    block = _marked_block(_CORE_CLAUDE.read_text(encoding="utf-8"))
+    assert _block_problems(block) == []
+    assert _block_problems(block.replace(_PGREP_WARNING, "")) == [
+        f"missing {_PGREP_WARNING!r}"
+    ]
+
+
 def test_refresh_tool_row_puts_codegraph_above_grep():
     text = _CORE_CLAUDE.read_text(encoding="utf-8")
     section = text.split("### Refresh-tool selection", 1)[1].split("\n### ", 1)[0]

@@ -1,0 +1,21 @@
+Validation result: nothing in scope A, B or C had to be dropped or corrected. I did not write any file.
+
+**1. Counts**
+- Scope A: about 175 citations found, 175 re-read, 0 dropped, 0 corrected. That covers F1 to F9, the "found correct" list, the coverage adjudication and R-001 to R-005. Every path and line exists, every quoted text appears verbatim within one line of the cited line, and every code or file claim holds.
+- Scope B: 24 rows checked (INF-003, 006, 009, ... 072), 0 dropped. Each verbatim quote sits at its cited line in `source.md`.
+
+**2. Dropped list:** none.
+**Corrected list:** none. Two form-only slips are not citation errors:
+- F9(a) says "12,800 hashed bytes", but `filler(1)` returns `b"\x00" + 12800` bytes, so 12,801 (`test_archive.py:1630-1635`).
+- F8 quotes the MR rationale "with it, `_check_git_save` refuses it outside a registered nested folder" with no line number. It exists at MR:312.
+
+**3. Check C:** both hold. A heading grep gives 18, which is 13 `## Task` plus 5 `## Phase` headings. Spec section 10 has a header at 278, a separator at 279 and 13 rows at 280-292, and each commit maps to the same-numbered task.
+
+**4. Claims that look overstated although the citation is real**
+1. **F1, deletion test.** F1 says the rewritten deletion test (`read == [["git","cat-file","--batch"]]`, quoted from MR:474) fails on the first gate run. That test's fixture deletes two tracked binaries whose HEAD blob ids are non-zero, so it sends one non-empty batch read and passes. Only text-only phase-1 tests hit the empty-id refusal. The Blocking grade still stands on those tests.
+2. **F1, "every text-only save would fail".** This holds only if the call is unconditional. Plan:100 says "after the staged-binary check (3042-3045)", and that check sits under `if binary_s:` (script:3042). The empty-list refusal is real (script:534-535, 603-606), but the literal-reading premise is softer than F1 states.
+3. **F3, Task 3 half.** The spec's open item (spec:338) names only the orphan-root and packed fixtures, so "no skip clause" for Task 3's index-only fixture is the reviewer's extension, not a plan-versus-spec gap. The Task 2 half is solid, since plan:138 gives Task 10 the clause and Task 2 lacks it. The report's own "likely safe" wording also undercuts the Task 3 half.
+4. **Verdict, "every named line anchor was re-read and holds".** The "What I checked" list is a subset. I spot-checked the unlisted anchors and found none wrong: script 2316, 2403-2462, 2600-2608, 3600 and 3603; `test_archive.py` 482-546, 763, 769, 1010, 1521, 2020 and 1997-2012; `test_verbs.py` 1146-1165; `test_worktrees_command.py` 164-168. The sentence is true but broader than the evidence the report lists.
+5. **F4, git behaviour.** The tag already marks the git type-change split as inferred and unverified. The report still ranks it HIGH and puts it in Recommendations as P1, resting on that unrun claim. The script lines it cites are accurate: 2993-2996 keeps the first `index` line per path, and 3010-3013 skips the all-zero id.
+
+Suggested status: success for citations (0 dropped). The five items above are wording and grade calibration, not citation failures.

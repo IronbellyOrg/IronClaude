@@ -1,0 +1,18 @@
+FLAG evidence-moved.md:3 L4 src/superclaude/core/WORKER-CONTRACT.md:333 is #966 in the TSV (commit 071559177), the clause says #968
+FLAG evidence-moved.md:4 L4 src/superclaude/core/WORKER-CONTRACT.md:329 is pin1 in the TSV (commit 92337992f), the clause says #968
+FLAG evidence-moved.md:5 L4 src/superclaude/core/WORKER-CONTRACT.md:331 is pin1 in the TSV (commit 471f10511), the clause says #968
+FLAG evidence-moved.md:6 L4 src/superclaude/skills/sc-issue-protocol/refs/claim.md:124 is #966 in the TSV (commit 071559177), the clause says #990
+FLAG evidence-moved.md:6 L1 mention not in a fixed form: 'Test D: PR #966 and \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+FLAG evidence-moved.md:6 L3 two pull requests or a pull request and a commit in one clause: 'Test D: PR #966 and PR #990 (src/superclaude/skills/sc-issue-protocol/refs/claim.md:124).'
+FLAG evidence-moved.md:8 L1 mention not in a fixed form: 'Test F: PRs #977, #988 changed :86-99.'
+FLAG evidence-moved.md:8 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'Test F: PRs #977, #988 changed :86-99.'
+FLAG evidence-moved.md:8 L2 forbidden form 'PRs #': 'Test F: PRs #977, #988 changed :86-99.'
+FLAG evidence-moved.md:9 L1 mention not in a fixed form: 'Test G: PR #968 added :333, all of it.'
+FLAG evidence-moved.md:9 L3 credit verb 'added' with a name or commit mention, not the credit form: 'Test G: PR #968 added :333, all of it.'
+FLAG evidence-moved.md:9 L2 forbidden form 'all of it': 't G: PR #968 added :333, all of it.'
+FLAG evidence-moved.md:10 L4 src/superclaude/core/WORKER-CONTRACT.md:333 is #966 in the TSV (commit 071559177), the clause says pin1
+FLAG evidence-moved.md:11 L1 mention not in a fixed form: 'Test I: PR #967/#968 changed it.'
+FLAG evidence-moved.md:11 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'Test I: PR #967/#968 changed it.'
+FLAG evidence-moved.md:11 L2 forbidden form '#967/#968': 'Test I: PR #967/#968 changed it.'
+PRSET=1 tsv_rows=20687 paths=25 flagged_clauses=16
+failures=16

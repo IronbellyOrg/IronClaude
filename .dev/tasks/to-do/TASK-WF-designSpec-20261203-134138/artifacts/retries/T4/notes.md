@@ -1,0 +1,3 @@
+ca2d47409cfd788b698cb9231ae7e4ef4bc5cfb8
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-designSpec-20261203-134138/artifacts/scale-grid-inventory.md:34 ac=T4.AC1 amiss=n,false=n,harm=n,constraint=n The stale-source row omitted the golden-stale replay test; it is cited now.
+A2 r2-1 F2.1 note .dev/tasks/to-do/TASK-WF-designSpec-20261203-134138/artifacts/scale-grid-inventory.md:32 ac=T4.AC1 amiss=n,false=n,harm=n,constraint=n The shared-unmapped and historical rows say "the same two tests" and leave out other covering tests (tests/observe/test_view.py:475 and :493, tests/observe/test_session.py:326 and :360, tests/observe/test_snapshot_schema.py:370); no "missing" mark at a size cell changes.

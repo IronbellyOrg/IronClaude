@@ -1,0 +1,3 @@
+94453ef09358fba39a674be04e335e96c3972267
+families: error-table (codes raised in the write path against their wave and when cells: LIVE-STALE, REPO-REFUSED, LIVE-DRIFT fixed; the other codes raised there already match), stale-description (grep for "writes nothing", "nothing to GitHub", "stops at the approval": the two frontmatter descriptions fixed; the other hits are the unbuilt-wave lines and usage text, true), untrusted-claim (grep for "only through|only by|only from" in refs: one false claim fixed), departure-record, evidence-gap (full run repeated on the final tree).
+after: the grep outputs list no remaining stale statement.

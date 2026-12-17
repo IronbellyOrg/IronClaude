@@ -1,0 +1,2 @@
+{{ITERATION}} ended; its {{TASKS_CLOSED}}; {{CONTINUES}}
+{{MARKER}}

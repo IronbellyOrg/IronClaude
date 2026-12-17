@@ -1,0 +1,63 @@
+input_tree_sha256: 0ac96d486cf9884efcfa076b6cbeb84f080edca6eb28cbbd05c987f3c12dff9b
+file_list:
+  - path: .dev/review-severity-rule/cap-edits.yaml
+    sha256: dbd6546426634a9e46b70327e2f99ffdbdbb7c973ccd93b7bf548fa3b5097347
+  - path: .dev/tasks/to-do/TASK-WF-issue572Revised-20261203-231740/TASK-WF-issue572Revised-20261203-231740.md
+    sha256: 470e82897513b40e14cf5274185ce30d1bdae35f1f4f27b5953f0bdee3a86e9e
+  - path: .dev/tasks/to-do/TASK-WF-issue572Revised-20261203-231740/source.md
+    sha256: ce84e66d488dec39ca12d706e451f6b67ce1c7c2f7a338b877a6a4cff2f4f5b5
+  - path: CHANGELOG.md
+    sha256: 445538fc596c3d6ddb9cf9691f6e6a1467dc998bc8614ee58922318830d65049
+  - path: README.md
+    sha256: 56e3655b7ec49431567d35aab11ac68b447ae0e5456781024f062a4a573a5f55
+  - path: docs/developer-guide/review-severity-rule.md
+    sha256: 6903045583d87490e28cd9ecc3edc40d6fffcdf65030e0c5995474dddddf5055
+  - path: src/superclaude/agents/rf-analyst.md
+    sha256: 3ef9f95ba24e1b1905894872d8feb3c1f630d39d49ae6eb032f9ec77268f4de9
+  - path: src/superclaude/agents/rf-assembler.md
+    sha256: aadc759d1220c2f71d41b51571d4bf13be7af1401fab45de693047592ef110cb
+  - path: src/superclaude/agents/rf-qa.md
+    sha256: 43802ac19f95c0a4e8ea2c6680a01f32adaece69719d9f093743dfffe0cf7fb4
+  - path: src/superclaude/agents/rf-task-builder.md
+    sha256: 275b06385d6cd11bbedb347ec116b2981a79a5db5d8d5846ae387ab5f284340c
+  - path: src/superclaude/agents/rf-task-executor.md
+    sha256: fbfdcce0603df9585dd4057cc2e4710ed028da6edec6bebe78a00389e376a50b
+  - path: src/superclaude/agents/rf-task-researcher.md
+    sha256: 1d0e077362e5e0c0c7ca91ae79a9e5322f900a551daeccc013b18783bf49d846
+  - path: src/superclaude/agents/rf-team-lead.md
+    sha256: c2fa84c4de8d14c7e87dfa88bbdcdfc8be8486ebf8bca08c255b05b55b989190
+  - path: src/superclaude/cli/eval/suites/agent_grounding_drift.yaml
+    sha256: 910a8e48682493ac020b9089653e480107e9153d0ce9950deda8216a7e93c861
+  - path: src/superclaude/cli/install_retired_data.py
+    sha256: c7268786e86f9bd270074fd72b5cded1df6568528222f43a43763aa2cebbcb4a
+  - path: src/superclaude/commands/reflect.md
+    sha256: a825e9a0a3c1984a225cd74d927e868f6abf73993b77ef928bb09dbb3a473ae8
+  - path: src/superclaude/skills/sc-reflect-protocol/SKILL.md
+    sha256: 2c3580dd7353bfc7a474c80aef0dae3142f5beeaf86be3df4a2eee95b8dd7028
+  - path: src/superclaude/templates/documents/agent_template_analysis.md
+    sha256: 49821b43d8415390f31aff44e0f468d74183e95f5f6124f70ce79978df13ea52
+  - path: src/superclaude/templates/documents/agent_template_worker.md
+    sha256: 6aaa49ce463c9c450b627ff28696e6961f301db33219eb83cdad65da23af60de
+  - path: src/superclaude/templates/documents/skill_template.md
+    sha256: a51cae6978eccead04de398eb32bc1dc735cd5e500598eb3fdeadd9728b40146
+  - path: src/superclaude/templates/modularization-template-review/INDEX.md
+    sha256: f18f1573cc165cad846d3f9dd5c8d7d0dca496645141a78a4fd9d250642347ed
+  - path: src/superclaude/templates/workflow/03_component_authoring_template.md
+    sha256: 807ce39b0b0abfc436cf88bf9d6b52050512db6604c66e4dc5e909e97a5f7c29
+  - path: tests/agents/test_agent_frontmatter_policy.py
+    sha256: 7357adcee79d7bb9413206e64e08ce1d921321502c3b1659abd5721fa75043ae
+  - path: tests/audit/fixtures/rf-team-lead-fix-cycles-rule.txt
+    sha256: c1c4ae4d8fa874df75b1ab4ca17891c01635ca522df6383cbfcb6fbfa480b4ee
+  - path: tests/audit/test_dnsp_all_agents_fail_bypass.py
+    sha256: 35811496d02bdeb4e941e02a7d16e27bfb983b115c5312c9d07b522f0d1cb8a8
+  - path: tests/audit/test_hidden_input_guard.py
+    sha256: eccb68d9de32388c56837ac8a04a3b7add50186c93f91d4e35fc8fdda6094adb
+  - path: tests/cli/test_install_retired_files.py
+    sha256: b9d925b79a5301563dd6aedfbab46b71dc6d13db6c00677c854c38be12533857
+  - path: tests/skills/fixtures/review_severity_cap_edits.yaml
+    sha256: dbd6546426634a9e46b70327e2f99ffdbdbb7c973ccd93b7bf548fa3b5097347
+  - path: tests/skills/test_review_severity_rule.py
+    sha256: 1ab6bbc1edd381354731a7900b5b4b0e980c9a875b2e9b038dd00a985a513819
+  - path: tests/unit/test_cli_install.py
+    sha256: 16f50281421c3c89fdf76efd29542810fc5b1aec84c583f90698c68728711b98
+file_count: 30

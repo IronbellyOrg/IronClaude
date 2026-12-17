@@ -1,0 +1,53 @@
+diff --git a/docs/developer-guide/release-procedure.md b/docs/developer-guide/release-procedure.md
+index b9aaaeaac..24ca2e270 100644
+--- a/docs/developer-guide/release-procedure.md
++++ b/docs/developer-guide/release-procedure.md
+@@ -206,6 +206,8 @@ If something goes wrong:
+ | Situation | What to do |
+ |---|---|
+ | The release PR merged but no tag was made (untagged) | Run `/sc:release X.Y.Z` again: `state` prints `MERGED`, it asks for the go again and tags. By hand, run the tag lines above |
++| The merge is right and no tag is wanted (untagged) | Do not touch the release branch. Do the merge-back anyway: `/sc:release X.Y.Z` prints the merge-back hand-off after an untagged merge, and the owner merges it by hand in GitHub or gives the separate line `go merge-back X.Y.Z at <sha8>`; otherwise the next release stops at `NOT_ANCESTOR`. The result is `partial`. The parent issue stays open, and release-testing refuses the next candidate with `candidate_open` until the owner drops it or a later run tags it. A later tag is possible only while staging has not moved: once it moves, `state` prints `NO_PR` |
++| The merge-back is wrong | A revert pull request into `<development>`, led by a person. The next run's `NOT_ANCESTOR` shows whether `<development>` holds the release branch |
+ | The merge is not a two-parent merge of the reviewed head (a squash or a rebase) | Never tag it. Repair with a revert PR, as PR 658 was repaired by PR 662, and take it to the release owner |
+ | A defect is found after the merge and before the tag (untagged) | Fix forward: a fix PR into `<staging>`, a new record, and the same version number, because no tag exists. The new run starts only after the merge-back (Step 5) has carried the untagged merge into `<development>` and a promotion has put it into `<staging>`; otherwise the ancestry check of Step 3 refuses it |
+ | A defect is found after the tag | A new patch version. A tag is never moved or deleted: the `v*` tag ruleset refuses it |
+@@ -214,7 +216,7 @@ If something goes wrong:
+ 
+ ## Step 5: Merge the release branch back into the development branch
+ 
+-The release PR put the merge commit on `<release>`. `<development>` must contain it, or the next release starts from a diverged history. The agent path is the same command (`/sc:release X.Y.Z` opens this PR and merges it when it is approved). With no approval the owner merges by hand in GitHub and runs `/sc:release X.Y.Z` again. First check whether the merge-back is already done:
++The release PR put the merge commit on `<release>`. `<development>` must contain it, or the next release starts from a diverged history. The agent path is the same command (`/sc:release X.Y.Z` opens this PR and merges it when it is approved). With no approval the owner merges by hand in GitHub and runs `/sc:release X.Y.Z` again. The merge-back is also done after an untagged merge when the owner declines the tag. First check whether the merge-back is already done:
+ 
+ ```bash
+ git fetch origin <release> <development> --tags
+diff --git a/tests/docs/test_release_procedure.py b/tests/docs/test_release_procedure.py
+index 8093c5ade..fc91a33fe 100644
+--- a/tests/docs/test_release_procedure.py
++++ b/tests/docs/test_release_procedure.py
+@@ -238,7 +238,25 @@ def test_page_has_the_go_wrong_table():
+     for word in ("untagged", "revert", "new patch version", "bump PR"):
+         assert word in step4, word
+     rows = [ln for ln in step4.splitlines() if ln.startswith("| ") and "---" not in ln]
+-    assert len(rows) - 1 == 6, "six rows below the header"
++    assert len(rows) - 1 == 8, "eight rows below the header"
++    # The two rows of review B2 (design section 13): none of these words stood on the page before.
++    declined = next(r for r in rows if "no tag is wanted" in r)
++    for word in (
++        "candidate_open",
++        "partial",
++        "`NOT_ANCESTOR`",
++        "staging has not moved",
++    ):
++        assert word in declined, word
++    assert "`go merge-back X.Y.Z at <sha8>`" in declined
++    wrong = next(r for r in rows if "The merge-back is wrong" in r)
++    assert "revert pull request" in wrong and "led by a person" in wrong
++    assert "`NOT_ANCESTOR`" in wrong
++
++
++def test_step5_says_the_merge_back_is_also_done_after_a_declined_tag():
++    step5 = _section("Step 5")
++    assert "also done after an untagged merge when the owner declines the tag" in step5
+ 
+ 
+ @pytest.mark.parametrize("step", ["Step 4", "Step 5"])

@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/adversarial/adversarial/merged-reflect-card.md"
+  convergence_score: 0.9444
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-2 (reviewer 2, qa persona)"
+  unresolved_conflicts: 1        # C-007 (the git diff check of Task 18); both advocates call it a robustness point, not a defect today
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []     # no HIGH item; INV-013 (MEDIUM) was folded into the merged card as F14
+  # additional notes (not part of the sc-adversarial contract)
+  depth: standard
+  rounds: 2
+  invariant_probe: ran (13 findings, 0 HIGH unaddressed)
+  debate_skipped_similar: false
+  judge: not named by the skill; advocates, scorers, fault-finder and merge executor all ran on claude-gw-tier1b

@@ -1,0 +1,23 @@
+{
+ "agent": "troubleshoot-analyst",
+ "tag": "ctl-2",
+ "session_id": "0248f5d8-c4b6-435e-8d70-f483d3af75a8",
+ "n_subagents": 1,
+ "main_cost_usd": 0.581031,
+ "main_wall_s": 29,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/0248f5d8-c4b6-435e-8d70-f483d3af75a8/subagents/agent-aadfb3c8fc2564d01.jsonl",
+ "agentType": "ab-troubleshoot-analyst-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 5,
+ "startup_tokens": 27930,
+ "cost_units": 28105,
+ "wall_s": 16.8,
+ "total_in": 88378,
+ "total_out": 2282,
+ "prompt_ok": true,
+ "out_chars": 2831
+}

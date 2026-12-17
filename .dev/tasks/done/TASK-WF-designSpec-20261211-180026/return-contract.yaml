@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261211-180026
+plan_path: ./TASK-WF-designSpec-20261211-180026.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261211-owner-decision-private-repo-protection-839/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-839/.dev/reflect/pre-designSpec-20261211180225/REPORT.md
+unresolved: []
+supersedes: TASK-WF-designSpec-20261211-153540
+remediation_route: regenerate
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 7}
+regenerations: 1
+reviewed_plan_sha256: 4ca7be0589941338c6d613cc5dd360268c15c6a40a424ad133cbedcccb458dfe

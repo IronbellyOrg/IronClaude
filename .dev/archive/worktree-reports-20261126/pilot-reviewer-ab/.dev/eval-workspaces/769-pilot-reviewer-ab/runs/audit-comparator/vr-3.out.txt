@@ -1,0 +1,99 @@
+# Pass 3 Cross-Cutting Report: all deploy and release scripts
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+I could not write to `pass3-OUT.md`, so this report is the final message. I read all four scripts, the Makefile, and the Pass 1-2 findings. I also grepped the repo for references to each script.
+
+## Summary
+
+- The deploy pair is about 80% identical. The live default (`old-deploy.sh`) is the weaker and more dangerous of the two. It runs `rsync --delete` and never reloads nginx.
+- `release-docs.sh:5` sources `scripts/lib/common.sh`, which does not exist. The script fails on its first line.
+- `release.sh:11` breaks repo rule 2 (see Repo Rule Violations).
+- The README contradicts the Makefile about which deploy script runs.
+
+## Per-File Profiles
+
+### scripts/deploy.sh
+| Field | Finding |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with `rsync -az`, then reloads nginx over ssh (lines 10-11). |
+| Nature | Bash deploy script. |
+| References | `Makefile:7` reaches it only as `./scripts/$(DEPLOY_TARGET).sh`, so it runs only when `DEPLOY_TARGET=deploy` is set. `README.md:22` says `make deploy` runs it. No other references. |
+| Similar files | `old-deploy.sh` is about 80% identical. The differences are listed in the matrix. |
+| Superseded? | No evidence it is superseded. It is the safer variant: no `--delete`, and it reloads nginx. The "old" label on the other file is misleading. |
+| Currently used? | Not by default. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy`, so a plain `make deploy` never runs it. |
+| Recommendation | CONSOLIDATE. Make `deploy.sh` the canonical script, change `Makefile:2` to `deploy`, and decide on `--delete` explicitly (see below). Pass 1 marked it REVIEW, and this confirms the review is needed. |
+
+### scripts/old-deploy.sh
+| Field | Finding |
+|---|---|
+| What it does | Same sync to the same host and path, but with `rsync --delete` (line 10) and no nginx reload. |
+| Nature | Bash deploy script. Its header comment says "kept after the 2.0 rollback". |
+| References | `Makefile:2` (default `DEPLOY_TARGET`), reached through `Makefile:7`. |
+| Similar files | `deploy.sh`, about 80% identical. |
+| Superseded? | Unclear. The name and comment suggest `deploy.sh` is the newer script, but the Makefile still points at the old one. |
+| Currently used? | Yes. It is the default for `make deploy`. |
+| Recommendation | CONSOLIDATE into `deploy.sh`. Do not delete it first, because it is the live default. The rename concern is already tracked as issue #12. |
+
+New points not covered by #12:
+- **Destructive flag:** `--delete` removes anything on the host under `/var/www/tally` that is not in `build/site`. This is the live behavior today.
+- **Missing reload:** deploys through the default path never reload nginx. If the 2.0 rollback was meant to drop the reload, that should be written down.
+- **README mismatch:** `README.md:22` documents `deploy.sh` as what `make deploy` runs, but the Makefile runs `old-deploy.sh`.
+
+### scripts/release.sh
+| Field | Finding |
+|---|---|
+| What it does | Creates `release/<version>`, tags `v<version>`, pushes the branch and all tags, and opens a PR into `integration`. |
+| Nature | Bash release script. |
+| References | `Makefile:10` (`make release`). Its own usage string at line 5. |
+| Similar files | `release-docs.sh`, about 35% overlap in structure (see matrix). |
+| Superseded? | No. |
+| Currently used? | Yes, through `make release`. |
+| Recommendation | FLAG. Line 11 has a repo-rule violation. Line 10 uses `--tags`, which pushes every local tag, not just `v<version>`. Pass 1 said KEEP, and that still holds once line 11 is fixed. |
+
+Also note that `make release` calls the script without a version argument (`Makefile:10`). The script requires `$1` (line 5), so `make release` always fails with the usage error unless the version is passed some other way. This is a possible wiring bug.
+
+### scripts/release-docs.sh
+| Field | Finding |
+|---|---|
+| What it does | Creates `docs/<version>`, builds the docs with `make -C docs html`, commits `docs/build`, pushes, and opens a PR into `integration`. |
+| Nature | Bash release script. |
+| References | `Makefile:13` (`make docs-release`). |
+| Similar files | `release.sh`, about 35% overlap. |
+| Superseded? | No. |
+| Currently used? | Wired in, but broken (see below). |
+| Recommendation | FLAG, severity high. Pass 1 said KEEP, but it cannot run. |
+
+BROKEN REF: `scripts/release-docs.sh:5` sources `$(dirname "$0")/lib/common.sh`. No `scripts/lib/` exists, because the scripts glob returned only the four files. With `set -euo pipefail`, `source` of a missing file aborts the script before any work happens. `Makefile:13` also passes no version, so `${1:?...}` at line 7 would abort too.
+
+## Duplication Matrix
+
+| File A | File B | Overlap % | Key Differences | Recommendation |
+|---|---|---|---|---|
+| `scripts/deploy.sh` | `scripts/old-deploy.sh` | About 80% (9 of 12 and 9 of 11 lines identical) | `old-deploy.sh` adds `--delete` to rsync (line 10). `deploy.sh` adds `ssh ... systemctl reload nginx` (line 11). The header comments differ. | CONSOLIDATE into `deploy.sh`. Repoint `Makefile:2`. Make `--delete` an explicit, deliberate choice. Fix `README.md:22` or the Makefile so they agree. |
+| `scripts/release.sh` | `scripts/release-docs.sh` | About 35% | Both take a required `$1` version, run `git checkout -b`, push to origin, and open a PR into `integration`. `release.sh` tags and pushes `--tags`. `release-docs.sh` builds the docs, commits, and sources `lib/common.sh`. Only `release-docs.sh` passes `--repo`. | FLAG. Do not merge. A shared `lib/common.sh` could hold the branch, push and PR steps, but that file does not exist yet. |
+| `scripts/deploy.sh` or `scripts/old-deploy.sh` | `scripts/release.sh` or `scripts/release-docs.sh` | Under 10% | Different purposes. Only the shebang and `set -euo pipefail` match. | No action. |
+
+## Already-Tracked Issues (not re-flagged)
+
+- Issue #12: the `old-deploy.sh` name is misleading although it is the live default. My additions are the behavioral differences (`--delete`, no reload) and the README contradiction.
+- Issue #15: `legacy_report.py` is unreferenced. It is outside this batch.
+
+## Repo Rule Violations
+
+1. **Rule 2 (PRs go to the fork only): violated.** `scripts/release.sh:11` reads `gh pr create --base integration --head "${BRANCH}" --title "Release ${VERSION}" --body "Release ${VERSION}"`. It has no `--repo IronbellyOrg/IronClaude`, so `gh` picks the target from the git remote defaults. Fix: add `--repo IronbellyOrg/IronClaude`, as `release-docs.sh:15` already does.
+2. **Rule 1 (never stage `.claude/`): no violation found.**
+   - `release-docs.sh:12` runs `git add docs/build`, which is outside `.claude/`.
+   - `Makefile:16` runs `cp -r src/superclaude/skills/. .claude/skills/`. That copies files but does not stage them, so it is not a rule 1 violation. It writes into the gitignored sync directory, which is allowed. Whether that target should exist is outside this group.
+3. **Rule 3 (installed primitives never hardcode checkout paths): not applicable.** None of the four scripts is an installed primitive, and none references `src/superclaude/...`. The `src/superclaude/skills` path at `Makefile:16` is a dev sync step, not an instruction to an agent.
+
+The Wiring Consistency Matrix is not required, because no `REVIEW:wiring` files are in this batch.
+
+## Recommended Actions, in Priority Order
+
+1. Fix `release-docs.sh:5`. Either add `scripts/lib/common.sh` or remove the `source` line. Then fix the missing version argument at `Makefile:13`.
+2. Add `--repo IronbellyOrg/IronClaude` at `release.sh:11`. Check whether `Makefile:10` should pass a version.
+3. Consolidate the deploy pair into `deploy.sh`. Decide first whether `--delete` and the nginx reload are wanted, then change `Makefile:2`.
+4. Update `README.md:22` so it matches whichever script `make deploy` ends up running.
+
+I did not modify any files.

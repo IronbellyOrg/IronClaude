@@ -12,7 +12,7 @@ from superclaude.cli.main import main
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ESTIMATION = REPO_ROOT / ".dev" / "estimation"
-SNAPSHOT = ESTIMATION / "dataset" / "4ee616f7a807"
+SNAPSHOT = ESTIMATION / "dataset" / "941292874988"
 SUBCOMMANDS = [
     "survey",
     "acquire",

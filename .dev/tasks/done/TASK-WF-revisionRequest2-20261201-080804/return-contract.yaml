@@ -1,0 +1,17 @@
+contract_version: "1.1"
+supersedes: TASK-WF-revisionRequest2-20261201-075726
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 3, "note": 0}
+fix_cycles: 2
+status: success
+slug: TASK-WF-revisionRequest2-20261201-080804
+plan_path: ./TASK-WF-revisionRequest2-20261201-080804.md
+source_path: ./source.md
+source_origin: .dev/issues/761/revision-request-20261201.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-761/.dev/reflect/pre-revisionRequest2-20261201073219/re-review-2/card.md
+unresolved: []

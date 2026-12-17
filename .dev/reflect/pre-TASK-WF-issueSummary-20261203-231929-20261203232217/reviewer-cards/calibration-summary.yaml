@@ -1,0 +1,12 @@
+# Blind calibration results, second review (confidence-calibrator agent, class opus; reflection 5-dimension rubric, plain mean)
+# Reviewer classes requested: sonnet, haiku, opus. Models observed (self-report): card 1 claude-gw-tier1b, card 2 GPT-5.2, card 3 claude-gw-tier1a.
+# calibrator_diversity: degraded (calibrator class opus is also a requested reviewer class).
+t1_card:
+  path: .dev/reflect/pre-TASK-WF-issueSummary-20261203-231929-20261203232217/t1-card.md
+  calibrated_C: 0.47
+  dimensions: {citation_grounding: 0.75, coverage_completeness: 0.50, deviation_classification_clarity: 0.15, risk_surface_coverage: 0.55, recommendation_actionability: 0.40}
+  recommendation: ESCALATE (low_confidence)
+reviewer_cards:
+  - {card: reviewer-cards/reviewer-1-card.md, calibrated_C: 0.84, dimensions: {citation_grounding: 0.92, coverage_completeness: 0.88, deviation_classification_clarity: 0.75, risk_surface_coverage: 0.85, recommendation_actionability: 0.82}, citations_not_verified: [INF-005 to INF-008 ids are the orchestrator's labels]}
+  - {card: reviewer-cards/reviewer-2-card.md, calibrated_C: 0.83, dimensions: {citation_grounding: 0.90, coverage_completeness: 0.88, deviation_classification_clarity: 0.80, risk_surface_coverage: 0.75, recommendation_actionability: 0.82}, citations_not_verified: [], note: "requested class haiku, self-reported GPT-5.2; QA-2 graded Blocking but labelled MEDIUM"}
+  - {card: reviewer-cards/reviewer-3-card.md, calibrated_C: 0.89, dimensions: {citation_grounding: 0.95, coverage_completeness: 0.85, deviation_classification_clarity: 0.95, risk_surface_coverage: 0.85, recommendation_actionability: 0.85}, citations_not_verified: [], note: "R3-1 rests partly on applying the planning-run launch prompt to the implement run"}

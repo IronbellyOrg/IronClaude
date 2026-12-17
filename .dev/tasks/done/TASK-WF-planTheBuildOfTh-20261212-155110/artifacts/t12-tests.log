@@ -1,0 +1,8 @@
+== pytest -k tag_resolution or baseline
+
+======================= 2 passed, 13 deselected in 0.05s =======================
+== pytest whole file
+============================== 15 passed in 0.07s ==============================
+== red-first check against git show HEAD copies (/tmp/impl1270/redcheck.py)
+test_tag_resolution_is_exact_and_untagged_route_is_gone fails on the unedited text, as expected: git check-ref-format refs/tags/<version>
+test_baseline_is_the_tag_of_a_prior_manifest fails on the unedited text, as expected: name a `tag`

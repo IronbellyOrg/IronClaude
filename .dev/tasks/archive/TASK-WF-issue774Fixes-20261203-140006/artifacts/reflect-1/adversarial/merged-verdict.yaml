@@ -1,0 +1,20 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.9412
+base_variant: variant-3 (reviewer 3, refactorer lens, requested class opus)
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_output_path: adversarial/adversarial/merged-verdict.md
+artifacts_dir: adversarial/adversarial
+debate_depth: quick
+debate_rounds: 1
+unresolved_conflicts: 1   # S-001, a Low card-layout difference nobody debated
+finding_counts:
+  blocking: 3
+  medium: 4
+  note: 4
+findings_blocking: [C-101, C-102, C-103]
+findings_medium: [C-104, C-105, C-106, C-107]
+findings_note: [C-108, C-109, C-110, C-111]

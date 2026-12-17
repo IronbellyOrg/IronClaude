@@ -1,0 +1,59 @@
+{
+  "approval_event_id": null,
+  "branch": "ironbelly/issue-1330",
+  "claim": {
+    "operation_id": null,
+    "session_id": null,
+    "started_at": "2026-12-12T21:02:00Z",
+    "terminal": null
+  },
+  "cleanup": {
+    "at": null,
+    "by": null,
+    "claim": "pending",
+    "reason": null
+  },
+  "coordinator_id": null,
+  "created_at": "2026-12-12T21:12:20Z",
+  "error_code": null,
+  "execution": {
+    "dispatch_id": null,
+    "nonce": null,
+    "run_id": null,
+    "start_intent_id": null,
+    "terminal": null
+  },
+  "handoff_id": "80dbbd2708eb75adf43718d1cd5b2070",
+  "handoff_sha256": "8410ee216e8a526aa826865488330b26a860568388fd4d2a73d3f1830b6ef727",
+  "inputs": {
+    "issue-summary.md": {
+      "path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/1330/issue-summary.md",
+      "sha256": "0e3585344a9ca5872119d4ed90d6b7ce71737003a9559a2a7d97df95d5e412ec"
+    },
+    "launch-prompt.md": {
+      "path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/1330/launch-prompt.md",
+      "sha256": "b40b6742bb5ee14fc79c7a7f212aa8e1e3ac2835c53ce324ffbbcb090d262875"
+    },
+    "next-steps.md": {
+      "path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/1330/next-steps.md",
+      "sha256": "ebc89f83e9b6dcb84a06b4b7b3e29656e06454d98bca8fa677f0bc4e63ee71db"
+    }
+  },
+  "issue": 1330,
+  "level": "full-submit",
+  "outcome": "ready",
+  "reason": null,
+  "repo": "IronbellyOrg/IronClaude",
+  "revision": 1,
+  "schema": "sc-handoff/v1",
+  "stage": "spec",
+  "state": "handed-off",
+  "updated_at": "2026-12-12T21:12:20Z",
+  "worktree": {
+    "first_tab": "closed",
+    "status": "created",
+    "warnings": []
+  },
+  "worktree_key": null,
+  "worktree_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1330"
+}

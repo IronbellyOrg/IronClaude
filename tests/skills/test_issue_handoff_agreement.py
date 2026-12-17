@@ -102,9 +102,7 @@ def check_texts(claim: str, skill: str, contract: str) -> None:
     assert "Each `inputs` hash must equal the sha256 of the file now on disk" in h2
     assert re.search(r"hash mismatch.{0,120}nothing starts", h2, re.S)
 
-    # H3: full-submit refusal sits in H3, which is before adopt-create (H6).
-    h3 = steps[3][1]
-    assert re.search(r"`full-submit` is refused here, before `adopt-create`", h3)
+    # adopt-create appears only in H6, and H6 names no full-submit refusal.
     assert "adopt-create" not in steps[1][1] + steps[2][1] + steps[4][1] + steps[5][1]
     assert "`adopt-create`" in steps[6][1]
     assert "full-submit" not in steps[6][1]
@@ -164,20 +162,6 @@ def _swap_lines(text: str, first: str, second: str) -> str:
     return "\n".join(lines)
 
 
-def _move_full_submit(contract: str) -> str:
-    sentence = (
-        "Level `full-submit` is refused here, before `adopt-create`, with "
-        "`blocked:submit-not-authorized`, so a refusal leaves no adoption row; "
-        "it stays refused until the owner approves amendment A5. "
-    )
-    contract = _sub(contract, sentence, "")
-    return _sub(
-        contract,
-        "only a `created` result allows a start.",
-        "only a `created` result allows a start. " + sentence,
-    )
-
-
 MUTATIONS = {
     "claim-old-wording": lambda c, s, w: (
         _sub(c, "The claim starts no agent for them", "The claim launches the agent"),
@@ -221,7 +205,6 @@ MUTATIONS = {
             "Each `inputs` hash is recorded",
         ),
     ),
-    "full-submit-after-adopt-create": lambda c, s, w: (c, s, _move_full_submit(w)),
     "h7-loses-intent-creator": lambda c, s, w: (
         c,
         s,

@@ -1,0 +1,23 @@
+kept-folder-reason:
+src/superclaude/cli/sweep/probes.py:688:        raise ReadFailed("outside root")
+src/superclaude/cli/sweep/probes.py:772:                    f"package folder {folder}", "unscanned", None, "outside root"
+src/superclaude/cli/sweep/probes.py:795:                        f"package {folder / name}", "unscanned", None, "outside root"
+src/superclaude/cli/sweep/probes.py:1021:            problem = "outside root"
+src/superclaude/cli/sweep/probes.py:2032:    return "outside root"
+src/superclaude/cli/sweep/probes.py:2057:        raise _KeptRefused("symlink")
+src/superclaude/cli/sweep/probes.py:2101:        raise _KeptRefused("outside root")
+tests/sweep/test_probes_allowlist.py:2613:        ("unscanned", "outside root")
+tests/sweep/test_probes_allowlist.py:2648:        ("unscanned", "outside root")
+tests/sweep/test_probes_allowlist.py:2747:    assert (row.coverage, row.unscanned) == ("unscanned", "outside root")
+tests/sweep/test_probes_allowlist.py:2766:    assert (row.coverage, row.unscanned) == ("unscanned", "outside root")
+tests/sweep/test_probes_allowlist.py:2785:    assert (row.coverage, row.unscanned) == ("unscanned", "outside root")
+tests/sweep/test_probes_allowlist.py:2803:    assert (row.coverage, row.unscanned) == ("unscanned", "outside root")
+tests/sweep/test_probes_allowlist.py:3793:    # A second candidate path outside the root would add an "outside root" row of its own.
+invalid-dispatch-order:
+src/superclaude/cli/sweep/probes.py:59:DISPATCH_ID_RE = r"ctx_[0-9a-f]{12}"
+src/superclaude/cli/sweep/probes.py:134:    "<dispatch>": DISPATCH_ID_RE,
+src/superclaude/cli/sweep/probes.py:1601:        if isinstance(dispatch, str) and re.fullmatch(DISPATCH_ID_RE, dispatch):
+src/superclaude/cli/sweep/probes.py:1623:        if not isinstance(dispatch, str) or not re.fullmatch(DISPATCH_ID_RE, dispatch):
+src/superclaude/cli/sweep/probes.py:1700:            and re.fullmatch(DISPATCH_ID_RE, dispatch)
+src/superclaude/cli/sweep/probes.py:2199:    if re.fullmatch(DISPATCH_ID_RE, obs.dispatch) is None:
+tests/sweep/test_probes_allowlist.py:455:    assert probes.DISPATCH_ID_RE == r"ctx_[0-9a-f]{12}"

@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261210-121419-observer-v03-real-traffic-validation/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261210-121419-observer-v03-real-traffic-validation/adversarial/"
+  status: "success"
+  base_variant: "Variant A (architect)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    - "Round 2.5 found 4 HIGH UNADDRESSED invariants (INV-001..INV-004); a targeted Round 2.6 had all three advocates ACCEPT each, and refactor-plan Changes carry them into the merge."
+    - "13 MEDIUM invariants (INV-005..INV-017) were closed by one-sentence requirements in the merge."
+    - "NFR-009 added after the merge by owner ruling in chat (2026-12-10)."

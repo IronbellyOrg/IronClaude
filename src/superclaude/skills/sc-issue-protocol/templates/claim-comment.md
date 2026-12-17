@@ -20,4 +20,6 @@
 
 These links are paths in the repository; they open on GitHub only after someone commits and pushes the files.
 
+<Only with --pipeline none and without --stage: "Route floor: <held | not applicable>; next-steps.md sha256 <first 16 hex characters of next_steps_sha256 of the final file, from step 4a of `refs/claim.md` Wave 5>. Only the model-run check ran: no hook checks this file later.">
+
 <!-- sc:issue:claim -->

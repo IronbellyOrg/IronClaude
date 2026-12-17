@@ -1,0 +1,18 @@
+# Input tree snapshot (Step 0.4). The tree is the plan package folder, minus this run's output folder (outside the package, so no overlap),
+# plus the requirements file the design points to. Canonical serialization: artifacts/input-files.sha256 (sorted "sha256  path" lines).
+input_tree_sha256: 129bf7969625383ef21dac4139e152429b7ef69908d5378d4994cd99a6b426f6   # sha256 of artifacts/input-files.sha256
+file_count: 4
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-172756/TASK-WF-designSpec-20261204-172756.md
+    sha256: 4154f0aa344f2ab6fa96d0aa6b7067f2f3dce41577213c40fe49846319d066af
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-172756/artifacts/codegraph-grounding.md
+    sha256: fc996f2cdc751584b53189a94060bd40ea61a7c94b60fcda06f32ce4d4c6b516
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261204-172756/source.md
+    sha256: f8030594e90835ddcc0c0c919e6d5d8e62b3fbe557116510ad69d6ce184fed1e
+  - path: .dev/brainstorms/20261204-113924-issue-1183-followups/merged-requirements.md
+    sha256: 74e924cde6075e2098912bb1aca19b1ea3e34ef2493b3e1bf8d7929803b13b64
+output_root: /home/coder/workspaces/worktrees/IronClaude/issue-1183/.dev/reflect/pre-designSpec-20261204173327
+legacy_input_sha256:
+  tasklist: 4154f0aa344f2ab6fa96d0aa6b7067f2f3dce41577213c40fe49846319d066af
+  spec: f8030594e90835ddcc0c0c919e6d5d8e62b3fbe557116510ad69d6ce184fed1e
+note: "The package return-contract.yaml does not exist yet (workflow Wave 5 writes it after this review); it is not part of the tree."

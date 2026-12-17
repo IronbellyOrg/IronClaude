@@ -1,0 +1,16 @@
+# Task 1 test execution record
+Command for each attempt:
+PYTHONPATH="$PWD/src" PYTHONDONTWRITEBYTECODE=1 uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python python -m pytest -o addopts='' tests/swarm/test_tmux_detached.py -k test_detached_parent_defers_completion_to_actual_child -v --tb=short
+Environment verification: /opt/uv/tools/superclaude/bin/python had pytest, click, rich, yaml, jsonschema, jinja2, pexpect and httpx installed. No sync, install or download was run. The source checkout was selected using PYTHONPATH.
+
+## Raw combined stdout/stderr and exit codes
+task-1-focused.txt: eight failed, exit 1. The draft incorrectly demanded an optional terminal log event that the current command does not emit; corrected against the source event schema before QA.
+task-1-focused-2.txt: eight failed, exit 1. The draft incorrectly demanded the legacy optional worker path alias, while commands._stamp_inline_worker_paths writes final/meta/raw paths; constrained that extra assertion to nonempty aliases before QA.
+task-1-focused-3.txt: eight failed, exit 1. Every emitted child returned 0, then the required normalized reviewer identity check failed with empty reviewer_model_id/reviewer_model_label versus lens-default-model-0. No weakening of this required assertion and no product fix were made.
+These files retain the complete pytest stdout/stderr and exit status. Successful child stdout/stderr was captured in memory by subprocess.run but was not persisted separately before the later assertion failed; no claim of separate raw child streams is made. A complete representative emitted bundle is preserved in failing-child-bundle/.
+
+## Assertion sensitivity
+The test-owned passing-copy/deleted-merged.md sensitivity control was added but remains UNEXECUTED: each case fails the required reviewer identity assertion before reaching the control. It is not evidence of a passing sensitivity check.
+
+## Related suites and lifecycle outcomes
+The related six-suite run, live tmux checks, Task 2 implementation and archive-gate FINAL were NOT RUN after the genuine child exposed a new product mismatch with the plan. The governing Constraints and coordinator brief explicitly require stopping with evidence rather than fixing new product defects. No default tmux server was accessed and no tmux lifecycle pass or skip is claimed; this is an early stop, not a host-capability skip. No installations, dependency synchronization, product edits, user-index writes, commits, pushes, PRs or issue writes occurred. The Q0 tree pin is retained for safe inspection/resume; managed archival was not attempted.

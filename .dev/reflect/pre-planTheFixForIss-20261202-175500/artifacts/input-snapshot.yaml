@@ -1,0 +1,9 @@
+input_tree_sha256: d63529564fe3a899478b433727dbbd44df67d8d1ed5a11614f5d8248b31db59a
+file_list:
+  - path: TASK-WF-planTheFixForIss-20261202-174248.md
+    sha256: fe7d2c4ea52971f1dcd2b5b7eea212afa1a15bb8bc7d6363119cacb73b6b933f
+  - path: artifacts/codegraph-grounding.md
+    sha256: a28338973dc5723f1eef15d7c69bddda91dbaf809d4da7a55bf96ba8882b3773
+  - path: source.md
+    sha256: 2dc43e20fae046a975194a83bd263fc4148a5c2410ca76946fce46e5102b51e1
+file_count: 3

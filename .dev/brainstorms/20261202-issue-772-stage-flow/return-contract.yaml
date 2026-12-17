@@ -1,0 +1,26 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: .dev/brainstorms/20261202-issue-772-stage-flow/seed-brief.md
+merged_output_path: .dev/brainstorms/20261202-issue-772-stage-flow/merged-requirements.md
+convergence_score: 0.917
+adversarial_artifacts_dir: .dev/brainstorms/20261202-issue-772-stage-flow/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-012: level-none refusal split (owner judgment)"
+  - "A-001: owner's answer to question (a)"
+  - "INV-003 (HIGH): stage check rests on prose call sites; written in as R-C13, not debated"
+  - "INV-019 (HIGH): 'unstaged' is false for .dev/tasks; written in as R-D7, not debated"
+telemetry:
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+  depth: standard
+  note: "The adversarial skill nested its artifacts in adversarial/adversarial/ because --output pointed at adversarial/ and the skill adds its own adversarial/ folder."

@@ -1,0 +1,18 @@
+[
+ {
+  "variant_id": "variant-1",
+  "source_path": ".dev/reflect/pre-TASK-WF-planSource-20261215-162652-20261215163331/reviewer-cards/reviewer-1-card.yaml",
+  "heading_count": 5,
+  "h2_count": 4,
+  "line_count": 80,
+  "word_count": 1501
+ },
+ {
+  "variant_id": "variant-2",
+  "source_path": ".dev/reflect/pre-TASK-WF-planSource-20261215-162652-20261215163331/reviewer-cards/reviewer-2-card.yaml",
+  "heading_count": 6,
+  "h2_count": 5,
+  "line_count": 46,
+  "word_count": 911
+ }
+]

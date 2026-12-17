@@ -1,0 +1,4 @@
+949f6305f066ac0fcec8c22b2a8979ac1ddacd56
+A1 r1-1 F1.4 minor .dev/issues/761/gap-coverage-761.draft.md:1187 ac=scope n,n,n,n lines 1187 and 1240 say code ranks above #772's issue text so the conflict is still unresolved, while line 1241 says settled by the code; the shared wording is for Task 16 with gap 3 lines 557 and 613
+A1 r1-1 F1.5 minor .dev/issues/761/gap-coverage-761.draft.md:1251 ac=T8.AC3 n,n,n,n the recommendation of slot S10 drops three clauses without naming them in the text or in the feed; gap 3 line 625 has the same pattern
+A1 r1-2 F2.1 minor .dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/change-feed.md:380 ac=scope n,n,n,n feed records 380 and 394 still describe the first wording; the repair record names the replacement; Task 17 may add a replaced-by note

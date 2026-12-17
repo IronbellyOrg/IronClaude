@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261211-144859
+plan_path: ./TASK-WF-remediationSourc-20261211-144859.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1285/.dev/tasks/to-do/TASK-WF-remediationSourc-20261211-144859/artifacts/re-review-1.md
+unresolved:
+  - "Re-review 1 (scope: changed lines plus prior blocker F1) is PASS: F1 resolved, 3 Notes. Not yet done by design: the owner's go on the contract sentences (Task 1) is still to be asked before any code task, and the Medium findings F2, F10, F11, F12 and the Notes F3-F9 of the first review are not repaired; they are tracked in issue 1285."
+  - "SUPERSEDED by TASK-WF-remediationSourc-20261211-145955: do not run /sc:implement on this package."
+supersedes: TASK-WF-remediationSourc-20261210-214456
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 4, "note": 7}
+fix_cycles: 1
+reviewed_plan_sha256: 7dc32034f41e53764511eb209b27a3a8f00622ece2c8f7c6b245ab18b0ab0fca
+superseded_by: TASK-WF-remediationSourc-20261211-145955

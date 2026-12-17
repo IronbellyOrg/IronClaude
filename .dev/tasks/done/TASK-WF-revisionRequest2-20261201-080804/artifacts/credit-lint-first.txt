@@ -1,0 +1,623 @@
+FLAG evidence-moved.md:2049 L1 mention not in a fixed form: 'Conflict note, pull request #977 (read 2026-12-01T08:35:5'
+FLAG evidence-moved.md:2049 L1 mention not in a fixed form: 'ts commit \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 to #977 for both paths). '
+FLAG evidence-moved.md:2049 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'Conflict note, pull request #977 (read 2026-12-01T08:35:58Z, `gh api --paginate repos/IronbellyOrg/IronClaude/pulls/977/files`, files outsid'
+FLAG evidence-moved.md:2049 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'a later pass credits behavior to the diff and the `git blame` map, not to the body. '
+FLAG evidence-moved.md:2049 L1 mention not in a fixed form: 'Pull request #988 (same read time): \x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2187 cell 4 L1 mention not in a fixed form: 'nly moved by one because PR #967 added a line at :99'
+FLAG evidence-moved.md:2187 cell 4 L3 credit verb 'moved' with a name or commit mention, not the credit form: 'the line only moved by one because PR #967 added a line at :99'
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: 'd pin 2, among them :97 (PR #968), a new line :99 \x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #967) and :102 (PR #968); '
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01 (PR #967) and :102 (PR #968); '
+FLAG evidence-moved.md:2204 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'at pin 2 `src/superclaude/commands/issue.md` has 12 hunks between pin 1 and pin 2, among them :97 (PR #968), a new line :99 "On create: chec'
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: 'as hunks at :56 and :64 (PR #967); '
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 has 15 hunks (PR #966 at :124 to :128, PR #968'
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: 'PR #966 at :124 to :128, PR #968, PR #990 at :66, :67, :8'
+FLAG evidence-moved.md:2204 cell 4 L1 mention not in a fixed form: 't :124 to :128, PR #968, PR #990 at :66, :67, :83, :168);'
+FLAG evidence-moved.md:2204 cell 4 L3 two pull requests or a pull request and a commit in one clause: '`src/superclaude/skills/sc-issue-protocol/refs/claim.md` has 15 hunks (PR #966 at :124 to :128, PR #968, PR #990 at :66, :67, :83, :168); '
+FLAG evidence-moved.md:2204 cell 5 L1 mention not in a fixed form: 'd the pin 2 firings with PR #967 (issue.md :99, labels.md'
+FLAG evidence-moved.md:2204 cell 5 L1 mention not in a fixed form: 'ssue.md :99, labels.md), PR #968 (issue.md :97, :102, cla'
+FLAG evidence-moved.md:2204 cell 5 L1 mention not in a fixed form: 'md :97, :102, claim.md), PR #966 and PR #990 (claim.md) f'
+FLAG evidence-moved.md:2204 cell 5 L1 mention not in a fixed form: ', claim.md), PR #966 and PR #990 (claim.md) from the blam'
+FLAG evidence-moved.md:2204 cell 5 L3 two pull requests or a pull request and a commit in one clause: 'Later task: gap-1 `re-check when`, the sentence "Fired after the baseline": add the pin 2 firings with PR #967 (issue.md :99, labels.md), PR'
+FLAG evidence-moved.md:2229 cell 4 L1 mention not in a fixed form: 'between pin 1 and pin 2 PR #968 changed \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2229 cell 4 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'between pin 1 and pin 2 PR #968 changed `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt` (lines 1 to 9 and a new `[launch]` r'
+FLAG evidence-moved.md:2229 cell 5 L1 mention not in a fixed form: ' and \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01: add PR #968 for \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01, '
+FLAG evidence-moved.md:2242 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01 to \x01\x01\x01\x01 at pin 2 (PR #968, header lines 1 to 9 rep'
+FLAG evidence-moved.md:2242 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01 and \x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01 (PR #968), keep the baseline quot'
+FLAG evidence-moved.md:2249 cell 4 L1 mention not in a fixed form: "\x01\x01\x01 to \x01\x01\x01\x01\x01 at pin 2 is PR #968's, not #733's"
+FLAG evidence-moved.md:2251 cell 4 L1 mention not in a fixed form: 'for information, PR #968 edited both bullets at p'
+FLAG evidence-moved.md:2251 cell 4 L3 credit verb 'edited' with a name or commit mention, not the credit form: 'for information, PR #968 edited both bullets at pin 2 (`WORKER-CONTRACT.md:330` and `:279`), the false sentence itself is unchanged'
+FLAG evidence-moved.md:2257 cell 4 L1 mention not in a fixed form: ' (old :314) is edited by PR #968 (the sentence about the '
+FLAG evidence-moved.md:2257 cell 4 L3 credit verb 'edited' with a name or commit mention, not the credit form: 'at pin 2 `src/superclaude/core/WORKER-CONTRACT.md:330` (old :314) is edited by PR #968 (the sentence about the other levels, now "started by'
+FLAG evidence-moved.md:2257 cell 5 L1 mention not in a fixed form: 'l four at pin 2 and that PR #968 edited other text of the'
+FLAG evidence-moved.md:2257 cell 5 L3 credit verb 'edited' with a name or commit mention, not the credit form: 'Later task: gap-3 `remaining`, the bullet on the four relaunch passages: say the relaunch sentence is unchanged in all four at pin 2 and tha'
+FLAG evidence-moved.md:2263 cell 4 L1 mention not in a fixed form: 'both are PR #968'
+FLAG evidence-moved.md:2263 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 and \x01\x01\x01\x01\x01\x01 (PR #968) and keep the quoted sen'
+FLAG evidence-moved.md:2274 cell 4 L1 mention not in a fixed form: 'now \x01\x01\x01\x01\x01\x01) is edited by PR #968 and 18 lines of Handoff '
+FLAG evidence-moved.md:2274 cell 4 L1 mention not in a fixed form: 'ted at \x01\x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01\x01 (PR #968, one line \x01\x01\x01\x01\x01\x01 by PR #'
+FLAG evidence-moved.md:2274 cell 4 L1 mention not in a fixed form: '#968, one line \x01\x01\x01\x01\x01\x01 by PR #966), so the trigger fired; '
+FLAG evidence-moved.md:2274 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'at pin 2 `WORKER-CONTRACT.md` old lines 313 to 325 are now `:329` to `:359`: line 314 (now `:330`) is edited by PR #968 and 18 lines of Hand'
+FLAG evidence-moved.md:2274 cell 4 L3 credit verb 'edited' with a name or commit mention, not the credit form: 'at pin 2 `WORKER-CONTRACT.md` old lines 313 to 325 are now `:329` to `:359`: line 314 (now `:330`) is edited by PR #968 and 18 lines of Hand'
+FLAG evidence-moved.md:2274 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01: add PR #968 (\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2285 cell 4 L1 mention not in a fixed form: 'PR #965 added one sentence about'
+FLAG evidence-moved.md:2285 cell 4 L3 credit verb 'added' with a name or commit mention, not the credit form: 'PR #965 added one sentence about `cap_reached` to the same line); '
+FLAG evidence-moved.md:2287 cell 4 L1 mention not in a fixed form: '\x01 hits, \x01\x01\x01\x01\x01 (run rule, PR #977), \x01\x01\x01\x01\x01\x01 (\x01\x01\x01\x01\x01\x01\x01) and \x01'
+FLAG evidence-moved.md:2291 cell 4 L1 mention not in a fixed form: 'to :95 and :97 to :99 by PR #977, line :96 by PR #988) an'
+FLAG evidence-moved.md:2291 cell 4 L1 mention not in a fixed form: ' by PR #977, line :96 by PR #988) and a Run rule bullet a'
+FLAG evidence-moved.md:2291 cell 4 L1 mention not in a fixed form: 'n rule bullet at \x01\x01\x01\x01\x01\x01 (PR #968); '
+FLAG evidence-moved.md:2291 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'lines :86 to :95 and :97 to :99 by PR #977, line :96 by PR #988) and a Run rule bullet at `:348` (PR #968); '
+FLAG evidence-moved.md:2291 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 and PR #977 with \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01)'
+FLAG evidence-moved.md:2291 cell 5 L1 mention not in a fixed form: 'row \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01: say PR #977 put the Run rule in the '
+FLAG evidence-moved.md:2291 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01 and \x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01, PR #988 put its line \x01\x01\x01\x01\x01, PR #'
+FLAG evidence-moved.md:2291 cell 5 L1 mention not in a fixed form: '#988 put its line \x01\x01\x01\x01\x01, PR #968 put its bullet at \x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2291 cell 5 L3 two pull requests or a pull request and a commit in one clause: 'Later task: gap-4 `cover items`, the row "#786 ... #755": say PR #977 put the Run rule in the contract at `:86` to `:95` and `:97` to `:99`,'
+FLAG evidence-moved.md:2291 cell 5 L3 credit verb 'put' with a name or commit mention, not the credit form: 'Later task: gap-4 `cover items`, the row "#786 ... #755": say PR #977 put the Run rule in the contract at `:86` to `:95` and `:97` to `:99`,'
+FLAG evidence-moved.md:2292 cell 4 L1 mention not in a fixed form: 'to :95 and :97 to :99 by PR #977, line :96 by PR #988, th'
+FLAG evidence-moved.md:2292 cell 4 L1 mention not in a fixed form: ' by PR #977, line :96 by PR #988, the bullet at :348 by P'
+FLAG evidence-moved.md:2292 cell 4 L1 mention not in a fixed form: '8, the bullet at :348 by PR #968); '
+FLAG evidence-moved.md:2292 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'the contract text of #755 is merged at pin 2 (rows above: lines :86 to :95 and :97 to :99 by PR #977, line :96 by PR #988, the bullet at :34'
+FLAG evidence-moved.md:2292 cell 5 L1 mention not in a fixed form: 'to :95 and :97 to :99 by PR #977, line :96 by PR #988, th'
+FLAG evidence-moved.md:2292 cell 5 L1 mention not in a fixed form: ' by PR #977, line :96 by PR #988, the bullet at :348 by P'
+FLAG evidence-moved.md:2292 cell 5 L1 mention not in a fixed form: '8, the bullet at :348 by PR #968) and is still not the sk'
+FLAG evidence-moved.md:2292 cell 5 L3 two pull requests or a pull request and a commit in one clause: 'Later task: gap-4 `state`: say the Run rule of #755 is in the contract at pin 2 (lines :86 to :95 and :97 to :99 by PR #977, line :96 by PR '
+FLAG evidence-moved.md:2299 cell 4 L1 mention not in a fixed form: 'all of it is PR #968 (merge \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2299 cell 4 L2 forbidden form 'all of it': '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01); all of it is PR #968 (merge \x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2299 cell 5 L1 mention not in a fixed form: 'tate as built in part by PR #968 and recompute the roll-u'
+FLAG evidence-moved.md:2303 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01\x01 is new (PR #968, evidence-moved.md:589)'
+FLAG evidence-moved.md:2303 cell 4 L3 credit verb 'moved' with a name or commit mention, not the credit form: 'the Handoff duty `:334` to `:346` is new (PR #968, evidence-moved.md:589)'
+FLAG evidence-moved.md:2304 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01, PR #968, a text template and not'
+FLAG evidence-moved.md:2307 cell 4 L1 mention not in a fixed form: 'PR #968 (merged 2026-12-01T07:18'
+FLAG evidence-moved.md:2307 cell 5 L1 mention not in a fixed form: ' (cover built in part by PR #968, #949 open) and say so'
+FLAG evidence-moved.md:2307 cell 5 L2 two pull request numbers joined: '#968, #949'
+FLAG evidence-moved.md:2310 cell 4 L1 mention not in a fixed form: 'PR #968 is merged and the closeo'
+FLAG evidence-moved.md:2310 cell 5 L1 mention not in a fixed form: 'state \x01\x01\x01\x01\x01\x01\x01 in part by PR #968 with \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 (\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2312 cell 4 L1 mention not in a fixed form: 'PR #977 put the Run rule in \x01\x01\x01\x01'
+FLAG evidence-moved.md:2312 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01 and \x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01, PR #988 put its line \x01\x01\x01\x01\x01, and '
+FLAG evidence-moved.md:2312 cell 4 L1 mention not in a fixed form: ' put its line \x01\x01\x01\x01\x01, and PR #968 put its bullet at \x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2312 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'PR #977 put the Run rule in `src/superclaude/core/WORKER-CONTRACT.md:86` to `:95` and `:97` to `:99`, PR #988 put its line `:96`, and PR #96'
+FLAG evidence-moved.md:2312 cell 4 L3 credit verb 'put' with a name or commit mention, not the credit form: 'PR #977 put the Run rule in `src/superclaude/core/WORKER-CONTRACT.md:86` to `:95` and `:97` to `:99`, PR #988 put its line `:96`, and PR #96'
+FLAG evidence-moved.md:2312 cell 5 L1 mention not in a fixed form: 'ts and add the Run rule (PR #977 at \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2312 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01 and \x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01, PR #988 at \x01\x01\x01\x01\x01, PR #968 at \x01\x01\x01'
+FLAG evidence-moved.md:2312 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01, PR #988 at \x01\x01\x01\x01\x01, PR #968 at \x01\x01\x01\x01\x01\x01)'
+FLAG evidence-moved.md:2312 cell 5 L3 two pull requests or a pull request and a commit in one clause: 'Later task: gap-5 `cover items`, the #755 row (and S-103): update the board fields and comments and add the Run rule (PR #977 at `WORKER-CON'
+FLAG evidence-moved.md:2314 cell 4 L1 mention not in a fixed form: 'PR #968 added \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01, '
+FLAG evidence-moved.md:2314 cell 4 L3 credit verb 'added' with a name or commit mention, not the credit form: 'PR #968 added `handoff-create`, `handoff-show`, `handoff-mark` and the Handoff duty (R2.6, row 748); '
+FLAG evidence-moved.md:2314 cell 5 L1 mention not in a fixed form: 'ee, full, full-submit by PR #968 with \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01, keep t'
+FLAG evidence-moved.md:2315 cell 4 L1 mention not in a fixed form: 'the \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 read (PR #968)'
+FLAG evidence-moved.md:2317 cell 4 L1 mention not in a fixed form: 'quests between the pins (#965, #966, #968, #977, #988)'
+FLAG evidence-moved.md:2317 cell 4 L1 mention not in a fixed form: ' between the pins (#965, #966, #968, #977, #988)'
+FLAG evidence-moved.md:2317 cell 4 L1 mention not in a fixed form: 'en the pins (#965, #966, #968, #977, #988)'
+FLAG evidence-moved.md:2317 cell 4 L1 mention not in a fixed form: ' pins (#965, #966, #968, #977, #988)'
+FLAG evidence-moved.md:2317 cell 4 L1 mention not in a fixed form: '(#965, #966, #968, #977, #988)'
+FLAG evidence-moved.md:2317 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'the file has 7 hunks from 5 pull requests between the pins (#965, #966, #968, #977, #988)'
+FLAG evidence-moved.md:2317 cell 4 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:2317 cell 4 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2319 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01 to \x01\x01\x01\x01\x01\x01 added by PR #968; '
+FLAG evidence-moved.md:2319 cell 4 L3 credit verb 'added' with a name or commit mention, not the credit form: 'the same duties are `:329` and `:353` to `:359` at pin 2, with the Handoff duty `:334` to `:346` added by PR #968; '
+FLAG evidence-moved.md:2321 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 at pin 2 (PR #965 added a \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 se'
+FLAG evidence-moved.md:2321 cell 4 L3 credit verb 'added' with a name or commit mention, not the credit form: 'WC-16\'s sentence is in `src/superclaude/core/WORKER-CONTRACT.md:323` at pin 2 (PR #965 added a `cap_reached` sentence to the same line), "at'
+FLAG evidence-moved.md:2322 cell 4 L1 mention not in a fixed form: 'PR #968 built a hand-off for tho'
+FLAG evidence-moved.md:2322 cell 5 L1 mention not in a fixed form: '\x01 line on #949: say what PR #968 built for worktree and f'
+FLAG evidence-moved.md:2323 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #968); '
+FLAG evidence-moved.md:2323 cell 4 L1 mention not in a fixed form: 'verb of handoff records (PR #968); '
+FLAG evidence-moved.md:2323 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01: PR #968 merged; '
+FLAG evidence-moved.md:2323 cell 5 L1 mention not in a fixed form: ' and \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01: add PR #968 for \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2332 cell 4 L1 mention not in a fixed form: 'nce about an Orca inbox, PR #977); '
+FLAG evidence-moved.md:2346 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'the gap-1 to gap-6 corrections above need them for the clauses that credit a change to a pull request, one pull request per clause.'
+FLAG evidence-moved.md:2350 cell 5 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'credit for the Handoff duty, the `handoff-*` verbs, `worker-brief.txt` lines 1 to 9 and 33 to 35, `issue.md:97`/`:102`, the Full Submit limi'
+FLAG evidence-moved.md:2351 cell 5 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'credit for the Run rule at `WORKER-CONTRACT.md:86` to `:95`, `:97` to `:99` (gap-4 and gap-5 rows on #755)'
+FLAG evidence-moved.md:2352 cell 5 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'credit for `WORKER-CONTRACT.md:96` (exact closeout Task title in the Run rule)'
+FLAG evidence-moved.md:2353 cell 5 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'credit for `issue.md:99` and `refs/labels.md` lines 56 to 65 (gap-1 `re-check when`)'
+FLAG evidence-moved.md:2354 cell 5 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'credit for `refs/claim.md:66`, `:67`, `:83`, `:168` (gap-1 `re-check when`)'
+FLAG evidence-moved.md:2355 cell 5 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'credit for `refs/claim.md:124` to `:128` and `WORKER-CONTRACT.md:333` (gap-1 and gap-3 `re-check when`)'
+FLAG evidence-moved.md:2395 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #968)'
+FLAG evidence-moved.md:2395 cell 5 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 and \x01\x01\x01\x01\x01\x01, PR #968): the coordinator now st'
+FLAG evidence-moved.md:2395 cell 5 L3 credit verb 'reworded' with a name or commit mention, not the credit form: '       : the quoted sentence of baseline line 297 is reworded and the coordinator now also starts the governed work agent Correct: gap-7 pre'
+FLAG evidence-moved.md:2399 cell 4 L1 mention not in a fixed form: 'pipeline/cli.py:139-312, PR #968), the Handoff duty H1 to'
+FLAG evidence-moved.md:2399 cell 4 L1 mention not in a fixed form: 'le (:86-95 and :97-99 by PR #977, :96 by PR #988, :348 by'
+FLAG evidence-moved.md:2399 cell 4 L1 mention not in a fixed form: '97-99 by PR #977, :96 by PR #988, :348 by PR #968), the \x01'
+FLAG evidence-moved.md:2399 cell 4 L1 mention not in a fixed form: ' :96 by PR #988, :348 by PR #968), the \x01\x01\x01\x01\x01\x01\x01\x01\x01 subcomma'
+FLAG evidence-moved.md:2399 cell 4 L1 mention not in a fixed form: 'ton (hooks.json:191-199, PR #981); '
+FLAG evidence-moved.md:2399 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'New pieces at pin 2: the handoff record and its verbs (issue_pipeline/cli.py:139-312, PR #968), the Handoff duty H1 to H10 (WORKER-CONTRACT.'
+FLAG evidence-moved.md:2399 cell 5 L1 mention not in a fixed form: "pin 2' naming the pieces PR #968, #977, #988 and #981 add"
+FLAG evidence-moved.md:2399 cell 5 L1 mention not in a fixed form: 'ming the pieces PR #968, #977, #988 and #981 added; '
+FLAG evidence-moved.md:2399 cell 5 L1 mention not in a fixed form: 'he pieces PR #968, #977, #988 and #981 added; '
+FLAG evidence-moved.md:2399 cell 5 L1 mention not in a fixed form: ' PR #968, #977, #988 and #981 added; '
+FLAG evidence-moved.md:2399 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : the list of pieces added at the pin is incomplete at pin 2 Correct: gap-7 premise, third bullet (the paragraph that starts 'At the "
+FLAG evidence-moved.md:2399 cell 5 L3 credit verb 'added' with a name or commit mention, not the credit form: "       : the list of pieces added at the pin is incomplete at pin 2 Correct: gap-7 premise, third bullet (the paragraph that starts 'At the "
+FLAG evidence-moved.md:2399 cell 5 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2399 cell 5 L2 two pull request numbers joined: '#988 and #981'
+FLAG evidence-moved.md:2404 cell 4 L1 mention not in a fixed form: 'rts with \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #968)'
+FLAG evidence-moved.md:2404 cell 5 L1 mention not in a fixed form: '-to-coordinator handoff (PR #968) is text a fold of the w'
+FLAG evidence-moved.md:2404 cell 5 L3 credit verb 'reworded' with a name or commit mention, not the credit form: '       : the quoted S-04 line 297 sentence is reworded and the coordinator now also starts the governed work agent Correct: gap-7 simplifica'
+FLAG evidence-moved.md:2441 cell 4 L1 mention not in a fixed form: 'PR #968), worker-brief.txt 2 (co'
+FLAG evidence-moved.md:2441 cell 5 L1 mention not in a fixed form: 'the three files changed (PR #968), the cited lines moved '
+FLAG evidence-moved.md:2441 cell 5 L3 credit verb 'written' with a name or commit mention, not the credit form: "G9.c1 holds at the pin as written'): add a pin 2 read that the three files changed (PR #968), the cited lines moved to worker-brief.txt:14, "
+FLAG evidence-moved.md:2448 cell 4 L1 mention not in a fixed form: 'line inside \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01, PR #968); '
+FLAG evidence-moved.md:2465 cell 4 L1 mention not in a fixed form: 'the three files changed (PR #968); '
+FLAG evidence-moved.md:2465 cell 4 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'pin 2: the three files changed (PR #968); '
+FLAG evidence-moved.md:2465 cell 5 L1 mention not in a fixed form: 'eading (files changed by PR #968, line and pin test still'
+FLAG evidence-moved.md:2465 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: "       : brief.py, worker-brief.txt and test_brief.py are no longer unchanged at pin 2 Correct: gap-9 state: replace 'the brief, its builder"
+FLAG evidence-moved.md:2473 cell 5 L1 mention not in a fixed form: 'he premise is not empty (PR #968).'
+FLAG evidence-moved.md:2473 cell 5 L3 credit verb 'moved' with a name or commit mention, not the credit form: "       : three of the 'did not fire' lines moved and the diff stat is not empty at pin 2 Correct: gap-9 re-check when, closing sentence ('Di"
+FLAG evidence-moved.md:2480 cell 4 L1 mention not in a fixed form: 's.json has a Stop block (PR #981) and the guard changed b'
+FLAG evidence-moved.md:2480 cell 4 L1 mention not in a fixed form: 'and the guard changed by PR #968'
+FLAG evidence-moved.md:2480 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'hooks.json has a Stop block (PR #981) and the guard changed by PR #968'
+FLAG evidence-moved.md:2480 cell 4 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'hooks.json has a Stop block (PR #981) and the guard changed by PR #968'
+FLAG evidence-moved.md:2480 cell 5 L1 mention not in a fixed form: 'he guard changed only by PR #944 Correct: gap-10 claims, '
+FLAG evidence-moved.md:2480 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: '       : the premise paragraph says hooks.json is unchanged and the guard changed only by PR #944 Correct: gap-10 claims, G10.c2 and its pre'
+FLAG evidence-moved.md:2481 cell 4 L1 mention not in a fixed form: 'the line 16 edit (PR #990) is recorded in the L117'
+FLAG evidence-moved.md:2482 cell 4 L1 mention not in a fixed form: '81 is in hunk \x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #990); '
+FLAG evidence-moved.md:2483 cell 4 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #968)'
+FLAG evidence-moved.md:2487 cell 5 L1 mention not in a fixed form: "ys 'the launched agent' (PR #968); "
+FLAG evidence-moved.md:2489 cell 4 L1 mention not in a fixed form: 'een 44e877319 and pin 2 (PR #968); '
+FLAG evidence-moved.md:2489 cell 5 L1 mention not in a fixed form: 'd (both files changed by PR #968; '
+FLAG evidence-moved.md:2489 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'add the pin 2 read (both files changed by PR #968; '
+FLAG evidence-moved.md:2492 cell 4 L1 mention not in a fixed form: 'PR #981); '
+FLAG evidence-moved.md:2492 cell 5 L1 mention not in a fixed form: "nged' is wrong at pin 2: PR #981 added a Stop block (hook"
+FLAG evidence-moved.md:2492 cell 5 L3 credit verb 'added' with a name or commit mention, not the credit form: "       : hooks.json is not unchanged at pin 2 Correct: gap-10 premise, bullet G10.c2 (the pin paragraph): 'hooks.json is unchanged' is wrong"
+FLAG evidence-moved.md:2493 cell 5 L1 mention not in a fixed form: ' changed again at pin 2 (PR #968); '
+FLAG evidence-moved.md:2493 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: '       : the guard changed again at pin 2 (PR #968); '
+FLAG evidence-moved.md:2493 cell 5 L1 mention not in a fixed form: 'pin paragraph): add that PR #968 changed the guard again '
+FLAG evidence-moved.md:2493 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'the no-stage-input statement still holds Correct: gap-10 premise, bullet G10.c2 (pin paragraph): add that PR #968 changed the guard again (t'
+FLAG evidence-moved.md:2497 cell 4 L1 mention not in a fixed form: ' at launch-prompt.md:16 (PR #990, commits 96f9ae63a, 7736'
+FLAG evidence-moved.md:2497 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'pin 2: one hunk at launch-prompt.md:16 (PR #990, commits 96f9ae63a, 773658fe4, b92a98f24): "Run each step of `next-steps.md`, in order. A st'
+FLAG evidence-moved.md:2497 cell 5 L1 mention not in a fixed form: 'changed at line 16 only (PR #990); '
+FLAG evidence-moved.md:2497 cell 5 L3 credit verb 'edited' with a name or commit mention, not the credit form: "       : launch-prompt.md was edited again at pin 2 (line 16) Correct: gap-10 premise, bullet G10.c3 (the pin paragraph): add 'at pin 2 laun"
+FLAG evidence-moved.md:2523 cell 4 L1 mention not in a fixed form: ' handoff-mark) at pin 2 (PR #968); '
+FLAG evidence-moved.md:2523 cell 5 L1 mention not in a fixed form: ' change history stops at PR #944; '
+FLAG evidence-moved.md:2523 cell 5 L1 mention not in a fixed form: 'PR #968 changed it again Correct'
+FLAG evidence-moved.md:2523 cell 5 L1 mention not in a fixed form: "139, S-140, S-141)': add PR #968's three comment lines an"
+FLAG evidence-moved.md:2523 cell 5 L1 mention not in a fixed form: 'd pattern edit after the PR #944 clause.'
+FLAG evidence-moved.md:2523 cell 5 L3 two pull requests or a pull request and a commit in one clause: "PR #968 changed it again Correct: gap-10 cover items, row 'launch-level guard (S-139, S-140, S-141)': add PR #968's three comment lines and "
+FLAG evidence-moved.md:2523 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: "PR #968 changed it again Correct: gap-10 cover items, row 'launch-level guard (S-139, S-140, S-141)': add PR #968's three comment lines and "
+FLAG evidence-moved.md:2531 cell 4 L1 mention not in a fixed form: 'L.md:17 are in hunks h2 (PR #968/#967) and both still hol'
+FLAG evidence-moved.md:2531 cell 4 L2 forbidden form '#968/#967': "d:17 are in hunks h2 (PR #968/#967) and both still hold 'al"
+FLAG evidence-moved.md:2533 cell 4 L1 mention not in a fixed form: 'R37 and PR #851 quotes are not moved pat'
+FLAG evidence-moved.md:2533 cell 4 L3 credit verb 'moved' with a name or commit mention, not the credit form: 'R37 and PR #851 quotes are not moved paths'
+FLAG evidence-moved.md:2539 cell 4 L1 mention not in a fixed form: 'the PR #851 history sentence is base'
+FLAG evidence-moved.md:2540 cell 4 L1 mention not in a fixed form: 'the question cites PR #944 and the open #772 questi'
+FLAG evidence-moved.md:2548 cell 4 L1 mention not in a fixed form: '81 is in hunk \x01\x01\x01\x01\x01\x01\x01\x01\x01 (PR #990 rewrote that item, sente'
+FLAG evidence-moved.md:2548 cell 4 L3 credit verb 'rewrote' with a name or commit mention, not the credit form: 'pin 1 line 81 is in hunk `-81 +83` (PR #990 rewrote that item, sentence kept at :83); '
+FLAG evidence-moved.md:2548 cell 5 L1 mention not in a fixed form: 'n 2 (now :83, text kept, PR #990) and that the others did'
+FLAG evidence-moved.md:2548 cell 5 L3 credit verb 'changes' with a name or commit mention, not the credit form: "       : the trigger 'refs/claim.md line 81 changes' fired at pin 2 Correct: gap-10 re-check when: record that 'refs/claim.md line 81 change"
+FLAG evidence-moved.md:2549 cell 4 L1 mention not in a fixed form: 'Stop block at :190-:200 (PR #981); '
+FLAG evidence-moved.md:2549 cell 5 L1 mention not in a fixed form: '2 (Stop block :190-:200, PR #981); '
+FLAG evidence-moved.md:2555 cell 4 L1 mention not in a fixed form: 'design PRs #978 and #987 name the trigge'
+FLAG evidence-moved.md:2555 cell 4 L1 mention not in a fixed form: 'design PRs #978 and #987 name the trigger'
+FLAG evidence-moved.md:2555 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'design PRs #978 and #987 name the trigger'
+FLAG evidence-moved.md:2555 cell 4 L2 forbidden form 'PRs #': 'contract duties); design PRs #978 and #987 name the tri'
+FLAG evidence-moved.md:2555 cell 4 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2555 cell 5 L1 mention not in a fixed form: " chosen', which predates PRs #978 and #987 Correct: gap-11"
+FLAG evidence-moved.md:2555 cell 5 L1 mention not in a fixed form: 'ch predates PRs #978 and #987 Correct: gap-11 claims a'
+FLAG evidence-moved.md:2555 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2555 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2555 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : its table row (L1290) rests on 'the trigger is not chosen', which predates PRs #978 and #987 Correct: gap-11 claims and coverage ro"
+FLAG evidence-moved.md:2555 cell 5 L2 forbidden form 'PRs #': " chosen', which predates PRs #978 and #987 Correct: gap"
+FLAG evidence-moved.md:2555 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2555 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2557 cell 4 L1 mention not in a fixed form: 'stion may be answered by PR #987'
+FLAG evidence-moved.md:2557 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2557 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2557 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : its row (L1292) says question 2 is open Correct: gap-11 claims and coverage row G11.c3: re-read #771's comments (7301775446, 730177"
+FLAG evidence-moved.md:2557 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2557 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2559 cell 4 L1 mention not in a fixed form: 'er list), :93 (Run rule, PR #977), :96 (Run rule, PR #988'
+FLAG evidence-moved.md:2559 cell 4 L1 mention not in a fixed form: 'PR #977), :96 (Run rule, PR #988) and :349 (Closeout bull'
+FLAG evidence-moved.md:2559 cell 4 L1 mention not in a fixed form: 'ut bullet of the duties, PR #968); '
+FLAG evidence-moved.md:2559 cell 4 L3 two pull requests or a pull request and a commit in one clause: "`git grep -n -i -E 'closeout\\|sc:worktrees'` over the contract at pin 2 prints :24 (Never-as-worker list), :93 (Run rule, PR #977), :96 (Run"
+FLAG evidence-moved.md:2561 cell 4 L1 mention not in a fixed form: 'PRs #967 and #968); '
+FLAG evidence-moved.md:2561 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'PRs #967 and #968); '
+FLAG evidence-moved.md:2561 cell 4 L2 forbidden form 'PRs #': '7, 95, 97, 99, 102, 122; PRs #967 and #968); \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:2561 cell 4 L2 two pull request numbers joined: '#967 and #968'
+FLAG evidence-moved.md:2561 cell 5 L1 mention not in a fixed form: 'it changed in 12 places (PRs #967, #968) and the --plan gr'
+FLAG evidence-moved.md:2561 cell 5 L1 mention not in a fixed form: ' in 12 places (PRs #967, #968) and the --plan grep sti'
+FLAG evidence-moved.md:2561 cell 5 L3 two pull requests or a pull request and a commit in one clause: 'add that at pin 2 it changed in 12 places (PRs #967, #968) and the --plan grep still finds no flag (cli.py lines :57, :671, :677, :680).'
+FLAG evidence-moved.md:2561 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'add that at pin 2 it changed in 12 places (PRs #967, #968) and the --plan grep still finds no flag (cli.py lines :57, :671, :677, :680).'
+FLAG evidence-moved.md:2561 cell 5 L2 forbidden form 'PRs #': 'it changed in 12 places (PRs #967, #968) and the --plan'
+FLAG evidence-moved.md:2561 cell 5 L2 two pull request numbers joined: '#967, #968'
+FLAG evidence-moved.md:2562 cell 5 L1 mention not in a fixed form: '#799, PR #683 and PR #711 are not re-c'
+FLAG evidence-moved.md:2562 cell 5 L1 mention not in a fixed form: '#799, PR #683 and PR #711 are not re-compared here'
+FLAG evidence-moved.md:2562 cell 5 L3 two pull requests or a pull request and a commit in one clause: '#799, PR #683 and PR #711 are not re-compared here.'
+FLAG evidence-moved.md:2563 cell 4 L1 mention not in a fixed form: ' :279 (hunk \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01, PR #968 extended the sentence); '
+FLAG evidence-moved.md:2572 cell 4 L1 mention not in a fixed form: 'PR #978 (design: coordinator rou'
+FLAG evidence-moved.md:2572 cell 4 L1 mention not in a fixed form: "026-12-01T06:44:47Z) and PR #987 ('apply the owner's answ"
+FLAG evidence-moved.md:2572 cell 4 L3 two pull requests or a pull request and a commit in one clause: "PR #978 (design: coordinator route for closeout, unfinished work and cleanup, merged 2026-12-01T06:44:47Z) and PR #987 ('apply the owner's a"
+FLAG evidence-moved.md:2572 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2572 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2572 cell 5 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2572 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2572 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2573 cell 4 L1 mention not in a fixed form: "ng (delivered in part by PR #978)' and 'the agreed post m"
+FLAG evidence-moved.md:2573 cell 4 L3 credit verb 'written' with a name or commit mention, not the credit form: "closeout comment 7304005301 lists 'the trigger tells a merged pull request from one closed without merging (delivered in part by PR #978)' a"
+FLAG evidence-moved.md:2573 cell 5 L1 mention not in a fixed form: 'question wording predate PRs #978 and #987 Correct: gap-11'
+FLAG evidence-moved.md:2573 cell 5 L1 mention not in a fixed form: 'ing predate PRs #978 and #987 Correct: gap-11 coverage'
+FLAG evidence-moved.md:2573 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2573 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2573 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : G11.c1's 'trigger is not chosen' and #771's open-question wording predate PRs #978 and #987 Correct: gap-11 coverage table, row G11"
+FLAG evidence-moved.md:2573 cell 5 L2 forbidden form 'PRs #': 'question wording predate PRs #978 and #987 Correct: gap'
+FLAG evidence-moved.md:2573 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2573 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2574 cell 5 L1 mention not in a fixed form: "n (question 1)' predates PRs #978 and #987 Correct: gap-11"
+FLAG evidence-moved.md:2574 cell 5 L1 mention not in a fixed form: ")' predates PRs #978 and #987 Correct: gap-11 coverage"
+FLAG evidence-moved.md:2574 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2574 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2574 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : G11.c2's 'the route is open (question 1)' predates PRs #978 and #987 Correct: gap-11 coverage table, row G11.c2 ('why'): re-read #7"
+FLAG evidence-moved.md:2574 cell 5 L2 forbidden form 'PRs #': "n (question 1)' predates PRs #978 and #987 Correct: gap"
+FLAG evidence-moved.md:2574 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2574 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2575 cell 4 L1 mention not in a fixed form: "ep (delivered in part by PR #978)'; "
+FLAG evidence-moved.md:2575 cell 5 L1 mention not in a fixed form: "tion 2 is open' predates PRs #978 and #987 Correct: gap-11"
+FLAG evidence-moved.md:2575 cell 5 L1 mention not in a fixed form: "n' predates PRs #978 and #987 Correct: gap-11 coverage"
+FLAG evidence-moved.md:2575 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2575 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2575 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : G11.c3's 'question 2 is open' predates PRs #978 and #987 Correct: gap-11 coverage table, row G11.c3 ('why'): re-read #771's comment"
+FLAG evidence-moved.md:2575 cell 5 L2 forbidden form 'PRs #': "tion 2 is open' predates PRs #978 and #987 Correct: gap"
+FLAG evidence-moved.md:2575 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2575 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2582 cell 4 L1 mention not in a fixed form: 'PRs #978 and #987 name issue 771 '
+FLAG evidence-moved.md:2582 cell 4 L1 mention not in a fixed form: 'PRs #978 and #987 name issue 771 (design d'
+FLAG evidence-moved.md:2582 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'PRs #978 and #987 name issue 771 (design documents; '
+FLAG evidence-moved.md:2582 cell 4 L2 forbidden form 'PRs #': '1T07:23:49Z; 5 comments; PRs #978 and #987 name issue 7'
+FLAG evidence-moved.md:2582 cell 4 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2582 cell 5 L1 mention not in a fixed form: "ull request' replaced by PRs #978 and #987 (design only); "
+FLAG evidence-moved.md:2582 cell 5 L1 mention not in a fixed form: 'replaced by PRs #978 and #987 (design only); '
+FLAG evidence-moved.md:2582 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : #771's board fields, updatedAt, comments and 'no pull request' differ from Part 2 Correct: gap-11 cover items, row '#771 (S-60 ...)"
+FLAG evidence-moved.md:2582 cell 5 L3 credit verb 'replaced' with a name or commit mention, not the credit form: "       : #771's board fields, updatedAt, comments and 'no pull request' differ from Part 2 Correct: gap-11 cover items, row '#771 (S-60 ...)"
+FLAG evidence-moved.md:2582 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2582 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2582 cell 5 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2582 cell 5 L2 forbidden form 'PRs #': "ull request' replaced by PRs #978 and #987 (design only"
+FLAG evidence-moved.md:2582 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2582 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2583 cell 4 L1 mention not in a fixed form: 'T.md:86-95 and :97-99 by PR #977, :96 by PR #988, :348 by'
+FLAG evidence-moved.md:2583 cell 4 L1 mention not in a fixed form: '97-99 by PR #977, :96 by PR #988, :348 by PR #968) and #7'
+FLAG evidence-moved.md:2583 cell 4 L1 mention not in a fixed form: " :96 by PR #988, :348 by PR #968) and #774's is not (no p"
+FLAG evidence-moved.md:2583 cell 4 L3 two pull requests or a pull request and a commit in one clause: "at pin 2 #755's contract change is merged (WORKER-CONTRACT.md:86-95 and :97-99 by PR #977, :96 by PR #988, :348 by PR #968) and #774's is no"
+FLAG evidence-moved.md:2589 cell 4 L1 mention not in a fixed form: "PR #987 applies 'the owner's ans"
+FLAG evidence-moved.md:2589 cell 5 L1 mention not in a fixed form: "ner's answers applied by PR #987, text not read); "
+FLAG evidence-moved.md:2589 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2589 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2589 cell 5 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2589 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2589 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2590 cell 4 L1 mention not in a fixed form: "PR #987 title: 'docs(design): ap"
+FLAG evidence-moved.md:2590 cell 4 L1 mention not in a fixed form: "its body says it follows PR #978 'merged before the owner"
+FLAG evidence-moved.md:2590 cell 5 L1 mention not in a fixed form: ' #771 may be answered by PR #987 Correct: gap-11 remainin'
+FLAG evidence-moved.md:2590 cell 5 L1 mention not in a fixed form: "s answered after reading PR #987 and #771's new comments;"
+FLAG evidence-moved.md:2590 cell 5 L2 two pull request numbers joined: '#987 and #771'
+FLAG evidence-moved.md:2591 cell 4 L1 mention not in a fixed form: 'at pin 2 for this entry (PR #978 is design only per the c'
+FLAG evidence-moved.md:2591 cell 4 L3 credit verb 'adds' with a name or commit mention, not the credit form: 'no code adds a merged-PR signal at pin 2 for this entry (PR #978 is design only per the closeout comment); '
+FLAG evidence-moved.md:2592 cell 4 L1 mention not in a fixed form: "ep (delivered in part by PR #978)'; "
+FLAG evidence-moved.md:2592 cell 4 L1 mention not in a fixed form: "PR #987 applies the owner's answ"
+FLAG evidence-moved.md:2592 cell 5 L1 mention not in a fixed form: ' #771 may be answered by PR #987 Correct: gap-11 remainin'
+FLAG evidence-moved.md:2592 cell 5 L1 mention not in a fixed form: 's answered after reading PR #987 and the new comments; '
+FLAG evidence-moved.md:2593 cell 4 L1 mention not in a fixed form: "PR #987 applies the owner's answ"
+FLAG evidence-moved.md:2593 cell 5 L1 mention not in a fixed form: "ner's answers applied in PR #987 Correct: gap-11 remainin"
+FLAG evidence-moved.md:2593 cell 5 L1 mention not in a fixed form: "ourth bullet (K-5): read PR #987's design text before kee"
+FLAG evidence-moved.md:2594 cell 4 L1 mention not in a fixed form: "by its quoted start, but PR #987 says the owner's answers"
+FLAG evidence-moved.md:2594 cell 5 L1 mention not in a fixed form: "read #771's comments and PR #987 and say where the owner'"
+FLAG evidence-moved.md:2594 cell 5 L3 credit verb 'written' with a name or commit mention, not the credit form: "       : 'No owner decision in #771's or #716's comments' does not match #771's five comments Correct: gap-11 remaining: re-read #771's comm"
+FLAG evidence-moved.md:2594 cell 5 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2594 cell 5 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2594 cell 5 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2594 cell 5 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2594 cell 5 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2604 cell 4 L1 mention not in a fixed form: 'ule :86-95 and :97-99 by PR #977, :96 by PR #988, :348 by'
+FLAG evidence-moved.md:2604 cell 4 L1 mention not in a fixed form: '97-99 by PR #977, :96 by PR #988, :348 by PR #968), see t'
+FLAG evidence-moved.md:2604 cell 4 L1 mention not in a fixed form: ' :96 by PR #988, :348 by PR #968), see the L1309 row; '
+FLAG evidence-moved.md:2604 cell 4 L3 two pull requests or a pull request and a commit in one clause: "#755's contract part is merged at pin 2 (Run rule :86-95 and :97-99 by PR #977, :96 by PR #988, :348 by PR #968), see the L1309 row; "
+FLAG evidence-moved.md:2605 cell 4 L1 mention not in a fixed form: 'pull requests #978 and #987 name issue 771;'
+FLAG evidence-moved.md:2605 cell 4 L1 mention not in a fixed form: 'pull requests #978 and #987 name issue 771; '
+FLAG evidence-moved.md:2605 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'pull requests #978 and #987 name issue 771; '
+FLAG evidence-moved.md:2605 cell 4 L1 mention not in a fixed form: ':359 (rewritten again by PR #968) and line 23 is :24 with'
+FLAG evidence-moved.md:2605 cell 4 L3 credit verb 'rewritten' with a name or commit mention, not the credit form: 'WORKER-CONTRACT.md duties are :325-:359 (rewritten again by PR #968) and line 23 is :24 with a new :23'
+FLAG evidence-moved.md:2605 cell 4 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2605 cell 5 L1 mention not in a fixed form: ' that the #771 triggers (pull requests #978, #987; '
+FLAG evidence-moved.md:2605 cell 5 L1 mention not in a fixed form: 'ers (pull requests #978, #987; '
+FLAG evidence-moved.md:2605 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : the triggers 'an answer, a pull request or a story change' and 'duties or line 23 changes' fired at pin 2 Correct: gap-11 re-check "
+FLAG evidence-moved.md:2605 cell 5 L3 credit verb 'changes' with a name or commit mention, not the credit form: "       : the triggers 'an answer, a pull request or a story change' and 'duties or line 23 changes' fired at pin 2 Correct: gap-11 re-check "
+FLAG evidence-moved.md:2605 cell 5 L2 two pull request numbers joined: '#978, #987'
+FLAG evidence-moved.md:2606 cell 4 L1 mention not in a fixed form: 'at pin 2 PR #968 rewrote the duties again'
+FLAG evidence-moved.md:2606 cell 4 L1 mention not in a fixed form: 'loseout bullet :349) and PR #977 added the Run rule at :8'
+FLAG evidence-moved.md:2606 cell 4 L1 mention not in a fixed form: ' at :86-:95 and :97-:99, PR #988 added its line :96, and '
+FLAG evidence-moved.md:2606 cell 4 L1 mention not in a fixed form: ' added its line :96, and PR #968 added its bullet at :348'
+FLAG evidence-moved.md:2606 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'at pin 2 PR #968 rewrote the duties again (Handoff duty :334-:350, Closeout bullet :349) and PR #977 added the Run rule at :86-:95 and :97-:'
+FLAG evidence-moved.md:2606 cell 4 L3 credit verb 'rewrote' with a name or commit mention, not the credit form: 'at pin 2 PR #968 rewrote the duties again (Handoff duty :334-:350, Closeout bullet :349) and PR #977 added the Run rule at :86-:95 and :97-:'
+FLAG evidence-moved.md:2606 cell 5 L1 mention not in a fixed form: 'sing sentence lists only PR #944 as having rewritten the '
+FLAG evidence-moved.md:2606 cell 5 L1 mention not in a fixed form: ' add the pin 2 rewrites (PR #968, #977, #988) and that th'
+FLAG evidence-moved.md:2606 cell 5 L1 mention not in a fixed form: 'pin 2 rewrites (PR #968, #977, #988) and that the Clos'
+FLAG evidence-moved.md:2606 cell 5 L1 mention not in a fixed form: 'rewrites (PR #968, #977, #988) and that the Closeout b'
+FLAG evidence-moved.md:2606 cell 5 L3 two pull requests or a pull request and a commit in one clause: '       : the closing sentence lists only PR #944 as having rewritten the duties Correct: gap-11 re-check when, closing sentence: add the pin'
+FLAG evidence-moved.md:2606 cell 5 L3 credit verb 'rewritten' with a name or commit mention, not the credit form: '       : the closing sentence lists only PR #944 as having rewritten the duties Correct: gap-11 re-check when, closing sentence: add the pin'
+FLAG evidence-moved.md:2606 cell 5 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2618 cell 4 L1 mention not in a fixed form: 'pin 1 -> pin 2: PR #933 lines :83, :124, :133, :'
+FLAG evidence-moved.md:2631 cell 4 L1 mention not in a fixed form: 'T.md:86-95 and :97-99 by PR #977, :96 by PR #988, :348 by'
+FLAG evidence-moved.md:2631 cell 4 L1 mention not in a fixed form: '97-99 by PR #977, :96 by PR #988, :348 by PR #968) and #7'
+FLAG evidence-moved.md:2631 cell 4 L1 mention not in a fixed form: " :96 by PR #988, :348 by PR #968) and #771's design PRs a"
+FLAG evidence-moved.md:2631 cell 4 L3 two pull requests or a pull request and a commit in one clause: "at pin 2 #755's contract part is merged (WORKER-CONTRACT.md:86-95 and :97-99 by PR #977, :96 by PR #988, :348 by PR #968) and #771's design "
+FLAG evidence-moved.md:2635 cell 4 L1 mention not in a fixed form: 'PR #965 (merged 2026-12-01T04:01'
+FLAG evidence-moved.md:2635 cell 4 L3 credit verb 'changes' with a name or commit mention, not the credit form: 'PR #965 (merged 2026-12-01T04:01:14Z) changes WORKER-CONTRACT.md at :149 (the S13 row) and at :323 (the sweep sentence on a `cap_reached` ro'
+FLAG evidence-moved.md:2635 cell 4 L1 mention not in a fixed form: 'PR #981 adds a log-only Stop-hoo'
+FLAG evidence-moved.md:2635 cell 4 L3 credit verb 'adds' with a name or commit mention, not the credit form: 'PR #981 adds a log-only Stop-hook skeleton (hooks.json:190-200)'
+FLAG evidence-moved.md:2635 cell 5 L1 mention not in a fixed form: 'PR #965 is now read Correct: gap'
+FLAG evidence-moved.md:2635 cell 5 L1 mention not in a fixed form: "At 2026-12-01T07:23:56Z, PR #981 merged, and replace 'whe"
+FLAG evidence-moved.md:2635 cell 5 L1 mention not in a fixed form: "ne is UNVERIFIED' by the PR #965 read (the S13 row at :14"
+FLAG evidence-moved.md:2635 cell 5 L3 two pull requests or a pull request and a commit in one clause: "PR #965 is now read Correct: gap-12 cover items, row '#950 (S-248)': 5 comments, updatedAt 2026-12-01T07:23:56Z, PR #981 merged, and replace"
+FLAG evidence-moved.md:2639 cell 4 L1 mention not in a fixed form: ' contract was changed by PRs #965 (:149, :323), #966 (:333'
+FLAG evidence-moved.md:2639 cell 4 L1 mention not in a fixed form: 'y PRs #965 (:149, :323), #966 (:333, worker settings),'
+FLAG evidence-moved.md:2639 cell 4 L1 mention not in a fixed form: '(:333, worker settings), #968 (:23, :279, :330, :334-:'
+FLAG evidence-moved.md:2639 cell 4 L1 mention not in a fixed form: ' :279, :330, :334-:350), #977 and #988 (:86-:99) as we'
+FLAG evidence-moved.md:2639 cell 4 L1 mention not in a fixed form: '30, :334-:350), #977 and #988 (:86-:99) as well; '
+FLAG evidence-moved.md:2639 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'at pin 2 the contract was changed by PRs #965 (:149, :323), #966 (:333, worker settings), #968 (:23, :279, :330, :334-:350), #977 and #988 ('
+FLAG evidence-moved.md:2639 cell 4 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'at pin 2 the contract was changed by PRs #965 (:149, :323), #966 (:333, worker settings), #968 (:23, :279, :330, :334-:350), #977 and #988 ('
+FLAG evidence-moved.md:2639 cell 4 L2 forbidden form 'PRs #': ' contract was changed by PRs #965 (:149, :323), #966 (:'
+FLAG evidence-moved.md:2639 cell 4 L2 two pull request numbers joined: '#977 and #988'
+FLAG evidence-moved.md:2639 cell 5 L1 mention not in a fixed form: 'ces: add that pin 2 adds PRs #965, #966, #968, #977, #988 '
+FLAG evidence-moved.md:2639 cell 5 L1 mention not in a fixed form: 'hat pin 2 adds PRs #965, #966, #968, #977, #988 to the'
+FLAG evidence-moved.md:2639 cell 5 L1 mention not in a fixed form: 'n 2 adds PRs #965, #966, #968, #977, #988 to the contr'
+FLAG evidence-moved.md:2639 cell 5 L1 mention not in a fixed form: "ds PRs #965, #966, #968, #977, #988 to the contract's "
+FLAG evidence-moved.md:2639 cell 5 L1 mention not in a fixed form: " #965, #966, #968, #977, #988 to the contract's change"
+FLAG evidence-moved.md:2639 cell 5 L3 two pull requests or a pull request and a commit in one clause: "       : the sentence 'two pull requests changed the contract after the baseline' is a pin 1 count Correct: gap-12 state, last sentences: ad"
+FLAG evidence-moved.md:2639 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: "       : the sentence 'two pull requests changed the contract after the baseline' is a pin 1 count Correct: gap-12 state, last sentences: ad"
+FLAG evidence-moved.md:2639 cell 5 L2 forbidden form 'PRs #': 'ces: add that pin 2 adds PRs #965, #966, #968, #977, #9'
+FLAG evidence-moved.md:2639 cell 5 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:2639 cell 5 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2644 cell 4 L1 mention not in a fixed form: "PR #965's contract hunks \x01\x01\x01\x01\x01\x01\x01"
+FLAG evidence-moved.md:2644 cell 4 L3 credit verb 'adds' with a name or commit mention, not the credit form: "PR #965's contract hunks `-133,0 +149` (adds the S13 row at WORKER-CONTRACT.md:149) and `-307 +323` (the sweep sentence at :323) and its tes"
+FLAG evidence-moved.md:2644 cell 5 L1 mention not in a fixed form: '       : PR #965 is now read; '
+FLAG evidence-moved.md:2644 cell 5 L1 mention not in a fixed form: 'FIED bullet: replace the PR #965 item by the read (the S1'
+FLAG evidence-moved.md:2645 cell 4 L1 mention not in a fixed form: "'PR #933 changes only the contrac"
+FLAG evidence-moved.md:2645 cell 4 L3 credit verb 'changes' with a name or commit mention, not the credit form: "'PR #933 changes only the contract and tests/skills/test_worker_contract.py' is history of that pull request; "
+FLAG evidence-moved.md:2645 cell 5 L1 mention not in a fixed form: "         : PR #933's file list statement is"
+FLAG evidence-moved.md:2658 cell 4 L1 mention not in a fixed form: 'PR #965 changes WORKER-CONTRACT.'
+FLAG evidence-moved.md:2658 cell 4 L3 credit verb 'changes' with a name or commit mention, not the credit form: 'PR #965 changes WORKER-CONTRACT.md at :149 (S13 row) and :323 (sweep sentence) and tests/skills/test_worker_contract.py at :223-235 and :128'
+FLAG evidence-moved.md:2658 cell 5 L1 mention not in a fixed form: " 'the contract change of PR #965 ... is read' is now done"
+FLAG evidence-moved.md:2658 cell 5 L1 mention not in a fixed form: 'p-12 re-check when: drop PR #965 from the trigger list an'
+FLAG evidence-moved.md:2660 cell 5 L1 mention not in a fixed form: "         : PR #944's Never-line sentence ma"
+FLAG evidence-moved.md:2706 L1 mention not in a fixed form: '\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01 and \x01\x01\x01\x01\x01\x01, PR #968): the coordinator now st'
+FLAG evidence-moved.md:2707 L1 mention not in a fixed form: "pin 2' naming the pieces PR #968, #977, #988 and #981 add"
+FLAG evidence-moved.md:2707 L1 mention not in a fixed form: 'ming the pieces PR #968, #977, #988 and #981 added; '
+FLAG evidence-moved.md:2707 L1 mention not in a fixed form: 'he pieces PR #968, #977, #988 and #981 added; '
+FLAG evidence-moved.md:2707 L1 mention not in a fixed form: ' PR #968, #977, #988 and #981 added; '
+FLAG evidence-moved.md:2707 L3 two pull requests or a pull request and a commit in one clause: "- gap-7 L919 (premise): gap-7 premise, third bullet (the paragraph that starts 'At the pin'): add one sentence 'at pin 2' naming the pieces "
+FLAG evidence-moved.md:2707 L3 credit verb 'added' with a name or commit mention, not the credit form: "- gap-7 L919 (premise): gap-7 premise, third bullet (the paragraph that starts 'At the pin'): add one sentence 'at pin 2' naming the pieces "
+FLAG evidence-moved.md:2707 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2707 L2 two pull request numbers joined: '#988 and #981'
+FLAG evidence-moved.md:2708 L1 mention not in a fixed form: '-to-coordinator handoff (PR #968) is text a fold of the w'
+FLAG evidence-moved.md:2713 L1 mention not in a fixed form: 'the three files changed (PR #968), the cited lines moved '
+FLAG evidence-moved.md:2713 L3 credit verb 'written' with a name or commit mention, not the credit form: "G9.c1 holds at the pin as written'): add a pin 2 read that the three files changed (PR #968), the cited lines moved to worker-brief.txt:14, "
+FLAG evidence-moved.md:2718 L1 mention not in a fixed form: 'eading (files changed by PR #968, line and pin test still'
+FLAG evidence-moved.md:2718 L3 credit verb 'changed' with a name or commit mention, not the credit form: "- gap-9 L1137 (state): gap-9 state: replace 'the brief, its builder and its test being unchanged (premise, S-253)' by the pin 2 reading (fil"
+FLAG evidence-moved.md:2719 L1 mention not in a fixed form: 'he premise is not empty (PR #968).'
+FLAG evidence-moved.md:2719 L3 credit verb 'moved' with a name or commit mention, not the credit form: "- gap-9 L1167 (owner decision): gap-9 re-check when, closing sentence ('Did not fire (S-253)'): rewrite for pin 2: the three lines moved (14"
+FLAG evidence-moved.md:2724 L1 mention not in a fixed form: "ys 'the launched agent' (PR #968); "
+FLAG evidence-moved.md:2725 L1 mention not in a fixed form: 'd (both files changed by PR #968; '
+FLAG evidence-moved.md:2725 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'add the pin 2 read (both files changed by PR #968; '
+FLAG evidence-moved.md:2726 L1 mention not in a fixed form: "nged' is wrong at pin 2: PR #981 added a Stop block (hook"
+FLAG evidence-moved.md:2726 L3 credit verb 'added' with a name or commit mention, not the credit form: "- gap-10 L1178 (premise / G10.c2): gap-10 premise, bullet G10.c2 (the pin paragraph): 'hooks.json is unchanged' is wrong at pin 2: PR #981 a"
+FLAG evidence-moved.md:2727 L1 mention not in a fixed form: 'pin paragraph): add that PR #968 changed the guard again '
+FLAG evidence-moved.md:2727 L3 credit verb 'changed' with a name or commit mention, not the credit form: '- gap-10 L1178 (premise / G10.c2): gap-10 premise, bullet G10.c2 (pin paragraph): add that PR #968 changed the guard again (three comment li'
+FLAG evidence-moved.md:2728 L1 mention not in a fixed form: 'changed at line 16 only (PR #990); '
+FLAG evidence-moved.md:2728 L3 credit verb 'changed' with a name or commit mention, not the credit form: "- gap-10 L1179 (premise / G10.c3): gap-10 premise, bullet G10.c3 (the pin paragraph): add 'at pin 2 launch-prompt.md changed at line 16 only"
+FLAG evidence-moved.md:2731 L1 mention not in a fixed form: "139, S-140, S-141)': add PR #968's three comment lines an"
+FLAG evidence-moved.md:2731 L1 mention not in a fixed form: 'd pattern edit after the PR #944 clause.'
+FLAG evidence-moved.md:2731 L3 two pull requests or a pull request and a commit in one clause: "- gap-10 L1225 (cover items / launch-level guard (S-139, S-140, S-141)): gap-10 cover items, row 'launch-level guard (S-139, S-140, S-141)':"
+FLAG evidence-moved.md:2733 L1 mention not in a fixed form: 'n 2 (now :83, text kept, PR #990) and that the others did'
+FLAG evidence-moved.md:2733 L3 credit verb 'changes' with a name or commit mention, not the credit form: "- gap-10 L1265 (owner decision): gap-10 re-check when: record that 'refs/claim.md line 81 changes' fired at pin 2 (now :83, text kept, PR #9"
+FLAG evidence-moved.md:2734 L1 mention not in a fixed form: '2 (Stop block :190-:200, PR #981); '
+FLAG evidence-moved.md:2735 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2735 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2735 L3 two pull requests or a pull request and a commit in one clause: "- gap-11 L1282 (claims / G11.c1 (sub-claim)): gap-11 claims and coverage row G11.c1: re-read #771's comments (7301775446, 7301775856, 730400"
+FLAG evidence-moved.md:2735 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2735 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2737 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2737 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2737 L3 two pull requests or a pull request and a commit in one clause: "- gap-11 L1284 (claims / G11.c3 (sub-claim)): gap-11 claims and coverage row G11.c3: re-read #771's comments (7301775446, 7301775856, 730400"
+FLAG evidence-moved.md:2737 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2737 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2739 L1 mention not in a fixed form: 'it changed in 12 places (PRs #967, #968) and the --plan gr'
+FLAG evidence-moved.md:2739 L1 mention not in a fixed form: ' in 12 places (PRs #967, #968) and the --plan grep sti'
+FLAG evidence-moved.md:2739 L3 two pull requests or a pull request and a commit in one clause: 'add that at pin 2 it changed in 12 places (PRs #967, #968) and the --plan grep still finds no flag (cli.py lines :57, :671, :677, :680).'
+FLAG evidence-moved.md:2739 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'add that at pin 2 it changed in 12 places (PRs #967, #968) and the --plan grep still finds no flag (cli.py lines :57, :671, :677, :680).'
+FLAG evidence-moved.md:2739 L2 forbidden form 'PRs #': 'it changed in 12 places (PRs #967, #968) and the --plan'
+FLAG evidence-moved.md:2739 L2 two pull request numbers joined: '#967, #968'
+FLAG evidence-moved.md:2740 L1 mention not in a fixed form: '#799, PR #683 and PR #711 are not re-c'
+FLAG evidence-moved.md:2740 L1 mention not in a fixed form: '#799, PR #683 and PR #711 are not re-compared here'
+FLAG evidence-moved.md:2740 L3 two pull requests or a pull request and a commit in one clause: '#799, PR #683 and PR #711 are not re-compared here.'
+FLAG evidence-moved.md:2745 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2745 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2745 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2745 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2745 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2746 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2746 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2746 L3 two pull requests or a pull request and a commit in one clause: "- gap-11 L1290 (coverage table / G11.c1): gap-11 coverage table, row G11.c1 ('why'): re-read #771's comments (7301775446, 7301775856, 730400"
+FLAG evidence-moved.md:2746 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2746 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2747 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2747 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2747 L3 two pull requests or a pull request and a commit in one clause: "- gap-11 L1291 (coverage table / G11.c2): gap-11 coverage table, row G11.c2 ('why'): re-read #771's comments (7301775446, 7301775856, 730400"
+FLAG evidence-moved.md:2747 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2747 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2748 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2748 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2748 L3 two pull requests or a pull request and a commit in one clause: "- gap-11 L1292 (coverage table / G11.c3): gap-11 coverage table, row G11.c3 ('why'): re-read #771's comments (7301775446, 7301775856, 730400"
+FLAG evidence-moved.md:2748 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2748 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2750 L1 mention not in a fixed form: "ull request' replaced by PRs #978 and #987 (design only); "
+FLAG evidence-moved.md:2750 L1 mention not in a fixed form: 'replaced by PRs #978 and #987 (design only); '
+FLAG evidence-moved.md:2750 L3 two pull requests or a pull request and a commit in one clause: "story S-28, `E1-ryan.md:212-225` in S-27)): gap-11 cover items, row '#771 (S-60 ...)': board field (Status Spec, Pipeline Full Submit), upda"
+FLAG evidence-moved.md:2750 L3 credit verb 'replaced' with a name or commit mention, not the credit form: "story S-28, `E1-ryan.md:212-225` in S-27)): gap-11 cover items, row '#771 (S-60 ...)': board field (Status Spec, Pipeline Full Submit), upda"
+FLAG evidence-moved.md:2750 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2750 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2750 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2750 L2 forbidden form 'PRs #': "ull request' replaced by PRs #978 and #987 (design only"
+FLAG evidence-moved.md:2750 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2750 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2751 L1 mention not in a fixed form: "ner's answers applied by PR #987, text not read); "
+FLAG evidence-moved.md:2751 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2751 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2751 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2751 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2751 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2752 L1 mention not in a fixed form: "s answered after reading PR #987 and #771's new comments;"
+FLAG evidence-moved.md:2752 L2 two pull request numbers joined: '#987 and #771'
+FLAG evidence-moved.md:2753 L1 mention not in a fixed form: 's answered after reading PR #987 and the new comments; '
+FLAG evidence-moved.md:2754 L1 mention not in a fixed form: "ourth bullet (K-5): read PR #987's design text before kee"
+FLAG evidence-moved.md:2755 L1 mention not in a fixed form: "read #771's comments and PR #987 and say where the owner'"
+FLAG evidence-moved.md:2755 L3 credit verb 'written' with a name or commit mention, not the credit form: "- gap-11 L1332 (remaining): gap-11 remaining: re-read #771's comments and PR #987 and say where the owner's answers are written; "
+FLAG evidence-moved.md:2755 L1 mention not in a fixed form: '05301) and the bodies of PRs #978 and #987 before the verd'
+FLAG evidence-moved.md:2755 L1 mention not in a fixed form: 'e bodies of PRs #978 and #987 before the verdict, stat'
+FLAG evidence-moved.md:2755 L3 two pull requests or a pull request and a commit in one clause: "re-read #771's comments (7301775446, 7301775856, 7304005301) and the bodies of PRs #978 and #987 before the verdict, state and 'open questio"
+FLAG evidence-moved.md:2755 L2 forbidden form 'PRs #': '05301) and the bodies of PRs #978 and #987 before the v'
+FLAG evidence-moved.md:2755 L2 two pull request numbers joined: '#978 and #987'
+FLAG evidence-moved.md:2756 L1 mention not in a fixed form: ' that the #771 triggers (pull requests #978, #987; '
+FLAG evidence-moved.md:2756 L1 mention not in a fixed form: 'ers (pull requests #978, #987; '
+FLAG evidence-moved.md:2756 L3 two pull requests or a pull request and a commit in one clause: '- gap-11 L1357 (owner decision): gap-11 re-check when: record that the #771 triggers (pull requests #978, #987; '
+FLAG evidence-moved.md:2756 L2 two pull request numbers joined: '#978, #987'
+FLAG evidence-moved.md:2757 L1 mention not in a fixed form: ' add the pin 2 rewrites (PR #968, #977, #988) and that th'
+FLAG evidence-moved.md:2757 L1 mention not in a fixed form: 'pin 2 rewrites (PR #968, #977, #988) and that the Clos'
+FLAG evidence-moved.md:2757 L1 mention not in a fixed form: 'rewrites (PR #968, #977, #988) and that the Closeout b'
+FLAG evidence-moved.md:2757 L3 two pull requests or a pull request and a commit in one clause: '- gap-11 L1357 (owner decision): gap-11 re-check when, closing sentence: add the pin 2 rewrites (PR #968, #977, #988) and that the Closeout '
+FLAG evidence-moved.md:2757 L3 credit verb 'rewrites' with a name or commit mention, not the credit form: '- gap-11 L1357 (owner decision): gap-11 re-check when, closing sentence: add the pin 2 rewrites (PR #968, #977, #988) and that the Closeout '
+FLAG evidence-moved.md:2757 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2767 L1 mention not in a fixed form: "At 2026-12-01T07:23:56Z, PR #981 merged, and replace 'whe"
+FLAG evidence-moved.md:2767 L1 mention not in a fixed form: "ne is UNVERIFIED' by the PR #965 read (the S13 row at :14"
+FLAG evidence-moved.md:2767 L3 two pull requests or a pull request and a commit in one clause: "- gap-12 L1407 (cover items / #950 (S-248), filed after the baseline): gap-12 cover items, row '#950 (S-248)': 5 comments, updatedAt 2026-12"
+FLAG evidence-moved.md:2769 L1 mention not in a fixed form: 'ces: add that pin 2 adds PRs #965, #966, #968, #977, #988 '
+FLAG evidence-moved.md:2769 L1 mention not in a fixed form: 'hat pin 2 adds PRs #965, #966, #968, #977, #988 to the'
+FLAG evidence-moved.md:2769 L1 mention not in a fixed form: 'n 2 adds PRs #965, #966, #968, #977, #988 to the contr'
+FLAG evidence-moved.md:2769 L1 mention not in a fixed form: "ds PRs #965, #966, #968, #977, #988 to the contract's "
+FLAG evidence-moved.md:2769 L1 mention not in a fixed form: " #965, #966, #968, #977, #988 to the contract's change"
+FLAG evidence-moved.md:2769 L3 two pull requests or a pull request and a commit in one clause: "- gap-12 L1417 (state): gap-12 state, last sentences: add that pin 2 adds PRs #965, #966, #968, #977, #988 to the contract's change list and"
+FLAG evidence-moved.md:2769 L3 credit verb 'adds' with a name or commit mention, not the credit form: "- gap-12 L1417 (state): gap-12 state, last sentences: add that pin 2 adds PRs #965, #966, #968, #977, #988 to the contract's change list and"
+FLAG evidence-moved.md:2769 L2 forbidden form 'PRs #': 'ces: add that pin 2 adds PRs #965, #966, #968, #977, #9'
+FLAG evidence-moved.md:2769 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:2769 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:2773 L1 mention not in a fixed form: 'FIED bullet: replace the PR #965 item by the read (the S1'
+FLAG evidence-moved.md:2781 L1 mention not in a fixed form: 'p-12 re-check when: drop PR #965 from the trigger list an'
+FLAG evidence-moved.md:2801 L1 mention not in a fixed form: 'ers to #771 are written (PR #987 says they were applied t'
+FLAG evidence-moved.md:2801 L3 credit verb 'written' with a name or commit mention, not the credit form: "Where the owner's answers to #771 are written (PR #987 says they were applied to the design) was not read: gap-11 rows L1286, L1290-L1292, L"
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: 'the pull request numbers #965, #966, #967, #968, #977,'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: 'll request numbers #965, #966, #967, #968, #977, #978,'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: 'uest numbers #965, #966, #967, #968, #977, #978, #981,'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: 'umbers #965, #966, #967, #968, #977, #978, #981, #987,'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: ' #965, #966, #967, #968, #977, #978, #981, #987, #988,'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: ' #966, #967, #968, #977, #978, #981, #987, #988, #990 '
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: ' #967, #968, #977, #978, #981, #987, #988, #990 (no co'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: ' #968, #977, #978, #981, #987, #988, #990 (no covered '
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: ' #977, #978, #981, #987, #988, #990 (no covered line c'
+FLAG evidence-moved.md:2833 L1 mention not in a fixed form: ' #978, #981, #987, #988, #990 (no covered line cites o'
+FLAG evidence-moved.md:2833 L3 two pull requests or a pull request and a commit in one clause: '22 IDs: S-109, S-16, S-17, S-18, S-217, S-216, S-139, S-135, S-93, S-13, S-80, S-04, S-141, S-140, S-218, S-146, S-81, S-82, S-143, S-14, S-'
+FLAG evidence-moved.md:2833 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:2833 L2 two pull request numbers joined: '#967, #968'
+FLAG evidence-moved.md:2833 L2 two pull request numbers joined: '#977, #978'
+FLAG evidence-moved.md:2833 L2 two pull request numbers joined: '#981, #987'
+FLAG evidence-moved.md:2833 L2 two pull request numbers joined: '#988, #990'
+FLAG evidence-moved.md:2846 cell 2 L1 mention not in a fixed form: 'bodies of pull requests #987 and #978'
+FLAG evidence-moved.md:2846 cell 2 L1 mention not in a fixed form: 'f pull requests #987 and #978'
+FLAG evidence-moved.md:2846 cell 2 L3 two pull requests or a pull request and a commit in one clause: 'bodies of pull requests #987 and #978'
+FLAG evidence-moved.md:2846 cell 2 L2 two pull request numbers joined: '#987 and #978'
+FLAG evidence-moved.md:2886 cell 4 L1 mention not in a fixed form: 'the PRs #944 and #946 text of the lin'
+FLAG evidence-moved.md:2886 cell 4 L2 forbidden form 'PRs #': 'ue_pipeline/cli.py); the PRs #944 and #946 text of the '
+FLAG evidence-moved.md:2924 cell 4 L1 mention not in a fixed form: '1798993 item 12 mentions PRs #851 and #946 as touching the'
+FLAG evidence-moved.md:2924 cell 4 L2 forbidden form 'PRs #': '1798993 item 12 mentions PRs #851 and #946 as touching '
+FLAG evidence-moved.md:2934 cell 4 L1 mention not in a fixed form: 'PR #968 changed what the claim d'
+FLAG evidence-moved.md:2934 cell 4 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'PR #968 changed what the claim does at levels worktree and full (it writes a handoff record and ends; '
+FLAG evidence-moved.md:2936 cell 4 L1 mention not in a fixed form: 'TRACT.md:86-99 at pin 2, PRs #977 and #988) is about Runs '
+FLAG evidence-moved.md:2936 cell 4 L1 mention not in a fixed form: '9 at pin 2, PRs #977 and #988) is about Runs too, not '
+FLAG evidence-moved.md:2936 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'the contract Run rule (WORKER-CONTRACT.md:86-99 at pin 2, PRs #977 and #988) is about Runs too, not terminals'
+FLAG evidence-moved.md:2936 cell 4 L2 forbidden form 'PRs #': 'TRACT.md:86-99 at pin 2, PRs #977 and #988) is about Ru'
+FLAG evidence-moved.md:2936 cell 4 L2 two pull request numbers joined: '#977 and #988'
+FLAG evidence-moved.md:2937 cell 5 L1 mention not in a fixed form: "e, 'delivered in part by PR #968'); "
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: 'changed files with their pull requests #965, #966, #967, #968, #977,'
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: 'heir pull requests #965, #966, #967, #968, #977, #988,'
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: 'ull requests #965, #966, #967, #968, #977, #988, #990;'
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: 'quests #965, #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: ' #965, #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: ' #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:2981 cell 5 L1 mention not in a fixed form: ' #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:2981 cell 5 L3 two pull requests or a pull request and a commit in one clause: 'Correct: gap-18 premise, add a pin 2 re-read sentence (the changed files with their pull requests #965, #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:2981 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'Correct: gap-18 premise, add a pin 2 re-read sentence (the changed files with their pull requests #965, #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:2981 cell 5 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:2981 cell 5 L2 two pull request numbers joined: '#967, #968'
+FLAG evidence-moved.md:2981 cell 5 L2 two pull request numbers joined: '#977, #988'
+FLAG evidence-moved.md:2984 cell 4 L1 mention not in a fixed form: "unk h14 (pin 2 :162-166, PR #968): the sentence 'For \x01\x01\x01\x01"
+FLAG evidence-moved.md:2984 cell 4 L1 mention not in a fixed form: 'ds/issue.md:16 (hunk h2, PR #968) and sc-issue-protocol/S'
+FLAG evidence-moved.md:2984 cell 4 L1 mention not in a fixed form: "ol/SKILL.md:17 (hunk h2, PR #968) still read '\x01\x01\x01\x01\x01\x01 also"
+FLAG evidence-moved.md:2985 cell 4 L1 mention not in a fixed form: " :279 at pin 2 (hunk h4, PR #968): 'Before any push that "
+FLAG evidence-moved.md:3006 cell 4 L1 mention not in a fixed form: 'the PRs #735, #736, #752, #754 are ba'
+FLAG evidence-moved.md:3006 cell 4 L2 forbidden form 'PRs #': '#774 as above; the PRs #735, #736, #752, #754 are'
+FLAG evidence-moved.md:3033 cell 5 L1 mention not in a fixed form: 'sue.md:16 is in hunk h2 (PR #968; '
+FLAG evidence-moved.md:3033 cell 5 L1 mention not in a fixed form: 'tup design (amendment of PR #968, note for issue 949) to '
+FLAG evidence-moved.md:3062 cell 4 L1 mention not in a fixed form: "nd :710 in a pin 1 hunk (PR #944) that still holds 'ship "
+FLAG evidence-moved.md:3064 cell 4 L1 mention not in a fixed form: "ard' was added at pin 1 (PR #944); "
+FLAG evidence-moved.md:3064 cell 4 L3 credit verb 'added' with a name or commit mention, not the credit form: "post an issue write without that issue's grant row.' The clause 'move a Status backward' was added at pin 1 (PR #944); "
+FLAG evidence-moved.md:3068 cell 4 L1 mention not in a fixed form: 's to WORKER-CONTRACT.md (PRs #965, #966, #968, #977, #988;'
+FLAG evidence-moved.md:3068 cell 4 L1 mention not in a fixed form: 'R-CONTRACT.md (PRs #965, #966, #968, #977, #988; '
+FLAG evidence-moved.md:3068 cell 4 L1 mention not in a fixed form: 'RACT.md (PRs #965, #966, #968, #977, #988; '
+FLAG evidence-moved.md:3068 cell 4 L1 mention not in a fixed form: 'd (PRs #965, #966, #968, #977, #988; '
+FLAG evidence-moved.md:3068 cell 4 L1 mention not in a fixed form: ' #965, #966, #968, #977, #988; '
+FLAG evidence-moved.md:3068 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'pin 2 adds more changes to WORKER-CONTRACT.md (PRs #965, #966, #968, #977, #988; '
+FLAG evidence-moved.md:3068 cell 4 L3 credit verb 'adds' with a name or commit mention, not the credit form: 'pin 2 adds more changes to WORKER-CONTRACT.md (PRs #965, #966, #968, #977, #988; '
+FLAG evidence-moved.md:3068 cell 4 L1 mention not in a fixed form: " cap reached' row (:149, PR #965) says the hint is 'never"
+FLAG evidence-moved.md:3068 cell 4 L2 forbidden form 'PRs #': 's to WORKER-CONTRACT.md (PRs #965, #966, #968, #977, #9'
+FLAG evidence-moved.md:3068 cell 4 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:3068 cell 4 L2 two pull request numbers joined: '#968, #977'
+FLAG evidence-moved.md:3068 cell 5 L1 mention not in a fixed form: "         : PR #933's change to WORKER-CONTR"
+FLAG evidence-moved.md:3074 cell 5 L1 mention not in a fixed form: " sits in the pin 1 hunk (PR #944) but the sentence 'the s"
+FLAG evidence-moved.md:3084 cell 4 L1 mention not in a fixed form: 'PR #987 body (own read R-D, 2026'
+FLAG evidence-moved.md:3084 cell 5 L1 mention not in a fixed form: "UNVERIFIED: PR #987 ('apply the owner's answ"
+FLAG evidence-moved.md:3085 cell 5 L1 mention not in a fixed form: 'and Task 8 must read the #987 design before restating '
+FLAG evidence-moved.md:3088 cell 5 L1 mention not in a fixed form: "710 (changed at pin 1 by PR #944) still holds 'ship gate "
+FLAG evidence-moved.md:3088 cell 5 L3 credit verb 'changed' with a name or commit mention, not the credit form: "         : cited baseline lines 582 and 707 stand at pin 2, and line 710 (changed at pin 1 by PR #944) still holds 'ship gate is open'"
+FLAG evidence-moved.md:3091 cell 4 L1 mention not in a fixed form: '/issue.md:16 (hunk h2 of PR #968, wording kept: R-B [G1])'
+FLAG evidence-moved.md:3117 cell 4 L1 mention not in a fixed form: ' (2, 4, 2): additions of PRs #968 and #990 and others; '
+FLAG evidence-moved.md:3117 cell 4 L1 mention not in a fixed form: 'dditions of PRs #968 and #990 and others; '
+FLAG evidence-moved.md:3117 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'the baseline counts (cli.py 1, WORKER-CONTRACT.md 3, status-pipelines 1) differ from the pin 2 counts (2, 4, 2): additions of PRs #968 and #'
+FLAG evidence-moved.md:3117 cell 4 L2 forbidden form 'PRs #': ' (2, 4, 2): additions of PRs #968 and #990 and others; '
+FLAG evidence-moved.md:3117 cell 4 L2 two pull request numbers joined: '#968 and #990'
+FLAG evidence-moved.md:3148 cell 5 L1 mention not in a fixed form: "and 13 were rewritten by PR #990 but end with '5. \x01\x01\x01\x01\x01\x01\x01"
+FLAG evidence-moved.md:3148 cell 5 L3 credit verb 'rewritten' with a name or commit mention, not the credit form: "         : 'chains.md lines 11 to 16 each end in an `/sc:implement` step' still holds at pin 2 (rows 12 and 13 were rewritten by PR #990 but"
+FLAG evidence-moved.md:3166 cell 4 L1 mention not in a fixed form: 'nd the design is merged (#978, #987)'
+FLAG evidence-moved.md:3166 cell 4 L1 mention not in a fixed form: ' design is merged (#978, #987)'
+FLAG evidence-moved.md:3166 cell 4 L3 two pull requests or a pull request and a commit in one clause: 'its Status is Spec and the design is merged (#978, #987)'
+FLAG evidence-moved.md:3166 cell 4 L2 two pull request numbers joined: '#978, #987'
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: 'changed files with their pull requests #965, #966, #967, #968, #977,'
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: 'heir pull requests #965, #966, #967, #968, #977, #988,'
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: 'ull requests #965, #966, #967, #968, #977, #988, #990;'
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: 'quests #965, #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: ' #965, #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: ' #966, #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:3187 L1 mention not in a fixed form: ' #967, #968, #977, #988, #990; '
+FLAG evidence-moved.md:3187 L3 two pull requests or a pull request and a commit in one clause: '- gap-18, draft line 1914 (premise): gap-18 premise, add a pin 2 re-read sentence (the changed files with their pull requests #965, #966, #9'
+FLAG evidence-moved.md:3187 L3 credit verb 'changed' with a name or commit mention, not the credit form: '- gap-18, draft line 1914 (premise): gap-18 premise, add a pin 2 re-read sentence (the changed files with their pull requests #965, #966, #9'
+FLAG evidence-moved.md:3187 L2 two pull request numbers joined: '#965, #966'
+FLAG evidence-moved.md:3187 L2 two pull request numbers joined: '#967, #968'
+FLAG evidence-moved.md:3187 L2 two pull request numbers joined: '#977, #988'
+FLAG evidence-moved.md:3191 L1 mention not in a fixed form: 'tup design (amendment of PR #968, note for issue 949) to '
+FLAG evidence-moved.md:3205 L1 mention not in a fixed form: 'only after the design of PR #987 is read (UNVERIFIED: the'
+FLAG evidence-moved.md:3210 L1 mention not in a fixed form: 'e design file changed by PR #987 (K-5 rows 2140, 2141); '
+FLAG evidence-moved.md:3210 L3 credit verb 'changed' with a name or commit mention, not the credit form: 'UNVERIFIED notes carried: (1) the design file changed by PR #987 (K-5 rows 2140, 2141); '
+FLAG evidence-moved.md:3216 L1 mention not in a fixed form: 'Pull request, IronClaude #968 (merge \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:3216 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: '- Pull request, IronClaude #968 (merge `54c4440c3ca0e366cc80448e38c91cb04aae0d74`, 2026-12-01T07:18:11Z): credits the pin 2 changes of S-16,'
+FLAG evidence-moved.md:3216 L3 credit verb 'changes' with a name or commit mention, not the credit form: '- Pull request, IronClaude #968 (merge `54c4440c3ca0e366cc80448e38c91cb04aae0d74`, 2026-12-01T07:18:11Z): credits the pin 2 changes of S-16,'
+FLAG evidence-moved.md:3217 L1 mention not in a fixed form: 'Pull request, IronClaude #987 (merge \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:3217 L1 mention not in a fixed form: '026-12-01T08:15:47Z) and #978 (merge \x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:3217 L3 two pull requests or a pull request and a commit in one clause: '- Pull request, IronClaude #987 (merge `488b1dda8dc1b39c30c3cefa7b7da0814eb8f369`, 2026-12-01T08:15:47Z) and #978 (merge `4de943f2548fa7e885'
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: '- Pull requests #965, #977, #988, #990, #966,'
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: '- Pull requests #965, #977, #988, #990, #966, #967,'
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: 'ull requests #965, #977, #988, #990, #966, #967, #981 '
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: 'quests #965, #977, #988, #990, #966, #967, #981 (merge'
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: ' #965, #977, #988, #990, #966, #967, #981 (merge SHAs '
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: ' #977, #988, #990, #966, #967, #981 (merge SHAs in \x01\x01\x01'
+FLAG evidence-moved.md:3218 L1 mention not in a fixed form: ' #988, #990, #966, #967, #981 (merge SHAs in \x01\x01\x01\x01\x01\x01\x01\x01\x01'
+FLAG evidence-moved.md:3218 L3 two pull requests or a pull request and a commit in one clause: '- Pull requests #965, #977, #988, #990, #966, #967, #981 (merge SHAs in `evidence-moved.md:2028-2045`): cited only through the paths they ch'
+FLAG evidence-moved.md:3218 L3 credit verb 'changed' with a name or commit mention, not the credit form: '- Pull requests #965, #977, #988, #990, #966, #967, #981 (merge SHAs in `evidence-moved.md:2028-2045`): cited only through the paths they ch'
+FLAG evidence-moved.md:3218 L6 the word credit without a credit form (PR #N (<full path>:<lines>)) in the clause: 'a later task that credits a contract or claim.md change to one of them needs the row.'
+FLAG evidence-moved.md:3218 L2 two pull request numbers joined: '#965, #977'
+FLAG evidence-moved.md:3218 L2 two pull request numbers joined: '#988, #990'
+FLAG evidence-moved.md:3218 L2 two pull request numbers joined: '#966, #967'
+PRSET=19 tsv_rows=20687 paths=25 flagged_clauses=621
+failures=621

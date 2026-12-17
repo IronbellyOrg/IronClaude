@@ -1,0 +1,35 @@
+# Wave 5 evidence-validator gate (agent: evidence-validator, haiku alias) and the orchestrator's dispositions.
+# The merged card (adversarial/adversarial/merged-card.yaml) is kept unedited as the pre-validation artifact;
+# dispositions are applied in REPORT.md. Dropped means: the cited lines do not support that part of the claim.
+validator_ran: true
+citation_budget_policy: full_reread
+citations_total: 67
+citations_revalidated: 62
+citations_dropped: 5
+citations_inferred: 2          # A2 and M-INV008 carry inferred: true
+dropped:
+  - finding: A3
+    citation: ".dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:182"
+    validator: "line 182 requires 'the run log shows four fix pushes'; three fix pushes plus one CI push do not satisfy the full sentence"
+    disposition: "orchestrator re-Read plan lines 175-184 and agrees. The counterexample 'three fix pushes plus a CI push passes' is dropped. What the lines do support: the parenthetical uses `push_count >= 4`, and push_count includes CI and Tier 2 merge pushes (SKILL.md:262), so the parenthetical is a weak proxy for four fix pushes. A3 is regraded from Blocking (Decision) to Medium."
+  - finding: A3
+    citation: ".dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179"
+    validator: "line 179 says 'until a fourth fix push lands'; it does not let a CI push stand in for the fourth fix push"
+    disposition: "agreed; same regrade"
+  - finding: A4
+    citation: "tests/pr_submit/test_loop_guard.py:84-89"
+    validator: "these lines are a fence-post row (max_rounds=2, one residual, counter 2, pushes 2), not the fixture assertions; the fixture assertions are at lines 62-64"
+    disposition: "agreed; the citation is replaced by tests/pr_submit/test_loop_guard.py:62-64 in the report; A4 stays a Note"
+  - finding: M-INV009
+    citation: "src/superclaude/pr_submit/severity_router.py:174-186"
+    validator: "low confidence drops severity one tier and an out-of-diff finding gets a category-dependent tier drop; neither is an unconditional report-only gate"
+    disposition: "orchestrator re-Read severity_router.py:170-200 and agrees. The 'must be in the diff' demand is dropped. Supported and kept: Low and Nit are report-only (severity_router.py:58, 203-207), naming and style cap at Low (lines 51-52), and out-of-diff or low-confidence findings lose a tier (lines 174-189). Finding stays Medium with the narrowed claim."
+  - finding: M-INV002
+    citation: "src/superclaude/pr_submit/run_log.py:215-228"
+    validator: "these lines initialize the rebuilt state; they do not show the log never stores max_rounds, and the writer at lines 128-132 keeps whatever event fields it is given"
+    disposition: "orchestrator re-Read run_log.py:120-138 and agrees. Nothing cited shows that a resumed run adopts the new default. The whole finding is DROPPED from the report (no inferred tag can rescue it: it is not load-bearing and has no grounded part beyond 'the plan Constraints are silent on resumes')."
+claims_partly_unsupported_trimmed:
+  A6: "'so make test passes' removed; the guard regex and the 'up to 4 fix cycles' example stand"
+  A8: "'match is a regex search, not an exact equality' removed; the clamp-location correction removed (the range 43-46 includes the clamp at 45-46); the missing `match=` and the import at line 53 stand"
+  A9: "'which is never staged' removed; the unspecified relative base stands"
+validator_note: "All cited files and ranges were readable. The inferred steps in A2 and M-INV008 were not reassessed."

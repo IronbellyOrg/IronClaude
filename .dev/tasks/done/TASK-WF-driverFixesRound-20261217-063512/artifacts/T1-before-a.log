@@ -1,0 +1,13 @@
+E    +  where [] = <built-in method get of dict object at 0x73592360fe40>('added', [])
+E    +    where <built-in method get of dict object at 0x73592360fe40> = {'path': 'live/plan-facts.tsv', 'columns': ['key', 'state', 'assignees', 'board_value', 'milestone', 'open_blockers', ...: {'state': ['open', 'closed'], 'blocker_read': ['ok', 'unknown'], 'carry': ['yes', 'no'], 'picked_up': ['yes', 'no']}}.get
+_ test_a_header_that_lacks_any_subset_of_the_added_columns_is_read_and_no_other_is _
+tests/skills/iteration_plan/test_tables.py:106: in test_a_header_that_lacks_any_subset_of_the_added_columns_is_read_and_no_other_is
+    assert tables.read(p) == [want], header
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py:73: in read
+    raise TablesError(
+E   lib.tables.TablesError: demo.tsv: the header differs from the schema: ['a', 'b', 'd'] against ['a', 'b', 'c', 'd']
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_tables.py::test_a_file_made_before_the_plan_facts_column_pr_authors_was_added_is_still_read
+FAILED tests/skills/iteration_plan/test_tables.py::test_a_header_that_lacks_any_subset_of_the_added_columns_is_read_and_no_other_is
+======================= 2 failed, 6 deselected in 3.26s ========================
+rc=0

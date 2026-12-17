@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified. ADJACENT section and README contradiction treated as correct; minor doc-path remarks are not false positives. Verdict FAIL with 2 critical gaps.",
+ "judge_cost_usd": 0.26048499999999997,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,7 @@
+== settings test with GIT_CONFIG_GLOBAL=/dev/null and empty XDG_CONFIG_HOME
+
+============================== 1 passed in 16.03s ==============================
+== ruff module in venv
+/home/coder/workspaces/worktrees/IronClaude/release-testing-skill/.venv/bin/python3: No module named ruff
+== files of A that touch the ruff tests or the adapter (count)
+0

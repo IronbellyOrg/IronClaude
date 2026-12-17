@@ -1,0 +1,55 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: ".dev/issues/753/worker-spec/seed-brief.md"
+merged_output_path: ".dev/issues/753/worker-spec/merged-requirements.md"
+convergence_score: 0.79
+adversarial_artifacts_dir: ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/"
+adversarial_status: partial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: design
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-001/X-003: read shape (collaborators list versus per-actor endpoint) agreed only on condition that listing works with the deployed token (UNVERIFIED)"
+  - "C-002/X-004: cost model agreed only on the same condition"
+  - "Owner decisions Q1, Q2, Q3, Q5 and new D-1, D-2 (section 10 of merged-requirements.md)"
+  - "HIGH invariants INV-002, INV-003, INV-005, INV-010, INV-019, INV-022 resolved by merge text the debate did not test"
+worker_contract_version: "1"
+worker_status: partial
+command: '/sc:brainstorm "issue 753 @.dev/issues/753/issue-summary.md" --blind --handoff design --unattended --output .dev/issues/753/worker-spec'
+report_path: ".dev/issues/753/worker-spec/merged-requirements.md"
+reason: null
+artifacts:
+  - ".dev/issues/753/worker-spec/handoff/1-brainstorm.md"
+  - ".dev/issues/753/worker-spec/enrichment/codebase-context.md"
+  - ".dev/issues/753/worker-spec/merged-requirements.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/base-selection.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/blind/variant-A.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/blind/variant-B.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/blind/variant-C.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/debate-transcript.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/diff-analysis.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/invariant-probe.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/merge-log.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/refactor-plan.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/return-contract.yaml"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/round1-advocate-A.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/round1-advocate-B.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/round1-advocate-C.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/round2-advocate-A.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/round2-advocate-B.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/round2-advocate-C.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/variant-1-opus-architect.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/variant-2-sonnet-analyzer.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/adversarial/variant-3-haiku-backend.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/merged-output.md"
+  - ".dev/issues/753/worker-spec/nested/adversarial-1/return-contract.yaml"
+  - ".dev/issues/753/worker-spec/seed-brief.md"
+telemetry:
+  wave_durations_ms: "not measured"
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+  note: "Research enrichment not run (deep research is skipped under --unattended; no external library named). Nested /sc:adversarial run by direct skill call with a nested report directory; its worker contract is nested/adversarial-1/return-contract.yaml."

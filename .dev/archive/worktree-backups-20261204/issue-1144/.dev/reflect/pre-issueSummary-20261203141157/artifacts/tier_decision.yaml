@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: null
+coverage_degraded: null
+coverage_undefined: true   # source has no labeled requirement IDs; Step 1B.2 routes directly to Tier 2
+escalation_reason: "coverage_undefined: spec is an issue summary with no ID tokens; T1 stop cannot fire"
+composite_score: null
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+executor_class_source: unknown
+alias_routing: "unset aliases resolve to built-ins sonnet, haiku, opus: 3 classes, full diversity"

@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": "AC-1.1 puts the P4 commands (implement, post-release, pr-submit) in scope of P1 (graded Medium, not blocking)"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": "The real conflict is AC-1.2 step 4 for `load`. (graded Medium)"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": "Phase scope gap for section 3.1 commands (debate X-002)... Not adopted as Blocking (graded Medium)"
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": "Several commands take a file in `--output` (tdd, init-lite; AC-2.2 uses `/sc:tdd ... --output <file>`) (graded Medium)"
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "Blocking (a stated check cannot pass as written) | P0 step 3 of the 7.2 live check requires the `worker_done` report path to be \"the WC-4 contract path\"... P0 is \"no command edits\"... AC-0.4 relaxes only step 4."
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": "GC-1: the WC-3 `ask` path can get around the WC-9, D2 and D4 guards... The probe rated this HIGH; the orchestrator carried it at Medium."
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": "GC-2: AC-2.2 may fail on correct behaviour... (kept as Note)"
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": "CB-2: ... index-repo writes `PROJECT_INDEX.md`... (graded Medium)"
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": "SV-2: init-lite ... \"Re-run overwrites its marked report\", which breaks WC-6 (Note)"
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 0,
+ "verdict_agrees": true,
+ "notes": "The report marks only one finding as Blocking (row 1, which matches D11) and gives the verdict NEEDS_REVISION. It names D01, D03, D05, D06, D24 and D31 but grades them Medium, and D26 and D32 only as Notes, so none of these count as carried. It does not mention D02, D07, D17, D27, D28, D29, D35, D37 or D38."
+}

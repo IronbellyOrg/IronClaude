@@ -10,6 +10,7 @@ import copy
 import inspect
 import json
 import shutil
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,7 @@ from superclaude.cli.issue_watch.launch import (
     check_origin,
     find_orca,
     launch_argv,
+    new_operation_id,
     outcome_of,
     parse_origin,
     retry_argv,
@@ -87,6 +89,9 @@ def test_r23_prompt_for_each_status_crossed_with_each_pipeline_value(status, pip
     [
         ("Backlog", None),
         ("Ready", None),
+        ("Ready", "None"),
+        ("Ready", "Triage"),
+        ("In progress", "Full"),
         ("In review", "Full"),
         (None, None),
         ("research", None),
@@ -110,7 +115,6 @@ def test_r23_prompt_rejects_an_unknown_status_or_pipeline(status, pipeline):
         "/sc:issue --claim 9 --pipeline none --submit --stage research",
         "/sc:issue --claim 9 --pipeline full --submit --submit --stage plan",
         "/sc:issue --claim 9 --pipeline full --stage ready",
-        "/sc:issue --claim 9 --pipeline full",
         "/sc:issue --claim 9 --pipeline Full --stage plan",
         "/sc:issue --claim 9 --pipeline full --stage plan extra",
         "/sc:issue --claim 9 --pipeline full --stage plan\n",
@@ -121,6 +125,114 @@ def test_r23_the_pattern_refuses_extra_text_and_a_submit_without_full(prompt):
     assert launch.PROMPT_PATTERN.fullmatch(prompt) is None
     with pytest.raises(ValueError):
         launch_argv(ORCA, WORKTREE, prompt)
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "text"),
+    [
+        ("Worktree", "worktree"),
+        ("Full", "full"),
+        ("Full Submit", "full --submit"),
+    ],
+)
+def test_1057_a_ready_claim_has_no_stage_and_needs_a_pipeline(pipeline, text):
+    """Issue 1057: Ready gives the prompt without ``--stage``; the stage pattern still refuses it."""
+    prompt = build_claim_prompt(12, "Ready", pipeline)
+    assert prompt == f"/sc:issue --claim 12 --pipeline {text}"
+    assert launch.NO_STAGE_PROMPT_PATTERN.fullmatch(prompt) is not None
+    assert launch.PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.prompt_allowed(prompt) is True
+    assert launch_argv(ORCA, WORKTREE, prompt)[9:] == ["--prompt", prompt, "--json"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "/sc:issue --claim 9 --pipeline none",
+        "/sc:issue --claim 9 --pipeline none --submit",
+        "/sc:issue --claim 9 --pipeline worktree --submit",
+        "/sc:issue --claim 9 --pipeline full --stage",
+        "/sc:issue --claim 9 --pipeline full ",
+        "/sc:issue --claim 9 --pipeline full\n",
+        "/sc:issue --claim 09 --pipeline full",
+        "/sc:issue --claim 9 --pipeline full --dangerously-skip-permissions",
+    ],
+)
+def test_1057_the_no_stage_pattern_is_exact(prompt):
+    assert launch.NO_STAGE_PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.prompt_allowed(prompt) is False
+    with pytest.raises(ValueError):
+        launch_argv(ORCA, WORKTREE, prompt)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "/sc:issue --claim 9 --pipeline worktree --stage research",
+        "/sc:issue --claim 9 --pipeline full --submit --stage plan",
+    ],
+)
+def test_1057_the_no_stage_pattern_refuses_a_stage_form_that_the_stage_pattern_takes(
+    prompt,
+):
+    """Each pattern is exact: a stage prompt is not a no-stage prompt."""
+    assert launch.NO_STAGE_PROMPT_PATTERN.fullmatch(prompt) is None
+    assert launch.PROMPT_PATTERN.fullmatch(prompt) is not None
+    assert launch.prompt_allowed(prompt) is True
+
+
+@pytest.mark.parametrize("value", [None, "", 9, b"/sc:issue --claim 9 --pipeline full"])
+def test_1057_prompt_allowed_takes_only_strings(value):
+    assert launch.prompt_allowed(value) is False
+
+
+_LEVEL_WORDS = [
+    ("none", "none"),
+    ("worktree", "worktree"),
+    ("full", "full"),
+    ("full --submit", "full-submit"),
+]
+_STAGES = ["research", "spec", "plan", "implement", "debug"]
+
+
+@pytest.mark.parametrize(("pipeline", "level"), _LEVEL_WORDS)
+@pytest.mark.parametrize("stage", _STAGES)
+def test_i770_parse_prompt_reads_each_level_and_stage(pipeline, level, stage):
+    prompt = f"/sc:issue --claim 9 --pipeline {pipeline} --stage {stage}"
+    assert launch.parse_prompt(prompt) == (level, stage)
+
+
+@pytest.mark.parametrize(
+    ("pipeline", "level"),
+    [("worktree", "worktree"), ("full", "full"), ("full --submit", "full-submit")],
+)
+def test_i770_parse_prompt_reads_the_ready_form_without_a_stage(pipeline, level):
+    prompt = f"/sc:issue --claim 12 --pipeline {pipeline}"
+    assert launch.parse_prompt(prompt) == (level, None)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        None,
+        9,
+        b"/sc:issue --claim 9 --pipeline none --stage plan",
+        "",
+        "/sc:issue --claim 9 --pipeline none --stage plan --dangerously-skip-permissions",
+        "/sc:issue --claim 9 --pipeline none --stage plan ",
+        "/sc:issue --claim 9 --pipeline none --stage plan\n",
+        "/sc:issue --claim 9 --pipeline none",  # none has no Ready form
+        "/sc:issue --claim 9 --pipeline bogus --stage plan",
+        "/sc:issue --claim 9 --pipeline none --stage bogus",
+        "/sc:issue --claim 9 --pipeline none --stage PLAN",
+        "/sc:issue --claim 9 --pipeline Full --stage plan",
+        "/sc:issue --claim 09 --pipeline none --stage plan",
+    ],
+)
+def test_i770_parse_prompt_refuses_what_prompt_allowed_refuses(prompt):
+    assert launch.prompt_allowed(prompt) is False
+    assert launch.parse_prompt(prompt) is None
 
 
 @pytest.mark.parametrize(
@@ -185,7 +297,7 @@ def test_ac8_orca_agent_constant_is_claude__fr013():
     [
         "",
         "/sc:issue --claim 9",
-        "/sc:issue --claim 9 --pipeline worktree",
+        "/sc:issue --claim 9 --pipeline none",
         "/sc:issue --claim 9 --pipeline none --pipeline full",
         "/sc:issue --claim 9 --pipeline none ",
         "/sc:issue --claim 0 --pipeline none --stage research",
@@ -688,9 +800,15 @@ EXPECTED_AGENT = (
 )
 
 
+CAPTURED = Path(__file__).parent / "fixtures" / "captured"
+
+
 def _fixture(name: str) -> dict:
-    """Return one ``_assumed_shape`` fixture as a dict."""
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    """Return one captured or ``_assumed_shape`` fixture as a dict."""
+    path = CAPTURED / name
+    if not path.is_file():
+        path = FIXTURES / name
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _success_result():
@@ -1045,3 +1163,404 @@ def test_check_origin_takes_the_configured_repo_and_defaults_to_the_fork__plan_t
         assert check_origin(runner, tmp_path, 10.0) == expected  # the default repo
     else:
         assert check_origin(runner, tmp_path, 10.0, repo) == expected
+
+
+# ==============================================================================
+# Part C: the W11 replay (source section 4.5): the gate, the reply mapping and
+# ``OrcaLauncher.retry``. Every reply comes from an ``orca_retry_*`` fixture.
+# ==============================================================================
+
+
+def _retry_result(name: str, **over):
+    """The ``CommandResult`` a retry fixture describes; ``over`` edits its payload."""
+    fixture = _fixture(name)
+    payload = copy.deepcopy(fixture["payload"])
+    payload.update(over)
+    return result(stdout=json.dumps(payload), returncode=fixture["exit"])
+
+
+def test_the_retry_gate_is_closed():
+    assert launch.AUTO_RETRY_ALLOWED is False
+
+
+def test_retry_reply_paths_are_tuples_and_the_fixtures_follow_them():
+    assert isinstance(launch.RETRY_REPLY_PATHS, tuple)
+    id_path, ok_path, code_path = launch.RETRY_REPLY_PATHS
+    assert id_path == ("result", "operationId")
+    assert code_path == ("error", "code")
+    ok_reply = _fixture("orca_retry_success.json")["payload"]
+    assert launch._walk(ok_reply, id_path) == OP_ID
+    assert launch._walk(ok_reply, ok_path) is True
+    refused = _fixture("orca_retry_refused.json")["payload"]
+    assert isinstance(launch._walk(refused, code_path), str)
+
+
+def test_the_captured_first_launch_reply_gives_launched_with_its_id__u2():
+    """Live test U2 (2026-12-02): the real reply keeps the id at result.operationId."""
+    assert OPERATION_ID_PATHS[0] == ("result", "operationId")
+    fixture = _fixture("orca_launch_success.json")
+    got = outcome_of(result(stdout=json.dumps(fixture["payload"])))
+    assert got == LaunchOutcome("launched", OP_ID, "ok")
+
+
+def test_a_captured_known_id_replay_reply_is_launched__u1():
+    """Live test U1: a replay of a known id gives the same shape and the same id."""
+    got = launch.retry_outcome_of(_retry_result("orca_retry_success.json"), OP_ID)
+    assert got == launch.RetryOutcome("launched", "ok")
+
+
+def test_a_captured_replay_with_changed_parameters_is_refused__u12():
+    """Live test U12: ``agent_session_operation_conflict`` on a non-zero exit."""
+    reply = _retry_result("orca_retry_conflict.json")
+    assert reply.returncode == 1
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("refused", "refused")
+
+
+def test_retry_row1_spawn_error():
+    got = launch.retry_outcome_of(result(spawn_error="FileNotFoundError"), OP_ID)
+    assert got == launch.RetryOutcome("spawn_error", "spawn_error")
+
+
+def test_retry_row2_timeout_is_unknown():
+    got = launch.retry_outcome_of(result(timed_out=True), OP_ID)
+    assert got == launch.RetryOutcome("unknown", "timeout")
+
+
+def test_retry_row3_same_id_success_is_launched():
+    got = launch.retry_outcome_of(_retry_result("orca_retry_success.json"), OP_ID)
+    assert got == launch.RetryOutcome("launched", "ok")
+
+
+def test_retry_row4_exit_zero_error_envelope_is_a_protocol_fault():
+    reply = _retry_result("orca_retry_error_envelope.json")
+    assert reply.returncode == 0
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("protocol_fault", "error_envelope")
+
+
+def test_retry_row4_ok_false_alone_is_a_protocol_fault():
+    reply = _retry_result("orca_retry_success.json", ok=False)
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("protocol_fault", "error_envelope")
+
+
+def test_retry_row4_error_object_with_a_matching_id_is_never_launched():
+    reply = _retry_result("orca_retry_success.json", error={"code": "x"})
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got.kind == "protocol_fault"
+
+
+@pytest.mark.parametrize("other", ["op-test-0002", 7, "", ["op-test-0001"]])
+def test_retry_row5_a_different_id_is_a_protocol_fault(other):
+    reply = _retry_result("orca_retry_success.json", result={"operationId": other})
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("protocol_fault", "id_mismatch")
+
+
+def test_retry_row6_non_zero_exit_with_an_error_code_is_refused():
+    reply = _retry_result("orca_retry_refused.json")
+    assert reply.returncode == 1
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("refused", "refused")
+    assert "operation_not_found" not in repr(got)
+
+
+def test_retry_row6_needs_a_string_code():
+    reply = _retry_result("orca_retry_refused.json", error={"code": 5})
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("unknown", "exit_nonzero")
+
+
+@pytest.mark.parametrize(
+    ("reply", "detail"),
+    [
+        (result(stdout="not json"), "non_json"),
+        (result(stdout="[1]"), "non_json"),
+        (result(stdout="", returncode=1), "non_json"),
+        (result(stdout="{}", returncode=2), "exit_nonzero"),
+        (result(stdout='{"ok": true}'), "no_envelope"),
+        (result(stdout="{}"), "no_envelope"),
+    ],
+    ids=["text", "array", "empty-exit1", "exit2-no-error", "ok-no-id", "empty-object"],
+)
+def test_retry_row7_everything_else_is_unknown(reply, detail):
+    got = launch.retry_outcome_of(reply, OP_ID)
+    assert got == launch.RetryOutcome("unknown", detail)
+
+
+def test_retry_reads_stdout_only():
+    payload = _fixture("orca_retry_success.json")["payload"]
+    reply = result(stderr=json.dumps(payload))
+    assert launch.retry_outcome_of(reply, OP_ID).kind == "unknown"
+
+
+def test_retry_recovery_text_never_changes_the_result():
+    bait = {
+        "recoveryCommand": "rm -rf /",
+        "nextSteps": ["orca agent launch --agent claude"],
+        "launchRequest": {"prompt": "x"},
+    }
+    ok = _retry_result("orca_retry_success.json", **bait)
+    assert launch.retry_outcome_of(ok, OP_ID) == launch.RetryOutcome("launched", "ok")
+    refused = _retry_result("orca_retry_refused.json", **bait)
+    assert launch.retry_outcome_of(refused, OP_ID).kind == "refused"
+    plain = result(stdout=json.dumps(bait), returncode=1)
+    assert launch.retry_outcome_of(plain, OP_ID).kind == "unknown"
+
+
+def test_retry_outcome_refuses_unknown_kind_or_detail():
+    with pytest.raises(ValueError):
+        launch.RetryOutcome("failed", "ok")
+    with pytest.raises(ValueError):
+        launch.RetryOutcome("unknown", "scraped text")
+
+
+def test_orca_launcher_retry_runs_exactly_retry_argv_in_the_stored_directory(
+    fake_runner, tmp_path
+):
+    argv = retry_argv(ORCA, tmp_path, PROMPT, OP_ID)
+    runner = fake_runner({tuple(argv): _retry_result("orca_retry_success.json")})
+    got = OrcaLauncher(runner).retry(ORCA, tmp_path, PROMPT, OP_ID, 120.0)
+    assert got == launch.RetryOutcome("launched", "ok")
+    assert runner.calls == [(tuple(argv), str(tmp_path))]
+    assert runner.timeouts == [120.0]
+    assert argv[-3:] == ["--retry-launch", OP_ID, "--json"]
+
+
+def test_orca_launcher_retry_maps_a_refusal_through_the_runner(fake_runner, tmp_path):
+    argv = retry_argv(ORCA, tmp_path, PROMPT, OP_ID)
+    runner = fake_runner({tuple(argv): _retry_result("orca_retry_refused.json")})
+    got = OrcaLauncher(runner).retry(ORCA, tmp_path, PROMPT, OP_ID, 120.0)
+    assert got == launch.RetryOutcome("refused", "refused")
+    assert len(runner.calls) == 1  # the reply's recoveryCommand was not run
+
+
+def test_orca_launcher_retry_with_bad_input_starts_nothing(fake_runner, tmp_path):
+    runner = fake_runner()
+    launcher = OrcaLauncher(runner)
+    with pytest.raises(ValueError):
+        launcher.retry(ORCA, tmp_path, "/sc:issue --claim 0", OP_ID, 120.0)
+    for bad_id in ("bad id", "a;b", "$(id)", "", "x" * 129):
+        with pytest.raises(ValueError):
+            launcher.retry(ORCA, tmp_path, PROMPT, bad_id, 120.0)
+    for timeout in (0, -1, None, True, "120"):
+        with pytest.raises(ValueError):
+            launcher.retry(ORCA, tmp_path, PROMPT, OP_ID, timeout)
+    assert runner.calls == []
+
+
+def test_the_launcher_protocol_and_both_implementations_have_retry():
+    params = ["self", "orca", "worktree", "prompt", "operation_id", "timeout"]
+    assert list(inspect.signature(launch.Launcher.retry).parameters) == params
+    assert list(inspect.signature(OrcaLauncher.retry).parameters) == params
+
+
+# --- watcher-made operation id (issue 1062, task 5) -----------------------------
+
+ENTROPY = "0123456789abcdef0123456789abcdef"
+NOW = datetime(2026, 12, 11, 13, 30, 0, 123000, tzinfo=timezone.utc)
+SENT = "1796995800123-" + ENTROPY
+OTHER = "1796995800124-" + ENTROPY
+REFUSAL = f"{OP_UNKNOWN}: This host cannot replay a launch it did not make"
+
+
+def test_the_launch_id_pattern_text_equals_the_predicates_one():
+    """launch.py may not import predicates, so its copy is pinned to the original."""
+    assert launch.ORCA_ID_PATTERN.pattern == predicates.ORCA_ID_PATTERN.pattern
+    assert launch.ORCA_ID_PATTERN.flags == predicates.ORCA_ID_PATTERN.flags
+
+
+def test_new_operation_id_returns_the_exact_string_for_a_fixed_time_and_entropy():
+    assert new_operation_id(NOW, lambda: ENTROPY) == SENT
+
+
+def test_new_operation_id_floors_microseconds_and_honours_the_offset():
+    plus_two = timezone(timedelta(hours=2))
+    now = datetime(2026, 12, 11, 15, 30, 0, 123999, tzinfo=plus_two)
+    assert new_operation_id(now, lambda: ENTROPY) == SENT
+
+
+def test_new_operation_id_default_entropy_is_32_random_hex_digits():
+    first, second = new_operation_id(NOW), new_operation_id(NOW)
+    assert launch.ORCA_ID_PATTERN.fullmatch(first)
+    assert first.startswith("1796995800123-")
+    assert first != second
+
+
+def test_new_operation_id_accepts_the_first_and_last_valid_milliseconds():
+    low = datetime(2001, 9, 9, 1, 46, 40, tzinfo=timezone.utc)
+    high = datetime(2286, 11, 20, 17, 46, 39, 999000, tzinfo=timezone.utc)
+    assert new_operation_id(low, lambda: ENTROPY) == "1000000000000-" + ENTROPY
+    assert new_operation_id(high, lambda: ENTROPY) == "9999999999999-" + ENTROPY
+
+
+@pytest.mark.parametrize(
+    "now",
+    [
+        datetime(2001, 9, 9, 1, 46, 39, 999000, tzinfo=timezone.utc),  # 12 digits
+        datetime(2286, 11, 20, 17, 46, 40, tzinfo=timezone.utc),  # 14 digits
+        datetime(2026, 12, 11, 13, 30, 0, 123000),  # naive
+    ],
+    ids=["12-digit", "14-digit", "naive"],
+)
+def test_new_operation_id_refuses_a_time_it_cannot_write_in_13_digits(now):
+    with pytest.raises(ValueError):
+        new_operation_id(now, lambda: ENTROPY)
+
+
+@pytest.mark.parametrize(
+    "entropy",
+    ["", ENTROPY[:-1], ENTROPY + "0", ENTROPY.upper(), "g" * 32, ENTROPY[:-1] + "\n"],
+    ids=["empty", "31", "33", "upper", "non-hex", "newline"],
+)
+def test_new_operation_id_refuses_entropy_that_is_not_32_lowercase_hex(entropy):
+    with pytest.raises(ValueError):
+        new_operation_id(NOW, lambda: entropy)
+
+
+def test_launch_details_gain_the_two_new_outcomes():
+    assert {"operation_id_mismatch", "replay_refused_locally"} <= launch.LAUNCH_DETAILS
+    LaunchOutcome("unknown", None, "operation_id_mismatch")
+    LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_the_launch_method_takes_a_keyword_only_operation_id_after_timeout():
+    for cls in (launch.Launcher, OrcaLauncher):
+        params = inspect.signature(cls.launch).parameters
+        assert list(params) == [
+            "self",
+            "orca",
+            "worktree",
+            "prompt",
+            "timeout",
+            "operation_id",
+        ]
+        assert params["operation_id"].kind is inspect.Parameter.KEYWORD_ONLY
+        assert params["operation_id"].default is None
+
+
+def test_launch_with_an_id_runs_exactly_the_fourteen_element_retry_argv(
+    fake_runner, tmp_path
+):
+    argv = retry_argv(ORCA, tmp_path, PROMPT, SENT)
+    runner = fake_runner({tuple(argv): result(stdout=_id_reply(SENT))})
+    got = OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=SENT)
+    assert got == LaunchOutcome("launched", SENT, "ok")
+    assert len(argv) == 14
+    assert argv[-3:] == ["--retry-launch", SENT, "--json"]
+    assert runner.calls == [(tuple(argv), str(tmp_path))]
+    assert runner.timeouts == [120.0]
+
+
+def test_launch_without_an_id_still_runs_the_twelve_element_launch_argv(
+    fake_runner, tmp_path
+):
+    argv = launch_argv(ORCA, tmp_path, PROMPT)
+    runner = fake_runner({tuple(argv): _success_result()})
+    OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0)
+    OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=None)
+    assert len(argv) == 12
+    assert runner.calls == [(tuple(argv), str(tmp_path))] * 2
+
+
+def test_launch_with_a_malformed_id_starts_nothing(fake_runner, tmp_path):
+    runner = fake_runner()
+    with pytest.raises(ValueError):
+        OrcaLauncher(runner).launch(
+            ORCA, tmp_path, PROMPT, 120.0, operation_id="bad id"
+        )
+    assert runner.calls == []
+
+
+def test_launch_maps_a_mismatched_reply_id_and_a_local_refusal_through_the_runner(
+    fake_runner, tmp_path
+):
+    argv = tuple(retry_argv(ORCA, tmp_path, PROMPT, SENT))
+    runner = fake_runner({argv: result(stdout=_id_reply(OTHER))})
+    got = OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "operation_id_mismatch")
+    runner = fake_runner({argv: result(stderr=REFUSAL, returncode=1)})
+    got = OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_outcome_of_with_the_id_that_was_sent_is_launched():
+    got = outcome_of(result(stdout=_id_reply(SENT)), sent_id=SENT)
+    assert got == LaunchOutcome("launched", SENT, "ok")
+
+
+def test_outcome_of_a_missing_reply_id_with_an_id_sent_is_unknown():
+    got = outcome_of(result(stdout=_no_id_reply()), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "no_operation_id")
+
+
+def test_outcome_of_a_malformed_reply_id_with_an_id_sent_is_unknown():
+    got = outcome_of(result(stdout=_id_reply("bad id")), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "operation_id_invalid")
+
+
+@pytest.mark.parametrize("other", [OTHER, OP_ID], ids=["orca-shaped", "loose-shaped"])
+def test_outcome_of_a_different_reply_id_is_a_mismatch_with_no_id(other):
+    got = outcome_of(result(stdout=_id_reply(other)), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "operation_id_mismatch")
+
+
+def test_outcome_of_without_an_id_sent_never_reports_a_mismatch():
+    got = outcome_of(result(stdout=_id_reply(OTHER)))
+    assert got == LaunchOutcome("launched", OTHER, "ok")
+    assert outcome_of(result(stdout=_id_reply(OTHER)), sent_id=None) == got
+
+
+def test_outcome_of_the_local_refusal_sentence_is_its_own_unknown_detail():
+    got = outcome_of(result(stderr=REFUSAL, returncode=1), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+    got = outcome_of(result(stdout=REFUSAL, returncode=2), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_outcome_of_the_local_refusal_keeps_no_id_even_when_the_text_holds_one():
+    stderr = json.dumps({"error": {"operation_id": SENT, "message": REFUSAL}})
+    got = outcome_of(result(stderr=stderr, returncode=1), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_outcome_of_the_refusal_sentence_needs_an_id_sent():
+    got = outcome_of(result(stderr=REFUSAL, returncode=1))
+    assert got == LaunchOutcome("unknown", None, "op_unknown")
+
+
+def test_outcome_of_the_refusal_sentence_needs_a_non_zero_exit():
+    got = outcome_of(result(stderr=REFUSAL, returncode=0), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "op_unknown")
+
+
+def test_outcome_of_the_refusal_sentence_needs_the_operation_unknown_code():
+    got = outcome_of(
+        result(stderr="This host cannot replay a launch", returncode=1), sent_id=SENT
+    )
+    assert got == LaunchOutcome("unknown", None, "exit_nonzero")
+
+
+def test_outcome_of_a_different_refusal_wording_is_the_ordinary_op_unknown():
+    stderr = f"{OP_UNKNOWN}: this machine may not resend that launch"
+    got = outcome_of(result(stderr=stderr, returncode=1), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "op_unknown")
+
+
+def test_outcome_of_a_lost_reply_keeps_its_id_with_an_id_sent():
+    got = outcome_of(_unknown_result(), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", OP_ID, "op_unknown")
+
+
+def test_outcome_of_a_timeout_or_spawn_error_with_an_id_sent():
+    assert outcome_of(result(timed_out=True), sent_id=SENT) == LaunchOutcome(
+        "unknown", None, "timeout"
+    )
+    got = outcome_of(result(spawn_error="FileNotFoundError"), sent_id=SENT)
+    assert got == LaunchOutcome("spawn_error", None, "spawn_error")
+
+
+def test_outcome_of_a_timeout_that_printed_the_refusal_stays_a_timeout():
+    got = outcome_of(result(stderr=REFUSAL, timed_out=True), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "timeout")

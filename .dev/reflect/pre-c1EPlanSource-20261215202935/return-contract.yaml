@@ -1,0 +1,31 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-c1EPlanSource-20261215202935/REPORT.md
+confidence_calibrated: 0.58
+escalation_rule_matched: 4
+coverage_pct: 1.0
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: null
+citations_total: 15
+citations_revalidated: 15
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - .dev/reflect/pre-c1EPlanSource-20261215202935/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-c1EPlanSource-20261215202935/reviewer-cards/reviewer-2-card.yaml
+adversarial_unavailable: false
+adversarial_convergence_score: null
+merge_method: orchestrator-union-no-debate
+t2_model_class_diversity: degraded
+calibrator_diversity: full
+finding_counts: {blocking: 8, label_high: 0, medium: 1, note: 5}
+needs_human_decision: false
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  degraded_components: [adversarial-merge-not-run, panel-manifest-not-advanced, findings-block-rebuilt-from-table, executor-class-unknown]

@@ -123,7 +123,7 @@ only one `reviewer_absent` event.
   absence deadline. Partial activity (summary/comment but no classified review) still times out
   as `TERMINAL_TIMEOUT`. L3 may consider one poke: pass `rerequested=` / `rerequested_at=` from
   `rebuild_state()`, then `check_idempotent("silence_rerequest_invoked")` → append
-  `{event_type: silence_rerequested, pr_number, elapsed}` → `retrigger-review.sh --body "augment review"`.
+  `{event_type: silence_rerequested, pr_number, elapsed}` → `retrigger-review.sh --repo "$REPO" --body "augment review"`.
 - **Exponential backoff on 403 / 429 / secondary-limit:** `30 → 60 → 120 → … → cap 300s`, resetting
   on a successful poll (T-231). The backoff **counts toward the wall-clock timeout**.
 

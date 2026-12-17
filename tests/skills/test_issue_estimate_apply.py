@@ -16,13 +16,14 @@ import re
 import shutil
 import subprocess
 import sys
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from superclaude.cli.estimate import estimate_table
+from superclaude.cli.issue_pipeline import brief
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SKILL = _REPO_ROOT / "src/superclaude/skills/sc-issue-protocol"
@@ -736,8 +737,14 @@ def test_each_missing_owner_value_is_named_and_makes_every_class_thin(
 @pytest.mark.skipif(
     not _REAL_REGISTRY.is_file(), reason="the real registry .dev/estimation is absent"
 )
-def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tmp_path):
+def test_every_class_of_the_shipped_table_gets_the_phase_3_headline_under_the_shipped_constants(
+    tmp_path,
+):
     table = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))
+    header = table["header"]
+    assert header["adopted_arm"] == "class-median"
+    idle = el.load_constants(str(_SHIPPED_CONSTANTS))[1]["primary_idle_s"]
+    snapshot = f"snapshot {header['snapshot_date']} {header['source_commit'][:7]}"
     family = next(
         f for f in table["families"] if f["class_key"] == el.STRUCTURAL_FAMILY
     )
@@ -752,6 +759,7 @@ def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tm
     out.write_text(_breakdown(4, 3))
     validated = tmp_path / "validated.json"
     validated.write_text(json.dumps(el.parse_breakdown(out.read_text())))
+    shown, thin = [], []
     for issue_type, word in cases:
         summary = tmp_path / "summary.md"
         summary.write_text(_summary_with_type(issue_type))
@@ -766,14 +774,51 @@ def test_every_class_of_the_shipped_table_is_thin_under_the_shipped_constants(tm
             "IronbellyOrg/IronClaude",
             str(_REPO_ROOT),
         )
-        assert result["status"] == "ok" and result["phase"] == 1
-        assert result["thin"] is True, (issue_type, word)
-        assert result["working_time"] is None and result["projected_hours"] is None
-        assert (
-            "owner values not set: floor, primary_idle_s, clock_end" in result["basis"]
+        basis = result["basis"]
+        text = summary.read_text()
+        effort = _line(text, "Effort estimate")
+        assert result["status"] == "ok" and result["phase"] == 3
+        assert "owner values not set" not in basis, (issue_type, word)
+        assert basis.endswith("; allowance total_share 0"), basis
+        assert (result["projected_hours"] is None) == result["thin"], basis
+        assert "- Total: 7 hours" in text  # the Total of the pieces is untouched
+        rest = basis.removeprefix(
+            "no adopted reference class: worker breakdown total; "
         )
-        assert not result["basis"].startswith("no table")
-        assert "p50" not in summary.read_text()
+        if result["thin"]:
+            # no level reaches the floor: the headline is the Total of the pieces
+            assert result["working_time"] is None and "p50" not in basis
+            assert rest != basis, basis
+            assert rest.startswith(("thin evidence ", "no records for class ")), basis
+            assert effort == "- Effort estimate: 7 hours"
+            assert result["headline"]["source"] == "total"
+            thin.append((issue_type, word))
+        else:
+            # the p50 of active hours at the primary threshold of the level used,
+            # read here from the table itself
+            assert rest == basis and basis.startswith("reference class "), basis
+            row_type = issue_type if result["level"] == "exact" else None
+            row = next(
+                c
+                for c in family["classes"]
+                if c["issue_type"] == row_type and c["complexity"] == word
+            )
+            entry = next(e for e in row["by_threshold"] if e["idle_seconds"] == idle)
+            p50 = format(
+                Decimal(str(entry["active_hours"]["p50"]))
+                .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                .normalize(),
+                "f",
+            )
+            assert f"p50 {p50}" in basis
+            assert effort == f"- Effort estimate: {p50} hours"
+            assert result["headline"]["source"] == "class_p50"
+            assert result["headline"]["hours"] == p50
+            shown.append((issue_type, word))
+        if not rest.startswith("no records"):
+            assert snapshot in basis
+    assert shown, "no class of the shipped table reaches the floor"
+    assert thin, "every class of the shipped table reaches the floor"
 
 
 # --- R2-1: complexity changes the projected time ----------------------------------
@@ -1201,7 +1246,8 @@ def test_phase_2_sets_the_total_and_a_complex_word(tmp_path):
     )
     assert "## Effort breakdown (worker estimate, not measured)" in text
     assert "not used for routing" not in text
-    assert text.count("- spec-route:") == 1  # never the lookup script's line
+    assert text.count("- spec-route:") == 1  # one line: raised in place, never added
+    assert _line(text, "spec-route") == _raised("design - a reason")
 
 
 @pytest.mark.parametrize(
@@ -1243,6 +1289,151 @@ def test_phase_2_without_a_structural_word_keeps_the_complexity_line(tmp_path):
     assert _line(text, "Complexity") == "- Complexity: medium (rubric: `refs/claim.md`)"
     assert _line(text, "Effort estimate") == "- Effort estimate: 7 hours"
     assert result["headline"] == {"source": "total", "hours": "7", "complexity": None}
+
+
+# --- the spec-route raise (issue 1183, Task 1) -----------------------------------------
+
+ROUTE_OLD = "- spec-route: design - a reason"
+
+
+def _raised(old):
+    return (
+        "- spec-route: brainstorm — raised by the estimate: Complexity is complex, and"
+        f" every Complex issue goes to brainstorm (the worker wrote: {old})"
+    )
+
+
+def _with_route(route_line, base=SUMMARY):
+    return base.replace(ROUTE_OLD, route_line)
+
+
+@pytest.mark.parametrize("phase", [2, 3])
+@pytest.mark.parametrize("old", ["design - a reason", "design — a reason"])
+def test_a_complex_word_raises_the_route_and_keeps_the_worker_text(
+    tmp_path, phase, old
+):
+    env = _write_env(
+        tmp_path, summary=_with_route(f"- spec-route: {old}"), word="complex"
+    )
+    _apply(env, phase)
+    text = env.summary.read_text()
+    assert _line(text, "spec-route") == _raised(old)
+    assert text.count("- spec-route:") == 1
+    assert "spec-route: design" not in text
+
+
+def test_a_complex_word_leaves_a_brainstorm_route_byte_equal(tmp_path):
+    route = "- spec-route: brainstorm - a reason"
+    env = _write_env(tmp_path, summary=_with_route(route), word="complex")
+    _apply(env, 3)
+    assert _line(env.summary.read_text(), "spec-route") == route
+
+
+@pytest.mark.parametrize("band,expected", [(7, "simple"), (1, "medium")])
+@pytest.mark.parametrize("route", ["design - a reason", "brainstorm - a reason"])
+def test_a_not_complex_word_never_changes_the_route(tmp_path, band, expected, route):
+    owners = OWNERS | {"band_simple_medium_h": band}
+    env = _write_env(
+        tmp_path,
+        owners=owners,
+        word="not-complex",
+        summary=_with_route(f"- spec-route: {route}"),
+    )
+    _apply(env, 2)
+    text = env.summary.read_text()
+    assert _line(text, "spec-route") == f"- spec-route: {route}"
+    assert _line(text, "Complexity") == f"- Complexity: {expected}"
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["designer — x", "Brainstorm — r", "brainstorm-ish - r", "— no word", ""],
+)
+def test_an_unreadable_route_word_is_raised(tmp_path, value):
+    route = f"- spec-route: {value}" if value else "- spec-route:"
+    env = _write_env(tmp_path, summary=_with_route(route), word="complex")
+    _apply(env, 3)
+    assert _line(env.summary.read_text(), "spec-route") == _raised(value.strip(" \t"))
+
+
+def test_the_route_is_left_alone_without_exactly_one_route_line(tmp_path):
+    none = SUMMARY.replace(ROUTE_OLD + "\n", "")
+    env = _write_env(tmp_path / "none", summary=none, word="complex")
+    result = _apply(env, 3)
+    text = env.summary.read_text()
+    assert result["status"] == "ok" and "- spec-route:" not in text
+    two = _with_route(ROUTE_OLD + "\n- spec-route: design - again")
+    env = _write_env(tmp_path / "two", summary=two, word="complex")
+    result = _apply(env, 3)
+    text = env.summary.read_text()
+    assert result["status"] == "ok"
+    assert ROUTE_OLD in text and "- spec-route: design - again" in text
+    assert "raised by the estimate" not in text
+    assert _line(text, "Complexity") == "- Complexity: complex"
+
+
+@pytest.mark.parametrize("case", ["phase-1", "failure-path"])
+def test_phase_1_and_the_failure_path_never_change_the_route(tmp_path, case):
+    env = _write_env(tmp_path, word="complex")
+    before = env.summary.read_text()
+    phase = 1
+    if case == "failure-path":
+        phase = 3
+        env.validated.write_text(
+            json.dumps({"valid": False, "pieces": [], "total": None, "cause": "x"})
+        )
+    _apply(env, phase)
+    after = env.summary.read_text()
+    assert _line(after, "spec-route") == ROUTE_OLD
+    if case == "failure-path":
+        for label in ("Complexity", "Effort estimate"):
+            assert _line(after, label) == _line(before, label)
+
+
+def test_an_already_complex_summary_with_a_design_route_is_raised(tmp_path):
+    base = SUMMARY.replace("medium (rubric: `refs/claim.md`)", "complex")
+    env = _write_env(tmp_path, summary=base, word="complex")
+    _apply(env, 3)
+    assert _line(env.summary.read_text(), "spec-route") == _raised("design - a reason")
+
+
+def test_a_raised_route_is_stable_on_a_second_phase_3_run(tmp_path):
+    env = _write_env(tmp_path, word="complex")
+    _apply(env, 3)
+    first = env.summary.read_bytes()
+    _apply(env, 3)
+    assert env.summary.read_bytes() == first
+    assert env.summary.read_text().count("(the worker wrote:") == 1
+
+
+def test_raise_route_is_a_pure_function():
+    text = "# S\n- Complexity: complex\n- spec-route: design - r\n"
+    raised = el._raise_route(text, "complex")
+    assert raised != text and "- spec-route: brainstorm — raised by" in raised
+    assert el._raise_route(text, "medium") == text
+    assert el._raise_route(text, None) == text
+    out = el._raise_route("- spec-route: design — r\r\n", "complex")
+    assert out.endswith("(the worker wrote: design — r)\n")
+    assert "\r" not in out
+
+
+def test_the_raised_line_has_the_form_the_brief_accepts(tmp_path):
+    """A format test, not consumer coverage.
+
+    It proves the form of the raised line and that its first word is one the brief
+    accepts. It does not prove that the coordinator or a model reads the line.
+    """
+    old = r"design — has spec-route: design, a \1 and \g<word>"
+    env = _write_env(
+        tmp_path, summary=_with_route(f"- spec-route: {old}"), word="complex"
+    )
+    _apply(env, 3)
+    line = _line(env.summary.read_text(), "spec-route")
+    assert line.startswith("- spec-route: brainstorm — raised by the estimate: ")
+    assert line == _raised(old)  # the backslash text is copied unchanged
+    word = re.match(r"- spec-route: ([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)", line).group(1)
+    assert word == "brainstorm"
+    brief.build(1183, "spec", route=word)  # raises brief.BriefRefused otherwise
 
 
 def test_phase_3_without_an_adopted_arm_falls_back_to_the_total(tmp_path):
@@ -1301,7 +1492,7 @@ def test_phase_3_with_a_thin_class_falls_back_to_the_total(tmp_path):
     )
 
 
-def test_phase_3_with_a_non_integer_p50_prints_a_plain_decimal(tmp_path):
+def test_phase_3_with_a_non_integer_p50_prints_two_decimals(tmp_path):
     env = _write_env(tmp_path, adopted_arm="arm-a")
 
     def odd(data):
@@ -1312,8 +1503,48 @@ def test_phase_3_with_a_non_integer_p50_prints_a_plain_decimal(tmp_path):
     _apply(env, 3)
     assert (
         _line(env.summary.read_text(), "Effort estimate")
-        == "- Effort estimate: 4.283611 hours"
+        == "- Effort estimate: 4.28 hours"
     )
+
+
+@pytest.mark.parametrize(
+    "p50,expected",
+    [
+        (5.079722, "5.08"),
+        (6.736667, "6.74"),
+        (4.285, "4.29"),
+        (2.005, "2.01"),
+        (6, "6"),
+        (4.5, "4.5"),
+    ],
+)
+def test_the_class_p50_headline_is_rounded_like_the_basis_line(tmp_path, p50, expected):
+    env = _write_env(tmp_path, adopted_arm="arm-a")
+
+    def set_p50(data):
+        entry = data["families"][0]["classes"][1]["by_threshold"][1]
+        entry["active_hours"]["p50"] = p50
+
+    _edit_table(env, set_p50)
+    result = _apply(env, 3)
+    text = env.summary.read_text()
+    assert _line(text, "Effort estimate") == f"- Effort estimate: {expected} hours"
+    assert result["headline"]["hours"] == expected
+    assert f"p50 {expected}" in result["basis"]
+
+
+def test_a_total_headline_is_never_rounded(tmp_path):
+    env = _write_env(
+        tmp_path,
+        hours=(4.125, 3),
+        adopted_arm="arm-a",
+        summary=_summary_with_type("Feature"),
+    )
+    result = _apply(env, 3)
+    text = env.summary.read_text()
+    assert result["headline"]["source"] == "total"
+    assert _line(text, "Effort estimate") == "- Effort estimate: 7.125 hours"
+    assert "- Total: 7.125 hours" in text
 
 
 def test_phase_3_with_the_owner_values_null_falls_back_to_the_total(tmp_path):
@@ -1654,10 +1885,22 @@ def test_cli_apply_against_the_shipped_files_when_the_real_registry_exists(tmp_p
         ("--root", str(_REPO_ROOT)),
     ):
         args[args.index(flag) + 1] = value
+    header = json.loads(_SHIPPED_TABLE.read_text(encoding="utf-8"))["header"]
     result = json.loads(_run(tmp_path, *args).stdout)
-    assert result["thin"] is True and result["projected_hours"] is None
-    assert result["working_time"] is None
-    assert "owner values not set: floor, primary_idle_s, clock_end" in result["basis"]
+    basis = result["basis"]
+    assert result["status"] == "ok" and result["phase"] == 3
+    rest = basis.removeprefix("no adopted reference class: worker breakdown total; ")
+    assert rest.startswith(("reference class ", "thin evidence ")), basis
+    assert f"snapshot {header['snapshot_date']} {header['source_commit'][:7]}" in basis
+    assert "owner values not set" not in basis
+    assert "allowance total_share 0" in basis
+    assert (result["projected_hours"] is None) == result["thin"]
+    effort = _line(env.summary.read_text(), "Effort estimate")
+    if result["thin"]:  # phase 3: the Total only when no level reaches the floor
+        assert rest != basis and effort == "- Effort estimate: 7 hours"
+    else:
+        assert rest == basis and result["headline"]["source"] == "class_p50"
+        assert effort == f"- Effort estimate: {result['headline']['hours']} hours"
 
 
 # --- static checks on the script text ---------------------------------------------
@@ -1688,3 +1931,9 @@ def test_script_imports_only_the_standard_library_and_no_network_module():
     }
     for module in ("subprocess", "socket", "urllib", "http", "os"):
         assert module not in imported
+
+
+def test_docstring_names_both_headline_fallbacks():
+    doc = " ".join(el.__doc__.split())  # the docstring is wrapped: compare unwrapped
+    assert "``adopted_arm`` is null" in doc
+    assert "when this call sets the Complexity line to ``complex``" in doc

@@ -1,0 +1,52 @@
+{
+  "schema": "iteration-clickup-jargon/1",
+  "about": "The closed list that the texts check refuses in the worker's text (design section 15). kind word and phrase match whole and in any case; kind regex is searched as written; kind char is a single character. Every entry has a sample that must fail the check. The em dash and en dash are held as JSON escapes so no source file holds the literal character.",
+  "words": [
+    {"kind": "word", "text": "epic", "sample": "This epic covers the work."},
+    {"kind": "word", "text": "wave", "sample": "It ships in the first wave."},
+    {"kind": "word", "text": "stub", "sample": "Fill in the stub."},
+    {"kind": "word", "text": "ruling", "sample": "Wait for the ruling."},
+    {"kind": "word", "text": "lane", "sample": "Each person has a lane."}
+  ],
+  "phrases": [
+    {"kind": "phrase", "text": "plan hash", "sample": "Check the plan hash first."},
+    {"kind": "phrase", "text": "run folder", "sample": "Look in the run folder."},
+    {"kind": "phrase", "text": "run id", "sample": "Pass the run id."},
+    {"kind": "phrase", "text": "item key", "sample": "Use the item key."},
+    {"kind": "phrase", "text": "recovery line", "sample": "Add the recovery line."},
+    {"kind": "phrase", "text": "sync reference", "sample": "Keep the sync reference."},
+    {"kind": "phrase", "text": "sync record", "sample": "Write a sync record."},
+    {"kind": "phrase", "text": "iteration key", "sample": "Bind the iteration key."},
+    {"kind": "phrase", "text": "state root", "sample": "Set the state root."},
+    {"kind": "phrase", "text": "fill marker", "sample": "Replace the fill marker."},
+    {"kind": "phrase", "text": "pointer file", "sample": "Write the pointer file."},
+    {"kind": "phrase", "text": "mapping file", "sample": "Read the mapping file."}
+  ],
+  "code_shapes": [
+    {"kind": "regex", "name": "error code", "pattern": "E-[A-Z]", "sample": "It stops with E-CLK-AUTH."},
+    {"kind": "regex", "name": "map code", "pattern": "MAP-[0-9]", "sample": "See MAP-3 for this."},
+    {"kind": "regex", "name": "handmade code", "pattern": "HND-[0-9]", "sample": "See HND-2 for this."},
+    {"kind": "regex", "name": "story id", "pattern": "E[0-9]+-F[0-9]+-S[0-9]+", "sample": "Story E1-F2-S1 is done."},
+    {"kind": "regex", "name": "invariant code", "pattern": "INV-[0-9]", "sample": "It holds INV-1."},
+    {"kind": "regex", "name": "worker contract code", "pattern": "WC-[0-9]", "sample": "It follows WC-3."}
+  ],
+  "characters": [
+    {"kind": "char", "name": "backtick", "char": "`", "sample": "Run `this` now."},
+    {"kind": "char", "name": "em dash", "char": "\u2014", "sample": "One \u2014 two."},
+    {"kind": "char", "name": "en dash", "char": "\u2013", "sample": "One \u2013 two."}
+  ],
+  "path_shapes": [
+    {"kind": "regex", "name": "slash inside a word", "pattern": "[A-Za-z0-9_]/[A-Za-z0-9_]", "sample": "Edit src/lib now."},
+    {"kind": "regex", "name": "home folder", "pattern": "~/", "sample": "Look in ~/notes."},
+    {"kind": "regex", "name": "markdown ending", "pattern": "\\.md\\b", "sample": "Open preview.md first."},
+    {"kind": "regex", "name": "json ending", "pattern": "\\.json\\b", "sample": "Open state.json first."},
+    {"kind": "regex", "name": "python ending", "pattern": "\\.py\\b", "sample": "Run driver.py first."},
+    {"kind": "regex", "name": "yaml ending", "pattern": "\\.yaml\\b", "sample": "Open config.yaml first."},
+    {"kind": "regex", "name": "tsv ending", "pattern": "\\.tsv\\b", "sample": "Open rows.tsv first."}
+  ],
+  "link_shapes": [
+    {"kind": "regex", "name": "http link", "pattern": "http://", "sample": "See http://example.test for it."},
+    {"kind": "regex", "name": "https link", "pattern": "https://", "sample": "See https://example.test for it."},
+    {"kind": "regex", "name": "issue number", "pattern": "#[0-9]", "sample": "It fixes #12."}
+  ]
+}

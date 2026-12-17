@@ -1,0 +1,24 @@
+input_tree_sha256: 1e7d3150d4f84e55c8160e2e453b730f7925ec50eabbaae83d3c06944e0726df
+# serialization: sha256 of the path-sorted "<sha256> <path>" lines (sha256sum format), one per file; no VERIFICATION_ARTIFACT_EXCLUDES hit; REFLECT_OUTPUT_ROOT is outside the work-unit tree (no-op exclusion)
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/TASK-WF-issueSummary-20261203-221223.md
+    sha256: 615ecaeec5d2322402eb1081e419ee09b15e45ffe43c60f4288366c81d83b47c
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/artifacts/codegraph-grounding.md
+    sha256: 54e3f3f931c42a0c209451c8b1a8dcea07867480ae332b9124648d48bc12ca80
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221223/source.md
+    sha256: a462363179c906b0d9a67f4c272854f4dd4529a80e401bde70013bc560c48ef0
+  - path: docs/designs/issue-watcher-status-pipelines.md
+    sha256: c18e4b68072112ce71daaf151e5d150fb2743559948cbfef6e781cc254e3d526
+  - path: src/superclaude/cli/issue_pipeline/claim_status.py
+    sha256: c6c22249c1bd5de5e0bbcc19c1c46aa03931084937ca9460e3f3f89fd2fb93b3
+  - path: src/superclaude/cli/issue_pipeline/cli.py
+    sha256: b47f31ab212c57f9784f8100db6eb3aaaa9ac2c3727a376894993790ceb4b6b2
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: d3bc8053ade549ba6143f03728aed7b7213853633dcc86001934949e05ab4b6b
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/wake.md
+    sha256: 4381fe105259a16d8b76f26e37a068f97c7fd94a951b472863fd9a2eeeeef4ef
+  - path: tests/issue_pipeline/test_claim_status.py
+    sha256: 66e76a73f978243e67e883e802483a82b564ed5c4ca7d4f7160b40bdbf9e68b3
+  - path: tests/skills/test_worker_contract.py
+    sha256: d5effc8ea0c83486e04f3cd9657fffb77a99588b361b80745c80bd49b4f6bd57
+file_count: 10

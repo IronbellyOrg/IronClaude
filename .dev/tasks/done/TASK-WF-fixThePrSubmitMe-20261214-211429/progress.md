@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-fixThePrSubmitMe-20261214-211429.md — created: 2026-12-14T21:22:10Z
+PLAN: sha256=a5e8c0850e720c0c51bfe1455cf809fa5e87201b0d37764e4c647bf5a9be3e6b source_sha256=34db4127a9da7f3008a9ea1521d6f8e6bc17ef0c46de94993377bee06a2407fd
+T1: start sha=6e4ac0591baeed5075a63494937c86fd492bb25f
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@src/superclaude/pr_submit/reviewers.py:216,T1.AC2@src/superclaude/pr_submit/reviewers.py:239,T1.AC3@./artifacts/t1-pytest.log:16 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/pr_submit/reviewers.py,src/superclaude/pr_submit/__init__.py
+T2: start sha=6af07e89022a48a0b84af900b17fe99649eabd44
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/t2-pytest.log:55,T2.AC2@./artifacts/t2-mutation.log:1,T2.AC2@./artifacts/t2-mutation.log:2,T2.AC3@tests/pr_submit/test_codex_security_review.py:15 extras=lint:pass,typecheck:skip,test:pass files=tests/pr_submit/test_codex_security_review.py
+T3: start sha=6de52515f588edb0ae70a17385f18253a80225a4
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@tests/pr_submit/test_merge_guard_scenarios.py:2083,T3.AC1@./artifacts/t3-pytest.log:105,T3.AC2@tests/pr_submit/test_merge_guard_scenarios.py:1996,T3.AC2@tests/pr_submit/test_merge_guard_scenarios.py:2035,T3.AC3@./artifacts/t3-unmodified.log:1 extras=lint:pass,typecheck:skip,test:pass files=tests/pr_submit/test_merge_guard_scenarios.py
+T4: start sha=0236aa797c978cdce019bd4f09c913968494d2ea
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4 evidence=T4.AC1@./artifacts/t4-pytest-pr_submit.log:92,T4.AC1@./artifacts/t4-pytest-full-by-folder.log:39,T4.AC1@./artifacts/t4-lint.log:170,T4.AC2@./artifacts/t4-verify-sync.log:213,T4.AC3@src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:204,T4.AC4@src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:204 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md,tests/pr_submit/test_merge_guard_protocol.py
+FINAL: pass evidence=src/superclaude/pr_submit/reviewers.py:216,tests/pr_submit/test_codex_security_review.py:67,tests/pr_submit/test_merge_guard_scenarios.py:2083,src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:204 state=3ad6ed22d0aa8ecc77301450a84a0e0859850fb5d2ca73e1a02c8f52cb56f889
+ARCHIVE: start id=TASK-WF-fixThePrSubmitMe-20261214-211429 token=b5656ec979da90ab

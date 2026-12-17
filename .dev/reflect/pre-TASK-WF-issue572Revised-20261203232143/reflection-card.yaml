@@ -1,0 +1,54 @@
+# Tier 1 reflection card (UC-1, --mode pre), second review. Inline orchestrator pass.
+mode: pre
+spec: .dev/tasks/to-do/TASK-WF-issue572Revised-20261203-231740/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-issue572Revised-20261203-231740/TASK-WF-issue572Revised-20261203-231740.md
+hypothesis_source: inline-orchestrator
+coverage:
+  parsed_count: 11            # REQ-001..REQ-011, all matched exactly by id in the task text
+  inferred_count: 6           # Pass 2: the issue statement lines (source.md:11 and :18)
+  coverage_pct: 1.0
+  coverage_pct_union: 0.9412  # 16 of 17
+  coverage_degraded: null     # inferred 6 does not exceed parsed 11
+  unmapped_requirements: []
+  unmapped_requirements_union: [INF-003]   # containment 0.444; the own-PR rule is carried by Constraints and REQ-002, not by task wording
+matrix:
+  - {id: REQ-001, source: parsed, tasks: [1]}
+  - {id: REQ-002, source: parsed, tasks: [3, 4, 5]}
+  - {id: REQ-003, source: parsed, tasks: [3, 4, 5]}
+  - {id: REQ-004, source: parsed, tasks: [3, 4, 5]}
+  - {id: REQ-005, source: parsed, tasks: [2]}
+  - {id: REQ-006, source: parsed, tasks: [4]}
+  - {id: REQ-007, source: parsed, tasks: [3, 4, 5]}
+  - {id: REQ-008, source: parsed, tasks: [3, 4, 5]}
+  - {id: REQ-009, source: parsed, tasks: [3, 4, 5]}
+  - {id: REQ-010, source: parsed, tasks: [5]}
+  - {id: REQ-011, source: parsed, tasks: [3]}
+  - {id: INF-001, source: inferred, cite: "source.md:11", method: containment, ratio: 0.833, tasks: [1]}
+  - {id: INF-002, source: inferred, cite: "source.md:11", method: containment, ratio: 0.667, tasks: [1]}
+  - {id: INF-003, source: inferred, cite: "source.md:11", method: none, ratio: 0.444, tasks: []}
+  - {id: INF-004, source: inferred, cite: "source.md:11", method: containment, ratio: 0.600, tasks: [3]}
+  - {id: INF-005, source: inferred, cite: "source.md:11", method: containment, ratio: 0.600, tasks: [3]}
+  - {id: INF-006, source: inferred, cite: "source.md:18", method: containment, ratio: 1.000, tasks: [3]}
+S_scope: 5        # tasklist items
+S_domains: 3      # docs, tests, source (agents, templates, installer data) plus changelog
+S_dev_density: 0.0588
+prior_review: .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/REPORT.md   # first plan failed; this plan is its regeneration
+findings:
+  - id: F1
+    claim: >-
+      Each removal task states the own-pull-request rule only through the Constraints Delivery bullet and the Covers line;
+      no task body names the worktree step, which is why INF-003 did not match any task.
+    evidence: ["plan Constraints bullet Delivery", "Task 3 to 5 Covers lines"]
+    tag: grounded
+  - id: F2
+    claim: >-
+      The first review's blocking findings F-01 to F-06 are each addressed by a named change in Tasks 3 to 5 (scoped greps, fixture rows,
+      hidden-input tests, retire data per task, Task 1 search split, excluded retire files); the orchestrator pre-checked 27 paths and 48 line numbers.
+    evidence: ["artifacts/codegraph-grounding.md Pre-check"]
+    tag: grounded
+  - id: F3
+    claim: >-
+      Not yet verified by anyone but the plan author: that every acceptance search in Tasks 3 to 5 can print nothing in the planned order
+      (for example whether kept agents or templates still name the removed agents in lines the plan does not list).
+    tag: inferred
+confidence_self_reported: 0.80

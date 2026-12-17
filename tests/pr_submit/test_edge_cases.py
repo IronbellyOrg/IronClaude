@@ -223,19 +223,19 @@ def test_ec12_review_disappears_transient_no_round():
     )  # keep polling, no terminal, no round
 
 
-def test_ec13_monitor3_maxrounds5_upper_bound():
-    """EC-13: --monitor 3 --max-rounds 5 → at most 5 rounds; summary if residual."""
+def test_ec13_monitor3_maxrounds6_upper_bound():
+    """EC-13: --monitor 3 --max-rounds 6 → at most 6 rounds; summary if residual."""
     residual = [[_vf(line=100 + i, comment_id=100 + i)] for i in range(9)]
     result = run_skill(
         RunConfig(
             monitor_ordinal=3,
-            max_rounds=5,
+            max_rounds=6,
             findings=[_vf()],
             rereview_findings=residual,
         )
     )
-    assert result.round_counter == 5
-    assert result.push_count == 5
+    assert result.round_counter == 6
+    assert result.push_count == 6
     assert result.summary_posted is True
 
 

@@ -1,0 +1,2 @@
+a1a42e54888283601e4c8f48db3fb0ded8c42fd5
+A1 r1-1 F1.1 note docs/testing/release/G08-coordination.md:96 ac=scope n,n,n,n the coverage test also required the new top-level group coordinator-standing (Task 9) in one covers cell, which the plan did not list: cli:coordinator-standing was added to the G08 row, its step file (with a read-only smoke entry) and the G08 paths cell; G08 is outside the two documents Task 14 names, but the test forces the change

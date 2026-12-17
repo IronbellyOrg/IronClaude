@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designRev1-20261129-013237
+plan_path: ./TASK-WF-designRev1-20261129-013237.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261128-211948-761-gap-coverage/design-rev1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-761/.dev/reflect/pre-designRev1-20261129001057/re-review-2/card.md
+unresolved:
+  - "Review FAIL after the cap of 2 fix cycles (3 reviews): 2 blocking findings stay open. N3-01: Task 1's acceptance says the hash file's last line starts T1 whole=, but every later task appends a line, so the final archive review would find that check false (fix: say its first line starts T1 whole=, plan line 51). N3-02, inherited from the first plan: Task 5 and Task 11 acceptance say the simplification field reads pending step 5, which Task 22 and Task 24 replace by design (fix: tie both checks to their own time or drop the clause, plan lines 108 and 191). /sc:implement refuses this package until they are repaired."
+  - "reflect_status records the re-review verdict and its scope (changed lines plus prior blockers), not a full review. The full review of the first revision is .dev/reflect/pre-designRev1-20261129001057/REPORT.md: its 10 Medium and 9 Note findings (M2-03 to M2-21) are not repaired and are follow-up candidates."
+  - "Override of the route table on the owner's instruction of 29 Nov 2026 (recorded in the Decided block of .dev/issues/761/issue-summary.md; the pull request body must carry it). The story's stop at the plan for Clay's approval stands."
+  - "SUPERSEDED by TASK-WF-designRev1-20261129-030455: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["N3-01", "N3-02"]
+fix_cycles: 2
+supersedes: TASK-WF-designRev1-20261129-012348
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 1}
+superseded_by: TASK-WF-designRev1-20261129-030455

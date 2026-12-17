@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.93          # 13 of 14 diff points resolved by the debate; C-002 reopened by INV-001
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/adversarial/adversarial/"
+  status: "partial"                # all 5 steps done and post-merge validation PASS; convergence status BLOCKED_BY_INVARIANTS (one HIGH item settled by orchestrator ruling, no Round 3 at depth standard)
+  base_variant: "opus:analyzer"    # Variant 1, reviewer-1-card (combined score 0.979 vs 0.768)
+  unresolved_conflicts: 1          # C-002 (QA-1 + A5 grade): debate agreed Medium, probe reopened it, orchestrator ruled Blocking (Missing)
+  fallback_mode: false             # advocates, fault-finder and merge-executor were spawned as agents; Round 2 used fresh agents reading the Round 1 transcript
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "Fixing A1 alone clears every Blocking finding, because QA-1 is only a weak test (Medium)"
+      severity: "HIGH"
+      resolution_in_merge: "Orchestrator ruling: QA-1 (+A5) graded Blocking (Missing) for parity with A1; merged as B2. Not settled by a debate round."
+  review_verdict: "FAIL"           # extra field for the caller: binary verdict of the merged review
+  blocking_findings: ["B1 (A1)", "B2 (QA-1 + A5)"]
+  medium_findings: ["M1 (A2 + INV-003)", "M2 (A3)", "M3 (QA-2 + A8)", "M4 (A4)", "M5 (INV-009)"]

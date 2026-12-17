@@ -1,0 +1,7 @@
+input_tree_sha256: 85926e965eb669ed98e1a65baf4b50e21dd43695661132ecca00fb76c815418c
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-061559/TASK-WF-issueSummary-20261204-061559.md
+    sha256: 8f0f5b4a3f21b579c67432acbdcd2a4c4524e59e729d0349476de923ba32aef4
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261204-061559/source.md
+    sha256: 2eb7238820978aca46c8bf9cc0c7f1f052f752a60bbacbed2729cf5c30792392
+file_count: 2

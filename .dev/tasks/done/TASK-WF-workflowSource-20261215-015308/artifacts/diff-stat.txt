@@ -1,0 +1,7 @@
+ docs/designs/sc-release-testing.md             | 39 +++++++------
+ tests/commands/test_release_prep_command.py    |  4 --
+ tests/commands/test_release_testing_command.py |  5 --
+ tests/skills/test_release_prep_protocol.py     |  8 ---
+ tests/skills/test_release_testing_protocol.py  | 76 +++++++++++++++++++++++---
+ tests/skills/test_release_testing_templates.py |  9 +--
+ 6 files changed, 91 insertions(+), 50 deletions(-)

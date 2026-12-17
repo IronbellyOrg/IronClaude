@@ -1,0 +1,9 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 9
+per_signal_breakdown: {scope_size: 2, task_count: 2, blast_radius: 2, spec_density: 1, ambiguity_signals: 2}
+escalation_reason: "S_domains >= 3 (code, docs, tests, hooks, config) and S_scope = 91 files; rule 4 fires deterministically, so a separate Tier-1 card was not produced (recorded as a limitation)"
+t2_engine_requested: null
+t2_engine_effective: legacy

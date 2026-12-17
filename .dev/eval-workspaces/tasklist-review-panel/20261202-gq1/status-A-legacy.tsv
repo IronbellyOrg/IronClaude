@@ -1,0 +1,18 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T16:26:34Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T16:26:41Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T16:26:41Z SCHEDULE written: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AL/schedule.tsv
+# 2026-12-02T16:26:53Z SANDBOX master built at /tmp/gq1-sb-AL/master
+# 2026-12-02T16:26:53Z RUNS start (set AL): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+l02	L	AL	2026-12-02T16:26:54Z	2026-12-02T16:40:32Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1)
+l01	L	AL	2026-12-02T16:26:54Z	2026-12-02T16:49:47Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1)
+l03	L	AL	2026-12-02T16:40:33Z	2026-12-02T17:04:32Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID no REPORT.md (attempt 1)
+l04	L	AL	2026-12-02T16:49:48Z	2026-12-02T17:05:14Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID no REPORT.md (attempt 1)
+l04	L	AL	2026-12-02T17:05:15Z	2026-12-02T17:22:20Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 2)
+l03	L	AL	2026-12-02T17:04:35Z	2026-12-02T17:31:40Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID a tracked file of the sandbox changed (attempt 2)
+l06	L	AL	2026-12-02T17:31:42Z	2026-12-02T18:02:05Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1)
+l05	L	AL	2026-12-02T17:22:22Z	2026-12-02T18:11:52Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1)
+l07	L	AL	2026-12-02T18:02:06Z	2026-12-02T18:22:06Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID reviewer cards 2 with model_class ['?', '?'], wanted exactly sonnet and haiku (attempt 1)
+l08	L	AL	2026-12-02T18:11:54Z	2026-12-02T18:27:52Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	INVALID no REPORT.md (attempt 1)
+# 2026-12-02T18:45:24Z RETIRED by retire-A-legacy.sh: runner and in-flight l03 and l04 attempt 2 stopped; l01 and l02 VALID are untouched
+RUNS DONE

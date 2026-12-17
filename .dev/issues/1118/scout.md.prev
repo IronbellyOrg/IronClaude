@@ -1,0 +1,37 @@
+# Scout report
+
+- Mode: claim
+- Repo: IronbellyOrg/IronClaude
+- Written by: issue-worker-t3
+
+## Claim
+
+- Issue: #1118
+- url: https://github.com/IronbellyOrg/IronClaude/issues/1118
+- is_pull_request: false
+- State: OPEN
+- Assignees: none
+- Current login: ironbelly
+- Earlier claim comment ID: none
+- Earlier accuracy-check comment ID: none
+- Created at: 2026-12-03T07:16:00Z
+- Open dependency: PR #1117 was described as open, but the live GitHub lookup now reports MERGED at 2026-12-03T07:18:00Z: https://github.com/IronbellyOrg/IronClaude/pull/1117. It is present on origin/integration after fetch.
+
+### Merged pull requests since creation
+
+- Result truncated at the 200 limit: no (9 returned for the calendar-date search; one merged after issue creation).
+
+| PR | Title | Merged at | Changed files |
+|---|---|---|---|
+| [#1117](https://github.com/IronbellyOrg/IronClaude/pull/1117) | fix(asks): settle the marker copy of an answered Bash ask and repair the paid suite (issue 980 follow-up) | 2026-12-03T07:18:00Z | src/superclaude/cli/sweep/asks.py; tests/paid/harness.py; tests/paid/test_harness.py; tests/paid/test_terminal_asks_real.py; tests/paid/timing.py; tests/skills/test_api_error_recovery_run.py; tests/sweep/test_asks.py |
+
+### Commits on the default branch since creation
+
+| Commit | Changed files |
+|---|---|
+| 806810a3a91b02f13f5289da0cb729291c49a641 | src/superclaude/cli/sweep/asks.py; tests/paid/harness.py; tests/paid/test_harness.py; tests/paid/test_terminal_asks_real.py; tests/paid/timing.py; tests/skills/test_api_error_recovery_run.py; tests/sweep/test_asks.py (merge changes against first parent; ordinary git log --name-only did not display merge files) |
+
+### First guesses
+
+- Complexity: complex: Four separate findings and a paid live relay suite span detection, timing, fixtures, and coordinator behavior.
+- Type: bug: The issue describes incorrect matching and test checks, plus a relay that failed to print the expected line.

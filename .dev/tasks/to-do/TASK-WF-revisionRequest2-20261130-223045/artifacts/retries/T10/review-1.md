@@ -1,0 +1,13 @@
+2d676398973d18d8cee820e625efe9b348b5e5ff tree=18d7835b978411098e28fedbd1489e2c85b3d1f7
+(AC marks of the reviewer, condensed; citations kept)
+T10.AC1 met T10.AC1@.dev/issues/761/gap-coverage-761.draft.md:450
+T10.AC2 met T10.AC2@.dev/issues/761/gap-coverage-761.draft.md:490
+T10.AC3 met T10.AC3@.dev/issues/761/gap-coverage-761.draft.md:459
+T10.AC4 met T10.AC4@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:11
+T10.AC5 met T10.AC5@.dev/tasks/to-do/TASK-WF-revisionRequest2-20261130-223045/artifacts/draft-hashes.txt:11
+F1.1 sev=blocking trigger=B2 ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:1129 anchor=IronbellyOrg/IronClaude#957 body:26 chk=n,y,n,n family=negative-search-claim fix=write "a case-insensitive whole-word search (grep -i -w)" in the gap-9 #957 row and in the S-251 note, or add the substring hits "specified" and "inspect" first=start origin=new: the draft says a case-insensitive search of the body of #957 for research, spec and debug matches only that sentence and "spec check per task"; a plain case-insensitive search also matches "specified" (body line 26) and "inspect" (body line 133); only a whole-word search gives the stated result.
+F1.2 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:450 anchor=none chk=n,n,n,n family=bare-path fix=write issue_pipeline/cli.py:329 at draft lines 450, 483, 494 and 1128 first=start origin=new: the new text cites a bare cli.py:329 while cli.py exists in both issue_pipeline and issue_watch; the draft's convention and the S-253 note resolve it.
+F1.3 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:278 anchor=none chk=n,n,n,n family=register-note fix=add coverage to the gap 2 field list in the S-251 note first=start origin=new: the S-251 note lists the gap-2 fields that cite #957 but leaves out coverage (line 459).
+F1.4 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:530 anchor=none chk=n,n,n,n family=wording fix=say the skill records the person's approval once under (i) or for each hash under (ii) first=start origin=new: the sentence fits option (i) only; under (ii) there can be several approvals.
+F1.5 sev=minor trigger=none ac=scope at=.dev/issues/761/gap-coverage-761.draft.md:1091 anchor=none chk=n,n,n,n family=read-window fix=extend the gap-9 premise window to and 03:38:26Z first=start origin=new: the gap-9 premise says the contract lines were re-read from 03:29:32Z to 03:32:38Z while S-253 holds 03:38:26Z for contract line 314 and others; the reads back only no-change records.
+F1.1 resolved

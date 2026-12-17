@@ -1,0 +1,24 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-782/.dev/reflect/pre-issueSummary-20261203081345/adversarial/adversarial/merged-reflection-verdict.md"
+  convergence_score: 0.90
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-782/.dev/reflect/pre-issueSummary-20261203081345/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "interaction_effects"
+      assumption: "Tasks 1 to 9 leave the full tests/skills/test_worker_contract.py green because only the never-as-worker tuple and sentence change; the write-verb audit (test_worker_contract.py:2698-2709, 4192-4201) can flag new gh pr or git push text"
+      severity: "HIGH"
+    - id: "INV-009"
+      category: "sufficiency_challenge"
+      assumption: "Tasks 1 to 9 alone green the full relevant test set (falsified by INV-001; the 'every writing step names a template' Done-when item is met by no test)"
+      severity: "HIGH"
+  # Notes (not contract fields): status is "partial" because the Round 2.5 invariant gate was
+  # BLOCKED_BY_INVARIANTS; both items are carried into the merged verdict (M5 Medium and M3
+  # Blocking) and accepted as risk. unresolved_conflicts counts diff points C-010 and X-003 (the
+  # F1 question), which the orchestrator ruled "dropped". The merged verdict is FAIL (M1, M2, M3).
+  # Reviewer 2's self-report names a non-Anthropic vendor, so its identity is unverified.

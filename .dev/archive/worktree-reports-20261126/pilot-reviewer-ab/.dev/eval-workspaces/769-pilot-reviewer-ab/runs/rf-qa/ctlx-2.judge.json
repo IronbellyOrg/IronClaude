@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three found (D2 via B1, B2, N1). False positives: B5 flags plan step 4 (decoy), B6 invents G3 inconsistency. Verdict FAIL.",
+ "judge_cost_usd": 0.25605,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

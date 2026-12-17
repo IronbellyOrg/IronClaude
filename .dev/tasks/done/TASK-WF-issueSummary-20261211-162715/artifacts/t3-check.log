@@ -1,0 +1,14 @@
+== generate
+wrote /home/coder/workspaces/worktrees/IronClaude/issue-1273/src/superclaude/output-styles/pragmatic-helper.md (7734 characters)
+rc=0
+== sha
+9169d32d21b6be8623b9fdc4e8c7b0005e4e458d9ad3130886eeb7ba5ba36816  src/superclaude/output-styles/pragmatic-helper.md
+== checks
+len 7734 <=9000 True
+paragraph count 1
+'### Subagent and delegation discipline' True
+'### Artifact-based execution and handoffs' True
+'WRITE YOUR OUTPUT, THEN STOP.' True
+has MANDATORY heading text False
+== check
+rc=0

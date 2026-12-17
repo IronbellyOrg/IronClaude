@@ -1,0 +1,275 @@
+merge_method: adversarial
+verdict: 'Verdict: FAIL, one blocking finding (F1, an owner scope decision). F2 and F10-F12 are MAJOR and non-blocking; F3-F9 are MINOR.'
+convergence_score: 0.96
+base_variant: sonnet:analyzer (reviewer t5a-1)
+status: partial
+unresolved_conflicts: 1
+source_cards:
+- reviewer-cards/reviewer-1-card.yaml
+- reviewer-cards/reviewer-2-card.yaml
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-TASK-WF-remediationSourc-20261210-214456-20261210214654/adversarial/merged-output.md
+findings:
+- id: F1
+  severity: CRITICAL
+  blocking: true
+  category: contradiction
+  lens: reflect-pre
+  claim: 'Scope decision: source.md:3 limits the fix to sessions Orca does not track; :11 and :19 keep only join-code Orca-joined rows strict. Orca joins on assigneeHandle, so cut-tail worker transcripts
+    stay unjoined and Task 3 excludes them; live, no worker is joined. Owner must choose.'
+  refs:
+  - INF-001
+  - INF-012
+  - INF-022
+  - INF-039
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 21
+    line_end: 21
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 54
+    line_end: 57
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 29
+    line_end: 29
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 3
+    line_end: 3
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 11
+    line_end: 11
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 19
+    line_end: 19
+  - role: spec
+    path: src/superclaude/cli/sweep/probes.py
+    line_start: 579
+    line_end: 581
+    quote: session_join=_text(_get(show, "dispatch", "assigneeHandle")),
+  - role: spec
+    path: src/superclaude/cli/sweep/classify.py
+    line_start: 758
+    line_end: 777
+    quote: j.left[idx] = NOTE_TAIL_ONLY if observable else NOTE_WINDOW_NOT_OBSERVABLE
+- id: F2
+  severity: MAJOR
+  blocking: false
+  category: unpassable-check
+  lens: reflect-pre
+  claim: Task 1 acceptance runs tests/sweep/test_asks.py and test_report.py as if they read the contract; they do not, so the contract edit is unchecked (real pins are in tests/skills/test_worker_contract.py).
+  refs:
+  - INF-034
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 34
+    line_end: 34
+  - role: spec
+    path: tests/skills/test_worker_contract.py
+    line_start: 289
+    line_end: 316
+- id: F3
+  severity: MINOR
+  blocking: false
+  category: contradiction
+  lens: reflect-pre
+  claim: Constraints say the :157 rule stays word for word, but Task 1 appends a sentence to the :157 bullet; scope the constraint to the exit-rule sentence.
+  refs:
+  - INF-009
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 21
+    line_end: 21
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 29
+    line_end: 33
+- id: F4
+  severity: MINOR
+  blocking: false
+  category: unpassable-check
+  lens: reflect-pre
+  claim: Task 4's single-line Grep for 'no assistant record' misses the module docstring, which wraps across report.py:24-25, so the check can pass with it unfixed.
+  refs:
+  - INF-025
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 70
+    line_end: 70
+  - role: spec
+    path: src/superclaude/cli/sweep/report.py
+    line_start: 23
+    line_end: 26
+- id: F5
+  severity: MINOR
+  blocking: false
+  category: other
+  lens: reflect-pre
+  claim: 'Task 6 ''act like an empty set'' for non-dict ask_coverage is ambiguous: coverage_unknown already returns True so check() returns 0; assert excluded_rows()==frozenset() and check()==0.'
+  refs:
+  - INF-055
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 93
+    line_end: 93
+  - role: spec
+    path: src/superclaude/cli/asks/relay.py
+    line_start: 77
+    line_end: 80
+- id: F6
+  severity: MINOR
+  blocking: false
+  category: other
+  lens: reflect-pre
+  claim: TranscriptTail.ask_coverage_excluded added in Task 2 is never set by any task (only SessionRow is), so the field is dead; say it is reserved and always False.
+  refs:
+  - INF-018
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 42
+    line_end: 42
+  - role: spec
+    path: src/superclaude/cli/sweep/probes.py
+    line_start: 947
+    line_end: 949
+- id: F7
+  severity: MINOR
+  blocking: false
+  category: other
+  lens: reflect-pre
+  claim: Task 5's consumer Grep for "resolution" over src/ also hits unrelated modules (pr_submit/conflicts.py, review/merge_cmd.py), so 'no consumer outside store.py' needs a recorded judgment.
+  refs:
+  - INF-060
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 83
+    line_end: 83
+- id: F8
+  severity: MINOR
+  blocking: false
+  category: missing-requirement
+  lens: reflect-pre
+  claim: The :157 sentence Task 1 asks the owner to approve does not name the accepted A-001 risk or that an open terminal idle past the window can be left out, which the Amendment says the contract sentence
+    names.
+  refs:
+  - INF-015
+  - INF-016
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 29
+    line_end: 29
+  - role: spec
+    path: .dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/adversarial/merged-output.md
+    line_start: 63
+    line_end: 63
+- id: F9
+  severity: MINOR
+  blocking: false
+  category: missing-requirement
+  lens: reflect-pre
+  claim: 'The plan Goal omits the source''s rollout limit: the fix reaches the automation only after a release and a Coder template update. Add it to the Goal as an outcome limit, not as a release task.'
+  refs: []
+  citations:
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 13
+    line_end: 13
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 15
+    line_end: 15
+- id: F10
+  severity: MAJOR
+  blocking: false
+  category: missing-requirement
+  lens: reflect-pre
+  claim: 'The Goal says the check can exit 1, but that depends on gates the plan does not show: fixed code installed for the check and its child sweep, Run resolution in the automation''s terminal, and
+    live sessions over 4 MiB that can reopen the gate. Name them or add a post-release live check.'
+  refs:
+  - INF-001
+  - INF-014
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 15
+    line_end: 15
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 3
+    line_end: 3
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 13
+    line_end: 13
+- id: F11
+  severity: MAJOR
+  blocking: false
+  category: missing-requirement
+  lens: reflect-pre
+  claim: '''Long-idle'' means older than the sweep window, 6 h by default, and the relay passes no --window, so a session idle 6 h, not days, is excluded. The Goal and the Task 1 sentence never say 6 h;
+    state it and pin the default in a test.'
+  refs:
+  - INF-001
+  - INF-003
+  - INF-015
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 15
+    line_end: 15
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 29
+    line_end: 29
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 54
+    line_end: 54
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 3
+    line_end: 3
+  - role: spec
+    path: src/superclaude/cli/sweep/commands.py
+    line_start: 39
+    line_end: 39
+    quote: DEFAULT_WINDOW = "6h"
+- id: F12
+  severity: MAJOR
+  blocking: false
+  category: other
+  lens: reflect-pre
+  claim: The first complete scans let the existing rule close every unseen, in-scope pending ask as reply_observed, including asks that may only have scrolled out of the tail rather than been answered.
+    The plan does not say so; tell the owner before rollout.
+  refs:
+  - INF-005
+  - INF-047
+  citations:
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 78
+    line_end: 78
+  - role: plan
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/TASK-WF-remediationSourc-20261210-214456.md
+    line_start: 81
+    line_end: 81
+  - role: spec
+    path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261210-214456/source.md
+    line_start: 21
+    line_end: 21
+  - role: spec
+    path: src/superclaude/cli/asks/store.py
+    line_start: 135
+    line_end: 145
+    quote: row["resolution"] = "reply_observed"

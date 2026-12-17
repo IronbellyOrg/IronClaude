@@ -1,0 +1,6 @@
+tests/asks/test_module_relay.py ............                             [ 64%]
+tests/asks/test_run_discovery.py ....................................... [ 84%]
+....................                                                     [ 94%]
+tests/asks/test_sentinel_pins.py ..........                              [100%]
+
+============================= 194 passed in 3.72s ==============================

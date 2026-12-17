@@ -1,0 +1,3 @@
+$ uv run --no-project python scripts/check-handoff-regressions.py <worktree>/.dev/iterations/iteration-4
+PASS: 129 generated story contracts, partial-scope gates, mandatory route/plan, feature links and 3 owner epic blocker preflight/production delivery
+exit 0

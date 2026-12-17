@@ -1,0 +1,24 @@
+selected_tier: 2
+fired_rule_number: 4            # first match of the 5.3 table after the table-wide pre-filter (see coverage_degraded)
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 48 > parsed_count 0; forbids every Tier 1 STOP row
+surface_unreached: null            # UC-1: no runtime-surface sweep
+composite_score: 7                 # recording only
+per_signal_breakdown:
+  scope_size: 2                    # 11 tasks (S_scope = 11 > 10)
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1                  # S_dev_density 0.25 > 0.20 (row 5 would also fire)
+  ambiguity_signals: 1
+escalation_reason: >
+  Table-wide pre-filter coverage_degraded=parsed-sparse forbids a Tier 1 stop; independently S_domains=3
+  (code, docs, tests) fires rule 4 and S_dev_density=0.25 (> 0.20) fires rule 5. Calibrated confidence C is
+  recorded in the calibration file; it cannot change the decision (pre-filter outranks the C rows).
+signals:
+  S_scope: 11
+  S_domains: 3
+  S_dev_density: 0.25
+  coverage_pct: null               # parsed-only denominator is 0
+  coverage_pct_union: 0.75
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

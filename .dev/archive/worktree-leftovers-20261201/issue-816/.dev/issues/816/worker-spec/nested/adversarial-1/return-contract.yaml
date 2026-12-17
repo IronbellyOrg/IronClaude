@@ -1,0 +1,20 @@
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:adversarial --unattended --source .dev/issues/816/worker-spec/seed-brief.md --generate spec --agents <architect, refactorer, qa> --depth standard --convergence 0.75 --output .dev/issues/816/worker-spec/nested/adversarial-1/ --blind"
+report_path: ".dev/issues/816/worker-spec/nested/adversarial-1/merged-output.md"
+artifacts:
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/return-contract.yaml
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/diff-analysis.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/debate-transcript.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/invariant-probe.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/base-selection.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/refactor-plan.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/merge-log.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/convergence.yaml
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/blind-map.txt
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/variant-1-opus-architect.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/variant-2-sonnet-refactorer.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/variant-3-haiku-qa.md
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/blind/
+  - .dev/issues/816/worker-spec/nested/adversarial-1/adversarial/debate/
+reason: "partial: the invariant-probe gate blocked convergence (INV-001, INV-025 HIGH UNADDRESSED); merge completed with all 35 planned changes applied"

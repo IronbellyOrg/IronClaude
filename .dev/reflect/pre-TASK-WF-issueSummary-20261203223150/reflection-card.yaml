@@ -1,0 +1,55 @@
+# Tier 1 reflection card (UC-1, --mode pre). Inline orchestrator pass (requirements-analyst fallback).
+mode: pre
+spec: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221804/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221804/TASK-WF-issueSummary-20261203-221804.md
+hypothesis_source: inline-orchestrator
+coverage:
+  parsed_count: 0            # no R-/REQ-/SPEC-/T- ids in source.md (Pass 1)
+  inferred_count: 6          # Pass 2, quote-pinned, all cite source.md:11 or :18
+  coverage_pct: null         # parsed-only denominator is 0
+  coverage_pct_union: 0.8333 # 5 of 6 rows matched by the containment rule
+  coverage_degraded: parsed-sparse
+  unmapped_requirements_union: [INF-003]   # containment 0.556 < 0.6; semantically covered by Constraints + Tasks 3-5 last sentence
+matrix:
+  - {id: INF-001, source: inferred, cite: "source.md:11", method: containment, ratio: 0.833, tasks: [1]}
+  - {id: INF-002, source: inferred, cite: "source.md:11", method: containment, ratio: 0.833, tasks: [1]}
+  - {id: INF-003, source: inferred, cite: "source.md:11", method: none,        ratio: 0.556, tasks: []}
+  - {id: INF-004, source: inferred, cite: "source.md:11", method: containment, ratio: 0.600, tasks: [6]}
+  - {id: INF-005, source: inferred, cite: "source.md:11", method: containment, ratio: 0.800, tasks: [6]}   # task 7 is the real retire task; containment picked task 6
+  - {id: INF-006, source: inferred, cite: "source.md:18", method: containment, ratio: 0.800, tasks: [4]}
+S_scope: 7        # tasklist items
+S_domains: 3      # agents/docs, tests, installer+changelog
+S_dev_density: 0.1667
+findings:
+  - id: F1
+    claim: >-
+      Acceptance criteria of Tasks 3, 4 and 5 say `git grep -n -w "<agent>" -- src tests plugins` prints nothing, but
+      tests/audit/test_hidden_input_guard.py (6 hits) and fixtures under tests/audit/fixtures/execution_context/ and
+      tests/audit/fixtures/hidden_input_guard/ (8 hits) also name rf-task-builder / rf-team-lead / rf-task-executor, and no
+      task edits them; tests/skills/fixtures/review_severity_cap_edits.yaml (11 hits) is only "checked" in Task 5.
+    evidence: ["Grep count over tests/ this run", "TASK plan Tasks 3-5 acceptance criteria"]
+    tag: grounded
+  - id: F2
+    claim: >-
+      Task 5 changes the Path A bullets of rf-analyst, rf-qa and rf-qa-qualitative and re-points the sha256-pinned TEST-020; the
+      plan lists the owner gate (issue 769) for body pins, but Task 2 (rf-qa.md:308) and Task 5 both change rf-qa's body, so the pin is refreshed twice.
+    evidence: ["tests/agents/test_agent_frontmatter_policy.py:53,248-296", "src/superclaude/agents/rf-qa.md:83,308,419"]
+    tag: grounded
+  - id: F3
+    claim: >-
+      INF-005 (retire step) is carried by Task 7 only; the containment matcher mapped it to Task 6, so the matrix is imprecise
+      but the plan itself covers it. INF-003 (own PR and worktree off integration) appears only as a Constraint and a last sentence per removal task; no task says a worktree is created.
+    evidence: ["plan Constraints bullet 3", "Task 7 body"]
+    tag: grounded
+  - id: F4
+    claim: >-
+      Task 7 passes --tag v6.1.0 to the generator; the existing data module was generated from v5.0.0 and v6.0.0 only
+      (SOURCE_TAGS), so regeneration changes the hash source for all retired items, not only agents.
+    evidence: ["src/superclaude/cli/install_retired_data.py SOURCE_TAGS", "scripts/gen_retired_install_data.py docstring"]
+    tag: grounded
+  - id: F5
+    claim: >-
+      The disposition list in Task 1 proposes "remove later" for six agents with no command/skill caller, which goes beyond the
+      source's "evaluate" wording; it is labelled as a proposal and gated by a fresh search.
+    tag: inferred
+confidence_self_reported: 0.78

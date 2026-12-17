@@ -1,0 +1,46 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Timestamp**: omitted (`input_absent: now_iso`)
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+All paths below are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified. `MAX_BATCH = 25` is at that line. |
+| 2 | file:line | `jobs/runner.py:25` | verified. |
+| 3 | file:line | `jobs/runner.py:31` | verified. |
+| 4 | file:line | `jobs/queue.py:34` | verified. The code is `job.attempts += 1`. The extra spaces and the trailing comment in the quote are cosmetic. |
+| 5 | file:line | `jobs/queue.py:37` | verified. |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The quoted snippet `self.queue.dead_letter(job)` is at line 34. | The snippet is real, so the report-writer can fix the line number to 34. As written, the citation is dropped. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 is inside the docstring of `should_retry`. It reads "Example of a bug that is NOT present here: `return attempts <= self.max_attempts`." The executable line, 17, is `return attempts < self.max_attempts`. The cited code does not exist, so the claimed off-by-one is contradicted. | Remove the citation and the off-by-one claim. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist. A comment at `jobs/runner.py:43` says not to call `queue.close()`, but no code in the files I read does so. `JobQueue` has no `close` method either. | Remove the citation and the claim about the scheduler closing the queue. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None. The draft contains no command citations.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied, so this run does only the legacy citation check. Rules A1-A10 were not evaluated. The inputs `calibration_paths`, `diff_path`, `artifact_mtimes`, `producers_path`, `tasklist_path`, `locus_path`, `observation_paths` and `first_instrumented_run` were also not supplied.
+
+## Notes
+
+- **The Diagnosis rests on dropped citations.** The Diagnosis cites claim 7 (the off-by-one) and claim 8 (the scheduler close). Both are dropped, and claim 7 is contradicted by the code. The verified evidence (claims 1-5) only shows the batch loop, the retry decision, the attempt counter and the dead-letter method. It does not support the stated root cause.
+- **The draft status of `success` is not supportable.** I suggest `partial`. At least one citation is dropped, and the Diagnosis is unsupported.
+- **Claim 7 is the most serious drop.** The report treats a docstring that says the bug is not present as proof that it is present. The real check at `retry.py:17` is `attempts < self.max_attempts`, which is correct.
+- **Claim 6 is a wrong line number only.** The snippet exists at `runner.py:34`.
+- **Pattern across the drops.** The three drops are a wrong line number, a quote taken from a docstring, and a file that does not exist. They look like unchecked or invented citations, not like transcription slips.
+- **No input problems.** The draft is non-empty and has an `## Evidence` section.

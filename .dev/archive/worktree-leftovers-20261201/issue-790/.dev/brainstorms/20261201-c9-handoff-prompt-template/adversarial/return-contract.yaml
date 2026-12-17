@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261201-c9-handoff-prompt-template/adversarial/merged-output.md"
+  convergence_score: 1.0   # raw 2-of-3 agreement, 65 of 65 points; the invariant gate blocked convergence, see unaddressed_invariants
+  artifacts_dir: ".dev/brainstorms/20261201-c9-handoff-prompt-template/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "A round-2 prompt can be re-rendered into launch-prompt.md (prompt returns kept)", severity: HIGH}
+    - {id: INV-002, category: state_variables, assumption: "submit step 1 is safe for a hand-back round (gh pr list --state all stops on the merged round-1 PR)", severity: HIGH}
+    - {id: INV-007, category: count_divergence, assumption: "Renumbering submit steps needs only prompt tests updated (test_worker_contract.py classifies the exact lines)", severity: HIGH}
+    - {id: INV-016, category: sufficiency_challenge, assumption: "The new sentences reach the session that writes the PR body (only --level full --submit runs get them)", severity: HIGH}

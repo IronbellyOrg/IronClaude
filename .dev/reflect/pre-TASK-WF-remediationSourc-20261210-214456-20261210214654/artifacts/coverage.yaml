@@ -1,0 +1,464 @@
+parsed_count: 0
+inferred_count: 65
+coverage_pct: null
+coverage_pct_union: 0.7538
+unmapped_requirements: []
+unmapped_requirements_union:
+- INF-001
+- INF-002
+- INF-006
+- INF-007
+- INF-008
+- INF-009
+- INF-010
+- INF-014
+- INF-017
+- INF-036
+- INF-060
+- INF-061
+- INF-062
+- INF-063
+- INF-064
+- INF-065
+S_dev_density: 0.2462
+coverage_degraded: parsed-sparse
+matrix:
+- requirement_id: INF-001
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.4706
+  best_task: Task 5
+- requirement_id: INF-002
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.4
+  best_task: Task 6
+- requirement_id: INF-003
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 0.7
+  best_task: Task 3
+- requirement_id: INF-004
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 0.6667
+  best_task: Task 4
+- requirement_id: INF-005
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 0.7
+  best_task: Task 5
+- requirement_id: INF-006
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.3333
+  best_task: Task 5
+- requirement_id: INF-007
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.3
+  best_task: Task 5
+- requirement_id: INF-008
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.2
+  best_task: Task 6
+- requirement_id: INF-009
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.4
+  best_task: Task 1
+- requirement_id: INF-010
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.5
+  best_task: Task 3
+- requirement_id: INF-011
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 6
+- requirement_id: INF-012
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 0.75
+  best_task: Task 3
+- requirement_id: INF-013
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 0.7273
+  best_task: Task 1
+- requirement_id: INF-014
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.35
+  best_task: Task 5
+- requirement_id: INF-015
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 0.9231
+  best_task: Task 1
+- requirement_id: INF-016
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 0.8667
+  best_task: Task 1
+- requirement_id: INF-017
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.5
+  best_task: Task 1
+- requirement_id: INF-018
+  matched_task_ids:
+  - Task 2
+  match_method: containment
+  source: inferred
+  ratio: 0.9091
+  best_task: Task 2
+- requirement_id: INF-019
+  matched_task_ids:
+  - Task 2
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 2
+- requirement_id: INF-020
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 3
+- requirement_id: INF-021
+  matched_task_ids:
+  - Task 2
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 2
+- requirement_id: INF-022
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 0.7143
+  best_task: Task 3
+- requirement_id: INF-023
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 0.7778
+  best_task: Task 4
+- requirement_id: INF-024
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 1
+- requirement_id: INF-025
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 0.9231
+  best_task: Task 4
+- requirement_id: INF-026
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 4
+- requirement_id: INF-027
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-028
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-029
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 0.8
+  best_task: Task 5
+- requirement_id: INF-030
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 0.6667
+  best_task: Task 1
+- requirement_id: INF-031
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 0.8333
+  best_task: Task 5
+- requirement_id: INF-032
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 0.6316
+  best_task: Task 6
+- requirement_id: INF-033
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-034
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 0.8235
+  best_task: Task 1
+- requirement_id: INF-035
+  matched_task_ids:
+  - Task 1
+  match_method: containment
+  source: inferred
+  ratio: 0.8182
+  best_task: Task 1
+- requirement_id: INF-036
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.0
+  best_task: null
+- requirement_id: INF-037
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 3
+- requirement_id: INF-038
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 3
+- requirement_id: INF-039
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 3
+- requirement_id: INF-040
+  matched_task_ids:
+  - Task 3
+  match_method: containment
+  source: inferred
+  ratio: 0.9286
+  best_task: Task 3
+- requirement_id: INF-041
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 4
+- requirement_id: INF-042
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 4
+- requirement_id: INF-043
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 0.9375
+  best_task: Task 4
+- requirement_id: INF-044
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 0.8889
+  best_task: Task 4
+- requirement_id: INF-045
+  matched_task_ids:
+  - Task 4
+  match_method: containment
+  source: inferred
+  ratio: 0.7778
+  best_task: Task 4
+- requirement_id: INF-046
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-047
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-048
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-049
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-050
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 5
+- requirement_id: INF-051
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 0.75
+  best_task: Task 5
+- requirement_id: INF-052
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 0.9167
+  best_task: Task 6
+- requirement_id: INF-053
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 0.7692
+  best_task: Task 6
+- requirement_id: INF-054
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 6
+- requirement_id: INF-055
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 0.7692
+  best_task: Task 6
+- requirement_id: INF-056
+  matched_task_ids:
+  - Task 5
+  match_method: containment
+  source: inferred
+  ratio: 0.7857
+  best_task: Task 5
+- requirement_id: INF-057
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 0.6667
+  best_task: Task 6
+- requirement_id: INF-058
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 6
+- requirement_id: INF-059
+  matched_task_ids:
+  - Task 6
+  match_method: containment
+  source: inferred
+  ratio: 1.0
+  best_task: Task 6
+- requirement_id: INF-060
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.5
+  best_task: Task 5
+- requirement_id: INF-061
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.4
+  best_task: Task 6
+- requirement_id: INF-062
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.4
+  best_task: Task 5
+- requirement_id: INF-063
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.5
+  best_task: Task 6
+- requirement_id: INF-064
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.3077
+  best_task: Task 1
+- requirement_id: INF-065
+  matched_task_ids: []
+  match_method: none
+  source: inferred
+  ratio: 0.0
+  best_task: null

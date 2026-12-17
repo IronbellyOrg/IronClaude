@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/brainstorms/20261203-0917-observer-followup-706/adversarial/merged-output.md"
+  convergence_score: 1.0   # 16 of 16 debate points have a majority or unanimous final position; invariant gate BLOCKED (see unaddressed_invariants)
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/brainstorms/20261203-0917-observer-followup-706/adversarial/adversarial/"
+  status: "partial"        # steps 1 to 5 completed; HIGH invariant findings blocked a convergence declaration at depth standard
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 0  # by vote; dissents on C-003, X-004 and A-003 are recorded in debate-transcript.md
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "A sweep JSON file exists to read; the sweep writes only a Markdown report and prints JSON to stdout", severity: HIGH}
+    - {id: INV-006, category: guard_conditions, assumption: "A safe container check is enough; strings read from the file must also pass the observer sanitizer", severity: HIGH}
+    - {id: INV-016, category: interaction_effects, assumption: "The observer can build a repository URL without running git; no source for the origin repository exists", severity: HIGH}
+  # Note: the merged output carries all three as prerequisites or requirements (P-1, FR-14, FR-9 with the sweep's new `repository` key). They stay listed here because the debate did not close them and each needs the owner's answer or a sweep change.

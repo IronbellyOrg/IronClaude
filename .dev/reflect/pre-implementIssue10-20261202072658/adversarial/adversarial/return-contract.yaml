@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-implementIssue10-20261202072658/adversarial/merged-verdict.yaml"
+  convergence_score: 0.714
+  artifacts_dir: ".dev/reflect/pre-implementIssue10-20261202072658/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 4
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes:
+    - "fallback_mode is false because the advocates and the fault-finder were spawned as sub-agents. Deviations are listed in merge-log.md: Round 2 ran in parallel with fresh agents, the merge was run by the orchestrator, qualitative scoring was condensed."
+    - "status is partial because convergence 0.714 is below the 0.80 threshold; the four non-unanimous grade rows (b, g, i, k-label) were decided by the grading rule."
+    - "verdict FAIL: two blocking findings (M1, M2); 8 medium, 6 note; 10 dropped."

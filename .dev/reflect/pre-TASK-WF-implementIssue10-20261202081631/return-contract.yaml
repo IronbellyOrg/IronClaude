@@ -1,0 +1,73 @@
+contract_version: "1.9.0"
+status: partial                       # evidence validator dropped 2 items (see REPORT.md)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1003/.dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1003/.dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/audit.log
+confidence_calibrated: 0.77
+escalation_rule_matched: 5
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.2
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-002, INF-004, INF-005]   # by string containment only; reviewers found them covered
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256: {tasklist: 1b11a7507af25505e0423293a5ee9efa85592aab69fb0bd816466259a38c5e4f, spec: d34b5fe9ac82377517540428698daaf03eedf0836bccd3368c4541c4a1395198}
+input_tree_sha256: 2f74f9fe4ac1aa98f378fec6a1e0ba0db91c8358d1eda919fc44afae00d2f73b
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1003/.dev/reflect/pre-TASK-WF-implementIssue10-20261202081631/artifacts/input-tree.txt   # plain sha256sum list, not the yaml snapshot
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 15
+citations_revalidated: 15
+citations_dropped: 2
+citations_inferred: 2
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 15}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+promotion_action: not-applicable
+telemetry:
+  executor_class_resolved: false
+  degraded_components: [graph:stale, graph:unlisted]
+  memory_persist_skipped: "the tracked docs/memory/reflect file would add an unrelated diff to this branch"
+  deviations_from_protocol:
+    - "input tree hash covers the package directory and spec only, not files linked from the tasklist body"
+    - "adversarial merge: merge-executor agent not spawned, rubric approximated (adversarial/merge-log.md)"
+    - "per-reviewer briefs carry hand-picked grounding hunks"
+    - "metrics.json and .dev/reflect/runs.jsonl not written"

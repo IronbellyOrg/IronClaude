@@ -1,0 +1,3 @@
+64ca5191b5231eb62e74d459b8b52b4168bb7813
+A1 r1-1 F1.1 note tests/issue_watch/test_cycle.py:7435 ac=scope n,n,n,n The new tests pass now = FIXED_NOW + 120 s, which is earlier than _PENDING_AT, so the "less than 24 hours after" wording holds only through a negative gap; the retry still reads as pending and each test asserts it.
+A1 r1-1 F1.2 note tests/issue_watch/test_cycle.py:7531 ac=T2.AC3 n,n,n,n The dry-run cycle line is the oldest line of the parity tail, so the streak walk stops before it and the test does not pin how a dry-run cycle line affects the streak; the dry-run skip asymmetry the AC names is pinned.

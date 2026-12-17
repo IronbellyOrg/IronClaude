@@ -74,6 +74,14 @@ def test_output_style_installs(tmp_path: Path) -> None:
     assert style.read_bytes() == (PKG / "output-styles" / "pragmatic.md").read_bytes()
 
 
+def test_helper_output_style_installs(tmp_path: Path) -> None:
+    ok, message = setup.install_output_styles(home=tmp_path)
+    assert ok, message
+    helper = tmp_path / ".claude" / "output-styles" / "pragmatic-helper.md"
+    source = PKG / "output-styles" / "pragmatic-helper.md"
+    assert helper.read_bytes() == source.read_bytes()
+
+
 def test_settings_defaults_fill_only_missing_values(tmp_path: Path) -> None:
     claude = tmp_path / ".claude"
     claude.mkdir()
@@ -108,7 +116,7 @@ def _defaults() -> dict:
     )
 
 
-PONYTAIL_SHA = "7801d061243d7b753bad0e0b3c057cd250b11755"  # upstream tag v5.3.3
+PONYTAIL_SHA = "4b36f09c2754e7663f93afe1ee8b79b684e59356"  # upstream tag v5.4.0
 
 
 def test_defaults_ship_ponytail_pinned() -> None:
@@ -121,13 +129,13 @@ def test_defaults_ship_ponytail_pinned() -> None:
     assert entry["source"] == {
         "source": "github",
         "repo": "DietrichGebert/ponytail",
-        "ref": "v5.3.3",
+        "ref": "v5.4.0",
         "sha": PONYTAIL_SHA,
     }
     # Every catalog entry is pinned to a full commit, never a branch or tag alone.
     for item in catalog["plugins"]:
         assert re.fullmatch(r"[0-9a-f]{40}", item["source"]["sha"]), item["name"]
-    assert defaults["env"]["PONYTAIL_DEFAULT_MODE"] == "lite"
+    assert defaults["env"]["PONYTAIL_DEFAULT_MODE"] == "off"
     assert "pluginConfigs" not in defaults
     # Every default plugin's marketplace must be installable by install_plugins.
     for plugin in defaults["enabledPlugins"]:
@@ -194,7 +202,7 @@ def test_settings_defaults_add_ponytail_for_existing_users(tmp_path: Path) -> No
     # itself when install_plugins adds it.
     assert setup._CATALOG_KEY not in settings
     assert "ironclaude" not in settings["extraKnownMarketplaces"]
-    assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "lite"
+    assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "off"
     for plugin, value in old_plugins.items():
         # Earlier defaults turned Playwright on; it is now turned off once.
         expected = False if plugin == "playwright@claude-plugins-official" else value
@@ -253,6 +261,24 @@ def test_settings_defaults_keep_user_ponytail_choices(tmp_path: Path) -> None:
     assert settings["enabledPlugins"]["ponytail@ironclaude"] is False
 
 
+def test_settings_defaults_keep_existing_ponytail_lite(tmp_path: Path) -> None:
+    """A workspace that already holds `lite` keeps it: only absent keys are added."""
+    claude = tmp_path / ".claude"
+    claude.mkdir()
+    (claude / "settings.json").write_text(
+        json.dumps(
+            {
+                "env": {"PONYTAIL_DEFAULT_MODE": "lite"},
+                "enabledPlugins": {"ponytail@ironclaude": True},
+            }
+        )
+    )
+    assert setup.apply_settings_defaults(home=tmp_path)[0]
+    settings = _settings(tmp_path)
+    assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "lite"
+    assert settings["enabledPlugins"]["ponytail@ironclaude"] is True
+
+
 def test_settings_defaults_carry_old_ponytail_opt_out(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -305,6 +331,107 @@ def test_settings_defaults_refuse_malformed_file(tmp_path: Path) -> None:
     assert not ok
     assert (claude / "settings.json").read_text() == "{not json"
     assert "left untouched" in message
+
+
+# Issue 769: the two startup-size keys are added only when absent.
+_FRACTION = "skillListingBudgetFraction"
+_ARTIFACT = "enableArtifact"
+
+
+def _seed_settings(home: Path, content: dict) -> Path:
+    path = home / ".claude" / "settings.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(content))
+    return path
+
+
+def _backups(home: Path) -> list[Path]:
+    return sorted((home / ".claude").glob("settings.json.bak.*"))
+
+
+@pytest.mark.parametrize(
+    ("existing", "backups"),
+    [(None, 0), ({}, 1)],
+    ids=["missing-file", "empty-object"],
+)
+def test_settings_defaults_add_the_two_startup_keys(
+    tmp_path: Path, existing: dict | None, backups: int
+) -> None:
+    if existing is not None:
+        _seed_settings(tmp_path, existing)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    settings = _settings(tmp_path)
+    assert settings[_FRACTION] == 0.006
+    assert settings[_ARTIFACT] is False
+    assert "skillOverrides" not in settings
+    assert len(_backups(tmp_path)) == backups
+
+
+@pytest.mark.parametrize(
+    ("existing", "expected"),
+    [
+        ({_FRACTION: 0.01, _ARTIFACT: True}, {_FRACTION: 0.01, _ARTIFACT: True}),
+        ({_ARTIFACT: True}, {_FRACTION: 0.006, _ARTIFACT: True}),
+        ({_FRACTION: 0.01}, {_FRACTION: 0.01, _ARTIFACT: False}),
+        ({_ARTIFACT: False}, {_FRACTION: 0.006, _ARTIFACT: False}),
+        ({_FRACTION: 0, _ARTIFACT: None}, {_FRACTION: 0, _ARTIFACT: None}),
+    ],
+    ids=["both-kept", "only-artifact", "only-fraction", "artifact-false", "odd-values"],
+)
+def test_settings_defaults_never_change_an_existing_startup_key(
+    tmp_path: Path, existing: dict, expected: dict
+) -> None:
+    _seed_settings(tmp_path, existing)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    settings = _settings(tmp_path)
+    assert {key: settings[key] for key in (_FRACTION, _ARTIFACT)} == expected
+
+
+def test_settings_defaults_keep_other_keys_and_hooks_beside_the_startup_keys(
+    tmp_path: Path,
+) -> None:
+    user = {
+        "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "mine.sh"}]}]},
+        "env": {"MY_VAR": "1"},
+        "model": "sonnet",
+        "skillOverrides": {"my-skill": "off"},
+        "customKey": {"a": [1, 2]},
+    }
+    _seed_settings(tmp_path, user)
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    settings = _settings(tmp_path)
+    assert settings[_FRACTION] == 0.006 and settings[_ARTIFACT] is False
+    for key, value in user.items():
+        if key == "env":  # nested maps are filled entry by entry; the user entry stays
+            assert value.items() <= settings[key].items()
+        else:
+            assert settings[key] == value
+
+
+def test_settings_defaults_second_run_changes_nothing(tmp_path: Path) -> None:
+    path = _seed_settings(tmp_path, {})
+    ok, message = setup.apply_settings_defaults(home=tmp_path)
+    assert ok, message
+    assert _settings(tmp_path)[_FRACTION] == 0.006
+    assert _settings(tmp_path)[_ARTIFACT] is False
+    content, backups = path.read_bytes(), _backups(tmp_path)
+    assert len(backups) == 1
+    assert setup.apply_settings_defaults(home=tmp_path) == (
+        True,
+        "✅ Settings defaults: already present",
+    )
+    assert path.read_bytes() == content
+    assert _backups(tmp_path) == backups
+
+
+def test_defaults_ship_the_two_startup_keys() -> None:
+    defaults = _defaults()
+    assert defaults[_FRACTION] == 0.006 and isinstance(defaults[_FRACTION], float)
+    assert defaults[_ARTIFACT] is False
+    assert "skillOverrides" not in defaults
 
 
 def test_orca_skills_skip_when_orca_is_absent(tmp_path: Path, monkeypatch) -> None:

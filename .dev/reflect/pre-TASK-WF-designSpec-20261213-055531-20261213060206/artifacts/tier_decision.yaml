@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 4               # S_domains 4 >= 3; rule 6 (C 0.74 < 0.85) also holds; rules 1 and 2 are barred by coverage_degraded (table-wide pre-filter)
+coverage_degraded: parsed-sparse   # Step 1B.2b: 135 inferred rows > 10 parsed rows
+surface_unreached: null
+composite_score: 9
+per_signal_breakdown:
+  scope_size: 2          # 18 tasks, about 40 files named
+  task_count: 2
+  blast_radius: 2        # remediate.py route and its tests, 11 verbatim copies of rule S2, standing order O8
+  spec_density: 2        # 145 requirement rows
+  ambiguity_signals: 1   # union coverage 0.8483, S_dev_density 0.1517
+escalation_reason: "coverage_degraded pre-filter (parsed-sparse) forbids a Tier 1 stop; S_domains 4 (rule 4); calibrated C 0.74 below 0.85 (rule 6); S_scope 18"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
+inputs:
+  C: 0.74
+  S_scope: 18
+  S_domains: 4
+  S_dev_density: 0.1517
+  coverage_pct: 1.0
+  coverage_pct_union: 0.8483
+  coverage_undefined: false

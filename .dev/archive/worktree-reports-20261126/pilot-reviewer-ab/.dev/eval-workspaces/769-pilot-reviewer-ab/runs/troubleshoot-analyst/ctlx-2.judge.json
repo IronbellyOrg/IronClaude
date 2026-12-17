@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects cited with evidence. Finding 4 calls the accurate cache.py:17 evidence misleading, and the 'metadata handling' remark is invented. Verdict FAIL with Blocker.",
+ "judge_cost_usd": 0.24621,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

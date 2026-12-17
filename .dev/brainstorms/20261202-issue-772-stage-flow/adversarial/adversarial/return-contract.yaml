@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261202-issue-772-stage-flow/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.917
+  artifacts_dir: ".dev/brainstorms/20261202-issue-772-stage-flow/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-003, category: guard_conditions, assumption: "Putting the check in Wave 5, behind --check-steps and at level-none adoption, makes the stage claim more than prose", severity: HIGH}
+    - {id: INV-019, category: sufficiency_challenge, assumption: "One Full sentence ('leaves every change unstaged') resolves the four descriptions of Full", severity: HIGH}
+  notes:
+    - "Convergence passed the 0.75 threshold but was blocked by the two HIGH invariants. The merge wrote them in as R-C13 and R-D7, marked NOT DEBATED."
+    - "Unresolved diff points: C-012 (level-none refusal split, owner judgment) and A-001 (owner's answer to question a)."
+    - "Base-selection scoring was one pass in input order; no reverse-order pass was run."

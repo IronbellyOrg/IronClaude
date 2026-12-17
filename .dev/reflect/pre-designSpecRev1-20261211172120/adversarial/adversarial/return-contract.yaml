@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpecRev1-20261211172120/adversarial/merged-output.md"
+  convergence_score: 0.95
+  artifacts_dir: ".dev/reflect/pre-designSpecRev1-20261211172120/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-2 (reviewer 2, qa, haiku slot)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+# Notes (not part of the contract fields):
+# - convergence 18 of 19 diff points (S 4, C 9, X 3, A 3 promoted; A-002 counted as a wording difference); threshold 0.80.
+# - every grade was agreed by both advocates after Round 2; no HIGH item of the invariant probe was left unaddressed (INV-001 is HIGH and ADDRESSED).
+# - debate fidelity: Round 1 and Round 2 are stored condensed in debate-transcript.md.

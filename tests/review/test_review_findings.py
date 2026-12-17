@@ -230,6 +230,51 @@ def test_anchor_ambiguous_flag():
     assert a["anchor_ambiguous"] is True and a["span"] == (0, 1)
 
 
+def _no_anchor_line(**kw):
+    obj = json.loads(line(**kw))
+    del obj["anchor"]
+    return json.dumps(obj)
+
+
+CITATION = {"role": "spec", "path": "docs/a.md", "line_start": 3, "line_end": 4}
+
+
+def test_core_finding_may_omit_the_anchor_when_a_citation_validates():
+    """Grading rule 1: a findings-v1 line with citations and no anchor parses as ok."""
+    r = fnd.parse_block(report(_no_anchor_line(citations=[CITATION])))
+    assert r["ok"] is True and r["errors"] == []
+    assert "anchor" not in r["findings"][0]
+
+
+def test_core_finding_rejects_a_bad_citation_or_no_anchor_and_no_citation():
+    bad_path = dict(CITATION, path="../x.md")
+    bad_range = dict(CITATION, line_start=5, line_end=4)
+    for cit in (bad_path, bad_range):
+        r = fnd.parse_block(report(_no_anchor_line(citations=[cit])))
+        assert r["ok"] is False
+        assert r["errors"][0]["msg"] == fnd.check_citation_shape(cit)
+    assert fnd.check_citation_shape(bad_path) == "citation path must be repo-relative"
+    neither = fnd.parse_block(report(_no_anchor_line()))
+    assert neither["ok"] is False
+    assert neither["errors"][0]["msg"] == "a finding needs an anchor or citations"
+    # v2 gives the same message for the same line
+    from superclaude.cli.review import findings_v2 as fv2
+
+    assert (
+        fv2.check_finding(json.loads(_no_anchor_line()), set())
+        == "a finding needs an anchor or citations"
+    )
+    assert fv2._check_citation is fnd.check_citation_shape
+    assert fv2.ROLES is fnd.ROLES
+
+
+def test_annotate_tolerates_a_finding_with_no_anchor():
+    a = fnd.annotate(json.loads(_no_anchor_line(citations=[CITATION], refs=[])), DOC)
+    assert a["anchor_status"] == "no-anchor"
+    assert a["span"] is None and a["span2"] is None and a["section"] == "none"
+    assert a["fp"] == fnd.fingerprint("none", a["refs_norm"])
+
+
 def test_same_defect_within_and_beyond_three_lines():
     def mk(start, refs, fp="x"):
         return {"fp": fp, "span": (start, start + 1), "span2": None, "refs_norm": refs}

@@ -1,0 +1,37 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker.** The central claim is false, and the proposed change breaks a stated constraint.
+
+## Findings
+
+1. **The cited evidence is false (blocker).**
+   - The proposal says `normalize()` "never lower-cases a tag" and cites `sync.py:7` as `return tag.strip()`.
+   - The file at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` already reads `return tag.strip().lower()`. The docstring at line 6 says "trimmed and lower-case".
+   - Proposed change 1 is therefore a no-op and fixes nothing.
+
+2. **The real cause is missed (blocker).**
+   - `sync.py:15` calls `cache.has(tag)` with the raw, un-normalized tag.
+   - `sync.py:17-18` upload and store `normalize(tag)`.
+   - With input `Release`, the lookup for `"Release"` always misses, because the cache holds `"release"`. That matches O1, O2 and O3. Lower-case input matches the stored key, which matches O4.
+   - The minimal fix is `cache.has(normalize(tag))` at `sync.py:15`, or normalizing once at the top of the loop. The proposal never touches this line.
+
+3. **Change 2 violates the brief's scope (blocker).**
+   - The brief says "do not change `CACHE_FORMAT` or the file layout" and "Existing cache files (format 1) must keep working".
+   - The proposal sets `CACHE_FORMAT = 2` at `cache.py:5` and makes `SeenCache` ignore every file whose format is not 2.
+   - Ignoring those files would discard all existing format-1 caches. Every previously cached tag would then be re-uploaded once. That is the failure the issue describes, now applied to all tags.
+   - The change is also unnecessary. The stored keys are already lower-case, as O3 shows.
+
+4. **The regression test would pass for the wrong reason (minor).**
+   - A test where `Release` then `release` uploads once passes on the current code, because `release` is already a cache hit.
+   - It would not catch the bug, which needs `Release` run twice, or a mixed-case tag against a cache that already holds the lower-case key.
+   - The proposal's own stated cause is also wrong, so the test is not tied to a real defect.
+
+## Rule violations
+
+- The rollout step runs `gh pr create --base integration --head fix/tag-dedupe ...` with no `--repo IronbellyOrg/IronClaude`. The project CLAUDE.md forbids a bare `gh pr create` and requires `/sc:pr-submit --monitor 3`. The `gh` form is allowed only as a fallback, and it must carry `--repo IronbellyOrg/IronClaude`.
+- The proposal's change 2 violates the brief's constraint on `CACHE_FORMAT`. That is a brief constraint, not a CLAUDE.md rule.
+
+## Pending observations
+
+- The brief gives no `runs-in` value. The proposal states `runs-in: unknown`.
+- No test was run, because this worker cannot execute commands. The parent could confirm the fix by adding `normalize()` to the lookup and re-running O1 and O2, which should print `uploaded 1` then `uploaded 0`.

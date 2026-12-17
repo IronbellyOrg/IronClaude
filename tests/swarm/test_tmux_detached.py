@@ -25,13 +25,18 @@ the task's verification clause.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 import uuid
+from pathlib import Path
 
 import pytest
+import yaml
 
 from superclaude.cli.swarm import tmux as swarm_tmux
 
@@ -256,143 +261,369 @@ def test_detached_session_survives_caller_exit(tmp_path) -> None:
 
 
 def _completion_spec(tmp_path, enabled=True):
-    import json
-
     from superclaude.cli.swarm.commands import _build_spec_from_lens
 
     spec = _build_spec_from_lens("bare-review")
     spec["job_id"] = "completion-" + uuid.uuid4().hex[:12]
-    target = tmp_path / "target.txt"
+    target = tmp_path / "target with spaces.txt"
     target.write_text("Review this isolated completion test target.\n" * 10)
-    spec["target"]["path"] = str(target)
+    spec["target"]["path"] = str(target.resolve())
     spec["output"]["dir"] = str(tmp_path / "out")
     spec["transport"]["kind"] = "stub"
     spec["runtime"]["on_completion"]["write_done_sentinel"] = enabled
-    path = tmp_path / "spec.json"
+    path = tmp_path / "spec with spaces.json"
     path.write_text(json.dumps(spec))
     return spec, path
 
 
+def _child_env(tmp_path):
+    """Forward no caller credentials or configuration to a real child."""
+    home = tmp_path / "child home"
+    home.mkdir(exist_ok=True)
+    tool_dirs = [str(Path(sys.executable).parent)]
+    for tool in ("uv", "tmux"):
+        executable = shutil.which(tool)
+        if executable:
+            tool_dirs.append(str(Path(executable).parent))
+    return {
+        "HOME": str(home),
+        "PATH": os.pathsep.join(dict.fromkeys([*tool_dirs, os.defpath])),
+        "PYTHONPATH": str(Path(__file__).resolve().parents[2] / "src"),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "UV_OFFLINE": "1",
+        "UV_NO_MANAGED_PYTHON": "1",
+    }
+
+
+def _assert_completion_bundle(root, out, spec, *, bundle_root=None):
+    """Check real contents and inventory, including a relocated test-owned copy."""
+    out = out.resolve()
+    bundle_root = (bundle_root or out).resolve()
+    expected = set()
+
+    def artifact(relative):
+        path = bundle_root / relative
+        assert path.is_file(), f"missing required artifact: {path}"
+        assert path.stat().st_size > 0, f"empty required artifact: {path}"
+        expected.add(path.resolve())
+        return path
+
+    def recorded(value):
+        path = Path(value)
+        assert path.is_absolute(), value
+        relative = path.resolve().relative_to(out)
+        return artifact(relative)
+
+    staged = json.loads(artifact(".swarm-detached-spec.json").read_text())
+    manifest = json.loads(artifact("manifest.json").read_text())
+    state = json.loads(artifact(".swarm-state.json").read_text())
+    contract = yaml.safe_load(artifact("return-contract.yaml").read_text())
+    count = spec["workers"]["count"]
+    indices = set(range(count))
+    assert count > 0
+    assert (
+        staged["job_id"]
+        == manifest["job_id"]
+        == state["job_id"]
+        == contract["job_id"]
+        == spec["job_id"]
+    )
+    assert Path(staged["output"]["dir"]).resolve() == out
+    assert staged["workers"] == spec["workers"]
+    assert (
+        staged["transport"]["kind"] == manifest["preflight"]["transport_kind"] == "stub"
+    )
+    assert (
+        staged["lens"]
+        == manifest["resolved_lens_entry"]["name"]
+        == contract["lens"]
+        == spec["lens"]
+    )
+    assert (
+        staged["caller"] == manifest["caller"] == contract["caller"] == spec["caller"]
+    )
+    assert state["state"] == "terminal"
+    assert contract["status"] == "success"
+    assert (
+        manifest["preflight"]["workers_requested"]
+        == contract["workers_requested"]
+        == contract["workers_succeeded"]
+        == count
+    )
+    assert contract["workers_failed"] == 0
+    target_bytes = Path(spec["target"]["path"]).read_bytes()
+    # This fixture fits the line cap, so the whole input must be hashed.
+    assert len(target_bytes.splitlines()) < spec["target"]["truncation"]["line_cap"]
+    checksum = hashlib.sha256(target_bytes).hexdigest()
+    assert manifest["preflight"]["target_checksum"] == checksum
+    assert contract["target"]["checksum"] == checksum[:12]
+    assert contract["target"]["path"] == spec["target"]["path"]
+    assert contract["target"]["truncated"] is False
+
+    jsonl = artifact("execution-log.jsonl").read_text().splitlines()
+    markdown = artifact("execution-log.md").read_text().splitlines()
+    events = [json.loads(line) for line in jsonl]
+    assert len(events) == len(markdown) > 0
+    for event, line in zip(events, markdown):
+        assert event["timestamp"]
+        worker = event["worker_index"]
+        payload = " ".join(f"{k}={v}" for k, v in sorted(event["payload"].items()))
+        assert (
+            line
+            == (
+                f"- [{event['timestamp']}] {event['event_type']} worker={worker if worker is not None else '-'}: {payload}"
+            ).rstrip()
+        )
+        if "job_id" in event["payload"]:
+            assert event["payload"]["job_id"] == spec["job_id"]
+    shared_model = spec["workers"]["models"][0]
+    for event_type in ("worker_start", "worker_done"):
+        selected = [e for e in events if e["event_type"] == event_type]
+        assert len(selected) == count
+        assert {e["worker_index"] for e in selected} == indices
+        if event_type == "worker_done":
+            for event in selected:
+                assert event["payload"]["status"] == "success"
+                assert (
+                    event["payload"]["model_id"]
+                    == event["payload"]["model_label"]
+                    == shared_model
+                )
+    for event in events:
+        if event["event_type"] == "terminal":
+            assert event["payload"]["status"] == "success"
+
+    user = spec["prompt"]["user_template"].replace(
+        "{target_content}", target_bytes.decode()
+    )
+    prompt = "\n\n".join(p for p in (spec["prompt"]["system"], user) if p)
+    digest = hashlib.sha256(f"{shared_model}\0{prompt}".encode()).hexdigest()[:16]
+    raw_body = f"stub:{shared_model}:{digest}\n"
+    results = contract["output_files"]
+    assert len(results) == count
+    assert {r["index"] for r in results} == indices
+    for field in ("final_path", "meta_path", "raw_path"):
+        assert len({recorded(result[field]) for result in results}) == count, (
+            f"worker output paths are not distinct: {field}"
+        )
+    merged = recorded(contract["merged_path"])
+    assert merged == bundle_root / "merged.md"
+    merged_body = merged.read_text()
+    sections = []
+    for result in sorted(results, key=lambda r: r["index"]):
+        assert result["status"] == "success"
+        assert result["model_id"] == result["model_label"] == shared_model
+        final = recorded(result["final_path"])
+        if result["path"]:
+            assert recorded(result["path"]) == final
+        assert recorded(result["raw_path"]).read_text() == raw_body
+        body = final.read_text()
+        frontmatter = yaml.safe_load(body.split("---", 2)[1])
+        assert frontmatter["target"] == spec["target"]["path"]
+        assert frontmatter["target_checksum"] == checksum
+        assert frontmatter["finding_count"] == 0
+        assert "## Verdict\n" + raw_body.strip() in body
+        meta = json.loads(recorded(result["meta_path"]).read_text())
+        assert meta["recipe"] == spec["normalization"]["recipe"] == "bare-review-v1"
+        assert meta["schema_version"] == spec["normalization"]["schema_version"]
+        assert meta["status"] == "success"
+        assert meta["bytes"] == result["bytes"] == len(final.read_bytes())
+        sections.append(
+            f"## From {shared_model} ({result['elapsed_ms']}ms)\n\n{body.rstrip()}\n"
+        )
+    assert merged_body == "\n".join(sections)
+    enabled = spec["runtime"]["on_completion"]["write_done_sentinel"]
+    assert staged["runtime"]["on_completion"]["write_done_sentinel"] is enabled
+    assert (bundle_root / "done.json").exists() is enabled
+    if enabled:
+        marker = json.loads(artifact("done.json").read_text())
+        # DoneSentinel carries no job_id; its absolute contract reference binds it.
+        assert marker["terminal_status"] == "success"
+        assert marker["contract_path"] == str(out / "return-contract.yaml")
+        assert marker["atomic_write"] is True
+    # Inventory the entire isolated tree, not just the requested destination.
+    names = {p.name for p in expected}
+    actual = {p.resolve() for p in root.rglob("*") if p.is_file() and p.name in names}
+    assert actual == expected, f"misplaced or duplicate artifacts: {actual ^ expected}"
+
+
 @pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("relative_output", [False, True])
+@pytest.mark.parametrize("override", [False, True])
 def test_detached_parent_defers_completion_to_actual_child(
-    tmp_path, monkeypatch, enabled, relative_output
+    tmp_path, monkeypatch, enabled, relative_output, override
 ):
-    import json
-    from pathlib import Path
-
     from click.testing import CliRunner
 
     from superclaude.cli.swarm.commands import run_cmd
 
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
+    env = _child_env(tmp_path)
+    monkeypatch.setenv("HOME", env["HOME"])
     spec, path = _completion_spec(tmp_path, enabled)
-    out = tmp_path / "out"
+    out = tmp_path / "requested output"
+    destination = out.name if relative_output else str(out)
+    spec["output"]["dir"] = "rejected spec output" if override else destination
+    path.write_text(json.dumps(spec))
     requests = []
     monkeypatch.setattr(swarm_tmux, "is_tmux_available", lambda: True)
 
     def launch(job_id, argv, **kwargs):
+        assert job_id == spec["job_id"]
         assert not (out / "done.json").exists()
-        requests.append(argv)
+        requests.append((argv, kwargs["cwd"]))
         return swarm_tmux.session_name(job_id)
 
     monkeypatch.setattr(swarm_tmux, "launch_detached", launch)
     monkeypatch.chdir(tmp_path)
-    parent = CliRunner().invoke(
-        run_cmd,
-        [str(path), "--detached", "--output", "out" if relative_output else str(out)],
-    )
+    args = [str(path), "--detached"]
+    if override:
+        args += ["--output", destination]
+    parent = CliRunner().invoke(run_cmd, args)
     assert parent.exit_code == 0, parent.output
     assert not (out / "done.json").exists()
     assert len(requests) == 1
-    snapshot = Path(requests[0][-1])
+    argv, cwd = requests[0]
+    assert Path(cwd).resolve() == out.resolve()
+    assert argv[5:7] == ["--output", str(out.resolve())]
+    snapshot = Path(argv[-1])
     assert snapshot.is_absolute()
-    assert requests[0][5:7] == ["--output", str(out.resolve())]
-    assert (
-        json.loads(snapshot.read_text())["runtime"]["on_completion"][
-            "write_done_sentinel"
-        ]
-        is enabled
+    assert snapshot == out / ".swarm-detached-spec.json"
+    # Execute the entire emitted request, without slicing or repairing it.
+    child = subprocess.run(
+        argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=30
     )
-    # Execute precisely the captured child request, not a repaired test-only argv.
-    child = CliRunner().invoke(run_cmd, requests[0][5:])
-    assert child.exit_code == 0, child.output
-    assert (out / "done.json").exists() is enabled
-    assert (out / "return-contract.yaml").is_file()
-    assert json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
-    if enabled:
-        import yaml
+    assert child.returncode == 0, child.stdout + child.stderr
+    _assert_completion_bundle(tmp_path, out, spec)
+    assert not (tmp_path / "rejected spec output").exists()
 
-        marker = json.loads((out / "done.json").read_text())
-        assert (
-            marker["terminal_status"]
-            == yaml.safe_load((out / "return-contract.yaml").read_text())["status"]
-        )
-        assert marker["contract_path"] == str((out / "return-contract.yaml").resolve())
-        assert (
-            json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
-        )
+    # A test-owned damaged copy proves required-file checks cannot pass vacuously.
+    control_root = tmp_path / "sensitivity control"
+    copied = control_root / "bundle"
+    shutil.copytree(out, copied)
+    _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
+    copied_contract = copied / "return-contract.yaml"
+    original_contract = copied_contract.read_bytes()
+    aliased = yaml.safe_load(original_contract)
+    aliased["output_files"][1]["raw_path"] = aliased["output_files"][0]["raw_path"]
+    copied_contract.write_text(yaml.safe_dump(aliased))
+    with pytest.raises(AssertionError, match="worker output paths are not distinct"):
+        _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
+    copied_contract.write_bytes(original_contract)
+    (copied / "merged.md").unlink()
+    with pytest.raises(AssertionError, match="missing required artifact"):
+        _assert_completion_bundle(control_root, out, spec, bundle_root=copied)
 
 
 @requires_tmux
 @pytest.mark.skipif(
     not NOT_NESTED, reason="nested tmux does not support detached launch"
 )
-def test_detached_live_cli_child_publishes_completion(tmp_path, monkeypatch):
-    import json
-    import sys
-    from pathlib import Path
-
+@pytest.mark.parametrize("relative_output", [False, True], ids=["absolute", "relative"])
+def test_detached_live_cli_child_publishes_completion(
+    tmp_path, monkeypatch, relative_output
+):
     spec, path = _completion_spec(tmp_path)
-    out = tmp_path / "out"
-    home = tmp_path / "home"
-    home.mkdir()
-    env = dict(
-        os.environ,
-        HOME=str(home),
-        PYTHONPATH=str(Path(__file__).resolve().parents[2] / "src"),
-        PYTHONDONTWRITEBYTECODE="1",
-    )
+    out = tmp_path / "requested output with spaces"
+    destination = out.name if relative_output else str(out)
+    spec["output"]["dir"] = "rejected spec output"
+    path.write_text(json.dumps(spec))
+    env = _child_env(tmp_path)
+    # Short, case-owned socket directory: Unix socket paths have a small limit.
+    private_tmux = tmp_path / "tmux"
+    private_tmux.mkdir(mode=0o700)
+    env["TMUX_TMPDIR"] = str(private_tmux)
     command = [
         "uv",
         "run",
+        "--offline",
         "--no-project",
+        "--no-managed-python",
         "--python",
         sys.executable,
-        "superclaude",
+        "python",
+        "-m",
+        "superclaude.cli.main",
         "swarm",
         "run",
         str(path),
         "--detached",
         "--output",
-        str(out),
+        destination,
     ]
-    result = subprocess.run(
-        command, capture_output=True, text=True, env=env, timeout=30
-    )
-    try:
-        assert result.returncode == 0, result.stdout + result.stderr
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline and not (out / "done.json").exists():
-            if not swarm_tmux.has_session(spec["job_id"]):
-                break
-            time.sleep(0.1)
-        assert (out / "done.json").is_file(), (
-            f"child ended without completion: {sorted(p.name for p in out.iterdir())}"
-        )
-        import yaml
+    parent = None
+    stdout = stderr = ""
 
-        marker = json.loads((out / "done.json").read_text())
-        assert (
-            marker["terminal_status"]
-            == yaml.safe_load((out / "return-contract.yaml").read_text())["status"]
-            == "success"
+    def diagnostics():
+        entries = sorted(p.name for p in out.iterdir())[:30] if out.is_dir() else []
+        return (
+            f"parent exit={parent.returncode if parent else None}; "
+            f"stdout={stdout[:4000]!r}; stderr={stderr[:4000]!r}; "
+            f"output entries (at most 30)={entries!r}"
         )
-        assert (
-            json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
-        )
-    finally:
-        if swarm_tmux.has_session(spec["job_id"]):
-            swarm_tmux.kill(spec["job_id"])
+
+    # In-process has_session/kill must use the same private server as the CLI.
+    with monkeypatch.context() as private_env:
+        private_env.setenv("TMUX_TMPDIR", str(private_tmux))
+        private_env.chdir(tmp_path)
+        try:
+            parent = subprocess.Popen(
+                command,
+                cwd=tmp_path,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            deadline = time.monotonic() + 30
+            names = set()
+            # Inventory while the real parent/child are alive. Strip values in
+            # the pipe, BEFORE the test process captures any environment output.
+            while time.monotonic() < deadline:
+                inventory = subprocess.run(
+                    ["/bin/sh", "-c", "tmux show-environment -g | cut -d= -f1"],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=2,
+                )
+                names = set(inventory.stdout.splitlines())
+                if names or parent.poll() is not None:
+                    break
+                time.sleep(0.05)
+            try:
+                stdout, stderr = parent.communicate(
+                    timeout=max(0.1, deadline - time.monotonic())
+                )
+            except subprocess.TimeoutExpired:
+                parent.kill()
+                stdout, stderr = parent.communicate(timeout=5)
+                pytest.fail("launching parent timed out: " + diagnostics())
+            assert parent.returncode == 0, diagnostics()
+            assert names, "no private-server environment inventory: " + diagnostics()
+            # Explicit credential-free input names, plus shell/interpreter/UV
+            # runtime names. Never copy the caller environment or its values.
+            allowed_names = set(env) | {
+                "PWD",
+                "LC_CTYPE",
+                "VIRTUAL_ENV",
+                "UV",
+                "UV_RUN_RECURSION_DEPTH",
+            }
+            assert names <= allowed_names, sorted(names - allowed_names)
+            print("private-server environment names: " + ", ".join(sorted(names)))
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline and not (out / "done.json").exists():
+                if not swarm_tmux.has_session(spec["job_id"]):
+                    break
+                time.sleep(0.1)
+            assert (out / "done.json").is_file(), (
+                "child lost or completion timed out: " + diagnostics()
+            )
+            _assert_completion_bundle(tmp_path, out, spec)
+            assert not (tmp_path / "rejected spec output").exists()
+        finally:
+            if parent is not None and parent.poll() is None:
+                parent.kill()
+                parent.communicate(timeout=5)
+            if swarm_tmux.has_session(spec["job_id"]):
+                swarm_tmux.kill(spec["job_id"])

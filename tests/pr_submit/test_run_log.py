@@ -263,6 +263,30 @@ def test_rereview_count_folds_by_distinct_cycle_across_reviewers(tmp_path):
     assert rl.rebuild_state()["rereview_request_count"] == 1
 
 
+def test_rereview_count_skips_the_reserved_run_cycle(tmp_path):
+    """The whole-run guard's triggers (cycle id ``run``) are not push cycles."""
+    rl = RunLog(102, tmp_path)
+    for reviewer in ("augment", "codex"):
+        rl.append(
+            {
+                "event_type": EventType.REREVIEW_REQUESTED.value,
+                "cycle_id": "run",
+                "reviewer": reviewer,
+            }
+        )
+    assert rl.rebuild_state()["rereview_request_count"] == 0
+    for reviewer in ("augment", "codex"):
+        rl.append(
+            {
+                "event_type": EventType.REREVIEW_REQUESTED.value,
+                "cycle_id": "fix-1",
+                "reviewer": reviewer,
+            }
+        )
+    rl.append({"event_type": EventType.REREVIEW_REQUESTED.value})
+    assert rl.rebuild_state()["rereview_request_count"] == 2
+
+
 def test_absent_reviewers_fold_is_a_set_and_seeded_empty(tmp_path):
     """reviewer_absent folds into a sorted set; a log without it rebuilds to []."""
     rl = RunLog(101, tmp_path)
@@ -329,6 +353,7 @@ _NEW_KEY_DEFAULTS = {
     "open_conflict_cycle": None,
     "push_rejected": False,
     "draft_guard": None,
+    "frozen_head": False,
 }
 
 
@@ -412,7 +437,7 @@ def _sync_concluded(rl: RunLog, cycle_id: str, outcome: str = "pushed", **extra)
 
 def test_fold_old_log_without_kind_rebuilds_identically(tmp_path):
     """NFR-12: a recorded legacy log rebuilds every pre-existing key unchanged and
-    the new keys at their defaults; no other key is added."""
+    the new keys at their defaults (`frozen_head` False among them); no other key is added."""
     state = _legacy_runlog(tmp_path).rebuild_state()
     assert {k: state[k] for k in _LEGACY_EXPECTED} == _LEGACY_EXPECTED
     assert set(state) == set(_LEGACY_EXPECTED) | set(_NEW_KEY_DEFAULTS)
@@ -424,6 +449,46 @@ def test_legacy_log_rebuilds_with_draft_guard_none(tmp_path):
     state = _legacy_runlog(tmp_path).rebuild_state()
     assert state["draft_guard"] is None
     assert {k: state[k] for k in _LEGACY_EXPECTED} == _LEGACY_EXPECTED
+
+
+def _run_started(rl: RunLog, **extra) -> None:
+    rl.append({"event_type": EventType.RUN_STARTED.value, "run_id": "r1", **extra})
+
+
+def test_frozen_head_is_false_without_a_run_started(tmp_path):
+    """Issue 1388 (CR-02): a log with no `run_started` rebuilds `frozen_head` False."""
+    assert RunLog(77, tmp_path).rebuild_state()["frozen_head"] is False
+
+
+def test_a_run_started_with_frozen_head_true_rebuilds_true(tmp_path):
+    rl = RunLog(77, tmp_path)
+    _run_started(rl, frozen_head=True)
+    assert rl.rebuild_state()["frozen_head"] is True
+
+
+def test_a_later_run_started_without_the_field_keeps_frozen_head_true(tmp_path):
+    """One-way, like the max-rounds clamp: nothing un-freezes a run."""
+    rl = RunLog(77, tmp_path)
+    _run_started(rl, frozen_head=True)
+    _run_started(rl)
+    _run_started(rl, frozen_head=False)
+    assert rl.rebuild_state()["frozen_head"] is True
+
+
+def test_the_frozen_head_field_of_run_started_is_read_back_from_the_log(tmp_path):
+    rl = RunLog(77, tmp_path)
+    _run_started(rl, frozen_head=True)
+    event = next(
+        e for e in rl.read_events() if e["event_type"] == EventType.RUN_STARTED.value
+    )
+    assert event["frozen_head"] is True
+
+
+def test_every_key_that_existed_before_the_freeze_is_rebuilt_as_before(tmp_path):
+    state = _legacy_runlog(tmp_path).rebuild_state()
+    assert {k: state[k] for k in _LEGACY_EXPECTED} == _LEGACY_EXPECTED
+    earlier = {k: v for k, v in _NEW_KEY_DEFAULTS.items() if k != "frozen_head"}
+    assert {k: state[k] for k in earlier} == earlier
 
 
 def _guard_requested(rl: RunLog, to: str, **extra) -> None:

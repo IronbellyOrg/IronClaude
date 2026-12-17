@@ -14,11 +14,14 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import timedelta
 from typing import NamedTuple
 
 import pytest
 
-from superclaude.cli.issue_watch import cycle, github
+from superclaude.cli.issue_watch import cycle, github, record
+from superclaude.cli.issue_watch.launch import RetryOutcome
+from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN
 from superclaude.cli.issue_watch.record import Entry, FileStore
 
 from .conftest import (
@@ -30,6 +33,7 @@ from .conftest import (
     CrashingStore,
     FakeLauncher,
     launched_outcome,
+    orca_id_at,
 )
 
 ISSUE = 9
@@ -170,7 +174,11 @@ class Rig:
         assert entry is not None
         assert (entry.state, entry.launches, entry.attempts) == ("pending", 1, 0)
         assert (entry.consumed_at, entry.pending_at) == (when, when)
-        assert (entry.operation_id, entry.last_reason) == (None, None)
+        # The watcher-made id is saved with the pending entry, before any launch.
+        # The first cycle's injected maker gives ``orca_id_at(when, 1)``.
+        assert ORCA_ID_PATTERN.fullmatch(entry.operation_id or "")
+        assert entry.operation_id == orca_id_at(when, 1)
+        assert entry.last_reason is None
         assert (entry.approver_id, entry.approval_event_id) == (
             APPROVER_ID,
             int(T_APPROVED.timestamp()),  # a field event's id is its epoch second
@@ -206,7 +214,9 @@ def _assert_swept_by_first_rerun(rig: Rig, runs: list[Run], when_pending) -> Non
     entry = runs[0].entry
     assert (entry.state, entry.last_reason) == ("abandoned", "pending_orphan")
     assert entry.launches == 1
-    assert entry.operation_id is None
+    # The sweep keeps the saved id and never replays it (the gate is closed).
+    assert entry.operation_id == orca_id_at(when_pending, 1)
+    assert rig.rerun_launcher.retry_calls == []
     assert (entry.consumed_at, entry.pending_at) == (when_pending, when_pending)
     assert entry.updated_at == runs[0].when
     assert rig.launched_decisions() == []
@@ -321,6 +331,8 @@ def test_c4_crash_after_the_spawn_is_swept_and_never_launched_again__nfr005(
     doc = rig.doc()
     assert (doc.considered, doc.last_completed_cycle_at) == ({}, None)
     assert [call[2] for call in rig.crash_launcher.calls] == [PROMPT]
+    # the id that was sent is the id that was saved before the call
+    assert rig.crash_launcher.operation_ids == [rig.entry().operation_id]
     rig.assert_untouched_audit()
     rig.check_at_most_once("after the crash")
     _assert_swept_by_first_rerun(rig, rig.reruns(), CYCLE_NOW)
@@ -336,6 +348,7 @@ def test_an_exception_out_of_the_launcher_leaves_the_same_state_as_c4__nfr005(
     assert str(error) == "fake: launcher failed"
     rig.assert_pending(rig.entry(), CYCLE_NOW)
     assert [call[2] for call in boom.calls] == [PROMPT]
+    assert boom.operation_ids == [rig.entry().operation_id]  # sent id == saved id
     rig.assert_untouched_audit()
     rig.check_at_most_once("after the exception")
     _assert_swept_by_first_rerun(rig, rig.reruns(), CYCLE_NOW)
@@ -375,3 +388,81 @@ def test_c5_crash_after_the_outcome_save_loses_only_the_audit_lines__nfr005(
     assert rig.rerun_launcher.calls == []
     assert rig.launcher_calls == 1
     assert rig.launched_decisions() == []  # that one audit line is the only loss
+
+
+# ==============================================================================
+# W11: the replay of an ``unknown`` launch is written ahead (issue 819, Task 9)
+#
+# The gate is opened with ``monkeypatch``; the entry was lost ten minutes ago. At
+# every crash point the replay runs at most once across the crash and five reruns,
+# and a fresh launch never runs (T-14 is saved before the process may start).
+# ==============================================================================
+
+RETRY_OP = orca_id_at(CYCLE_NOW - timedelta(minutes=10), ISSUE)
+REPLAYED = RetryOutcome("launched", "ok")
+
+
+def _retry_rig(tmp_path, tmp_state, gh_world, crash_launcher) -> Rig:
+    rig = Rig(tmp_path, tmp_state, gh_world, crash_launcher=crash_launcher)
+    ctx = record.PendingContext(
+        approver_id=APPROVER_ID,
+        approval_event_id=int(T_APPROVED.timestamp()),
+        approved_at=T_APPROVED,
+        launch_cwd=str(rig.world.config.worktree),
+        launch_login=OWN_LOGIN,
+        launch_account_id=OWN_ID,
+        launch_prompt=PROMPT,
+    )
+    at = CYCLE_NOW - timedelta(minutes=10)
+    doc = record.mark_pending(tmp_state.load(), ISSUE, ctx, at)
+    tmp_state.save(record.mark_unknown(doc, ISSUE, RETRY_OP, at))
+    rig.rerun_launcher = FakeLauncher(_launched_every_time, retry_outcomes=[REPLAYED])
+    return rig
+
+
+@pytest.mark.parametrize(
+    ("point", "replays_in_crash", "replays_in_reruns", "entry_after_crash"),
+    [
+        ("C1", 0, 1, ("unknown", "launch_unknown", None)),  # before the T-14 save
+        ("C3", 0, 0, ("unknown", "retry_started", "set")),  # after it
+        ("during", 1, 0, ("unknown", "retry_started", "set")),  # in the replay
+        ("C4", 1, 0, ("unknown", "retry_started", "set")),  # before the final save
+        ("C5", 1, 0, ("launched", "retry_launched", "set")),  # after the final save
+    ],
+)
+def test_retry_write_ahead_crash(
+    tmp_path,
+    tmp_state,
+    gh_world,
+    monkeypatch,
+    point,
+    replays_in_crash,
+    replays_in_reruns,
+    entry_after_crash,
+):
+    monkeypatch.setattr(cycle.launch, "AUTO_RETRY_ALLOWED", True)
+    if point == "during":
+        crasher = FakeLauncher(
+            _launched_every_time, retry_raises=SystemExit("crash during the replay")
+        )
+        store = FileStore(tmp_state.state_dir)
+    else:
+        crasher = FakeLauncher(_launched_every_time, retry_outcomes=[REPLAYED])
+        store = CrashingStore(tmp_state, point)
+    rig = _retry_rig(tmp_path, tmp_state, gh_world, crasher)
+    rig.crash(store)
+    assert len(crasher.retry_calls) == replays_in_crash
+    state, reason, retry_at = entry_after_crash
+    entry = rig.entry()
+    assert (entry.state, entry.last_reason) == (state, reason)
+    assert (entry.retry_at is not None) == (retry_at == "set")
+    assert (entry.operation_id, entry.launches) == (RETRY_OP, 1)
+
+    rig.reruns()
+    again = rig.rerun_launcher.retry_calls
+    assert len(again) == replays_in_reruns
+    assert len(crasher.retry_calls) + len(again) <= 1  # at most one replay ever
+    assert rig.launcher_calls == 0  # and never a fresh launch
+    final = rig.entry()
+    assert final.retry_at is not None and final.launches == 1
+    assert final.operation_id == RETRY_OP

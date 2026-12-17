@@ -1,0 +1,4 @@
+{"type":"permission-mode","permissionMode":"bypassPermissions","sessionId":"00000000-0000-4000-8000-0000000000c1"}
+{"type":"user","uuid":"00000000-0000-4000-8000-0000000001a1","parentUuid":null,"sessionId":"00000000-0000-4000-8000-0000000000c1","timestamp":"2026-11-08T11:30:00.000Z","message":{"role":"user","content":"Finish the plan, then ask me before you merge anything."}}
+{"type":"assistant","uuid":"00000000-0000-4000-8000-0000000001a2","parentUuid":"00000000-0000-4000-8000-0000000001a1","sessionId":"00000000-0000-4000-8000-0000000000c1","timestamp":"2026-11-08T11:40:00.000Z","message":{"role":"assistant","stop_reason":"end_turn","content":[{"type":"text","text":"The plan is done and the tests pass.\n\nDECISION NEEDED: Merge pull request 12 into integration?\n- A: Merge now\n- B: Wait for the second review"}]}}
+{"type":"last-prompt","lastPrompt":"Finish the plan, then ask me before you merge anything.","sessionId":"00000000-0000-4000-8000-0000000000c1"}

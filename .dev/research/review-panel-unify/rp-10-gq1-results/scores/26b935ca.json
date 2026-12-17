@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "Line 159 contradicts itself (Scope: every 3.1-3.2 command; Commands: nine). AC-1.1 follows the Scope reading."
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "`/sc:load` is specified three incompatible ways (112, 159, 195-196)."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 says live-check steps 1-3 pass in P0, but step 3 needs the WC-4 contract path, which arrives in P1; only step 4 is excepted"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 6,
+ "verdict_agrees": true,
+ "notes": "Six blocking findings match no defect on the list. M1 says the baseline is stale. M2 is about AC-C1/SA-2 hit counts. M3 says the shipped contract disagrees with the spec. M4 is about the master...HEAD diff base. M6 is about the command universe not matching the files on disk. M8 lists requirements that have no check. D01 and D03 are both counted as carried by M7, which is a single finding. D28 is not counted: M10 mentions it only as a MINOR note ('AC-2.2 leaves its trigger undefined for 15 commands'). D05 is not counted: M6 notes that the tdd file is missing, which is a different problem from the P1 Commands cell leaving out 3.1 commands."
+}

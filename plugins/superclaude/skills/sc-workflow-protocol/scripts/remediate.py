@@ -4,7 +4,7 @@
 Subcommands (all but ``route`` take ``--root <checkout>``; failures print
 ``E-REMEDIATE-*`` (or the helper's ``E-ARCHIVE-*``) on stderr and exit 1):
 
-  route      print the remediation route as JSON
+  route      print the remediation route as JSON (reads `--review` and the package's prior-findings.md when given)
   reserve    pick a new package id and create the empty leaf in to-do/
   prepare    private copy of the old plan + source under /tmp
   archive    move a superseded package to archive/ and mark its contract
@@ -12,6 +12,11 @@ Subcommands (all but ``route`` take ``--root <checkout>``; failures print
   restore    undo ``archive`` (package back to to-do/, contract as before)
   mark       the one writer of review_verdict/open_blockers/superseded_by/...
   release    remove the reserved leaf when it is empty or holds only place output
+  medium-ids read-only: the Medium findings still open in a loop, as R<k>:<id>
+             (takes --package and --review, no --root)
+  gate       read-only check that no plan package the branch touches carries a
+             failed review (``E-PLAN-REVIEW-FAIL``) or a bad contract
+             (``E-PLAN-CONTRACT``); prints JSON, exits 1 when it refuses
 
 Every move uses ``rename_noreplace`` of the sibling sc-implement-protocol
 skill (loaded by file path); contracts are edited as text, never as YAML.
@@ -25,11 +30,15 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-ROUTES = ("none", "surgical", "regenerate")
+FORCED_ROUTES = ("none", "surgical", "regenerate")  # choices of --forced
+ROUTES = FORCED_ROUTES + ("medium",)  # every route a package contract can carry
+PRINTED_ROUTES = ROUTES + ("escalate",)  # every value `route` can print
+MAX_FIX_CYCLES = 3  # blocker fix cycles in one loop (4 reviews, issue 1350); a regeneration counts as one
 
 ID_RE = re.compile(r"^TASK-WF-([a-z][A-Za-z0-9]{0,15})-(\d{8}-\d{6})(?:-[2-9])?$")
 COUNT_KEYS = ("blocking", "label_high", "medium", "note")
@@ -40,6 +49,10 @@ HELPER_PATH = (
     / "archive_workspace.py"
 )
 UNDO_NAME = "archive-undo.txt"
+# the routes `place` writes into the contract it creates
+PLACE_ROUTES = ("surgical", "medium")
+# keys of the superseded package contract that `place` carries forward unchanged
+LINEAGE_KEYS = ("regenerations", "medium_pass")
 # files `place` writes (relative to the new package); release removes only these
 PLACE_FILES = (
     "{id}.md",
@@ -59,28 +72,92 @@ class RemediateError(Exception):
 
 
 # --------------------------------------------------------------------- route
-def route(blocking, label_high, medium, regenerated_already=False, forced=None):
-    """Return (route, forced). Rows in order, first match wins."""
+# A full regenerate happens only at the first review of a plan (a package whose contract
+# has no ``remediation_route``); every later review with blockers is repaired surgically,
+# whatever the counts, for at most MAX_FIX_CYCLES cycles (a regeneration counts as one).
+# Once no blocker is open, a plan with Medium findings gets one Medium-only pass (the
+# ``medium`` route); that pass and its one final review sit outside the cap (issue 1319).
+# Row R0 stops earlier: a blocker that is open or regressed in two reviews in a row
+# (``repeats`` above 0) escalates at once, before the cap (issue 1414).
+
+
+def route(
+    blocking,
+    label_high,
+    medium,
+    *,
+    first_review,
+    fix_cycles=0,
+    medium_pass_used=False,
+    forced=None,
+    owner_order=False,
+    repeats=0,
+):
+    """Return (route, forced). Rows R0 to R9, first match wins.
+
+    ``first_review`` is true when the package under review has no ``remediation_route``;
+    ``fix_cycles`` counts the blocker fix cycles already run in this loop and
+    ``medium_pass_used`` is true once a Medium pass was placed. A row that changes a forced
+    route prints ``forced`` false. An explicit owner order (``owner_order`` with ``forced``)
+    keeps a forced route; the script cannot verify an order. ``repeats`` counts the blocking
+    findings of this review that repeat a blocker open or regressed in the review before;
+    it is at most ``blocking``.
+    """
     for name, v in (
         ("blocking", blocking),
         ("label_high", label_high),
         ("medium", medium),
+        ("fix_cycles", fix_cycles),
+        ("repeats", repeats),
     ):
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
             raise ValueError(f"{name} must be a non-negative integer, got {v!r}")
-    if forced is not None and forced not in ROUTES:
-        raise ValueError(f"forced must be one of {ROUTES}, got {forced!r}")
-    if forced is not None:
-        result = forced
-    elif blocking == 0:
-        result = "none"
-    elif blocking <= 3 and label_high <= 5 and medium <= 9:
-        result = "surgical"
-    else:
-        result = "regenerate"
-    if result == "regenerate" and regenerated_already:
-        result = "escalate"
-    return result, forced is not None
+    for name, v in (
+        ("first_review", first_review),
+        ("medium_pass_used", medium_pass_used),
+        ("owner_order", owner_order),
+    ):
+        if not isinstance(v, bool):
+            raise ValueError(f"{name} must be a bool, got {v!r}")
+    if fix_cycles > MAX_FIX_CYCLES:
+        raise ValueError(f"fix_cycles is at most {MAX_FIX_CYCLES}, got {fix_cycles}")
+    if forced is not None and forced not in FORCED_ROUTES:
+        raise ValueError(f"forced must be one of {FORCED_ROUTES}, got {forced!r}")
+    if first_review and (fix_cycles > 0 or medium_pass_used):
+        raise ValueError("a first review has no fix cycle and no Medium pass behind it")
+    if first_review and repeats > 0:
+        raise ValueError("a first review has no repeat")
+    if repeats > blocking:
+        raise ValueError(
+            f"a repeat is an open blocker: repeats <= blocking, got {repeats} > {blocking}"
+        )
+    if blocking > 0 and repeats > 0:  # R0
+        return "escalate", False
+    if blocking and fix_cycles >= MAX_FIX_CYCLES:  # R1
+        return "escalate", False
+    if forced == "regenerate" and not first_review:  # R2
+        forced = None
+    if (
+        forced is not None
+        and owner_order
+        and not (forced == "surgical" and blocking == 0)
+    ):  # R3
+        return forced, True
+    if forced == "surgical" and blocking == 0:  # R4
+        return ("medium" if medium >= 1 and not medium_pass_used else "none"), False
+    if first_review and blocking > 6:  # R5
+        return "regenerate", False
+    if forced is not None:  # R6
+        return forced, True
+    if blocking == 0:  # R7
+        if medium == 0:
+            return "none", False
+        if first_review and medium >= 10:
+            return "regenerate", False
+        return ("none" if medium_pass_used else "medium"), False
+    if first_review and (blocking >= 4 or label_high >= 6 or medium >= 10):  # R8
+        return "regenerate", False
+    return "surgical", False  # R9
 
 
 def _count(text):
@@ -93,14 +170,75 @@ def _count(text):
     return v
 
 
+def _cycles(text):
+    v = _count(text)
+    if v > MAX_FIX_CYCLES:
+        raise argparse.ArgumentTypeError(f"at most {MAX_FIX_CYCLES} fix cycles: {v}")
+    return v
+
+
 def _cmd_route(args):
-    r, forced = route(
-        args.blocking,
-        args.label_high,
-        args.medium,
-        args.regenerated_already,
-        args.forced,
-    )
+    pkg, tasks, contract = _validate_package(args.package)
+    first_review = _read_contract_key(contract, "remediation_route") is None
+    used = _read_contract_key(contract, "medium_pass") == "used"
+    cycles = _chain_cycles(tasks, pkg)
+    if args.fix_cycles != cycles:
+        _fail(
+            "E-REMEDIATE-ARGS",
+            f"--fix-cycles {args.fix_cycles} differs from the {cycles} fix cycle(s) "
+            f"counted from the supersedes chain of {pkg.name}",
+        )
+    review = args.review
+    if review is not None:
+        if not _surgical_open(pkg):
+            _fail(
+                "E-REMEDIATE-ARGS",
+                "--review is only for the re-review of a placed surgical package",
+            )
+        if os.path.islink(review) or not Path(review).is_file():  # V1
+            _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
+    repeats = 0
+    parent = _narrow_state(tasks, pkg, args.blocking, cycles)
+    if parent is not None:
+        if review is None:
+            _fail(
+                "E-REMEDIATE-ARGS",
+                "--review is required for the re-review of a second surgical package "
+                "in a row",
+            )
+        before = pkg / "artifacts" / "prior-findings.md"  # the review before
+        if os.path.islink(before) or not before.is_file():  # V2
+            _fail(
+                "E-REMEDIATE-SOURCE",
+                f"{before} is missing: the review before cannot be read",
+            )
+        grand = parent / "artifacts" / "prior-findings.md"  # the review before that
+        grand_text = None
+        if not os.path.islink(grand) and grand.is_file():
+            grand_text = grand.read_text(encoding="utf-8", errors="replace")
+        repeats, _ = repeat_count(
+            Path(review).read_text(encoding="utf-8", errors="replace"),
+            before.read_text(encoding="utf-8", errors="replace"),
+            cycles,
+            grand_text,
+            blocking=args.blocking,
+            review_label=str(review),
+            prior_label=str(before),
+        )
+    try:
+        r, forced = route(
+            args.blocking,
+            args.label_high,
+            args.medium,
+            first_review=first_review,
+            fix_cycles=cycles,
+            medium_pass_used=used,
+            forced=args.forced,
+            owner_order=args.owner_order,
+            repeats=repeats,
+        )
+    except ValueError as exc:  # main catches only RemediateError and OSError
+        _fail("E-REMEDIATE-CONTRACT", f"inconsistent package state: {exc}")
     print(json.dumps({"route": r, "forced": forced}))
     return 0
 
@@ -553,6 +691,211 @@ def restore(root, old_id):
     return {"status": "restored", "path": str(pkg)}
 
 
+_KEY_VALUES = {
+    "medium_pass": ("used",),
+    "remediation_route": ("surgical", "regenerate", "medium"),
+}
+
+
+def _read_contract_key(contract, key):
+    """One strict reader for the lineage keys of a package contract.
+
+    Returns the value, or ``None`` when the contract or the key is absent. The key may
+    appear at most once; ``regenerations`` is a non-negative integer of at most 6 digits
+    (returned as an int), ``medium_pass`` only ``used`` and ``remediation_route`` only
+    ``surgical``, ``regenerate`` or ``medium``. An empty value, ``true``, ``null``, a
+    second occurrence or any other value refuses ``E-REMEDIATE-CONTRACT``.
+    """
+    contract = Path(contract)
+    if not os.path.lexists(contract):
+        return None
+    if os.path.islink(contract) or not contract.is_file():
+        _fail("E-REMEDIATE-CONTRACT", f"{contract} must be a regular file")
+    lines = contract.read_text(encoding="utf-8").split("\n")
+    hits = _key_idx(lines, key)
+    if not hits:
+        return None
+    if len(hits) > 1:
+        _fail("E-REMEDIATE-CONTRACT", f"{contract}: {key} appears more than once")
+    raw = lines[hits[0]].split(":", 1)[1].strip()
+    if key == "regenerations":
+        if not re.fullmatch(r"[0-9]{1,6}", raw):
+            _fail(
+                "E-REMEDIATE-CONTRACT",
+                f"{contract}: regenerations is not a non-negative integer: {raw!r}",
+            )
+        return int(raw)
+    if raw not in _KEY_VALUES[key]:
+        _fail(
+            "E-REMEDIATE-CONTRACT",
+            f"{contract}: {key} must be one of {_KEY_VALUES[key]}, got {raw!r}",
+        )
+    return raw
+
+
+def _read_regenerations(contract):
+    """The ``regenerations`` counter of a package contract; ``None`` when absent."""
+    return _read_contract_key(contract, "regenerations")
+
+
+# ----------------------------------------------- package validation, chain state
+def _contract_lines(contract):
+    contract = Path(contract)
+    if not os.path.lexists(contract):
+        return None
+    if os.path.islink(contract) or not contract.is_file():
+        _fail("E-REMEDIATE-CONTRACT", f"{contract} must be a regular file")
+    return contract.read_text(encoding="utf-8").split("\n")
+
+
+def _text_key(lines, key, contract):
+    """The value of a key that may appear once (quotes stripped); ``None`` when absent."""
+    if lines is None:
+        return None
+    hits = _key_idx(lines, key)
+    if len(hits) > 1:
+        _fail("E-REMEDIATE-CONTRACT", f"{contract}: {key} appears more than once")
+    if not hits:
+        return None
+    return lines[hits[0]].split(":", 1)[1].strip().strip("'\"")
+
+
+def _validate_package(package):
+    """Check a ``--package`` and return ``(package dir, tasks dir, contract path)``.
+
+    ``E-REMEDIATE-SOURCE`` unless the package is a real, non-symlink directory named like a
+    package id, directly under ``.dev/tasks/to-do`` of a checkout, and holds a regular
+    ``<name>.md``; a contract ``slug`` (``place`` writes none) must equal the name, and a
+    package that was replaced (``superseded_by``) is refused. A contract that reads as a
+    first review while an archived package names this id in ``superseded_by`` is an
+    archive that was never linked: ``E-REMEDIATE-CONTRACT``. Nothing is written. A
+    well-formed path to a different live package passes: the same trust ``mark --package``
+    already needs.
+    """
+    pkg = Path(os.path.abspath(package))
+    if os.path.islink(pkg) or not os.path.isdir(pkg):
+        _fail("E-REMEDIATE-SOURCE", f"--package must be a real directory: {package}")
+    name = pkg.name
+    if not ID_RE.match(name):
+        _fail("E-REMEDIATE-SOURCE", f"{name} is not a TASK-WF package id")
+    todo = pkg.parent
+    tasks, dev = todo.parent, todo.parent.parent
+    if (todo.name, tasks.name, dev.name) != ("to-do", "tasks", ".dev"):
+        _fail("E-REMEDIATE-SOURCE", f"{pkg} is not under .dev/tasks/to-do")
+    root, tasks = _tasks(dev.parent)
+    _check_tree(root, tasks)
+    pkg = tasks / "to-do" / name
+    plan = pkg / f"{name}.md"
+    if os.path.islink(plan) or not plan.is_file():
+        _fail("E-REMEDIATE-SOURCE", f"{plan} must be a regular file")
+    contract = pkg / "return-contract.yaml"
+    lines = _contract_lines(contract)
+    slug = _text_key(lines, "slug", contract)
+    if slug is not None and slug != name:
+        _fail("E-REMEDIATE-SOURCE", f"{contract}: slug {slug!r} is not {name}")
+    replaced = _text_key(lines, "superseded_by", contract)
+    if replaced not in (None, "none"):
+        _fail("E-REMEDIATE-SOURCE", f"{name} was replaced by {replaced}")
+    if _read_contract_key(contract, "remediation_route") is None:
+        archive_dir = tasks / "archive"
+        for other in sorted(archive_dir.iterdir()) if archive_dir.is_dir() else []:
+            other_contract = other / "return-contract.yaml"
+            try:
+                link = _text_key(
+                    _contract_lines(other_contract), "superseded_by", other_contract
+                )
+            except RemediateError:
+                continue  # another package's malformed contract is not this one's problem
+            if link == name:
+                _fail(
+                    "E-REMEDIATE-CONTRACT",
+                    f"{other.name} names {name} in superseded_by, but {name} has no "
+                    "remediation_route: the archive was never linked",
+                )
+    return pkg, tasks, contract
+
+
+def _ancestor_dir(tasks, ancestor):
+    """The folder of an ancestor id in ``archive/`` then ``to-do/``, else ``None``."""
+    for state in ("archive", "to-do"):
+        cand = tasks / state / ancestor
+        if os.path.lexists(cand):
+            return cand
+    return None
+
+
+def _supersedes(contract):
+    value = _text_key(_contract_lines(contract), "supersedes", contract)
+    if value is not None and not ID_RE.match(value):
+        _fail(
+            "E-REMEDIATE-STATE",
+            f"{contract}: supersedes is not a package id: {value!r}",
+        )
+    return value
+
+
+def _chain_cycles(tasks, pkg):
+    """Fix cycles of the current loop, counted from the chain of ``supersedes`` links.
+
+    Start at the package under review: add 1 for each package whose ``remediation_route``
+    is ``surgical`` or ``regenerate`` and 0 for ``medium``; stop at the loop start (a
+    package with no ``remediation_route``, or one carrying ``reviewed_plan_sha256``, which
+    adds nothing). A missing ancestor, a cycle or a count above ``MAX_FIX_CYCLES`` refuses
+    ``E-REMEDIATE-STATE``: the count never defaults to zero.
+    """
+    count, seen, cur = 0, {pkg.name}, pkg
+    while True:
+        contract = cur / "return-contract.yaml"
+        route_name = _read_contract_key(contract, "remediation_route")
+        lines = _contract_lines(contract)
+        if route_name is None or (lines and _key_idx(lines, "reviewed_plan_sha256")):
+            return count
+        if route_name in ("surgical", "regenerate"):
+            count += 1
+        if count > MAX_FIX_CYCLES:
+            _fail("E-REMEDIATE-STATE", f"{pkg.name}: {count} fix cycles in the chain")
+        ancestor = _supersedes(contract)
+        if ancestor is None:
+            return count
+        if ancestor in seen:
+            _fail(
+                "E-REMEDIATE-STATE",
+                f"{pkg.name}: the supersedes chain loops at {ancestor}",
+            )
+        seen.add(ancestor)
+        cur = _ancestor_dir(tasks, ancestor)
+        if cur is None:
+            _fail(
+                "E-REMEDIATE-STATE",
+                f"{pkg.name}: ancestor {ancestor} is in neither archive/ nor to-do/",
+            )
+
+
+def _surgical_open(directory):
+    """True for a surgical package of a loop that carries no ``reviewed_plan_sha256``."""
+    contract = Path(directory) / "return-contract.yaml"
+    lines = _contract_lines(contract)
+    return _read_contract_key(contract, "remediation_route") == "surgical" and not (
+        lines and _key_idx(lines, "reviewed_plan_sha256")
+    )
+
+
+def _narrow_state(tasks, pkg, blocking, cycles):
+    """The parent package folder when the call can repeat a blocker, else ``None``.
+
+    The narrow state: the head and its parent are both open surgical packages, the head is
+    below the fix-cycle cap and at least one blocker is open. ``_chain_cycles`` already ran, so
+    a missing ancestor was refused there; a head with no ``supersedes`` line has no parent.
+    """
+    if blocking < 1 or cycles >= MAX_FIX_CYCLES or not _surgical_open(pkg):
+        return None
+    ancestor = _supersedes(Path(pkg) / "return-contract.yaml")
+    if ancestor is None:
+        return None
+    parent = _ancestor_dir(tasks, ancestor)
+    return parent if parent is not None and _surgical_open(parent) else None
+
+
 # ---------------------------------------------------------------------- mark
 def mark(
     package,
@@ -563,6 +906,7 @@ def mark(
     supersedes=None,
     route_name=None,
     finding_counts=None,
+    review_digest=False,
 ):
     pkg = Path(package)
     contract = pkg / "return-contract.yaml"
@@ -594,6 +938,25 @@ def mark(
         kvs.append(("supersedes", _check_id(supersedes, "--supersedes")))
         kvs.append(("remediation_route", route_name))
         kvs.append(("finding_counts", _parse_counts(finding_counts)))
+        # a regenerate is one more regeneration than the package it supersedes: the old
+        # counter is looked up in the sibling archive/ and then to-do/ (a missing package
+        # or key counts as 0; a malformed counter refuses)
+        tasks_dir = pkg.resolve().parent.parent
+        previous = 0
+        for state in ("archive", "to-do"):
+            found = _read_regenerations(
+                tasks_dir / state / supersedes / "return-contract.yaml"
+            )
+            if found is not None:
+                previous = found
+                break
+        kvs.append(("regenerations", str(previous + 1)))
+    if review_digest:
+        # the sha256 of the plan text as it stands now; the gate compares it later
+        plan = pkg / f"{pkg.resolve().name}.md"
+        if os.path.islink(plan) or not plan.is_file():
+            _fail("E-REMEDIATE-CONTRACT", f"{plan} must be a regular file")
+        kvs.append(("reviewed_plan_sha256", _sha(plan)))
     if not kvs:
         _fail("E-REMEDIATE-ARGS", "mark has nothing to write")
     # no contract yet (regenerate route, before Wave 5): minimal text, Wave 5 merges into it
@@ -624,9 +987,13 @@ def _diff_w(old_text, new_text):
     return "\n".join(out) + ("\n" if len(out) > 2 else "")
 
 
-def place(root, old_id, new_id, copy_dir, finding_counts, review):
+def place(root, old_id, new_id, copy_dir, finding_counts, review, route="surgical"):
     _check_id(old_id, "--old-id")
     _check_id(new_id, "--new-id")
+    if route not in PLACE_ROUTES:
+        _fail(
+            "E-REMEDIATE-ARGS", f"--route must be one of {PLACE_ROUTES}, got {route!r}"
+        )
     counts = _parse_counts(finding_counts)
     root, tasks = _tasks(root)
     leaf, old = tasks / "to-do" / new_id, tasks / "archive" / old_id
@@ -656,6 +1023,18 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
     n = len(re.findall(r"^## Revision \d+", src_text, re.M)) + 1
     fixmap = copy / "fixmap.md"
     fix_text = fixmap.read_text(encoding="utf-8") if fixmap.is_file() else ""
+    # the lineage keys of the superseded package are carried forward unchanged, so a
+    # surgical step never resets the regeneration counter or the Medium marker; a malformed
+    # old contract refuses before anything is written
+    carried = {
+        k: _read_contract_key(old / "return-contract.yaml", k) for k in LINEAGE_KEYS
+    }
+    if route == "medium" and carried["medium_pass"] is not None:
+        _fail(
+            "E-REMEDIATE-CONTRACT",
+            f"{old_id} already used the one Medium pass: place --route medium refuses",
+        )
+    route_lines = "- route: medium\n" if route == "medium" else ""
 
     _write_new(leaf / f"{new_id}.md", new_text)
     revision = (
@@ -663,6 +1042,7 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
         f"- Replaces package: {old_id} (archived under .dev/tasks/archive/{old_id}/)\n"
         f"- Review report: {rev}\n"
         "- Fix map: ./artifacts/revision-log.md (diff: ./artifacts/plan.diff)\n"
+        + route_lines
     )
     _write_new(leaf / "source.md", src_text + revision)
     (leaf / "artifacts").mkdir()
@@ -672,7 +1052,7 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
     log = (
         f"# Revision {n} log\n\n- old package: {old_id}\n- new package: {new_id}\n"
         f"- old plan sha256: {_sha(old_plan)}\n- review report: {rev}\n"
-        f"- finding_counts: {counts}\n"
+        f"- finding_counts: {counts}\n" + route_lines
     )
     if fix_text:
         log += "\n## Fix map\n\n" + fix_text + ("" if fix_text.endswith("\n") else "\n")
@@ -680,7 +1060,15 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
     _write_new(
         leaf / "return-contract.yaml",
         'contract_version: "1.1"\n'
-        f"supersedes: {old_id}\nremediation_route: surgical\nfinding_counts: {counts}\n",
+        f"supersedes: {old_id}\nremediation_route: {route}\nfinding_counts: {counts}\n"
+        + (
+            f"regenerations: {carried['regenerations']}\n"
+            if carried["regenerations"] is not None
+            else ""
+        )
+        + (
+            "medium_pass: used\n" if route == "medium" or carried["medium_pass"] else ""
+        ),
     )
     return {"status": "placed", "path": str(leaf)}
 
@@ -720,6 +1108,926 @@ def release(root, new_id):
     return {"status": "released", "path": str(leaf)}
 
 
+# ----------------------------------------------------------------- medium-ids
+_FENCE_RE = re.compile(
+    r"^```(findings-v1|findings-v2)[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S
+)
+
+
+def _stated_medium(contract):
+    """``finding_counts.medium`` of a contract that states it (flow style), else ``None``."""
+    contract = Path(contract)
+    if os.path.islink(contract) or not contract.is_file():
+        return None
+    for line in contract.read_text(encoding="utf-8").split("\n"):
+        if line.startswith("finding_counts:"):
+            m = re.search(r"""["']?medium["']?\s*:\s*([0-9]+)""", line)
+            return int(m.group(1)) if m else None
+    return None
+
+
+def _medium_rows(text):
+    """``(rows, bad)`` of the last findings block of a report; ``rows`` is ``None`` without one.
+
+    A row is a Medium finding: severity MAJOR with ``blocking`` false, in a
+    ``findings-v1`` or ``findings-v2`` block. Its key is the ``anchor`` when present, else
+    the first citation with ``role: plan``, else the first citation (its ``quote``, else
+    ``path:line_start``); ``textual`` is false for
+    the last form, which cannot be looked up in the plan. ``bad`` counts the lines that
+    could not be read as a finding.
+    """
+    blocks = _FENCE_RE.findall(text)
+    if not blocks:
+        return None, 0
+    rows, bad = [], 0
+    for line in blocks[-1][1].splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            bad += 1
+            continue
+        if not isinstance(obj, dict) or "severity" not in obj:
+            continue  # a prior line of a re-review
+        if obj.get("severity") != "MAJOR" or obj.get("blocking") is not False:
+            continue
+        fid, anchor, cites = obj.get("id"), obj.get("anchor"), obj.get("citations")
+        cites = (
+            [c for c in cites if isinstance(c, dict)] if isinstance(cites, list) else []
+        )
+        # the plan is what the Medium pass repairs: a citation with role plan comes first,
+        # else the first citation (a spec quote is not in the plan and would read as stale)
+        first = next(
+            (c for c in cites if c.get("role") == "plan"), cites[0] if cites else {}
+        )
+        if isinstance(anchor, str) and anchor:
+            key, textual = anchor, True
+        elif isinstance(first.get("quote"), str) and first["quote"]:
+            key, textual = first["quote"], True
+        elif first.get("path") and first.get("line_start") is not None:
+            key, textual = f"{first['path']}:{first['line_start']}", False
+        else:
+            bad += 1
+            continue
+        if not isinstance(fid, str) or not fid:
+            bad += 1
+            continue
+        rows.append((fid, key, str(obj.get("category", "")), textual))
+    return rows, bad
+
+
+# ------------------------------------------------------------- same-blocker links
+# ``repeat_of`` of a blocking finding line is ``"<n>:<id>"``: review cycle ``n`` and the id of
+# a blocker of the review before. The id part copies ``superclaude.cli.review.findings._ID``
+# by value (this script is standard library only and never imports it); a test pins the copy.
+# ``\Z`` and not ``$``: ``$`` would also accept a trailing newline.
+_LINK_RE = re.compile(r"^([1-9][0-9]{0,2}):([A-Za-z0-9][A-Za-z0-9._-]{0,15})\Z")
+# a line that opens a findings fence, in every form the shared reader accepts
+# (``findings.py`` ``_FENCE``: up to 3 spaces of indent, 3 or more backticks or tildes)
+_FENCE_OPEN_RE = re.compile(r"^\s{0,3}(?:`{3,}|~{3,})\s*findings-v[12]\s*$")
+
+
+def _whole_token(text, ident):
+    """True when ``ident`` occurs in ``text`` with no id character on either side."""
+    return (
+        re.search(
+            r"(?<![A-Za-z0-9._-])" + re.escape(ident) + r"(?![A-Za-z0-9._-])", text
+        )
+        is not None
+    )
+
+
+def _fence_problem(text):
+    """The first line that opens a findings fence ``_FENCE_RE`` did not read as a block.
+
+    ``_FENCE_RE`` needs a closing fence and reads the last closed block, so a truncated card
+    could be read from an earlier block. Every opening line of a findings fence (any form the
+    shared reader accepts) must be the first line of a matched block; one that is not has no
+    close, is a tilde or indented form, or follows the last block. ``None`` when none.
+    """
+    starts = {text.count("\n", 0, m.start()) + 1 for m in _FENCE_RE.finditer(text)}
+    for n, line in enumerate(text.split("\n"), 1):
+        if _FENCE_OPEN_RE.match(line) and n not in starts:
+            return n
+    return None
+
+
+def _card(text):
+    """``(fence, finds, priors, bad)`` of the last findings block of a report, else ``None``.
+
+    ``fence`` is ``findings-v1`` or ``findings-v2``; ``finds`` are the ``(line, object)`` pairs
+    of finding lines (a ``severity`` key), ``priors`` those of prior lines (a ``prior`` key);
+    ``bad`` lists the line numbers that are not a JSON object. Blank lines are skipped, as the
+    shared reader and ``_medium_rows`` skip them. Line numbers count from 1 in the report.
+    """
+    blocks = list(_FENCE_RE.finditer(text))
+    if not blocks:
+        return None
+    last = blocks[-1]
+    first = text.count("\n", 0, last.start(2)) + 1
+    finds, priors, bad = [], [], []
+    for i, line in enumerate(last.group(2).split("\n")):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            obj = None
+        if not isinstance(obj, dict):
+            bad.append(first + i)
+        elif "severity" in obj:
+            finds.append((first + i, obj))
+        elif "prior" in obj:
+            priors.append((first + i, obj))
+    return last.group(1), finds, priors, bad
+
+
+def _check_current_card(
+    review_text, prior_text, *, blocking, cycles, review_label, prior_label
+):
+    """Rules V3 to V9 on the review under routing; returns its ``(finds, priors)``.
+
+    The first failing rule raises ``RemediateError`` (``E-REMEDIATE-REPEAT``; V6 is
+    ``E-REMEDIATE-ARGS``); a card that breaks two rules shows the earlier one.
+    """
+
+    def refuse(msg):
+        _fail("E-REMEDIATE-REPEAT", msg)
+
+    if review_text == prior_text:  # V3
+        refuse(f"the review under routing is the review before ({prior_label})")
+    card = _card(review_text)  # V4
+    if card is None or card[0] != "findings-v1":
+        refuse(
+            f"{review_label} has no findings-v1 block: a re-review must end with one"
+        )
+    _, finds, priors, bad = card
+    n = _fence_problem(review_text)
+    if n is not None:
+        refuse(
+            f"{review_label} line {n}: findings fence not closed or after the last block"
+        )
+    if bad:  # V5
+        refuse(f"{review_label} line {bad[0]}: not a JSON object")
+    seen = set()
+    for _, obj in finds:
+        key = repr(obj.get("id"))
+        if key in seen:
+            refuse(f"{review_label}: duplicate finding id {obj.get('id')}")
+        seen.add(key)
+    k = sum(1 for _, obj in finds if obj.get("blocking") is True)  # V6
+    if blocking != k:
+        _fail(
+            "E-REMEDIATE-ARGS",
+            f"--blocking {blocking} differs from the {k} blocking finding(s) in "
+            f"{review_label}; expected {k}",
+        )
+    for _, obj in finds:  # V7
+        if "repeat_of" not in obj:
+            continue
+        value = obj["repeat_of"]
+        m = _LINK_RE.match(value) if isinstance(value, str) else None
+        if m is None:
+            refuse(f'{obj.get("id")}: repeat_of must be "<n>:<id>", got {value!r}')
+        if int(m.group(1)) != cycles:
+            refuse(
+                f"{obj.get('id')}: repeat_of {value} names review cycle {m.group(1)}; "
+                f"expected {cycles}: a link names only the review immediately before"
+            )
+    for _, obj in sorted(finds + priors, key=lambda x: x[0]):  # V8
+        if "repeat_of" not in obj:
+            continue
+        if "prior" in obj and "severity" not in obj:
+            refuse(
+                f"prior line {obj['prior']}: repeat_of is not allowed on a prior line"
+            )
+        if obj.get("blocking") is not True:
+            refuse(f"{obj.get('id')}: repeat_of on a non-blocking finding")
+    users = {}
+    for _, obj in finds:  # V9
+        if "repeat_of" in obj:
+            if obj["repeat_of"] in users:
+                refuse(
+                    f"repeat_of {obj['repeat_of']} is used by {users[obj['repeat_of']]} "
+                    f"and {obj.get('id')}: one blocker, one line"
+                )
+            users[obj["repeat_of"]] = obj.get("id")
+    return finds, priors
+
+
+_PRIOR_STATUSES = ("resolved", "open", "regressed")
+
+
+def _structured(text):
+    """``(ids, priors)`` of an older review that has a usable findings block, else ``None``.
+
+    Usable: a block whose every non-blank line is a JSON object and whose finding ids are
+    unique strings (a ``findings-v2`` block qualifies), with no findings fence left unclosed
+    or after it (``_fence_problem``), so a truncated card is never read from an earlier
+    block. ``ids`` maps each finding id to its object; ``priors`` are the ``(line, object)``
+    pairs of its prior lines.
+    """
+    card = _card(text) if text is not None else None
+    if card is None or card[3] or _fence_problem(text) is not None:
+        return None
+    ids = {}
+    for _, obj in card[1]:
+        ident = obj.get("id")
+        if not isinstance(ident, str) or ident in ids:
+            return None
+        ids[ident] = obj
+    return ids, card[2]
+
+
+def _kind_in(struct, text, ident):
+    """How the older review holds ``ident``: ``blocking`` (a blocking finding of its block),
+    ``other`` (any other trace: a non-blocking finding, or a whole token of its text) or
+    ``absent`` (nowhere). A defect of an older report is never refused, only an absent id."""
+    if struct is not None and ident in struct[0]:
+        return "blocking" if struct[0][ident].get("blocking") is True else "other"
+    return "other" if _whole_token(text, ident) else "absent"
+
+
+def repeat_count(
+    review_text,
+    prior_text,
+    cycles,
+    parent_prior_text,
+    *,
+    blocking,
+    review_label,
+    prior_label,
+):
+    """``(repeats, ids)``: the blocking findings of the review under routing that repeat a blocker
+    of the review before, which itself repeated one of the review before that.
+
+    Pure: texts in, no file access. ``cycles`` is the fix-cycle count of the head package and
+    ``parent_prior_text`` the review before the parent's (``None`` when absent). It refuses
+    only a defect of the current report or of the call (rules V3 to V13); a defect of an older
+    report makes a link count 0.
+    """
+    finds, priors = _check_current_card(
+        review_text,
+        prior_text,
+        blocking=blocking,
+        cycles=cycles,
+        review_label=review_label,
+        prior_label=prior_label,
+    )
+
+    def refuse(msg):
+        _fail("E-REMEDIATE-REPEAT", msg)
+
+    for n, obj in priors:  # V10: the prior lines the shared checker would accept
+        pid = obj.get("prior")
+        if (
+            not isinstance(pid, str)
+            or not pid
+            or obj.get("status") not in _PRIOR_STATUSES
+        ):
+            refuse(
+                f"{review_label} line {n}: prior line needs a prior id and status "
+                "resolved, open or regressed"
+            )
+    links = [
+        (obj.get("id"), obj["repeat_of"].split(":", 1)[1])
+        for _, obj in finds
+        if "repeat_of" in obj
+    ]
+    linked = {x for _, x in links}
+    standing = {}
+    for _, obj in priors:
+        if obj["status"] != "resolved":
+            standing[obj["prior"]] = obj["status"]
+            if obj["prior"] not in linked:
+                refuse(
+                    f"prior line {obj['prior']} is {obj['status']} but no blocking "
+                    f"finding carries repeat_of {obj['prior']}"
+                )
+    for fid, x in links:
+        if x not in standing:
+            refuse(f"{fid}: repeat_of {x} has no open or regressed prior line")
+    before = _structured(prior_text)
+    cover = "prior lines must cover the blocking findings of the review before exactly once: "
+    named = set()  # V11: duplicate and missing prior lines
+    for _, obj in priors:
+        if obj["prior"] in named:
+            refuse(f"{cover}duplicate prior line {obj['prior']}")
+        named.add(obj["prior"])
+    if before is not None:
+        for ident, obj in before[0].items():
+            if obj.get("blocking") is True and ident not in named:
+                refuse(f"{cover}missing prior line {ident}")
+    for fid, x in links:  # V12: a target the older report holds nowhere is a typo
+        if _kind_in(before, prior_text, x) == "absent":
+            refuse(
+                f"{fid}: repeat_of {x} names no finding of the review before "
+                f"({prior_label}); a link names only the review immediately before"
+            )
+    for (
+        _,
+        obj,
+    ) in priors:  # V11: an extra prior line, refused only when it names nothing
+        if _kind_in(before, prior_text, obj["prior"]) == "absent":
+            refuse(
+                f"prior line {obj['prior']} names nothing in the review before ({prior_label})"
+            )
+    # V13 is a counting condition: a target that the older block marks non-blocking, or that
+    # it lacks, counts 0 and is never refused
+    if before is None:
+        return 0, []
+    parent = _structured(parent_prior_text)
+    ids = []
+    for fid, x in links:
+        target = before[0].get(x)
+        if target is None or target.get("blocking") is not True:
+            continue
+        own = target.get("repeat_of")
+        m = _LINK_RE.match(own) if isinstance(own, str) else None
+        if m is None or int(m.group(1)) != cycles - 1 or parent_prior_text is None:
+            continue
+        y = m.group(2)
+        if not any(
+            p.get("prior") == y and p.get("status") in ("open", "regressed")
+            for _, p in before[1]
+        ):
+            continue
+        if parent is not None:
+            held = parent[0].get(y)
+            if held is None or held.get("blocking") is not True:
+                continue
+        elif not _whole_token(parent_prior_text, y):
+            continue
+        ids.append(fid)
+    return len(ids), ids
+
+
+def medium_ids(package, reviews):
+    """The Medium findings still open in a loop, as ``R<k>:<id>`` (read-only).
+
+    Sources in order, which define k: the ``reviews`` in the order given, then
+    ``artifacts/prior-findings.md`` of the package, then that file of each ancestor reached
+    through ``supersedes``, nearest first. The walk stops at a package with no
+    ``remediation_route``, one carrying ``reviewed_plan_sha256`` or a ``regenerate`` link:
+    that package's own file is not read, and a package that never had one adds nothing. A
+    placed package without its file, a report with no findings block and a gap between a
+    stated count and the parsed rows add to ``unreadable``, never to zero.
+    """
+    pkg, tasks, _ = _validate_package(package)
+    sources = []  # (report path, Medium count the report states or None)
+    for review in reviews:
+        path = Path(review)
+        if os.path.islink(path) or not path.is_file():
+            _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
+        sources.append((path, _stated_medium(path.parent / "return-contract.yaml")))
+    unreadable, seen, cur = 0, {pkg.name}, pkg
+    while True:
+        contract = cur / "return-contract.yaml"
+        route_name = _read_contract_key(contract, "remediation_route")
+        lines = _contract_lines(contract)
+        if route_name in (None, "regenerate") or (
+            lines and _key_idx(lines, "reviewed_plan_sha256")
+        ):
+            break
+        prior = cur / "artifacts" / "prior-findings.md"
+        if prior.is_file() and not os.path.islink(prior):
+            sources.append((prior, _stated_medium(contract)))
+        else:
+            unreadable += 1
+        ancestor = _supersedes(contract)
+        if ancestor is None:
+            break
+        if ancestor in seen:
+            _fail(
+                "E-REMEDIATE-STATE",
+                f"{pkg.name}: the supersedes chain loops at {ancestor}",
+            )
+        seen.add(ancestor)
+        cur = _ancestor_dir(tasks, ancestor)
+        if cur is None:
+            unreadable += 1  # the ancestor is gone: its findings cannot be read
+            break
+    live = (pkg / f"{pkg.name}.md").read_text(encoding="utf-8")
+    ids, stale, kept = [], [], set()
+    for k, (path, stated) in enumerate(sources, 1):
+        rows, bad = _medium_rows(path.read_text(encoding="utf-8", errors="replace"))
+        if (
+            rows is None
+        ):  # no findings block of either fence: only the stated count is left
+            unreadable += stated if stated is not None else 1
+            continue
+        unreadable += bad
+        distinct = len({fid for fid, *_ in rows})
+        if stated is not None and stated > distinct:
+            unreadable += stated - distinct
+        for fid, key, category, textual in rows:
+            if (key, category) in kept:
+                continue  # the latest report's id stays; a repeated row counts once
+            kept.add((key, category))
+            ids.append(f"R{k}:{fid}")
+            if textual and key not in live:
+                stale.append(f"R{k}:{fid}")
+    return {
+        "medium": len(ids) + unreadable,
+        "ids": ids,
+        "stale": stale,
+        "unreadable": unreadable,
+    }
+
+
+# ---------------------------------------------------------------------- gate
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+TOUCHED_RE = re.compile(r"^\.dev/tasks/(to-do|done)/([^/]+)/")
+
+
+def _git(root, *args):
+    """Run one read-only git command in ``root``; any failure refuses the gate."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        _fail("E-PLAN-CONTRACT", f"git {args[0]} could not run: {exc}")
+    if r.returncode != 0:
+        _fail(
+            "E-PLAN-CONTRACT",
+            f"git {args[0]} failed ({r.returncode}): {r.stderr.strip()}",
+        )
+    return r.stdout
+
+
+def _gate_base(root, base):
+    """The explicit --base, else the repository's own default branch (origin/HEAD)."""
+    if base is None:
+        try:
+            r = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "symbolic-ref",
+                    "--quiet",
+                    "refs/remotes/origin/HEAD",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            _fail("E-PLAN-CONTRACT", f"git symbolic-ref could not run: {exc}")
+        ref = r.stdout.strip()
+        if r.returncode != 0 or not ref.startswith("refs/remotes/"):
+            _fail(
+                "E-PLAN-CONTRACT",
+                "no --base given and refs/remotes/origin/HEAD is not set; pass --base <ref>",
+            )
+        base = ref[len("refs/remotes/") :]
+    if not base or base.startswith("-"):
+        _fail("E-PLAN-CONTRACT", f"--base is not a usable ref: {base!r}")
+    try:
+        _git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+    except RemediateError:
+        _fail("E-PLAN-CONTRACT", f"base ref does not resolve: {base}")
+    return base
+
+
+def _gate_touched(root, base):
+    """(state, id) of every package the branch touches: committed, uncommitted, untracked."""
+    merge_base = _git(root, "merge-base", base, "HEAD").strip()
+    changed = _git(
+        root, "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", merge_base
+    ).split("\0")
+    # what the push publishes: a package committed on the branch and then deleted or moved
+    # without a commit shows no net change against the merge base in the working tree
+    committed = _git(
+        root,
+        "diff",
+        "--no-ext-diff",
+        "--no-renames",
+        "--name-only",
+        "-z",
+        merge_base,
+        "HEAD",
+    ).split("\0")
+    untracked = _git(root, "ls-files", "--others", "--exclude-standard", "-z").split(
+        "\0"
+    )
+    seen = []
+    for path in changed + committed + untracked:
+        m = TOUCHED_RE.match(path)
+        if m and ID_RE.match(m.group(2)) and (m.group(1), m.group(2)) not in seen:
+            seen.append((m.group(1), m.group(2)))
+    return seen
+
+
+def _git_bytes(root, *args):
+    """Like ``_git`` but the exact bytes (no newline translation); any failure refuses the gate."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        _fail("E-PLAN-CONTRACT", f"git {args[0]} could not run: {exc}")
+    if r.returncode != 0:
+        _fail(
+            "E-PLAN-CONTRACT",
+            f"git {args[0]} failed ({r.returncode}): {r.stderr.decode(errors='replace').strip()}",
+        )
+    return r.stdout
+
+
+def _head_package(root, state, pid, dest):
+    """Copy the plan and contract of a package as committed in HEAD under ``dest``.
+
+    Returns the tasks directory of the copy, or ``None`` when HEAD holds no such package. A
+    symlink (package, contract or plan) is recreated as a symlink so the package check refuses
+    it as it does in the working tree. Only the two files the gate reads are copied.
+    """
+    prefix = f".dev/tasks/{state}/{pid}"
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD", "--", prefix)
+    entries = {}
+    for entry in listing.split("\0"):
+        if not entry:
+            continue
+        meta, _, path = entry.partition("\t")
+        mode, _, sha = meta.split()
+        entries[path] = (mode, sha)
+    if not entries:
+        return None
+    tasks = Path(dest) / "tasks"
+    pkg = tasks / state / pid
+    if entries.get(prefix, ("", ""))[0] == "120000":
+        pkg.parent.mkdir(parents=True)
+        os.symlink("missing-target", pkg)
+        return tasks
+    pkg.mkdir(parents=True)
+    for name in ("return-contract.yaml", f"{pid}.md"):
+        found = entries.get(f"{prefix}/{name}")
+        if found is None:
+            continue
+        mode, sha = found
+        if mode == "120000":
+            os.symlink("missing-target", pkg / name)
+        else:
+            (pkg / name).write_bytes(_git_bytes(root, "cat-file", "blob", sha))
+    return tasks
+
+
+def _gate_scalar(value):
+    """The value of ``key: value`` without quotes or a trailing comment."""
+    v = value.strip()
+    if v.startswith("#"):
+        return ""
+    if v[:1] in ("'", '"'):
+        end = v.find(v[0], 1)
+        return v[1:end] if end > 0 else v[1:]
+    return re.split(r"\s#", v, maxsplit=1)[0].strip()
+
+
+def _gate_blockers(lines, i):
+    """(items, problem) of the ``open_blockers`` key at line ``i``."""
+    val = _gate_scalar(lines[i].split(":", 1)[1])
+    if val.startswith("["):
+        if not val.endswith("]"):
+            return [], "unreadable inline list"
+        items = [x.strip().strip("'\"").strip() for x in val[1:-1].split(",")]
+        return [x for x in items if x], None
+    if val == "":
+        items = []
+        for ln in lines[i + 1 : _block_end(lines, i)]:
+            m = re.match(r"^\s*-\s*(.*)$", ln)
+            if m and _gate_scalar(m.group(1)):
+                items.append(_gate_scalar(m.group(1)))
+        return items, None
+    if val in ("null", "~"):
+        return [], None
+    return [], f"scalar value {val!r}"
+
+
+def _gate_package(tasks, state, pid):
+    """(info, refusals, unreviewed) for one live package; info is None when it is gone."""
+    pkg = tasks / state / pid
+    if not os.path.lexists(pkg):
+        return None, [], False  # a repair that archived it shows the path as deleted
+    refusals = []
+
+    def refuse(code, key, msg):
+        refusals.append(
+            {
+                "package": pid,
+                "state": state,
+                "code": code,
+                "key": key,
+                "message": f"{pid}: {key}: {msg}",
+            }
+        )
+
+    info = {
+        "id": pid,
+        "state": state,
+        "verdict": None,
+        "open_blockers": [],
+        "reviewed_plan_sha256": None,
+    }
+    contract = pkg / "return-contract.yaml"
+    if os.path.islink(pkg) or not os.path.isdir(pkg):
+        refuse("E-PLAN-CONTRACT", "package", "is not a real directory")
+    elif not os.path.lexists(contract):
+        refuse("E-PLAN-CONTRACT", "return-contract.yaml", "missing")
+    elif os.path.islink(contract) or not contract.is_file():
+        refuse("E-PLAN-CONTRACT", "return-contract.yaml", "must be a regular file")
+    else:
+        try:
+            lines = contract.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError) as exc:
+            refuse("E-PLAN-CONTRACT", "return-contract.yaml", f"unreadable: {exc}")
+            lines = None
+        if lines is not None:
+            hits = {
+                k: _key_idx(lines, k)
+                for k in ("review_verdict", "open_blockers", "reviewed_plan_sha256")
+            }
+            for k, h in hits.items():
+                if len(h) > 1:
+                    refuse("E-PLAN-CONTRACT", k, f"appears {len(h)} times")
+            if len(hits["review_verdict"]) == 1:
+                raw = _gate_scalar(lines[hits["review_verdict"][0]].split(":", 1)[1])
+                info["verdict"] = raw
+                if raw.upper() != "PASS":
+                    refuse(
+                        "E-PLAN-REVIEW-FAIL", "review_verdict", f"is {raw!r}, not PASS"
+                    )
+            if len(hits["open_blockers"]) == 1:
+                items, problem = _gate_blockers(lines, hits["open_blockers"][0])
+                info["open_blockers"] = items
+                if problem:
+                    refuse("E-PLAN-CONTRACT", "open_blockers", problem)
+                if items:
+                    refuse(
+                        "E-PLAN-REVIEW-FAIL",
+                        "open_blockers",
+                        f"{len(items)} open: {', '.join(items)}",
+                    )
+            has_digest = len(hits["reviewed_plan_sha256"]) == 1
+            if has_digest:
+                digest = _gate_scalar(
+                    lines[hits["reviewed_plan_sha256"][0]].split(":", 1)[1]
+                )
+                info["reviewed_plan_sha256"] = digest
+                plan = pkg / f"{pid}.md"
+                if not SHA256_RE.match(digest):
+                    refuse(
+                        "E-PLAN-CONTRACT",
+                        "reviewed_plan_sha256",
+                        "is not 64 lowercase hex",
+                    )
+                elif os.path.islink(plan) or not plan.is_file():
+                    refuse(
+                        "E-PLAN-CONTRACT", "reviewed_plan_sha256", "plan file missing"
+                    )
+                elif _sha(plan) != digest:
+                    refuse(
+                        "E-PLAN-CONTRACT",
+                        "reviewed_plan_sha256",
+                        "differs from the plan text (edited after its review)",
+                    )
+            elif info["verdict"] is not None and not hits["reviewed_plan_sha256"]:
+                refuse(
+                    "E-PLAN-CONTRACT",
+                    "reviewed_plan_sha256",
+                    "a review verdict is present but the reviewed plan digest is absent",
+                )
+            unreviewed = (
+                not refusals
+                and not hits["review_verdict"]
+                and not hits["reviewed_plan_sha256"]
+            )
+            return info, refusals, unreviewed
+    return info, refusals, False
+
+
+DEFAULT_STORE = "~/.claude/state/launch-level"
+
+# The publish-ok row schema, copied from superclaude.cli.issue_pipeline.approval_record
+# (``_valid_publish_row``): this script is installed on its own and uses the standard library
+# only, so it cannot import that module. tests/skills/test_plan_gate_record_schema.py compares
+# the two on a matrix of rows so they cannot drift apart.
+_PUBLISH_KEYS = frozenset(
+    {
+        "kind",
+        "issue",
+        "repository",
+        "head",
+        "packages",
+        "evidence",
+        "state",
+        "created_at",
+        "updated_at",
+    }
+)
+_PUBLISH_EVIDENCE_KEYS = frozenset({"channel", "id", "actor", "time"})
+_PUBLISH_HEAD = re.compile(r"[0-9a-f]{40}")
+_PUBLISH_REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
+_PUBLISH_PACKAGE = re.compile(
+    r"TASK-WF-[a-z][A-Za-z0-9]{0,15}-[0-9]{8}-[0-9]{6}(?:-[2-9])?"
+)
+_PUBLISH_ID = re.compile(r"[0-9A-Za-z_:.=-]{1,80}")
+_PUBLISH_TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+
+
+def _publish_match(pattern, value):
+    return isinstance(value, str) and pattern.fullmatch(value) is not None
+
+
+def _valid_publish_row(row, issue):
+    """True only for a row the CLI's own reader accepts (same keys, patterns and ordering)."""
+    if not isinstance(row, dict) or set(row) != _PUBLISH_KEYS:
+        return False
+    if row["kind"] != "publish_ok" or type(row["issue"]) is not int:
+        return False
+    if row["issue"] != issue or row["state"] not in ("recorded", "revoked"):
+        return False
+    if not _publish_match(_PUBLISH_REPOSITORY, row["repository"]):
+        return False
+    if not _publish_match(_PUBLISH_HEAD, row["head"]):
+        return False
+    pkgs = row["packages"]
+    if (
+        not isinstance(pkgs, list)
+        or not pkgs
+        or any(not _publish_match(_PUBLISH_PACKAGE, p) for p in pkgs)
+        or pkgs != sorted(set(pkgs))
+    ):
+        return False
+    ev = row["evidence"]
+    if (
+        not isinstance(ev, dict)
+        or set(ev) != _PUBLISH_EVIDENCE_KEYS
+        or ev["channel"] != "chat"
+        or not _publish_match(_PUBLISH_ID, ev["id"])
+        or not _publish_match(_PUBLISH_ID, ev["actor"])
+        or not _publish_match(_PUBLISH_TIME, ev["time"])
+    ):
+        return False
+    return _publish_match(_PUBLISH_TIME, row["created_at"]) and _publish_match(
+        _PUBLISH_TIME, row["updated_at"]
+    )
+
+
+def _origin_repository(root):
+    """The canonical ``owner/repo`` of the checkout's origin, or ``None`` when it cannot be read.
+
+    The same reduction as the ``REPO`` line of ``/sc:pr-submit`` Wave 0: strip ``ssh://host/``,
+    ``git@host:``, ``http(s)://host/`` and a trailing ``.git``.
+    """
+    try:
+        url = _git(root, "remote", "get-url", "origin").strip()
+    except RemediateError:
+        return None
+    for pattern in (r"^ssh://[^/]+/", r"^git@[^:]+:", r"^https?://[^/]+/", r"\.git$"):
+        url = re.sub(pattern, "", url)
+    return url if _publish_match(_PUBLISH_REPOSITORY, url) else None
+
+
+def _gate_record(root, store, issue, refusals):
+    """(row, reason): the owner's publish-ok row when it may lift ``refusals``, else why not.
+
+    Read with the standard library only. The row lifts a refusal only while it is
+    ``recorded``, names this issue, names the repository of this checkout's origin (the store
+    is global to the machine), its head equals the checkout's HEAD, it lists every refused
+    package id, and every refusal is a failed review (E-PLAN-REVIEW-FAIL): a contract-shape
+    refusal (E-PLAN-CONTRACT) is never lifted by a record. A row with no repository field is
+    malformed and lifts nothing.
+    """
+    path = Path(os.path.expanduser(str(store))) / "publish-ok" / f"issue-{issue}.json"
+    if not os.path.lexists(path):
+        return None, "no publish-ok record for this issue"
+    if os.path.islink(path) or not path.is_file():
+        return None, "the publish-ok record is not a regular file"
+    try:
+        row = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None, "the publish-ok record is malformed"
+    if not _valid_publish_row(row, issue):
+        return None, "the publish-ok record is malformed"
+    if row.get("state") != "recorded":
+        return None, f"the publish-ok record is {row.get('state')!r}, not recorded"
+    if any(r["code"] != "E-PLAN-REVIEW-FAIL" for r in refusals):
+        return None, "a contract refusal (E-PLAN-CONTRACT) is never lifted by a record"
+    origin = _origin_repository(root)
+    if origin is None:
+        return (
+            None,
+            "the repository of origin cannot be read, so the record is not bound",
+        )
+    if origin != row["repository"]:
+        return None, (
+            f"the publish-ok record is for repository {row['repository']}, "
+            f"this checkout's origin is {origin}"
+        )
+    if _git(root, "rev-parse", "HEAD").strip() != row["head"]:
+        return None, "the publish-ok record head does not match HEAD (the head moved)"
+    missing = sorted({r["package"] for r in refusals} - set(row["packages"]))
+    if missing:
+        return None, f"the publish-ok record does not list: {', '.join(missing)}"
+    return row, None
+
+
+def gate(root, base=None, store=None, issue=None):
+    """Read-only: refuse when a touched live plan package carries a failed review."""
+    root, tasks = _tasks(root)
+    _check_tree(root, tasks)
+    base = _gate_base(root, base)
+    packages, refusals, unreviewed = [], [], []
+    with tempfile.TemporaryDirectory(prefix="sc-gate-head-") as tmp:
+        for state, pid in _gate_touched(root, base):
+            info, refs, unrev = _gate_package(tasks, state, pid)
+            # the push publishes the committed HEAD, so the committed copy is checked too: a
+            # deletion, a move or a replaced contract that was never committed must not hide it
+            head_tasks = _head_package(root, state, pid, Path(tmp) / f"{state}-{pid}")
+            if head_tasks is not None:
+                head_info, head_refs, head_unrev = _gate_package(head_tasks, state, pid)
+                known = {(r["code"], r["key"], r["message"]) for r in refs}
+                for r in head_refs:
+                    if (r["code"], r["key"], r["message"]) not in known:
+                        refs.append(
+                            {**r, "message": r["message"] + " (in the committed HEAD)"}
+                        )
+                if info is None:
+                    info, unrev = head_info, head_unrev
+            if info is None:
+                continue
+            info["refused"] = bool(refs)
+            packages.append(info)
+            refusals += refs
+            if unrev:
+                unreviewed.append(pid)
+    result = {
+        "status": "refused" if refusals else "ok",
+        "base": base,
+        "packages": packages,
+        "refusals": refusals,
+        "unreviewed": unreviewed,
+    }
+    if refusals and issue is not None:
+        row, why = _gate_record(root, store or DEFAULT_STORE, issue, refusals)
+        if row is None:
+            result["record"] = {"honoured": False, "reason": why}
+        else:
+            result.update(
+                status="ok",
+                refusals=[],
+                approved_by_record=True,
+                lifted_refusals=refusals,
+                record={
+                    "honoured": True,
+                    "issue": issue,
+                    "head": row["head"],
+                    "packages": row["packages"],
+                },
+            )
+    return result
+
+
+def _cmd_gate(a):
+    try:
+        res = gate(a.root, a.base, a.store, a.issue)
+    except RemediateError as exc:
+        res = {
+            "status": "refused",
+            "base": a.base,
+            "packages": [],
+            "unreviewed": [],
+            "refusals": [
+                {
+                    "package": None,
+                    "state": None,
+                    "code": exc.code,
+                    "key": "gate",
+                    "message": exc.msg,
+                }
+            ],
+        }
+    print(json.dumps(res))
+    for r in res["refusals"]:
+        print(f"{r['code']}: {r['message']}", file=sys.stderr)
+    rec = res.get("record")
+    if rec and not rec["honoured"]:
+        print(f"E-PLAN-RECORD: not honoured: {rec['reason']}", file=sys.stderr)
+    return 0 if res["status"] == "ok" else 1
+
+
 # ----------------------------------------------------------------------- CLI
 def _cmd_reserve(a):
     print(reserve(a.root, a.old_id))
@@ -749,8 +2057,29 @@ def main(argv=None):
     r.add_argument("--blocking", type=_count, required=True)
     r.add_argument("--label-high", type=_count, required=True)
     r.add_argument("--medium", type=_count, required=True)
-    r.add_argument("--regenerated-already", action="store_true")
-    r.add_argument("--forced", choices=ROUTES, default=None)
+    r.add_argument(
+        "--package",
+        required=True,
+        help="the package under review (.dev/tasks/to-do/<id>); its contract and chain give the state",
+    )
+    r.add_argument(
+        "--fix-cycles",
+        type=_cycles,
+        required=True,
+        help="blocker fix cycles run in this loop (0 to 3); must equal the count derived from the package chain",
+    )
+    r.add_argument("--forced", choices=FORCED_ROUTES, default=None)
+    r.add_argument(
+        "--owner-order",
+        action="store_true",
+        help="the run's order is an explicit owner order: lets --forced beat the more-than-six rule",
+    )
+    r.add_argument(
+        "--review",
+        default=None,
+        help="the re-review report under routing (findings-v1); its repeat_of links are "
+        "checked against the package's artifacts/prior-findings.md, the review before",
+    )
 
     s = add("reserve", _cmd_reserve)
     s.add_argument("--old-id", required=True)
@@ -767,7 +2096,13 @@ def main(argv=None):
         "place",
         _json(
             lambda a: place(
-                a.root, a.old_id, a.new_id, a.copy_dir, a.finding_counts, a.review
+                a.root,
+                a.old_id,
+                a.new_id,
+                a.copy_dir,
+                a.finding_counts,
+                a.review,
+                a.route,
             )
         ),
     )
@@ -776,6 +2111,7 @@ def main(argv=None):
     s.add_argument("--copy-dir", required=True)
     s.add_argument("--finding-counts", required=True)
     s.add_argument("--review", required=True)
+    s.add_argument("--route", choices=PLACE_ROUTES, default="surgical")
 
     s = add("restore", _json(lambda a: restore(a.root, a.old_id)))
     s.add_argument("--old-id", required=True)
@@ -792,6 +2128,7 @@ def main(argv=None):
                 a.supersedes,
                 a.route,
                 a.finding_counts,
+                a.review_digest,
             )
         ),
         root=False,
@@ -804,9 +2141,45 @@ def main(argv=None):
     s.add_argument("--supersedes")
     s.add_argument("--route", choices=("regenerate",))
     s.add_argument("--finding-counts")
+    s.add_argument(
+        "--review-digest",
+        action="store_true",
+        help="write reviewed_plan_sha256: the sha256 of the plan text as it stands now",
+    )
 
     s = add("release", _json(lambda a: release(a.root, a.new_id)))
     s.add_argument("--new-id", required=True)
+
+    s = add(
+        "medium-ids",
+        _json(lambda a: medium_ids(a.package, a.review)),
+        root=False,
+    )
+    s.add_argument("--package", required=True)
+    s.add_argument(
+        "--review",
+        action="append",
+        required=True,
+        help="a review report (repeat for several, latest first)",
+    )
+
+    s = add("gate", _cmd_gate)
+    s.add_argument(
+        "--base",
+        default=None,
+        help="base ref (default: the repository's own default branch from origin/HEAD)",
+    )
+    s.add_argument(
+        "--issue",
+        type=_count,
+        default=None,
+        help="honour the owner's publish-ok record of this issue (only for a failed review)",
+    )
+    s.add_argument(
+        "--store",
+        default=None,
+        help=f"the launch-level store holding publish-ok/ (default {DEFAULT_STORE})",
+    )
 
     args = p.parse_args(argv)
     try:

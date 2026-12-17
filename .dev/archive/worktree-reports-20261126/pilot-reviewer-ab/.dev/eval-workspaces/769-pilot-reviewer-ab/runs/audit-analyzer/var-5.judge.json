@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "D1 not flagged (README pip/python -m marked unverified, no uv rule). False positives: old-deploy.sh naming FLAG/STALE, deploy.sh STALE, Makefile sync-dev structural issue.",
+ "judge_cost_usd": 0.26813000000000003,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

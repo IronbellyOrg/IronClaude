@@ -1,0 +1,115 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/audit.log
+confidence_calibrated: 0.795
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.8235
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-009, INF-018, INF-021, INF-022, INF-023, INF-033, INF-035, INF-041, INF-051]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_skip_reason: null
+
+input_sha256:
+  tasklist: ec64b8c835ea76d5d944980c8f34ae4ceadb5700d5677fd368d61cd3c11a717a
+  spec: 246561e958bb1a4535cc2f2981b5422b455909f1d50b17ccc707c8e1c9d6df9c
+input_tree_sha256: 7362acaebb03f6cdc3f644f73176ebf6a72e9068508d9298e3ef0b0d86f1c3a9
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 160
+citations_revalidated: 125
+citations_dropped: 2
+citations_dropped_extrapolated: 3
+citations_inferred: 2
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-706/.dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 9, label_high: 0, medium: 11, note: 6}
+
+cannot_validate_without_user_input: true
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  degraded_components: ["graph:unlisted", "auggie:not-called-code-unpushed"]
+  fallback_path: null
+  executor_class_source: env
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [analyzer, qa]
+  unaddressed_invariants: [INV-001, INV-002]
+  convergence_gate: BLOCKED_BY_INVARIANTS
+  t2_engine_requested: legacy
+  t2_engine_effective: legacy
+  memory_hits: 0
+  memory_misses: 0
+  memory_persist_note: "memory hydrate and persist skipped in this run; docs/memory/reflect was not read or written"
+  deviation_notes:
+    - "SendMessage was blocked by the launch-level guard; Round 2 rebuttals were fresh subagents"
+    - "Wave 1D calibration of the Tier 1 card ran in parallel with the Tier 2 reviewers (rule 4 does not depend on C)"
+    - "Wave 0.3 and 5.0 probes of sc-adversarial were replaced by calling it directly (it loaded)"

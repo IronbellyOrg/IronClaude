@@ -1,0 +1,14 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: .dev/brainstorms/20261201-settle-manual-claim-handoff/seed-brief.md
+merged_output_path: .dev/brainstorms/20261201-settle-manual-claim-handoff/merged-requirements.md
+convergence_score: null
+adversarial_artifacts_dir: null
+domain: architecture
+proposal_count: 5
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: ["adversarial debate not run; detection source for manual claim UNVERIFIED"]

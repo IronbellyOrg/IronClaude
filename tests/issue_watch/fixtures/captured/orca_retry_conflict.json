@@ -1,0 +1,16 @@
+{
+  "captured": "2026-12-02 live test U12 (issue 819); a replay of a known operation id with a different prompt; placeholders as in orca_launch_success.json",
+  "source": "the reply of the Orca agent launch command with --retry-launch <id> and a changed prompt: non-zero exit, ok false, error.code agent_session_operation_conflict, no session started",
+  "exit": 1,
+  "payload": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "ok": false,
+    "error": {
+      "code": "agent_session_operation_conflict",
+      "message": "agent_session_operation_conflict"
+    },
+    "_meta": {
+      "runtimeId": "runtime-test"
+    }
+  }
+}

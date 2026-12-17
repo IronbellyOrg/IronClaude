@@ -1,0 +1,124 @@
+worker_contract_version: '1'
+worker_status: partial
+command: /sc:reflect --mode pre --spec /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/tasks/to-do/TASK-WF-designReport-20261130-204955/source.md --tasklist /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/tasks/to-do/TASK-WF-designReport-20261130-204955/TASK-WF-designReport-20261130-204955.md
+  --unattended --output /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/REPORT.md
+artifacts:
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/REPORT.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/adv_quant_949_r2.py
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/adv_verdict_949_r2.py
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/calibration-reviewer-1.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/calibration-reviewer-2.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/calibration-reviewer-3.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/coverage-matrix.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/evidence-validator-result.json
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/inferred-requirements.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/input-snapshot.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/reflect_contract_949_r2.py
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/t1-calibration.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/tier_decision.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/audit.log
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/base-selection.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/debate-transcript.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/diff-analysis.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/invariant-probe.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/merge-log.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/merged-verdict.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/quant-scores.json
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/refactor-plan.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/return-contract.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/variant-1-original.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/variant-2-original.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial/variant-3-original.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/merged-review-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-briefs/reviewer-1.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-briefs/reviewer-2.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-briefs/reviewer-3.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-1-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-2-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-3-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/t1-card.md
+contract_version: 1.9.0
+status: partial
+mode: pre
+tier_reached: 2
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/audit.log
+confidence_calibrated: 0.84
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.7973
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union:
+- INF-003
+- INF-008
+- INF-022
+- INF-023
+- INF-028
+- INF-029
+- INF-031
+- INF-033
+- INF-038
+- INF-039
+- INF-056
+- INF-061
+- INF-065
+- INF-066
+- INF-068
+best_practice_grade: 3
+implementation_coverage_pct: null
+missing_implementations: []
+input_sha256:
+  tasklist: 86d70193c70c6ee45128b3096c3407c5534221e8e26c9eced04fd7788cad2298
+  spec: 95322cc6366a6db9d7e8e9b7845445f9feb31674c3be134409f51b91c2097c3c
+input_tree_sha256: 218c5dd184249eb9fcbea9770288d743d0bb0f897e2509bf75ce4ca5492e3c0e
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 41
+citations_revalidated: 41
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 1
+citation_budget_policy: full
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-1-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-2-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts:
+  blocking: 7
+  label_high: 0
+  medium: 7
+  note: 2
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_gate_passed: null

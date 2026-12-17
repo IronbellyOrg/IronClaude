@@ -1,0 +1,7 @@
+Tier 0: intelligence 49-57; price $10.00 / $0.25-1.00 / $50.00
+Tier 1a: intelligence 55-59; price $2.00-4.00 / $0.10-0.20 / $10.00-20.00
+Tier 1b: intelligence 50-55; price $2.00 / $0.10 / $10.00; Muse Wonder Full on subscription
+Tier 2: intelligence 35-55; price $1.25-4.00 / $0.075-0.50 / $4.25-20.00; Muse Wonder on subscription
+Tier 2b: intelligence 42-51; price $1.00-4.00 / $0.05-0.26 / $4.40-20.00; Muse Wonder on subscription
+Tier 3: intelligence 42-43; price $1.40-1.50 / $0.075-0.26 / $4.40-4.50
+Tier 4: intelligence 28-37; price $0.10-2.00 / $0.004-0.50 / $0.50-6.00

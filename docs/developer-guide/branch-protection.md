@@ -2,21 +2,25 @@
 
 `master`, `integration` and the `v*` release tags of `IronbellyOrg/IronClaude` are protected by three GitHub repository rulesets. The rulesets are kept as JSON in `.github/rulesets/`; this page says what they do, how to apply and check them, and how to break glass.
 
+The branch roles (development, staging and release) are named in one place, [`.github/branch-roles.conf`](../../.github/branch-roles.conf); to read one, run `git config -f .github/branch-roles.conf --get roles.<role>`. Renaming a branch starts there (see "Rename a branch role" below).
+
 To put the same rulesets on another repo of an organization, see [Branch Protection for Other Repos](branch-protection-multi-repo.md).
 
 ## What is protected
 
 | Ruleset | File | Target | Rules |
 |---|---|---|---|
-| `protect-master` | `.github/rulesets/protect-master.json` | `refs/heads/master` | `deletion`, `non_fast_forward`, `pull_request` (0 approvals) |
+| `protect-master` | `.github/rulesets/protect-master.json` | `refs/heads/master` | `deletion`, `non_fast_forward`, `pull_request` (1 approving review; code-owner review required; a push dismisses earlier approvals) |
 | `protect-integration` | `.github/rulesets/protect-integration.json` | `refs/heads/integration` | the same three rules |
+| `protect-staging` | `.github/rulesets/protect-staging.json` | `refs/heads/<name>`, where `<name>` is the staging value of the roles file | the same three rules; the file is applied by an admin when the staging branch is created, so it is not one of the three live rulesets until then |
 | `protect-release-tags` | `.github/rulesets/protect-release-tags.json` | `refs/tags/v*` | `deletion`, `non_fast_forward`, `update` |
 
-- Nobody can push straight to `master` or `integration`, force push over them or delete them. Every change arrives through a pull request, which a person or an automation may merge (zero approvals are required).
-- Merging `master` into `integration` is a pull request too.
+- Nobody can push straight to `master` or `integration`, force push over them or delete them. Every change arrives through a pull request, which needs one approving review before a person or an automation may merge it (issue 900 raised this from zero approvals).
+- The issue watcher reads each project's approvers list from `.github/issue-watch-approvers/<project>.txt` on `integration`. `.github/CODEOWNERS` names `@ironbelly` as the code owner of that folder and of `CODEOWNERS` itself, and the two branch rulesets set `require_code_owner_review` to true, so a pull request that changes a list or `CODEOWNERS` is meant to need the code owner's review. The scratch test of 2026-12-04 saw such a pull request blocked, but it could not tell the code-owner requirement from the count of 1, because a pull request that changed another path was blocked in the same way, and count 0 with the code-owner requirement blocked nothing. The same holds on the live rulesets (test of 2026-12-08, disposable pull request 1253, never merged): a pull request that changed one comment line of a list was `BLOCKED` with `REVIEW_REQUIRED`, and the code owner was not asked for a review because the code owner is the pull request's author, so that test did not separate the two rules either. A pull request that changes any other path needs one approving review from a person with write access. The author of a pull request cannot approve it, so a change by a single person needs a second reviewer or the admin bypass below. Both rulesets also set `dismiss_stale_reviews_on_push` to true: a push to a pull request voids the approvals it already has, so a list cannot be approved as one change and edited afterwards (a collaborator who adds their own account id after the review needs a new approval). `require_last_push_approval` stays false: it would make the last pusher unable to approve their own push, which the owner's open form decision has not taken up.
+- Merging `master` into `integration` is a pull request too, and it needs one approving review or the admin bypass like any other.
 - Release tags can be created (`git push origin vX.Y.Z` still works) but never deleted, rewritten (`non_fast_forward`) or moved to another commit, forward or backward (`update`). There is deliberately no creation rule. The admin cannot bypass these rules either: the tag ruleset has no bypass actor.
 - `protect-master` names `refs/heads/master` explicitly. Do not use `~DEFAULT_BRANCH`: the default branch is `integration`, so the token would protect the wrong branch.
-- The two branch rulesets have one bypass actor: the Repository admin role (`actor_id` 5) in `pull_request` mode. It lets an admin merge a pull request that is blocked by a rule, and a direct push stays refused. Anything that runs under the admin login can use it, so a person uses it and records it (see Break glass). The tag ruleset has no bypass.
+- The two branch rulesets have one bypass actor: the Repository admin role (`actor_id` 5) in `pull_request` mode. It lets an admin merge a pull request that is blocked by a rule, and a direct push stays refused. Anything that runs under the admin login can use it, so a person uses it and records it (see Break glass). The admin bypass also skips the code-owner review, so the protection of the approvers lists holds against every account except an admin; a test of 2026-12-04 on a public scratch repository (issue 900, plan Task 1) showed an admin merging a list change and a CODEOWNERS change with `gh pr merge --admin` and no review at all. The tag ruleset has no bypass.
 
 ## Apply (repository admin only)
 
@@ -28,7 +32,7 @@ gh api repos/IronbellyOrg/IronClaude/keys --jq 'length'
 gh api --paginate orgs/IronbellyOrg/installations --jq '.installations[] | [.app_slug, .permissions.contents] | @tsv'
 ```
 
-Both counts should be `0`. The third command lists the GitHub Apps installed on the organization with their `contents` permission: an app with `write` can push, and once the rulesets are on it must use pull requests, because only the admin role can bypass them. Review each `write` app before applying. (The list shows installed apps, not which repositories they can reach.)
+Both counts should be `0`. The third command lists the GitHub Apps installed on the organization with their `contents` permission: an app with `write` can push, and once the rulesets are on it must use pull requests, because only the admin role can bypass them; its pull request also needs one approving review. Review each `write` app before applying. (The list shows installed apps, not which repositories they can reach.)
 
 Apply in this order (tags first, then `integration`, then `master`):
 
@@ -64,13 +68,90 @@ Then comment on the tracking issue (or an incident issue) with who, when and why
 
 To roll a ruleset back completely: `gh api --method DELETE repos/IronbellyOrg/IronClaude/rulesets/<id>`. Re-apply it from the JSON file.
 
+## Rename a branch role
+
+The roles file `.github/branch-roles.conf` names the development, staging and release branches. Old and new names can coexist, because the workflow lists and the safety lists only have to cover every name, so the steps below have no two-phase wait.
+
+1. Open a pull request into the development branch that edits the roles file; adds the new ruleset file `.github/rulesets/protect-<new name>.json` (the body `render_branch` in `scripts/apply_org_rulesets.py` produces for the new name); adds the new name to every `branches:` list of `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml`; appends the new name to every line tagged `identity-floor`; raises the version stamp of both launch-level hooks; and re-pins the pre-push hook's sha256 in `tests/cli/test_install_hooks.py`. The tests in `tests/identity/` fail and name the file and the value when a role value is missing from a ruleset file, a workflow list or a tagged line.
+2. A person renames the remote branch by hand. Whether GitHub retargets open pull requests is not verified.
+3. A person applies the new ruleset and removes the old one by hand, because `scripts/apply_org_rulesets.py` never edits or deletes a ruleset. The default branch is a GitHub setting and is not held in the repo. Then run the commands under "Check" above for the new name.
+4. Run `superclaude install`, so `~/.claude/hooks` gets the new safety lists.
+5. Each branch holds its own copy of the roles file, so the rename reaches the staging and release branches through the normal promotions, and each branch's tests pass on its own copy.
+6. A later cleanup pull request drops the old names from the lists.
+
+These steps do not reach typed branch names that still sit in installed text (command and skill files, the worker brief, reflect's default base, the project instructions). That work is the section "Slice 2: stop typing names in installed text and two code defaults" of the branch identity design (`.dev/designs/20261210-identity-file/design.md` on the branch `clayphi/release-identity-file`, which issue 1268 links). It is tracked in issue 1392 (use branch roles instead of typed branch names in installed text and reflect's default base), so a rename should wait for it or include it.
+
+## Set up the staging branch
+
+This is the owner's run sheet for creating the staging branch and proving it behaves like the development and release branches. Nothing in the repository runs it: a person with the right access does each step, and the agent only runs the read-only steps and the proof pull request. Role words are used throughout; read the real names with `git config -f .github/branch-roles.conf --get roles.<role>`.
+
+Preconditions: the slices that add the roles file, the staging ruleset file `.github/rulesets/protect-<staging value>.json`, the workflow branch lists, the safety lists and `scripts/staging_parity.py` are merged into the development branch by a person, and `superclaude install` has run on the machine that runs the agents.
+
+| Step | What | Who | Needs admin rights |
+|---|---|---|---|
+| R0 | Confirm the preconditions: the development tip holds the roles file, the staging ruleset file, the workflow lists and the safety lists; `~/.claude/hooks/launch-level-guard.sh` line 10 reads version 6 and `~/.claude/hooks/launch-level-pre-push.sh` reads version 4 | agent, read-only | no |
+| R1 | Create the staging branch from the development tip (commands below) and keep the printed sha | a person in their own shell (a launched agent session cannot do it); any account with push access | no |
+| R2 | Apply the staging ruleset and read it back (commands below) | the owner | yes (creating a ruleset) |
+| R3 | Enable anything else in the inventory: nothing. Every other setting is inherited, comes with the branch, or is a vendor setting that only the proof can show missing. If the proof shows a review bot silent, fix that vendor setting (it needs an owner of the app account), then close the first proof pull request without merging, cut a fresh head from the staging tip and open a new proof pull request: a frozen run cannot ask a bot to review again, and the same pull request is never run twice. A hand-posted `augment review` comment on the old pull request counts only if the owner records in the tracking issue that it does not prove review on open | the owner, only if needed | only the vendor settings, and those need the app owner |
+| R4 | Sign the GitHub CLI in as the owner's admin account (not the `maintain` account, whose role no scope can raise) and add the read scopes (`read:project` is for the `project-automations` item, which reads the organization project): `gh auth login -h github.com`, then `gh auth refresh -h github.com -s admin:org -s admin:repo_hook -s read:project` | the owner | yes (an admin login) |
+| R5 | As that admin account, on the machine that runs the agents, run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every item except `review-bots` and `ci-checks` must print `PASS`. Also run the two local checks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |
+| R6 | Run the proof pull request (next section). Then, as the same admin account, on the machine that runs the agents, `uv run python scripts/staging_parity.py --cut-from <sha> --pr <N>` must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |
+| R7 | Close the proof pull request, delete its branch, remove its project item, and paste the final parity output into the tracking issue | the agent (the owner if the guard refuses) | no |
+| R8 | Take the scopes R4 added back off the CLI: `gh auth refresh -h github.com -r admin:org -r admin:repo_hook -r read:project` (leave `read:project` out if the login already had it before R4), and sign in as the `maintain` account again | the owner | yes (the admin login) |
+
+The work is not finished until R6 prints `PARITY_OK items=21`, the evidence P1 to P8 below is recorded and R8 is done. The steps that need admin rights are R2, R4, R5, the parity run in R6, and R8.
+
+**R1 and R2, exact commands.** Run from a clean checkout of the development tip, in the repository root:
+
+```bash
+git fetch origin
+dev=$(git config -f .github/branch-roles.conf --get roles.development)
+stg=$(git config -f .github/branch-roles.conf --get roles.staging)
+# R1: create the staging branch from the development tip, and keep the sha for R5 and R6
+sha=$(git rev-parse "origin/$dev"); echo "cut from: $sha"
+gh api --method POST repos/IronbellyOrg/IronClaude/git/refs -f ref="refs/heads/$stg" -f sha="$sha"
+# R2: apply its ruleset, then read it back (expect: deletion, non_fast_forward, pull_request)
+gh api --method POST repos/IronbellyOrg/IronClaude/rulesets --input ".github/rulesets/protect-$stg.json"
+gh api "repos/IronbellyOrg/IronClaude/rules/branches/$stg" --jq '.[].type'
+```
+
+To roll back: `gh api --method DELETE repos/IronbellyOrg/IronClaude/rulesets/<id>`, and, if nothing was built on the branch, `gh api --method DELETE repos/IronbellyOrg/IronClaude/git/refs/heads/$stg`.
+
+**The parity script.** `scripts/staging_parity.py` only reads GitHub; it refuses any call that carries a method, field or input flag. It prints one line per item (21 in all): `PASS`, `FAIL`, `NEEDS-ADMIN` (the endpoint answered 403, or showed `null` where an admin would see data) or `NEEDS-PR` (the item needs `--pr`). The last line is `PARITY_OK items=21` with exit 0 only when every item is `PASS`; otherwise it is `PARITY_FAIL fail=<a> needs_admin=<b> needs_pr=<c>` with exit 1. A `NEEDS-ADMIN` is never a pass. The `installed-hooks` item reads the hooks of the machine that runs the script (default folder `~/.claude/hooks`, another folder through `--hooks-dir`), so run the script on the machine that runs the agents. The `installed-apps` item lists every organization app with `contents: write` that is not one of the four expected ones, including an app installed only on other repositories (the read cannot tell which repositories an installation reaches), so a `FAIL` there is a list for the owner to review by hand, as under "Apply" above. `--cut-from <sha>` compares the staging branch with the fixed sha R1 printed, so a merge into the development branch during the run cannot make it fail; without it the staging tip and file-equality checks are reduced to "the files exist on the staging branch". `--pr <N>` is the proof pull request and enables `review-bots` and `ci-checks`.
+
+**Two local checks for R5** (they read this machine, not GitHub):
+
+```bash
+orca repo list --json                       # the repository record holds no field that names a branch
+grep -n -i branch .pre-commit-config.yaml   # no hit
+```
+
+### The proof: a throwaway pull request into the staging branch
+
+First push the head branch (the cut described below): `gh pr create --head` pushes nothing, and the skill expects a published branch. Then open and watch the pull request with `/sc:pr-submit --monitor 3 --frozen-head --timeout 1800 --head proof/staging-setup-<yyyymmdd> --base <the staging value> --title "proof: staging setup, do not merge" --body "<text>"`. `--frozen-head` is there because at level 3 the skill applies, commits and pushes a fix with no operator step; the flag caps the run at level 1 and the proof head never changes. `--timeout` (default 600 seconds, raised here to 1800 to match the frozen command of the release script, `src/superclaude/skills/sc-release-protocol/scripts/release.sh`) does not lengthen the 300 second silence window after which a quiet review bot counts as absent (`src/superclaude/skills/sc-pr-submit-protocol/refs/augment-poll.md`). A frozen proof does not exercise the level 3 draft path (at level 3 the skill opens the pull request as a draft and holds it, as the `--merge-guard` row of `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` says), which is the path fix pull requests into the staging branch take; a second proof that tests it is the owner's choice. The body must hold the exact heading line `## Generator-Constraint Considered` followed by one sentence (for example "Proof pull request only: the comment line changes no behaviour"), because the proof commit touches a gate file and the Contract workflow fails a body without that heading; a red Contract check from a missing heading is a defect of the proof, not a result. Cut the head branch from the staging tip with one trivial commit: append the comment line `# staging-setup proof, do not merge` to `src/superclaude/cli/swarm/merge.py` (it matches the Boundary Guards path filter) and to `src/superclaude/cli/pipeline/gates.py` (it matches the Contract workflow's `**/gates.py` filter). The pull request cannot merge without a code-owner approval or the admin bypass; nobody gives or uses either, and the agent never merges.
+
+The proof passes only when all of this is observed and recorded:
+
+| # | Evidence | How it is read |
+|---|---|---|
+| P1 | The pull request's base is the staging branch | `gh pr view <N> --repo IronbellyOrg/IronClaude --json baseRefName` |
+| P2 | CI runs: the workflow `Tests` ran on the pull request, and the script compares the job names of the `Tests` workflow for equality with those of the latest merged pull request into the development branch, an empty set on either head being a failure (today six: Test Summary, SuperClaude Doctor Check, Swarm imm acceptance lane, Swarm inv acceptance lane, Test on Python 3.10, and "Lint, Plugin, Sync and Dependency Checks") | `gh api "repos/IronbellyOrg/IronClaude/actions/runs?head_sha=<sha>" --jq '.workflow_runs[] \| select(.name=="Tests" and .event=="pull_request" and .head_branch=="<head branch>") \| {id, prs: [.pull_requests[].number]}'`, then `gh api repos/IronbellyOrg/IronClaude/actions/runs/<run id>/jobs --jq '[.jobs[].name] \| sort'` (the two reads the script makes for each head; only the run that the pull request started counts: its `prs` holds this pull request's number, and is empty only on the run of the merged reference pull request (GitHub lists none once a pull request is merged), because `Tests` also starts by hand and another branch or pull request can sit on the same commit, and a manual run or another pull request's run proves nothing about this pull request; a `check-runs` read lists every check of the commit and cannot tell which belong to `Tests`) |
+| P3 | The two path-filtered workflows ran (Boundary Guards, Contract) | `gh api "repos/IronbellyOrg/IronClaude/actions/runs?head_sha=<sha>" --jq '[.workflow_runs[].name]'` (the first read of P2, which lists the workflow names that ran) |
+| P4 | `augmentcode[bot]` reviewed or commented | the `/sc:pr-submit` return contract shows `reviewers.augment` as `present`, and `gh api repos/IronbellyOrg/IronClaude/pulls/<N>/reviews` |
+| P5 | `chatgpt-codex-connector[bot]` reviewed or commented | the contract shows `reviewers.codex` as `present`, same read |
+| P6 | The apps with check suites include `github-actions` and `augmentcode`; `claude` and `ironbelly-upstream-monitor` are compared with the same read on the latest two merged pull requests into the development branch, and one that is absent from those too is not required | `gh api repos/IronbellyOrg/IronClaude/commits/<sha>/check-suites --jq '[.check_suites[].app.slug] \| sort'` |
+| P7 | The pull request landed on organization project 2 | `gh project item-list 2 --owner IronbellyOrg --limit 500 --format json` lists it |
+| P8 | A `Tests` run exists on the staging branch itself (the push trigger when the branch was created). If none exists, the owner starts one with `gh workflow run Tests --repo IronbellyOrg/IronClaude --ref <the staging value>` and it must finish green | `gh run list --repo IronbellyOrg/IronClaude --branch <the staging value> --workflow Tests --limit 1` |
+
+When P1 to P8 hold, stop the monitor and clean up: close the pull request without merging and delete its branch (`gh pr close <N> --repo IronbellyOrg/IronClaude --delete-branch --comment "proof only"`; if the guard refuses that in a governed session, the owner runs the same line), remove the project item (`gh project item-delete 2 --owner IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.
+
 ## Other IronbellyOrg repos
 
 Six more public IronbellyOrg repositories get the same kind of protection for their `main` branch. The files are kept in `.github/rulesets/other-repos/`; the release-tag ruleset is the existing `.github/rulesets/protect-release-tags.json`. Nothing here is applied from this page without the audit and the gates below: each repo gets its rulesets only after its own 90-day check of direct pushes. The dated audit results are not kept here; they live in the audit records and the pull request that added this section.
 
 | File | Role | Rules |
 |---|---|---|
-| `.github/rulesets/other-repos/protect-main.json` | full | `deletion`, `non_fast_forward`, `pull_request` (0 approvals) on `refs/heads/main` |
+| `.github/rulesets/other-repos/protect-main.json` | full | `deletion`, `non_fast_forward`, `pull_request` (1 approving review; code-owner review required; a push dismisses earlier approvals) on `refs/heads/main`. It is derived from `protect-master.json`, so it changed with it (issue 900); the code-owner part has an effect only in a repo that has a CODEOWNERS file |
 | `.github/rulesets/other-repos/protect-main-mirror.json` | mirror | `deletion`, `non_fast_forward` on `refs/heads/main`; no pull request is required, so a fork can still fast-forward from its parent |
 | `.github/rulesets/other-repos/protect-aidev02.json` | full, one branch | the full role on `refs/heads/aidev02`; this file exists only on Clay's written yes for `aidev02` |
 
@@ -199,6 +280,10 @@ gh api --method DELETE repos/IronbellyOrg/$REPO/rulesets/$ID
 
 Comment on the tracking issue with who, when and why each time.
 
+## Apply the approvers-list change (issue 900, owner-run)
+
+Status: applied by the owner on 2026-12-08. The coordinator read both live rulesets back: `protect-integration` (id 28081844) and `protect-master` (id 28081845) are `active` with `required_approving_review_count` 1, `require_code_owner_review` true, `dismiss_stale_reviews_on_push` true, and the `deletion`, `non_fast_forward` and `pull_request` rules. The rest of this section is the record of how it was done and the way to apply a later change. Before the update the two branch rulesets existed on GitHub with 0 approvals and no code-owner review, and changing the JSON files in this repository does not change them. `scripts/apply_org_rulesets.py` cannot update them: it refuses a repository that lists the IronClaude ruleset ids and a same-name ruleset that differs from the rendered one. The owner runs the commands that the issue 900 plan package keeps in `artifacts/t11-owner-commands.md` (in `.dev/tasks/to-do/TASK-WF-issueSummary-20261203-232113/`, or in `.dev/tasks/done/` once the package is archived): for each existing branch ruleset one `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> --input <file>`, then a read-back `gh api repos/IronbellyOrg/IronClaude/rulesets/<id>` whose `rules` and `enforcement` must match the file. The session that wrote the change runs none of them. They were run after the list files and `.github/CODEOWNERS` were on `integration`; from then on every pull request needs one approving review, so expect a second reviewer or the admin bypass for each change.
+
 ## Tests
 
-`tests/docs/test_branch_protection_rulesets.py` pins the three JSON files and the files in `.github/rulesets/other-repos/` (targets, rule types, zero approvals, bypass actor) and the commands on this page. Changing a ruleset means changing its JSON, this page and that test together, then applying the new JSON with `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> --input <file>`.
+`tests/docs/test_branch_protection_rulesets.py` pins the three JSON files and the files in `.github/rulesets/other-repos/` (targets, rule types, one approving review with code-owner review, bypass actor) and the commands on this page. Changing a ruleset means changing its JSON, this page and that test together, then applying the new JSON with `gh api --method PUT repos/IronbellyOrg/IronClaude/rulesets/<id> --input <file>`.

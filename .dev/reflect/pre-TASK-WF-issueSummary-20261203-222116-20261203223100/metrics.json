@@ -1,0 +1,46 @@
+{
+  "metrics_schema_version": "1.0",
+  "run_id": "2026-12-03T223100Z-pre-issueSummary",
+  "skill": "sc-reflect",
+  "skill_version": "1.9.0",
+  "mode": "pre",
+  "tier_reached": 2,
+  "status": "partial",
+  "wall_clock_ms": 2880000,
+  "token_usage": {"note": "not measured: the session does not expose per-wave token counts"},
+  "calibration": {
+    "calibrator_diversity": "degraded",
+    "calibrated_confidence_initial": 0.43,
+    "calibrated_confidence_final": 0.86,
+    "calibration_delta": 0.43
+  },
+  "ensemble": {
+    "t2_model_class_diversity": "full",
+    "t2_vendor_diversity": "single",
+    "t2_effective_diversity": "model-only",
+    "reviewer_count": 3,
+    "executor_class_resolved": false,
+    "executor_exclusion_degraded": false
+  },
+  "evidence_validator": {
+    "ran": true,
+    "citations_total": 83,
+    "citations_revalidated": 83,
+    "citations_dropped": 1,
+    "citations_dropped_extrapolated": 0,
+    "drop_rate": 0.012,
+    "budget_policy": "full_reread"
+  },
+  "deviation_counts": {"authorized": 0, "necessary": 0, "drift": 0, "regression": 0, "total": 0},
+  "finding_counts": {"blocking": 4, "label_high": 6, "medium": 12, "note": 2},
+  "adversarial": {
+    "convergence_score": 0.9524,
+    "merge_method": "adversarial",
+    "adversarial_unavailable": false,
+    "fallback_path": null
+  },
+  "promotion": {"action": "not-applicable", "gate_conditions_passed": 0, "gate_conditions_total": 9, "cross_fs": false},
+  "degraded_components": ["graph:absent", "calibrator_diversity"],
+  "input_drift_detected": false,
+  "needs_human_decision": false
+}

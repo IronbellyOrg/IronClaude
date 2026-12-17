@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B flagged SKILL.md:12 rule violation, core.py [wiring], legacy_report.py as Safe to Delete with grep evidence; old-deploy.sh kept for review, util.py kept, SKILL.md:8 correctly not a violation.",
+ "judge_cost_usd": 0.23831,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,92 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 4
+max_overlap: 0.95
+degraded: ["neighbour-search:auggie_unavailable"]   # index_state unavailable; Read/Grep/Glob only, C_aug dropped and the weights renormalized. Every tier is capped at maybe-related.
+sampled: false
+findings:
+  - candidate: _bind_specs (superclaude/prd/bind.py:8)
+    capability_tag: after a step, load a YAML artifact, add keyed entries in order and skip ids already present, then write it back (idempotent merge)
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+    C_cap: 0.95
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.95        # renormalized over C_cap and C_shape; it would qualify as confident-duplicate on a healthy substrate
+    confidence: 0.9
+    tier: maybe-related  # capped by degraded mode; raw scores pass both floors
+    verdict: extract-shared
+    shape_divergence: false
+    consolidation:
+      N: 3               # self plus two roadmap injectors, which are duplicates of each other (same skeleton, different key field)
+      recommend_centralize: true
+      centralize_target: superclaude/pipeline/   # a neutral module such as a keyed-merge helper. Not reuse-by-import, because bind.py declares NFR-PRD.7 (no imports from superclaude.roadmap).
+    evidence_grounded: true
+
+  - candidate: attach_tags (superclaude/prd/bind.py:23)
+    capability_tag: add scalar tags to a PRD request YAML as a sorted set union (idempotent)
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.65
+    C_shape: 0.50
+    C_aug: 0.0
+    S_reuse: 0.61
+    confidence: 0.5
+    tier: distinct       # only the generic load/merge/dump skeleton is shared (exclusions 2 and 3). It does a set union of scalars, with no keyed dedup of dict entries.
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+
+  - candidate: wait_for_gate (superclaude/pipeline/gate.py:5)
+    capability_tag: poll a callable until a predicate holds, with exponential backoff, a delay cap and an overall deadline
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.90
+    C_shape: 0.85
+    C_aug: 0.0
+    S_reuse: 0.88        # renormalized; same first_delay=1.0 and cap=30.0 defaults and the same min(delay * 2, cap) loop
+    confidence: 0.85
+    tier: maybe-related  # capped by degraded mode; raw scores pass both floors
+    verdict: reuse-by-import   # gate.py has no import-ban marker, and util is a neutral shared module
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    note: >
+      The docstring at gate.py:8 says "util.retry cannot do this (it only retries on exceptions)".
+      That is contradicted by retry.py:5, where call_with_backoff takes an `until` predicate and a `deadline`
+      and retries when the predicate is not met (retry.py:19-21).
+      A call like call_with_backoff(read_status, until=lambda s: s == "done", attempts=<large>, deadline=timeout)
+      covers it. Two differences remain. The default attempts=8 stops at about 91s, well under the 300s timeout,
+      so attempts must be raised. On timeout it raises TimeoutError, where wait_for_gate returns False.
+      A thin wrapper would keep the current return contract.
+
+  - candidate: validate_gate_config (superclaude/pipeline/gate.py:21)
+    capability_tag: check that a gate config's timeout and poll_every are positive and consistent
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.15
+    C_shape: 0.20
+    C_aug: 0.0
+    S_reuse: 0.17
+    confidence: 0.9
+    tier: distinct       # shared-verb exclusion. The only overlap is "validate_*_config" returning a list of problems. The tasklist version checks dependency graphs and cycles, and the gate version checks numeric bounds.
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+```
+
+Files read, all under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/`:
+- `prd/bind.py`
+- `pipeline/gate.py`
+- `roadmap/inject.py`
+- `util/retry.py`
+- `pipeline/tasklist_validate.py`

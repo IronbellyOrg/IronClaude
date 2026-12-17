@@ -1,0 +1,16 @@
+merge_method: adversarial
+verdict: gaps_found
+convergence_score: 1.0
+convergence_gate: BLOCKED_BY_INVARIANTS
+convergence_detail: "17 of 17 diff points agreed after Round 2 (12 of 17, 0.706, after Round 1); 2 HIGH UNADDRESSED invariants (INV-001, INV-002) block the gate and were incorporated as findings, not debated"
+base_variant: "variant-2 (qa persona, opus class)"
+source_cards:
+  - .dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/reviewer-cards/reviewer-1-card.md
+  - .dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/reviewer-cards/reviewer-2-card.md
+merged_output_path: .dev/tasks/to-do/TASK-WF-designSpec-20261203-120201/reflect/adversarial/merged-output.md
+merged_findings:
+  blocking: 9
+  medium: 11
+  note: 6
+  ids_blocking: [M-01, M-02, M-03, M-04, M-05, M-06, M-07, M-08, M-09]
+unaddressed_invariants: [INV-001, INV-002]

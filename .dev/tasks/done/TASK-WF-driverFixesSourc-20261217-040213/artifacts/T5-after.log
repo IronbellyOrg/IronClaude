@@ -1,0 +1,12 @@
+# T5 after the edit
+$ git diff --stat -- docs/designs/sc-iteration-plan.md
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+$ grep -c "; command test|paired negatives" docs/designs/sc-iteration-plan.md
+2
+$ uv run pytest tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py -q
+
+============================== 45 passed in 1.28s ==============================
+$ grep -n "; command test|paired negatives" docs/designs/sc-iteration-plan.md   (the two lines that are left)
+143:tests/hooks/test_iterplan_worker_guard.py   the guard's paired negatives (section 14)
+858:- `tests/skills/iteration_plan/test_worker_preflight.py`: the guard preflight of section 8, with the estimator's bra
+# Both remaining hits are other claims that stay true (line 143 names the hook test's paired negatives; line 858 says the preflight tests use the estimator's branches as paired negatives). The task also says 'Change nothing else on the page', so they are left as they are. The two phrases are gone from the R17 row and from the coordinator line (git diff above).

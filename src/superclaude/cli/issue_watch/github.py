@@ -25,6 +25,8 @@ from .predicates import (
     APPROVAL_FIELD_NAME,
     APPROVAL_FIELD_VALUE,
     CLAIM_MARKER,
+    ApproverPolicy,
+    ApproverSnapshot,
     CommentEdit,
     DiscoveredIssue,
     EditEvidence,
@@ -339,6 +341,128 @@ def argv_comments(
     return _argv_rest_page(n, "comments", page, jq, repo)
 
 
+ROLE_PERMISSIONS = ("maintain", "admin")
+"""The two ``permission`` filters of the collaborator list (maintain and above)."""
+
+ROLE_HOLDERS_JQ = (
+    "[.[] | {id, type, role_name, "
+    "permissions: {admin: .permissions.admin, maintain: .permissions.maintain}}]"
+)
+"""Role read projection: maps fields only, never filters rows (a short page ends paging)."""
+
+
+def argv_role_holders(repo: str, permission: str, page: int) -> list[str]:
+    """One page of the collaborators of ``repo`` holding ``permission`` or above.
+
+    ``--include`` sits directly before ``--jq`` so a rate-limited reply keeps its
+    ``Retry-After`` header; ``--jq`` and its filter stay the last two arguments.
+    """
+    if permission not in ROLE_PERMISSIONS:
+        raise ValueError("invalid permission")
+    return [
+        "gh",
+        "api",
+        "--method",
+        "GET",
+        f"repos/{_repo_arg(repo)}/collaborators",
+        "-F",
+        f"permission={permission}",
+        "-F",
+        "affiliation=all",
+        "-F",
+        f"per_page={PAGE_SIZE}",
+        "-F",
+        f"page={_page_arg(page)}",
+        "--include",
+        "--jq",
+        ROLE_HOLDERS_JQ,
+    ]
+
+
+APPROVERS_QUERY = """query($owner: String!, $name: String!, $expr: String!, $ref: String!) {
+  repository(owner: $owner, name: $name) {
+    object(expression: $expr) {
+      ... on Blob { text oid byteSize isBinary isTruncated }
+    }
+    ref(qualifiedName: $ref) { target { oid } }
+  }
+}"""
+"""Approvers list read: the blob text and the branch tip commit in one request."""
+
+_BRANCH_BAD_CHARS = frozenset(":*~^?[\\")
+
+
+def _branch_arg(branch: object) -> str:
+    """Return ``branch`` when it is a plain branch name, else raise ``ValueError``."""
+    if (
+        not isinstance(branch, str)
+        or not branch
+        or branch.startswith(("-", "/", "refs/"))
+        or ".." in branch
+        or any(
+            c.isspace() or ord(c) < 32 or ord(c) == 127 or c in _BRANCH_BAD_CHARS
+            for c in branch
+        )
+    ):
+        raise ValueError("invalid branch")
+    return branch
+
+
+def _path_arg(path: object) -> str:
+    """Return ``path`` when it is a relative file path, else raise ``ValueError``."""
+    if (
+        not isinstance(path, str)
+        or any(part in ("", ".", "..") for part in path.split("/"))
+        or any(ord(c) < 32 or ord(c) == 127 for c in path)
+    ):
+        raise ValueError("invalid path")
+    return path
+
+
+def valid_branch(value: object) -> bool:
+    """True for a branch name ``argv_approvers_source`` accepts."""
+    try:
+        _branch_arg(value)
+    except ValueError:
+        return False
+    return True
+
+
+def valid_source_path(value: object) -> bool:
+    """True for a file path ``argv_approvers_source`` accepts."""
+    try:
+        _path_arg(value)
+    except ValueError:
+        return False
+    return True
+
+
+def argv_approvers_source(repo: str, branch: str, path: str) -> list[str]:
+    """One request for the blob at ``path`` on ``branch`` and the branch tip commit.
+
+    Owner, name, branch and path travel as GraphQL variables (``-f`` sends them as
+    plain strings), never inside the query text. The expression always starts with
+    ``refs/heads/``, so a tag or another ref of the same name cannot stand in.
+    """
+    owner, name = _repo_arg(repo).split("/")
+    ref = f"refs/heads/{_branch_arg(branch)}"
+    return [
+        "gh",
+        "api",
+        "graphql",
+        "-f",
+        f"query={APPROVERS_QUERY}",
+        "-f",
+        f"owner={owner}",
+        "-f",
+        f"name={name}",
+        "-f",
+        f"expr={ref}:{_path_arg(path)}",
+        "-f",
+        f"ref={ref}",
+    ]
+
+
 def _argv_graphql(
     query: str, n: object, after: str | None, repo: str = REPO
 ) -> list[str]:
@@ -633,6 +757,21 @@ _SHARED_REASONS = {
 """Cycle reason of a failed G1 or G2 reply; anything else is ``gh_auth_failed``."""
 
 
+_ROLE_KINDS = {
+    "timeout": "gh_timeout",
+    "transient": "gh_timeout",
+    "scope_missing": "failed",
+    "failed": "failed",
+    "auth_failed": "auth_failed",
+    "rate_limited": "rate_limited",
+    "non_json": "non_json",
+    "incomplete": "incomplete",
+    "budget_exhausted": "budget_exhausted",
+    "cannot_list": "cannot_list",
+}
+"""Closed role read kind of every kind a role read can return (unknown: ``failed``)."""
+
+
 class _Malformed(Exception):
     """Raised inside a parser when an ok reply has a shape the read rejects."""
 
@@ -728,24 +867,39 @@ _SHARED_NO_CALL = Read(None, "gh_timeout", "timeout")
 
 def _rest_read(
     runner: Runner,
-    budget: CallBudget,
+    budget: CallBudget | None,
     timeout_for: Callable[[], float | None],
     argv_for_page: Callable[[int], list[str]],
     parse: Callable[[dict], object | None],
     unreadable: str,
     incomplete: str,
     reserved: bool,
+    *,
+    on_fail: Callable[[Reply], Read] | None = None,
+    include_headers: bool = False,
 ) -> Read:
-    """Page a G3 or G4 read (design 8.2 table, DF-19); ``parse`` None drops an item."""
+    """Page a G3 or G4 read (design 8.2 table, DF-19); ``parse`` None drops an item.
+
+    ``budget`` None spends no per-issue call; ``on_fail`` replaces the failure
+    result of a non-``ok`` reply; ``include_headers`` splits an ``--include``
+    header block from the body.
+    """
     values: list[object] = []
     seen: set[int] = set()
     for page in range(1, PAGE_CAP + 1):
         reply = _call(
-            runner, budget, timeout_for, argv_for_page(page), reserved=reserved
+            runner,
+            budget,
+            timeout_for,
+            argv_for_page(page),
+            reserved=reserved,
+            include_headers=include_headers,
         )
         if reply is None:
             return _NO_CALL
         if reply.kind != "ok":
+            if on_fail is not None:
+                return on_fail(reply)
             return _failed(reply, unreadable)
         try:
             items = _list(reply.payload)
@@ -763,6 +917,217 @@ def _rest_read(
         if len(items) < PAGE_SIZE:
             return Read(tuple(values))
     return Read(None, incomplete, "incomplete")
+
+
+ROLE_READ_TOTAL_S = 60
+"""Total seconds one role read (both lists) may take, in the watcher and the verbs."""
+
+ROLE_UNREADABLE_REASON = "approver_roles_unreadable"
+
+_CANNOT_LIST_RE = re.compile(r"HTTP 40[34]\b")
+"""A plain 403 (no rate-limit text, so not ``rate_limited``) or a 404 on the list."""
+
+
+def _role_on_fail(reply: Reply) -> Read:
+    """Map a failed role-list reply; a plain 403 or 404 means the list is not allowed."""
+    if reply.kind == "failed" and _CANNOT_LIST_RE.search(reply.result.stderr):
+        return Read(None, "cannot_list", "cannot_list", retry_after(reply.result))
+    return _failed(reply, ROLE_UNREADABLE_REASON)
+
+
+def _role_row(item: dict) -> int | None:
+    """The id of a qualifying row, None for another kind of holder, else malformed.
+
+    ``role_name`` must be a non-empty string on every row. A present ``permissions``
+    boolean that is false for the matching role contradicts the row; an absent
+    (null) one is no information.
+    """
+    role = item.get("role_name")
+    if not isinstance(role, str) or not role:
+        raise _Malformed
+    perms = item.get("permissions")
+    perms = {} if perms is None else _obj(perms)
+    for key in ("admin", "maintain"):
+        flag = perms.get(key)
+        _check(flag is None or isinstance(flag, bool))
+        _check(not (role == key and flag is False))
+    if item.get("type") != "User" or role not in ROLE_PERMISSIONS:
+        return None
+    return item["id"]
+
+
+def _role_result(read: Read) -> Read:
+    """Put a failed read's kind through ``_ROLE_KINDS``; a good read passes through."""
+    if read.value is not None:
+        return read
+    kind = _ROLE_KINDS.get(read.kind, "failed")
+    return Read(None, read.reason, kind, read.retry_after_s)
+
+
+def repo_role_holders(
+    runner: Runner, timeout_for: Callable[[], float | None], *, repo: str
+) -> Read:
+    """The ids of the users holding maintain or admin on ``repo`` (a ``frozenset``).
+
+    Two paged reads (``maintain``, then ``admin``) over shared calls (no per-issue
+    budget). Any failure stops at once and gives a failed ``Read`` whose kind is in
+    ``ROLE_READ_KINDS``; no id of a failed read is returned.
+    """
+    holders: set[int] = set()
+    for permission in ROLE_PERMISSIONS:
+        read = _rest_read(
+            runner,
+            None,
+            timeout_for,
+            lambda page, p=permission: argv_role_holders(repo, p, page),
+            _role_row,
+            ROLE_UNREADABLE_REASON,
+            ROLE_UNREADABLE_REASON,
+            False,
+            on_fail=_role_on_fail,
+            include_headers=True,
+        )
+        if read.value is None:
+            return _role_result(read)
+        holders.update(read.value)  # type: ignore[arg-type]
+    return Read(frozenset(holders))
+
+
+APPROVERS_UNREADABLE_REASON = "approvers_unreadable"
+
+_HEX40_RE = re.compile(r"[0-9a-f]{40}")
+
+
+@dataclass(frozen=True)
+class ApproversBlob:
+    """A good approvers read: the list bytes, the branch tip commit and the blob id."""
+
+    data: bytes
+    commit: str
+    oid: str
+
+
+class _NotFound(Exception):
+    """Raised inside the approvers parser when the repository, branch or file is absent."""
+
+
+def _approvers_blob(body: dict) -> ApproversBlob:
+    repository = _obj(body.get("data")).get("repository")
+    if repository is None:
+        raise _NotFound
+    repository = _obj(repository)
+    ref = repository.get("ref")
+    blob = repository.get("object")
+    if ref is None or blob is None:
+        raise _NotFound
+    commit = _text(_obj(_obj(ref).get("target")).get("oid"))
+    blob = _obj(blob)
+    oid = _text(blob.get("oid"))
+    size = blob.get("byteSize")
+    # An absent key (a directory is not a Blob) is not False, so it fails closed.
+    _check(blob.get("isBinary") is False and blob.get("isTruncated") is False)
+    _check(
+        _HEX40_RE.fullmatch(commit) is not None and _HEX40_RE.fullmatch(oid) is not None
+    )
+    data = _text(blob.get("text")).encode("utf-8")
+    _check(type(size) is int and size == len(data))
+    return ApproversBlob(data, commit, oid)
+
+
+def read_approvers_source(
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    *,
+    repo: str,
+    branch: str,
+    path: str,
+) -> Read:
+    """Read the approvers list file from ``branch`` of ``repo`` with one shared call.
+
+    The value of a good read is an ``ApproversBlob``. A failed read has the reason
+    ``approvers_unreadable`` and a closed kind: ``not_found`` (no repository, branch
+    or file), ``malformed`` (a truncated, binary or non-file object, a bad commit or
+    blob id, a size that does not match the text), or the role-read kinds
+    (``gh_timeout``, ``auth_failed``, ``rate_limited``, ``non_json``, ``failed``).
+    No per-issue budget is spent: the caller counts the call with ``spend_shared``.
+    """
+    reply = _call(runner, None, timeout_for, argv_approvers_source(repo, branch, path))
+    if reply is None:
+        return Read(None, APPROVERS_UNREADABLE_REASON, "gh_timeout")
+    if reply.kind != "ok":
+        return _role_result(_failed(reply, APPROVERS_UNREADABLE_REASON))
+    try:
+        body = _obj(reply.payload)
+        if body.get("errors") is not None:
+            return _role_result(
+                Read(None, APPROVERS_UNREADABLE_REASON, _errors_kind(reply.result))
+            )
+        return Read(_approvers_blob(body))
+    except _NotFound:
+        return Read(None, APPROVERS_UNREADABLE_REASON, "not_found")
+    except (_Malformed, ValueError):
+        return Read(None, APPROVERS_UNREADABLE_REASON, "malformed")
+
+
+def approver_snapshot(
+    policy: ApproverPolicy,
+    runner: Runner,
+    timeout_for: Callable[[], float | None],
+    *,
+    now: datetime,
+) -> ApproverSnapshot:
+    """Read the role holders once when the policy's role rule is on.
+
+    Rule off: no call, state ``off``. Otherwise state ``ok`` with the holders, or
+    ``rate_limited`` (with ``wait_s``) or ``unreadable`` (with the closed kind).
+    """
+    if policy.role_rule == "off":
+        return ApproverSnapshot(policy)
+    read = repo_role_holders(runner, timeout_for, repo=policy.repo)
+    if read.value is not None:
+        return ApproverSnapshot(
+            policy,
+            role_ids=read.value,
+            role_state="ok",
+            read_at=now,  # type: ignore[arg-type]
+        )
+    if read.kind == "rate_limited":
+        wait = read.retry_after_s
+        if wait is None or not 1 <= wait <= RATE_LIMIT_MAX_WAIT_S:
+            wait = RATE_LIMIT_MAX_WAIT_S
+        return ApproverSnapshot(
+            policy, role_state="rate_limited", role_read_kind=read.kind, wait_s=wait
+        )
+    return ApproverSnapshot(policy, role_state="unreadable", role_read_kind=read.kind)
+
+
+def bounded_timeout_for(
+    timeout_for: Callable[[], float | None],
+    now: Callable[[], datetime],
+    total_s: float,
+) -> Callable[[], float | None]:
+    """A timeout function that stops allowing calls ``total_s`` after its first use.
+
+    The start is taken at the first call. Elapsed time is checked first, so a
+    spent budget never calls ``timeout_for``; otherwise the smaller of its answer
+    and the time left is returned. Elapsed time never goes down: a backward
+    clock step cannot give time back (a forward step only ends the budget early).
+    """
+    start: list[datetime] = []
+    peak = [0.0]
+
+    def bounded() -> float | None:
+        current = now()
+        if not start:
+            start.append(current)
+        peak[0] = max(peak[0], (current - start[0]).total_seconds())
+        left = total_s - peak[0]
+        if left <= 0:
+            return None
+        allowed = timeout_for()
+        return None if allowed is None else min(allowed, left)
+
+    return bounded
 
 
 def _errors_kind(result: CommandResult) -> str:

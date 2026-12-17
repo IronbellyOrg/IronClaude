@@ -6,7 +6,7 @@ Phase-6 / T06.16 deliverable. Codifies AC3 of T06.16:
   "TEST-021 asserts spawn-log timing shows N-1 partitions overlap
    with synthesis."
 
-The wrapper bullets at the four sites (``rf-analyst.md``, ``rf-qa.md``,
+The wrapper bullets at the three sites (``rf-qa.md``,
 ``rf-qa-qualitative.md``, ``SKILL.md``) pin R-125 / INV-021 as the
 per-cohort instantiation of the NFR-CONV.10 parallel-research
 invariant:
@@ -36,7 +36,7 @@ concurrent spawn-logs pass.
 The wrapper-text guards lock R-125, INV-021, NFR-CONV.10, the
 "concurrently to their own success-or-exhaust" phrasing, and the
 ``INV-021-cohort-serialization-violation`` rejection symbol against
-silent drift at all four sites.
+silent drift at all three sites.
 
 Acceptance reference (phase-6-tasklist.md L780-784):
 - ``uv run pytest tests/audit/test_dnsp_all_agents_fail_bypass.py tests/audit/test_dnsp_does_not_serialize_cohort.py -v`` exits 0.
@@ -56,11 +56,10 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-RF_ANALYST_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-analyst.md"
 RF_QA_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa.md"
 RF_QA_QUAL_SRC = REPO_ROOT / "src" / "superclaude" / "agents" / "rf-qa-qualitative.md"
 
-WRAPPER_SOURCES = (RF_ANALYST_SRC, RF_QA_SRC, RF_QA_QUAL_SRC)
+WRAPPER_SOURCES = (RF_QA_SRC, RF_QA_QUAL_SRC)
 
 # Named rejection symbol for cohort-level concurrency failures (R-125).
 SYM_COHORT_SERIALIZATION = "INV-021-cohort-serialization-violation"
@@ -224,7 +223,7 @@ def build_canonical_overlap_spawn_log(
     """
     cohort: List[PartitionWindow] = []
     exhausted = PartitionWindow(
-        partition_id="rf-analyst-partition-1",
+        partition_id="rf-qa-partition-1",
         start_ts=0.0,
         end_ts=10.0,
         terminal="exhaust",
@@ -240,7 +239,7 @@ def build_canonical_overlap_spawn_log(
         end_ts = 10.5 + 0.5 * (i + 1)
         cohort.append(
             PartitionWindow(
-                partition_id=f"rf-analyst-partition-{i + 2}",
+                partition_id=f"rf-qa-partition-{i + 2}",
                 start_ts=0.0,
                 end_ts=end_ts,
                 terminal="success",
@@ -257,7 +256,7 @@ def build_serialized_spawn_log(
     to start). This is the contract-violating case the R-125 wrapper
     bullet explicitly names."""
     exhausted = PartitionWindow(
-        partition_id="rf-analyst-partition-1",
+        partition_id="rf-qa-partition-1",
         start_ts=0.0,
         end_ts=10.0,
         terminal="exhaust",
@@ -268,7 +267,7 @@ def build_serialized_spawn_log(
     for i in range(n_siblings):
         cohort.append(
             PartitionWindow(
-                partition_id=f"rf-analyst-partition-{i + 2}",
+                partition_id=f"rf-qa-partition-{i + 2}",
                 start_ts=0.0,
                 end_ts=15.0,  # well before syn_start=20.0
                 terminal="success",
@@ -304,7 +303,7 @@ def serialized_spawn_log() -> Tuple[List[PartitionWindow], str]:
 
 class TestInv021WrapperTextGuards:
     """R-125 / INV-021 wording lives in the wrapper bullets at all
-    four sites. The "concurrently to their own success-or-exhaust"
+    three sites. The "concurrently to their own success-or-exhaust"
     phrasing and the ``INV-021-cohort-serialization-violation`` symbol
     are load-bearing — drift breaks TEST-021."""
 

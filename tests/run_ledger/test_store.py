@@ -252,3 +252,22 @@ def test_restart_during_a_rebuild_is_kept_by_the_merge(tmp_path):
     assert {r["id"] for r in merge_hook_entries(rebuild_new, stale, GEN)["runs"]} == {
         rid(2)
     }
+
+
+def test_a_rebuilt_row_keeps_last_active_at_and_gains_hook_added_through_a_merge_and_add_run(
+    tmp_path,
+):
+    stamped = dict(
+        entry(1, reasons=["unfinished_task"]), last_active_at="2026-11-20T10:30:00Z"
+    )
+    current = make_ledger(
+        [entry(1, source="hook", reasons=["hook_added"], added="2026-11-26T18:05:00Z")]
+    )
+    merged = merge_hook_entries(make_ledger([stamped]), current, GEN)
+    row = merged["runs"][0]
+    assert row["last_active_at"] == "2026-11-20T10:30:00Z"
+    assert row["reasons"] == ["unfinished_task", "hook_added"]
+    path = tmp_path / "run-ledger.json"
+    write_atomic(path, make_ledger([stamped]))
+    add_run(path, rid(1), GEN)
+    assert read_ledger(path)["runs"][0]["last_active_at"] == "2026-11-20T10:30:00Z"

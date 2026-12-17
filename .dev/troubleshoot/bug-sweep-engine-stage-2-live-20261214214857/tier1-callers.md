@@ -1,0 +1,7 @@
+index_state: fresh (checked_at 2026-12-14T21:50:30Z)
+- probes.Budget() default total_s=90.0: src/superclaude/cli/sweep/probes.py:186, built at src/superclaude/cli/sweep/commands.py:558 (resolution: def-line, Read confirmed)
+- ledger fallback when no Orca identity: src/superclaude/cli/sweep/commands.py:569-586 (Read confirmed)
+- ledger_entry_in_scope keeps entries with no ids: src/superclaude/cli/sweep/scope.py:123-134 (Read confirmed)
+- fingerprint hashes values in document order: src/superclaude/cli/sweep/contract.py:67-87 (Read confirmed)
+- quiet fingerprint fields include sources[].name, rows[].notes: src/superclaude/cli/sweep/contract.py:40-64 (Read confirmed)
+- run_mismatch when scope.runs length != 1: src/superclaude/cli/coord_watch/observation.py:238-242 (Read confirmed)

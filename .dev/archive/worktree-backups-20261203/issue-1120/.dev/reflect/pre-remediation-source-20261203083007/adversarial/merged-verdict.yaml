@@ -1,0 +1,15 @@
+# Copied from the debate's merged output and return contract (adversarial/merged-output.md, adversarial/return-contract.yaml). Values are not invented.
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "haiku:qa (variant-2-original.md, reviewer-2 card)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+fallback_mode: false
+unresolved_conflicts: 0
+merged_findings:
+  blocking: [B1, B2]
+  medium: [M1, M2, M3]
+  note: [N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11]

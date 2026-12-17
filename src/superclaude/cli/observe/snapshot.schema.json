@@ -92,7 +92,9 @@
         }
       }
     },
-    "rows": {"type": "array", "items": {"$ref": "#/definitions/row"}}
+    "rows": {"type": "array", "items": {"$ref": "#/definitions/row"}},
+    "sweepState": {"enum": ["ok", "stale", "skewed", "none", "unavailable", "notConfigured"]},
+    "sweepAgeSeconds": {"type": "integer", "minimum": 0}
   },
   "definitions": {
     "utcTime": {
@@ -151,7 +153,8 @@
         "nextAction": {"$ref": "#/definitions/text"},
         "orderUnknown": {"type": "boolean"},
         "notReobserved": {"type": "boolean"},
-        "absentFields": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+        "absentFields": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "sweepLifecycle": {"enum": ["unknown", "settled", "running"]}
       }
     }
   }

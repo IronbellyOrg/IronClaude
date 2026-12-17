@@ -1,0 +1,248 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 26,
+ "matched": 24,
+ "coverage_pct": null,
+ "coverage_pct_union": 0.9231,
+ "coverage_degraded": "parsed-sparse",
+ "unmapped_requirements_union": [
+  "INF-007",
+  "INF-012"
+ ],
+ "rows": [
+  {
+   "id": "INF-001",
+   "citation": "source.md:15",
+   "quote": "New rule (standing order, \"O9\"). The coordinator releases the terminal of each recorded Dispatch of an issue when all three hold at a wake:",
+   "ratio": 0.929,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-002",
+   "citation": "source.md:17",
+   "quote": "What stays. The marks and codes, terminal-pending (states now only waiting and waiting-on-person;",
+   "ratio": 1.0,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-003",
+   "citation": "source.md:19",
+   "quote": "Contract text this design now changes (the coordinator side only). In src/superclaude/core/WORKER-CONTRACT.md:",
+   "ratio": 0.833,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-004",
+   "citation": "source.md:22",
+   "quote": "- Issue 1209 owns the closeout side: src/superclaude/commands/closeout.md (line 76), src/superclaude/skills/sc-closeout-protocol/ (its Will Not Do list and scripts/settle.sh), the closeout result block, and the closeout-side sentence in the contract that says closeout never releases a worker.",
+   "ratio": 0.654,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-005",
+   "citation": "source.md:23",
+   "quote": "- Issue 771 owns the coordinator side: the Terminal settlement and Terminal accounting sub-bullets, the line 446 clause, the Never entry, the marks, the Run scope, the accounting and the one-line notice.",
+   "ratio": 0.7,
+   "best_task": 8,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-006",
+   "citation": "source.md:24",
+   "quote": "- Until 1209 lands, the coordinator performs the release itself under O9. After it lands, the coordinator reads the terminal outcome in the closeout result block first:",
+   "ratio": 0.733,
+   "best_task": 10,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-007",
+   "citation": "source.md:26",
+   "quote": "Plan consequences. The tests of section 8 drop the consent phrases and add:",
+   "ratio": 0.556,
+   "best_task": 8,
+   "match_method": "none",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-008",
+   "citation": "source.md:32",
+   "quote": "One new indented sub-bullet Terminal settlement. of \"Post-merge finish\" in src/superclaude/core/WORKER-CONTRACT.md, between \"Other closeout results\" and \"Cleanup\".",
+   "ratio": 1.0,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-009",
+   "citation": "source.md:36",
+   "quote": "Marks are keyed by pull request number and Dispatch id, and one Dispatch holds at most one settlement mark across pull requests.",
+   "ratio": 0.923,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-010",
+   "citation": "source.md:37",
+   "quote": "Counts are written to the run note at every wake and told to the person only when something is unexplained or a new Dispatch enters the \"outside the rule\" line.",
+   "ratio": 0.667,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-011",
+   "citation": "source.md:38",
+   "quote": "Tests extend the existing phrase tables (_PM_PHRASES, _PM_ORDER, _PM_MUTATIONS, _PM_WALKTHROUGH) and add six standalone tests. The accounting acceptance is a paper walkthrough over a fixture list, not new code.",
+   "ratio": 0.75,
+   "best_task": 6,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-012",
+   "citation": "source.md:39",
+   "quote": "Unchanged: /sc:closeout and its protocol, the Closure clause, /sc:worktrees, the coordinator protocol's refs/closeout.md scaffolding, HOW-WE-WORK.md, install and sync.",
+   "ratio": 0.571,
+   "best_task": 5,
+   "match_method": "none",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-013",
+   "citation": "source.md:40",
+   "quote": "other-run and shared-handle are waiting reasons on terminal-pending, re-checked at each wake, not final retentions.",
+   "ratio": 0.667,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-014",
+   "citation": "source.md:442",
+   "quote": "- F1 (standing-orders test list). tests/skills/test_worker_contract.py pins the standing orders as exactly eight (STANDING_ORDERS, lines 4485 to 4568;",
+   "ratio": 0.938,
+   "best_task": 4,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-015",
+   "citation": "source.md:443",
+   "quote": "- F2 (vocabulary test). test_settlement_vocabulary_is_closed must allow exactly:",
+   "ratio": 0.714,
+   "best_task": 8,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-016",
+   "citation": "source.md:444",
+   "quote": "- F3 (design-document test). The sixth standalone test test_closeout_design_records_terminal_settlement is kept:",
+   "ratio": 0.818,
+   "best_task": 8,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-017",
+   "citation": "source.md:445",
+   "quote": "- F4 (regression run). The last task of the plan, or a final acceptance step of the last task, runs the 15 contract-reading test files by path with uv run pytest <paths> -q and requires them to pass against the recorded baseline (1190 passed, 2 xfailed):",
+   "ratio": 0.724,
+   "best_task": 10,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-018",
+   "citation": "source.md:449",
+   "quote": "- F5. Say \"one of the six codes\" for terminal-retained (person-declined, person-kept, handback-open, not-releasable, release-failed, identity-uncertain);",
+   "ratio": 0.941,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-019",
+   "citation": "source.md:450",
+   "quote": "- F6. The exception for the owner's standing order covers both consent clauses of the Post-merge finish intro (contract line 446):",
+   "ratio": 0.933,
+   "best_task": 3,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-020",
+   "citation": "source.md:451",
+   "quote": "- F7. test_closure_clause_text_is_unchanged asserts on the full command orca terminal close (contract line 439), not on the words \"terminal close\", which the new sub-bullet must contain (\"never ends a terminal by stop, abandon or terminal close\").",
+   "ratio": 0.833,
+   "best_task": 8,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-021",
+   "citation": "source.md:452",
+   "quote": "- F8. The paper accounting run of section 8 is a task step with its own acceptance:",
+   "ratio": 0.778,
+   "best_task": 9,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-022",
+   "citation": "source.md:453",
+   "quote": "- F9. \"No hand-back pending\" means:",
+   "ratio": 0.8,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-023",
+   "citation": "source.md:454",
+   "quote": "- F10. A person's order that reopens a kept mark (release-failed, person-declined, person-kept, not-releasable) is itself the authority to release:",
+   "ratio": 0.917,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-024",
+   "citation": "source.md:455",
+   "quote": "- F11. Do not claim that every retry is a new Dispatch with its own adoption row;",
+   "ratio": 0.714,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-025",
+   "citation": "source.md:456",
+   "quote": "- F12. A row is releasable only when no S14 terminal ask (contract line 139) is open for that terminal;",
+   "ratio": 0.9,
+   "best_task": 1,
+   "match_method": "containment",
+   "source": "inferred"
+  },
+  {
+   "id": "INF-026",
+   "citation": "source.md:460",
+   "quote": "- The closeout-command pin test (src/superclaude/commands/closeout.md line 76) stays dropped, with the reason that issue 1209 changes that line; it is the fifth of the design's six standalone tests, not the sixth.",
+   "ratio": 0.818,
+   "best_task": 8,
+   "match_method": "containment",
+   "source": "inferred"
+  }
+ ]
+}

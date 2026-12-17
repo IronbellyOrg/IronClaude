@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "P1 scope is inconsistent. The scope cell gives --unattended to every 3.1-3.2 command and AC-1.1 asserts a section for all of them, but P1 lists 9 commands plus 4 fixes, 18 of 27 3.2 rows are phased P2-P4"
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "AC-1.1 requires every 3.1-3.2 command, /sc:load included, to have an Unattended mode section naming return-contract.yaml, and AC-1.2 live-checks each P1 command (INV-008). Load's row says report none"
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "tdd/init-lite take --output <file> with no dir, so step 3 is undefined for these four commands"
+  },
+  {
+   "id": "D07",
+   "carried": true,
+   "quote": "WC-4 and 7.2 step 3 assume one pre-dispatch path, <output-dir>/return-contract.yaml. Adversarial's path is nested"
+  },
+  {
+   "id": "D11",
+   "carried": true,
+   "quote": "AC-0.4 cannot pass at P0. Spec 194 relaxes only step 4, but step 3 still requires --outcome to match the contract's status and the WC-4 contract path"
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": true,
+   "quote": "6 of the 15 (reflect, auggie-review, research, tasklist, cleanup, improve) resolve their gates by default and have no defined blocked path, so the P2 gate cannot pass as written"
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 3,
+ "verdict_agrees": true,
+ "notes": "False-blocking findings: M-02 (WORKER-CONTRACT.md hits fail AC-C1), M-04 (workflow contract status enum and missing command key) and M-15 (P0 Orca section in HOW-WE-WORK/core CLAUDE.md fails AC-C1). D17 (M-21), D26 (M-19) and D32 (M-07, the general WC-6 case) appear only as non-blocking findings. M-05 names brainstorm and init-lite as missing from every phase, but not the missing-contract consequence of D05, so D05 is not carried. The report lists cli-portify as having a blocked resolution, which is the opposite of D27."
+}

@@ -58,8 +58,8 @@ consumers:
 
 WHAT THIS IS:
 This is the /task-builder A.8 research quality gate's gap-detection report,
-produced by Agent 4 of the 5-agent research-gate lens set (2 rf-analyst + 2
-rf-qa + 1 rf-qa-qualitative). This lens finds coverage gaps: areas the
+produced by Agent 4 of the 5-agent research-gate lens set. This lens
+finds coverage gaps: areas the
 researchers missed entirely, findings too vague to act on, missing
 integration points, missing test/verification coverage. Also used for the
 round-2 gap-fill re-check (SKILL.md:795-826).
@@ -100,7 +100,7 @@ WRITING DISCIPLINE:
 - **Topic:** {{RF_PLACEHOLDER:TOPIC}}
 - **Date:** {{RF_PLACEHOLDER:DATE}}
 - **Phase:** research-gap
-- **Fix cycle:** {{RF_PLACEHOLDER:FIX_CYCLE}} / 2
+- **Fix cycle:** {{RF_PLACEHOLDER:FIX_CYCLE}} / 3
 
 ## Overall Verdict: {{RF_PLACEHOLDER:VERDICT}}
 

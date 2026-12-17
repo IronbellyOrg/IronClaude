@@ -1,0 +1,553 @@
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 8680b03dd..0c44ae24c 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -1334,6 +1334,7 @@ class _Cycle:
+             launch_cwd=str(cfg.worktree),
+             launch_login=self.login,
+             launch_account_id=self.account_id,
++            launch_prompt=prompt,
+         )
+         before_pending = self.doc  # restored whole: a partial undo fails validate
+         self._set(record.mark_pending(self.doc, c.n, ctx, self.now()))
+diff --git a/src/superclaude/cli/issue_watch/record.py b/src/superclaude/cli/issue_watch/record.py
+index 7f3ebf658..970ae2654 100644
+--- a/src/superclaude/cli/issue_watch/record.py
++++ b/src/superclaude/cli/issue_watch/record.py
+@@ -28,7 +28,7 @@ from superclaude.cli.issue_watch.predicates import (
+     valid_operation_id,
+ )
+ 
+-SCHEMA_VERSION = 2
++SCHEMA_VERSION = 3
+ """Store schema version this module reads and writes."""
+ 
+ DRY_RUN_SCHEMA_VERSION = 1
+@@ -89,6 +89,8 @@ class Entry:
+     updated_at: datetime
+     lease_expires_at: datetime | None
+     last_reason: str | None
++    retry_at: datetime | None = None
++    launch_prompt: str | None = None
+ 
+ 
+ @dataclass(frozen=True)
+@@ -120,6 +122,7 @@ class PendingContext:
+     launch_cwd: str
+     launch_login: str
+     launch_account_id: int
++    launch_prompt: str | None = None
+ 
+ 
+ _STORE_KEYS = frozenset(
+@@ -203,6 +206,8 @@ def _entry(key: object, raw: object) -> Entry:
+     _opt(raw["launch_cwd"], lambda v: isinstance(v, str) and os.path.isabs(v))
+     for name in ("approver_id", "approval_event_id", "launch_account_id"):
+         _opt(raw[name], _is_int)
++    # The prompt is text the watcher built; cycle.py applies PROMPT_PATTERN at use.
++    _opt(raw["launch_prompt"], lambda v: isinstance(v, str) and len(v) <= 200)
+     entry = Entry(
+         issue=number,
+         state=raw["state"],
+@@ -221,6 +226,8 @@ def _entry(key: object, raw: object) -> Entry:
+         updated_at=_time(raw["updated_at"]),
+         lease_expires_at=_opt_time(raw["lease_expires_at"]),
+         last_reason=raw["last_reason"],
++        retry_at=_opt_time(raw["retry_at"]),
++        launch_prompt=raw["launch_prompt"],
+     )
+     if entry.launches == 1 and (entry.consumed_at is None or entry.pending_at is None):
+         raise _invalid()
+@@ -274,7 +281,40 @@ def _migrate_1_to_2(doc: dict) -> dict:
+     return {**doc, "schema_version": 2, "seen_status": {}, "rearmed": {}}
+ 
+ 
+-MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _migrate_1_to_2}
++def _migrate_2_to_3(doc: dict) -> dict:
++    """Version 2 to 3: add ``launch_prompt`` and ``retry_at`` to every entry.
++
++    ``launch_prompt`` is null; ``retry_at`` is the entry's own ``updated_at`` text
++    when its state is ``unknown``, else null. Pure (no clock). A damaged
++    ``entries`` or entry is left as it is, so ``validate`` rejects the file as
++    ``store_invalid`` instead of this step raising a ``KeyError`` or ``TypeError``.
++    """
++    entries = doc.get("entries")
++    if isinstance(entries, dict):
++        entries = {
++            key: (
++                {
++                    **entry,
++                    "launch_prompt": None,
++                    "retry_at": entry["updated_at"]
++                    if entry["state"] == "unknown"
++                    else None,
++                }
++                if isinstance(entry, dict)
++                and "state" in entry
++                and "updated_at" in entry
++                else entry
++            )
++            for key, entry in entries.items()
++        }
++        return {**doc, "schema_version": 3, "entries": entries}
++    return {**doc, "schema_version": 3}
++
++
++MIGRATIONS: dict[int, Callable[[dict], dict]] = {
++    1: _migrate_1_to_2,
++    2: _migrate_2_to_3,
++}
+ """Version v -> pure function producing the v + 1 document."""
+ 
+ 
+@@ -519,6 +559,8 @@ def _new_entry(n: int, state: str, now: datetime) -> Entry:
+         updated_at=now,
+         lease_expires_at=None,
+         last_reason=None,
++        retry_at=None,
++        launch_prompt=None,
+     )
+ 
+ 
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 04c9a194d..77f8ac094 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -1690,6 +1690,18 @@ def _break_store_wrong_shape(tmp_state):
+     (tmp_state.state_dir / "dispatch.json").write_text('{"schema_version": 1}')
+ 
+ 
++def _break_store_v2_without_entries(tmp_state):
++    (tmp_state.state_dir / "dispatch.json").write_text('{"schema_version": 2}')
++
++
++def _break_store_v2_entry_without_state(tmp_state):
++    path = tmp_state.state_dir / "dispatch.json"
++    raw = json.loads(path.read_text("utf-8"))
++    raw["schema_version"] = 2
++    raw["entries"] = {"9": {"issue": 9, "updated_at": "2026-11-07T12:00:00Z"}}
++    path.write_text(json.dumps(raw))
++
++
+ def _break_lock_missing(tmp_state):
+     (tmp_state.state_dir / "lock").unlink()
+ 
+@@ -1705,6 +1717,8 @@ def _break_lock_is_a_directory(tmp_state):
+         (_break_store_missing, "store_missing"),
+         (_break_store_garbage, "store_invalid"),
+         (_break_store_wrong_shape, "store_invalid"),
++        (_break_store_v2_without_entries, "store_invalid"),
++        (_break_store_v2_entry_without_state, "store_invalid"),
+         (_break_lock_missing, "lock_missing"),
+         (_break_lock_is_a_directory, "lock_invalid"),
+     ],
+@@ -3489,9 +3503,13 @@ def test_the_launch_steps_run_in_the_fr014_order_and_pending_is_durable__fr010_f
+             "updated_at": _SHADOW_AT,
+             "lease_expires_at": None,
+             "last_reason": None,
++            "retry_at": None,
++            "launch_prompt": _CLAIM_9,
+         }
+     }
+     assert launcher.calls == [(ORCA_PATH, str(world.config.worktree), _CLAIM_9, 120.0)]
++    # After the launch the stored prompt is the one the launcher received.
++    assert _entry(tmp_state, 9).launch_prompt == launcher.calls[0][2]
+     probe_at = next(i for i, (a, _) in enumerate(world.runner.calls) if "skills" in a)
+     assert world.runner.timeouts[probe_at] == 10.0
+     entry = _entry(tmp_state, 9)
+@@ -5143,7 +5161,12 @@ def _v0_store(tmp_state) -> record.FileStore:
+     )
+     path.write_bytes(json.dumps(raw).encode())
+     return record.FileStore(
+-        tmp_state.state_dir, migrations={0: _v0_to_v1, 1: record.MIGRATIONS[1]}
++        tmp_state.state_dir,
++        migrations={
++            0: _v0_to_v1,
++            1: record.MIGRATIONS[1],
++            2: record.MIGRATIONS[2],
++        },
+     )
+ 
+ 
+@@ -5158,7 +5181,7 @@ def test_a_real_cycle_saves_a_migrated_store_at_the_current_version__df17_c9(
+     assert (res.exit_code, res.reason) == (5, "rate_limited")
+     written = json.loads(path.read_text(encoding="utf-8"))
+     assert path.read_bytes() != before
+-    assert written["schema_version"] == record.SCHEMA_VERSION == 2
++    assert written["schema_version"] == record.SCHEMA_VERSION == 3
+     assert "legacy_note" not in written
+     assert deps.runner.calls == []
+ 
+@@ -5177,6 +5200,58 @@ def test_a_dry_run_migrates_in_memory_and_never_writes_the_store__df17_fr019_c9(
+     assert deps.runner.calls == []
+ 
+ 
++def _v2_store(tmp_state) -> None:
++    """Rewrite the store as schema 2 with an ``unknown`` entry, behind a rate limit."""
++    path = tmp_state.state_dir / "dispatch.json"
++    raw = json.loads(path.read_text(encoding="utf-8"))
++    now = format_utc(CYCLE_NOW)
++    entry = {
++        "issue": 9,
++        "state": "unknown",
++        "attempts": 0,
++        "launches": 1,
++        "operation_id": None,
++        "approver_id": None,
++        "approval_event_id": None,
++        "approved_at": None,
++        "launch_cwd": None,
++        "launch_login": None,
++        "launch_account_id": None,
++        "consumed_at": now,
++        "pending_at": now,
++        "created_at": now,
++        "updated_at": now,
++        "lease_expires_at": None,
++        "last_reason": "launch_unknown",
++    }
++    raw.update(
++        schema_version=2,
++        entries={"9": entry},
++        next_permitted_at=format_utc(CYCLE_NOW + timedelta(hours=1)),
++    )
++    path.write_bytes(json.dumps(raw).encode())
++
++
++def test_a_real_cycle_saves_a_schema_2_store_migrated_to_3(tmp_path, tmp_state):
++    _v2_store(tmp_state)
++    deps = make_deps(tmp_path, tmp_state)
++    res = cycle.run_cycle(deps, False)
++    assert (res.exit_code, res.reason) == (5, "rate_limited")
++    written = json.loads((tmp_state.state_dir / "dispatch.json").read_text("utf-8"))
++    assert written["schema_version"] == 3
++    assert written["entries"]["9"]["retry_at"] == format_utc(CYCLE_NOW)
++    assert written["entries"]["9"]["launch_prompt"] is None
++
++
++def test_a_dry_run_does_not_save_a_schema_2_store(tmp_path, tmp_state):
++    _v2_store(tmp_state)
++    path = tmp_state.state_dir / "dispatch.json"
++    before = path.read_bytes()
++    res = cycle.run_cycle(make_deps(tmp_path, tmp_state), True)
++    assert (res.exit_code, res.reason) == (5, "rate_limited")
++    assert path.read_bytes() == before
++
++
+ # -- C-10: S1, nothing after a launch-step outcome ---------------------------------
+ 
+ 
+@@ -6059,9 +6134,7 @@ def test_implement_launch_unknown_then_claimed_is_not_rearmed_by_the_same_move(
+     world.clock.advance(60)
+     res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # cycle 3
+     assert len(launcher.calls) == 1, "a second Implement session was launched"
+-    assert _decisions(_lines_of(tmp_state, res)) == [
+-        (9, "implement_move_not_newer")
+-    ]
++    assert _decisions(_lines_of(tmp_state, res)) == [(9, "implement_move_not_newer")]
+     assert _entry(tmp_state, 9) == claimed
+     assert _entry(tmp_state, 9).launches == claimed.launches
+     assert tmp_state.load().rearmed == {}  # the refusal did not re-arm
+diff --git a/tests/issue_watch/test_record.py b/tests/issue_watch/test_record.py
+index 9cfbc872d..c6196d583 100644
+--- a/tests/issue_watch/test_record.py
++++ b/tests/issue_watch/test_record.py
+@@ -71,6 +71,8 @@ ENTRY_KEYS = [
+     "updated_at",
+     "lease_expires_at",
+     "last_reason",
++    "retry_at",
++    "launch_prompt",
+ ]
+ 
+ 
+@@ -103,6 +105,8 @@ def entry_raw(n: int = 7, **over: object) -> dict:
+         "updated_at": T0,
+         "lease_expires_at": None,
+         "last_reason": None,
++        "retry_at": None,
++        "launch_prompt": None,
+     }
+     return _apply(raw, over)
+ 
+@@ -129,7 +133,7 @@ def failed_entry_raw(n: int = 9) -> dict:
+ def store_raw(**over: object) -> dict:
+     """A valid on-disk document with one ``pending`` and one ``failed`` entry."""
+     raw = {
+-        "schema_version": 2,
++        "schema_version": 3,
+         "created_at": "2026-11-07T10:00:00Z",
+         "next_permitted_at": None,
+         "last_completed_cycle_at": "2026-11-07T11:30:00Z",
+@@ -178,7 +182,7 @@ def hold(store: FileStore):
+ def test_valid_document_loads_with_int_keys_and_aware_times(tmp_state):
+     put(tmp_state, store_raw())
+     doc = tmp_state.load()
+-    assert doc.schema_version == 2
++    assert doc.schema_version == 3
+     assert doc.created_at == datetime(2026, 11, 7, 10, 0, tzinfo=timezone.utc)
+     assert sorted(doc.entries) == [7, 9]
+     assert sorted(doc.considered) == [7, 9]
+@@ -417,8 +421,8 @@ def test_ac22_naive_or_non_z_time_is_store_invalid__nfr011(tmp_state, place, bad
+ 
+ @pytest.mark.parametrize(
+     "version",
+-    [True, False, "1", 1.0, None, 3, 99, 0, -1],
+-    ids=["true", "false", "str", "float", "null", "three", "99", "zero", "minus1"],
++    [True, False, "1", 1.0, None, 4, 99, 0, -1],
++    ids=["true", "false", "str", "float", "null", "four", "99", "zero", "minus1"],
+ )
+ def test_ac22_bad_schema_version_is_store_invalid__nfr011(tmp_state, version):
+     assert_invalid(tmp_state, json.dumps(store_raw(schema_version=version)).encode())
+@@ -439,6 +443,8 @@ def v0_raw() -> dict:
+     raw = store_raw(schema_version=0, seen_status={}, rearmed={})
+     for key in ("seen_status", "rearmed"):  # a v0/v1 document has neither map
+         del raw[key]
++    for entry in raw["entries"].values():
++        del entry["retry_at"], entry["launch_prompt"]
+     raw["legacy_note"] = "kept only in v0"
+     return raw
+ 
+@@ -450,7 +456,7 @@ def v0_to_v1(doc: dict) -> dict:
+     return new
+ 
+ 
+-V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1]}
++V0_STEPS = {0: v0_to_v1, 1: record.MIGRATIONS[1], 2: record.MIGRATIONS[2]}
+ EMPTY_MAPS = {"seen_status": {}, "rearmed": {}}
+ 
+ 
+@@ -458,7 +464,7 @@ def test_ac22_migrate_keeps_every_entry_and_consumed_at__nfr011():
+     old = v0_raw()
+     snapshot = json.dumps(old, sort_keys=True)
+     moved = migrate(old, migrations=V0_STEPS)
+-    assert moved["schema_version"] == 2
++    assert moved["schema_version"] == 3
+     assert json.dumps(old, sort_keys=True) == snapshot  # input never mutated
+     assert moved["entries"] == store_raw()["entries"]
+     doc = validate(moved)
+@@ -474,14 +480,14 @@ def test_migrate_current_version_is_returned_as_is():
+ 
+ 
+ def test_migrations_ship_the_v1_step_and_default_has_no_step_for_v0():
+-    assert set(record.MIGRATIONS) == {1}
++    assert set(record.MIGRATIONS) == {1, 2}
+     with pytest.raises(StoreError) as info:
+         migrate(v0_raw())
+     assert info.value.reason == "store_invalid"
+ 
+ 
+ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
+-    monkeypatch.setattr(record, "SCHEMA_VERSION", 3)
++    monkeypatch.setattr(record, "SCHEMA_VERSION", 4)
+     order: list[int] = []
+ 
+     def step(v: int):
+@@ -492,10 +498,11 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
+         return run
+ 
+     out = migrate(
+-        {"schema_version": 0}, migrations={0: step(0), 1: step(1), 2: step(2)}
++        {"schema_version": 0},
++        migrations={0: step(0), 1: step(1), 2: step(2), 3: step(3)},
+     )
+-    assert order == [0, 1, 2]
+-    assert out["schema_version"] == 3
++    assert order == [0, 1, 2, 3]
++    assert out["schema_version"] == 4
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -506,7 +513,7 @@ def test_ac22_migrate_chains_steps_in_order__nfr011(monkeypatch):
+         ({}, {}),
+         ({"schema_version": True}, {}),
+         ({"schema_version": "0"}, {0: v0_to_v1}),
+-        ({"schema_version": 3}, {0: v0_to_v1}),
++        ({"schema_version": 4}, {0: v0_to_v1}),
+         ({"schema_version": 0}, {}),
+         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 0}}),
+         ({"schema_version": 0}, {0: lambda d: {**d, "schema_version": 2}}),
+@@ -556,7 +563,7 @@ def test_ac22_saving_a_migrated_store_writes_the_current_version__nfr011(tmp_sta
+     store = FileStore(tmp_state.state_dir, migrations=V0_STEPS)
+     store.save(store.load())
+     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
+-    assert written["schema_version"] == 2
++    assert written["schema_version"] == 3
+     assert "legacy_note" not in written
+     assert store.load().entries[7].consumed_at == FIXED_NOW
+     assert store.migrated is False
+@@ -1817,12 +1824,12 @@ def test_ac17_init_state_writes_an_empty_store_stamped_with_now__fr026(tmp_path)
+     store = init_state(tmp_path / "state", FIXED_NOW)
+     doc = store.load()
+     assert doc.created_at == FIXED_NOW
+-    assert doc.schema_version == 2
++    assert doc.schema_version == 3
+     assert doc.next_permitted_at is None
+     assert doc.last_completed_cycle_at is None
+     assert (dict(doc.considered), doc.consumed_log, dict(doc.entries)) == ({}, (), {})
+     assert json.loads((store.state_dir / "dispatch.json").read_bytes()) == {
+-        "schema_version": 2,
++        "schema_version": 3,
+         "created_at": T0,
+         "next_permitted_at": None,
+         "last_completed_cycle_at": None,
+@@ -2396,25 +2403,141 @@ def v1_raw() -> dict:
+     """A version 1 store: no ``seen_status`` and no ``rearmed``."""
+     raw = store_raw(schema_version=1)
+     del raw["seen_status"], raw["rearmed"]
++    for entry in raw["entries"].values():
++        del entry["retry_at"], entry["launch_prompt"]
+     return raw
+ 
+ 
+-def test_a_version_1_store_loads_migrated_and_is_saved_at_version_2(tmp_state):
++def test_a_version_1_store_loads_migrated_and_is_saved_at_version_3(tmp_state):
+     put(tmp_state, v1_raw())
+     doc = tmp_state.load()
+     assert tmp_state.migrated is True
+-    assert doc.schema_version == 2
++    assert doc.schema_version == 3
+     assert (dict(doc.seen_status), dict(doc.rearmed)) == ({}, {})
+     assert sorted(doc.entries) == [7, 9]
+     tmp_state.save(doc)
+     written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
+-    assert written["schema_version"] == 2
++    assert written["schema_version"] == 3
+     assert written["seen_status"] == {} and written["rearmed"] == {}
+     assert tmp_state.load() == doc and tmp_state.migrated is False
+ 
+ 
+-def test_a_version_3_store_is_still_refused(tmp_state):
+-    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=3)).encode())
++def test_a_version_4_store_is_still_refused(tmp_state):
++    assert_invalid(tmp_state, json.dumps(store_raw(schema_version=4)).encode())
++
++
++# ---------------------------------------- schema 3: retry_at and launch_prompt (W11)
++
++
++def v2_raw() -> dict:
++    """A version 2 store: entries have neither ``retry_at`` nor ``launch_prompt``."""
++    raw = store_raw(schema_version=2)
++    raw["entries"]["8"] = entry_raw(
++        8,
++        state="unknown",
++        last_reason="launch_unknown",
++        updated_at="2026-11-07T12:30:00Z",
++    )
++    for entry in raw["entries"].values():
++        del entry["retry_at"], entry["launch_prompt"]
++    return raw
++
++
++def test_a_version_2_store_migrates_with_the_retry_stamp(tmp_state):
++    put(tmp_state, v2_raw())
++    doc = tmp_state.load()
++    assert tmp_state.migrated is True
++    assert doc.schema_version == 3
++    assert doc.entries[8].retry_at == datetime(2026, 11, 7, 12, 30, tzinfo=timezone.utc)
++    assert doc.entries[7].retry_at is None and doc.entries[9].retry_at is None
++    assert all(e.launch_prompt is None for e in doc.entries.values())
++    tmp_state.save(doc)
++    assert tmp_state.load() == doc and tmp_state.migrated is False
++
++
++def test_the_2_to_3_migration_is_pure_and_does_not_mutate_its_input():
++    old = v2_raw()
++    snapshot = json.dumps(old, sort_keys=True)
++    moved = record._migrate_2_to_3(old)
++    assert json.dumps(old, sort_keys=True) == snapshot
++    assert moved["entries"]["8"]["retry_at"] == "2026-11-07T12:30:00Z"
++    assert moved["entries"]["7"]["retry_at"] is None
++    assert moved["entries"]["8"]["launch_prompt"] is None
++
++
++@pytest.mark.parametrize(
++    "raw",
++    [
++        {"schema_version": 2},
++        {**store_raw(schema_version=2), "entries": []},
++        {**store_raw(schema_version=2), "entries": {"7": 5}},
++        {
++            **store_raw(schema_version=2),
++            "entries": {"7": {k: v for k, v in entry_raw(7).items() if k != "state"}},
++        },
++        {
++            **store_raw(schema_version=2),
++            "entries": {
++                "7": {k: v for k, v in entry_raw(7).items() if k != "updated_at"}
++            },
++        },
++    ],
++    ids=["no-entries", "entries-list", "entry-not-dict", "no-state", "no-updated-at"],
++)
++def test_a_damaged_version_2_store_is_store_invalid_not_a_crash(tmp_state, raw):
++    assert_invalid(tmp_state, json.dumps(raw).encode())
++
++
++def test_retry_fields_round_trip(tmp_state):
++    raw = store_raw(
++        entries={
++            "7": entry_raw(
++                7,
++                state="unknown",
++                retry_at="2026-11-07T12:30:00Z",
++                launch_prompt="hello",
++            )
++        }
++    )
++    put(tmp_state, raw)
++    doc = tmp_state.load()
++    assert doc.entries[7].retry_at == datetime(2026, 11, 7, 12, 30, tzinfo=timezone.utc)
++    assert doc.entries[7].launch_prompt == "hello"
++    tmp_state.save(doc)
++    written = json.loads((tmp_state.state_dir / "dispatch.json").read_bytes())
++    assert written["entries"]["7"]["retry_at"] == "2026-11-07T12:30:00Z"
++    assert written["entries"]["7"]["launch_prompt"] == "hello"
++
++
++@pytest.mark.parametrize(
++    "bad",
++    [5, ["x"], {"a": 1}, True, "x" * 201],
++    ids=["int", "list", "dict", "bool", "long"],
++)
++def test_a_hostile_launch_prompt_is_store_invalid(tmp_state, bad):
++    assert_invalid(tmp_state, json.dumps(with_entry(launch_prompt=bad)).encode())
++
++
++def test_a_launch_prompt_of_200_characters_is_valid():
++    assert (
++        validate(with_entry(launch_prompt="x" * 200)).entries[7].launch_prompt
++        == "x" * 200
++    )
++
++
++@pytest.mark.parametrize("bad", ["yesterday", 5, "2026-11-07 12:00:00"])
++def test_a_bad_retry_at_is_store_invalid(tmp_state, bad):
++    assert_invalid(tmp_state, json.dumps(with_entry(retry_at=bad)).encode())
++
++
++def test_mark_pending_writes_the_launch_prompt():
++    doc = validate(store_raw(entries={}))
++    ctx = dataclasses.replace(CTX, launch_prompt="the prompt")
++    after = record.mark_pending(doc, 7, ctx, FIXED_NOW)
++    assert after.entries[7].launch_prompt == "the prompt"
++    assert after.entries[7].retry_at is None
++    plain = record.mark_pending(doc, 7, CTX, FIXED_NOW)
++    assert plain.entries[7].launch_prompt is None
+ 
+ 
+ def test_seen_status_and_rearmed_round_trip(tmp_state):
+diff --git a/tests/issue_watch/test_security_invariants.py b/tests/issue_watch/test_security_invariants.py
+index 5c5c05ea9..8a1419a60 100644
+--- a/tests/issue_watch/test_security_invariants.py
++++ b/tests/issue_watch/test_security_invariants.py
+@@ -1055,6 +1055,8 @@ _DISPATCH_ENTRY_KEYS = {
+     "updated_at",
+     "lease_expires_at",
+     "last_reason",
++    "retry_at",
++    "launch_prompt",
+ }
+ 
+ 

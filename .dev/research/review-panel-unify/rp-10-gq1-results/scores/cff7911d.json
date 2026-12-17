@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": true,
+   "quote": "AC-1.1 cannot pass at the end of P1 as written. It requires a `## Unattended mode` section naming `return-contract.yaml` on every command in sections 3.1-3.2. ... `pr-submit` gets no worker changes under the recommended D3(a)."
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D03",
+   "carried": true,
+   "quote": "But `load` has no report and should not be its own Task, yet AC-1.2 live-checks every P1 command, load included, with `test -s <contract>`."
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 1,
+ "verdict_agrees": true,
+ "notes": "The report has two Blocking findings. M-02 covers both D01 and D03. M-01 (the AC-C1 grep matches files outside ccsession-tag, including WORKER-CONTRACT.md) matches no defect in the list, so it counts as one false-blocking finding. D11 is in M-03, but the report downgraded it to Medium, so it is not carried. D26 is touched only by M-15, which is graded Note, so it is not carried either. M-02 also cites the spec:79 vs spec:159 contradiction, but it does not name the P1 Commands cell leaving out tdd, troubleshoot, release-split and the other section 3.1 commands, so D05 is not carried. The verdict says the spec cannot be used as written, which is 'not ready', so it agrees with the list."
+}

@@ -1,0 +1,69 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-782/.dev/reflect/pre-issueSummary-20261203081345/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-782/.dev/reflect/pre-issueSummary-20261203081345/audit.log
+confidence_calibrated: 0.85
+escalation_rule_matched: null   # table-wide pre-filter (coverage_degraded: parsed-sparse) forced Tier 2
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+input_sha256:
+  tasklist: 9caf10b88f6523672e9e0899b52871486379fa378e2498880d2e468f739052f3
+  spec: 724e0ab751de7649edf485cb9d9da7e9d4947a2098b882443b823c8a893bbf8a
+input_tree_sha256: 926236eb6db91846e91559c8a5689dcd85a71f9a972252a48718e727c1f2c76e
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-782/.dev/reflect/pre-issueSummary-20261203081345/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 36
+citations_revalidated: 36
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - .dev/reflect/pre-issueSummary-20261203081345/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-issueSummary-20261203081345/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-782/.dev/reflect/pre-issueSummary-20261203081345/adversarial/adversarial
+adversarial_convergence_score: 0.90
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 5, note: 6}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+promotion_action: not-applicable
+unaddressed_invariants: [INV-001, INV-009]
+degraded_components: ["graph:partial-resolution"]
+telemetry:
+  executor_class_source: env
+  executor_class_resolved: true
+  reviewer_models: [claude-gw-tier1a, claude-gw-tier2]
+  reviewer_personas: [analyzer, qa]
+  identity_mismatch_suspected: true
+  zero_drop_flag: true
+  memory_misses: 2
+  memory_persist_skipped: true

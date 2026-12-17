@@ -1,0 +1,115 @@
+contract_version: "1.9.0"
+status: partial   # 3 of 23 citations dropped by the evidence validator; the plan verdict is PASS (with notes)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-789/.dev/reflect/pre-issueSummary-20261203222024/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-789/.dev/reflect/pre-issueSummary-20261203222024/audit.log
+confidence_calibrated: 0.82   # calibrated score of the base card; Tier 1 card 0.64; reviewer-2 card 0.65; the merged card was not re-calibrated
+escalation_rule_matched: 5
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null
+coverage_pct_union: 0.625
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-007, INF-008]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 (not applicable to a pre-execution run)
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_skip_reason: null
+runtime_surface_sweep_ran: false
+reachability_gate_ran: false
+reachability_skip_reason: spec-and-tasklist-absent   # n/a in UC-1: no diff, no gate
+reuse_sweep_ran: false
+
+# input integrity
+input_sha256: {tasklist: 615ecaeec5d2322402eb1081e419ee09b15e45ffe43c60f4288366c81d83b47c, spec: a462363179c906b0d9a67f4c272854f4dd4529a80e401bde70013bc560c48ef0}
+input_tree_sha256: 1e7d3150d4f84e55c8160e2e453b730f7925ec50eabbaae83d3c06944e0726df
+input_tree_file_count: 10
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-789/.dev/reflect/pre-issueSummary-20261203222024/artifacts/input-snapshot.yaml
+input_drift_detected: false
+
+# hallucination guard
+citations_total: 23
+citations_revalidated: 23
+citations_dropped: 3
+citations_dropped_extrapolated: 3
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+
+# Tier 2
+reviewer_cards:
+  - .dev/reflect/pre-issueSummary-20261203222024/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-issueSummary-20261203222024/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: .dev/reflect/pre-issueSummary-20261203222024/adversarial/adversarial
+adversarial_convergence_score: 0.8462
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded   # sonnet-class calibrators; reviewers were opus and haiku class, so disjoint from the reviewers, but the calibrator class equals the executor class (this session, tier1b)
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 4}
+
+# asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+
+# promotion (UC-2 only)
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_gate_passed: null
+
+telemetry:
+  degraded_components: ["graph:stale", "adversarial-reduced-fidelity"]
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  reviewer_models: [opus (claude-gw-tier1a), haiku (claude-gw-tier2)]
+  reviewer_personas: [analyzer, qa]
+  memory_persist_skipped: true   # docs/memory/reflect/deviation-patterns-*.md is a tracked file; writing it would add an unrelated file to this issue's commit
+  runs_jsonl_skipped: true       # .dev/reflect/runs.jsonl is not gitignored in this checkout; skipped for the same reason
+  metrics_json_skipped: true
+  reviewer_isolation: disabled
+  t2_engine_requested: null
+  t2_engine_effective: null
+unresolved:
+  - "3 of 23 report citations dropped by the evidence validator (plan:15, plan:19, WORKER-CONTRACT.md:449 qualifier); corrected in REPORT.md, merged card not rewritten"
+  - "adversarial step in reduced form: single-pass scoring, no reverse-order second pass; adversarial return contract status partial, fallback_mode true"
+  - "debate points S-001 and A-001 unresolved"
+  - "codegraph index stale during the run: Grep, Glob and Read only"

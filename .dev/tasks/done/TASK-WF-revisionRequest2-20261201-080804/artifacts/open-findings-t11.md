@@ -1,0 +1,8 @@
+# Open findings of Task 11 (accepted by ruling; written 2026-12-02T05:50:29Z)
+
+Task 11 ended after attempt 2: its last fresh review (tree 1c6b14b90a110be35403f25f101a3d2692f289f9) resolved F1.1, F2.1, F3.1 and F3.2 and raised F4.1 and F4.2 on log lines the fix pass had rebuilt. The parent had them corrected right after that review and checked them mechanically; no third independent review followed, because the retry rule of the restart brief allows none.
+
+## F4.1 and F4.2 (blocking at the review; corrected after it, not independently re-reviewed)
+- Where: the change-log block of the `end` section: 15 rebuilt lines whose quoted words were not in their feed records (F4.1) and line L433 plus the scan sentence at about draft line 2644 (F4.2).
+- What was done: a read-only checker compared the quoted words of every log line with its feed record: before 50 of 849 lines failed (the reviewer named 16), after 0 of 851 (lines checked 851, quote a substring of the record and starting at the changed words 851). Each failing line now quotes one unbroken stretch of the record's after-text. The scan sentence names the checker command, the pattern, the scope, limit none, counts 851/851/0 and the read time 2026-12-02T05:40:53Z. The parent re-ran the checker (851, 851, 0), the one-to-one comparison (851 records, 851 lines, no difference), the slot-label counts (18 and 18) and the hash equality (D11 line equals the script output and the sha256 of the draft: 27794da1b0b95ee30ac15df7739e8c195c8b3e0f4d21cdd3625938f5fd80bad6).
+- Not re-derived after the correction: the summary-section agreement, totals and K-row agreement (those sections did not change after the review that checked them).

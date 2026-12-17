@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261201-052035
+plan_path: ./TASK-WF-issueSummary-20261201-052035.md
+source_path: ./source.md
+source_origin: .dev/issues/590/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201052312/REPORT.md
+unresolved:
+  - "reflect ran at Tier 1 only: the sparse-label rule asked for Tier 2, but the executor-class exclusion and the no-automatic-Opus rule left fewer than 2 disjoint reviewer classes, so no adversarial merge ran"
+  - "reflect evidence validator dropped 4 of 45 citations (wrong source line numbers in the report, not in the plan), so reflect status is partial"
+  - "plan Task 6 needs owner authorization for a live read-only sweep; Task 1 records the unread-result wording choice as unresolved for the owner"
+  - "SUPERSEDED by TASK-WF-issueSummary-20261201-072658: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261201-072658

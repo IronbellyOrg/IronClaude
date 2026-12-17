@@ -1,0 +1,2 @@
+495a411a78f9dec65ec32da65a68f637bb2daf32
+A1 r1-1 F1.1 note docs/user-guide/commands.md:826 ac=T14.AC2 y,n,n,n the guide's --remediate flag-table row still says surgical and regenerate force that route (the forced route is printed, not stored), the old line-44 wording without the R2 and R4 exception; the text is inherited (present in the start snapshot), the task brief names only guide line 829, and the reviewer's quoted AC clause is not byte-present in the AC, so the cap at note applies; follow-up candidate: add the exception to that row

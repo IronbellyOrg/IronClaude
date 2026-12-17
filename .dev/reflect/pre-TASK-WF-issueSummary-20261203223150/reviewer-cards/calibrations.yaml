@@ -1,0 +1,21 @@
+# Blind calibration (confidence-calibrator agent, sonnet class). Calibrator class is sonnet; reviewers were haiku and opus; the Tier 1 card was written by the sonnet-class orchestrator (executor = sonnet), so calibrator_diversity is degraded for the Tier 1 card and full for the reviewer cards.
+calibrator_class: sonnet
+calibrator_diversity: degraded   # executor/orchestrator class equals calibrator class
+cards:
+  tier1_reflection_card:
+    path: .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/reflection-card.yaml
+    self_reported: 0.78
+    scores: {citation_grounding: 0.78, coverage_completeness: 0.72, deviation_classification_clarity: 0.30, risk_surface_coverage: 0.68, recommendation_actionability: 0.40}
+    calibrated: 0.58
+    recommendation: ESCALATE (low_confidence)
+  reviewer_1:
+    path: .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/reviewer-cards/reviewer-1-card.md
+    self_reported: 0.99
+    scores: {citation_grounding: 0.93, coverage_completeness: 0.65, deviation_classification_clarity: 0.85, risk_surface_coverage: 0.70, recommendation_actionability: 0.55}
+    calibrated: 0.74
+    note: calibrated on the first, condensed copy of the card; model identity mismatch (reviewer reported "OpenAI GPT") flagged
+  reviewer_2:
+    path: .dev/reflect/pre-TASK-WF-issueSummary-20261203223150/reviewer-cards/reviewer-2-card.md
+    self_reported: 0.82
+    scores: {citation_grounding: 0.88, coverage_completeness: 0.80, deviation_classification_clarity: 0.78, risk_surface_coverage: 0.88, recommendation_actionability: 0.60}
+    calibrated: 0.79

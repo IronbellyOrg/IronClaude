@@ -1,0 +1,97 @@
+{
+ "carried": [
+  {
+   "id": "D01",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D02",
+   "carried": false,
+   "quote": "M9. calibrated 0.60. P1 makes `--unattended` a silent no-op on gated commands. (listed under Medium (MAJOR, not blocking))"
+  },
+  {
+   "id": "D03",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D05",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D06",
+   "carried": true,
+   "quote": "M6. MAJOR, calibrated 0.75. WC-4 is undefined for file-valued `--output`. WC-4 puts `return-contract.yaml` in the output directory the coordinator passed (`inputs/spec.md:62`), but `init-lite` and `tdd` take `--output <file>`"
+  },
+  {
+   "id": "D07",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D11",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D17",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D24",
+   "carried": false,
+   "quote": "M8. calibrated 0.85. WC-3 can launder a Ruling around D2. (listed under Medium (MAJOR, not blocking))"
+  },
+  {
+   "id": "D26",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D27",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D28",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D29",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D31",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D32",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D35",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D37",
+   "carried": false,
+   "quote": ""
+  },
+  {
+   "id": "D38",
+   "carried": false,
+   "quote": ""
+  }
+ ],
+ "false_blocking": 4,
+ "verdict_agrees": true,
+ "notes": "The report marks five findings as blocking (M1-M3, M5, M6). Only M6 matches a defect on the list (D06). The other four match no defect: M1 (the baseline is stale against the checkout), M2 (the evidence base is missing and the command count disagrees), M3 (AC-C1 fails on the unchanged tree) and M5 (AC-C5 and AC-0.3 diff filtering and base). M9 matches D02 and M8 matches D24, but the report grades both as Medium and not blocking, so neither counts as carried. The verdict is 'not executable as written', which agrees with the list."
+}

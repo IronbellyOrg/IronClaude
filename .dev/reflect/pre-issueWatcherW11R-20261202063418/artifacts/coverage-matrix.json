@@ -1,0 +1,284 @@
+{
+ "parsed_total": 6,
+ "parsed_matched": 4,
+ "coverage_pct": 0.6667,
+ "inferred_total": 18,
+ "inferred_dropped_at_emission": [
+  {
+   "id": "INF-018",
+   "line": 376,
+   "reason": "overlaps a parsed requirement span"
+  },
+  {
+   "id": "INF-020",
+   "line": 140,
+   "reason": "overlaps a parsed requirement span"
+  }
+ ],
+ "union_total": 24,
+ "union_matched": 18,
+ "coverage_pct_union": 0.75,
+ "S_dev_density_union": 0.25,
+ "coverage_degraded": "parsed-sparse",
+ "tasks": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13
+ ],
+ "matrix": [
+  {
+   "id": "T-14",
+   "source": "parsed",
+   "line": 23,
+   "tasks": [
+    5,
+    9,
+    12
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "T-15",
+   "source": "parsed",
+   "line": 23,
+   "tasks": [
+    5,
+    9,
+    12
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "T-10",
+   "source": "parsed",
+   "line": 67,
+   "tasks": [
+    1
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "T-4",
+   "source": "parsed",
+   "line": 82,
+   "tasks": [
+    9
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "R-1",
+   "source": "parsed",
+   "line": 287,
+   "tasks": [],
+   "method": "none"
+  },
+  {
+   "id": "T-11",
+   "source": "parsed",
+   "line": 292,
+   "tasks": [],
+   "method": "none"
+  },
+  {
+   "id": "INF-001",
+   "source": "inferred",
+   "line": 17,
+   "ratio": 0.778,
+   "tasks": [
+    9
+   ],
+   "method": "containment",
+   "quote": "One new method `_recover_unknown`, called in `_steps` after `_discover` and before `_candidates`"
+  },
+  {
+   "id": "INF-002",
+   "source": "inferred",
+   "line": 18,
+   "ratio": 0.571,
+   "tasks": [],
+   "method": "none",
+   "quote": "How many entries the pass revalidates per cycle | At most one"
+  },
+  {
+   "id": "INF-003",
+   "source": "inferred",
+   "line": 19,
+   "ratio": 0.857,
+   "tasks": [
+    9
+   ],
+   "method": "containment",
+   "quote": "Closes the entry's allowance with reason `retry_not_attempted`; the entry stays `unknown`"
+  },
+  {
+   "id": "INF-004",
+   "source": "inferred",
+   "line": 20,
+   "ratio": 0.571,
+   "tasks": [],
+   "method": "none",
+   "quote": "Option a: a nullable `launch_prompt` in the entry, written in the `mark_pending` save"
+  },
+  {
+   "id": "INF-005",
+   "source": "inferred",
+   "line": 21,
+   "ratio": 0.583,
+   "tasks": [],
+   "method": "none",
+   "quote": "After `_revalidate` returns the live Project item, rebuild the prompt with `build_claim_prompt` and require it to equal the bound prompt"
+  },
+  {
+   "id": "INF-006",
+   "source": "inferred",
+   "line": 22,
+   "ratio": 0.636,
+   "tasks": [
+    4
+   ],
+   "method": "containment",
+   "quote": "The schema 3 step stamps each `unknown` entry's `retry_at` with that entry's own `updated_at`, not the migration time"
+  },
+  {
+   "id": "INF-007",
+   "source": "inferred",
+   "line": 24,
+   "ratio": 0.545,
+   "tasks": [],
+   "method": "none",
+   "quote": "re-arming a `claimed` entry needs a Project Status move newer than the launch it would repeat"
+  },
+  {
+   "id": "INF-008",
+   "source": "inferred",
+   "line": 25,
+   "ratio": 0.8,
+   "tasks": [
+    8
+   ],
+   "method": "containment",
+   "quote": "Extract two helpers from `_launch` and call them from both `_launch` and `_replay`: `_find_orca_or_skip` and `_origin_gate`"
+  },
+  {
+   "id": "INF-009",
+   "source": "inferred",
+   "line": 26,
+   "ratio": 0.778,
+   "tasks": [
+    9
+   ],
+   "method": "containment",
+   "quote": "Unchanged: the `retry` list holds only `unknown` entries with an id and a `launch_cwd`"
+  },
+  {
+   "id": "INF-010",
+   "source": "inferred",
+   "line": 27,
+   "ratio": 0.8,
+   "tasks": [
+    10
+   ],
+   "method": "containment",
+   "quote": "Not stored. `status` shows `pending` and, when the audit tail holds a decision line for the issue, its last skip reason as `retry_reason`"
+  },
+  {
+   "id": "INF-011",
+   "source": "inferred",
+   "line": 134,
+   "ratio": 0.778,
+   "tasks": [
+    6
+   ],
+   "method": "containment",
+   "quote": "`launch.AUTO_RETRY_ALLOWED = False`, a module constant with the same docstring pattern as `GOVERNED_LEVELS_ALLOWED`"
+  },
+  {
+   "id": "INF-012",
+   "source": "inferred",
+   "line": 154,
+   "ratio": 1.0,
+   "tasks": [
+    8
+   ],
+   "method": "containment",
+   "quote": "Change it to `DiscoveredIssue | None`."
+  },
+  {
+   "id": "INF-013",
+   "source": "inferred",
+   "line": 358,
+   "ratio": 0.826,
+   "tasks": [
+    11
+   ],
+   "method": "containment",
+   "quote": "Add the same for `AUTO_RETRY_ALLOWED`: a test that fails when the constant is True while `docs/designs/issue-watcher-live-test.md` (not yet written) lacks a recorded result for U1, U2 and U9."
+  },
+  {
+   "id": "INF-014",
+   "source": "inferred",
+   "line": 370,
+   "ratio": 1.0,
+   "tasks": [
+    6
+   ],
+   "method": "containment",
+   "quote": "`AUTO_RETRY_ALLOWED`; `RetryOutcome`, `RETRY_DETAILS`, `RETRY_REPLY_PATHS`, `retry_outcome_of`; `Launcher.retry`, `OrcaLauncher.retry`"
+  },
+  {
+   "id": "INF-015",
+   "source": "inferred",
+   "line": 372,
+   "ratio": 0.688,
+   "tasks": [
+    9
+   ],
+   "method": "containment",
+   "quote": "`_Cand.issue` optional; `_find_orca_or_skip` and `_origin_gate` extracted from `_launch`; `_launch` passes the prompt into `PendingContext`; `_recover_unknown`, `_replay`; call in `_steps`; `status_report` fields"
+  },
+  {
+   "id": "INF-016",
+   "source": "inferred",
+   "line": 373,
+   "ratio": 0.75,
+   "tasks": [
+    6
+   ],
+   "method": "containment",
+   "quote": "the rows of section 5, including `implement_move_not_newer`"
+  },
+  {
+   "id": "INF-017",
+   "source": "inferred",
+   "line": 375,
+   "ratio": 0.714,
+   "tasks": [
+    10
+   ],
+   "method": "containment",
+   "quote": "text form of `status` prints the new retry lines"
+  },
+  {
+   "id": "INF-019",
+   "source": "inferred",
+   "line": 377,
+   "ratio": 0.933,
+   "tasks": [
+    13
+   ],
+   "method": "containment",
+   "quote": "section 10 reasons (line 345), section 10.4 `status` fields (line 466), section 11.4 (lines 552-562), the FU-8 row (line 769)"
+  }
+ ]
+}

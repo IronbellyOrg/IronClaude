@@ -1,0 +1,12 @@
+diff --git a/.dev/issues/761/gap-coverage-761.draft.md b/.dev/issues/761/gap-coverage-761.draft.md
+index 9de48acf0..ae3ff412d 100644
+--- a/.dev/issues/761/gap-coverage-761.draft.md
++++ b/.dev/issues/761/gap-coverage-761.draft.md
+@@ -7,6 +7,7 @@ status: draft, not approved. STOP at G2: no git add, commit, push, comment or fi
+ author: clayphi
+ gh read time (UTC): 2026-11-29T03:25:57Z
+ baseline IronClaude: `integration` at `44e877319`
++post-baseline reads: IronClaude origin/integration at 02076ed80ce47ac078d15bfacec47827b6722953 (fetched 2026-11-30T21:15Z, 40 commits after 44e877319; read with git show and git grep; line numbers elsewhere in this document stay at 44e877319)
+ baseline Coder: `main` at `0aaf1143c87726fd5fef7dfa224ee8fc088dedbc` (read with `gh api repos/IronbellyOrg/Coder/commits/main`; commit date 2026-11-27T21:56:45Z)
+ baseline IronFlow: clone HEAD `a04c2754`, branch `docs/agent-work-coordinator-spec` (value taken from the enrichment section 0, not re-read in this task; the Iteration 4 plan folder is untracked and `volatile`)
+ baseline details (re-read in Task 2; every read of that task ran between 2026-11-29T03:29Z and 03:36Z, and a register row gives the minute of its read):

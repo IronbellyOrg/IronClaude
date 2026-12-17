@@ -1,0 +1,23 @@
+{
+ "agent": "confidence-calibrator",
+ "tag": "var-5",
+ "session_id": "a6addb27-5c9d-4181-93ab-ef1cf59cd296",
+ "n_subagents": 1,
+ "main_cost_usd": 0.6562635,
+ "main_wall_s": 49,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/a6addb27-5c9d-4181-93ab-ef1cf59cd296/subagents/agent-ad106be850eee748a.jsonl",
+ "agentType": "ab-confidence-calibrator-var",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 5,
+ "startup_tokens": 12217,
+ "cost_units": 40891,
+ "wall_s": 34.2,
+ "total_in": 47789,
+ "total_out": 4863,
+ "prompt_ok": true,
+ "out_chars": 6432
+}

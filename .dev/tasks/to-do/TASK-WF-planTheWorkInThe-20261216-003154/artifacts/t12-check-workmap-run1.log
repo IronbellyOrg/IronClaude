@@ -1,0 +1,23 @@
+PASS 1 story set = key-map minus excluded = split file (208 stories, 124 in Iteration 4)
+PASS 2 every story is open now and not in a milestone (32 stories are closed (they pass); not verifiable, the login cannot read them: IronbellyGroup/GFxAI#79, IronbellyGroup/GFxAI#80; 176 issues opened since the pull, not planned: IronbellyGroup/GFxAI#175, IronbellyGroup/GFxAI#174, IronbellyGroup/GFxAI#173, IronbellyGroup/GFxAI#172, IronbellyGroup/GFxAI#171, IronbellyGroup/GFxAI#170, IronbellyGroup/GFxAI#169, IronbellyGroup/GFxAI#168, IronbellyGroup/GFxAI#167, IronbellyGroup/GFxAI#166, IronbellyGroup/GFxAI#165, IronbellyGroup/GFxAI#164, IronbellyGroup/GFxAI#163, IronbellyGroup/GFxAI#162, IronbellyGroup/GFxAI#161, IronbellyGroup/GFxAI#160, IronbellyGroup/GFxAI#159, IronbellyGroup/GFxAI#158, IronbellyGroup/GFxAI#157, IronbellyGroup/GFxAI#156, IronbellyGroup/GFxAI#155, IronbellyGroup/GFxAI#154, IronbellyOrg/Coder#653, IronbellyOrg/Coder#649, IronbellyOrg/Coder#645, IronbellyOrg/Coder#644, IronbellyOrg/Coder#640, IronbellyOrg/Coder#637, IronbellyOrg/Coder#636, IronbellyOrg/Coder#634)
+PASS 3 markdown equals json (id, link, starts, lane, gate)
+PASS 4 lanes: every prerequisite runs first, in the same lane
+PASS 5 start conditions follow lane position and prerequisites
+PASS 6 no text makes someone other than the owner the actor
+PASS 7 every referenced issue survives in its story (1414 mentions)
+PASS 8 gates and status notes are all shown (32 gates)
+PASS 9 no em or en dashes
+PASS 10 no story is Leandro's or William's (208 stories, owners: Clay, Ryan)
+PASS 11 GitHub assignees keep their issues (still assigned to IB-Lea on GitHub, to swap at the board update: ; closed stories whose closing assignee is swill-ib (information only): #672)
+PASS 15 owner statements in the texts are true
+PASS 16 ccsession work is Clay's
+PASS 19 Ironeye work is Ryan's
+PASS 20 IronOps and InfraDocs work is Ryan's
+PASS 17 no recommendation contradicts its gate or its placement
+PASS 18 no cut-off notes; every json story has repository, number and url
+PASS 12 apply-xlink.sh changes nothing when run again
+PASS 13 page script parses and reads fields and files that exist
+PASS 14 overview counts equal the stories
+PASS 21 the handoff folder names William only in its one history sentence (159 files read)
+
+ALL CHECKS PASS

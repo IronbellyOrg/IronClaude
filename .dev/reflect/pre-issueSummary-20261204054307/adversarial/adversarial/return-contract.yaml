@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204054307/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-954/.dev/reflect/pre-issueSummary-20261204054307/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "A --check that exits 0 proves the sweep will accept the kept copy", severity: HIGH}
+    - {id: INV-002, category: state_variables, assumption: "keep writes into the folder the sweep reads (default root is found from the current folder)", severity: HIGH}
+    - {id: INV-004, category: guard_conditions, assumption: "The new kept-copy reader cannot crash the sweep", severity: HIGH}
+# Notes
+# - status is partial because convergence is BLOCKED_BY_INVARIANTS (three HIGH UNADDRESSED items); depth standard has no Round 3.
+# - convergence_score 1.0 is agreed_points / total_diff_points by the at-least-2-of-3 rule; unanimous on 20 of 26 (0.77).
+# - unresolved_conflicts counts the three points where the final grade differs from a dissenting advocate (C-008, C-009, C-010). Each was settled by the orchestrator with the reason recorded in merged-output.md (M4, M5, M6) and refactor-plan.md.
+# - invocation_method task-agent: the five Step 1-5 stages were run by the orchestrator with Task agents as advocates and fault-finder; the merge was inline.

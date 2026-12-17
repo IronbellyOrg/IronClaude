@@ -1,0 +1,26 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261203072554/merged-review-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261203072554/adversarial"
+  status: "success"
+  base_variant: "opus:refactorer"   # Variant 3, reviewer-3-card.md
+  unresolved_conflicts: 0
+  # Round 2 rebuttals ran as fresh read-only agents per variant, each reading the full Round 1
+  # transcript, because SendMessage to the Round 1 agents was blocked by the session's
+  # launch-level hook.
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  # The probe found 4 HIGH items UNADDRESSED in the plan (INV-001, INV-002, INV-004, INV-009).
+  # The consensus carries each one as a Blocking finding (M2, M4/M6, M5), so none is left
+  # unaddressed. See invariant-probe.md, section "Reconciliation".
+  unaddressed_invariants: []
+  findings_by_final_grade:
+    blocking: 6   # M1-M6
+    medium: 5     # M7-M11
+    note: 1       # M12
+  grade_changed_by_debate:
+    - "M4 (R1-F3 Medium -> Blocking)"
+    - "M5 (R1-F7 Medium -> Blocking)"
+    - "M7 (R3-F10 Note -> Medium)"
+    - "M9 (R1-F9 Note -> Medium)"

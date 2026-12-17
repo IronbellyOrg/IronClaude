@@ -1,0 +1,4 @@
+# implement ledger — source: ./TASK-WF-planTheSmallestT-20261201-223854.md — created: 2026-12-02T16:19:09Z
+PLAN: sha256=10af92e2b42a276fc613164bf8487980186f93a006582440ac9752b3017f95c2 source_sha256=0f1979ce7a52fb40d64bc2607de34e7e2ab44572fd08ad2d556c72b5490b5932
+T1: start sha=2540e07b859a4da86e2450c102b0aa5eb39a77a4
+T1: blocked verdict=missing ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5,T1.AC6,T1.AC7,T1.AC8 evidence=T1.AC1@./artifacts/independent-stop-review.md:23,T1.AC2@./artifacts/independent-stop-review.md:24,T1.AC3@./artifacts/independent-stop-review.md:25,T1.AC4@./artifacts/independent-stop-review.md:26,T1.AC5@./artifacts/independent-stop-review.md:27,T1.AC6@./artifacts/independent-stop-review.md:28,T1.AC7@./artifacts/independent-stop-review.md:29,T1.AC8@./artifacts/independent-stop-review.md:30,./artifacts/task-1-focused-3.txt:93 extras=lint:skip,typecheck:skip,test:fail files=tests/swarm/test_tmux_detached.py

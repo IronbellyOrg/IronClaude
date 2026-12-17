@@ -1,0 +1,29 @@
+input_tree_sha256: 32ad9342314cdd279cd4671a7746a2c8f313b25adcedcb76a9a35320a9ad06bb
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-design-20261204-054924/TASK-WF-design-20261204-054924.md
+    sha256: 2e1dcc696f33bfb92aadb216431f9beff3753956bfbfbbc6cff8cb0aaa282105
+  - path: .dev/tasks/to-do/TASK-WF-design-20261204-054924/source.md
+    sha256: 5ec6f39f3e300951277faa85e9ecdbe651a85063268b41290b5ef601ab333d90
+  - path: src/superclaude/cli/issue_pipeline/cli.py
+    sha256: b47f31ab212c57f9784f8100db6eb3aaaa9ac2c3727a376894993790ceb4b6b2
+  - path: src/superclaude/cli/issue_pipeline/handoff.py
+    sha256: ac3f5e85290d9b949e74a0f3c54f063a731f2484cd8303e1c7c95b79f4b247de
+  - path: src/superclaude/cli/issue_pipeline/route_floor.py
+    sha256: c887eeaa13fbcad02a0a71ebb1aa45976607f70aafc047e76d7adbac2e38b186
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 6e115ea36388e453383a2bb6ab314cb5d2d86835c5c5ffea025bf51b9c3778a4
+  - path: src/superclaude/skills/sc-issue-protocol/refs/chains.md
+    sha256: 108a55ec13d5824689627f63b5bd224bfc5d12abe248bf0989be360d8f195afe
+  - path: src/superclaude/skills/sc-issue-protocol/refs/claim.md
+    sha256: 8d1e914ec16a1843088b9cddaf6434cf8a2b728fe39fe2d186da52b65ac59bf4
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: a13d96a732b92e10d3336e5ae7a2b42ad5c2830ea33ec73cfdf01d962075fdd3
+  - path: src/superclaude/skills/sc-issue-protocol/templates/next-steps.md
+    sha256: b176a7d4c99a4c577faf9f169dc9beb7cffb3d0963595137462bad69a91588d6
+  - path: tests/issue_pipeline/test_handoff_cli.py
+    sha256: 6fd30e4f036829b12d60760d8845d9d3501934794bca02148c2abe8572414c03
+  - path: tests/skills/test_issue_orca_worktree.py
+    sha256: e5cda7b23e5055a62fee5d40dcfab89dcc12ea6366e467313eee223a7f592285
+  - path: tests/skills/test_issue_protocol.py
+    sha256: 9e76799e6b5233b93587a4700c8f97fec797d6ae4c0fea80ec90549990484aa3
+file_count: 13

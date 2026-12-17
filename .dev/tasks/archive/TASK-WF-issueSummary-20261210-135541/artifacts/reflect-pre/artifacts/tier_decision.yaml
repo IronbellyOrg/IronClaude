@@ -1,0 +1,20 @@
+selected_tier: 2
+fired_rule_number: null          # table-wide pre-filter fired before any STOP row
+coverage_degraded: parsed-sparse # Step 1B.2b: inferred_count (10) > parsed_count (0)
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1                  # 5 tasks, 4 files
+  task_count: 1
+  blast_radius: 1                # relay and its tests, one contract document
+  spec_density: 2                # no labeled IDs; Pass 2 inference needed
+  ambiguity_signals: 1           # default-suite gap
+escalation_reason: "coverage_degraded parsed-sparse forbids the Tier-1 stop (Step 1B.2b); no explicit --tier 1 or --depth quick pin"
+t2_engine_requested: panel       # default
+t2_engine_effective: legacy      # rule D4: gateway aliases (claude-gw-*) do not map onto the tier file's native model ids
+panel_fallback_reason: "gateway model aliases: `superclaude review panel resolve --template @wonsol --env anthropic-only` resolved claude-sonnet-5-5 and claude-haiku-5-5 (one stand-in slot) while this session's aliases are claude-gw-tier1a, claude-gw-tier1b and claude-gw-tier2; the pinned ids cannot be launched here"
+reviewer_rotation:
+  executor_class: sonnet         # this session runs as claude-gw-tier1b, the sonnet alias; executor_class_source: log-heuristic (session model; no flag or env value)
+  removed_from_rotation: sonnet
+  reviewers: [haiku (analyzer), opus (qa)]   # N=2 floor met
+  calibrator: sonnet             # disjoint from the reviewers; equals the executor class, so the three-way partition is degraded on that axis

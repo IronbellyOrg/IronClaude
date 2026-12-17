@@ -1,0 +1,14 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261203222024/adversarial/adversarial/merged-reviewer-card.md"
+  convergence_score: 0.8462
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261203222024/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 2
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  # why partial and fallback_mode true: the position-bias dual pass was not run (single-pass scoring by the orchestrator);
+  # unresolved diff points S-001 (cosmetic) and A-001; B's round 2 rebuttal was saved by the orchestrator from the advocate's reply.
+  # Convergence 11 of 13 = 0.8462 against 0.80; no HIGH-severity unaddressed invariant.

@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: null              # table-wide pre-filter fired before any STOP row
+coverage_degraded: parsed-sparse     # Step 1B.2b: inferred_count 26 > parsed_count 0
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 2          # 16 tasks over about 20 files
+  task_count: 2
+  blast_radius: 1        # prose only, one mirrored copy
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "coverage_degraded: parsed-sparse forbids a Tier 1 stop (SKILL.md section 4.1 step 1B.2b); no --tier or --depth pin was given"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

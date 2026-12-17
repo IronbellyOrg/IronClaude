@@ -198,6 +198,12 @@ def test_hook_unicode_command_survives_request_serialization(job, char):
         ("old", ""),
         ("old", "full\nextra"),
         ("old", "degraded"),
+        ("old", "full\nx\n"),
+        ("old", "worktree\nx\n"),
+        ("old", "full-submit\n\n"),
+        ("old", "full-submit\n" + "b" * 256),
+        ("old", "full-submit\nbad\x01branch\n"),
+        ("old", "full-submit\nx\ny\n"),
         ("../bad", None),
     ],
 )
@@ -210,7 +216,21 @@ def test_prepare_requires_exact_existing_governed_session(job, sid, content):
     assert not (job.root / "requests").exists()
 
 
-@pytest.mark.parametrize("level", ["worktree", "full", "full-submit", "full-submit\n"])
+@pytest.mark.parametrize(
+    "level",
+    [
+        "worktree",
+        "full",
+        "full-submit",
+        "full-submit\n",
+        "full-submit\nx/issue-1\n",
+        "full-submit\nx/issue-1",
+        # a second line the guards will not accept as a branch still leaves the
+        # session governed, so the guards (not the selector) refuse its pushes
+        "full-submit\nbad branch\n",
+        "full-submit\n" + "b" * 255,
+    ],
+)
 def test_allowed_levels_and_tool_id(job, level):
     job.bind("old", level)
     result = job.call("prepare", "old", "true", "tool_1")
@@ -443,6 +463,27 @@ def test_release_live_job_and_invalid_bound_state(job, tmp_path):
         "reason": "released",
     }
     assert not job.records()
+
+
+@pytest.mark.parametrize(
+    "record",
+    ["full-submit\nx/issue-1\n", "full-submit\nbad branch\n", "full-submit"],
+)
+def test_identify_keeps_a_full_submit_record_governed_whatever_its_branch_line(
+    job, tmp_path, record
+):
+    # The selector does not judge the branch: the pre-push hook must see a governed
+    # session for a bad second line so it can refuse the push itself.
+    go, output, ready = (tmp_path / name for name in ("go", "output", "ready"))
+    process = job.start(
+        f"touch {ready}; while [ ! -e {go} ]; do sleep .03; done; {job.selector(output)}"
+    )
+    wait_for(ready.exists)
+    pid = json.loads(job.live_record().read_text())["pid"]
+    job.bind("old", record)
+    assert job.identify(pid) == {"status": "governed", "session_id": "old"}
+    go.touch()
+    process.communicate(timeout=10)
 
 
 @pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT, signal.SIGHUP])

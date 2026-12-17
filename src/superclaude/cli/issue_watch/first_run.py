@@ -17,7 +17,7 @@ When every step passes the config is rewritten with ``enabled: true`` (an atomic
 keeps mode 600). When one fails the config stays ``enabled: false``. Either way a short report is
 written to ``<state dir>/first-run.txt``: the result line, the ship gate (``GOVERNED_LEVELS_ALLOWED``
 of ``launch.py``: closed means only Pipeline None launches), the check of the ``Approved`` field and
-``warning: approver_is_launch_account`` when the approvers file holds the launch account.
+the approver lines of ``cycle.roster_report`` (the same lines ``check-config`` prints).
 
 It is idempotent: a repository whose config is already enabled is left alone and runs no check.
 Nothing here runs a process itself: the dry-run cycles take their dependencies from the caller's
@@ -231,7 +231,13 @@ def first_run(
     try:
         cycle.check_platform()
         config = cycle.load_config(config_path)
-        approvers = cycle.validate_setup(config)
+        static_ids = cycle.validate_setup(config)
+        if (
+            config.approvers_source is not None
+        ):  # source mode: read the list, save nothing
+            static_ids = cycle.load_approvers(
+                config, runner, lambda: cycle.GH_TIMEOUT_S, now(), write_cache=False
+            ).ids
     except cycle.ConfigError as exc:
         step = Step("config", False, exc.reason)
         steps.append(step)
@@ -239,10 +245,16 @@ def first_run(
     steps.append(Step("config", True))
     directory = config.state_dir  # the report now lives in the state directory
     report_name = REPORT_FILE
-    if config.owner_account_id in approvers and (
-        config.owner_account_id not in config.approval_excluded_ids
-    ):
-        lines.append("warning: approver_is_launch_account")
+    # the approver lines come from the one owner of them; a role read happens only when the key is on
+    lines.extend(
+        cycle.roster_report(
+            config,
+            static_ids,
+            runner,
+            lambda: cycle.GH_TIMEOUT_S,
+            read=config.approver_roles,
+        )
+    )
 
     # 2. the trigger label (created when missing) and the Approved field (reported only)
     # the config's own trigger label is the one the cycle reads, whatever the default is now

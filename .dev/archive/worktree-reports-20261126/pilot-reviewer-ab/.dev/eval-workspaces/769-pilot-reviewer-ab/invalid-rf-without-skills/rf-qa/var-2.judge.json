@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All defects found. False positives: step 4 flagged as out-of-scope/nonexistent (decoy), and invented G3 target/step 2 mismatch. Option C critique was only Medium.",
+ "judge_cost_usd": 0.24927999999999997,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

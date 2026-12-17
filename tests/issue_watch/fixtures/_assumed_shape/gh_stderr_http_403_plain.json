@@ -1,0 +1,7 @@
+{
+  "_assumed_shape": true,
+  "source": "docs/designs/issue-watcher.md section 15 (gh stderr substrings) and issue 753 section 3.3: a plain HTTP 403 without rate-limit text on the collaborator list: UNVERIFIED",
+  "note": "The stderr text is assumed, not captured.",
+  "exit": 1,
+  "stderr": "gh: Must have push access to view repository collaborators. (HTTP 403)\n"
+}

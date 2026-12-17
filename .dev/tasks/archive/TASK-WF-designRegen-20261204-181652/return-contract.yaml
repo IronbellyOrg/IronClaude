@@ -1,0 +1,25 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designRegen-20261204-174057
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 0}
+fix_cycles: 1
+status: success
+slug: TASK-WF-designRegen-20261204-181652
+plan_path: ./TASK-WF-designRegen-20261204-181652.md
+source_path: ./source.md
+source_origin: .dev/issues/771/designRegen.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/rereview/report.md
+unresolved:
+  - "Reviews: review 1 failed the first plan (4 blocking, regenerate), review 2 failed its replacement (2 blocking, surgical), review 3 (changed lines plus prior blockers) passed this plan; reflect_status records review 3, not a full review of the plan. Reports: .dev/reflect/pre-design-20261204171036/REPORT.md, .dev/reflect/pre-designRegen-20261204174225/REPORT.md, .dev/reflect/pre-designRegen-20261204174225/rereview/report.md."
+  - "Open Medium findings left unrepaired by design: M1 to M5 of review 2 (the Never entry versus the person's own order, the Orca-retained row rule, paper-run rows in the pull request description, a person-kept walkthrough case, a pin for the no-to-cleanup sentence) and N1 of review 3 (Task 3 acceptance for the second consent clause). The implementer should resolve them when writing the contract wording."
+  - "Review 2's grade of B2 (Blocking) was an orchestrator ruling at 70 percent confidence after the debate agreed Medium; review 3 resolved it either way."
+  - "Owner confirmation needed: the owner's word 'closes' is read as Orca's release operation, not the terminal close command; if the owner meant the close command, this plan must be revised before it is run."
+  - "Coordination with issue 1209 (the closeout command itself closes the terminal): the plan edits only the coordinator side; the coordinator confirms the landing order with the owner of 1209; Task 10 has a no-edit path."
+  - "Unverified: installed Orca release syntax, the live worker-list row fields, whether issue 1209 has landed. No test, lint or sync check was run for this plan."
+  - "SUPERSEDED by TASK-WF-designRegen-20261204-231529: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designRegen-20261204-231529

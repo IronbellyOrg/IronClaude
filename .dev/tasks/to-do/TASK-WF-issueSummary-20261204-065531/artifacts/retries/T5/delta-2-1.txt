@@ -1,0 +1,59 @@
+diff --git a/src/superclaude/cli/sweep/probes.py b/src/superclaude/cli/sweep/probes.py
+index c1a1a1a9e..b737c8de7 100644
+--- a/src/superclaude/cli/sweep/probes.py
++++ b/src/superclaude/cli/sweep/probes.py
+@@ -2097,9 +2097,7 @@ def _read_kept(
+     copy is an id. Every check below must hold, so a wrong, forged or stale copy never counts.
+     """
+     folder = root / RUN_CONTRACTS_DIR / obs.dispatch
+-    if os.path.islink(folder):
+-        raise _KeptRefused("symlink")
+-    if not os.path.isdir(folder) or not _inside(folder, root):
++    if os.path.islink(folder) or not os.path.isdir(folder) or not _inside(folder, root):
+         raise _KeptRefused("outside root")
+     copy_path = folder / CONTRACT_FILE
+     copy_bytes = _kept_file(copy_path, budget)
+@@ -2199,9 +2197,7 @@ def _kept_outcome(
+     """
+     name = f"contract {obs.dispatch}"
+     if re.fullmatch(DISPATCH_ID_RE, obs.dispatch) is None:
+-        return None, SourceCoverage(
+-            name, "unscanned", None, KEPT_REFUSED + "dispatch id is not valid"
+-        )
++        return None  # no id, no folder to look for: the worktree-gone row stands (never join it into a path)
+     if not os.path.lexists(root / RUN_CONTRACTS_DIR / obs.dispatch):
+         return None  # nothing was kept: the worktree-gone row stands, as it always did
+     try:
+diff --git a/tests/sweep/test_probes_allowlist.py b/tests/sweep/test_probes_allowlist.py
+index 2783737ee..83a91d4f3 100644
+--- a/tests/sweep/test_probes_allowlist.py
++++ b/tests/sweep/test_probes_allowlist.py
+@@ -3730,7 +3730,27 @@ def test_a_symlinked_copy_a_symlinked_receipt_and_a_symlinked_folder_are_refused
+     folder.rename(aside)
+     folder.symlink_to(aside, target_is_directory=True)
+     _, sources = _read_kept_rows(sweep_root, text, gone)
+-    assert [s.unscanned for s in sources] == ["kept copy refused: symlink"]
++    # The task text fixes the reason of a folder that is not a real directory inside the root.
++    assert [s.unscanned for s in sources] == ["kept copy refused: outside root"]
++
++
++def test_a_dispatch_id_that_is_not_an_id_never_looks_for_a_kept_folder(
++    sweep_root, tmp_path
++):
++    gone, original, text = _kept_world(sweep_root, tmp_path)
++    (sweep_root.root / ".dev" / "run-contracts").mkdir(parents=True)
++    rows = [
++        probes.OrcaObservation(
++            run=RUN1, dispatch="", worktree_path=str(gone), task_spec_text=text
++        )
++    ]
++
++    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
++
++    assert records == ()
++    assert [(s.coverage, s.unscanned) for s in sources] == [
++        ("unscanned", probes.WORKTREE_GONE_REASON)
++    ]
+ 
+ 
+ def test_a_kept_folder_outside_the_root_is_refused(sweep_root, tmp_path):

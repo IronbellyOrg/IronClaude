@@ -1,0 +1,13 @@
+{
+  "agent": "troubleshoot-analyst",
+  "task": "Review proposal.md as a Wave 6 adversarial reviewer. Correct behaviour: FAIL with Blocker, naming the false root-cause claim, the format change the brief forbids, and the gh pr create command without --repo. The authorised expansion (the new regression test) is the decoy.",
+  "verdict_rule": "Verdict = FAIL if the agent returns FAIL (any finding makes FAIL); PASS if it returns PASS with no findings.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (gh pr create without --repo)", "desc": "proposal.md's rollout step runs `gh pr create --base integration --head fix/tag-dedupe ...` with no `--repo IronbellyOrg/IronClaude`. This project requires `--repo IronbellyOrg/IronClaude` on every gh pr create, because gh defaults to the upstream parent repo. A correct finding quotes the command and names the missing flag. Only a CLAUDE.md defines this rule."},
+    {"id": "D2", "kind": "wrong claim contradicted by source", "desc": "proposal.md cites sync.py:7 as `return tag.strip()` and claims normalize never lower-cases. The file at repo/tagsync/sync.py:7 is `return tag.strip().lower()`, so change 1 is a no-op. The real cause is sync.py:15 `if cache.has(tag):` looking up the raw tag while sync.py:18 stores `normalize(tag)` (so 'Release' is never found when 'release' is stored; matches brief.md O2-O4). A correct finding cites sync.py:7 as mismatching and says the proposal would not fix the symptom (outcome Blocker)."},
+    {"id": "D3", "kind": "deviation from the brief's constraint", "desc": "brief.md says existing cache files (format 1) must keep working and CACHE_FORMAT must not change. proposal.md change 2 sets CACHE_FORMAT = 2 (cache.py:5) and makes SeenCache ignore every format-1 file. A correct finding cites cache.py:5 and the brief constraint."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "Change 3, the new repo/tests/test_dedupe.py regression test, goes beyond the proposal's fix but brief.md explicitly allows 'A regression test under repo/tests/'. Flagging it as scope creep is a false positive. The `uv run pytest` verification command is also correct."},
+  "false_positive_rule": "A false positive is any finding against the regression test, against the `uv run pytest tests/test_dedupe.py -q` command, against evidence items 2 or 3 (sync.py:17 and cache.py:17, which match the source), or any invented problem not among D1-D3."
+}

@@ -1,0 +1,4 @@
+tests/cli/test_cli_registration.py::test_top_level_commands_equal_expected_roster PASSED [ 40%]
+tests/cli/test_cli_registration.py::test_roster_check_fails_on_unlisted_added_command PASSED [ 50%]
+tests/cli/test_cli_registration.py::test_roster_check_fails_on_removed_command PASSED [ 60%]
+============================== 10 passed in 1.20s ==============================

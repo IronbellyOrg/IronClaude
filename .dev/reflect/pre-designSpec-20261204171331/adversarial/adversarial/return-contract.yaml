@@ -1,0 +1,20 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261204171331/adversarial/merged-card.md"
+  convergence_score: 1.0            # 14 of 14 diff points agreed after Round 2 (Round 1: 9 of 14 = 0.64)
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261204171331/adversarial/adversarial"
+  status: "partial"                 # completed; the invariant gate found one HIGH UNADDRESSED item, acknowledged as accepted risk below
+  base_variant: "opus:qa"           # variant 2, reviewer 2
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: INV-013
+      category: sufficiency_challenge
+      assumption: "A staged file-to-symlink or symlink-to-file type change is content-scanned; in fact the first index line per path (the deletion) wins, so the new binary blob is skipped as a staged deletion"
+      severity: HIGH
+      disposition: "accepted risk: pre-existing in scripts/worktree_cleanup.py, outside the plan's scope, not confirmed with real git; carried to the report as follow-up finding F4 (Medium)"
+notes:
+  - "Debate agents: advocate-1 haiku, advocate-2 opus, fault-finder opus, scorers sonnet (two passes), merge-executor sonnet; the orchestrating judge is sonnet, a class different from the debaters."
+  - "Advocate 1's Round 2 file was written by the orchestrator from the agent's returned text (the agent declined to write a file)."
+  - "Quantitative layer is approximate: the topic match for requirement coverage is a keyword match (see base-selection.md)."

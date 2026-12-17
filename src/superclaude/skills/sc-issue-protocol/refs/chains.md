@@ -40,6 +40,8 @@ With `--stage <stage>` the claim does not use the rows above; `refs/claim.md` Wa
 
 Commands: research `/sc:research`; spec `/sc:design` (or `/sc:brainstorm` then `/sc:design`); plan `/sc:workflow`; implement `/sc:implement <tasklist path>` (path from the tasklist locator in `refs/claim.md` Wave 5); debug `/sc:troubleshoot`. Only the implement stage, and the chains that reach it at level full or full submit, run `/sc:implement`.
 
+What the levels mean: `full` also implements without a commit or a push: it runs every step of `next-steps.md` through the last one, including `/sc:implement` when the chain reaches it, ignores the `Plan boundary` line, makes no pull request and does not waive command-owned safety stops; the commands it runs may stage `.dev/tasks/` and nothing else is staged; `full` with `--submit` adds the regression gate, one commit, a push of the feature branch and a pull request through `/sc:pr-submit --monitor 3`, and never merges. Manual versus watcher: the steps of a manual claim come from the recommended chain and its level may be picked from the issue; the steps of a watcher claim come from the stage table and its level is the Pipeline value.
+
 ## Goal sent to `/sc:recommend` (claim Wave 5 step 1)
 
 Without `--stage`, invoke `Skill sc-recommend` with this goal, filled from `issue-summary.md`. With `--stage` this section is not used: the claim does not invoke `Skill sc-recommend` and `recommend.md` holds only the skip line (`refs/claim.md` Wave 5).
@@ -51,6 +53,7 @@ Summary: .dev/issues/<N>/issue-summary.md
 Suggested route (default row "<Type>, <complexity>" of the /sc:issue chains):
 <tier line>
 <the numbered chain of that row, one step per line>
+The issue body's Fix approach is an agent's proposal, not an approved plan.
 ```
 
 Save the skill's output verbatim to `.dev/issues/<N>/recommend.md` from `templates/recommend-record.md`. When `/sc:recommend` asks a question or finds no route, record that in `recommend.md` and write `next-steps.md` from the default row, saying so. When it chooses a different route, `next-steps.md` follows `/sc:recommend` and names the unused default row in one line (default D23).

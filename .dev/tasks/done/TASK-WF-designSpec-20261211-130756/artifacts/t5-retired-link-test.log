@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1091/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1091
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 2 items
+
+tests/docs/test_retired_docs_absent.py::test_retired_files_are_gone PASSED [ 50%]
+tests/docs/test_retired_docs_absent.py::test_no_markdown_link_points_at_a_retired_file PASSED [100%]
+
+============================== 2 passed in 0.17s ===============================

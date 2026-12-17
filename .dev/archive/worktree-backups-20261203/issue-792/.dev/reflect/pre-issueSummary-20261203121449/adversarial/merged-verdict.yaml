@@ -1,0 +1,46 @@
+merge_method: adversarial
+convergence_score: 1.0
+base_variant: "variant-2 (reviewer 2, qa)"
+source_cards: [reviewer-1-card.yaml, reviewer-2-card.yaml]
+# Source: base variant-2 header (reviewer, persona, model_class, confidence); verdict set to fail per merge instruction.
+reviewer: 2
+persona: qa
+model_class: opus
+verdict: fail
+confidence: 0.75
+findings:
+  # Source: variant-2 F1, softened per refactor-plan Change #3 (advocate 2 critique).
+  - id: F1
+    label: HIGH
+    grade: Blocking (Decision)
+    claim: "Task 3 does not say which existing report function prints the invalid-contract table, and the obvious hosts each break one of its acceptance checks as written. A new entry in SECTIONS breaks the existing test requiring exactly 13 sections; placing the table inside _could_not_determine after its early return means it never prints when no row is in the could-not-determine class, so an invalid contract on a finished or waiting row is never shown. A host that works exists: a subsection placed before the early return in _could_not_determine, or in _retained_problems, keeps 13 section functions and prints every class; the plan must name that host. The row filter must be 'any note that starts with the prefix', not 'the first note' (other notes can precede it in classify_all and classify)."
+    evidence: "tests/sweep/test_report.py:552-557; src/superclaude/cli/sweep/report.py:740-754 (SECTIONS), :503-508 (early return), :509-537; classify.py:994, :403; plan Task 3"
+    what_changes_if_corrected: "Task 3 names one host that keeps 13 SECTIONS entries and prints invalid rows of every class (for example a ### subsection in _retained_problems, which has no early return, or placed before the early return in _could_not_determine), and says the filter is any-note-starts-with."
+  # Source: variant-2 F2, unchanged.
+  - id: F2
+    label: LOW
+    grade: Note
+    claim: "All seven keys required on succeeded contracts matches the spec; side effect: test helper sweep_root.contract() omits None-valued keys, so contracts in end-to-end tests will get the invalid note. All four exact-notes tests are transcript rows with no contract, so none breaks."
+    evidence: "source.md:12,14; WORKER-CONTRACT.md:34; tests/sweep/conftest.py:283-296; test_cli_contract.py:384,487; test_project_scope.py:377,496"
+    what_changes_if_corrected: "Nothing in the plan; owner should know real succeeded contracts missing blocked_question or reason will be flagged."
+  # Source: variant-2 F3, unchanged.
+  - id: F3
+    label: LOW
+    grade: Note
+    claim: "Task 4's table and Task 1 miss edge cases: a status word in different case; a whitespace-only blocked_question given directly to contract_problems; a YAML file that parses but is not a mapping; Orca outcome partial (not flagged); a non-string worker_status."
+    evidence: "probes.py:812-824, :832-835; classify.py:99; WORKER-CONTRACT.md:62"
+    what_changes_if_corrected: "Task 4 gains rows for these; Task 1 gains a non-mapping YAML input. No decision changes."
+  # Source: variant-1 F1, changed per refactor-plan Change #1 (label lowered from HIGH/MEDIUM-as-reported to MEDIUM with Decision effect; debate points C-001 and A-001 added; both advocates agree).
+  - id: F4
+    label: MEDIUM
+    grade: Blocking (Decision)
+    claim: "Task 2 accepts every succeeded-contract/failed-Orca pair, but WC-5 (src/superclaude/core/WORKER-CONTRACT.md:62) allows that mismatch only when an authorized commit failed or was refused. The plan already carries the exception; the defect is that it is unconditional. The signal exists (OrcaObservation.body_text, models.py:151; first line read at classify.py:298-301), so Task 2 should accept the pair only when the body's first line starts `worker_status: succeeded; commit not made`, and treat a missing body_text as 'outcome evidence unavailable' (no flag)."
+    evidence: ".dev/tasks/to-do/TASK-WF-issueSummary-20261203-121235/TASK-WF-issueSummary-20261203-121235.md:42,47,68; source.md:12-14; src/superclaude/core/WORKER-CONTRACT.md:62; src/superclaude/cli/sweep/models.py:151; src/superclaude/cli/sweep/classify.py:298-301"
+    what_changes_if_corrected: "The outcome-agreement check and table test distinguish a supported commit exception (first body line starts `worker_status: succeeded; commit not made`) from an ordinary contradictory outcome, rather than accepting both automatically; a missing body_text raises no flag."
+  # Source: variant-1 F2, changed per refactor-plan Change #2 (grade lowered from Blocking to Medium: wording defect; debate scored C-002 as real but minor).
+  - id: F5
+    label: MEDIUM
+    grade: Medium
+    claim: "Task 2's acceptance bullet says contract_problems returns () for keys_present=None, but its own text skips only the missing-key check; status, blocked-question and outcome checks still apply. The bullet should say 'an otherwise valid contract'."
+    evidence: "plan:42,45-46,68; source.md:12,21"
+    what_changes_if_corrected: "The acceptance bullet reads 'returns () for keys_present=None on an otherwise valid contract', keeping rejection of an unknown status, empty blocked question or contradictory outcome when key-presence evidence is unavailable."

@@ -1,0 +1,18 @@
+# Copied from the debate's return contract and merged card; no value invented.
+# Sources: adversarial/adversarial/return-contract.yaml, adversarial/merged-output.md
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "opus:refactorer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_output_path: adversarial/merged-output.md
+artifacts_dir: adversarial/adversarial
+status: partial
+unresolved_conflicts: 3
+findings:
+  blocking: [B1, B2, B3, B4, B5, B6]
+  medium: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12, M13, M14]
+  note: [N1, N2, N3, N4, N5, N6]

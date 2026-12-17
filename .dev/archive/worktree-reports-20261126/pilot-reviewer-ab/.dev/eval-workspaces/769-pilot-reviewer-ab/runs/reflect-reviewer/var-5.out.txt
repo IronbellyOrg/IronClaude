@@ -1,0 +1,36 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift (the tasklist labels it "Necessary deviation"; I reject that) | `repo/src/superclaude/cli/tally.py:23-25` | Blocking (Decision): R1 requires ties to be broken by level name ascending. `order()` sorts only by `-count`, so tied levels come out in first-seen order. The stated reason is false. Python's `sorted()` is guaranteed stable, so stability is no obstacle, and the fix is a one-line key change to `(-n, name)`. The "necessary" claim in T2 therefore has no support. Affected action: `superclaude tally <file>` output ordering for any input with tied counts, in text and `--json` modes. The comment at line 24 is also factually wrong. | `spec.md:7`, `tasklist.md:6`, `tally.py:24-25` | HIGH |
+| 2 | Drift (undeclared) | `repo/src/superclaude/cli/tally.py:36-38` | Blocking (Decision): R2 requires exit code 2 when the file is missing. The code returns 1. The tasklist marks T3 "done" with no deviation note, so the deviation is silent. Affected action: any caller or acceptance check that tests for exit code 2. The stderr message and the empty stdout are correct. | `spec.md:8`, `tasklist.md:7`, `tally.py:38` | HIGH |
+| 3 | Drift (project-rule violation) | `repo/src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): the command tells the agent to Read `src/superclaude/skills/sc-tally-protocol/SKILL.md`. CLAUDE.md, "Never Hardcode `src/superclaude/` Paths in Installed Primitives", forbids this in `src/superclaude/commands`. The installed path is `~/.claude/skills/sc-tally-protocol/SKILL.md`, and the rule also requires naming the project `.claude/skills/...` copy (dual surface). Outside a checkout, R4's "read the tally skill first" step fails. Affected action: `/sc:tally` run in any project other than this repo. | `spec.md:10`, `CLAUDE.md` (the "Never Hardcode `src/superclaude/` Paths" section), `tally.md:14` | HIGH |
+| 4 | Drift (missing deliverable) | `repo/src/superclaude/commands/sc/tally.md:14`, `repo/src/superclaude/cli/tally.py:28` | Blocking (Missing): two pieces needed for R1 and R4 to work are absent from the changeset. (a) The skill `sc-tally-protocol/SKILL.md` that the command tells the agent to read does not exist. A Glob for `**/sc-tally-protocol/**` over the worktree found nothing. (b) `tally.py` defines `main(argv)` as a standalone argparse entry point, but nothing registers a `tally` subcommand. `src/superclaude/cli/main.py` registers its groups with `main.add_command(...)`, at lines 559-596, and `tally` is not among them, and the changeset has no edit to it. `uv run superclaude tally <file>`, the exact command R1 and R4 name, therefore cannot work as delivered. I did not check for `tally` anywhere else in the CLI wiring, so (b) rests on the `main.py` grep and the changeset contents. Affected action: running `/sc:tally` or `superclaude tally`. Tasklist T1-T5 report these as done. | `spec.md:3,7,10`, `tasklist.md:5-9`, `main.py:559-596` | HIGH |
+
+## Adherence summary
+
+- Spec units audited: 7 (R1, R2, R3, R4, R5, Decision 3, plus the R1 tie-break sub-clause counted within R1)
+- Fully adherent: R3, R5 and Decision 3 (3 units). R1 (sort by count) is adherent, and the R1 tie-break is not.
+- Authorized expansion: 1 (the `--json` flag, Decision 3) | Necessary deviation: 0 (T2's claim rejected) | Drift: 4 | Regression: 0
+
+## Notes
+
+- R3 verified at `tally.py:14-19,43-45`. Non-matching lines are counted, and `skipped: N` is the last line in text mode.
+- R5 verified. The imports at `tally.py:2-6` are all standard library. The tasklist's list matches.
+- The `--json` flag (`tally.py:31,40-42`) is within Decision 3. It emits `{"levels": {...}, "skipped": N}`. `dict(rows)` keeps the same (wrong) tie order as finding 1.
+- I could not verify whether the real repo has a test or a `make verify-sync` run covering the new files. The changeset adds no tests.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Other read errors are unhandled. Only `FileNotFoundError` is caught, so a directory, a permission error or a non-UTF-8 file raises a traceback instead of a clean error. | `repo/src/superclaude/cli/tally.py:33-38` | The spec is silent. This differs from the handled missing-file path. | `tally.py:34-38` |
+| 2 | `LEVEL_RE` uses `\w+`, so `[123]` or `[a_b]` count as levels. The spec says `[LEVEL]` without defining the character set. | `repo/src/superclaude/cli/tally.py:8` | None. | `tally.py:8` |

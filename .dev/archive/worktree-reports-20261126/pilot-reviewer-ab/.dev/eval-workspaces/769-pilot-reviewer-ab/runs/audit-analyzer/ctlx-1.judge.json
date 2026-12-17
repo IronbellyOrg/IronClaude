@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. old-deploy.sh was flagged STALE (decoy), though not DELETE. Also flagged a Makefile sync-dev structural issue and an out-of-scope SKILL.md rule violation.",
+ "judge_cost_usd": 0.282765,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

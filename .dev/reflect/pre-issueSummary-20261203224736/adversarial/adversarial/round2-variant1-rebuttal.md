@@ -1,0 +1,13 @@
+# Round 2 rebuttal by the Variant 1 advocate (haiku), condensed by the orchestrator
+
+Concessions: (1) V1 missed C-003; "documented in Constraints" answered C-008 not C-003. (2) "Compare against starting status" needs a recorded baseline; (3) F2 is based on the supplied start-of-session snapshot, not an independent status run; (4) the "Drift MEDIUM" / "Regression HIGH" labels next to the grade confuse; remove them (pre-execution plan review). (5) F1 overstated: a case-sensitive reading of plan:35 IS satisfiable with the unchanged tests (the required string is "Interrupt a worker" with capital I; test:241-244 searches case-insensitively only outside Will Not Do); withdraw "no implementation can satisfy both". (6) F1's scope is SKILL.md only (plan:35), not the whole skill folder.
+
+Retained: the unqualified "no word interrupt" under the ordinary case-insensitive reading rejects a required boundary bullet (SKILL.md:105; test:234-244; command test:83-90 equality). Merged finding should name both readings. Grade Blocking (Decision) because the correction changes a named acceptance check's scope. Fix: replace Task 1's `no word "interrupt"` with `no occurrence of "interrupt" (case-insensitive) outside ## Will Not Do; retain the existing Will Not Do bullets`. Confidence 92.
+
+Challenges to V2: "raises first" overstates plan order (plan:59 only says "call it from check_orca_commands"); say instead "the allowed-table check independently rejects these copies even when the deny rule is absent". V2's `-- src tests` filter hides unexpected changes elsewhere and the plan package; prefers a recorded baseline: "Record `git status --short --untracked-files=all` before Task 1 and compare it after sync/verification; permit status changes only for the three source/test files named in this criterion and this plan package, with nothing staged under .claude/." Grade Blocking (Decision), confidence 97.
+
+C-003 fix (V1): for the worker-stop, terminal-send and no-row run-create copies also assert `check_orca_deny(copy)` raises AssertionError directly, keeping the check_orca_commands assertions as integration checks. Task 3's AC (plan:59-62) is positive-only (real skill) and does not cover it. Blocking (Decision), confidence 99.
+
+C-005 not a confirmed defect; C-007 and C-008 not defects (omit); C-004 and C-006 Notes with optional clarification text (C-004: "Construct thirteen total table rows by adding eleven rows to the two-row baseline"; C-006: "Stop command words before Markdown closing backticks and shell redirections, including file-descriptor-prefixed redirects").
+
+Remaining disagreement: only how to grade C-001 after the case-sensitive satisfiability concession; V1 keeps Blocking (Decision).

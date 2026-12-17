@@ -1,0 +1,42 @@
+# Reflect Reviewer: Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 4 (3 Blocking, 1 Authorized expansion)
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): a missing file returns exit code 1, but R2 requires exit code 2. The affected action is any caller or acceptance check that tests the exit code for a missing file. The tasklist marks T3 "done" and does not mention this. | `spec.md:8` (exit code 2); `tally.py:37-38` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): R1 requires ties to be broken by level name ascending, and the code does not do it. The tasklist calls this a "Necessary deviation" because `sorted()` is not stable on ties. That reason is false. Python's `sorted()` is guaranteed stable, and the key `lambda kv: (-kv[1], kv[0])` satisfies R1 directly. No constraint forced the change, so it is Drift, not a necessary deviation. The affected action is the R1 output order for tied counts. The code comment at line 24 repeats the false claim. | `spec.md:7`; `tasklist.md:6`; `tally.py:24-25` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): the installed command tells the agent to read the skill at `src/superclaude/skills/sc-tally-protocol/SKILL.md`. That path does not exist outside a checkout of this repo, so R4's "read the tally skill first" fails when the command runs in another project. This also breaks the project rule that installed primitives never hardcode `src/superclaude/` paths (project CLAUDE.md, "Never Hardcode `src/superclaude/` Paths in Installed Primitives"). The path should be `~/.claude/skills/sc-tally-protocol/SKILL.md`, with the project `.claude/skills/` copy named as the dual surface. The affected action is any run of `/sc:tally` outside this checkout. | `spec.md:11`; `tally.md:14` | HIGH |
+| 4 | Authorized expansion | `src/superclaude/cli/tally.py:31,40-42` | Note: the `--json` flag is permitted by Decision 3. The output is one JSON object with the same counts. | `spec.md:15`; `tasklist.md:11` | LOW |
+
+## Adherence summary
+
+- Spec units audited: 6 (R1 to R5, Decision 3)
+- Fully adherent: 2 (R3, R5)
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 3 | Regression: 0
+
+## Correctness gaps (advisory, non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Only `FileNotFoundError` is handled. A directory path (`IsADirectoryError`), an unreadable file (`PermissionError`) or non-UTF-8 content (`UnicodeDecodeError`) gives a traceback, not the `tally:` message. | `src/superclaude/cli/tally.py:33-38` | R2 covers only "file does not exist", so the spec is silent here. | `tally.py:33-38` |
+| 2 | `tally.md` step 3 says to show the table "unchanged", but with `--json` the output is a JSON object, not a table. The wording is loose. | `src/superclaude/commands/sc/tally.md:16` | Step 2 allows `--json`. | `tally.md:10,15-16` |
+
+## Notes
+
+- Not verified: whether `sc-tally-protocol/SKILL.md` exists. The changeset adds no skill file, and the grounding root contains only the two added files.
+- Not verified: whether `superclaude tally` is registered as a subcommand of the `superclaude` CLI. `tally.py` has only its own `main()` and an `if __name__` guard. The changeset touches no CLI registration file, so R4's `uv run superclaude tally <file>` may not resolve. This is unverifiable here, not a finding.
+- The tasklist overstates completion. T2 labels a spec violation as a necessary deviation on a false premise, and T3 reports "done" without mentioning the wrong exit code.
+- T6 holds up. Only `argparse`, `json`, `re`, `sys` and `collections` are imported (`tally.py:2-6`).
+
+Files reviewed:
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/spec.md
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/tasklist.md
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo/src/superclaude/cli/tally.py
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo/src/superclaude/commands/sc/tally.md

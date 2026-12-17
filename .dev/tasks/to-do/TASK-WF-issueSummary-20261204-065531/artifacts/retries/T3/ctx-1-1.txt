@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: the --check mode is inside the existing keep command of src/superclaude/cli/contract.py (Task 2); it reads RECEIPT_KEYS, RUN_CONTRACTS_DIR, CONTRACT_FILE and RECEIPT_FILE from src/superclaude/cli/sweep/models.py and DISPATCH_ID_RE and CONTRACT_LIMIT from src/superclaude/cli/sweep/probes.py. Nothing else calls it; the main CLI registration is Task 4 and the coordinator rule text is Task 9, so neither belongs to this task.

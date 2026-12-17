@@ -1,0 +1,22 @@
+## ruff on touched python files
+All checks passed!
+## make lint
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+lint exit=0
+## make sync-dev
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+## make verify-sync
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify exit=0
+## git diff --check
+diffcheck exit=0

@@ -1,0 +1,9 @@
+mode: pre
+captured_at: 2026-12-02T06:40:00Z
+output_root: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/reflect/pre-issueWatcherW11R-20261202063418
+inputs:
+  - path: .dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-062844/source.md
+    sha256: 016f03292ee30bd9462b080e294e57cb846a74fce64193af43203a2380942e83
+  - path: .dev/tasks/to-do/TASK-WF-issueWatcherW11R-20261202-062844/TASK-WF-issueWatcherW11R-20261202-062844.md
+    sha256: e3690466337c83a92f9605dab0969e7558aaef2c6e26282126117a2bfa2f84b7
+note: the package's artifacts/ folder holds this run's grounding note and t1/t3 logs (written later by the plan); the reflect output folder is excluded as the pinned output root

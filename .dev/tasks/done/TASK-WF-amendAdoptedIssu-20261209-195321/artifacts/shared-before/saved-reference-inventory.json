@@ -1,0 +1,472 @@
+[
+  {
+    "contract": "tmp/test_ensemble_shared_saved_ref0/reflect/post/222222222222/t2-swarm/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_ensemble_shared_saved_ref1/reflect/post/222222222222/t2-swarm/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_capture_2/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "caller-chosen",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": "caller-marker"
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p6/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_reference_escape_p7/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_N5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_d5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e10/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e11/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e6/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e7/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e8/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_e9/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_m5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s0/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s1/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s2/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s3/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s4/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  },
+  {
+    "contract": "tmp/test_shared_saved_references_s5/saved/return-contract.yaml",
+    "fields": {
+      "manifest_path": "",
+      "state_path": "",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  }
+]

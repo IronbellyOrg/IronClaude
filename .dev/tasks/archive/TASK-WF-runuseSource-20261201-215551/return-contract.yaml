@@ -1,0 +1,17 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-runuseSource-20261201-215551
+plan_path: ./TASK-WF-runuseSource-20261201-215551.md
+source_path: ./source.md
+source_origin: .dev/issues/755/runuse-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/REPORT.md
+unresolved:
+  - "reflect review verdict FAIL: 1 blocking finding (M-B1, Task 3 and Task 5 do not test the guard commands or the live-id must-not-appear wording), 5 medium, 9 note; the plan is gated and valid but not approved for /sc:implement"
+  - "remediation route computed as surgical (blocking 1, label_high 0, medium 5) and NOT applied: the request was to stop and report; apply with /sc:workflow --revise <this package> --review <REPORT.md>"
+  - "SUPERSEDED by TASK-WF-runuseSource-20261202-002217: do not run /sc:implement on this package."
+superseded_by: TASK-WF-runuseSource-20261202-002217

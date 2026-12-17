@@ -1,0 +1,4 @@
+f1	[Review Engine] Phase 2: code review on the shared finding core, with a file-aware ledger (ledger/2)
+f2	[Review Engine] Decide as a required engine module: decide lens and shared hard-fail citation check
+f3	[Review Engine] Adversarial debate as an engine merge strategy
+f4	[Review Engine] Parser consolidation: one findings parser, reflect fields as a core-format extension

@@ -1,0 +1,32 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-stripClickFollow-20261216-225026
++slug: TASK-WF-stripClickFollow-20261216-225504
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-16"
+@@ -25,10 +25,10 @@
+ 
+ ## Task 1: Restore the two session instructions in SKILL.md
+ 
+-Edit `src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md` (M-1 of `./source.md`). In "The three waits", replace the sentence "When the clash comes from an iteration named in `receipt_imports`, no ruling is taken (`refs/intake.md`)." of the `E-CLK-ITERATION-KEY` bullet by a sentence that says: for a clash that comes from an iteration named in `receipt_imports`, do not offer the ruling line and do not relay the block's `next`; tell the person to correct that entry in the team file and start again (`refs/intake.md`). In the Error handling table, in the last cell of the row "Approvals and writes (not built in this version), and a task that no mapping holds", add that `E-CLK-UNMAPPED-MATCH` arrives as a finding in the block's `escalations`, so the session also prints its `told` sentence from `data/error-codes.json`. Change nothing else in the file.
++Edit `src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md` (M-1 of `./source.md`). In "The three waits", replace the sentence "When the clash comes from an iteration named in `receipt_imports`, no ruling is taken (`refs/intake.md`)." of the `E-CLK-ITERATION-KEY` bullet by a sentence that says: for a clash that comes from an iteration named in `receipt_imports`, the `DECISION NEEDED:` line offers no ruling line and carries no `next`, so do not offer the ruling line and do not relay the block's `next`; tell the person to correct that entry in the team file and start again (`refs/intake.md`). In the Error handling table, in the last cell of the row "Approvals and writes (not built in this version), and a task that no mapping holds", add that `E-CLK-UNMAPPED-MATCH` arrives as a finding in the block's `escalations`, so the session also prints its `told` sentence from `data/error-codes.json`. Change nothing else in the file.
+ 
+ Acceptance criteria:
+-- The `E-CLK-ITERATION-KEY` bullet says to withhold the ruling line and the block's `next` for a receipt-import clash and to tell the person to correct the entry, and the words "relay the `escalations` ruling line" for the other case are still there.
++- The `E-CLK-ITERATION-KEY` bullet says to withhold the ruling line and the block's `next` for a receipt-import clash (the `DECISION NEEDED:` line then offers no ruling line and carries no `next`) and to tell the person to correct the entry, and the words "relay the `escalations` ruling line" for the other case are still there.
+ - The approvals row says `E-CLK-UNMAPPED-MATCH` arrives as a finding in `escalations` and that its `told` sentence is printed; the row still names exactly the same six codes.
+ - `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/commands/test_iteration_clickup_command.py tests/skills/test_turn_end_marker.py -q` passes (every code is still once in the Codes column, and the Will Do and Will Not Do sections are unchanged).
+ - No wide dash and no path under `src/superclaude` is added to the file.
+@@ -41,6 +41,7 @@
+ - `uv run pytest tests/commands/test_iteration_clickup_command.py -q` passes, and `uv run ruff check` and `uv run ruff format --check` pass on that test file.
+ - The `--resume` form reads the same in the command's Usage block, the command's forms table (with `\|`) and the user guide Syntax block, and all three show `--source`, `--by`, `--channel`, `--at` and `--relayed-by`.
+ - The command's Boundaries, Activation and STOP rules are unchanged, and `make lint-architecture` still passes for `iteration-clickup`.
++- `make sync-dev` then `make verify-sync` run without a new error after Tasks 1 and 2; stage only the `src/` side, never `.claude/`.
+ - Start state: none, launch path unchanged: src/superclaude/commands/iteration-clickup.md:77
+ 
+ ## Phase 2: Docs

@@ -1,0 +1,13 @@
+# run	arm	set	started	ended	exit	served_ids	verdict
+# 2026-12-02T19:33:00Z PREFLIGHT ok: @wonsol in anthropic-only resolves ["claude-sonnet-5-5","claude-haiku-5-5"]
+# 2026-12-02T19:33:06Z PREFLIGHT smoke ok: aliases serve the pinned ids
+# 2026-12-02T19:33:06Z SCHEDULE: /home/coder/workspaces/worktrees/IronClaude/issue-1007/.dev/research/review-panel-unify/rp-10-gq1-results/set-AP/schedule.tsv; this part runs p06 p07 p08 p09 p10
+# 2026-12-02T19:33:20Z SANDBOX master built at /tmp/gq1-sb-AP-2/master (HEAD 4dc6a60b4)
+# 2026-12-02T19:33:20Z RUNS start (set AP part 2): session model claude-sonnet-5-5, at most 2 at once, timeout 7200s each
+p06	P	AP	2026-12-02T19:33:21Z	2026-12-02T20:11:30Z	0	claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+p07	P	AP	2026-12-02T19:33:21Z	2026-12-02T20:12:52Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+p09	P	AP	2026-12-02T20:12:53Z	2026-12-02T20:36:14Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+p08	P	AP	2026-12-02T20:11:31Z	2026-12-02T20:36:47Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 1)
+p10	P	AP	2026-12-02T20:36:15Z	2026-12-02T21:01:08Z	0	claude-gw-tier1b,claude-haiku-5-5,claude-opus-5-5,claude-sonnet-5-5	VALID (attempt 1; guard blocks 0)
+# 2026-12-02T21:01:08Z RUNS finished (part 2 of set AP): valid runs among p06 p07 p08 p09 p10: p06 p07 p08 p09 p10 
+RUNS DONE

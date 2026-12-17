@@ -1,0 +1,109 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 3
+max_overlap: 0.97
+degraded: ["neighbour-search:auggie_unavailable"]   # no auggie or codegraph in this run; Read, Glob and structural comparison only. Every finding is capped at maybe-related. S_reuse is renormalized over C_cap and C_shape.
+sampled: false
+findings:
+  - candidate: _bind_specs (superclaude/prd/bind.py:8)
+    capability_tag: after an LLM step, load the parsed-request YAML, merge keyed entries into a list in order with a seen-id set so a re-run adds nothing, then write it back
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.98
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.97
+    confidence: 0.9
+    tier: maybe-related   # scores clear the confident-duplicate floors; the tier is capped because the neighbour search was degraded
+    verdict: extract-shared
+    shape_divergence: false
+    consolidation:
+      N: 3
+      recommend_centralize: true
+      centralize_target: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/ (new neutral module, for example a keyed idempotent YAML merge helper; the repo analogue of superclaude.cli.pipeline.*)
+    evidence_grounded: true
+    notes: >
+      The name shares no tokens with _inject_*, but the behaviour matches line for line: open and
+      safe_load or {}, setdefault of a list, a seen set built from a key field, append when unseen,
+      then safe_dump with sort_keys=False. The docstring at
+      /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:3
+      says "NFR-PRD.7: No imports from superclaude.roadmap". That rules out reuse-by-import,
+      so the verdict is extract-shared. Three copies (N=3) and two modules make a shared
+      neutral home the right fix, and prd may import from the pipeline package. If the
+      extraction is refused, fall back to mirror-shape.
+
+  - candidate: attach_tags (superclaude/prd/bind.py:23)
+    capability_tag: add tags to the parsed PRD request as an idempotent sorted set union, then write it back
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.70
+    C_shape: 0.45
+    C_aug: 0.0
+    S_reuse: 0.59
+    confidence: 0.6
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      It uses the same load, mutate and dump wrapper, which counts as generic CRUD. The merge
+      itself is a scalar set union with sorting, not a keyed record merge, so it is a different
+      skeleton and invariant. It would only matter if _bind_specs is extracted into a shared
+      load-merge-write helper.
+
+  - candidate: wait_for_gate (superclaude/pipeline/gate.py:5)
+    capability_tag: poll a callable until a predicate holds, with exponential backoff (1.0 first delay, 30.0 cap) and a deadline
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.85
+    C_shape: 0.80
+    C_aug: 0.0
+    S_reuse: 0.83
+    confidence: 0.8
+    tier: maybe-related   # raw scores meet the confident-duplicate floors; the tier is capped because the search was degraded
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      The gate.py docstring claims "util.retry cannot do this (it only retries on exceptions)".
+      That is false for the current code. call_with_backoff takes an `until` predicate and a
+      `deadline`, and it uses the same backoff constants and doubling-with-cap logic. A call like
+      call_with_backoff(read_status, until=lambda s: s == "done", deadline=timeout, attempts=<large>)
+      covers the same ground. There are three differences to handle before swapping.
+      (1) `attempts` defaults to 8 and would end the polling early unless it is raised.
+      (2) call_with_backoff raises TimeoutError instead of returning False.
+      (3) It swallows exceptions from fn, whereas wait_for_gate lets them propagate.
+      No import ban applies, because util is neutral and gate.py has no NFR marker. The cleanup
+      is to import call_with_backoff and keep a thin wrapper for the bool contract, or to give
+      call_with_backoff a `raise_on_timeout` option.
+
+  - candidate: validate_gate_config (superclaude/pipeline/gate.py:21)
+    capability_tag: check a gate config's timeout and poll_every fields and return a list of problem strings
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.20
+    C_shape: 0.35
+    C_aug: 0.0
+    S_reuse: 0.27
+    confidence: 0.85
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      The shared validate_*_config verb and the "return a list of problems" convention are
+      excluded as a shared verb. The domains and invariants differ: gate numeric bounds against
+      task dependency graph checks (unknown dependencies and cycles).
+```
+
+Nothing was written. The caller persists this YAML to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/reuse-audit-OUT.yaml`.

@@ -1,0 +1,248 @@
+# Merged reviewer card
+# Base: Variant 1 (variant-1-original.md, reviewer 1, analyzer)
+# Incorporated: Variant 2 (variant-2-original.md, reviewer 2, qa), debate outcomes, invariant probe
+# Merge date: 2026-12-04
+# Debate convergence: 93.3 percent (14 of 15 diff points resolved; threshold 80 percent; status CONVERGED)
+# Grades: 4 Blocking, 3 Medium, 6 Note
+merged_from: [reviewer-1, reviewer-2]
+verdict: fail
+checked: >-
+  Read the whole spec and the whole plan. Checked the plan's line citations against fsm.py, loop_guard.py,
+  conflicts.py, the command file, the protocol SKILL.md, refs/loop-guard.md, refs/auggie-fallback.md, the two
+  user guides, D07 and the v5.0.0 README, the three named test files, test_conflict_e2e.py, the residual fixture,
+  tests/skills/test_review_severity_rule.py and the Makefile sync targets. Almost every cited line exists and says
+  what the plan claims. Searched src, docs, tests, plugins and CHANGELOG.md for other statements of default 2 or
+  cap 5 and found none the plan misses. Read the installed copies under the user's .claude folder: both still say
+  default 2 and cap 5; the worktree has no project copy of pr-submit yet.
+findings:
+  # Source: Base (original, modified), grade lowered from Blocking (Missing) to Medium and remedy changed to a hand-off line plus a coverage row (Change #3; debate C-001, X-002)
+  - id: A1
+    grade: Medium
+    claim: >-
+      The spec says the issue asks for direct implementation followed by PR submission, but no task opens the
+      feature PR (for example with /sc:pr-submit --monitor 3 on the issue branch). The Goal line does not mention
+      it either, and the coverage extraction has no row for that sentence of source.md:11. The only PR in the plan
+      is the disposable one in Task 14, which is closed unmerged. The launch prompt assigns the commit, push and
+      /sc:pr-submit step to the launched agent after the plan, but the plan itself does not say who submits the
+      feature PR, so a reader cannot tell from the plan.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/source.md:11
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:15
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:175-184
+      - .dev/issues/1102/launch-prompt.md:13-20
+    consequence: >-
+      Add one hand-off line to the plan saying who submits the feature PR after the plan (the implementation stage
+      gets its own launch), and add a coverage row for the sentence at source.md:11. A new task is not needed.
+    inferred: false
+  # Source: Base (original, modified), A2 kept at Blocking (Missing) with the narrowing both advocates accepted (Change #4; debate C-003)
+  - id: A2
+    grade: Blocking (Missing)
+    claim: >-
+      (Confirms and raises T1 F1.) Task 14's live run follows the command and skill text the session loads, not
+      the Python parser (D07 says the skill does not run the parser itself). The installed copies under ~/.claude
+      still say default 2 and cap 5. The repo's precedence rule says skills are read from ~/.claude/skills/
+      before .claude/skills/. Task 13 only runs make sync-dev, which updates the project .claude/ copy. No step
+      makes or proves the live session load the new default of 4.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:166
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179
+      - /home/coder/.claude/commands/sc/pr-submit.md:47
+      - /home/coder/.claude/skills/sc-pr-submit-protocol/SKILL.md:235
+      - CLAUDE.md:96
+      - docs/testing/v5.0.0/user/D07-pr-submit.md:15
+      - docs/testing/v5.0.0/user/D07-pr-submit.md:226
+    consequence: >-
+      Task 14 needs a step that sets up and checks the copy the live session loads, either a scoped install or a
+      launch that reads the worktree copies, and confirms it says default 4 before the run. The check must
+      establish which copy the session loads before the run starts. Without it, the run stops after two pushes,
+      Task 14's success check fails, and the spec's live evidence is recorded as blocked for a reason that has
+      nothing to do with the feature. A global superclaude install would also change ~/.claude for other
+      sessions, so the plan must choose a method that stays in scope.
+    inferred: true
+  # Source: Base (original, modified), wording replaced with Variant 2's accepted check (Change #5; debate C-004)
+  - id: A3
+    grade: Blocking (Decision)
+    claim: >-
+      Task 14's success check, "push_count >= 4, round_counter == 4 or a clean exit after the fourth", can pass
+      with only three review repair rounds. push_count also counts CI pushes. A CI fix is allowed while budget
+      remains (counter 3 < 4) and does not tick round_counter. So three fix pushes, a clean re-review at
+      counter 3, then a CI fix push and clean CI gives push_count 4 and a clean exit.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:182
+      - src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:262
+      - src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:336
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179
+    consequence: >-
+      The check should require four attributable landed push records marked `kind: fix`, `round_counter == 4`, no
+      budget override in the recorded command, and a clean or default-budget end, otherwise the record says
+      `outcome: blocked`. As written, outcome: succeeded could be recorded without the fourth review repair round
+      the spec requires (source.md:30).
+    inferred: false
+  # Source: Variant 2, finding Q2, added after A3 (Change #2; debate C-005, X-003)
+  - id: M-Q2
+    grade: Blocking (Decision)
+    claim: >-
+      Tasks 10 and 11 assert that their explicit-six-round execution tests fail if the hard-cap constant remains
+      5. Those cases construct RunConfig directly and run the FSM, whose round gate uses config.max_rounds rather
+      than validating it against the hard-cap constant; only the parser reads the cap (fsm.py:136) and run_skill
+      gates on config.max_rounds (fsm.py:1136). The proposed execution assertions therefore do not establish the
+      claimed cap sensitivity.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:132
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:136
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:143
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:147
+      - src/superclaude/pr_submit/fsm.py:136
+      - src/superclaude/pr_submit/fsm.py:1099
+      - src/superclaude/pr_submit/fsm.py:1136
+    consequence: >-
+      Correcting these statements changes named acceptance checks: the plan must distinguish six-round execution
+      coverage from parser-cap validation, or explicitly connect these cases to cap validation. Task 9 is the
+      parser-cap check and already supplies parser boundary coverage; that does not make the separate
+      fail-if-cap-5 claims in Tasks 10 and 11 true. Tasks 10 and 11 keep their six-round execution assertions but
+      drop the claims that they detect an unchanged cap of 5.
+    inferred: false
+  # Source: Base (original, modified), grade lowered from Medium to Note (Change #6; debate C-006, INV-004)
+  - id: A4
+    grade: Note
+    claim: >-
+      Task 10 suggests reusing the round-sequence-residual-x3.json fixture "where it fits" for the default-budget
+      case. That fixture holds only 3 cycles and pins counter 2. Under default 4, run_skill would push 3 times and
+      end TERMINAL_CLEAN, not counter 4, push 4 and HALT_MAX_ROUNDS. Reaching the halt needs at least 4 residual
+      re-reviews (5 cycles).
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:132
+      - tests/pr_submit/fixtures/round-sequence-residual-x3.json:2
+      - tests/pr_submit/fixtures/round-sequence-residual-x3.json:27
+      - src/superclaude/pr_submit/fsm.py:1133-1146
+      - src/superclaude/pr_submit/fsm.py:1252-1255
+      - tests/pr_submit/test_loop_guard.py:84-89
+    consequence: >-
+      Drop the fixture hint or state "at least 4 residual cycles". Task 10 already asks for enough residual
+      re-review cycles and offers the fixture only where it fits, so this is advisory: the executor otherwise
+      writes a failing test first, or edits the fixture, whose expected block is pinned by test_t626.
+    inferred: false
+  # Source: Base (original, modified), grade raised from Medium to Blocking (Decision) and Variant 2's Q3 folded in (Change #1; debate C-002, X-001)
+  - id: A5
+    grade: Blocking (Decision)
+    claim: >-
+      Task 13 says "only the src/, docs/ and tests/ edits are staged", and its git status check limits what may be
+      modified. That contradicts the repo's absolute rule that .dev/tasks/ (the package, ledger and artifacts/)
+      is always staged. The path list in the acceptance check at plan line 171 also excludes .dev/tasks/, and the
+      task package is untracked and written to during the run, so `git status --short` would list it. (Task 14
+      runs after Task 13, so its artifact cannot break the Task 13 check; the reason is the staging action and
+      the package's untracked state.)
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:166
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:171
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179
+      - CLAUDE.md:37
+    consequence: >-
+      Correcting the text changes the required staging action and the scope check: Task 13's staging sentence and
+      the path list at line 171 must also admit `.dev/tasks/` (task-package changes and their required
+      artifacts, including Task 14's evidence file), while generated development mirrors under `.claude/` remain
+      unstaged.
+    inferred: false
+  # Source: Invariant probe INV-008, added as Medium (Change #7)
+  - id: M-INV008
+    grade: Medium
+    claim: >-
+      The plan assumes nothing outside pr-submit limits a review loop to fewer rounds. The session-wide output
+      style says a review loop runs at most 2 fix cycles (never a fourth review) unless the protocol defines its
+      own severity model and says so, and the pr-submit skill never says so. A live run under that style may stop
+      at two rounds.
+    citations:
+      - src/superclaude/output-styles/pragmatic.md:243-245
+      - docs/developer-guide/review-severity-rule.md:27, 48, 108
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:66
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179
+    consequence: >-
+      Task 14's four-round live run can end at two rounds for a reason unrelated to the feature. The fault-finder
+      did not test how a live agent weighs the style rule against the skill; only a live run can show it. There is
+      no "own severity model" text under sc-pr-submit-protocol.
+    inferred: true
+  # Source: Invariant probe INV-009, added as Medium (Change #8)
+  - id: M-INV009
+    grade: Medium
+    claim: >-
+      Fixing the plan's other findings alone lets Task 14 produce four fix pushes, but findings that re-grade to
+      Low or Nit, sit outside the diff, or have low confidence are only reported (no fix cycle, no push). Task 14
+      does not require the staged findings to be in the diff and Medium or above after re-grading.
+    citations:
+      - src/superclaude/pr_submit/severity_router.py:47, 51-52, 58, 174-186, 203-207
+      - src/superclaude/pr_submit/fsm.py:485, 1160-1163
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179
+    consequence: >-
+      Task 14 needs staged findings that are in the diff and Medium or above after re-grading, or the run can end
+      report-only and be marked blocked.
+    inferred: false
+  # Source: Base (original)
+  - id: A6
+    grade: Note
+    claim: >-
+      (Confirms T1 F4.) No task mentions the guard that rejects old review-loop cap wording. It scans src/ and
+      plugins/. The plan's proposed wording does not match it, so make test passes, but a rewording such as
+      "up to 4 fix cycles" in the loop_guard docstring or refs/loop-guard.md would trip it.
+    citations:
+      - tests/skills/test_review_severity_rule.py:310-315
+      - tests/skills/test_review_severity_rule.py:342-358
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:42
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:77
+    consequence: The rule only needs to be stated in Tasks 2 and 5. No behaviour changes.
+    inferred: false
+  # Source: Base (original)
+  - id: A7
+    grade: Note
+    claim: >-
+      Task 1's check, "a Grep for `hard cap` and `default` over the file finds only the new numbers", cannot be
+      met literally. A grep for `default` in fsm.py also finds DEFAULT_MONITOR = 3, DEFAULT_TIMEOUT = 600,
+      `hard=1`, and so on. The intent (no old round default or cap left) is clear.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:37
+      - src/superclaude/pr_submit/fsm.py:31-42
+      - src/superclaude/pr_submit/fsm.py:185-186
+    consequence: Wording only. Narrow the grep to round-budget text.
+    inferred: false
+  # Source: Base (original)
+  - id: A8
+    grade: Note
+    claim: >-
+      Small citation errors. Task 9 says to use pytest.raises(ValueError, match=...) "as the file does", but the
+      file never uses match=; also, match is a regex search, not an exact equality. Task 12 cites the
+      DEFAULT_MAX_ROUNDS import at test_conflict_e2e.py line 52; it is line 53. Task 5 cites the clamp at
+      auggie-fallback.md lines 43-46; the clamp is at 45-46, and 43-44 is the push bound.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:122
+      - tests/pr_submit/test_skill_parse.py:42
+      - tests/pr_submit/test_conflict_e2e.py:53
+      - src/superclaude/skills/sc-pr-submit-protocol/refs/auggie-fallback.md:43-46
+    consequence: Labels and line numbers only. No behaviour changes.
+    inferred: false
+  # Source: Base (original)
+  - id: A9
+    grade: Note
+    claim: >-
+      Task 14 writes its record to `./artifacts/live-run.md` without saying what the path is relative to. The
+      package convention (`source: ./source.md`) implies the task package. Read from the repo root, it would land
+      in the project-root artifacts/, which is never staged.
+    citations:
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:3
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:179
+    consequence: Write out the package path explicitly.
+    inferred: false
+  # Source: Invariant probe INV-002, added as a Note (Change #9)
+  - id: M-INV002
+    grade: Note
+    claim: >-
+      The round budget belongs to a run, but the run log never stores `max_rounds` (it stores `round_counter` and
+      `effective_max_rounds`), so a run resumed after the upgrade takes the new default (4 instead of 2). The
+      plan's Constraints are silent on resumes.
+    citations:
+      - src/superclaude/pr_submit/run_log.py:215-228
+      - src/superclaude/pr_submit/fsm.py:88
+      - .dev/tasks/to-do/TASK-WF-issueSummary-20261204-053833/TASK-WF-issueSummary-20261204-053833.md:19
+    consequence: >-
+      Low severity. A resumed run changes budget on upgrade; the plan does not say whether that is accepted.
+    inferred: false
+reviewer_model_self_report: claude-gw-tier1a (Claude, gateway tier 1a), reviewer 1; OpenAI GPT model with exact identifier unavailable, reviewer 2
+orchestrator_note: Merged by the merge-executor from variant-1-original.md (base) and variant-2-original.md, the debate outcomes and the invariant probe, following refactor-plan.md.

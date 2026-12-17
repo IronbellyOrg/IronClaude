@@ -1,0 +1,17 @@
+selected_tier: 2
+fired_rule_number: 5   # S_dev_density 0.5 > 0.20; the table-wide coverage_degraded pre-filter also forbids any T1 stop
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 6 > parsed_count 0
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 0
+  spec_density: 2
+  ambiguity_signals: 2
+escalation_reason: "No labelled requirement IDs in the source, so all six requirements are inferred; the T1 stop is forbidden and S_dev_density is 0.5."
+t2_engine_requested: null   # --t2-engine not passed; default legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+t2_model_class_diversity: degraded   # 2 reviewers by owner rule (no automatic Opus)
+t2_vendor_diversity: single

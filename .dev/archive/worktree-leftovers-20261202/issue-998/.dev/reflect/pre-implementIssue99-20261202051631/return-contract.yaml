@@ -1,0 +1,15 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-998/.dev/reflect/pre-implementIssue99-20261202051631/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-998/.dev/reflect/pre-implementIssue99-20261202051631/audit.log
+confidence_calibrated: null
+escalation_rule_matched: null
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+finding_counts: {blocking: 0, label_high: 0, medium: 1, note: 1}
+evidence_validator_ran: false
+degraded_components: ["tier2-not-run", "calibration-not-run", "evidence-validator-not-run"]

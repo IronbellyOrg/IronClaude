@@ -1,0 +1,13 @@
+calibrator_model_class: claude-gw-tier1a (blind, card only)
+calibration: blind
+per_dimension:
+  citation_grounding: {score: 0.92, reason: "15 citations checked, all resolve; 'four uses of self.approvers' lists six lines"}
+  coverage_completeness: {score: 0.88, reason: "18 of 19 T1 findings re-checked, task order, import boundaries, file collisions swept; F-17 not rechecked"}
+  deviation_classification_clarity: {score: 0.65, reason: "severity labels used, rubric four categories not used; R3-01 tagged (Decision)"}
+  risk_surface_coverage: {score: 0.90, reason: "cycle crash, red suite, unreachable wait_s check, two-source-of-truth window, roster truncation"}
+  recommendation_actionability: {score: 0.88, reason: "each finding has a task-tied fix; F-02 has two branches, one depends on unverified gh behaviour"}
+C: 0.85   # raw mean 0.846
+notes:
+  - "R3-01 (BLOCKING) fully grounded: plan keys differ from FR-024 and AC-024.1; spec:410-419 has no FR-024 override; AC-024.2 'failed' becomes 'cannot_list' under R-5 (spec:273)."
+  - "Raw mean 0.846 is just under the 0.85 floor; a strict reading would escalate. All three verdicts are FAIL anyway, so the outcome does not depend on the rounding."
+  - "Saved by the orchestrator from the read-only calibrator's returned YAML (shortened, content unchanged)."

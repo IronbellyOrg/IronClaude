@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/draft-20261203-145335-agent-protocol-guardrail/flags.md"
+  convergence_score: 0.33
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/draft-20261203-145335-agent-protocol-guardrail/adversarial"
+  status: "partial"
+  base_variant: "variant-1 (user flags; selected by the create.md line 38 rule over the higher-scoring variant 2)"
+  unresolved_conflicts: 4
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

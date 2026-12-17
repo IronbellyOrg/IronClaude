@@ -1,0 +1,7 @@
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-04T07:32:03Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-954
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-954
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents not in the diff: _read_kept now returns a (record, coverage text) pair; its only caller is _kept_outcome in the same file. OrcaObservation.dispatch_started and dispatch_ended exist (src/superclaude/cli/sweep/models.py) and are filled by parse_worker_show. The coverage text reaches classify.py and report.py only as SourceCoverage.coverage; rendering it in the report is Task 8, classification is Task 7. The full tests/sweep and tests/cli/test_contract_keep.py run passes (artifact t6-tests.log). The owner's 24-hour value was stated in chat to the coordinator on 2026-12-04 and recorded in ./artifacts/kept-at-slack.md.

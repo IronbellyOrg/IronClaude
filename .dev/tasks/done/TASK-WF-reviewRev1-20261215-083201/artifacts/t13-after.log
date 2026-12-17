@@ -1,0 +1,7 @@
+tests/docs/test_retired_docs_absent.py ..                                [ 99%]
+tests/docs/test_tavily_doc_alignment.py .....                            [ 99%]
+tests/docs/test_watcher_docs_wording.py .......                          [ 99%]
+tests/docs/test_watcher_runbook_unified.py ........                      [100%]
+
+================= 4267 passed, 27 skipped in 78.20s (0:01:18) ==================
+✅ All components in sync.

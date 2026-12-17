@@ -1,0 +1,8 @@
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-17T04:04:31Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+projectPath: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbol DRIVER_OWN_DIRS not in the diff: none (Grep of src/ and tests/ finds its only use at scripts/lib/workers.py:225, inside _compared_files in the same file, which the diff shows).

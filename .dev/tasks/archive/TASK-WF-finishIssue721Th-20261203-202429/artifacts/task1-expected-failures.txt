@@ -1,0 +1,22 @@
+Task 1: expected failures after the policy.json edit, compared with origin/integration
+command (both runs): uv run pytest tests/estimate tests/cli/test_estimate_registered.py -q -rfE
+
+== Baseline (origin/integration state of the two policy files)
+How: the two files were restored from git show HEAD:<path> for this run only; git diff HEAD origin/integration is empty for .dev/estimation/policy.json, .dev/estimation/policy-hash.txt, tests/estimate, tests/cli/test_estimate_registered.py and src/superclaude/cli/estimate, so HEAD is the origin/integration state of everything these tests read. The edited files were put back afterwards (policy.json sha256 63aa3d1ed379...).
+============================= 343 passed in 4.95s ==============================
+
+== After the Task 1 edit
+FAILED tests/estimate/test_table.py::test_the_promoted_table_rebuilds_the_stored_snapshot_files_byte_for_byte
+FAILED tests/cli/test_estimate_registered.py::test_estimate_table_is_repeatable_and_matches_stored
+ERROR tests/estimate/test_estimate_table.py::test_two_builds_are_byte_identical
+ERROR tests/estimate/test_estimate_table.py::test_every_figure_of_every_class_matches_the_snapshot_table
+ERROR tests/estimate/test_estimate_table.py::test_header_has_exactly_the_listed_fields
+ERROR tests/estimate/test_estimate_table.py::test_no_class_is_marked_thin - s...
+ERROR tests/estimate/test_estimate_table.py::test_written_file_holds_no_record_or_private_name[#\\d]
+ERROR tests/estimate/test_estimate_table.py::test_written_file_holds_no_record_or_private_name[record_key]
+ERROR tests/estimate/test_estimate_table.py::test_written_file_holds_no_record_or_private_name[IronbellyOrg(?:/|__)(?!IronClaude(?![A-Za-z0-9_.-]))]
+ERROR tests/estimate/test_estimate_table.py::test_written_file_holds_no_record_or_private_name[\\.dev/estimation/local]
+=================== 2 failed, 333 passed, 8 errors in 4.06s ====================
+
+== Comparison
+Baseline: 343 tests, 0 failures, 0 errors. After: 333 passed + 2 failed + 8 errors = 343 tests. The 10 non-passing tests are exactly the ones the task names (tests/estimate/test_table.py, tests/cli/test_estimate_registered.py::test_estimate_table_is_repeatable_and_matches_stored, and the setup of the built fixture in tests/estimate/test_estimate_table.py): all pinned to snapshot 4ee616f7a807, whose manifest records the old policy hash (src/superclaude/cli/estimate/estimate_table.py:86-92, table.py:679-685). No other test changed state. Task 6 re-points them.

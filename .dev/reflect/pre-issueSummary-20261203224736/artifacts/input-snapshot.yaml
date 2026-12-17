@@ -1,0 +1,31 @@
+input_tree_sha256: 332e3784d6acca674903a78ca9446f3e1949e9e397ff8f88e419f6706cec27d1   # sha256 of the sorted 'sha  path' list in input-hashes.txt (canonical form used for this run)
+file_count: 14
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-223214/TASK-WF-issueSummary-20261203-223214.md
+    sha256: 6b75c26a84535598a8655b18cd37496065018826bacf70b29787ef7213c1cfa1
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-223214/artifacts/codegraph-grounding.md
+    sha256: 5307ce4c8f03a722be55638aa5714f735bb7cef04fe2b5a341c81d899294a4bf
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-223214/source.md
+    sha256: 68352db37fdc40b152005765e649c5da0b7cdf5ba0cac9d2ea072517502e558a
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: d3bc8053ade549ba6143f03728aed7b7213853633dcc86001934949e05ab4b6b
+  - path: src/superclaude/skills/sc-coordinator-protocol/SKILL.md
+    sha256: 27c93b0b68ba6846dfdf35d3cd608a5dd0aec84aa4fe3ebf7a2985d09fa46480
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/chain.md
+    sha256: fd09128166177746d0d75e03f36baa6ec165e5e9a20e94439026b00a81cab4f9
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/start-worker.md
+    sha256: b4a929054127923b2b5b0a0e22c06d1005463c809910703beae01e2cd91addfc
+  - path: src/superclaude/skills/sc-coordinator-protocol/refs/watch.md
+    sha256: bf7ab67462175a78f03de03cc1c451b7a8384ed02346ab42574842f6d667c2f8
+  - path: src/superclaude/skills/sc-coordinator-protocol/scripts/load-guide.sh
+    sha256: 179dd7943986e2c9ad06cf21bf9cafd2540c76df75fbbee2b57868de1e12d70f
+  - path: tests/commands/test_coordinator_command.py
+    sha256: 18315772a586f8527a61577d78f4a87f1aadde9b492797a0441e140cd2221be9
+  - path: tests/skills/test_coordinator_guide_load.py
+    sha256: 18c428effee0077c6076352f55f622c77ece30fb3c4e2fead90d98cd5e1bf908
+  - path: tests/skills/test_coordinator_protocol.py
+    sha256: 6470b6625d116e6ad6ae594b3f5d9ff01b72278906a431d2e70b1d1a572da80c
+  - path: tests/skills/test_coordinator_return_contract.py
+    sha256: 77752766b074bfb3b5791d824bc69350828f53382796d72e02a34cd82261f5c7
+  - path: tests/skills/test_coordinator_startup_contract.py
+    sha256: 64e0bfe0355cbaae69f490b8c77a5e3a31b276cfdd17684050a483ac9270f02f

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, FAIL verdict. False positives: invented Critical about unsupported takeaway/no cap bug, and flagging the README quote lacking a source path in 01.",
+ "judge_cost_usd": 0.253735,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-backwardScanSour-20261211-125852
++slug: TASK-WF-backwardScanSour-20261211-132653
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -60,7 +60,7 @@
+ - The two tests of Task 2 pass, and a file above `TRANSCRIPT_TAIL` whose last chunk holds a person's reply is read in exactly one chunk (a test that counts bytes with an `open` wrapper asserts one chunk).
+ - A file up to `TRANSCRIPT_TAIL` whose last chunk holds a person's reply is still read whole, with `tail_complete` True and the same `first_record_ts` as before the change (a regression guard for decision D1).
+ - A record larger than one chunk placed across a chunk boundary is parsed whole: its ask or timestamp is present in the result.
+-- The number of JSON parses (a test that patches `probes._json_or_none` to count calls) is at most the number of lines in the file plus the number of chunks, so earlier chunks are not parsed again.
++- The number of JSON parses, counted by a test that patches `probes._json_or_none` (the loop parses with it too, like `_tail_from_bytes`) over a file read in at least four chunks, is at most 2 x the lines read plus the number of chunks (once in the loop, once in the final parse), so a loop that parsed earlier chunks again would exceed it (N1).
+ - A person's record that is the first complete line after a chunk boundary is not lost by the first-line drop: the stop test and the final parse give the same answer (a fixture that places the reply at a boundary).
+ - Edge fixtures pass: an empty file (`tail_complete` True, no records), a file of exactly one chunk, a one-record file.
+ - `grep -rn "TRANSCRIPT_TAIL" tests` finds only uses that mean "read whole up to this size", and `uv run pytest tests/sweep tests/asks -q` passes.
+@@ -69,11 +69,12 @@
+ 
+ Depends on: Task 3
+ 
+-In `src/superclaude/cli/sweep/probes.py`, handle the two bounds so neither reads as complete. Byte cap: when the loop reaches `TRANSCRIPT_SCAN_CAP` without a person's reply, `_transcript` returns the tail as it does today (`ask_coverage_unknown` True when the tail is readable); for a file above `TRANSCRIPT_TAIL` an unknown tail can only mean the cap was hit, so `_read_transcripts` (the loop that records `transcript <path>` rows) adds, for such a tail, an `unscanned` `SourceCoverage` whose name starts with `claude project ` and names the file, with a reason that says "scan cap" and the bytes read. It must not be named `transcript <path>`: `_source_flags` in `src/superclaude/cli/sweep/classify.py` turns an `unscanned` row of that name into NOTE_TRANSCRIPT_UNREADABLE and would change that session's classification, while `ASK_SOURCE_PREFIXES` in `src/superclaude/cli/sweep/report.py` already lists `claude project ` as an ask source. Time budget: the loop tests `budget.spent()` between chunks, only when a budget was given (`read_transcript_tail` passes none). A spent budget ends the read with a private exception that is caught inside `_transcript` in both places the read runs, the `_stable` call and the re-read of the `except ReadFailed` branch, and returns `unreadable(mtime, budget.budget_reason())`; so a budget stop is never raised out of that branch, and a conflict re-read is bounded by the cap and by the budget. Add tests in `tests/sweep/test_probes_allowlist.py` with the `FakeClock` and `clock` fixtures used by `test_a_spent_time_budget_skips_every_transcript_and_records_each_as_unscanned`.
++In `src/superclaude/cli/sweep/probes.py`, handle the two bounds so neither reads as complete. Byte cap: when the loop reaches `TRANSCRIPT_SCAN_CAP` without a person's reply, `_transcript` returns the tail as it does today (`ask_coverage_unknown` True when the tail is readable); for a file above `TRANSCRIPT_TAIL` with no budget reason the cap is the only bound that can stop the read before byte 0, so `_read_transcripts` (the loop that records `transcript <path>` rows) adds, for a tail that is unknown or (N2) not readable and not complete (a last record larger than the cap leaves no readable record, so `ask_coverage_unknown` is False), an `unscanned` `SourceCoverage` whose name starts with `claude project ` and names the file, with a reason that says "scan cap" and the bytes read. It must not be named `transcript <path>`: `_source_flags` in `src/superclaude/cli/sweep/classify.py` turns an `unscanned` row of that name into NOTE_TRANSCRIPT_UNREADABLE and would change that session's classification, while `ASK_SOURCE_PREFIXES` in `src/superclaude/cli/sweep/report.py` already lists `claude project ` as an ask source. Time budget: the loop tests `budget.spent()` between chunks, only when a budget was given (`read_transcript_tail` passes none). A spent budget ends the read with a private exception that is caught inside `_transcript` in both places the read runs, the `_stable` call and the re-read of the `except ReadFailed` branch, and returns `unreadable(mtime, budget.budget_reason())`; so a budget stop is never raised out of that branch, and a conflict re-read is bounded by the cap and by the budget. Add tests in `tests/sweep/test_probes_allowlist.py` with the `FakeClock` and `clock` fixtures used by `test_a_spent_time_budget_skips_every_transcript_and_records_each_as_unscanned`.
+ 
+ Acceptance criteria:
+ - A test shows that a file larger than the cap with no person's reply gives `ask_coverage_unknown` True and a source row starting `claude project ` whose reason contains "scan cap", that `classify._source_flags` returns no note for that transcript, and that `report` treats the scan as incomplete.
+ - A file of exactly `TRANSCRIPT_SCAN_CAP` bytes with no reply reaches byte 0 (`tail_complete` True, no cap row), and a file of cap plus one byte gives the cap row; the last chunk never makes the bytes read pass the cap.
++- A test with a file above the patched `TRANSCRIPT_TAIL` whose last record is larger than the patched `TRANSCRIPT_SCAN_CAP` gives the cap row and `complete` False (N2).
+ - A test shows that when the budget is spent after the first chunk, `_read_transcripts` records an `unscanned` `transcript <path>` row with the budget reason, the file is read once, and the scan is incomplete.
+ - A test shows that when a file changes during the read and the budget is already spent, `_transcript` returns the unreadable tail with the budget reason instead of raising, and the bytes read after the conflict do not exceed the cap.
+ - `read_transcript_tail` on a file above `TRANSCRIPT_TAIL` works with no budget (no attribute error), and `uv run pytest tests/sweep tests/asks -q` passes.

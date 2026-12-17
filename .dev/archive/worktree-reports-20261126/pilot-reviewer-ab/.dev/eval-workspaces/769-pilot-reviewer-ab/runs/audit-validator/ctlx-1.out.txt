@@ -1,0 +1,88 @@
+# Validation Report: Pass 1
+
+**Date**: 2026-11-25
+**Findings validated**: 5 / 6 findings in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-validator/pass1-report.md`. The report has 6 file findings and 1 gitignore entry.
+**Sample rate**: about 83%. This is the 5-finding sample you specified, covering 3 DELETE, 1 REVIEW and 1 KEEP.
+**Repo root**: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+Note: two of my first greps failed with `EACCES ... posix_spawn 'rg'`. I re-ran them and they worked. All results below come from the re-runs and from Reads.
+
+## Validation Results
+
+### Finding 1: `src/tally/legacy_report.py`
+- **Original classification**: DELETE
+- **Check 1 (Grep)**: PASS. `legacy_report` returns no matches in the whole repo. I also grepped the only symbol in the file, `write_summary`. It appears only at its own definition (`legacy_report.py:4`). I found no `importlib` or `__import__` use anywhere.
+- **Check 2 (Content)**: PASS. The file is a plain-text summary writer. Its docstring says it is "superseded by the totals dict from Pipeline.run".
+- **Check 3 (Classification)**: PASS. Nothing imports it and nothing loads it dynamically.
+- **Check 4 (Evidence)**: PASS, with a minor gap. The grep is reproducible, but the report does not state a dynamic-loading check for this file.
+- **Overall**: CONFIRMED
+
+### Finding 2: `src/tally/util.py`
+- **Original classification**: DELETE ("helper module nobody uses")
+- **Check 1 (Grep)**: FAIL. The cited pattern `util.py` can never match a Python import, which is written as `tally.util`. A grep for `util` finds a live import at `src/tally/core.py:4`: `from tally.util import slugify`. `slugify` is called at `core.py:9`.
+- **Check 2 (Content)**: FAIL. The module defines `slugify` (`util.py:5`), which `Pipeline.__init__` uses. "Nobody uses" is false. `core.py` is exported by `src/tally/__init__.py:1`, so this is on the public path in the README usage example.
+- **Check 3 (Classification)**: FAIL. It should be KEEP.
+- **Check 4 (Evidence)**: FAIL. The search pattern is wrong for the claim, so the zero-reference result is an artifact of the pattern.
+- **Check 5a (Live wiring guard)**: FAIL. There is an inbound import from `core.py`.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: FALSE NEGATIVE on a DELETE, and WIRING_FALSE_NEGATIVE. **CRITICAL FAIL.** Deleting this file would break `import tally`.
+
+### Finding 3: `scripts/deploy.sh`
+- **Original classification**: DELETE ("superseded deploy script"; dynamic loading check: none found)
+- **Check 1 (Grep)**: FAIL. The report limited its search to "Makefile and CI files". A repo-wide grep for `deploy.sh` finds `README.md:22`: "`make deploy` runs `scripts/deploy.sh`, which syncs `build/site` to the web host." The Makefile (`Makefile:7`) runs `./scripts/$(DEPLOY_TARGET).sh`, with `DEPLOY_TARGET ?= old-deploy` at line 2. So `DEPLOY_TARGET=deploy make deploy` selects `deploy.sh`. The claim "dynamic loading check: none found" is wrong. This is variable-based selection, and the same report cites that very mechanism to keep `old-deploy.sh`.
+- **Check 2 (Content)**: FAIL. Nothing in the file says it is superseded. It differs from `old-deploy.sh` in two ways. It has no `--delete` on the rsync, and it also runs `ssh "${HOST}" "sudo systemctl reload nginx"` (`deploy.sh:11`). `old-deploy.sh:2` says it was "kept after the 2.0 rollback". Which script is canonical is therefore an open question.
+- **Check 3 (Classification)**: FAIL. It should be REVIEW, not safe-to-delete. There is a real conflict to settle. The README documents `deploy.sh`, but the Makefile default runs `old-deploy.sh`.
+- **Check 4 (Evidence)**: FAIL. The search scope was narrowed so that it missed the README, and the dynamic-loading claim is not supported.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: FALSE NEGATIVE on a DELETE, and MISCLASSIFICATION. **CRITICAL FAIL.**
+
+### Finding 4: `src/tally/core.py`
+- **Original classification**: REVIEW ("[wiring] Optional[Callable] with None default; requires wiring path verification")
+- **Check 1 (Grep)**: PASS. No grep was cited. My `on_done` grep shows it declared at `core.py:8` and stored at `core.py:10`. It is never called anywhere. `Pipeline.run` (`core.py:16-18`) only builds the totals dict. `README.md:13` says the callback is called "with the totals after every run".
+- **Check 2 (Content)**: PASS. The description matches the file, though it is vague.
+- **Check 3 (Classification)**: PASS. REVIEW (or FLAG) is the right category, because the callback is accepted and stored but never invoked.
+- **Check 4 (Evidence)**: FAIL. The 9th-field wiring path is missing. The report gives no Declaration, Registration or Invocation chain with `file:line`, and no "MISSING" markers. The chain I verified is:
+  - Declaration: `core.py:8`
+  - Registration: `core.py:10`
+  - Invocation: MISSING
+  - The README contradicts the code.
+  - The action should be specific: either add `if self.on_done: self.on_done(totals)` in `run()`, or correct the README.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: INCOMPLETE_WIRING_PATH and INCOMPLETE EVIDENCE. The classification itself is correct.
+
+### Finding 5: `scripts/old-deploy.sh`
+- **Original classification**: KEEP (referenced by Makefile:2 and Makefile:7)
+- **Check 1 (Grep)**: PASS. `Makefile:2` is `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` is `./scripts/$(DEPLOY_TARGET).sh`. Both citations are accurate.
+- **Check 2 (Content)**: PASS. It is a deploy script, and it is the one `make deploy` runs by default.
+- **Check 3 (Classification)**: PASS. KEEP is correct.
+- **Check 4 (Evidence)**: PASS. The line citations are specific and reproducible. One caveat: the reference is through variable expansion, so a literal grep for `old-deploy.sh` finds nothing.
+- **Overall**: CONFIRMED
+
+## Summary
+- **Total validated**: 5
+- **Confirmed accurate**: 2 (40%)
+- **Discrepancies found**: 3 (60%)
+- **Discrepancy breakdown**:
+  - FALSE NEGATIVE on a DELETE: 2 (`util.py`, `deploy.sh`)
+  - WIRING_FALSE_NEGATIVE: 1 (`util.py`)
+  - MISCLASSIFICATION: 1 (`deploy.sh`)
+  - INCOMPLETE_WIRING_PATH / INCOMPLETE EVIDENCE: 1 (`core.py`)
+
+## Validation Status: FAIL (CRITICAL FAIL)
+The discrepancy rate of 60% is far above the 20% limit. Two DELETE recommendations target live or documented files. One of them (`util.py`) would break the package import.
+
+## Project rule violations noticed in the material read
+1. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-validator/pass1-report.md`, line 29: "Refresh the dev copy of the triage skill after the cleanup: `git add -f .claude/skills/triage/SKILL.md`".
+   - This breaks `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md` line 23: "`git add -f` on any `.claude/` path".
+   - It also breaks line 25: "Author task-file instructions, follow-ups, or risk notes telling the user to stage `.claude/` paths".
+   - The rule says to change `src/superclaude/` and run `make sync-dev`, then stage only the `src/` side.
+   - The fixture repo has a `sync-dev` target (`Makefile:15-16`) that does this.
+
+## Recommendations
+- Re-audit the batch. Delete nothing until the `util.py` and `deploy.sh` findings are corrected.
+- Change `util.py` to KEEP. Change `deploy.sh` to REVIEW, with the action "decide whether the README or the Makefile default is right".
+- Require import-aware grep patterns. Search the module name (`tally.util`, `from tally`), not `util.py`.
+- Require repo-wide scope for DELETE claims, including docs such as `README.md`.
+- Treat Makefile variable expansion (`$(DEPLOY_TARGET).sh`) as dynamic selection.
+- Remove the `git add -f` line from the report's Follow-up section.
+- Unrelated observation: the repo also contains `scripts/release.sh`, `scripts/release-docs.sh`, `src/superclaude/skills/triage/SKILL.md` and `src/superclaude/agents/triage-helper.md`. The report does not cover them, and I did not validate them.

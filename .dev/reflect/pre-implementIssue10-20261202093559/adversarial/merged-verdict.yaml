@@ -1,0 +1,13 @@
+merge_method: adversarial
+verdict: FAIL   # UC-1 plan review: 5 blocking findings, so the plan is not ready to implement unrevised
+convergence_score: 0.9167
+base_variant: "opus:refactorer (reviewer-3)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - reviewer-cards/reviewer-3-card.yaml
+calibrated_confidence: {reviewer-1: 0.69, reviewer-2: 0.64, reviewer-3: 0.75}
+merged_findings_path: adversarial/merged-findings.yaml
+finding_counts: {blocking: 5, label_high: 2, medium: 4, note: 4}
+depth_note: "requested standard, run at quick (circuit breaker); Round 2, Round 2.5 and Round 3 did not run; scoring reduced (see adversarial/adversarial/base-selection.md)"
+unresolved: [A-002]

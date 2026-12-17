@@ -159,6 +159,14 @@ CASE_NAMES = [
 ]  # fmt: skip
 
 
+def test_rule_5_ignores_the_uv_cache_and_generated_superclaude_gitignore(wc, good):
+    raw = "\0".join(["!! .superclaude/.gitignore", "!! relative-home/.cache/uv/x", ""])
+    clean = with_facts(wc, good, state=wc.classify_status(raw))
+    assert wc._rule5(clean) is None
+    other = with_facts(wc, good, state=wc.classify_status(raw + "!! .env\0"))
+    assert wc._rule5(other) == "ignored local state: .env"
+
+
 @pytest.mark.parametrize("name", CASE_NAMES)
 def test_failing_only_one_rule_keeps_the_worktree_with_that_reason(wc, good, name):
     inp, rule, reason = case(wc, good, name)
@@ -698,6 +706,42 @@ def test_a_real_fake_proc_process_inside_and_a_failing_scan(
     assert wc.decide(dataclasses.replace(other, procs=bad)).rule == 6
 
 
+def test_an_unreadable_process_entry_keeps_rule6_unless_it_is_an_outside_helper(
+    wc, runner_cls, throwaway_repo, good, tmp_path
+):
+    from .conftest import make_fake_proc
+
+    inp = real_inputs(wc, runner_cls, throwaway_repo, "unreadable", good)
+    wt = inp.facts.worktree.path
+
+    def scan_for(name, comm, cmdline):
+        proc = make_fake_proc(tmp_path / name, {88: wt})
+        (proc / "88" / "comm").write_text(comm + "\n", encoding="utf-8")
+        (proc / "88" / "cmdline").write_bytes(cmdline.encode())
+
+        def denied(path):
+            raise PermissionError(13, "Permission denied", path)
+
+        return wc.scan_processes(
+            str(proc), my_uid=7, readlink=denied, uid_of=lambda p: 7
+        )
+
+    d = wc.decide(
+        dataclasses.replace(
+            inp, procs=scan_for("p1", "chrome-sandbox", "chrome-sandbox\0--x")
+        )
+    )
+    assert d.rule != 6
+    d = wc.decide(
+        dataclasses.replace(
+            inp, procs=scan_for("p2", "chrome-sandbox", f"chrome-sandbox\0{wt}")
+        )
+    )
+    assert (d.rule, d.reason) == (6, "in use: process 88 (chrome-sandbox)")
+    d = wc.decide(dataclasses.replace(inp, procs=scan_for("p3", "bash", "bash")))
+    assert (d.rule, d.reason) == (6, "in use: process 88 (bash)")
+
+
 # -- rules 2 and 3: squash merge and a reused branch -----------------------------------------------------
 
 
@@ -818,3 +862,180 @@ def test_rule_4_none_found_passes_and_the_table_says_so(wc, runner_cls, good):
     inp = dataclasses.replace(good, issues=found)
     assert wc.decide(inp).decision == "removable"
     assert wc.table_row(inp, wc.decide(inp))["issues"] == "none found"
+
+
+# -- --as: a stated reason takes the place of a merged pull request -------------------------------------
+
+
+def reasoned(wc, good, label, **change):
+    """The `good` worktree with a stated reason, no pull request on its branch and a read count."""
+    base = {
+        "reason": label, "pr_lookup": wc.PrLookup(True, None), "landed": None,
+        "after": None, "local_commits": 0,
+    }  # fmt: skip
+    base.update(change)
+    return dataclasses.replace(good, **base)
+
+
+def pr_n(wc, state, branch="topic", number=7):
+    return wc.PullRequest(number, state, "b" * 40, "", None, "", "", (), branch)
+
+
+@pytest.mark.parametrize("label", ["oneoff", "abandoned", "cancelled"])
+def test_a_fixed_label_needs_no_pull_request_and_shows_in_the_reason_column(
+    wc, good, label
+):
+    inp = reasoned(wc, good, label)
+    d = wc.decide(inp)
+    assert (d.decision, d.rule) == ("removable", None)
+    assert d.note == f"as {label}"
+    assert wc.table_row(inp, d)["reason"] == f"as {label}"
+    # without the label the same worktree is kept for having no pull request
+    plain = dataclasses.replace(inp, reason=None)
+    assert wc.decide(plain).reason == "no pull request"
+
+
+def test_a_kept_row_shows_the_label_after_its_reason(wc, good):
+    inp = reasoned(wc, good, "abandoned", own_folder=True)
+    row = wc.table_row(inp, wc.decide(inp))
+    assert row["reason"] == "this is where the script runs (as abandoned)"
+
+
+@pytest.mark.parametrize(
+    "label,state,branch,reason",
+    [
+        ("closed-pr7", "CLOSED", "topic", None),
+        ("landed-pr7", "CLOSED", "topic", "pull request #7 is closed, not merged, which contradicts label landed-pr7"),
+        ("closed-pr7", "MERGED", "topic", "pull request #7 is merged, which contradicts label closed-pr7"),
+        ("landed-pr7", "MERGED", "topic", None),
+        ("closed-pr7", "OPEN", "topic", "pull request #7 is open"),
+        ("closed-pr7", "CLOSED", "other", "pull request #7 is on branch other, not this worktree's branch (label closed-pr7)"),
+    ],
+    ids=["closed-ok", "landed-but-closed", "closed-but-merged", "landed-ok", "open", "other-branch"],
+)  # fmt: skip
+def test_rule_2_under_closed_pr_and_landed_pr_checks_the_label_against_the_pull_request(
+    wc, good, label, state, branch, reason
+):
+    inp = reasoned(wc, good, label, reason_pr=pr_n(wc, state, branch))
+    assert wc._rule2(inp) == reason
+    d = wc.decide(inp)
+    assert (d.decision == "kept") is (reason is not None)
+    assert d.unread is False
+
+
+def test_a_pull_request_that_cannot_be_read_is_unread_and_one_gh_does_not_know_is_a_verdict(
+    wc, good
+):
+    failed = reasoned(
+        wc, good, "closed-pr7", reason_pr_failure="gh pr view failed: HTTP 502"
+    )
+    d = wc.decide(failed)
+    assert (d.rule, d.unread) == (2, True)
+    assert d.reason == "pull request lookup failed: gh pr view failed: HTTP 502"
+    unknown = wc.decide(reasoned(wc, good, "landed-pr7"))
+    assert (unknown.rule, unknown.unread) == (2, False)
+    assert unknown.reason == "pull request #7 not found (label landed-pr7)"
+
+
+@pytest.mark.parametrize(
+    "label", ["oneoff", "abandoned", "cancelled", "closed-pr7", "landed-pr7"]
+)
+def test_an_issue_lookup_failure_keeps_the_worktree_as_unread_under_every_reason(
+    wc, good, label
+):
+    pr = pr_n(wc, "CLOSED" if label.startswith("closed") else "MERGED")
+    inp = reasoned(
+        wc, good, label, reason_pr=pr,
+        issues=wc.IssueFacts((), ("issue lookup failed: gh pr list failed: HTTP 502",)),
+    )  # fmt: skip
+    d = wc.decide(inp)
+    assert (d.decision, d.rule, d.unread) == ("kept", 4, True)
+    assert d.reason == "issue lookup failed: gh pr list failed: HTTP 502"
+
+
+def test_rule_1_stops_keeping_detached_head_only_for_the_detached_label(wc, good):
+    detached = with_wt(wc, good, detached=True, branch=None)
+    assert wc.decide(reasoned(wc, detached, "detached")).decision == "removable"
+    d = wc.decide(reasoned(wc, detached, "abandoned"))
+    assert (d.rule, d.reason) == (1, "detached HEAD")
+    # no reason at all: unchanged
+    assert wc.decide(dataclasses.replace(detached)).reason == "detached HEAD"
+
+
+@pytest.mark.parametrize("count", [0, 1, 40])
+def test_rule_3_under_a_reason_never_keeps_for_a_count_that_was_read(wc, good, count):
+    inp = reasoned(
+        wc, good, "abandoned", local_commits=count, after=wc.AfterPr("ahead", 3)
+    )
+    assert wc._rule3(inp) is None
+    assert wc.decide(inp).decision == "removable"
+
+
+@pytest.mark.parametrize("label", ["abandoned", "landed-pr7"])
+def test_an_unread_local_count_is_an_unread_keep_even_when_after_is_known(
+    wc, good, label
+):
+    inp = reasoned(
+        wc, good, label, local_commits=None, local_failure="git fetch failed: no route",
+        reason_pr=pr_n(wc, "MERGED"), landed=wc.Landed("MERGED", "x"),
+        after=wc.AfterPr("same", 0),
+    )  # fmt: skip
+    d = wc.decide(inp)
+    assert (d.decision, d.rule, d.unread) == ("kept", 3, True)
+    assert d.reason == f"{wc.LOCAL_UNREAD}: git fetch failed: no route"
+    assert wc.LOCAL_UNREAD in wc.UNREAD_PREFIXES
+
+
+def test_without_a_reason_rule_3_ignores_the_local_count(wc, good):
+    inp = dataclasses.replace(good, local_commits=None)
+    assert wc.decide(inp).decision == "removable"
+
+
+def test_rule_5_under_a_reason_accepts_tracked_edits_but_nothing_else(wc, good):
+    edited = with_facts(wc, good, state=state(wc, changed_tracked=["a", "b"]))
+    assert wc.decide(reasoned(wc, edited, "abandoned")).decision == "removable"
+    assert wc.decide(dataclasses.replace(edited)).reason == "2 changed tracked files"
+    for change, reason in (
+        ({"untracked_outside_dev": ["x"]}, "1 untracked file outside .dev"),
+        ({"ignored_unknown": [".env"]}, "ignored local state: .env"),
+    ):
+        inp = reasoned(wc, with_facts(wc, good, state=state(wc, **change)), "abandoned")
+        d = wc.decide(inp)
+        assert (d.rule, d.reason) == (5, reason)
+    unread = reasoned(wc, with_facts(wc, good, state=None), "abandoned")
+    assert wc.decide(unread).rule == 5
+    failed = reasoned(
+        wc, with_facts(wc, good, state=state(wc, untracked_dev=[".dev/a"])), "abandoned",
+        save_state="failed: push refused",
+    )  # fmt: skip
+    assert wc.decide(failed).reason == "saved copy failed: push refused"
+
+
+@pytest.mark.parametrize(
+    "name,rule",
+    [("issue-open", 4), ("untracked", 5), ("process", 6), ("nested", 6), ("idle", 7),
+     ("young", 7), ("pinned", 8), ("keep-file", 8)],
+)  # fmt: skip
+def test_rules_4_5_6_7_and_8_still_keep_the_worktree_under_a_reason(
+    wc, good, name, rule
+):
+    inp, _rule, _reason = case(wc, good, name)
+    inp = dataclasses.replace(
+        inp, reason="abandoned", pr_lookup=wc.PrLookup(True, None), local_commits=0
+    )
+    assert wc.decide(inp).rule == rule
+
+
+def test_a_reason_makes_the_save_needed_even_with_no_dev_file(wc, good):
+    inp = reasoned(wc, good, "abandoned", save_state=wc.SAVE_NEEDED)
+    assert wc.decide(inp).saved_copy == "needed"
+    assert (
+        wc.decide(dataclasses.replace(inp, save_state="verified")).saved_copy
+        == "saved and checked"
+    )
+    assert (
+        wc.decide(
+            dataclasses.replace(inp, reason=None, pr_lookup=good.pr_lookup)
+        ).saved_copy
+        == "none needed"
+    )

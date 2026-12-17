@@ -23,7 +23,7 @@ template_schema_doc: ".claude/templates/documents/operational_guide_template.md"
 > **WHY:** The #346 experiments used Jev with a vendor key on one machine. A shared setup must not copy that key into every workspace, and must be switchable off.
 > **HOW TO USE:** Platform owners follow Phases 1 to 5 once; workspace users need only Phase 3's two variables. Read the evidence-status legend first: several gateway facts are **unverified** because the LiteLLM and Coder configuration is not in this repository.
 
-**Evidence-status legend.** `[CODE-VERIFIED]` = read in our client code or probe output. File citations such as `config.py:2` are relative to `.dev/research/346-review-loop-experiments/p15/jev/jevlib/` (probe output: `.../p15/jev/probe-result.json`; privacy scrub: `.../p19/ab6/seamlib.py`). `[LITELLM TEXT]` = from the LiteLLM TypeSafe Jev text the owner pasted on 2026-11-11 (route, key variable, pricing, behaviour); not yet exercised against our gateway. `[UNVERIFIED]` = general knowledge or a web summary; confirm against your deployed LiteLLM version.
+**Evidence-status legend.** `[CODE-VERIFIED]` = read in our client code or probe output. File citations such as `config.py:2` are relative to `346Claude-ab-experiment-artifacts:.dev/research/346-review-loop-experiments/p15/jev/jevlib/` (probe output: `.../p15/jev/probe-result.json`; privacy scrub: `.../p19/ab6/seamlib.py`). `[LITELLM TEXT]` = from the LiteLLM TypeSafe Jev text the owner pasted on 2026-11-11 (route, key variable, pricing, behaviour); not yet exercised against our gateway. `[UNVERIFIED]` = general knowledge or a web summary; confirm against your deployed LiteLLM version.
 
 ## Document Information
 
@@ -73,7 +73,7 @@ Not in the installer: `superclaude install` copies commands, agents, skills, hoo
 ### 1.3 Ship it OFF by default
 
 - Nothing in `src/` calls Jev today; the client exists only in the experiment tree.
-- Evidence from #346: three Jev seams were tried; two were dropped and the third (A2, acceptance-check observability) was labelled blind by three Opus 5.5 agents: Jev's `cannot_pass` was right on 6 of 24 sampled packets (25%) and did not separate flawed from sound checks (Fisher p = 0.72). See `.dev/research/346-review-loop-experiments/p20/label/RESULTS-A2-LABELS.md`.
+- Evidence from #346: three Jev seams were tried; two were dropped and the third (A2, acceptance-check observability) was labelled blind by three Opus 5.5 agents: Jev's `cannot_pass` was right on 6 of 24 sampled packets (25%) and did not separate flawed from sound checks (Fisher p = 0.72). See `346Claude-ab-experiment-artifacts:.dev/research/346-review-loop-experiments/p20/label/RESULTS-A2-LABELS.md`.
 - So: provision the gateway route and the template URL now; Jev stays off for every user who has not created the `jev` secret, and you issue keys per team when a consumer with a measured benefit exists.
 
 ---
@@ -275,7 +275,7 @@ Run the repo's key scan (`p15/jev/keyscan.py` in the experiment tree) over any d
 | Gateway secret | `TYPESAFE_API_KEY` |
 | Workspace variables | `JEV_API_URL` (template, Coder PR #496), `JEV_API_KEY` (user's `jev` Coder secret, virtual key) |
 | Default | off |
-| Evidence | `.dev/research/346-review-loop-experiments/p20/label/RESULTS-A2-LABELS.md` |
+| Evidence | `346Claude-ab-experiment-artifacts:.dev/research/346-review-loop-experiments/p20/label/RESULTS-A2-LABELS.md` |
 
 ## 10. Next Steps and open items
 

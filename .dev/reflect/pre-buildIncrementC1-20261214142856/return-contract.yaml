@@ -1,0 +1,52 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-buildIncrementC1-20261214142856/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-buildIncrementC1-20261214142856/audit.log
+confidence_calibrated: null
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.94
+coverage_undefined: true
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: ["INF-018"]
+input_tree_sha256: null
+input_tree_file_count: 2
+input_tree_snapshot_path: .dev/reflect/pre-buildIncrementC1-20261214142856/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 11
+citations_revalidated: 6
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: false
+reviewer_cards:
+  - .dev/reflect/pre-buildIncrementC1-20261214142856/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-buildIncrementC1-20261214142856/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false
+merge_method: single-reviewer-fallback
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_plan_path: null
+finding_counts: {blocking: 11, label_high: 0, medium: 6, note: 1}
+needs_human_decision: false
+regression_present: false
+promotion_action: not-applicable
+telemetry:
+  degraded_components: ["calibrator-not-run", "adversarial-debate-skipped", "evidence-validator-not-run", "codegraph-stale", "env-aliases-not-distinct-verified", "executor-class-unknown"]
+  fallback_path: F2
+  executor_class_source: unknown
+  executor_class_resolved: false
+  reviewer_models: ["sonnet", "haiku"]
+  reviewer_personas: ["analyzer", "qa"]
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: gateway model ids (rule D4)

@@ -522,9 +522,10 @@ def _rewrite(folder: Path, name: str, doc: dict[str, Any]) -> None:
 
 # ---- start intent and by-dispatch pointer (plan Task 4) ----
 
-# Refusal switch for level full-submit: enabling it is this boolean plus the
-# owner's approval of amendment A5 in WORKER-CONTRACT.md.
-SUBMIT_AUTHORIZED = False
+# Refusal switch for level full-submit. The owner approved amendment A5 on
+# 2026-12-03 (issue 771), so it is True; setting it back to False restores the
+# `submit-not-authorized` refusal at the start-reserved mark.
+SUBMIT_AUTHORIZED = True
 
 INTENT_SUFFIX = ".start-intent"
 DISPATCH_DIR = "by-dispatch"

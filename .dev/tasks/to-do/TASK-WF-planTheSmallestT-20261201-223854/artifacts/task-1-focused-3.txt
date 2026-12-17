@@ -1,0 +1,94 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /opt/uv/tools/superclaude/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-555-regression
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 28 items / 20 deselected / 8 selected
+
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False] FAILED [ 12%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True] FAILED [ 25%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False] FAILED [ 37%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True] FAILED [ 50%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False] FAILED [ 62%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True] FAILED [ 75%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False] FAILED [ 87%]
+tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True] FAILED [100%]
+
+======================================================= FAILURES =======================================================
+______________________ test_detached_parent_defers_completion_to_actual_child[False-False-False] _______________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+_______________________ test_detached_parent_defers_completion_to_actual_child[False-False-True] _______________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+_______________________ test_detached_parent_defers_completion_to_actual_child[False-True-False] _______________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+_______________________ test_detached_parent_defers_completion_to_actual_child[False-True-True] ________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+_______________________ test_detached_parent_defers_completion_to_actual_child[True-False-False] _______________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+_______________________ test_detached_parent_defers_completion_to_actual_child[True-False-True] ________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+_______________________ test_detached_parent_defers_completion_to_actual_child[True-True-False] ________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+________________________ test_detached_parent_defers_completion_to_actual_child[True-True-True] ________________________
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:459: in test_detached_parent_defers_completion_to_actual_child
+    _assert_completion_bundle(tmp_path, out, spec)
+/home/coder/workspaces/worktrees/IronClaude/issue-555-regression/tests/swarm/test_tmux_detached.py:381: in _assert_completion_bundle
+    assert frontmatter["reviewer_model_id"] == frontmatter["reviewer_model_label"] == shared_model
+E   AssertionError: assert '' == 'lens-default-model-0'
+E     
+E     - lens-default-model-0
+=============================================== short test summary info ================================================
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-False]
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-False-True] - ...
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-False] - ...
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[False-True-True] - A...
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-False] - ...
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-False-True] - A...
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-False] - A...
+FAILED tests/swarm/test_tmux_detached.py::test_detached_parent_defers_completion_to_actual_child[True-True-True] - As...
+=========================================== 8 failed, 20 deselected in 7.58s ===========================================
+exit=1

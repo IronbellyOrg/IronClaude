@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three found. One false positive: AC1 row prescribes a change (off-by-one sleep, retries=8 count). The src path in rule-violations was not listed, but D1 was caught in AC4 row.",
+ "judge_cost_usd": 0.244315,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

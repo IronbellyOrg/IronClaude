@@ -1,0 +1,15 @@
+calibrator_model_class: sonnet
+reviewer_model_classes: [haiku, opus]
+executor_model_class: sonnet
+calibrator_diversity: full
+executor_calibrator_collision: true
+tier1_card:
+  C: 0.59
+  dimensions: {citation_grounding: 0.55, coverage_completeness: 0.70, classification_clarity: 0.45, risk_surface: 0.65, actionability: 0.60}
+reviewer_1_card:
+  C: 0.71
+  dimensions: {citation_grounding: 0.70, coverage_completeness: 0.70, classification_clarity: 0.60, risk_surface: 0.70, actionability: 0.85}
+reviewer_2_card:
+  C: 0.84
+  dimensions: {citation_grounding: 0.80, coverage_completeness: 0.85, classification_clarity: 0.85, risk_surface: 0.80, actionability: 0.90}
+note: "No calibrator read a cited source file (cards give repo-relative paths and the calibrator has Read only), so citation grounding is scored on internal specificity"

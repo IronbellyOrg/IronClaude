@@ -1,0 +1,30 @@
+{"header": {"skill": "sc-reflect-protocol", "mode": "pre", "spec": "source.md", "tasklist": "TASK-WF-implUnattendedR1-20261214-035117.md", "output": "artifacts/reflect-1", "contract_version": "1.9.0", "index_state": "graph:unresolved", "checked_at": "2026-12-14T03:57:12Z", "worktree_root": "/home/coder/workspaces/worktrees/IronClaude/issue-733", "projectPath": "/home/coder/workspaces/worktrees/IronClaude/issue-733", "graph_note": "212958 unresolved references from the first review; no graph row used as a citation; Grep, Glob and Read floor"}}
+{"wave": 0, "step": 1, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "mode pre from --mode (rule 1)"}
+{"wave": 0, "step": 2, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "spec and tasklist exist"}
+{"wave": 0, "step": 3, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "sc-adversarial-protocol is in the session skill list"}
+{"wave": 0, "step": 4, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "artifacts/input-snapshot.yaml (32 files, tree sha da068a56f08a...)"}
+{"wave": 0, "step": 5, "timestamp": "2026-12-14T03:57:12Z", "outcome": "warn", "evidence_ref": "artifacts/tier_decision.yaml (3 aliases, executor class sonnet removed, N=2, panel engine not re-run: legacy rotation by rule D4, same host cell as first review)"}
+{"wave": 0, "step": "5e", "timestamp": "2026-12-14T03:57:12Z", "outcome": "skip", "evidence_ref": "--isolate-reviewers not set; reviewer_isolation: disabled"}
+{"wave": 0, "step": 6, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "t2_vendor_diversity: single (warn-only)"}
+{"wave": 0, "step": 7, "timestamp": "2026-12-14T03:57:12Z", "outcome": "skip", "evidence_ref": "memory persistence skipped to keep writes inside the package (fail-open)"}
+{"wave": 0, "step": 8, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "this file"}
+{"wave": 1, "step": "1A", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "../codegraph-grounding.md (Grep, Glob, Read floor)"}
+{"wave": 1, "step": "1B.0", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "artifacts/coverage-matrix.json (parsed 0, inferred 54, matched 47)"}
+{"wave": 1, "step": "1B.1", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "total_tasks 12, zero-task guard not tripped"}
+{"wave": 1, "step": "1B.2", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "coverage_undefined false"}
+{"wave": 1, "step": "1B.2b", "timestamp": "2026-12-14T03:57:12Z", "outcome": "warn", "evidence_ref": "coverage_degraded: parsed-sparse (inferred 54 above parsed 0): Tier-1 stop forbidden"}
+{"wave": 1, "step": "1B.3", "timestamp": "2026-12-14T03:57:12Z", "outcome": "skip", "evidence_ref": "UC-1: interaction_effects_scanned false"}
+{"wave": 1, "step": "1C", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "t1-card.md (inline orchestrator card)"}
+{"wave": 2, "step": 1, "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "artifacts/tier_decision.yaml (rule 4 fired, tier 2)"}
+{"wave": 3, "step": "3A", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "reviewers: analyzer on haiku, qa on opus (sonnet removed as executor class)"}
+{"wave": 3, "step": "3B.0", "timestamp": "2026-12-14T03:57:12Z", "outcome": "ok", "evidence_ref": "reviewer-briefs/reviewer-1.md, reviewer-2.md"}
+{"wave": 1, "step": "1D", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "artifacts/t1-calibration.yaml (C 0.68, calibrator sonnet class)"}
+{"wave": 3, "step": "3B", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "reviewer-cards/reviewer-1-card.yaml, reviewer-2-card.yaml (both first delivered truncated, re-sent in full)"}
+{"wave": 3, "step": "3C", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "reviewer-cards/reviewer-1-calibration.yaml (0.78), reviewer-2-calibration.yaml (0.85); calibrator class sonnet equals executor class"}
+{"wave": 3, "step": "3D", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "2 cards FAIL; 3 Blocking raised (R1-1, R1-2, R2-F1)"}
+{"wave": 4, "step": "4", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "adversarial/merged-verdict.yaml (merge_method adversarial, convergence 0.909, 4 Blocking after merge); EV-1 satisfied: merged-verdict.yaml present and 2 calibrated cards in reviewer-cards/"}
+{"wave": 5, "step": "5.0", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "sc-adversarial-protocol available; no F-step fallback"}
+{"wave": 5, "step": "5.v", "timestamp": "2026-12-14T04:41:29Z", "outcome": "warn", "evidence_ref": "evidence validator: 74 citations re-Read, 3 dropped or narrowed (MF-2 citation SKILL.md:61, probe INV-008, INV-010)"}
+{"wave": 5, "step": "5.x", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "input drift guard: no input file changed except the package return-contract.yaml, which remediate.py mark wrote after the review; the Wave 0 tree hash da068a56f08a was reproduced exactly with that file's Wave 0 content"}
+{"wave": 5, "step": "5.r", "timestamp": "2026-12-14T04:41:29Z", "outcome": "ok", "evidence_ref": "REPORT.md rendered by /tmp/sc-issue733-src/make_report2.py from the validated merged card; return-contract.yaml written"}
+{"wave": 6, "step": "6", "timestamp": "2026-12-14T04:41:29Z", "outcome": "skip", "evidence_ref": "--remediate not set; remediation_plan_path null (workflow Wave 4R owns the route: escalate)"}

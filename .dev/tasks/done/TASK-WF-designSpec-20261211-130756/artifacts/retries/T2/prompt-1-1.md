@@ -1,0 +1,52 @@
+90ae5bc4795071d51447265d15a043c9bdf9514c
+Review one task for spec compliance.
+
+Task brief: 
+## Task 2: Record the discovery check in `docs/designs/peer-coordinator-discovery-check.md`
+
+Depends on: Task 1
+
+Covers: REQ-1091001
+
+Fill the first record of the discovery file following merged requirements section 3.1 and its design in `./source.md` section 4.1. Read the naming and selection logic of `/usr/local/bin/coordinator-ensure` (host path, lines 58-77 and the comment at line 24; read as text) and the rows R9, R10 and R17 of `docs/designs/issue-watcher-zero-setup-coder-handoff.md`. Re-read the guard's allowed `orca` forms at `src/superclaude/hooks/scripts/launch-level-guard.sh` lines 623-634 before relying on them (ADJ-1). Confirm from the version-matched orca-cli guide or `--help` that `orca worktree list --json` and `orca terminal list --json` are read-only and record that as a source. Take three samples (spec choice: three) at least 5 minutes apart, each sample running both listings as plain commands with no glob character and no pipe; wait between samples with a background command that only waits and use the gaps for other work; a `Cron*` or `Schedule*` tool is not used (ADJ-4). Reduce each sample by reading: keep this project's matching rows (worktree display name `ORCH-<name>`, `COORD-<name>` or `Coordinator`, worktree path suffix `/Coordinator`, terminal title containing `ORCH-` or `COORD-`) and, for every other project, only counts per name pattern. Mark a row "live" only for a terminal row with `connected` true and `agentIdentity` equal to `claude`. Score each sample on four criteria: the listing exits 0 with `.ok` true and shows this project's coordinator row; the row ties to this project by worktree path; it separates connected from disconnected; the two listings agree for that sample. Write findings D1 (name patterns), D2 (live coordinator-named sessions, "no peer present" recorded as a labelled limit, not an answer) and D3 (which listing is reliable, or "none met it" with the failed criterion), the false-match examples, the sample table with UTC times, the limits (a snapshot; the 5-minute interval is a script comment, not an inspected schedule), and the status by the rule of Constraints. If fewer than three samples can be taken or a listing is blocked, record the captures and the limit "reliability across cron runs not shown" or the verbatim block, and set D3 `inconclusive`.
+
+Acceptance criteria:
+- T2.AC1: `docs/designs/peer-coordinator-discovery-check.md` holds a record that answers which coordinator names are live and which listing command is reliable, or states exactly which part stays unanswered, and names its evidence file through its `Index` field and the index row.
+- T2.AC2: Three timestamped samples at least 5 minutes apart appear with per-sample scores, or the record states the reason fewer exist; other projects appear only as counts per name pattern.
+- T2.AC3: No `orca` command other than `worktree list`, `terminal list` and the read-only confirmation form was run, and the `Operations not performed` section lists the forbidden operations that were not performed.
+- T2.AC4: The `Status` is `answered` or `inconclusive` by the rule of Constraints, and `test_no_markdown_link_points_at_a_retired_file` in `tests/docs/test_retired_docs_absent.py` still passes.
+Global constraints: 
+- Documentation only. The only files created or changed outside `.dev/tasks/` are these six under `docs/designs/`: `peer-coordinator-discovery-check.md`, `peer-coordinator-reply-wakeup-check.md`, `peer-coordinator-permission-modes-check.md`, `peer-coordinator-hook-feasibility-check.md`, `peer-coordinator-real-prompt-check.md` and `peer-coordinator-checks.md` (the index). Nothing under `src/`, `plugins/`, `tests/` or `.claude/` changes, and no rule text (`WORKER-CONTRACT.md`, `HOW-WE-WORK.md`) changes. This plan makes no commit, push or pull request.
+- The detailed requirements are in `.dev/brainstorms/20261211-peer-coordinator-checks/merged-requirements.md` (called "the merged requirements" below); section references such as 3.1, G5 or TR3 point into it. The design that adjusts it is `./source.md` (adjustments ADJ-1 to ADJ-4 apply).
+- Every evidence file uses the record skeleton of merged requirements section 4: H1 first line; a `Grounding:` line; a field table (`Check id`, `Acceptance criterion`, `Latest record`, `Status`, `Index`); a `## Question` section listing the sub-question ids; one record headed `### PCC-<letter>-R1 record of 2026-12-11` with the sub-headings `Operations not performed`, `Sources` (columns Source id, Path or tool, Anchor, Line, Read at, Source kind, Coverage), `Findings` (columns Finding id, Sub-question, Answer, Class, Source ids), `Result`, `Limits`, `Status`, `Follow-up`, `Deferred probes`, `Re-check commands`, `Amendments`. Every cited line number carries an anchor. Verbatim source quotes sit in fenced `text` blocks. Every fenced block has a language word, and lists and tables have blank lines around them.
+- Evidence classes are exactly `observed`, `documented` and `unverified`. A check is `answered` only when every sub-question has an `observed` answer or a `documented` answer with a cited source; one `unverified` or partial sub-question makes the check `inconclusive`, and an `inconclusive` check is never worded as an answer. A tool description or a relayed claim alone cannot answer a wake-up, approval or expiry sub-question (G5, G7). A wait time, expiry or count appears only if a source states it or it was measured, or it is labelled `spec choice` (G4).
+- Executor boundaries (G1, G2, G6): never start a coordinator or any session; never run or source `/usr/local/bin/coordinator-ensure` (host path; read it as text); never run `orca agent launch`, `orca worktree create`, any `orca` send command or any `orca` terminal-read command; never send a message to another project; never contact SuperClaude upstream; never read another project's terminal or worktree. A guard block or a missing tool is recorded verbatim under `Limits` and the dependent sub-question becomes `inconclusive`; it is never worked around.
+- No new file may contain a Markdown link (also inside a fenced block) to a path on the retired list of `tests/docs/test_retired_docs_absent.py`; that test (`test_no_markdown_link_points_at_a_retired_file`) reads every `*.md` under `docs/`.
+- Rows and names of other projects are never copied into a file; only counts per name pattern. No token, credential or transcript text is copied.
+Start sha: 90ae5bc4795071d51447265d15a043c9bdf9514c
+Diff against the start snapshot: 
+The unified diff against the start snapshot is saved at /home/coder/workspaces/worktrees/IronClaude/issue-1091/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/reviews/T2-diff.patch (Read it). The first entry is docs/designs/peer-coordinator-discovery-check.md compared with its skeleton in the start snapshot (the file was untracked, so it is compared against the copy stored in the snapshot tree); the next two entries are new files of the package: ./artifacts/t2-samples-reduced.txt (the three samples reduced by reading: this project rows in full, other projects as counts only; the raw listing output was deleted and is not saved) and ./artifacts/t2-retired-link-test.log (the saved log of the retired-link test, extra for AC4). The edited file also exists in the worktree. Touched set: docs/designs/peer-coordinator-discovery-check.md, and in the package .dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/ the two files ./artifacts/t2-samples-reduced.txt and ./artifacts/t2-retired-link-test.log. The ledger of the package is at ./progress.md of that package.
+Delta diff from the previous reviewed tree (empty on the first review): (empty)
+Earlier blocking findings of this start (empty on the first review): (empty)
+Saved-probe re-check hit locations (may be empty): (empty)
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

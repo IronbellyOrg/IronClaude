@@ -1,0 +1,1 @@
+Plan the implementation of issue 1103 from the design of step 2 (@.dev/issues/1103/design/design-spec.md) and @.dev/issues/1103/issue-summary.md; include the two-project fixture test (tests/sweep/test_project_scope.py) and the unit tests of scope.py as plan tasks

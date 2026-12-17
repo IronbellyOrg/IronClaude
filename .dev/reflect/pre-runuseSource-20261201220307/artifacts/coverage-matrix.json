@@ -1,0 +1,381 @@
+{
+ "summary": {
+  "parsed_count": 0,
+  "inferred_count": 31,
+  "dropped_rows": [],
+  "coverage_pct": null,
+  "coverage_pct_union": 0.7742,
+  "unmapped_requirements_union": [
+   "INF-005",
+   "INF-015",
+   "INF-019",
+   "INF-021",
+   "INF-023",
+   "INF-026",
+   "INF-029"
+  ],
+  "S_dev_density": 0.2258,
+  "coverage_degraded": "parsed-sparse",
+  "task_count": 6
+ },
+ "matrix": [
+  {
+   "id": "INF-001",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:9",
+   "quote": "Answer one open question with a recorded test: can `orca orchestration run-use` switch a bound terminal to another Run and back without losing queued messages?",
+   "best_task": 1,
+   "ratio": 0.737,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-002",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:11",
+   "quote": "This plan delivers (a) a written manual procedure, (b) an isolation design that cannot touch live Runs, (c) a result file that starts as \"NOT RUN\" and is filled in when someone runs the procedure",
+   "best_task": 1,
+   "ratio": 0.706,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-003",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:11",
+   "quote": "It does not run the live test in the suite and does not change the Run rule.",
+   "best_task": 1,
+   "ratio": 0.667,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-004",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:24",
+   "quote": "the test runs against a second, separate Orca runtime with its own data directory, started and driven only from a scrubbed environment.",
+   "best_task": 1,
+   "ratio": 0.692,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-005",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:26",
+   "quote": "Disposable workspace: `mktemp -d /tmp/runuse-test.XXXXXXXX` holds a private HOME, a private data directory, a throwaway `git init` repository and the log.",
+   "best_task": 1,
+   "ratio": 0.529,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-006",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:27",
+   "quote": "Every later `orca` call also uses `env -i` with the same HOME and data path.",
+   "best_task": 1,
+   "ratio": 0.778,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-007",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:28",
+   "quote": "Disposable workers: plain shell terminals in the second runtime, not Claude agents",
+   "best_task": 1,
+   "ratio": 0.667,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-008",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:29",
+   "quote": "Guard before every mutating step, read-only: (a) `orca status --json` must show a runtime id different from `d5218d1b-e81d-43a0-ac24-d8d966aedc74` and a data path under the temporary directory",
+   "best_task": 1,
+   "ratio": 0.905,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-009",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:29",
+   "quote": "`orca orchestration run-list --json` must be empty or hold only Runs created by this test, and must contain none of the four live Run ids above.",
+   "best_task": 1,
+   "ratio": 0.812,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-010",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:30",
+   "quote": "If a second runtime cannot be proved separate (same runtime id, same data path, or `orca serve` exits 3), the live test is not run.",
+   "best_task": 1,
+   "ratio": 0.714,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-011",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:31",
+   "quote": "Cleanup: stop the second runtime (its own process only, by the pid printed at start), then remove the temporary directory.",
+   "best_task": 1,
+   "ratio": 0.727,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-012",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:38",
+   "quote": "In the second runtime, the test coordinator terminal creates Run A (`run-create`), then Run B.",
+   "best_task": 1,
+   "ratio": 0.875,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-013",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:40",
+   "quote": "Without acknowledging, `run-use --id <Run B>`. Record `run-current`.",
+   "best_task": 1,
+   "ratio": 1.0,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-014",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:41",
+   "quote": "`run-use --id <Run A>` again. Record `run-current`, then `check` (plain) and `check --peek`, and compare with step 3.",
+   "best_task": 1,
+   "ratio": 0.9,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-015",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:42",
+   "quote": "Acknowledge the batch with `--ack` and confirm the next batch and the end of the queue.",
+   "best_task": 1,
+   "ratio": 0.571,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-016",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:43",
+   "quote": "Fenced caller: from a terminal that is not the bound coordinator (a worker terminal), run `check` and `run-use` against Run A and record the exact error shape",
+   "best_task": 1,
+   "ratio": 0.714,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-017",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:44",
+   "quote": "Repeat steps 3 to 5 once with a restart of the second runtime in between",
+   "best_task": 1,
+   "ratio": 0.714,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-018",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:48",
+   "quote": "Does `run-use` switch a bound terminal to another Run and back",
+   "best_task": 1,
+   "ratio": 0.714,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-019",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:49",
+   "quote": "Are queued messages lost: message ids and texts visible before the switch, after switching back, and whether any batch was replayed or reordered.",
+   "best_task": 1,
+   "ratio": 0.533,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-020",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:50",
+   "quote": "What `check` says right after each switch (the Delivery id, the batch contents, empty or not, which Run it reads).",
+   "best_task": 1,
+   "ratio": 0.75,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-021",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:51",
+   "quote": "What a fenced caller sees: the exact error text and code, and whether it changes any Run state.",
+   "best_task": 1,
+   "ratio": 0.583,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-022",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:52",
+   "quote": "Whether anything in the live runtime changed: `run-list` of the live runtime read before and after (read-only, from the live session), identical or not.",
+   "best_task": 1,
+   "ratio": 0.7,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-023",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:54",
+   "quote": "`PASS` (no loss, switch and return work, no live change), `FAIL` (loss, reorder or replay found, or any live change), `INCONCLUSIVE` (isolation could not be proved, or a step could not be completed), `NOT RUN`.",
+   "best_task": 1,
+   "ratio": 0.444,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-024",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:58",
+   "quote": "Manual procedure, tracked: `docs/developer-guide/orca-run-use-test.md`.",
+   "best_task": 1,
+   "ratio": 0.909,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-025",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:59",
+   "quote": "Result file, tracked: `docs/developer-guide/orca-run-use-test-result.md`. Ships now with verdict `NOT RUN` and an empty observation table",
+   "best_task": 2,
+   "ratio": 0.824,
+   "match_method": "containment",
+   "matched_task_ids": [
+    2
+   ]
+  },
+  {
+   "id": "INF-026",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:60",
+   "quote": "The suite must not start Orca, call `orca`, or need network.",
+   "best_task": 3,
+   "ratio": 0.333,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-027",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:60",
+   "quote": "a verdict of `PASS` or `FAIL` requires a filled disposable runtime id that differs from the live runtime id and no live Run id anywhere in the file",
+   "best_task": 4,
+   "ratio": 0.846,
+   "match_method": "containment",
+   "matched_task_ids": [
+    4
+   ]
+  },
+  {
+   "id": "INF-028",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:60",
+   "quote": "the WORKER-CONTRACT.md second-Run sentence still names this test",
+   "best_task": 1,
+   "ratio": 0.889,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-029",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:61",
+   "quote": "Nothing else: no new hook, no sweep change, no change to the Run rule text",
+   "best_task": 1,
+   "ratio": 0.333,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-030",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:71",
+   "quote": "Never create, switch, close or reset a Run, worker or terminal in the live runtime or in Run `run_194a4f5c4a71`",
+   "best_task": 1,
+   "ratio": 1.0,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  },
+  {
+   "id": "INF-031",
+   "source": "inferred",
+   "cite": ".dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md:73",
+   "quote": "the live run itself waits for the coordinator's go after `/sc:implement`",
+   "best_task": 1,
+   "ratio": 0.875,
+   "match_method": "containment",
+   "matched_task_ids": [
+    1
+   ]
+  }
+ ]
+}

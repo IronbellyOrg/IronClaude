@@ -1,0 +1,42 @@
+persona: analyzer
+model_class: sonnet
+reviewer: 1
+verdict: FAIL
+transcript_note: The reviewer's reply reached the orchestrator cut off after the start of finding A-2 (notification size cap). Only what was received is recorded; the debate step re-verifies every claim on disk and re-checks the slice.
+findings:
+  - id: A-1
+    grade: Blocking
+    blocking_type: Missing
+    severity_label: HIGH
+    claim: >
+      The mark rules the spec requires to be pinned are in no Task 6 phrase, and no Task 7 mutation fails on them.
+      Five deletions leave every Task 6 phrase intact: (a) "and sets the mark for that number" after the MERGED question;
+      (b) "that has no merge-asked mark for that number"; (c) "and set the mark" after the CLOSED and NONE clause;
+      (d) "sets a cleanup-pending mark in the run note and"; (e) "it tells the person what to do".
+      Without (a) and (b) a wake after a merge asks the question again at every wake.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:37
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:40
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:107-113
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:132-148
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:93
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:96
+    consequence_if_uncorrected: >
+      The tests would pass an implementation that asks the merge question at every wake.
+    recommendation: >
+      Add a phrase for each unpinned clause and the matching mutation pairs in Task 7; name literal phrases in the walkthrough group.
+  - id: A-2
+    grade: Medium
+    severity_label: MEDIUM
+    claim: >
+      "No notice is sent for a number whose merge check already read MERGED or CLOSED" is in the Task 1 text but in no Task 6 phrase and no mutation.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:36
+    consequence_if_uncorrected: A deletion would be undetected.
+    recommendation: Add a phrase and a mutation.
+checks_run:
+  - read Task 1, Task 6, Task 7, spec D1, D2, sections 4 to 6 and the contract near lines 349 to 359
+confidence_self: 0.8
+reviewer_model_self_report: claude sonnet
+calibration:
+  calibrator_model_class: pending

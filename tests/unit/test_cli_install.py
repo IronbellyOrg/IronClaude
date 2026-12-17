@@ -54,14 +54,14 @@ _PACKAGE_RESOURCES = {
         """
 README.md __init__.py audit-analyzer.md audit-comparator.md audit-consolidator.md
 audit-scanner.md audit-validator.md auggie-reviewer.md backend-architect.md
-business-panel-experts.md confidence-calibrator.md debate-orchestrator.md
+confidence-calibrator.md debate-orchestrator.md
 deep-research-agent.md deep-research.md devops-architect.md eval-docs-loader.md
 eval-run-reporter.md eval-suite-author.md evidence-validator.md
-frontend-architect.md implement-retry-adviser.md learning-guide.md merge-executor.md
+implement-retry-adviser.md merge-executor.md
 performance-engineer.md pm-agent.md python-expert.md quality-engineer.md refactoring-expert.md
 reflect-reviewer.md repo-index.md requirements-analyst.md reuse-auditor.md
-rf-analyst.md rf-assembler.md rf-qa-qualitative.md rf-qa.md rf-task-builder.md
-rf-task-executor.md rf-task-researcher.md rf-team-lead.md root-cause-analyst.md
+rf-qa-qualitative.md rf-qa.md
+root-cause-analyst.md
 security-engineer.md self-review.md socratic-mentor.md system-architect.md
 technical-writer.md
 """
@@ -140,7 +140,7 @@ MODE_Token_Efficiency.md __init__.py
     ),
     "output-styles": _names(
         """
-pragmatic.md
+pragmatic-helper.md pragmatic.md
 """
     ),
     "rules": _names(
@@ -177,6 +177,7 @@ sc-adversarial-protocol/__init__.py sc-adversarial-protocol/refs/agent-specs.md
 sc-adversarial-protocol/refs/artifact-templates.md
 sc-adversarial-protocol/refs/debate-protocol.md
 sc-adversarial-protocol/refs/scoring-protocol.md
+sc-adversarial-protocol/scripts/validate_scoring.py
 sc-auggie-review-protocol/SKILL.md sc-auggie-review-protocol/evals/evals.json
 sc-auggie-review-protocol/refs/auggie-prompts.md
 sc-auggie-review-protocol/refs/remediation-handoff.md
@@ -219,8 +220,6 @@ sc-post-release-protocol/refs/golden-rule-evidence.md
 sc-post-release-protocol/refs/workstream-playbook.md
 sc-post-release-protocol/templates/post-release-manifest.json
 sc-post-release-protocol/templates/post-release-report.md
-sc-post-release-protocol/templates/sysop-test-guide.md
-sc-post-release-protocol/templates/user-test-guide.md
 sc-pr-submit-protocol/SKILL.md sc-pr-submit-protocol/refs/auggie-fallback.md
 sc-pr-submit-protocol/refs/augment-poll.md sc-pr-submit-protocol/refs/ci-poll.md
 sc-pr-submit-protocol/refs/conflict-intent.md
@@ -351,9 +350,9 @@ __init__.py
     ),
     "agents": _names(
         """
-__init__.py backend-architect.md business-panel-experts.md deep-research-agent.md
-deep-research.md devops-architect.md frontend-architect.md implement-retry-adviser.md
-learning-guide.md performance-engineer.md pm-agent.md python-expert.md
+__init__.py backend-architect.md deep-research-agent.md
+deep-research.md devops-architect.md implement-retry-adviser.md
+performance-engineer.md pm-agent.md python-expert.md
 quality-engineer.md refactoring-expert.md repo-index.md requirements-analyst.md
 root-cause-analyst.md security-engineer.md self-review.md socratic-mentor.md
 system-architect.md technical-writer.md

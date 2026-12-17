@@ -1,0 +1,14 @@
+# sc-adversarial-protocol return contract (Mode A, --depth standard), written 2026-12-16T00:16Z after post-merge validation passed.
+# Orchestrator: this session (claude-gw-tier1a). Advocates, fault-finder, rubric passes and merge-executor ran on the current model.
+# Medium unaddressed invariants (not blocking, carried into the merged card): INV-001, INV-002, INV-003, INV-004. See invariant-probe.md.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/adversarial/merged-review-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"
+  base_variant: "reviewer-1-card (Variant 1, analyzer persona, sonnet class)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

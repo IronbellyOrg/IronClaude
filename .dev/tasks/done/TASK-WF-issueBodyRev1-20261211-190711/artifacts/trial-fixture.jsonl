@@ -1,0 +1,4 @@
+{"version":1,"time":"2026-12-12T08:00:10Z","session_id":"sess-a","dispatch_id":"ctx_aaaaaaaaaaaa","task_id":"task_aaaaaaaaaaaa","mode":"log","decision":"allow","reason_code":"ok","blocks":null,"would_block":true}
+{"version":1,"time":"2026-12-12T08:00:40Z","session_id":"sess-b","dispatch_id":"ctx_aaaaaaaaaaaa","task_id":"task_aaaaaaaaaaaa","mode":"log","decision":"allow","reason_code":"ok","blocks":null,"would_block":true}
+{"version":1,"time":"2026-12-12T08:05:00Z","session_id":"sess-c","dispatch_id":null,"task_id":null,"mode":"log","decision":"allow","reason_code":"ok","blocks":null,"would_block":null}
+{"version":1,"time":"2026-12-12T09:10:00Z","session_id":"sess-d","dispatch_id":"ctx_bbbbbbbbbbbb","task_id":"task_bbbbbbbbbbbb","mode":"log","decision":"allow","reason_code":"ok","blocks":null,"would_block":true}

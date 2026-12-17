@@ -1,0 +1,115 @@
+{
+ "parsed_count": 8,
+ "parsed_live": 7,
+ "inferred_count": 119,
+ "inferred_live": 109,
+ "inferred_dropped_for_overlap_or_form": 4,
+ "dropped_by_owner_decision": [
+  "R-2",
+  "INF-027",
+  "INF-065",
+  "INF-066",
+  "INF-076",
+  "INF-086",
+  "INF-102",
+  "INF-111"
+ ],
+ "exclusions": [
+  [
+   "INF-007",
+   "exclusion_honored"
+  ],
+  [
+   "INF-088",
+   "exclusion_honored"
+  ],
+  [
+   "INF-113",
+   "exclusion_honored"
+  ]
+ ],
+ "coverage_pct": 0.0,
+ "coverage_pct_union": 0.8103,
+ "unmapped_requirements": [
+  "R-1",
+  "R-3",
+  "R-4",
+  "R-5",
+  "R-6",
+  "R-7",
+  "R-8"
+ ],
+ "unmapped_requirements_union": [
+  "R-1",
+  "R-3",
+  "R-4",
+  "R-5",
+  "R-6",
+  "R-7",
+  "R-8",
+  "INF-002",
+  "INF-003",
+  "INF-004",
+  "INF-011",
+  "INF-013",
+  "INF-029",
+  "INF-034",
+  "INF-047",
+  "INF-074",
+  "INF-078",
+  "INF-108",
+  "INF-114",
+  "INF-115",
+  "INF-116",
+  "INF-117"
+ ],
+ "S_scope": 16,
+ "S_domains": 3,
+ "S_domains_set": [
+  "code",
+  "docs",
+  "tests"
+ ],
+ "S_dev_density": 0.1897,
+ "missing_implementations_count": 0,
+ "coverage_degraded": "parsed-sparse",
+ "coverage_undefined": false,
+ "unmapped_total_incl_constraints_check": [
+  "INF-004",
+  "INF-011",
+  "INF-013",
+  "INF-029",
+  "INF-034",
+  "INF-047",
+  "INF-074",
+  "INF-078",
+  "INF-114",
+  "INF-115",
+  "INF-117"
+ ]
+}
+task_ids ['Task-1', 'Task-2', 'Task-3', 'Task-4', 'Task-5', 'Task-6', 'Task-7', 'Task-8', 'Task-9', 'Task-10', 'Task-11', 'Task-12', 'Task-13', 'Task-14', 'Task-15', 'Task-16']
+dropped_for_form [
+ {
+  "quote": "Two objects, not one: `ApproverPolicy` (config-derived, no I/O) and `ApproverSnapshot` (policy plus evidence read).",
+  "line": 67,
+  "why": "overlaps the span of parsed R-1"
+ },
+ {
+  "quote": "`release.py` stays free of GitHub I/O. It gains one optional keyword, `actor_check: Callable[[str], str | None] | None`; the `release-worker` verb builds the snapshot and passes the callback.",
+  "line": 74,
+  "why": "overlaps the span of parsed R-2"
+ },
+ {
+  "quote": "The audit detail fields are real schema: new optional keys in `audit._KEYS` and `audit._TYPES`, with closed value sets checked in `audit.line`.",
+  "line": 75,
+  "why": "overlaps the span of parsed R-3"
+ },
+ {
+  "quote": "`check-config` and the first run read the roster only when `approver_roles` is `on` or the operator passes `--roles`; the default `check-config` still makes no GitHub call.",
+  "line": 76,
+  "why": "overlaps the span of parsed R-4"
+ }
+]
+unmapped_inf [('INF-002', 0.5833, 0.8333, 'do NOT run the collaborator-listing check (U-3) or any GitHub call wit'), ('INF-003', 0.5, 0.7, 'Default as designed: verdict row 4 denies it by role. The two opt-in f'), ('INF-004', 0.5385, 0.5385, '753 first. Issue 900 later changes only where the static ids are loade'), ('INF-011', 0.5, 0.3, 'The I/O builder is `github.approver_snapshot(...)`, next to the new ty'), ('INF-013', 0.4444, 0.5556, 'Exclusion is applied inside `verdict()` (row 2) under both values of `'), ('INF-029', 0.4118, 0.5294, 'Any page fails, malformed row, repeated id, page cap, no time | `unrea'), ('INF-034', 0.5714, 0.2857, '# Rows 5 and 6 are skipped when snapshot.policy.role_rule == "off".'), ('INF-047', 0.5556, 0.2222, "# budget.spend; never hands a failure to the cycle's _val handler."), ('INF-074', 0.5625, 0.5625, 'No line ever holds a login, a roster, a token or raw API text (NFR-005'), ('INF-078', 0.5882, 0.3529, 'Config: `approver_roles` accepts the strings `"off"` and `"on"` only; '), ('INF-108', 0.4615, 0.7692, 'Each phase ends green: `uv run pytest tests/issue_watch tests/issue_pi'), ('INF-114', 0.5926, 0.5926, 'Deploy the new code to every host with the config unchanged. Result: n'), ('INF-115', 0.5714, 0.1429, 'A report other than `readable` blocks activation (FR-023).'), ('INF-116', 0.5789, 0.6316, "The agent then sets `approver_roles` to `on` in that host's config. Th"), ('INF-117', 0.5714, 0.2857, 'Watch the audit log and `status` output for `approver_roles_unreadable')]
+native [('AC-001.1', [], False), ('AC-001.4', [], False), ('AC-001.6', [], False), ('AC-002.1', [], False), ('AC-002.5', [], False), ('AC-003.2', [], False), ('AC-004.1', [], False), ('AC-004.2', [], False), ('AC-005.1', [], False), ('AC-005.3', [], False), ('AC-012.1', [], False), ('AC-013.1', [], False), ('AC-013.3', [], False), ('AC-013.4', [], False), ('AC-014.1', [], False), ('AC-014.2', [], False), ('AC-014.3', [], False), ('AC-015.1', [], False), ('AC-015.3', [], False), ('AC-017.1', [], False), ('AC-017.3', [], False), ('AC-018.1', [], False), ('AC-020.1', [], False), ('AC-020.3', [], False), ('AC-020.4', [], False), ('AC-020.5', [], False), ('AC-021.1', [], False), ('AC-021.5', [], False), ('AC-022.1', [], False), ('AC-022.2', [], False), ('AC-022.3', [], False), ('AC-022.4', [], False), ('D-1', [], False), ('D-2', [], False), ('DD-1', [], False), ('DD-10', [], False), ('FR-010', [], False), ('INV-002', [], False), ('INV-003', [], False), ('INV-012', [], False), ('NFR-005', [], False), ('T-ARGV', [], False), ('T-AUDIT', [], False), ('T-BOUND', [], False), ('T-CFG', [], False), ('T-CFGCMD', [], False), ('T-COST', [], False), ('T-CYCLE', [], False), ('T-FAIL', [], False), ('T-GEN', [], False), ('T-ISO', [], False), ('T-OFF', [], False), ('T-REPLAY', [], False), ('T-ROLE', [], False), ('T-VERDICT', [], False)]

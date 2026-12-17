@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildI2BRequest-20261215-031052
+plan_path: ./TASK-WF-buildI2BRequest-20261215-031052.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/build-i2b-request.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/tasks/to-do/TASK-WF-buildI2BRequest-20261215-031052/artifacts/reflect-2/REPORT.md
+unresolved: []
+supersedes: TASK-WF-buildI2BRequest-20261215-030114
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 2, "note": 6}
+fix_cycles: 1
+reviewed_plan_sha256: 77137fec3dbb93ab56caedf90972c7b275107673311eb2634d0209906b89a5e3

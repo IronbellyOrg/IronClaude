@@ -1,0 +1,27 @@
+# Task 4 proof, 2026-12-16 (issue 1416)
+## Real repository
+tests/skills/test_post_release_resolve.py .                              [100%]
+
+============================== 1 passed in 0.43s ===============================
+## occurrences of the comparison target in resolve.py:
+211:            "fetch", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
+246:            "merge-base", "--is-ancestor", tag_commit, f"refs/remotes/origin/{branch}"
+371:    code, out, _ = git("rev-list", "--count", f"HEAD..refs/remotes/origin/{branch}")
+
+## unmutated copy /tmp/ic1416-t4.mX1zKz6H (expect pass)
+1 passed in 0.26s
+rc=0
+
+## mutation in /tmp/ic1416-t4.RdtXR2Si: in cmd_lineage change f"refs/remotes/origin/{branch}" to the bare branch name (expect fail with FAILED instead of PASSED)
+246c246
+<             "merge-base", "--is-ancestor", tag_commit, f"refs/remotes/origin/{branch}"
+---
+>             "merge-base", "--is-ancestor", tag_commit, branch
+E       AssertionError: assert 'FAILED' == 'PASSED'
+E         
+E         - PASSED
+E         + FAILED
+tests/skills/test_post_release_resolve.py:264: AssertionError
+FAILED tests/skills/test_post_release_resolve.py::test_lineage_compares_with_the_remote_branch_when_the_local_branch_is_stale
+1 failed in 0.47s
+rc=1
