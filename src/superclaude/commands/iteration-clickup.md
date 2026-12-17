@@ -18,7 +18,7 @@ This version is read only: it builds steps S0 to S4, S9 and `--status`, and it s
 
 ## Triggers
 
-Explicit only: a person types `/sc:iteration-clickup`, a coordinator session starts it on the person's recorded authorization, or the planning skill's wave 13 calls it through the Skill tool. A wake file, an assignment or a message from another session is not a trigger.
+Explicit only: a person types `/sc:iteration-clickup`, or a coordinator session starts it on the person's recorded authorization. A wake file, an assignment or a message from another session is not a trigger.
 
 ## Usage
 
@@ -47,7 +47,7 @@ Exactly one start form per call:
 /sc:iteration-clickup --status <run id> --config <path>
 ```
 
-The first line is the call the planning skill's wave 13 makes.
+The first line starts a run; the planning skill does not call it in this version.
 
 ## Outputs
 
@@ -57,15 +57,15 @@ One run folder under the team's `state_root`, and the iteration records beside i
 
 **Will:**
 - Read one approved planning run, the previous iteration's records and live ClickUp and GitHub, and write a plain-English preview of every item to create, every old item to close, comment on or change the text of (reassigning an old item is a later increment), and every hand-made task it can see.
-- Write to ClickUp only under `--resume`, only what the approver's exact line for that part approved, and read every write back.
-- Record each write in the iteration's journal under the team's shared `state_root` before sending it, so a half-finished push resumes without creating anything twice.
-- Refuse every create while a task in ClickUp looks like one of its items but no mapping or imported receipt holds it.
-- Close an old item only by a verified comment that states each story's outcome, then the closed status.
+- Answer a request for an approval or a write with the fixed sentence that says it is not built in this version, and write nothing to ClickUp or GitHub.
+- Keep the iteration key, the imported receipts and the events of each run in the journal under the team's shared `state_root`.
+- Report, as a finding of the preview, a task in ClickUp that looks like one of its items but that no mapping or imported receipt holds.
+- Offer in the preview to close an old item with a comment that states each story's outcome, and close nothing in this version.
 - Write one return contract in the planning run folder on every `--plan-run` start that gets past usage and finds the planning run folder, and print one result block at the end of every run, except after a usage stop and `E-CLK-NOT-A-PERSON-SESSION`.
 
 **Will Not:**
-- Delete anything in ClickUp, except the one scratch task of the build's first probe after the owner's own `probe-delete` line, or touch logged time.
-- Write to ClickUp during a `--plan-run` start, or before the matching approval line is recorded.
+- Delete anything in ClickUp or touch logged time.
+- Write to ClickUp; this version has no approval or write step.
 - Change a hand-made task without a named approval, or remove an assignee another tool added.
 - Create a ClickUp list, status, tag, custom field or option, or move or re-parent an item.
 - Write to GitHub, commit, push, open a pull request or call Orca.
@@ -94,5 +94,5 @@ The skill is loaded first, so no output comes before it. Then:
 
 | Command | Difference |
 |---|---|
-| `/sc:iteration-plan` | Makes the plan this command reads, and calls it at wave 13; this command plans nothing |
+| `/sc:iteration-plan` | Makes the plan this command reads; the planning skill does not call this command in this version; this command plans nothing |
 | `/sc:issue` | Its `--claim` adds an assignee in ClickUp, which this command treats as drift |

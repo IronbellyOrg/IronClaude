@@ -6,7 +6,7 @@ The request that `texts --prepare` makes to the planning skill's worker verb is 
 
 ## 1. texts --prepare
 
-`texts --run <run folder> --prepare` writes the worker's prompt, `<run folder>/prompts/clickup-text.md`, and the stub, then asks the planning skill's driver to guard the step. On success it prints `ITERCLICK texts ok agent=<name>`. The step has not ended.
+`texts --run <run folder> --prepare` prepares the step. On success it prints `ITERCLICK texts ok agent=<name>`. The step has not ended.
 
 ## 2. Start the worker
 
@@ -14,7 +14,7 @@ Start one worker with `Task` or `Agent`, using exactly the `agent=` name. The sp
 
 ## 3. texts --check
 
-`texts --run <run folder> --check` checks that the worker changed nothing but its stub and judges each block of text.
+`texts --run <run folder> --check` checks the worker's text.
 
 - Pass: `ITERCLICK texts ok result=pass items=<n>`. S3 ends.
 - First failure: `ITERCLICK texts ok result=retry failing=<n>` (the line may also end `cause=no-output` or `cause=guard-not-run`). Go to step 4.

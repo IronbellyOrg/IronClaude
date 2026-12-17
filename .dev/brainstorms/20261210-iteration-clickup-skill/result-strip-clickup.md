@@ -228,3 +228,75 @@ Checks after the merges:
 - `uv run ruff check src tests`: all checks passed. `ruff format --check` on all 1520 tracked Python files: already formatted. (`ruff format --check src tests` also lists 6 markdown files under `src/superclaude/` as unformatted; they are not files of this branch and come from integration.)
 - Tests: `uv run pytest tests/skills/iteration_clickup tests/skills/iteration_plan tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/commands/test_iteration_clickup_command.py tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/commands/test_iteration_plan_command.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py`: 5055 passed, 4 skipped. A wider run that also covered `tests/hooks` before the fix gave 10853 passed, 12 skipped, 5 failed (the 5 failures above); I did not re-run `tests/hooks` after the fix because nothing in it touches the changed files.
 - This section was not reviewed by a fresh reviewer and went through no `/sc:workflow` plan: the job was a merge and a fix to test code on the ClickUp side only, as the coordinator described it.
+
+## 11. PR
+
+Pull request 1430 (draft until the final checkpoint), https://github.com/IronbellyOrg/IronClaude/pull/1430, base `integration`, head `clayphi/iteration-clickup-build-c1`, opened with the `/sc:pr-submit --monitor 3` protocol (merge guard `draft`). State when the medium follow-up of section 12 was pushed: draft, CI green and both reviewers clean on head `11c98d462`; the follow-up is one more commit on the same branch, so the live state of the pull request after it (checks, reviews, draft or ready) is read from GitHub and not written here, because writing it here would be one more push that changes it again.
+
+Review rounds so far (reviewers: Augment and Codex):
+
+| Round | Head | Findings | What was done |
+|---|---|---|---|
+| 1 | `a8b029d82` | 4 (token in `--source`, a `HOW-WE-WORK.md` row about GitHub writes, `texts --prepare` flags, custom-field links) | all 4 verified by a fresh reader; fixed in `43479fb0d` together with the red release-testing check (below); threads replied to and resolved |
+| 2 | `43479fb0d` | 2 (the worker-form check read a comment as proof, issues named only by a previous mapping item got no GitHub read) | both verified in the code; fixed in `11c98d462`; threads replied to and resolved |
+| 3 | `11c98d462` | 0 from Augment, 0 from Codex | both answered clean on that head |
+
+CI was red at the first head (`a8b029d82`) on two release-testing coverage tests (`tests/skills/test_release_testing_coverage.py`): the catalogue `templates/catalogue.md` and the step file `docs/testing/release/G07-issue-pipeline.md` did not list `cmd:iteration-clickup` and `skill:sc-iteration-clickup-protocol`. Both now do, with an entry each in the step file. "Test Summary" failed only because "Test on Python 3.10" did.
+
+What each fix changed:
+- Finding 1: `iterclick.py` refuses `--source` or `--ruling` words that hold the ClickUp token (`E-CLK-APPROVAL-REFUSED`) before any lock or file write.
+- Finding 2: the `/sc:iteration-plan` row of `src/superclaude/core/HOW-WE-WORK.md` (and its plugin mirror) now says GitHub is written only after the approver's recorded line (`apply --approved`, wave 11). The row is shared with the planning pull request, which is being corrected there too.
+- Finding 3: the planning skill's `worker` verb takes `--run` and `--wave` and runs inside a planning run folder (waves 2, 3, 4 and 9 only), so the request form of `texts --prepare` cannot reach it and the planning side must change. Done here: setup stops with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`) when the planning driver does not declare the request flags, and a test pins that the real planning driver does not yet do so. The coordinator was told this was the case where the planning side truly must change.
+- Finding 4: the read verb keeps links held by custom field values (links only, never the text).
+- Round 2: `driver_speaks_worker_form` counts a flag only when the driver's code declares it as a quoted string; `_story_refs` also takes the issues of previous mapping items.
+
+## 12. Medium follow-up
+
+Source: section 7 of `verification-strip-clickup.md` of the independent check (the Medium items M-3, M-4, M-5, M-6, M-7), ordered by Clay: fix, do not ask. M-5 and M-6 were fixed in section 9 (commit `8a157cf3e`); I looked for leftovers of both and list them below.
+
+### 12.1 Deletions from the design page, listed before any is made
+
+`docs/designs/sc-iteration-clickup.md` names three test files that are not on disk (`test_no_delete_no_time.py`, `test_reconcile_resume.py`, `test_inv001_fresh_state_root.py`; a `find` over the repository prints nothing for each). Every other file, ref, template, data file, library module, test file and table the page names exists. A fresh reader's report with the checks is `/tmp/clk-impl/design-deletions.md`. Each statement below is deleted, nothing else on the page:
+
+| # | Page line | What is deleted |
+|---|---|---|
+| 1 | 70 | the clause "`test_inv001_fresh_state_root.py` pins it" in row D7 of the decisions table |
+| 2 | 261 | the name `test_no_delete_no_time.py` in the "Checked by" cell of the `close-comment.md` row |
+| 3 | 266 | the name `test_no_delete_no_time.py` in the "Checked by" cell of the `probe-results.md` row |
+| 4 | 508 | the third part of the pre-create search (the clause naming `test_inv001_fresh_state_root.py`); "three parts" becomes "two parts" |
+| 5 | 512 | the parenthesis "(each row is a case of `test_reconcile_resume.py`)" |
+| 6 | 534 | the parenthesis "(a case of `test_reconcile_resume.py`)" |
+| 7 | 1002 | the whole sentence that starts "`test_no_delete_no_time.py` proves this statically" (it also mentions a `DELETE` row of `data/api-surface.json` and a `Client.delete_task`, which are not on disk either) |
+| 8 | 1172 | the whole table row of `test_no_delete_no_time.py` in section 16 |
+| 9 | 1174 | the whole table row of `test_reconcile_resume.py` in section 16 |
+| 10 | 1175 | the whole table row of `test_inv001_fresh_state_root.py` in section 16 |
+| 11 | 1253 | in the "C-0 write half" row: the item `test_no_delete_no_time.py` in "Builds (files)" and the clause "`test_no_delete_no_time.py` passes, ..." in "Accepted when" |
+| 12 | 1256 | in the "C-2" row: the clause "`test_inv001_fresh_state_root.py` passes;" |
+| 13 | 1339 | in risk row 2: the mitigation clause "`test_no_delete_no_time.py` with its static scan ..." |
+
+Looked at and left alone, with the reason: line 119 (`test_worker_preflight_parity.py`) records that the test was removed; line 111 (`lib/worker.py`) is a withdrawn departure and the module exists as `workers.py`; line 639 (an epic file name anonymised on purpose); line 103 (`files.md`, quoted to say a requirement was wrong). Line 198 ("Nothing below exists yet ... the planning skill and its `iterplan-worker` agent are also unbuilt") is now false but names no absent file, test or table, so it is outside this order; I report it and do not change it.
+
+### 12.2 Other changes (M-3, M-4, M-7 and the leftovers)
+
+- **M-3.** The Will Do bullets 2 to 5 and the `probe-delete` clause of Will Not Do describe writes this version does not make. They are rewritten to say what the skill does in this version, with the same text in `SKILL.md` and in the command's Boundaries, and the parity test follows.
+- **M-4.** Every statement that the planning skill's wave 13 calls this command (command lines 21, 50 and 97, `SKILL.md` lines 55 and 76, the user guide Related line) now says the planning skill does not call it in this version.
+- **M-5 and M-6 leftovers.** A search of the user guide row and of design line 238 found none left; the design page still describes the earlier design intent, which is its job.
+- **M-7.** Prose that restates what a template or the driver decides is dropped from `refs/return-contract.md`, `refs/texts.md`, `refs/preview.md`, `SKILL.md` and the user guide paragraph; what the session does or says stays.
+
+### 12.3 What was done and how it was checked
+
+How it was built: the order went through `/sc:workflow` (plan package `TASK-WF-mediumFollowupSo-20261217-050116`, replacing two earlier packages in `.dev/tasks/archive/`; two blocking findings of the first review and four Medium findings were repaired through `remediate.py`, then a final review passed) and `/sc:implement` (five tasks, each reviewed by a fresh read-only reviewer; task 5 needed a second review because its check log first lacked the test and lint output behind the counts, and no other task did). No gate was overridden. The plan review was run by a read-only `reflect-reviewer` agent and not by a full `/sc:reflect` run directory (the plan contract says `reflect_status: partial` for that reason).
+
+What changed, by part:
+- **Part A (M-3).** `SKILL.md` and the command now say the same four Will Do bullets (answer a request for an approval or a write with the fixed not-built sentence; keep the iteration key, receipts and run events in the journal under `state_root`; report an unmapped matching task as a finding; offer to close an old item and close nothing). Will Not Do says "Delete anything in ClickUp or touch logged time." and "Write to ClickUp; this version has no approval or write step." No test named the old text.
+- **Part B (M-4).** The command's Triggers, the sentence under the usage examples and the Related row, `SKILL.md` lines 55 and 76, and the user guide Related line no longer say the planning skill calls this command. `docs/designs/sc-iteration-clickup.md` was not edited for this part.
+- **Part C (M-7).** `refs/return-contract.md` lost the explanation of the counts and codes and the whole outcome table (two sentences point at `scripts/lib/state.py` and its test instead); `refs/texts.md` lost the sentences that say what `--prepare` writes and what `--check` judges; `refs/preview.md` lost the section "The parts of preview.md"; the `SKILL.md` Rules bullet about the run folder keeps one clause: when no `key=` was printed (after `--resume`), find the folder by globbing `<state root>/*/runs/<run id>`; the `E-CLK-AMBIGUOUS` row says "a finding in the preview"; the user guide paragraph "What it does" is shorter and now names `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`) in place of the old `E-CLK-WORKER-STALLED` sentence. One note stays open in `artifacts/retries/T3/notes.md` of the package: the `finish` and `status` sentences of `refs/return-contract.md` and the first sentence of `refs/preview.md` still describe driver behaviour; each is orientation and none changes a required behaviour.
+- **Part D (M-5 and M-6 leftovers).** Checked and found true, no change: the user guide table row for `/sc:iteration-clickup` (run folder, iteration records under `state_root`, one return contract file, nothing to ClickUp or GitHub) and the design page paragraph "The protocol file" (its headings equal those of `SKILL.md`).
+- **Part E.** The 13 deletions of section 12.1 were made, nothing else on the design page. `docs/designs/sc-iteration-clickup.md` went from 1359 to 1356 lines; the diff shows 13 changed places (10 lines shortened, 3 whole rows removed); a count of the three test names on the page prints 0; the section 16 table (a header, its separator and 23 data rows) still has three cells in every row. Line 198 is untouched, as reported above.
+
+Checks after the work (all on the branch with the changes):
+- `make sync-dev`, then `make verify-sync` printed "All components in sync."; `make lint-architecture` exited 0; `uv run ruff check src tests` printed "All checks passed!".
+- `uv run pytest tests/skills/iteration_clickup tests/skills/iteration_plan tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/commands/test_iteration_clickup_command.py tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/commands/test_iteration_plan_command.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/skills/test_release_testing_coverage.py tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py`: 5094 passed, 4 skipped.
+- No path under `.claude/` is staged.
+
+Not done, and why: the driver messages `scripts/iterclick.py` line 3594 ("the finding is in part 4 of the preview") and a code comment at line 2747 still say "part 4"; the driver is not changed by this order. The design page line 198 ("Nothing below exists yet ...") is false now and is reported, not changed.

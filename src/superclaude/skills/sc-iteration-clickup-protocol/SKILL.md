@@ -39,7 +39,7 @@ Every file of the skill folder except this one.
 
 - First check whether this session is a worker run: its prompt carries an Orca dispatch preamble with a Task ID and a Dispatch ID. If it does, stop at once with `E-CLK-NOT-A-PERSON-SESSION`, run nothing and print no block.
 - Run only driver verbs, as `uv run --no-project python "<skill base>/scripts/iterclick.py" <verb> ...`. Read only their one line `ITERCLICK <verb> <ok|wait|stop> key=value ...`, their counts and paths, and the result block. A usage error prints usage and no block.
-- A verb with `--run` takes the folder `<state root>/<key>/runs/<run id>`; the state root is the `state_root` of the team file. After `intake`, `run=` and `key=` of its line give the run id and the key. For any later verb take the run id from `run=` of the first line that prints it (or the one the person gave); `<key>` is that run id without its leading `icu-` and its trailing `-<yyyymmdd>-<hhmm>` and optional `-<n>`.
+- A verb with `--run` takes the folder `<state root>/<key>/runs/<run id>`; the state root is the `state_root` of the team file. After `intake`, `run=` and `key=` of its line give the run id and the key. For any later verb take the run id from `run=` of the first line that prints it (or the one the person gave); when no `key=` was printed (after `--resume`), find the folder by globbing `<state root>/*/runs/<run id>`.
 - Read a ref only when its step starts.
 - Never Read the run's `preview.md`, `rollover.md`, `handmade.md`, `texts.md` or the prompt file; relay their paths to the person.
 - Never print, store or pass the ClickUp token. It is never asked for in chat.
@@ -52,7 +52,7 @@ This version is read only: it builds S0 to S4, S9 and `--status`, and sends no w
 
 Start forms, one per call. Run the verbs in table order until one prints `wait` or `stop`, or `finish` ends:
 
-- `--plan-run <absolute planning run dir> --iteration <id> [--previous <absolute dir>|none] [--config <path>]`: `intake`, then S1 to S4 and `finish`. The planning skill's wave 13 uses this form only.
+- `--plan-run <absolute planning run dir> --iteration <id> [--previous <absolute dir>|none] [--config <path>]`: `intake`, then S1 to S4 and `finish`. A later version of the planning skill will call this form only; this version does not.
 - `--resume <run id> [--config <path>] [--refresh] [--take-over]`: `resume --run-id <run id>`, then the verb its `next=` names and the verbs after it (`next=intake` means S0 did not end: start again with `--plan-run`). A take-over needs the person's quoted words (`--source`, `--by`, `--channel`, `--at`, and `--relayed-by` for `--channel relay`).
 - `--status <run id> [--config <path>]`: `status --run-id <run id>`; it reads live state again, writes one status file and prints the block.
 
@@ -73,7 +73,7 @@ A wait is a block whose `waits` list is not empty or whose `stop` is a code of k
 - `stop` is `E-CLK-ITERATION-KEY`: relay the `escalations` ruling line. DECISION NEEDED: the line asks whether to bind this iteration to that key, gives the ruling line to send and `next`. When the clash comes from an iteration named in `receipt_imports`, do not offer the ruling line and do not relay the block's `next`; the `DECISION NEEDED:` line then offers no ruling line and carries no `next`, and tells the person to correct that entry in the team file and start again (`refs/intake.md`).
 - `stop` is `E-CLK-AMBIGUOUS`: relay only the task ids named in `escalations` and drop its sentence "To keep one, say: adopt ...". DECISION NEEDED: the line names those tasks, says an adopt answer cannot be recorded in this version, so the person settles them in ClickUp, and gives `next` with `--refresh` added.
 
-A call from the planning skill's wave 13 prints the block and returns with no `DECISION NEEDED:` line: the wait travels in the contract file. When `stop` is null (the line says `reason=unexpected`), say that the run ended unexpectedly and relay the block.
+A call from another skill prints the block and returns with no `DECISION NEEDED:` line: the wait travels in the contract file. When `stop` is null (the line says `reason=unexpected`), say that the run ended unexpectedly and relay the block.
 
 ## Result block
 
@@ -93,23 +93,23 @@ When a block's `stop` is a code of kind `stop` in `data/error-codes.json` and it
 | A run file or the state folder cannot be read | `E-CLK-STATE-INVALID` | Stop and relay |
 | A read of ClickUp fails or does not end | `E-CLK-AUTH`, `E-CLK-RATE-LIMITED`, `E-CLK-READ`, `E-CLK-PAGE-CAP` | Stop and relay; `status` reads ClickUp too and can stop with these |
 | The text step fails | `E-CLK-WORKER-STALLED`, `E-CLK-TEXT-CHECK` | Stop and relay |
-| A decision only a person can make | `E-CLK-ITERATION-KEY`, `E-CLK-AMBIGUOUS` | A wait: print the block, then end the message with the one `DECISION NEEDED:` line of `## The three waits`; on a `--plan-run` start `E-CLK-AMBIGUOUS` is a finding in part 4 of the preview, not a wait |
+| A decision only a person can make | `E-CLK-ITERATION-KEY`, `E-CLK-AMBIGUOUS` | A wait: print the block, then end the message with the one `DECISION NEEDED:` line of `## The three waits`; on a `--plan-run` start `E-CLK-AMBIGUOUS` is a finding in the preview, not a wait |
 | Approvals and writes (not built in this version), and a task that no mapping holds | `E-CLK-APPROVAL-REFUSED`, `E-CLK-APPROVAL-STALE`, `E-CLK-NOT-APPROVED`, `E-CLK-DELETE-REFUSED`, `E-CLK-UNMAPPED-MATCH`, `E-CLK-WRITE-UNKNOWN` | A message that asks for an approval or a write is answered with the fixed sentence of `## Steps` and no verb runs; a stop with one of these codes is relayed like any other; `E-CLK-UNMAPPED-MATCH` arrives as a finding in the block's `escalations`, so also print its `told` sentence from `data/error-codes.json` |
 | A finding that ends the run as partial | `E-CLK-WRITE-FAILED`, `E-CLK-DRIFT`, `E-CLK-DUPLICATE-FOUND` | Not a stop: the outcome is `partial`; for a duplicate the person closes the extra task by hand with a comment and never deletes it; the other two come only from steps this version does not build |
 
 ## Will Do
 
 - Read one approved planning run, the previous iteration's records and live ClickUp and GitHub, and write a plain-English preview of every item to create, every old item to close, comment on or change the text of (reassigning an old item is a later increment), and every hand-made task it can see.
-- Write to ClickUp only under `--resume`, only what the approver's exact line for that part approved, and read every write back.
-- Record each write in the iteration's journal under the team's shared `state_root` before sending it, so a half-finished push resumes without creating anything twice.
-- Refuse every create while a task in ClickUp looks like one of its items but no mapping or imported receipt holds it.
-- Close an old item only by a verified comment that states each story's outcome, then the closed status.
+- Answer a request for an approval or a write with the fixed sentence that says it is not built in this version, and write nothing to ClickUp or GitHub.
+- Keep the iteration key, the imported receipts and the events of each run in the journal under the team's shared `state_root`.
+- Report, as a finding of the preview, a task in ClickUp that looks like one of its items but that no mapping or imported receipt holds.
+- Offer in the preview to close an old item with a comment that states each story's outcome, and close nothing in this version.
 - Write one return contract in the planning run folder on every `--plan-run` start that gets past usage and finds the planning run folder, and print one result block at the end of every run, except after a usage stop and `E-CLK-NOT-A-PERSON-SESSION`.
 
 ## Will Not Do
 
-- Delete anything in ClickUp, except the one scratch task of the build's first probe after the owner's own `probe-delete` line, or touch logged time.
-- Write to ClickUp during a `--plan-run` start, or before the matching approval line is recorded.
+- Delete anything in ClickUp or touch logged time.
+- Write to ClickUp; this version has no approval or write step.
 - Change a hand-made task without a named approval, or remove an assignee another tool added.
 - Create a ClickUp list, status, tag, custom field or option, or move or re-parent an item.
 - Write to GitHub, commit, push, open a pull request or call Orca.
