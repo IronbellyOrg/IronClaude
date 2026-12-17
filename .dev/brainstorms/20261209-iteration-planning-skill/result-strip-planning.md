@@ -3,7 +3,7 @@
 Directed by Clay, 16 Dec 2026. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/skills-strip-to-exemplar.md
 Worktree: iteration-plan-build-i2. Branch: clayphi/iteration-plan-build-i2. Base commit: 0d18af13c.
 
-Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built, checked and pushed (section 10.5). Fix round 2, after the second independent check, is in section 11: built and checked, its push is recorded in section 11.3 after it happens. No pull request was opened.
+Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built, checked and pushed (section 10.5). Fix round 2, after the second independent check, is in section 11: built, checked and pushed (section 11.3). No pull request was opened.
 
 ## 1. Template from evidence
 
@@ -598,7 +598,7 @@ Pushed: commit fae570f2b83821fdb5dc525ae144d08eeb1df0d6 on `origin clayphi/itera
 
 ## 11. Fix round 2
 
-Order of Clay (via the coordinator), 16 Dec 2026: fix cycle 2 of at most 3, after the second independent check failed with 2 Blocking findings. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-planning-fix-round3.md. The check: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-strip-planning-2.md (section 7). Base of this round: commit 4cf7e6969 (the branch head after fix round 1). Status: the changes in 11.1 were listed before any of them was made; 11.2 records what was done and checked, and the push is recorded in 11.3 after it happens.
+Order of Clay (via the coordinator), 16 Dec 2026: fix cycle 2 of at most 3, after the second independent check failed with 2 Blocking findings. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-planning-fix-round3.md. The check: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-strip-planning-2.md (section 7). Base of this round: commit 4cf7e6969 (the branch head after fix round 1). Status: the changes in 11.1 were listed before any of them was made; 11.2 records what was done and checked, and the push is recorded in 11.3.
 
 ### 11.1 Changes (written before any edit; each line: where, what, and the code that makes it true)
 
@@ -726,3 +726,7 @@ Found by the readers in lines this round touched, but not written or changed by 
 - The `waiting` clause in the refs reads "call it again later when `why=changing` or a worker flipped the status itself, and replace the worker when `why=deadline`", a little longer than the plan's short form; it says the same.
 - The comparer of the first rounds was not run, because the repaired plan drops it.
 - The first round of the whole strip left its package `TASK-WF-resultStripPlann-20261216-195929` open; it is not part of this order.
+
+### 11.3 Pushed
+
+Pushed: commit 93b42b8d4d27347fc3d3de02ae937558e059b57f on `origin clayphi/iteration-plan-build-i2` (normal push, no force; `git ls-remote origin clayphi/iteration-plan-build-i2` showed that hash right after the push). It holds fix round 2: the skill, command, user guide and design page changes, this file, `fix-round-2-source.md` and `.dev/tasks` (the two archived plan packages and the open one). Nothing under `.claude/` was staged. No pull request was opened. A later commit on the same branch holds only the ledger and archive step of this round's package and the Status lines of this file.
