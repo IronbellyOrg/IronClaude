@@ -2,8 +2,9 @@
 # Task 10: run the re-stated consumer assertions on the recommended copy and on the incumbent; apply the diff to a scratch copy of the incumbent and compare bytes.
 set -u -o pipefail
 W=$(ls -d /tmp/t10-recommended.* | head -1)
-cd /home/coder/workspaces/worktrees/IronClaude/issue-961 || exit 1
-PK=.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949
+HERE=$(cd "$(dirname "$0")" && pwd)  # <package>/artifacts/template-checks-tools
+cd "$(git -C "$HERE" rev-parse --show-toplevel)" || exit 1
+PK=$(realpath --relative-to=. "$HERE/../..")
 ART=$PK/artifacts
 OUT=$ART/template-checks-tools/consumer-assertions-output.txt
 {

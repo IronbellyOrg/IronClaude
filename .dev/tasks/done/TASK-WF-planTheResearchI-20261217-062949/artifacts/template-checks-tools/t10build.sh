@@ -1,8 +1,9 @@
 #!/bin/bash
 # Task 10: build the recommended copy (variant C template text) under /tmp, make the diff, rewrite its path lines, check it.
 set -u -o pipefail
-cd /home/coder/workspaces/worktrees/IronClaude/issue-961 || exit 1
-PK=.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949
+HERE=$(cd "$(dirname "$0")" && pwd)  # <package>/artifacts/template-checks-tools
+cd "$(git -C "$HERE" rev-parse --show-toplevel)" || exit 1
+PK=$(realpath --relative-to=. "$HERE/../..")
 ART=$PK/artifacts
 W=$(mktemp -d /tmp/t10-recommended.XXXXXXXX)
 # template text of variant C = everything after the marker line

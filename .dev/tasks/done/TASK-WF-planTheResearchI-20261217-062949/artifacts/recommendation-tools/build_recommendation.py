@@ -12,7 +12,7 @@ import subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(ART, "..", "..", "..", "..", ".."))
-PLAN = ".dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md"
+PLAN = ".dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md"
 
 diff_text = open(f"{ART}/recommended-template.diff", encoding="utf-8").read()
 meas = open(f"{ART}/measurements.md", encoding="utf-8").read()

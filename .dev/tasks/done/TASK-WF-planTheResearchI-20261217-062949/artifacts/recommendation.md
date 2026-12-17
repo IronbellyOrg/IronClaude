@@ -7,8 +7,8 @@ Covers: REQ-961001
 | # | Claim | Tag | Evidence |
 |---|---|---|---|
 | 0.1 | This document answers REQ-961001 of issue 961: a reviewer can find the change scope and the validation quickly without losing evidence or checklist truth, and the recommendation says how it lines up with the issue templates and how automated pull requests would use it | [SOURCE] | `.dev/issues/961/issue-summary.md:55` |
-| 0.2 | Each claim below carries exactly one of the tags MEASURED, JUDGMENT, SOURCE and NOT KNOWN, and a measurement and a judgment never share a row | [SOURCE] | `.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:21` |
-| 0.3 | This research is research only: it edits no repository file and no old pull request, implements no formatter, and leaves the rollout until after review | [SOURCE] | `.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:17-25` |
+| 0.2 | Each claim below carries exactly one of the tags MEASURED, JUDGMENT, SOURCE and NOT KNOWN, and a measurement and a judgment never share a row | [SOURCE] | `.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:21` |
+| 0.3 | This research is research only: it edits no repository file and no old pull request, implements no formatter, and leaves the rollout until after review | [SOURCE] | `.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:17-25` |
 | 0.4 | At the time this file was built `git status --short` showed no change outside the `.dev/` folder | [MEASURED] | `./artifacts/recommendation-tools/status-check.txt` |
 
 ## 1 The baseline
@@ -236,7 +236,7 @@ index 67c3f6699..69dc1624f 100644
 | # | Claim | Tag | Evidence |
 |---|---|---|---|
 | 9.1 | The present creation path passes a plain supplied body with the body option and has no template-loading step | [SOURCE] | `./artifacts/baseline.md:40` and `./artifacts/baseline.md:42` |
-| 9.2 | Issue 956 is the separate formatter report, and this research implements no formatter and changes no template-loading step | [SOURCE] | `.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:19` |
+| 9.2 | Issue 956 is the separate formatter report, and this research implements no formatter and changes no template-loading step | [SOURCE] | `.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:19` |
 | 9.3 | Issue 956 is CLOSED with the reason NOT_PLANNED at 2026-12-17T03:24:25Z | [SOURCE] | `./artifacts/baseline.md` row 4.1 |
 | 9.4 | Closure alone does not show that a formatter was implemented | [JUDGMENT] | `./artifacts/baseline.md` row 4.9 |
 | 9.5 | An automated author could fill Scope in one line from the branch name and the commit subjects it already holds, and Changed areas by grouping the changed paths by first folder, as a description of what it could do and not as a formatter | [JUDGMENT] | `./artifacts/variants/variant-c-reviewer-first.md:46-47` |
@@ -283,7 +283,7 @@ Each decision has one row per answer, and each row says what that answer would d
 | # | Claim | Tag | Evidence |
 |---|---|---|---|
 | 12.1 | No repository file was changed: `git status --short` shows nothing outside `.dev/` | [MEASURED] | `./artifacts/recommendation-tools/status-check.txt` |
-| 12.2 | No old pull request and no issue was changed, because the author issued only read calls on GitHub, although a complete log of every call was not audited | [JUDGMENT] | the author's account; the plan limits GitHub access to read calls at `.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:17-25` |
+| 12.2 | No old pull request and no issue was changed, because the author issued only read calls on GitHub, although a complete log of every call was not audited | [JUDGMENT] | the author's account; the plan limits GitHub access to read calls at `.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:17-25` |
 | 12.3 | The rollout waits for the reviewer's answers to the decisions in the section headed What the reviewer must decide | [JUDGMENT] | section 11 |
 | 12.4 | Live pull request creation, the browser's default template display and real reviewer timing were not checked | [NOT KNOWN] | rows 9.9, 10.1 and 10.8 |
 
