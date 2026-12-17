@@ -774,6 +774,22 @@ def test_a_live_row_means_no_iteration_when_the_item_has_none_or_is_off_the_boar
         assert rows["WEB-1"][0] == "in", value
 
 
+def test_a_rebuild_reads_the_live_assignees_and_drops_an_issue_taken_up_outside_the_team(
+    box,
+):
+    taken = {
+        **fact("WEB-1", board_value=live.NO_ITERATION),
+        "assignees": "someone-outside",
+        "picked_up": "yes",
+    }
+    rows = facts_world(box, [taken])
+    assert rows["WEB-1"] == ("out", "held-outside-team")
+    assert rows["WEB-2"][0] == "in"  # no plan-facts row: the first snapshot stands
+    # a live read that shows nobody holding it keeps the issue in
+    free = {**taken, "assignees": "", "picked_up": "no"}
+    assert facts_world(box, [free])["WEB-1"][0] == "in"
+
+
 def test_a_rebuild_reads_the_live_milestone_and_drops_an_issue_that_gained_a_release(
     box,
 ):

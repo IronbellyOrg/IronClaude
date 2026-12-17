@@ -428,14 +428,21 @@ def unanswered_drift(run: state.Run) -> list:
     )
 
 
+def _what(line: str) -> tuple:
+    """(story key, what the line is about): the field of a `<key>: <field> was X and is Y` line, else the text after the key."""
+    key, _, rest = line.removesuffix(UNANSWERED).partition(": ")
+    return key, rest.partition(" was ")[0]
+
+
 def with_unanswered(lines: list, earlier: list) -> list:
-    """`lines` (the drift of this read) followed by the earlier unanswered lines of every story this read found no drift line for, each
-    marked as not yet answered. The projection was rewritten by the earlier read, so this read alone cannot see them."""
-    seen = {ln.split(":", 1)[0] for ln in lines}
+    """`lines` (the drift of this read) followed by the earlier unanswered lines that this read has no line of the same story and field for,
+    each marked as not yet answered. The projection was rewritten by the earlier read, so this read alone cannot see them; a new line for
+    one field of a story does not hide an earlier unanswered line for another field of it."""
+    seen = {_what(ln) for ln in lines}
     return lines + [
         ln if ln.endswith(UNANSWERED) else ln + UNANSWERED
         for ln in earlier
-        if ln.split(":", 1)[0] not in seen
+        if _what(ln) not in seen
     ]
 
 

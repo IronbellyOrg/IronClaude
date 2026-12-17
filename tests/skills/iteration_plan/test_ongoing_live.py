@@ -392,6 +392,33 @@ def test_a_second_drift_of_another_story_does_not_hide_the_first_one(
     assert "not yet answered" in recorded[-1] and "not yet answered" not in recorded[0]
 
 
+def test_a_new_drift_line_hides_an_earlier_unanswered_line_only_of_the_same_story_and_field():
+    earlier = [
+        "WEB-12: board_value was Iteration 3 and is Iteration 5",
+        "WEB-12: assignees was lou and is empty",
+        "WEB-12: not in the earlier read",
+    ]
+    new = ["WEB-12: assignees was empty and is kim"]
+
+    def field(ln):
+        return ln.removesuffix(live.UNANSWERED).partition(": ")[2].partition(" was ")[0]
+
+    got = live.with_unanswered(new, earlier)
+    assert got[0] == new[0]
+    # the earlier assignees line is replaced by the new one; the other two fields of the story are still carried
+    assert [field(ln) for ln in got[1:]] == [
+        "board_value",
+        "not in the earlier read",
+    ]
+    assert all("not yet answered" in ln for ln in got[1:])
+    # a line that was carried once and is marked already still matches the new line of its own field
+    marked = live.with_unanswered(["WEB-12: not in the earlier read"], got[1:])
+    assert [field(ln) for ln in marked] == [
+        "not in the earlier read",
+        "board_value",
+    ]
+
+
 def test_the_watcher_fields_the_trigger_time_the_approved_value_and_each_owners_trigger_count(
     world, live_box, capsys
 ):

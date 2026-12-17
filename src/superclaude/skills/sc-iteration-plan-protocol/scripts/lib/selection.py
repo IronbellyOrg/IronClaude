@@ -363,6 +363,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     from . import live
 
     issues = {r["key"]: r for r in _read(run, "issues.tsv")}
+    ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
     for r in _read(run, "live", "plan-facts.tsv"):
         if r["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
             board.pop(r["key"], None)
@@ -373,6 +374,17 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             r["key"] in issues
         ):  # rule 6 reads the milestone: an issue that gained one since the snapshot must leave a rebuild
             issues[r["key"]] = {**issues[r["key"]], "milestone": r["milestone"]}
+        # rule 7 reads the work-in-progress evidence: an issue that was taken up since the snapshot must leave a rebuild too
+        ongoing[r["key"]] = {
+            "branches": "",
+            **ongoing.get(r["key"], {}),
+            "key": r["key"],
+            "state": r["state"],
+            "assignees": r["assignees"],
+            "pull_requests": r["pull_requests"],
+            "picked_up": "picked-up" if r["picked_up"] == "yes" else "none",
+            "evidence": r["evidence"],
+        }
     rows = [{**r, "state": state_of.get(r["key"], r["state"])} for r in rows]
     children: dict = {}
     for p in _read(run, "parents.tsv"):
@@ -409,7 +421,6 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         for r in all_rulings
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip())
     ]
-    ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
     return Inputs(
         cfg=cfg,
         rows=rows,
