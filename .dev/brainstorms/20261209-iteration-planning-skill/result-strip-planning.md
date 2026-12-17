@@ -1051,3 +1051,18 @@ Two more unanswered Codex P2 threads appeared on pull request 1429 after the wor
 ### 20.3 How, and checks
 
 Each fix is within the direct-change limit (one code file and its test), so they were made directly and committed one by one (`28b5bdbec` and `9add216cb`), not through a written plan. Checks: `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the four changed Python files passed; the iteration plan folder, the protocol, return-contract and command tests: 1193 passed, 2 skipped. No wide dash was added. No bot re-review and no new `/sc:pr-submit` cycle. Both threads got a reply that names the commit and were resolved; the two open security threads (comments 4955818477 and 4957976737) were not touched. Slip to record: the two code commits were pushed first and this section followed in a third commit, so the push was made twice, not once. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched.
+
+## 21. Merge with integration, 17 Dec
+
+`origin/integration` moved by 16 commits (the newest is pull request 1437, "turn Ponytail off by default") and conflicted with pull request 1429. The order was a plain job, no review cycle: merge it into `clayphi/iteration-plan-build-i2`, resolve the conflict keeping both sides, change no driver logic, run the checks, push normally, ask for no bot review and start no `/sc:pr-submit` cycle.
+
+### 21.1 The merge and the conflict
+
+- Merge commit `d33f97fdc` (parents `178099d70`, our head before, and `aa218cd15`, the head of `origin/integration`). Only `origin` was used; no other remote exists.
+- One conflict, in `CHANGELOG.md`, under `## [Unreleased]`. Our side held two entries (`/sc:iteration-plan` increment I-2, and the new command with increment I-1); integration's side held one (`Changed: Ponytail is off by default (issue 1252)`). Resolution: all three entries are kept, as three separate sections under the one `[Unreleased]` heading (the two planning entries first, then the Ponytail entry, a blank line between each); none of integration's text was changed or dropped (the merged file differs from `origin/integration`'s file only by our 15 added lines), and the lines we added hold no wide dash.
+- `docs/user-guide/commands.md` merged on its own (our 52 added lines of the planning command, one changed line of integration's); nothing was edited by hand.
+- No file of the skill (`src/superclaude/skills/sc-iteration-plan-protocol/`) changed in the merge: `git diff --stat` of that folder between the two parents is empty on our side of the merge.
+
+### 21.2 Checks
+
+`make sync-dev` and `make verify-sync` (all components in sync), `make lint-architecture` (0 errors, 5 warnings, all existing command-size warnings), ruff 0.15.20 (`uvx --from ruff==0.15.20 ruff check .` clean; `ruff format --check` on the skill folder, `tests/skills/iteration_plan` and the protocol test: 70 files already formatted). Tests (`uv run pytest`): the iteration plan folder, `test_iteration_plan_protocol.py`, `test_iteration_plan_return_contract.py`, `test_worker_contract.py`, `test_turn_end_marker.py`, `tests/commands/test_iteration_plan_command.py`, `tests/commands/test_routing_plugin_parity.py`, `test_help_command.py` and `test_help_text_fixes.py`, the two iterplan hook tests, `tests/docs`, `tests/core`, `tests/recommend`, `test_sc_recommend_routing_contract.py` and `tests/cli/test_how_we_work_install.py`: 3525 passed, 3 skipped. The whole suite was not run. One normal push, no force, no bot review requested, no `/sc:pr-submit` cycle. The two open security threads were not touched. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched.
