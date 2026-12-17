@@ -1,0 +1,4 @@
+18e842ec231cfd30178415609637df0e6b393ef7
+A1 r1-1 F1.2 note src/superclaude/skills/sc-release-protocol/SKILL.md:46 ac=T6.AC1 n,n,n,n the wave 6 sentence sits after the existing "if it is closed, post nothing" sentence and reads "is closed" instead of "is already closed"
+A2 r2-1 F2.1 note src/superclaude/skills/sc-release-protocol/SKILL.md:46 ac=T6.AC1 n,n,n,n the wave 6 sentence is the third sentence of wave 6, not the first, and reads "is closed" where the task text says "is already closed"; the earlier "if it is closed, post nothing" sentence keeps the rule
+A2 r2-1 F2.2 note src/superclaude/skills/sc-release-protocol/SKILL.md:82 ac=T6.AC1 n,n,n,n advisory gap of the A2 review: in DONE a missing GitHub release is created before wave 6, so the narrowed "The go covers" line was widened by the orchestrator after the review to name the release; this one clause is covered by the FINAL, not by a per-task re-review

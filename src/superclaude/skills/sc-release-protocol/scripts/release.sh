@@ -617,12 +617,30 @@ worktree_remove() {
     git worktree remove "$1" >/dev/null 2>&1 || fail open why=checkout_failed "folder=$1"
 }
 
+# The folder name of every temporary checkout of `open` starts with this prefix, then the kind and the version.
+FOLDER_PREFIX="ironclaude-release-"
+
+# own_leftover <path> <temp root>: succeeds only for a checkout this script makes: a direct child of
+# the temp root whose name starts with the folder prefix. Both halves count: a folder with the prefix
+# in another place is not ours.
+own_leftover() {
+    case "$(basename "$1")" in
+        "$FOLDER_PREFIX"*) ;;
+        *) return 1 ;;
+    esac
+    [ "$(dirname "$1")" = "$2" ]
+}
+
 # open <version> --kind release|back: makes the checkout `/sc:pr-submit` needs and prints the
 # two commands for the session; with an open pull request it only reports it. It never opens a
 # pull request itself. Writes: its own `git worktree add` and `git worktree remove` under
 # ${TMPDIR:-/tmp}, plus `git fetch` and `git worktree prune`, which write only git's metadata.
+# It also removes (never forced, a dirty one stays and is named) the script's own older leftover
+# checkouts that hold the wanted branch, which a finished release leaves behind under another
+# version's folder; a holder that is not its own stops `branch_checked_out_elsewhere` with
+# `folder=<holder>` and nothing removed.
 cmd_open() {
-    local head base wanted folder pr list n title body here tip other
+    local head base wanted folder pr list n title body here tip holders holder root
     case "$KIND" in
         release)
             head=$STG
@@ -662,16 +680,18 @@ cmd_open() {
         *" $ST_WORD "*) ;;
         *) fail open why=wrong_state "state=$ST_WORD" "kind=$KIND" ;;
     esac
+    folder=$(real_path "${TMPDIR:-/tmp}/${FOLDER_PREFIX}$KIND-$VERSION") || fail open why=checkout_failed step=tmpdir
     if [ "$KIND" = back ] && [ "$ST_WORD" = MERGED ]; then
         # Without a tag, `state` keeps printing MERGED after the merge-back lands, so a rerun must
-        # not prepare an empty pull request for a head that development already holds.
+        # not prepare an empty pull request for a head that development already holds. The
+        # checkout of this version is no longer needed either, so it goes.
         if git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null; then
+            [ ! -e "$folder" ] || worktree_remove "$folder"
             emit open skip why=merge_back_done
             return 0
         fi
         body="Bring release v$VERSION from $REL back into $DEV as a merge commit; no tag was made. The head is frozen: pr-submit records findings and changes nothing."
     fi
-    folder=$(real_path "${TMPDIR:-/tmp}/ironclaude-release-$KIND-$VERSION") || fail open why=checkout_failed step=tmpdir
     # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one,
     # so 20 is far beyond need; upgrade if that ever changes.
     list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||
@@ -698,8 +718,17 @@ cmd_open() {
         fi
     fi
     if [ ! -e "$folder" ]; then
-        other=$(git worktree list --porcelain 2>/dev/null | awk -v b="refs/heads/$head" '$1 == "branch" && $2 == b {found = 1} END {print found + 0}')
-        [ "$other" = 0 ] || fail open why=branch_checked_out_elsewhere "head=$head"
+        # Every checkout that holds the head branch. One that is not this script's own stops the run
+        # first and is named; the script's own leftovers (an earlier release's folder) are removed.
+        holders=$(git worktree list --porcelain 2>/dev/null | awk -v b="refs/heads/$head" '$1 == "worktree" {p = substr($0, 10)} $1 == "branch" && $2 == b {print p}')
+        root=$(dirname "$folder")
+        while IFS= read -r holder; do
+            [ -z "$holder" ] || own_leftover "$holder" "$root" ||
+                fail open why=branch_checked_out_elsewhere "head=$head" "folder=$holder"
+        done <<<"$holders"
+        while IFS= read -r holder; do
+            [ -z "$holder" ] || worktree_remove "$holder"
+        done <<<"$holders"
         # -B resets an existing local branch to origin/<head>: that loses nothing only when the local
         # branch is already contained in it, so a local branch with unpublished commits stops here.
         if git show-ref -q --verify "refs/heads/$head" && ! git merge-base --is-ancestor "refs/heads/$head" "$tip"; then
