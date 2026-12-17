@@ -60,6 +60,61 @@ def test_a_file_whose_header_differs_is_rejected(tmp_path):
         tables.read(p)
 
 
+def test_a_file_made_before_the_plan_facts_column_pr_authors_was_added_is_still_read(
+    tmp_path,
+):
+    sc = tables.schema("plan-facts.tsv")
+    assert "pr_authors" in sc.get("added", [])
+    old = [c for c in sc["columns"] if c != "pr_authors"]
+    row = {c: "" for c in old} | {"key": "WEB-1", "state": "open", "blocker_read": "ok"}
+    row |= {"carry": "no", "picked_up": "no"}
+    p = tmp_path / "plan-facts.tsv"
+    p.write_text("\t".join(old) + "\n" + "\t".join(row[c] for c in old) + "\n")
+    got = tables.read(p)
+    assert [r["key"] for r in got] == ["WEB-1"] and got[0]["pr_authors"] == ""
+    assert list(got[0]) == sc["columns"]  # the row has the full shape
+    tables.write(p, got)  # the next write gives the file the full header
+    assert p.read_text().splitlines()[0].split("\t") == sc["columns"]
+
+
+def test_a_header_that_lacks_any_subset_of_the_added_columns_is_read_and_no_other_is(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setitem(
+        tables.SCHEMAS,
+        "demo.tsv",
+        {
+            "path": "demo.tsv",
+            "columns": ["a", "b", "c", "d"],
+            "added": ["c", "d"],
+            "closed": {},
+        },
+    )
+    p = tmp_path / "demo.tsv"
+    for header, want in (
+        (["a", "b", "c", "d"], {"a": "1", "b": "2", "c": "3", "d": "4"}),
+        (
+            ["a", "b", "d"],
+            {"a": "1", "b": "2", "c": "", "d": "3"},
+        ),  # one added column missing
+        (["a", "b", "c"], {"a": "1", "b": "2", "c": "3", "d": ""}),
+        (["a", "b"], {"a": "1", "b": "2", "c": "", "d": ""}),  # both missing
+    ):
+        p.write_text(
+            "\t".join(header) + "\n" + "\t".join(want[c] for c in header) + "\n"
+        )
+        assert tables.read(p) == [want], header
+    for bad in (
+        ["a", "b", "d", "c"],  # two columns swapped
+        ["a", "x", "b"],  # an extra column
+        ["a", "c", "d"],  # a column that is not added is missing
+        ["a", "b", "c", "d", "e"],
+    ):
+        p.write_text("\t".join(bad) + "\n" + "\t".join("1" for _ in bad) + "\n")
+        with pytest.raises(tables.TablesError, match="header differs"):
+            tables.read(p)
+
+
 def test_wrong_column_count_unknown_column_missing_column_and_tabs(tmp_path):
     cols = tables.schema("keys.tsv")["columns"]
     p = tmp_path / "keys.tsv"

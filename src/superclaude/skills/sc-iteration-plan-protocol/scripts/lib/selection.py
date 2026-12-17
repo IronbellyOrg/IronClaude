@@ -163,8 +163,11 @@ def writer_candidates(run: state.Run, cfg: dict, facts: dict) -> tuple:
     from . import assignment  # here: assignment imports this module
 
     helper = assignment.Inputs(
-        sel=inp, selected=[], shared_scope=set(), assignees={}
-    )  # the shape mapcheck.map_13 builds to ask assignment's own candidate test
+        sel=inp,
+        selected=[],
+        shared_scope=assignment.shared_scope_of(run)[1],
+        assignees={},
+    )  # the shape mapcheck.map_13 builds to ask assignment's own candidate test, with the stories of shared scope the plan builder sees
     people = {p["id"]: p for p in inp.cfg["people"]}
     # A batch file the workers have not filled yet still holds fill markers, or its first line `Status: incomplete`: its cards read
     # `{{RF_PLACEHOLDER:needs}}` and the like, so no person could be judged against them. Those stories do not exist yet.
@@ -423,8 +426,8 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             issues[r["key"]] = {**issues[r["key"]], "milestone": r["milestone"]}
         # rule 7 reads the work-in-progress evidence: an issue that was taken up since the snapshot must leave a rebuild too
         ongoing[r["key"]] = {
-            "branches": "",
             **ongoing.get(r["key"], {}),
+            "branches": r["branches"],
             "key": r["key"],
             "state": r["state"],
             "assignees": r["assignees"],

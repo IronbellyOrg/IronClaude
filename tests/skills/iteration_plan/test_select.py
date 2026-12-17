@@ -793,6 +793,46 @@ def test_a_rebuild_reads_the_live_pull_request_authors_and_drops_an_issue_with_o
     assert facts_world(box, [inside])["WEB-1"][0] == "in"
 
 
+def test_a_rebuild_reads_the_live_branch_names_and_drops_an_issue_with_a_branch_of_someone_outside(
+    box,
+):
+    # no assignee and no pull request: the only evidence is a branch that the first snapshot did not hold, named for someone outside the team
+    taken = {
+        **fact("WEB-1", board_value=live.NO_ITERATION),
+        "branches": "stranger/wk1-fix",
+        "picked_up": "yes",
+        "evidence": "branch",
+    }
+    rows = facts_world(box, [taken])
+    assert rows["WEB-1"] == ("out", "held-outside-team")
+    assert rows["WEB-2"][0] == "in"  # no plan-facts row: the first snapshot stands
+    # the same branch named for a person of the team does not hold the issue
+    login = iterplan_config(box)["people"][0]["login"]
+    inside = {**taken, "branches": f"{login}/wk1-fix"}
+    assert facts_world(box, [inside])["WEB-1"][0] == "in"
+
+
+def test_the_projection_keeps_the_branch_names_of_an_ongoing_row():
+    og = {"WEB-1": {"branches": "stranger/wk1-fix,fix/web-1", "evidence": "branch"}}
+    rows = live.projection(["WEB-1", "WEB-2"], {}, {}, [], og, set())
+    assert [r["branches"] for r in rows] == ["stranger/wk1-fix,fix/web-1", ""]
+
+
+def test_a_file_that_has_the_column_pr_authors_and_not_branches_is_still_read(box):
+    facts_world(box)
+    cols = tables.schema("plan-facts.tsv")["columns"]
+    old = [
+        c for c in cols if c != "branches"
+    ]  # the header of the build that added pr_authors
+    row = fact("WEB-1", board_value="Iteration 9")
+    box.p("live").mkdir(exist_ok=True)
+    box.p("live", "plan-facts.tsv").write_text(
+        "\t".join(old) + "\n" + "\t".join(row[c] for c in old) + "\n"
+    )
+    read = tables.read(box.p("live", "plan-facts.tsv"))
+    assert read[0]["board_value"] == "Iteration 9" and read[0]["branches"] == ""
+
+
 def test_a_rebuild_takes_the_hard_blockers_of_a_key_from_the_last_live_read(box):
     facts_world(box, [])
     tables.write(
@@ -839,6 +879,41 @@ def test_a_rebuild_reads_the_live_milestone_and_drops_an_issue_that_gained_a_rel
     # the live read also lets an issue that lost its milestone back in
     lost = {**fact("WEB-1", board_value=live.NO_ITERATION), "milestone": ""}
     assert facts_world(box, [lost], milestones={"WEB-1": "v2"})["WEB-1"][0] == "in"
+
+
+def test_a_run_folder_made_before_a_projection_column_was_added_resumes_and_is_rewritten(
+    box,
+):
+    facts_world(box)  # the run files a rebuild reads
+    cols = tables.schema("plan-facts.tsv")["columns"]
+    old = [
+        c for c in cols if c != "pr_authors"
+    ]  # the header of a run of an earlier build
+    row = {**fact("WEB-1", board_value="Iteration 9")}
+    box.p("live").mkdir(exist_ok=True)
+    box.p("live", "plan-facts.tsv").write_text(
+        "\t".join(old) + "\n" + "\t".join(row[c] for c in old) + "\n"
+    )
+    facts = {
+        "iteration": {"title": "Iteration 3"},
+        "ending_iteration": {"title": "Iteration 2"},
+    }
+    inp = selection.load_inputs(box, iterplan_config(box), facts)
+    assert inp.board["WEB-1"] == "Iteration 9"  # the live row was read
+    assert selection.open_blocker_pairs(box) == []
+    result = {
+        "detail": [],
+        "rows": [fact("WEB-2")],
+        "owner_counts": {},
+        "new_issues": [],
+    }
+    live.write(box, result, "20261215T000000Z", "2026-12-15T00:00:00Z", [])
+    text = box.p("live", "plan-facts.tsv").read_text().splitlines()
+    assert text[0].split("\t") == cols  # the next write gives the file the full header
+    assert {r["key"] for r in tables.read(box.p("live", "plan-facts.tsv"))} == {
+        "WEB-1",
+        "WEB-2",
+    }
 
 
 def test_the_live_write_keeps_the_projection_row_of_a_key_that_left_the_plan(box):

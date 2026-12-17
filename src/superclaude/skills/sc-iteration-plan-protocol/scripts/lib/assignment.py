@@ -370,11 +370,9 @@ def _light_rule(inp, keys, theme_of, by_theme, cands, placed, split, held) -> No
 
 
 # ---------------------------------------------------------------- loading
-def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
-    sel = selection.load_inputs(run, cfg, facts)
-    rows = [
-        r for r in tables.read(run.p("plan", "selection.tsv")) if r["in_out"] == "in"
-    ]
+def shared_scope_of(run: state.Run) -> tuple:
+    """(the same-owner pairs, the set of keys whose scope is shared): the stories that the `shared-scope` light-profile tag keeps from a
+    light person. The plan builder and the ruling check both read it here, so they agree."""
     same = [
         (r["key_a"], r["key_b"]) for r in selection._read(run, "plan", "same-owner.tsv")
     ]
@@ -382,6 +380,15 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     for r in selection._read(run, "plan", "overlaps.tsv"):
         if r["kind"] == "merge-scope":
             shared.update((r["key_a"], r["key_b"]))
+    return same, shared
+
+
+def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
+    sel = selection.load_inputs(run, cfg, facts)
+    rows = [
+        r for r in tables.read(run.p("plan", "selection.tsv")) if r["in_out"] == "in"
+    ]
+    same, shared = shared_scope_of(run)
     assignees = {
         r["key"]: [a for a in r["assignees"].split(",") if a]
         for r in selection._read(run, "issues.tsv")

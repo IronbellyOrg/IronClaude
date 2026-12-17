@@ -69,18 +69,23 @@ def read(path: str | os.PathLike, name: str | None = None) -> list[dict]:
     if not lines:
         raise TablesError(f"{p.name}: the file is empty (no header row)")
     header = lines[0].split("\t")
-    if header != sc["columns"]:
+    # A file made before a column was added (the schema's `added` list) has the header without it: it is read with that column empty,
+    # and the next write gives it the full header. Any other header is refused.
+    added = sc.get("added", [])
+    expected = [c for c in sc["columns"] if c not in added or c in header]
+    if header != expected:
         raise TablesError(
             f"{p.name}: the header differs from the schema: {header} against {sc['columns']}"
         )
     rows = []
     for n, line in enumerate(lines[1:], 2):
         cells = line.split("\t")
-        if len(cells) != len(sc["columns"]):
+        if len(cells) != len(header):
             raise TablesError(
-                f"{p.name} line {n}: {len(cells)} columns, expected {len(sc['columns'])}"
+                f"{p.name} line {n}: {len(cells)} columns, expected {len(header)}"
             )
-        row = dict(zip(sc["columns"], cells))
+        have = dict(zip(header, cells))
+        row = {c: have.get(c, "") for c in sc["columns"]}
         check_row(name or p.name, row)
         rows.append(row)
     return rows

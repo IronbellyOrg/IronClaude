@@ -702,6 +702,42 @@ def test_a_person_ruling_for_a_light_person_on_a_story_inside_the_light_profile_
     assert code == 0 and "id=R1" in lines[0], lines
 
 
+def _shared_scope_world(run):
+    """Light persons keep off the stories of `shared-scope`; WEB-12 and WEB-13 are a same-owner pair, so both are of shared scope."""
+    _stories(run, needs="none", size="S")
+    _edit_team(run, lambda t: t["light_profile"]["exclude"].append("shared-scope"))
+    (run.path / "plan").mkdir(exist_ok=True)
+    tables.write(
+        run.path / "plan" / "same-owner.tsv",
+        [{"key_a": "WEB-12", "key_b": "WEB-13", "evidence": "same files"}],
+    )
+
+
+def test_a_person_ruling_for_a_light_person_on_a_story_of_shared_scope_is_refused(
+    driven, capsys
+):
+    _shared_scope_world(driven)
+    code, lines, _ = _person(capsys, driven, "lou")
+    _refused_for_the_candidates(
+        code,
+        lines,
+        driven,
+        "is not a candidate for WEB-12",
+        "outside the light profile",
+    )
+    code, lines, _ = _person(capsys, driven, "kim")  # the paired case: kim is not light
+    assert code == 0 and "id=R1" in lines[0], lines
+
+
+def test_a_person_ruling_for_a_light_person_is_accepted_when_no_story_is_of_shared_scope(
+    driven, capsys
+):
+    _shared_scope_world(driven)
+    (driven.path / "plan" / "same-owner.tsv").unlink()
+    code, lines, _ = _person(capsys, driven, "lou")
+    assert code == 0 and "id=R1" in lines[0], lines
+
+
 STUB_CARD = "\n".join(
     f"{k}: {{{{RF_PLACEHOLDER:{k}}}}}"
     for k in (

@@ -439,9 +439,14 @@
         "blocker_read",
         "pull_requests",
         "pr_authors",
+        "branches",
         "carry",
         "picked_up",
         "evidence"
+      ],
+      "added": [
+        "pr_authors",
+        "branches"
       ],
       "closed": {
         "state": [

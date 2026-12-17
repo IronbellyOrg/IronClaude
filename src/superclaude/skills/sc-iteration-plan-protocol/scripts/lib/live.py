@@ -1,7 +1,7 @@
 """Wave 10, `live` (REQ 7.5, design 8): the read-only live check.
 
 `live` makes one fresh read of GitHub in memory (the same read as `pull`, then `ongoing` and `carryover` on it), keeps the plan projection
-`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests and their authors, carry, picked-up: no stamps), and writes the full
+`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests, their authors and the branch names of the work, carry, picked-up: no stamps), and writes the full
 read `live/<stamp>.tsv` and `.json` (never a wave input). It rewrites the projection only when its bytes change. A difference from what the
 plan was built on is drift (`E-ITER-LIVE-DRIFT`). Every call it makes is a read: the gh wrapper refuses a write, and the tests scan the calls.
 """
@@ -26,6 +26,7 @@ FACT_COLUMNS = [
     "blocker_read",
     "pull_requests",
     "pr_authors",
+    "branches",
     "carry",
     "picked_up",
     "evidence",
@@ -98,6 +99,7 @@ def projection(
                 "blocker_read": "unknown" if k in unknown else "ok",
                 "pull_requests": og.get("pull_requests", ""),
                 "pr_authors": ",".join((authors or {}).get(k, [])),
+                "branches": og.get("branches", ""),
                 "carry": "yes" if k in carry else "no",
                 "picked_up": "yes" if og.get("picked_up") == "picked-up" else "no",
                 "evidence": og.get("evidence", ""),
