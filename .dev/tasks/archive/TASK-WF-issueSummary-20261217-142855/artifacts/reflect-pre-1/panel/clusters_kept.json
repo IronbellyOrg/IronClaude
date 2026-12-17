@@ -1,0 +1,278 @@
+{
+  "agreement_clusters": [
+    "C2",
+    "C3"
+  ],
+  "blocking_clusters": 2,
+  "calibration_coverage": {
+    "calibrated_findings": 7,
+    "clustered_findings": 7
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 17,
+    "unresolved": 1
+  },
+  "cluster_agreement": 0.9090909090909092,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Guide lines 517-524 say the first session gets a statusline note. In the 5.3.3 lead the off-mode activate hook exits before that note, so it likely goes stale. Neither Task 4's sections nor Task 5's change list cover it.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.8,
+        0.55
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "5a41d25464f6d4a58e56eef444c120d6892caa04ce9c82a2152f4e0f6bfee2c2",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 101,
+            "line_start": 81,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1252003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.55,
+          "fp": "5a41d25464f6d4a58e56eef444c120d6892caa04ce9c82a2152f4e0f6bfee2c2",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 77,
+            "line_start": 65,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1252003"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4848484848484849,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 4 replaces the required live-session checks with source reading and permits 'not checked'. It can finish without verifying fresh-session silence, subagent silence or manual activation.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.65,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "729c734345ff9ba9417b73daa74f467c11741ba94026ab5eb6c376e9a3283aac",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 77,
+            "line_start": 65,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1252004",
+            "REQ-1252005"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "729c734345ff9ba9417b73daa74f467c11741ba94026ab5eb6c376e9a3283aac",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 76,
+            "line_start": 71,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1252004",
+            "REQ-1252005"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9090909090909092,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The source's verification step lists the full suite, lint and sync checks. No task or constraint runs them, and the coverage slice marks INF-005 unmapped. Only two test files are run.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.75,
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "0753d9344400e97514a47cfd1c2b464fac68f9dc670c6766967ac124e2983713",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 22,
+            "line_start": 17,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-005"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "0753d9344400e97514a47cfd1c2b464fac68f9dc670c6766967ac124e2983713",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 48,
+            "line_start": 45,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-005"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9090909090909092,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The coverage matrix omits the source requirement to document an optional, backed-up migration for existing users. Task 5 already covers it, so only the coverage record is incomplete.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "cc5d97b7214a6f4c19ea982a9a8cf7b784250c5460eb719c837476174d9c2c40",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 92,
+            "line_start": 92,
+            "path": ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.42424242424242425,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

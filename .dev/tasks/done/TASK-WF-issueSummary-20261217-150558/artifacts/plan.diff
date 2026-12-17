@@ -1,0 +1,21 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261217-142855
++slug: TASK-WF-issueSummary-20261217-150558
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -72,7 +72,8 @@
+ 
+ Acceptance criteria:
+ - The artifact has one section per behavior: a session start with `PONYTAIL_DEFAULT_MODE` set to `off` emits no `PONYTAIL MODE ACTIVE` context; a subagent start with that default injects no Ponytail rules; typing `/ponytail lite` turns Ponytail on for the session.
+-- Each section quotes the deciding lines with file and line range at the pinned commit, or states `not checked` with the reason (for example the source was unreachable) when it could not read that file.
++- Each section quotes the deciding lines with file and line range at the pinned commit, or states `not checked` with the reason (for example the source was unreachable) when it could not read that file; each section ends with `supported` or `unsupported`, and the first two sections are the evidence for the session-start and subagent requirement while the third is the evidence for the manual-activation requirement.
++- A requirement whose sections are all `unsupported` stays unmet: the artifact says so, Task 4 stops with that requirement open, and Tasks 5 and 6 state no behavior that only that requirement's sections would support.
+ - The artifact says plainly that no fresh Claude session was started, so the fresh-session behavior is read from source only, and it lists any behavior that differs from the 5.3.3 lead.
+ - No file outside `./artifacts/` is written by this task.
+ 

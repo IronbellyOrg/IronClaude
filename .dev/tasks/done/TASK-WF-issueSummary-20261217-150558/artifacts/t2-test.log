@@ -1,0 +1,20 @@
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+   Building superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-1252
+      Built superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-1252
+Installed 27 packages in 32ms
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1252
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 162 items
+
+tests/cli/test_install_user_setup.py ................................... [ 21%]
+.................................                                        [ 41%]
+tests/unit/test_cli_install.py ......................................... [ 67%]
+.....................................................                    [100%]
+
+============================= 162 passed in 3.29s ==============================
+rc=0
