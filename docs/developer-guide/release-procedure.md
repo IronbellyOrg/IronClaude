@@ -64,7 +64,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    ```
 
    The script writes `src/superclaude/cli/install_retired_data.py` (`scripts/gen_retired_install_data.py:1-23`). It reads names and file hashes with `git ls-tree` and `git cat-file` against each tag and compares them with the working tree. A workspace that skips a release only keeps retiring older names if every older tag is passed too.
-6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository. Before the docs commit the check runs with `--docs`, and the scope leg then reads the staged docs paths; after the merge it also accepts the paths the docs commit changed; a path in a product-code folder never passes.
+6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository. Before the docs commit the check runs with `--docs`, and the scope leg then reads the staged docs paths; after the merge it also accepts the paths any commit of the pull request changed (the docs commit or a review fix); a path in a product-code folder never passes.
 
    ```bash
    uv run --no-project python scripts/release_prep.py propose X.Y.Z
@@ -96,7 +96,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
 
    `reviewDecision` must be `APPROVED`; `REVIEW_REQUIRED` means get the approval first (a second reviewer, or the release owner's hand merge in GitHub). The prep PR is merged by the person, not by the monitor.
 
-Prep stops here: the pull request carries both commits. Changes merged into `<development>` after the prep merge are not in the docs update; the next release's update, which starts from the stored anchor, covers them. The owner merges the prep pull request in GitHub, then runs `/sc:release-prep X.Y.Z` again, which prints the next command, `/sc:release-testing --commit <sha>`. Release testing then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.
+Prep stops here: the pull request carries both commits. Changes merged into `<development>` after the prep merge are not in the docs update; the next release's update, which starts from the stored anchor, covers them. Prep ends when its one pull request is open, green and clean. The owner merges it in GitHub; prep is not run again after the merge and prints no command to run. Release testing starts with the check of the merged prep pull request (it holds only the allowed release and docs files, and its merge commit is the commit to test) and then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.
 
 ## Step 3: Check the candidate before the merge
 
@@ -268,7 +268,7 @@ Then start the next cycle: keep adding changes under `## [Unreleased]` in `CHANG
 | Claim | Source |
 |---|---|
 | The numbered gate this page replaced, and its commands | `.dev/releases/current/v5.0.0/RELEASE-READINESS.md`, section 6.3 (history) |
-| Decisions: any failure goes back to the owner; tag on green, then `/sc:post-release` | `.dev/releases/current/v5.0.0/DECISIONS.md`, decisions 7.7 and T1 |
+| Decisions: any failure goes back to the owner; tag on green, then `/sc:post-release` (the decision of v5.0.0, replaced since: release prep now runs the docs update before the merge) | `.dev/releases/current/v5.0.0/DECISIONS.md`, decisions 7.7 and T1 |
 | Release notes at `docs/releases/vX.Y.Z.md`, used as the notes file | `DECISIONS.md` decision 7.3; `src/superclaude/rules/core/changelog_maintenance.md:104-109` |
 | Semantic-versioning rule | `changelog_maintenance.md:161-167` |
 | Annotated tag; the GitHub release command always names the fork | `changelog_maintenance.md:126-144`; the `v5.0.0` tag is annotated (`git cat-file -t v5.0.0` prints `tag`) |

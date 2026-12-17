@@ -161,7 +161,7 @@ def test_pr_runs_every_leg_on_the_merge_commit_and_prints_the_sha_on_a_pass(
     assert code == 0
     assert last == (
         f"RELEASE_PREP PREP_MERGED version=6.2.0 base={DEV} pr=7 commit={SHA} "
-        f"next: /sc:release-testing --commit {SHA}"
+        f"next: the merge commit {SHA} is the commit to test"
     )
     assert _legs_in(out) == {name: "pass" for name in LEGS}
     assert [
@@ -183,7 +183,7 @@ def test_a_failing_pr_run_carries_the_fix_pr_text_and_no_sha(world, call):
     code, last, out = call("check", "6.2.0", "--pr", "7")
     assert code == 1 and " leg=notes " in last
     assert "fix on a fresh branch from the development tip" in last
-    assert "/sc:pr-submit --monitor 3" in last and "--pr <the fix PR number>" in last
+    assert "/sc:pr-submit --monitor 3" in last and "release testing checks" in last
     assert SHA not in out and "commit=" not in last
 
 

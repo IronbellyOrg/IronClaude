@@ -28,9 +28,9 @@ outside the protected folders are not dirty until the docs commit exists.
 the carried changelog lines at the branch point of HEAD, never at the moving development tip,
 and its scope leg accepts staged task files and staged paths outside the protected folders; a
 staged prep path or a staged path in a protected folder fails. After the merge, ``check --pr``
-also accepts the paths that a docs commit of the pull request changed (the pull request's own
-commits are read between the two parents of the merge commit), unless they are in a protected
-folder.
+also accepts the paths that a commit of the pull request changed, the docs commit or a review
+fix (the pull request's own commits are read between the two parents of the merge commit),
+unless they are in a protected folder.
 """
 
 from __future__ import annotations
@@ -400,7 +400,8 @@ def _pr_step(ctx: dict, version: str | None, number: int | None) -> int | None:
             num = merged[0]["number"]
             return emit(
                 "PREP_PR_MERGED",
-                f"run check {version} --pr {num} to read the merge commit",
+                f"PR {num} is merged and prep has nothing left to run for {version}; "
+                "release testing checks its merge commit",
                 version=version,
                 base=base,
                 pr=num,
@@ -426,8 +427,8 @@ def _pr_step(ctx: dict, version: str | None, number: int | None) -> int | None:
             num = opened[0]["number"]
             return emit(
                 "PREP_PR_OPEN",
-                f"merge PR {num} in GitHub (the Merge commit button), then run "
-                f"/sc:release-prep {version}",
+                f"merge PR {num} in GitHub (the Merge commit button); prep ends here and "
+                "nothing is run again after the merge",
                 version=version,
                 base=base,
                 pr=num,
@@ -924,12 +925,12 @@ def _leg_scope(ctx: dict) -> tuple[bool, str]:
     With ``--docs`` the index holds the docs commit, not the prep: a task file or a path
     outside the protected folders passes; a prep path fails (the docs commit must not change
     it) and so does a path in a protected folder. After the merge (``--pr``) a path that a
-    docs commit of the pull request changed also passes, whoever else changed it too, unless
-    it is in a protected folder; a path no docs commit changed fails as before."""
+    commit of the pull request changed (the docs commit or a review fix) also passes, unless it
+    is in a protected folder; a path no commit of the pull request changed fails as before."""
     paths, where = ctx["paths"], ctx["where"]
     if paths is None:
         return False, f"the paths {where} could not be read, so the scope is not shown"
-    changed = ctx["docs_paths"]
+    changed = ctx["pr_paths"]
     if changed is None:
         return (
             False,
@@ -962,8 +963,8 @@ def _leg_scope(ctx: dict) -> tuple[bool, str]:
         elif path in changed:
             return (
                 False,
-                f"{path} is {where} and a docs commit changed it, but it is in a protected "
-                "folder",
+                f"{path} is {where} and a commit of the pull request changed it, but it is "
+                "in a protected folder",
             )
         else:
             return False, f"{path} is {where} but is not a prep path"
@@ -994,10 +995,11 @@ LEGS = [
 ]
 
 
-def _docs_paths(commit: str, version: str) -> set[str] | None:
-    """The paths the docs commits of a merged pull request changed (the empty set when it has
+def _pr_paths(commit: str) -> set[str] | None:
+    """The paths the commits of a merged pull request changed (the empty set when it has
     none); None when a read failed. The pull request's own commits are the ones the merge
-    brought in: the second parent, minus the first parent's history."""
+    brought in: the second parent, minus the first parent's history. A review fix is one of
+    them, so a doc it edits counts like a doc the docs commit wrote."""
     code, listed = _run(
         ["git", "log", "--no-merges", "--format=%H%x09%s", f"{commit}^1..{commit}^2"]
     )
@@ -1005,8 +1007,8 @@ def _docs_paths(commit: str, version: str) -> set[str] | None:
         return None
     found: set[str] = set()
     for line in listed.splitlines():
-        sha, _, subject = line.partition("\t")
-        if subject.strip() != DOCS_TITLE_PREFIX + version:
+        sha, _, _subject = line.partition("\t")
+        if not sha:
             continue
         code, names = _run(
             ["git", "diff", "--name-only", "--no-renames", f"{sha}^", sha]
@@ -1077,7 +1079,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         commit=None,
         ref=args.base or f"origin/{ctx['base']}",
         docs=args.docs,
-        docs_paths=set(),
+        pr_paths=set(),
         point_failed=False,
     )
     ctx["label"] = ctx["ref"]
@@ -1093,7 +1095,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         ctx["label"] = (
             "the first parent of the merge commit"  # the sha is shown on a pass only
         )
-        ctx["docs_paths"] = _docs_paths(ctx["commit"], version)
+        ctx["pr_paths"] = _pr_paths(ctx["commit"])
     if args.docs:
         # The docs update runs after the prep commit, while development may move on: the
         # carried lines are read at the branch point, never at the moving tip.
@@ -1140,8 +1142,8 @@ def cmd_check(args: argparse.Namespace) -> int:
         return emit(
             "CHECK_FAILED",
             "fix on a fresh branch from the development tip, open the fix PR with "
-            f"/sc:pr-submit --monitor 3, merge it, then run /sc:release-prep {version} "
-            "--pr <the fix PR number>",
+            "/sc:pr-submit --monitor 3 and merge it; release testing checks the merged "
+            "result again",
             **fields,
             leg=failed,
         )
@@ -1155,7 +1157,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     if args.pr is not None:
         return emit(
             "PREP_MERGED",
-            f"/sc:release-testing --commit {ctx['commit']}",
+            f"the merge commit {ctx['commit']} is the commit to test",
             **fields,
             commit=ctx["commit"],
         )

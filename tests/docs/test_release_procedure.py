@@ -266,11 +266,12 @@ def test_the_owner_merges_by_hand_and_runs_the_skill_again(step):
     assert "`/sc:release X.Y.Z` again" in section, step
 
 
-def test_prep_stops_here_and_names_the_prep_command():
+def test_prep_stops_here_and_is_not_run_again_after_the_merge():
     step2 = _section("Step 2")
     assert "Prep stops here" in step2
     assert "`/sc:release-prep X.Y.Z`" in step2
-    assert "/sc:release-testing --commit <sha>" in step2
+    assert "prep is not run again after the merge" in step2
+    assert "/sc:release-testing --commit <sha>" not in step2
 
 
 def test_stage_and_commit_lines_equal_the_prep_skill():

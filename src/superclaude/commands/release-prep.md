@@ -1,7 +1,7 @@
 ---
 name: release-prep
 version: "1.0.0"
-description: "Prepare a release in a fixed order: choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data, run an early check and open the prep pull request. It stops at the owner's hand merge."
+description: "Prepare a release in a fixed order: choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data, run an early check, make the prep commit, run the docs update and make a second commit for it, then open the one prep pull request. It stops at the owner's hand merge."
 category: workflow
 complexity: standard
 mcp-servers: []
@@ -11,9 +11,9 @@ argument-hint: "[X.Y.Z] [--pr <n>]"
 
 # /sc:release-prep: Prepare a Release
 
-`/sc:release-prep X.Y.Z` runs the first phase of a release in a fixed order, so a skipped step cannot reach the test round. A read-only script reports where prep stands (nothing started, in progress, a pull request open or merged) and checks the result against nine named legs (the ninth, the scope leg, reads the index before the commit and, after the merge, the paths the merge changed). The skill runs the release page's prep items, runs the check before it commits, makes one commit `chore(release): prepare X.Y.Z`, then runs the docs update itself, so the release docs and install scripts are brought up to date before the merge and with no tag needed. It checks that the docs update left the five prep files as they were, makes a second commit `docs(release): sync the docs of X.Y.Z`, opens ONE prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. It never prints a command for you to run for the docs.
+`/sc:release-prep X.Y.Z` runs the first phase of a release in a fixed order, so a skipped step cannot reach the test round. A read-only script reports where prep stands (nothing started, in progress, a pull request open or merged) and checks the result against nine named legs (the ninth, the scope leg, reads the index before the commit). The skill runs the release page's prep items, runs the check before it commits, makes one commit `chore(release): prepare X.Y.Z`, then runs the docs update itself, so the release docs and install scripts are brought up to date before the merge and with no tag needed. It checks that the docs update left the five prep files as they were, makes a second commit `docs(release): sync the docs of X.Y.Z`, opens ONE prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. It never prints a command for you to run for the docs.
 
-With no version it only proposes one and writes nothing. With the version typed, the rerun after the merge checks the merge commit and prints the next command with its commit sha; with no version it prints the version and pull request number to check and stops. `/sc:release-prep` is for a person, never a worker.
+With no version it only proposes one and writes nothing. Prep ends when its one pull request is open, green and clean, and it prints no command for a person to run; prep is not run again after the merge. The check of the merged prep pull request (only the allowed release and docs files, and its merge commit is the commit to test) is made by `/sc:release-testing` as its first step. `/sc:release-prep` is for a person, never a worker.
 
 ## Triggers
 Explicit only: the user types `/sc:release-prep`.
@@ -37,7 +37,7 @@ Print the usage block and stop, with no write, for: a version that is not `N.N.N
 ```
 
 ## Outputs
-One line, printed last and also after a stop: `RELEASE_PREP <WORD> ... next: <text>`. The words are PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN, PREP_PR_MERGED, CHECKED_OK, PREP_MERGED, REFUSED and CHECK_FAILED, or STOPPED when the skill stops itself. The `state` field of the `PREP_IN_PROGRESS` line is `committed` (the prep commit exists and the docs commit does not) or `synced` (both exist). Above it, at most three plain sentences say what was done and what you do next.
+One line, printed last and also after a stop: `RELEASE_PREP <WORD> ... next: <text>`. The words are PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN, PREP_PR_MERGED, CHECKED_OK, REFUSED and CHECK_FAILED, or STOPPED when the skill stops itself. The `state` field of the `PREP_IN_PROGRESS` line is `committed` (the prep commit exists and the docs commit does not) or `synced` (both exist). Above it, at most three plain sentences say what was done and what you do next.
 
 A STOPPED line reads `RELEASE_PREP STOPPED code=<code> next: <text>`, with one of these codes:
 - `E-BAD-ARGS`: bad arguments reached the skill directly.
@@ -63,7 +63,8 @@ A STOPPED line reads `RELEASE_PREP STOPPED code=<code> next: <text>`, with one o
 
 **Will Not:**
 - Push, merge, tag, approve or use `--admin`; pr-submit pushes the prep branch and the owner merges.
-- Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run in place of `DOCS_SYNC`.
+- Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run (for the docs or for anything after the merge).
+- Run again after the merge, or run `check --pr`: that check belongs to release testing.
 - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the owner types it), or make a worktree or a checkout.
 - Post to GitHub except through pr-submit, or ask the owner a question.
 - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched.
@@ -79,7 +80,7 @@ The full behavioral specification is in `~/.claude/skills/sc-release-prep-protoc
 ## Related Commands
 | Command | Difference |
 |---|---|
-| `/sc:release-testing` | Starts after the prep merge, with the commit sha this command prints |
+| `/sc:release-testing` | Starts after the prep merge and checks the merged prep pull request itself, so this command is not run again |
 | `/sc:release` | Merges to the release branch and tags. It has no docs step |
 | `/sc:post-release` | The docs update this command runs itself before its pull request; alone it is only the repair after the tag |
 | `/sc:release-split` | Plans a split of a release; it is not this command |

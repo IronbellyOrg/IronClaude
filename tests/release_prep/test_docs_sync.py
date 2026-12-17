@@ -477,28 +477,60 @@ def test_a_path_changed_by_the_docs_commit_and_a_later_review_fix_passes(
     assert code == 0 and "PREP_MERGED" in last
 
 
-def test_a_path_changed_only_by_another_commit_fails_the_scope_leg(docs_world, call):
+def test_a_review_fix_that_edits_a_doc_the_docs_commit_did_not_touch_passes(
+    docs_world, call
+):
+    """A review fix on the pull request may edit a doc the docs commit left alone."""
     code, last, out = _merged(
         docs_world,
         call,
         ["docs/user-guide/x.md", "README.md"],
-        [(DOCS_SHA, DOCS_SUBJECT), (FIX_SHA, "fix: other")],
+        [(DOCS_SHA, DOCS_SUBJECT), (FIX_SHA, "fix: review comment")],
         {DOCS_SHA: ["docs/user-guide/x.md"], FIX_SHA: ["README.md"]},
     )
-    assert code == 1 and " leg=scope " in last
-    assert "README.md is changed by the merge but is not a prep path" in out
+    scope = next(line for line in out.splitlines() if line.startswith("CHECK scope"))
+    assert code == 0 and "PREP_MERGED" in last
+    assert "2 docs path(s)" in scope
 
 
-def test_a_docs_commit_of_another_version_does_not_widen_the_scope(docs_world, call):
-    """Regression guard: the path fails on the unchanged script too (no docs commit counts)."""
-    code, last, out = _merged(
+def test_a_path_changed_by_a_commit_under_another_docs_title_passes(docs_world, call):
+    code, last, _ = _merged(
         docs_world,
         call,
         ["docs/user-guide/x.md"],
         [(DOCS_SHA, "docs(release): sync the docs of 6.3.0")],
         {DOCS_SHA: ["docs/user-guide/x.md"]},
     )
-    assert code == 1 and " leg=scope " in last and "docs/user-guide/x.md" in out
+    assert code == 0 and "PREP_MERGED" in last
+
+
+def test_a_path_no_commit_of_the_pull_request_changed_fails_the_scope_leg(
+    docs_world, call
+):
+    """The merge itself changed README.md (no commit of the pull request did)."""
+    code, last, out = _merged(
+        docs_world,
+        call,
+        ["docs/user-guide/x.md", "README.md"],
+        [(DOCS_SHA, DOCS_SUBJECT)],
+        {DOCS_SHA: ["docs/user-guide/x.md"]},
+    )
+    assert code == 1 and " leg=scope " in last
+    assert "README.md is changed by the merge but is not a prep path" in out
+
+
+def test_a_review_fix_path_in_a_protected_folder_still_fails_and_says_so(
+    docs_world, call
+):
+    code, last, out = _merged(
+        docs_world,
+        call,
+        ["src/superclaude/cli/x.py"],
+        [(FIX_SHA, "fix: review comment")],
+        {FIX_SHA: ["src/superclaude/cli/x.py"]},
+    )
+    assert code == 1 and " leg=scope " in last
+    assert "src/superclaude/cli/x.py" in out and "protected folder" in out
 
 
 def test_a_docs_commit_path_in_a_protected_folder_fails_and_says_so(docs_world, call):
@@ -533,13 +565,12 @@ def test_an_unreadable_docs_commit_diff_fails_the_scope_leg(docs_world, call):
     assert "the commits of the pull request could not be read" in out
 
 
-def test_with_no_docs_commit_a_sixth_path_fails_as_before(docs_world, call):
-    """Regression guard: with no docs commit among the commits the scope leg is unchanged."""
+def test_with_no_commit_naming_the_path_a_sixth_path_fails(docs_world, call):
     code, last, out = _merged(
         docs_world,
         call,
         ["README.md"],
         [(FIX_SHA, "fix: other")],
-        {FIX_SHA: ["README.md"]},
+        {FIX_SHA: ["docs/other.md"]},
     )
     assert code == 1 and " leg=scope " in last and "README.md" in out

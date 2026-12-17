@@ -125,7 +125,10 @@ def test_case_5_will_not_do_no_longer_bans_post_release_and_will_do_names_the_do
     will_not = _section(text, "Will Not Do")
     will_do = _section(text, "Will Do")
     assert "post-release" not in will_not
-    assert "print a command for a person to run in place of `DOCS_SYNC`" in will_not
+    assert (
+        "print a command for a person to run (for the docs or for anything after the merge)"
+        in will_not
+    )
     assert (
         "Run the docs update once, through `DOCS_SYNC`, after the prep commit and "
         "before the pull request, and commit what it wrote as a second commit"
@@ -206,6 +209,8 @@ def test_case_8_release_testing_has_docs_drift_before_go_and_the_fix_ref_says_fo
 
 
 RELEASE_DIR = ROOT / "src/superclaude/skills/sc-release-protocol"
+POST_RELEASE_DIR = ROOT / "src/superclaude/skills/sc-post-release-protocol"
+POST_RELEASE_TEMPLATES = POST_RELEASE_DIR / "templates"
 
 
 def _without_allowed_sections(text: str) -> str:
@@ -239,6 +244,19 @@ def test_case_6_no_installed_text_prints_a_post_release_command_for_a_person():
         assert not re.search(
             r"next:\s*`?/sc:post-release", path.read_text(encoding="utf-8")
         ), path.name
+    # The refs, scripts and templates the skills load print text too (final check, finding M8).
+    loaded = [
+        *sorted((RELEASE_TESTING_DIR / "refs").glob("*.md")),
+        *sorted((RELEASE_TESTING_DIR / "scripts").glob("*")),
+        *sorted((RELEASE_DIR / "scripts").glob("*")),
+        *sorted((RELEASE_DIR / "templates").glob("*.md")),
+        *sorted(POST_RELEASE_TEMPLATES.glob("*")),
+    ]
+    assert len(loaded) >= 8
+    for path in loaded:
+        text = path.read_text(encoding="utf-8")
+        assert "/sc:post-release" not in text, path.name
+        assert not re.search(r"next:\s*`?/sc:post-release", text), path.name
 
 
 def test_the_docs_paths_are_data_never_shell_text():
@@ -254,3 +272,81 @@ def test_the_docs_paths_are_data_never_shell_text():
     assert "a listing that cannot be quoted safely is STOP `E-PROTECT`" in waves
     # the rule comes before the stage line
     assert waves.index(rule) < waves.index("`git add -- <paths>`")
+
+
+# --- the nine minor findings of the final check (stage5-final-check.md) -----------------------------
+
+
+def test_m2_the_overview_never_offers_a_commit_on_the_anchor_route():
+    text = (POST_RELEASE_DIR / "SKILL.md").read_text(encoding="utf-8")
+    (line,) = [
+        ln for ln in text.splitlines() if "Offer the commit/PR as a next step" in ln
+    ]
+    assert (
+        "except on the anchor route, which release prep runs as a step of its own flow"
+        in line
+    )
+    assert "no commit, pull request or command is offered to the person" in line
+
+
+def test_m3_the_stage_line_reads_the_same_listing_and_says_how_a_rename_is_staged():
+    waves = _flat(_section(_prep_skill(), "Waves"))
+    assert (
+        "where `<paths>` are the paths of that `-z` listing, except those under `.dev/`"
+        in waves
+    )
+    assert "git status --porcelain --untracked-files=all` lists" not in waves
+    assert (
+        "A rename is listed as the new path and then the old path: pass both, so the "
+        "stage and the commit take the new file and the removal of the old one"
+    ) in waves
+
+
+def test_m4_the_prep_command_description_names_the_docs_update_and_the_second_commit():
+    head = PREP_COMMAND.read_text(encoding="utf-8").split("---", 2)[1]
+    (desc,) = [ln for ln in head.splitlines() if ln.startswith("description:")]
+    assert "docs update" in desc and "second commit" in desc
+
+
+def test_m5_no_page_says_release_names_the_post_release_line():
+    upgrading = (ROOT / "docs/getting-started/upgrading.md").read_text(encoding="utf-8")
+    assert "ends `next` with the post-release line" not in upgrading
+    assert "`/sc:release` ends with `next: none`" in upgrading
+    procedure = (ROOT / "docs/developer-guide/release-procedure.md").read_text(
+        encoding="utf-8"
+    )
+    (row,) = [
+        ln
+        for ln in procedure.splitlines()
+        if "tag on green, then `/sc:post-release`" in ln
+    ]
+    assert "decision of v5.0.0" in row and "replaced" in row
+
+
+def test_m6_the_g06_file_names_the_section_that_shows_the_before_tag_form():
+    text = (ROOT / "docs/testing/release/G06-pr-git-closeout.md").read_text(
+        encoding="utf-8"
+    )
+    assert "the usage block names the before-tag form" not in text
+    assert (
+        "the Required Input section of the command names the before-tag form (`--anchor <commit>`) "
+        "and the `drift` form"
+    ) in text
+
+
+def test_m7_every_heading_of_the_unreleased_section_follows_a_blank_line():
+    lines = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("## [Unreleased]"))
+    end = next(i for i, ln in enumerate(lines) if i > start and ln.startswith("## ["))
+    bad = [
+        lines[i][:60]
+        for i in range(start + 1, end)
+        if lines[i].startswith("### ") and lines[i - 1].strip()
+    ]
+    assert not bad
+
+
+def test_m9_the_user_guide_names_no_this_change():
+    text = (ROOT / "docs/user-guide/commands.md").read_text(encoding="utf-8")
+    assert "Before this change" not in text
+    assert "a finished run ends with `next: none`" in text

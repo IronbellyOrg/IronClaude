@@ -13,6 +13,7 @@ argument-hint: "[--commit <sha>] [--team <path>]"
 
 Running `/sc:release-testing` is the owner's "promote now". On the repository that `origin` points at it:
 
+- **Checks the prep.** It checks the merged prep pull request first: it holds only the allowed release and docs files, and its merge commit is the commit to test (a read-only check; release prep is not run again after the merge).
 - **Promotes.** Puts one development commit on the staging branch through a pull request pinned to that commit, after the checks of the skill pass.
 - **Files and runs.** Opens one candidate parent issue and one issue per catalogue test, runs the tests, and posts each result as evidence on its issue.
 - **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
@@ -87,7 +88,7 @@ The full behavioral specification is in `~/.claude/skills/sc-release-testing-pro
 | Command | Difference |
 |---|---|
 | `/sc:release` | Tags and ships the commit this command recorded; it runs the record check first |
-| `/sc:release-prep` | Prepares the version, changelog and release notes on the development branch before this command runs |
+| `/sc:release-prep` | Prepares the version, changelog, release notes and docs update in one pull request before this command runs; it ends at that pull request and is not run again after the merge |
 | `/sc:pr-submit` | Opens each pull request this command needs and fixes its review findings |
 | `/sc:closeout` | Settles the bug issue of a fix after its pull request merged |
 | `/sc:post-release` | Runs its read-only `drift` route at the go decision; this command never runs the docs update |

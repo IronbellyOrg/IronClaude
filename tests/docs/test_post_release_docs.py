@@ -215,7 +215,7 @@ def test_g06_bare_command_step_names_the_before_tag_and_drift_forms():
         encoding="utf-8"
     )
     step = g06[g06.index("#### cmd: post-release") :].split("#### ", 2)[1]
-    assert "`--anchor`" in step and "`drift`" in step
+    assert "`--anchor" in step and "`drift`" in step
 
 
 def test_user_guide_prep_row_and_scope_sentence_name_the_docs_update():
@@ -225,8 +225,9 @@ def test_user_guide_prep_row_and_scope_sentence_name_the_docs_update():
     section = " ".join(_guide("### `/sc:release-prep` - Prepare a Release").split())
     assert (
         "Before the docs commit the check runs with `--docs` and the scope leg reads "
-        "the staged docs paths; after the merge it also accepts the paths the docs commit "
-        "changed; a path in a product-code folder never passes"
+        "the staged docs paths; after the merge (in release testing's check) it also accepts "
+        "the paths any commit of the pull request changed, the docs commit or a review fix; "
+        "a path in a product-code folder never passes"
     ) in section
 
 
@@ -234,7 +235,7 @@ def test_user_guide_release_section_keeps_its_related_line_and_the_history_sente
     section = _guide("### `/sc:release` - Release a Tested Candidate")
     related = section.split("**Related:**", 1)[1]
     assert "`/sc:post-release` (the repair after a tag)" in related
-    assert "Before this change a finished run named the post-release command" in section
+    assert "a finished run ends with `next: none`" in section
 
 
 def test_the_changelog_entry_names_the_right_owner_of_the_stop_codes():

@@ -97,7 +97,9 @@ def test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title
 
 
 def test_the_text_names_the_stop_sentence():
-    assert "Prep stops here" in section("Waves")
+    assert "Prep ends when its one pull request is open, green and clean" in section(
+        "Waves"
+    )
 
 
 def test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version():
@@ -187,9 +189,8 @@ def test_wave_1_stops_a_no_version_run_whatever_the_state_word():
     assert "`PREP_IN_PROGRESS`: go to Wave 2" in wave1  # only after the version rule
 
 
-def test_wave_1_forwards_the_owner_pr_number_and_wave_4_prefers_it():
+def test_wave_1_forwards_the_owner_pr_number_and_there_is_no_wave_4():
     waves = section("Waves")
     wave1 = next(ln for ln in waves.splitlines() if "**Wave 1," in ln)
-    wave4 = next(ln for ln in waves.splitlines() if "**Wave 4," in ln)
     assert "with `--pr <n>` when the owner typed" in wave1
-    assert "the number the owner typed, else the number `propose` printed" in wave4
+    assert "**Wave 4," not in waves

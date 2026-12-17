@@ -279,23 +279,17 @@ def test_the_rerun_sentences_agree_with_the_script(run):
     last, _ = run("propose")
     assert last.startswith("RELEASE_PREP PREP_PR_MERGED version=6.2.0 ")
     assert " pr=5" in last and " commit=" not in last
-    # a typed version after the merge: the merge commit is checked and its sha printed
+    # release testing's check of the merge commit: the sha is printed as the commit to test
     prep(world)
     last, _ = run("check", "6.2.0", "--pr", "7")
     assert last.startswith("RELEASE_PREP PREP_MERGED ") and " commit=" in last
-    # the command and the skill say exactly that
+    # the command and the skill say that prep is not run again after the merge
     command = flat(read(COMMAND)).lower()
-    assert (
-        "with the version typed, the rerun after the merge checks the merge commit "
-        "and prints the next command with its commit sha"
-    ) in command
-    assert "with no version it prints the version and pull request number" in command
+    assert "prep is not run again after the merge" in command
+    assert "the rerun after the merge" not in command
     waves = section(read(SKILL), "Waves")
     wave1 = flat(waves[waves.index("**Wave 1,") : waves.index("**Wave 2,")])
-    assert "the rerun after the merge needs the version typed" in wave1
-    assert (
-        "only a typed version gets the merge-commit check and the commit sha" in wave1
-    )
+    assert "`PREP_PR_MERGED`: print the line and stop" in wave1
     assert "give its `version=` and `pr=` values" in wave1
 
 
@@ -386,10 +380,13 @@ def test_wave_3_takes_the_head_branch_from_git_and_stops_on_an_empty_answer():
     assert re.search(r"empty answer.*STOP `E-SUBMIT`", wave3)
 
 
-def test_wave_4_says_check_pr_is_the_first_check_of_the_final_content():
-    wave4 = flat(wave_line(4))
-    assert "check X.Y.Z --pr" in wave4
-    assert "is the first check of the final pull request content" in wave4
+def test_the_check_of_the_final_content_is_release_testings_and_not_a_wave_of_prep():
+    skill = read(SKILL)
+    assert "**Wave 4," not in skill and "check X.Y.Z --pr" not in skill
+    testing = flat(
+        read(ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md")
+    )
+    assert "release_prep.py check V --pr <n>" in testing
 
 
 def test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit():
@@ -477,7 +474,7 @@ def test_the_commit_row_says_no_prep_commit_exists_and_the_submit_row_says_both_
 def test_the_ref_scope_paragraph_names_the_docs_check_and_the_docs_commit_paths():
     scope = flat(section(read(REF), "`scope`", "###"))
     assert "the staged paths of the `--docs` check" in scope
-    assert "the paths a docs commit of the pull request changed" in scope
+    assert "the paths a commit of the pull request changed" in scope
     assert "Not repairable by an edit" in scope
 
 

@@ -5121,7 +5121,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RELEASE_PREP_SKILL,
         "git add",
-        "- Stage what the docs update wrote with `git add -- <paths>`, where `<paths>` are the paths that `git status --porcelain --untracked-files=all` lists, except those under `.dev/`",
+        "- Stage what the docs update wrote with `git add -- <paths>`, where `<paths>` are the paths of that `-z` listing, except those under `.dev/`",
     ): ("never-worker", _RELEASE_PREP_REASON),
     (
         _RELEASE_PREP_SKILL,

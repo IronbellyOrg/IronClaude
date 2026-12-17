@@ -92,7 +92,16 @@ NOT_OUTPUT = {
     # A parameter name and a line of the post-release helper, not of this skill's scripts.
     "DOCS_DRIFT",
     "DRIFT_UNKNOWN",
+    # Lines of the repository script scripts/release_prep.py that step 0 of Wave 1 runs.
+    "PREP_PR_MERGED",
+    "PREP_PR_OPEN",
+    "PREP_MERGED",
+    "CHECK_FAILED",
+    "REFUSED",
+    "RELEASE_PREP",
 }
+# The one repository script (not a file of this skill) that Wave 1 step 0 runs.
+REPO_SCRIPTS = {"scripts/release_prep.py"}
 # What a command line of the text may hold between angle brackets.
 PLACEHOLDERS = {
     "<C>",
@@ -571,7 +580,7 @@ def test_every_path_named_in_running_text_is_a_file_of_the_skill() -> None:
         running = set(
             re.findall(r"(?:refs|templates|scripts)/[A-Za-z0-9_.-]+\.\w+", read(path))
         )
-        assert sorted(running - on_disk) == [], rel(path)
+        assert sorted(running - on_disk - REPO_SCRIPTS) == [], rel(path)
 
 
 def expand_ids(cell: str) -> set[str]:

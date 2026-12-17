@@ -423,7 +423,7 @@ On completion, report these fields (and emit the RESULT header above) for a call
 3. **Wave 2 — Discover surfaces** — generic globs for A/B/C targets; classify the install surface (C).
 4. **Wave 3 — Per workstream A to C** — decide one-shot vs decompose; fan out scanners; consolidate to coverage matrix + gap list.
 5. **Wave 4 — Update/create + Workstream C e2e** — update existing; create gaps (via the project's tasklist tooling when heavy); run Workstream C e2e to green; run the reflection/verification gate.
-6. **Wave 5 — Assemble + present** — validate, fill `post-release-report.md` and `post-release-manifest.json`, emit the RESULT header, run `finish` last; summarize per-workstream results, the coverage matrix, the honest gap list, and where every artifact landed. Offer the commit/PR as a next step (see guardrails).
+6. **Wave 5 — Assemble + present** — validate, fill `post-release-report.md` and `post-release-manifest.json`, emit the RESULT header, run `finish` last; summarize per-workstream results, the coverage matrix, the honest gap list, and where every artifact landed. Offer the commit/PR as a next step (see guardrails), except on the anchor route, which release prep runs as a step of its own flow: there the caller commits and opens the pull request, so no commit, pull request or command is offered to the person.
 
 ---
 
