@@ -14,7 +14,7 @@ Only a manifest whose `status` is `complete`, or one that has no `status` key an
 
 The base of the diff is, in order: the `--since` commit when the run was given one; else the baseline manifest's stored `anchor_commit` when `baseline` says `anchor_check=OBJECT_OK`; else the baseline tag when its `tag_check=` word says it can be used; else there is no base and the workstream runs ground-up. A stored anchor whose object is missing (`anchor_check=OBJECT_MISSING`) makes the workstream ground-up, never a diff from the tag: the tag's tree already holds every release-testing fix, so a diff from it would skip what merged between the old anchor and the tag.
 
-Subtract the baseline's own outputs from the delta: the paths its `updated` and `created` lists name, and its output folder. They are the previous sync's own edits, so they are not new delta every release.
+The previous sync's own edits are not new delta every release, and they are left out by content, not by path. A path that the baseline manifest's `updated` or `created` list names, or that sits in its output folder, contributes only the changes made after the commit that added the baseline manifest (diff that path from that commit, not from the base). A path the baseline did not write is diffed from the base as usual, so a later real change to a file the previous sync also wrote is never hidden.
 
 ## Step 1 — Establish the delta
 

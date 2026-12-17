@@ -798,9 +798,8 @@ def test_the_diff_base_rule_is_in_order_and_a_missing_anchor_object_means_ground
     assert (
         "`anchor_check=OBJECT_MISSING`" in wave and "never a diff from the tag" in wave
     )
-    assert (
-        "own `updated` and `created` paths and its output folder are left out" in wave
-    )
+    # the previous sync's own edits are left out by content, not by whole path (review finding)
+    assert "left out by content, not by path" in wave
 
 
 def test_the_additive_bullet_and_the_baseline_bullet_use_the_one_diff_base():
@@ -938,3 +937,24 @@ def test_the_playbook_hands_the_install_proof_over_on_the_anchor_route():
         "on the anchor route the change is handed to release testing's install rows, "
         "and the report says so" in text
     )
+
+
+def test_the_previous_syncs_own_edits_are_left_out_by_content_not_by_whole_path():
+    """A path the baseline wrote must still show a later real change (review finding on the PR)."""
+    root = Path(__file__).resolve().parents[2]
+    skill_dir = root / "src/superclaude/skills/sc-post-release-protocol"
+    texts = {
+        "SKILL.md": (skill_dir / "SKILL.md").read_text(encoding="utf-8"),
+        "additive-diff.md": (skill_dir / "refs/additive-diff.md").read_text(
+            encoding="utf-8"
+        ),
+    }
+    for name, text in texts.items():
+        flat = " ".join(text.split())
+        assert "Subtract the baseline's own outputs" not in flat, name
+        assert "are left out of the delta" not in flat, name
+        assert (
+            "only the changes made after the commit that added the baseline manifest"
+            in flat
+        ), name
+        assert "not by path" in flat, name
