@@ -1,0 +1,10 @@
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================= 331 passed in 8.40s ==============================
+rc=0
+
+====================== 49 passed, 259 deselected in 2.57s ======================
+All checks passed!
+# numstat of the script since the Task 9 start (added, deleted)
+45	1	src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+# old decision log: .dev/tasks/to-do/TASK-WF-designSpec-20261216-190119/artifacts/t6-old-decision.log

@@ -1,0 +1,8 @@
+....................................                                     [ 92%]
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================= 305 passed in 9.46s ==============================
+rc=0
+All checks passed!
+plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py

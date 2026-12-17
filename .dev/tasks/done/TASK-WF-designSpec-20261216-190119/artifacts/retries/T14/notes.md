@@ -1,0 +1,2 @@
+2fb6934a3699e9b4f969bcb967944812e6aa72ad
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-designSpec-20261216-190119/artifacts/t14-tests-skills.log:274 ac=T14.AC1 chk=n,n,n,n in the default environment one test of tests/skills fails at its own set-up line because this machine's user-level git ignore holds the path it adds; with an empty XDG_CONFIG_HOME folder the whole run passes (.dev/tasks/to-do/TASK-WF-designSpec-20261216-190119/artifacts/t14-tests-skills-clean.log:16) and pr-handoff.md says both
