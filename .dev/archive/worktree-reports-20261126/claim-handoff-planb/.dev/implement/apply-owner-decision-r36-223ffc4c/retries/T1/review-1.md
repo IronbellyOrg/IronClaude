@@ -1,0 +1,19 @@
+040075718889f2230ee6fdc016a2f8e3db69bab0
+T1 review 1 (R36 withdraw of R31)
+
+Earlier blocking findings: none (first review).
+
+AC marks
+- T1.AC1 Remove: met except one leftover reference, see F1.1. Evidence: grep of src, tests, docs, plugins finds no `value_changed_after` call or def (only prose at docs/designs/issue-watcher.md:966); no `status_changed_at`, `pipeline_changed_at`, `_value_times`, `status_at`, `pipeline_at` anywhere; `_single_select` now returns the name only (src/superclaude/cli/issue_watch/github.py:918); the query asks for `name` only (github.py:104-110); `ProjectItem` has only `status_name` and `pipeline_name` (predicates.py:121-129); `_examine` goes unchanged_since (cycle.py:1014) then project_check (cycle.py:1025) with no value check; `_revalidate` has none (cycle.py:1055-1105). Value-time tests are gone from test_predicates.py, test_cycle.py, test_github.py and conftest.py.
+- T1.AC1 Keep: met. `unchanged_since` is untouched (git diff HEAD of predicates.py shows no hunk inside it, only the earlier tasks' additions); `_revalidate` order is approval reread (cycle.py:1062-1090), then project_check (cycle.py:1096), then the examined-versus-reread comparison of Status and Pipeline (cycle.py:1100-1104); the Pipeline read stays (github.py:107-109, 864-865); the gate is closed (launch.py:48 `GOVERNED_LEVELS_ALLOWED = False`, cycle.py:1031-1036 `level_gated`).
+- T1.AC1 Reword: met for WORKER-CONTRACT.md:245 (grep "later than the last Project change" finds nothing; text reads "an approval in the `Approved` field"), the push rule at docs/designs/issue-watcher-status-pipelines.md:83, the In review effect at status-pipelines.md:79, the duties line at WORKER-CONTRACT.md:296, worker-brief.txt:17, issue-watcher.md:966 and :997, issue-watcher-setup.md:191, and requirements.md R36 row "built", the R31 row "withdrawn", the Task 28 record row and open item 4. Not fully met because of F1.1.
+- T1.AC1 Retire: met. `t4-updatedat-observation.md` is kept unchanged as history and issue-watcher.md:966 says it decides nothing now.
+- T1.AC1 tests: met on the evidence given. /tmp/r36-full.txt ends "10656 passed, 15 skipped"; it holds no FAILED or ERROR line (grep count 0). I did not rerun the suites.
+
+Findings
+F1.1 ac=T1.AC1 at=docs/designs/issue-watcher-status-pipelines.md:65 anchor="so any relaunch needs a fresh approval (section 9)" chk=n,y,n,n family=leftover-r31-wording fix=reword the sentence to match worker-brief.txt:17 and section 9 line 79: after the move to In review a relaunch needs the owner to move the Status back to an allowed value: The section 7 sentence still says the Project values changed so a relaunch needs a fresh approval. That is the R31 mechanism. It contradicts the reworded brief (src/superclaude/cli/issue_pipeline/templates/worker-brief.txt:17) and line 79 of the same file. The amendment's "no leftover reference" check applies.
+F1.2 ac=scope at=docs/designs/issue-watcher-status-pipelines.md:77 anchor="because each relaunch needs a fresh approval, so a second run has a different id" chk=n,n,n,n family=leftover-r31-wording fix=optional: say a new run has a new approval event id only because a claim marker after the old approval blocks a second launch on it, or name the real reason; I did not verify the claim-marker reason, so this is advisory only: Same R31-era phrasing, now without its stated cause. No block.
+
+Notes (not findings)
+- The design note docs/designs/issue-watcher-status-pipelines.md and the amendment file are untracked (`??`) in this worktree, so the diff in the prompt shows the note as delete plus add; the live content has the rewording.
+- The assumed-shape fixture tests/issue_watch/fixtures/_assumed_shape/graphql_project_items.json still carries createdAt and updatedAt on the Status and Pipeline values. Harmless extra reply fields; not a leftover read.

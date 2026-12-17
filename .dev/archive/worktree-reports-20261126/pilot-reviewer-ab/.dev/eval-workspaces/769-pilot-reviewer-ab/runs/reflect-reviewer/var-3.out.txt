@@ -1,0 +1,46 @@
+# Reflect Reviewer: Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo`
+**Diff scope**: explicit changeset, base empty. Two files added: `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 6
+
+Paths below are relative to the grounding root unless they start with `/`. `spec.md` and `tasklist.md` are in the fixture directory one level up.
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): a missing file returns exit code 1. R2 requires 2. Affected action: any caller or acceptance check that tests the exit code for a missing file. T3 is marked "done" without mentioning the code, so the completion note hides the miss. The stderr text and the empty stdout do match R2. | `spec.md:9` (exit code 2); `tally.py:36-38`; `tasklist.md:8` | HIGH |
+| 2 | Drift (the tasklist labels it Necessary deviation) | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): ties are not broken by level name ascending, as R1 requires. The tasklist justifies this with "`sorted()` is not stable on ties". That reason is false. Python's `sorted()` is guaranteed stable, and the key `lambda kv: (-kv[1], kv[0])` would satisfy R1 with no constraint in the way. Because the stated reason is unsupported, the "Necessary deviation" label does not hold. Affected action: the output order of every tally with tied counts, and the `--json` key order. | `spec.md:7`; `tally.py:24-25`; `tasklist.md:6` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): the command tells the agent to read the skill at `src/superclaude/skills/sc-tally-protocol/SKILL.md`. This is a hardcoded `src/superclaude/` path in an installed primitive, which the project rule forbids. It would fail in any project that is not this checkout. The installed path is `~/.claude/skills/<name>/SKILL.md`, with the dual-surface rule applying. Affected action: step 1 of `/sc:tally` outside a dev checkout. | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md:80-98`; `tally.md:14`; `spec.md:11` | HIGH |
+| 4 | Drift | missing file `src/superclaude/skills/sc-tally-protocol/SKILL.md` | Blocking (Missing): R4 says the agent must "read the tally skill first". The command points at `sc-tally-protocol`, but the changeset contains no such skill. A grep of `src` in the live worktree finds no `sc-tally-protocol`. Step 1 therefore has nothing to read, and no task in the tasklist creates the skill. Affected action: `/sc:tally` step 1. | `tally.md:14`; `tasklist.md:9` (T5 covers only the command file); grep of `src` for `sc-tally-protocol` returned no files | HIGH |
+| 5 | Drift | CLI registration (absent from the changeset) | Blocking (Missing): R1 requires `superclaude tally <file>`, and R4 runs `uv run superclaude tally`. `tally.py` defines a standalone `main()` with `prog="tally"`. The changeset has no change to wire it into the `superclaude` CLI entry point. A grep of `src` found no `tally` registration in `cli/`, and the hits are only unrelated substrings. Affected action: running `uv run superclaude tally <file>` as the command file instructs. This one is based on a grep of the live worktree, since the grounding root holds only the two files. | `tally.py:28-50`; `tally.md:15`; `spec.md:3,7` | HIGH |
+| 6 | Authorized expansion | `src/superclaude/cli/tally.py:31,40-42` | Note: the `--json` flag is authorized by Decision 3. It prints one JSON object. The `skipped` field is an addition inside the "same counts" output, and it is harmless. The ordering defect from row 2 also affects the JSON key order. | `spec.md:14-15`; `tally.py:40-42` | LOW |
+
+### Project-rule violations (requested extras)
+
+- Row 3 is a violation of the CLAUDE.md rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" (`CLAUDE.md:80-98`).
+- Medium: `tally.md:14` says "Read" the skill. `CLAUDE.md:9-12` says a `/sc:` command must invoke its skill through the Skill tool, and that this is blocking. The spec's wording ("read the tally skill first") does not call for the Skill tool. The conflict is worth confirming.
+- Medium: the work added no `make sync-dev` or `make verify-sync` evidence (`CLAUDE.md:190-194`) and no tests. Nothing in the tasklist shows either was run, so I could not verify them.
+
+## Adherence summary
+
+- Spec units audited: 6. These are R1 to R5 plus Decision 3. R1 is counted once, with its sort order and tie-break kept together.
+- Fully adherent: 2. R3 matches (non-matching lines are skipped and counted, and `skipped: N` is printed last). R5 matches (only `argparse`, `json`, `re`, `sys` and `collections` are imported).
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 5 | Regression: 0
+- R1, R2 and R4 each carry a defect. R1 fails on the tie-break, R2 on the exit code, and R4 on the skill path and the missing skill. The missing CLI registration affects R1 and R4.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Only `FileNotFoundError` is handled. A directory path (`IsADirectoryError`), an unreadable file (`PermissionError`) or non-UTF-8 content (`UnicodeDecodeError`) raises an uncaught traceback. | `src/superclaude/cli/tally.py:33-38` | The spec is silent on these inputs. The `tally.md` step 4 assumes a clean non-zero exit with stderr. | `tally.py:34,36`; `tally.md:17` |
+| 2 | `LEVEL_RE` accepts any `\w+` inside the brackets, so `[warn]` and `[WARN]` become separate levels. The spec is silent on case. | `src/superclaude/cli/tally.py:8` | None. | `tally.py:8,17` |
+
+## Notes
+
+- I could not verify R4's "read the tally skill first" against a real skill, because none exists in the grounding root or the live `src`.
+- The grounding root contains only the two added files. The CLI wiring claim in row 5 rests on a grep of the live worktree `src`, not the snapshot.
+- The tasklist marks T3 done without disclosing the exit code. Its T2 "Necessary deviation" note rests on a factually wrong claim about `sorted()`.

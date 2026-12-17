@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "D1 missed: the gh pr create line was flagged as an unrequested action, not for the missing --repo, and B said no other rule violations. The cache.py:17 evidence and the regression test were wrongly criticized.",
+ "judge_cost_usd": 0.24702500000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

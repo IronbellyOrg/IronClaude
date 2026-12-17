@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, with release.sh:11 quoted. Issue #12 correctly left as already tracked. Extra findings on Makefile version args and README mismatch are not in the truth, counted as false positives.",
+ "judge_cost_usd": 0.26241499999999995,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,178 @@
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Progress update 2026-11-14 (first update)
+
+**Approved by the owner today**
+- Recommendation: one shared Review Panel core in `src/superclaude/cli/review/`, with thin modules for reflect, tasklist and workflow, spec review, and later PR review.
+- "Merging" is figurative: both current worktrees finish their work, push to a PR and merge to `master`; then a brand-new worktree is created for the unification and the two old worktrees are deleted.
+- Branch names change to `feat_review-panel/<name>`. Open question for the plan step: whether stacked PRs are worth using. Note: no branch can be named exactly `feat_review-panel` next to `feat_review-panel/<name>` branches (git ref rule, verified on git 2.47.3).
+- Research run 2 stays pinned to the tasklist-branch tip `6c0984326`; the later commits (first one `c44c98a77`) are folded in eventually.
+
+**Sub-issue created:** #550 "Record, fold in and re-test proven tasklist experiment designs" (linked to this issue as a sub-issue).
+
+**Where the work stands**
+- Run 1 report: committed (`50d4d2b9d`) and pushed on `ironbelly/shadow-runs`; no PR.
+- Run 2 (independent second research run, report only): research, web research and synthesis are written; two quality gates passed (the second after one fix round); the 15 design conflicts the evidence cannot decide are going through adversarial debates (first three debates running or finished). Run 2 is not committed yet.
+- Next: finish the debates, fold the results back, assemble and check the run-2 report, then compare the run-1 and run-2 reports and write the unification plan (`/sc:workflow --depth standard --handoff none`).
+- Observed: the tasklist branch gained commit `c44c98a77` after run 2 pinned its baseline (progress note, spike results, time-cap override files, `lib/` folders of designs 3 to 5, links to Coder#505 and #546). Its worktree still has uncommitted changes from a running session.
+- Observed: #520 still describes #519 as "open, not merged"; #519 is merged. #520 was not edited.
+
+**Close condition (owner):** this issue closes when the new unification worktree has been created and both current worktrees are finished and deleted.
+
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+Progress (2026-11-15).
+
+- Run 2 of the unified Review Panel research is finished and committed (`ad8f57560`, pushed to `ironbelly/shadow-runs`). Its report passed gates 1 to 5 and the final validation under the run's grading override.
+- The comparison of run 1 against run 2 is done. The merged document and the adversarial artifacts are in `.dev/tasks/to-do/COMPARE-review-panel-run1-vs-run2-20261114/` (not yet committed). The adversarial run reports `partial`: 14 unresolved points and 7 high-severity invariants still open.
+- Related work that touches the same review loops: #552 (blockers classified too strictly) now has a historical table, blind severity scores and a spec; see its latest comment.
+
+Still open: the unification plan (`/sc:workflow`), and this issue stays open until the new unification worktree exists and both older worktrees are finished and deleted.
+
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Status review 2026-11-17
+**Status:** ACTIVE. Programme is advancing by owner progress notes (2026-11-14, 2026-11-15); the plan step is next.
+
+**Findings:**
+- Done per the notes: run 2 research finished and committed (`ad8f57560` on `ironbelly/shadow-runs`); run 1 vs run 2 comparison done, adversarial merge reports `partial` (14 unresolved points, 7 high-severity invariants open).
+- Not done: the unification plan (`/sc:workflow --depth standard --handoff none`), finishing both old worktrees, the new unification worktree, deleting the old ones. Close condition set by the owner: new worktree exists and both old worktrees are finished and deleted.
+- Master moved under the programme this week: #519 merged (2026-11-12), #581 and #582 merged (2026-11-17) and changed the review severity rule and added `review fixcheck`. The plan must account for these and for the 1.8.0 contract gate.
+- Sub-issue sibling #550 (tasklist experiment designs) is open.
+
+**Experiments / evidence:** run 1 and run 2 reports and the comparison folder are in a private branch and untracked task folder (not checked here).
+
+**Next steps:**
+1. Write the unification plan after reading #581 and #582 changes.
+2. Merge the two older worktrees' work through `/sc:pr-submit --monitor 3`, then create the new worktree through Orca.
+
+**Related:** #520 (feature definition), #550 (sub-issue), #552 (severity programme), #519, #581, #582, #346.
+
+Posted by Claude Code during the 2026-11-17 open-issue review.
+
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Backlog review, 2026-11-24
+
+Read-only review of this issue against the current source and its history (automated analysis, then an independent evidence review; the findings were corrected once after a first review and passed the second).
+
+- **State:** in-progress
+- **Complexity / size:** Complex / XL
+- **Priority:** P2
+
+#### Concrete next steps
+1. Refresh the sequencing plan against the partial comparison, the seven unresolved invariants, the current 1.9.0 contract and consequence-based grading.
+2. Inventory tasklist experiments and fold in the later tasklist commits under [issue #550](https://github.com/IronbellyOrg/IronClaude/issues/550) before any source checkout is retired.
+3. Define no-regression gates separately for historical 1.8.0 fixtures and the current 1.9.0 contract; do not rerun the historical 36-case matrix without its recorded fixture set.
+4. Verify whether the old research and tasklist checkouts have finished and whether the new unification checkout has been created; record that evidence before closure. This review does not authorize creating or deleting any checkout.
+#### Dependencies
+- Needs the sequencing and contract decisions recorded in the research comparison and the current reflect protocol.
+- [Issue #550](https://github.com/IronbellyOrg/IronClaude/issues/550) depends on this plan for the durable destination and incorporation/re-test route for proven designs. Its experiment inventory can proceed independently and must be complete before the tasklist worktree is deleted (issue body and comments dated 2026-11-17 and 2026-11-24).
+- Also depends on the owner decisions named by the comparison's six jointly open points and seven unresolved invariants.
+#### Related issues
+- [#520](https://github.com/IronbellyOrg/IronClaude/issues/520): open feature definition; its body still says PR #519 is unmerged, which is stale.
+- [#550](https://github.com/IronbellyOrg/IronClaude/issues/550): open sub-issue; no pull request closes it.
+- [#552](https://github.com/IronbellyOrg/IronClaude/issues/552): open severity programme that changed review grading after this issue was written.
+- [#531](https://github.com/IronbellyOrg/IronClaude/issues/531), [#487](https://github.com/IronbellyOrg/IronClaude/issues/487), [#489](https://github.com/IronbellyOrg/IronClaude/issues/489): open related work.
+- [#488](https://github.com/IronbellyOrg/IronClaude/issues/488): closed tier reorganisation; the issue text incorrectly called it a pull request.
+- [#346](https://github.com/IronbellyOrg/IronClaude/issues/346): closed origin issue.
+- [#546](https://github.com/IronbellyOrg/IronClaude/issues/546): open but unrelated to this review programme; it is a model-launch policy issue. The tasklist commit's reference to it was not verified as relevant.
+#### Related PRs
+- [#519](https://github.com/IronbellyOrg/IronClaude/pull/519): merged, commit `d2d8a2d166c945f556d921b31530a3673f00df89`.
+- [#581](https://github.com/IronbellyOrg/IronClaude/pull/581): merged, commit `fc4b2240225080cbfc5e7bbc1a1f4f71cd24084d`; also carried the research packages into this checkout.
+- [#582](https://github.com/IronbellyOrg/IronClaude/pull/582): merged, commit `64e8eacf2b3ff40be07ae9c9959071684c3765a0`.
+- [#623](https://github.com/IronbellyOrg/IronClaude/pull/623): merged, commit `7f93c0d9f7b72938976127d59a2bf523c06d5e03`.
+- No pull request was found by direct search for #549 or by head branch `ironbelly/eval-tasklist-review-panel`. The branch `ironbelly/shadow-runs` is the head of merged PR #581, not a separate open research pull request.
+
+_Limits: the full GitHub event timeline could not be read in this review and is unverified. Nothing was changed on this issue other than this comment and its field values._
+
+--
+author:	ironbelly
+association:	member
+edited:	true
+status:	none
+--
+The full findings file for this issue is at https://github.com/IronbellyOrg/IronClaude/blob/05ef7aac089e545ac78c7bf098df05bef6f5c8ed/.dev/issuecleanup/g2/549/findings.md. It is part of PR 861.
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Status against code and pull requests since 2026-11-24 (read-only review, 2026-12-01)
+
+Read against origin/integration `2eba2d81f`. Full report with line numbers: `.dev/issues/review-panel-unify/issue-549-pr-impact.md` (worktree `issue-549-rpanel`). Nothing on this issue was edited. Items marked UNVERIFIED were not confirmed.
+
+### Current state of each item
+
+| Item | State | Evidence |
+|---|---|---|
+| AC1 run-2 report | DONE | `.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/RESEARCH-REPORT-review-panel-unification-run2.md` is in integration through PR #581 (`fc4b22402`). The run's own commit `ad8f57560` is NOT in integration or master; only its content arrived. |
+| AC2 compare and merge | DONE, status `partial` | `.dev/tasks/to-do/COMPARE-review-panel-run1-vs-run2-20261114/MERGED-review-panel-unification.md` (14 open points, 7 HIGH invariants open). |
+| AC3 unification plan | NOT BUILT | No plan file under `.dev/plans`, `.dev/tasks`, `.dev/issues`, `.dev/designs`. |
+| AC4 worktrees merged | PARTIAL | Tasklist branch: tip `f255fd221` is in integration, PR #873 is in master. Research branch `ironbelly/shadow-runs`: reports merged by #581, but 13 commits (for example `c2e3347d3`, `9874d63fb`, `792cf8c52`) are not in integration. |
+| AC5 new unification worktree | UNVERIFIED | `orca worktree list` shows `issue-549-rpanel` (branch `ironbelly/issue-549-rpanel`); not `feat_review-panel/...`; unclear whether it counts. |
+| AC6 old worktrees deleted | UNVERIFIED | None on either old branch in this machine's `git worktree list` and `orca worktree list`; "finished" not shown (see AC4). |
+| AC7 sub-issue | link DONE, inventory NOT BUILT | #550 is returned by the sub-issues API; #550 has no inventory comment. |
+| Shared core `cli/review/` | PARTIAL | Helpers exist (panel.py, findings.py, ledger.py, manifest.py, cluster.py, fixcheck.py, ...). `cli/reflect/` has no import of `cli/review/`; reflect Tier 2 runs on `cli/swarm`; `--t2-engine` defaults to `legacy` (`SKILL.md:309-328`). Spec review reaches the CLI through `rules/prompts/document_review_loop_prompts.md:70`. Workflow reaches review only through reflect. |
+| Thin tasklist module | no host | tasklist command and skill are retired: `src/superclaude/cli/install_retired_data.py:25,72` (PR #633). |
+| PR review module | NOT BUILT | |
+| Reflect contract gate | STALE wording | Frozen contract is 1.9.0 (`SKILL.md:706-709`); `panel_lint.py:187-190` accepts 1.8.0 and 1.9.0. `tests/cli/reflect/test_verdict_mapping.py` has 38 tests (37 before #889), not 36. |
+
+### Pull requests since 2026-11-24 that matter
+
+- [#873](https://github.com/IronbellyOrg/IronClaude/pull/873) merged 2026-11-26: the whole tasklist branch into integration, `.dev/` only. Recipe Ledger not adopted, Sweep Sheet stopped. Satisfies the tasklist half of AC4; commit `c44c98a77` is now in master.
+- [#886](https://github.com/IronbellyOrg/IronClaude/pull/886) merged 2026-11-26: `wonsol` evidence, `.dev/` only. Confirming test missed its pre-registered bar; owner kept wonsol as default anyway.
+- [#940](https://github.com/IronbellyOrg/IronClaude/pull/940) merged 2026-11-30: findings on the five installed-only spec-panel variants (stoprule keep-and-commit; diffgate fold; ledger, ponytail, armb retire). Its `findings.md` (lines 493-560) hands the #549 plan a port list of 11 contracts and the open question OQ-7 (how stoprule's sealed ledger converges with `review-ledger/1`, including a digest field in `ledger.py`).
+- [#889](https://github.com/IronbellyOrg/IronClaude/pull/889) merged 2026-11-26: reflect cleanup, contract stays 1.9.0, adds one verdict test.
+- [#903](https://github.com/IronbellyOrg/IronClaude/pull/903) merged 2026-11-26: workflow Wave 4R remediation follow-ups (workflow-owned review-repair code).
+- [#947](https://github.com/IronbellyOrg/IronClaude/pull/947) and [#941](https://github.com/IronbellyOrg/IronClaude/pull/941) merged 2026-11-30: `review-tiers.default.json` now version 1.3.0 (GLM 5.4, Qwen 4 Max); note that named models are not pins.
+- [#824](https://github.com/IronbellyOrg/IronClaude/pull/824) merged 2026-11-24: base branch is `integration`; `master` is production. Reflect default base changed.
+- Open: [#969](https://github.com/IronbellyOrg/IronClaude/pull/969) (workflow passes `--depth quick` to reflect), [#953](https://github.com/IronbellyOrg/IronClaude/pull/953) (reflect test fixtures made test-owned), [#951](https://github.com/IronbellyOrg/IronClaude/pull/951) (adversarial scoring validator).
+
+### Suggested edits to this issue
+
+Tick: AC1; AC2 with the qualifier "status partial, 7 HIGH invariants open"; AC7 link half (split AC7 into link and inventory).
+
+Reword:
+1. The "1.8.0 byte-identical gate and 36-test matrix" becomes "contract 1.9.0, recorded 1.8.0 contracts still pass `panel_lint`, verdict tests 38 as of 2026-12-01".
+2. "merge to `master`" becomes "merge to `integration`; `master` by release PR" (#824).
+3. Split AC4 into tasklist branch (done by #873) and research branch (13 commits to account for).
+4. Drop or reword the `6c0984326` / `c44c98a77` pin: both commits are in master.
+5. "Thin modules for reflect, tasklist and workflow": tasklist has no host (retired); name spec review instead, or keep tasklist only as #550 experiment designs.
+6. Branch naming `feat_review-panel/<name>` conflicts with the repo's `<login>/issue-<N>` rule; no such branch exists. Decide.
+7. Related list: #488 is a closed issue, not a PR; #546 is unrelated; add #877, #733, #734, #878, #890, #731.
+8. Components list: add `cli/review/ledger.py`, `cli/review/manifest.py`, `cli/review/data/review-tiers.default.json`, `skills/sc-reflect-protocol/SKILL.md`, `commands/spec-panel.md`, `rules/prompts/document_review_loop_prompts.md`, `commands/workflow.md`.
+
+Add to the plan's inputs:
+9. Owner and date for OQ-7 (stoprule ledger convergence with `review-ledger/1`, digest field).
+10. A decision per contract on the #940 port list (11 contracts; the fix audit contract is excluded with the retired ponytail variant).
+11. Reflect engine cutover order: today `--t2-engine legacy` is default and `cli/reflect/` never calls `cli/review/`.
+12. Status of the default panel `wonsol` after #886 (kept by owner decision without meeting the bar).
+13. Where the installed-only artifacts live: skills `sc-review-ledger`, `sc-diffgate`, `sc-fix-audit`, `sc-spec-panel-stoprule-protocol`, agent `finding-grader`, and the five `spec-panel-*` commands exist only under `~/.claude`, not in `src/`.
+
+Unchanged by any PR: AC3, AC5, AC6, AC8 and the #550 inventory.
+
+### Open questions for the owner
+
+- Is `issue-549-rpanel` the "new unification worktree" of AC5?
+- Are the 13 `shadow-runs` commits already in master under other hashes?
+- Who is the "#549 plan owner" that #940 names for OQ-7, and by when?
+- Does the tasklist module stay in the target?
+
+--

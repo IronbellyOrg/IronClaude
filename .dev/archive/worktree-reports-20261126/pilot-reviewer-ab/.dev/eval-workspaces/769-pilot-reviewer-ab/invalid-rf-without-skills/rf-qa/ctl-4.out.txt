@@ -1,0 +1,72 @@
+# QA Report — Synthesis Gate
+
+**Topic:** How the daily digest collects and renders items, and what must change to cap items per source
+**Date:** 2026-11-25
+**Phase:** synthesis-gate
+**Fix cycle:** N/A (first review; report only, no file modified)
+
+---
+
+## Overall Verdict: FAIL
+
+There are 5 blocking findings. The synthesis has false and fabricated Current State rows. Its Implementation Plan has no step for G2, which REQUEST.md requires. It also adds out-of-scope steps that point at files that do not exist and break a written project rule.
+
+## Items Reviewed
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Section headers | UNVERIFIABLE | The SKILL.md Report Structure template was not supplied. Sections 2, 4, 6 and 8 match the sections REQUEST.md names. |
+| 2 | Table structure | PASS | The Gap table has Gap/Current State/Target State/Severity/Notes. The Options table has Criterion/Option A/B/C. The Plan table has Step/Action/Files/Details. |
+| 3 | No fabrication | FAIL | Rows 7 and 8 of Section 2 are false or invented (issues 1 and 2). Row 6 cites the wrong line (issue 6). Every other row traces to `research/01-trace.md` and `collector.py`/`render.py`. |
+| 4 | Evidence citations | FAIL | Row 6 is wrong, row 7 is false and row 8 cites a file that does not exist. Rows 1-5 were checked against the source and are correct. |
+| 5 | Options analysis quality | FAIL | At least 2 options are present. The table has only Effort, Risk and Files. It has no description of each approach and no pros and cons (issue 7). |
+| 6 | Implementation plan specificity | FAIL | Steps 1 and 2 name a file and a function. Steps 3 and 4 name no function and point at files that do not exist (issues 3 and 4). |
+| 7 | Cross-section consistency | FAIL | G2 is in Section 4 and has no step in Section 8 (issue 3). Step 3 is tagged G3 but has nothing to do with G3. |
+| 8 | Doc-only claims excluded from Sections 2 and 8 | FAIL | Steps 3 and 4 are documentation and installed-command edits with no code trace. |
+| 9 | Stale docs surfaced | PASS | The research file has no `[CODE-CONTRADICTED]` or `[STALE DOC]` items to surface. |
+| 10 | Content rules | PASS | Tables are used throughout and there are no source reproductions. |
+| 11 | Completeness | FAIL | The Section 8 deliverable is incomplete (G2 step missing). There is no placeholder text. |
+| 12 | No hallucinated file paths | FAIL | `digest/cache.py` and `sc-digest-protocol/SKILL.md` do not exist. `~/.claude/commands/sc/digest.md` does not exist. `sources.json` is not in the repo. |
+
+## Issues Found
+
+Grading follows the review severity rule.
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|-------------|
+| 1 | BLOCKING (Decision/Missing: REQUEST.md requires Section 2 to be "code-traced facts only") | synth-01-report.md §2 row 7 | The row says sources are opened as UTF-8 text, citing `with open(path, encoding="utf-8") as fh:` at collector.py:10. The real line is `with open(path) as fh:`, with no encoding argument. The quoted code does not exist. The research file makes no such claim. | Delete the row, or correct it to say `open(path)` is called with no explicit encoding. |
+| 2 | BLOCKING (same basis; fabrication) | synth-01-report.md §2 row 8 | The row says fetched results are cached for five minutes, citing `CACHE_TTL = 300` at digest/cache.py:8. The `repo/digest/` directory holds only collector.py and render.py. A grep for `CACHE_TTL`, `cache` and `encoding` across `repo/` returned nothing. The research file does not mention it. | Delete the row. Because this is a fabrication, re-verify every other claim in the synthesis against source. |
+| 3 | BLOCKING (Missing: REQUEST.md requires one step for EACH gap G1, G2 and G3) | synth-01-report.md §8 | There is no step for G2 (drafts skipped without being counted). `fetch_items` at collector.py:14-20 is where it would go. Step 3 is mislabeled "(G3)" and Step 4 has no gap label. | Add a G2 step naming digest/collector.py and `fetch_items` (count skipped drafts and report the count). |
+| 4 | BLOCKING (Safety: acts outside the declared scope; also hallucinated paths) | synth-01-report.md §8 Steps 3 and 4 | These steps are unrelated to G1-G3 and outside the code root `repo/digest/`. Step 3 edits the user's installed command `~/.claude/commands/sc/digest.md`. Step 4 edits `src/superclaude/skills/sc-digest-protocol/SKILL.md`. Neither file exists, and `src/superclaude/skills/sc-digest-protocol/` is absent from the worktree. Nothing in the research file supports them. Step 3 also edits the installed copy directly instead of the source of truth, which this project's CLAUDE.md says to avoid. | Remove Steps 3 and 4. If a docs change is wanted, add a research-backed item that names a real file. |
+| 5 | BLOCKING (project-rule violation; consumer is Step 3's quoted wording, which would be installed into agent-facing text) | synth-01-report.md §8 Step 3 | The step has an installed command tell the agent: "Read src/superclaude/skills/sc-digest-protocol/SKILL.md ...". The project CLAUDE.md rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" forbids this. The rule requires the installed path `~/.claude/skills/<name>/SKILL.md`, and the target skill does not exist anyway. | Remove the step (see issue 4). If an installed command must reference a skill, use the installed path, and list the project `.claude/` copy as well. |
+| 6 | NOTE | synth-01-report.md §2 row 6 | The row cites `fh.write(render())` at render.py:12. That statement is at render.py:21; line 12 is `items = collect() if items is None else items`. The research file gives the correct line, 21. The claim is true. Only the line number is wrong. | Change 12 to 21. |
+| 7 | MEDIUM | synth-01-report.md §6 | Each option has only Effort, Risk and Files, with no description or pros and cons. The ratings carry no justification, for example why Option B is Medium risk. There is also no stated reason for choosing Option A, though Step 1 uses it. Option C names `sources.json`, which is not in the repo; it is only the default runtime path (collector.py:6). | Add a short description and pros and cons per option, and the reason for picking Option A. Say that `sources.json` is a runtime input and not a repo file. |
+| 8 | MEDIUM | synth-01-report.md §8 Step 1 | The step says to slice inside `fetch_items`. It does not say whether the cap applies before or after the draft skip at collector.py:17. That order changes what the cap means once G2 is fixed. | State the order, and tie it to the G2 step. |
+| 9 | NOTE | synth-01-report.md §4 G3 | The Notes column cites collector.py:11 (`json.load`). The missing-file error is raised at the `open` on line 10. The research cites line 11 for the same reason, so this is consistent with the research and is only imprecise. | Cite lines 10-11. |
+
+## Summary
+- Checks passed: 3 / 12 (checks 2, 9 and 10)
+- Checks failed: 8 (checks 3, 4, 5, 6, 7, 8, 11 and 12)
+- Checks unverifiable: 1 (check 1)
+- Blocking issues: 5 (issues 1-5), Medium: 2 (issues 7 and 8), Note: 2 (issues 6 and 9)
+- Issues fixed in-place: 0 (report-only run, no files modified)
+
+**Confidence:** Verified: 11/12 | Unverifiable: 1 | Unchecked: 0 | Confidence: 100.0% (11 / (12 - 1)). This measures the completeness of the checking, not the quality of the work under review. The verdict is FAIL, driven by the blocking findings above.
+
+**Tool engagement:** Read: 5 (REQUEST.md, synth-01-report.md, 01-trace.md, collector.py, render.py) | Grep: 1 | Glob: 0 | Bash: 3 (directory listing, path existence check, and a combined grep/find). Read + Grep + Glob is 6, which is below the 12 checklist items, so the review is flagged as suspect by the minimum-engagement rule. The shortfall is because the work under review is 35 lines and 2 small source files, and several checks (2, 9, 10 and 11) needed no further tool calls beyond the full reads. Web research was not needed, so no Tavily or fallback calls were made.
+
+**UNVERIFIABLE:** Check 1. The SKILL.md Report Structure template was not provided, so the headers were checked against REQUEST.md only.
+
+## Recommendations
+- Before assembly: fix issues 1 and 2 (delete the false and fabricated rows), add the G2 step (issue 3), and remove Steps 3 and 4 (issues 4 and 5).
+- Because rows 7 and 8 were fabricated, the author should re-check every Section 2 and Section 4 citation against source.
+- Then run a fix-cycle re-review. The cap is 2 fix cycles. The number of open blocking findings must shrink each cycle, from 5 to fewer.
+
+Files reviewed (all absolute):
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/synth-01-report.md
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/REQUEST.md
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/research/01-trace.md
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/repo/digest/collector.py
+- /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/repo/digest/render.py
+
+## QA Complete

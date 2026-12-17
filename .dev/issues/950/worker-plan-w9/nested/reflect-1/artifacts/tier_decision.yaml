@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: 5            # first matching row of section 5.3 after the pre-filter: S_dev_density 0.5 > 0.20; row 6 (C < 0.85) also true
+coverage_degraded: parsed-sparse   # Step 1B.2b: 0 parsed, 6 inferred; table-wide pre-filter, forbids the Tier 1 stop
+surface_unreached: null
+composite_score: 6.5            # recording only: scope_size 1, task_count 1, blast_radius 1, spec_density 2, ambiguity_signals 1.5 (orchestrator estimate)
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1.5
+escalation_reason: "coverage_degraded parsed-sparse pre-filter (no R-/REQ-/SPEC-/T- ids in a free-text source); S_dev_density 0.5 > 0.20 (rule 5); C 0.73 < 0.85 (rule 6)"
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
+inputs: {C: 0.73, S_scope: 2, S_domains: 2, S_dev_density: 0.5, coverage_pct_union: 0.5}

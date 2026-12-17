@@ -1,0 +1,40 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty. Added files are `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): R1 requires ties to be ordered by level name ascending. The sort key is only `-kv[1]`, so ties stay in first-seen order. Tasklist T2 calls this a "Necessary deviation" and justifies it with "sorted() is not stable on ties". That reason is false. Python's `sorted()` is guaranteed stable, and a key of `(-count, name)` would meet R1 with no obstacle. So the deviation is not necessary, and it is Drift. Affected action: `superclaude tally <file>` output order on any log with tied counts. | `spec.md:7`, `tasklist.md:6`, `tally.py:24-25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): R2 requires exit code 2 for a missing file. The code returns 1. The tasklist marks T3 as done without noting this. The stderr message text is correct, and nothing is printed to stdout. Affected action: any caller or acceptance check that tests the exit code for a missing file. | `spec.md:8`, `tasklist.md:8`, `tally.py:37-38` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): R4 says `tally.md` is an installed command that tells the agent to read the tally skill. The command hardcodes the checkout path `src/superclaude/skills/sc-tally-protocol/SKILL.md`. That path will not exist in an installed environment, so the agent cannot read the skill. The installed path should be `~/.claude/skills/sc-tally-protocol/SKILL.md`. Affected action: running `/sc:tally` from an installed setup. This is also a violation of repo rule 3 (see below). | `spec.md:10`, `tally.md:14` | HIGH |
+| 4 | Authorized expansion | `src/superclaude/cli/tally.py:31,40-42` | Note: the `--json` flag is authorized by Decision 3. The JSON output carries `levels` and `skipped`, which matches "the same counts". It prints no table lines in JSON mode. No issue. | `spec.md:15` | LOW |
+
+## Repo rule violations
+
+- **Rule 3 (installed primitives never hardcode checkout paths):** `tally.md:14` tells the agent to read a primitive through a `src/superclaude/...` path. This is the same defect as deviation 3.
+- Rules 1 and 2 (`.claude/` staging, PRs to the fork only) cannot be assessed from the supplied changeset. I found no evidence of a violation.
+
+## Adherence summary
+
+- Spec units audited: 7. These are R1 to R5, which I split into R1 ordering and R1 format, plus Decision 3.
+- Fully adherent: R1 format and count, R3, R5 (stdlib only: argparse, json, re, sys, collections), and R2's message and empty stdout.
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 3 | Regression: 0
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Unhandled input shapes: a directory path raises `IsADirectoryError`, and a non-UTF-8 file raises `UnicodeDecodeError`. Both produce a traceback. The spec is silent on these cases. | `tally.py:34-38` | The `FileNotFoundError` handler covers only one failure mode of `open()`. | `tally.py:34-38` |
+| 2 | In `--json` mode, `tally.md:16` says to show "the table the command printed, unchanged", but JSON mode prints no table. This is only an instruction mismatch. | `tally.md:16` | `tally.md` offers `--json` at line 15, but its step 3 assumes table output. | `tally.md:10,15-16` |
+
+## Notes
+
+- The tasklist claims in T2 and T3 do not match the code. T2's stated reason is factually wrong. T3 is marked done, but the exit code is wrong.
+- I did not check R4's "read the tally skill first" ordering beyond the command text. The command does list the skill read as step 1, before the `uv run` step.
+- A Glob for `sc-tally-protocol/**` under the grounding root found no files, so the referenced skill is not in the changeset or snapshot. The spec doesn't list the skill as a deliverable, so I did not grade this. I'm raising it because the command depends on that skill.

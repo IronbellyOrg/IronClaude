@@ -1,0 +1,10 @@
+# Wave 1.5 branch B (architectural docs), run 2, persisted by the parent from the returned data
+
+| doc_path | currency_verdict | reason |
+|---|---|---|
+| docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md | unknown (parent downgrade of the branch's "current") | header line 6 `status: "Draft"`, line 10 `updated_date: "2026-11-12"`; the doc says it was re-read against the contract on 2026-11-12, while the contract was edited again by commit 92337992f (2026-11-29T22:01:47Z, the parent's `git log`, which also touched this doc). Its wait text matches WORKER-CONTRACT.md:102-111 (:586 `check --wait --types <9 types> --timeout-ms 300000`, :640 FIFO replay, :823 heartbeat never a stall proof); lines :798 and :868 were not read in full. |
+| .dev/brainstorms/20261107-190223-orchestrator-v2-worker-liveness/adversarial/merged-output.md | stale | brainstorm output (provenance comments lines 1-4, merge date 2026-11-07T20:45:00Z), not normative. FR-011 (:323) and FR-012 (:324) were adopted into WORKER-CONTRACT.md:102-111; the :328 allowance ("may batch-process heartbeats without a sweep, but may not filter them out of the wake set") never became a rule. |
+| docs/designs/issue-pipeline-fu1.md | unknown | lines 95-96 and 153 record that Orca stores a reply to `ask` as type `status`, so a narrow `--types question` filter misses it (dated 2026-11-17, Orca 1.4.245); header status marker not read. |
+| docs/user-guide/run-ledger.md | current (unrelated) | lines 1-15: the sweep Run ledger for issue #895; not a decision or question ledger. No dashboard, decision-ledger or question-store doc under docs/. |
+
+Constraints: the wait lists all nine types (WORKER-CONTRACT.md:104-106); one run-notes line per message ID before `--ack` (:106-107); heartbeat is a first-class wake type and never a stall proof (:111); no doc defines coalescing of heartbeat-only deliveries, pointer nudges, an outstanding-decision ledger or a question store; a fix adding coalescing or a ledger needs new contract text.

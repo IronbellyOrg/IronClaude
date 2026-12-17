@@ -1,0 +1,8 @@
+card: reviewer-1-card.md
+calibrator_agent: confidence-calibrator
+calibrator_model_class: sonnet   # alias claude-gw-tier1b; self-reported as claude-gw-tier1b. Disjoint from reviewer classes (haiku, opus); collides with the plan author's (executor) class, so the three-way partition is degraded.
+calibration:
+  dimensions: {citation_grounding: 0.85, coverage_completeness: 0.75, deviation_classification_clarity: 0.70, risk_surface_coverage: 0.65, recommendation_actionability: 0.70}
+  C: 0.73
+  per_finding: {R1-1: 0.75, R1-2: 0.55, R1-3: 0.65, R1-4: 0.80, R1-5: 0.60, R1-6: 0.70, R1-7: 0.90}
+  files_read_beyond_card: []

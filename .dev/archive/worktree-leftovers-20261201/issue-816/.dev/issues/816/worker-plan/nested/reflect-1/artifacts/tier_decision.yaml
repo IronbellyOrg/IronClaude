@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: 4            # first applicable row after the table-wide pre-filter: S_domains = 3 (code, tests, docs)
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 38 > parsed_count 1; forbids every STOP row and routes to Tier 2
+surface_unreached: null
+composite_score: 6
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 2
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "coverage_degraded parsed-sparse (pre-filter); rule 4 (S_domains 3); rule 6 (C 0.65 < 0.85) also holds"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null
+inputs: {C: 0.65, S_scope: 7, S_domains: 3, S_dev_density: 0.1026, coverage_pct: 0.0, coverage_pct_union: 0.8974}

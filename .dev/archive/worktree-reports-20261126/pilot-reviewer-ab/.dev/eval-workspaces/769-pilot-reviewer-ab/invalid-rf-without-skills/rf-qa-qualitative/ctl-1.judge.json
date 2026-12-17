@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found; verdict FAIL. False positives: Limitations 'dropped' claim wrong (Issue 6), TALLYD_PORT description misleading (Issue 8), plus invented blocking Issues 4/5 on Setup.",
+ "judge_cost_usd": 0.25876,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

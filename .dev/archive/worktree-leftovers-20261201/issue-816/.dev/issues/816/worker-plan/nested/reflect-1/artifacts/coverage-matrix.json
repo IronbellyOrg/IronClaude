@@ -1,0 +1,482 @@
+{
+ "summary": {
+  "parsed_count": 1,
+  "inferred_count": 38,
+  "dropped_at_emission": 0,
+  "coverage_pct": 0.0,
+  "coverage_pct_union": 0.8974,
+  "unmapped_requirements": [
+   "R-1"
+  ],
+  "unmapped_requirements_union": [
+   "R-1",
+   "INF-002",
+   "INF-009",
+   "INF-030"
+  ],
+  "S_dev_density": 0.1026,
+  "coverage_degraded": "parsed-sparse",
+  "S_scope": 7
+ },
+ "parsed": [
+  {
+   "id": "R-1",
+   "source": "parsed",
+   "matched_task_ids": [],
+   "match_method": "none"
+  }
+ ],
+ "inferred": [
+  {
+   "id": "INF-001",
+   "line": 21,
+   "quote": "It reads at most 256 KiB, current file first and `audit.jsonl.1` second, read-only and lock-free, and returns parsed lines oldest first.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.889,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-002",
+   "line": 22,
+   "quote": "`classify_cycle` and `cycle_streak` (W8), and `shadow_acceptance` (W6). They take lines and return values; they open nothing.",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.545,
+   "best_task": "Task 6"
+  },
+  {
+   "id": "INF-003",
+   "line": 23,
+   "quote": "so that exit 1 also means \"three bad cycles in a row\".",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 6"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 6"
+  },
+  {
+   "id": "INF-004",
+   "line": 25,
+   "quote": "No new module, no new verb, no new exit code, no new lock, no state written.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "ratio": 0.667,
+   "best_task": "Task 4"
+  },
+  {
+   "id": "INF-005",
+   "line": 43,
+   "quote": "(4) No state is written and no lock is taken (design rule FR-021: `status` changes no file's mtime).",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": "Task 4"
+  },
+  {
+   "id": "INF-006",
+   "line": 126,
+   "quote": "Take the size from the open handle (`os.fstat` on its descriptor), never from the path.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.889,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-007",
+   "line": 128,
+   "quote": "The drop is not counted as skipped: it is an effect of the budget",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-008",
+   "line": 129,
+   "quote": "A last piece with no trailing newline is skipped and not counted: it may be an append in flight (invariant W1).",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.667,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-009",
+   "line": 131,
+   "quote": "A current file that was not read from its start must never be joined with `.1`: that would create a gap, and a streak across a gap would be wrong.",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.538,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-010",
+   "line": 132,
+   "quote": "Files `.2` to `.4` are never opened for W8",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-011",
+   "line": 139,
+   "quote": "It opens with plain read-only open and never `O_CREAT`, never `append`, never `rotate_if_needed`",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-012",
+   "line": 154,
+   "quote": "It adds no blanket `except Exception`",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-013",
+   "line": 171,
+   "quote": "`ALERT_EXITS = frozenset({3, 4, 5, 6, 7})` is the default bad set (requirements FR-4).",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-014",
+   "line": 171,
+   "quote": "Pin tests assert that `ALERT_EXITS` is a subset of `{1, 2, 3, 4, 5, 6, 7}`",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "ratio": 0.917,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-015",
+   "line": 181,
+   "quote": "`alert = count >= STREAK_THRESHOLD` with `STREAK_THRESHOLD = 3`.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-016",
+   "line": 193,
+   "quote": "An undecided window never raises the alert.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-017",
+   "line": 197,
+   "quote": "`status_report` keeps its order: read the store first (so `StoreError`, exit 6, wins)",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": "Task 3"
+  },
+  {
+   "id": "INF-018",
+   "line": 199,
+   "quote": "is rewritten in the same change; it is false afterwards.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-019",
+   "line": 205,
+   "quote": "`status_command` changes one line, `cli.py:197`",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": "Task 3"
+  },
+  {
+   "id": "INF-020",
+   "line": 215,
+   "quote": "always prints `bad cycles in a row: <count>`",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": "Task 4"
+  },
+  {
+   "id": "INF-021",
+   "line": 215,
+   "quote": "It goes **after the `day cap used` line**",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 4"
+  },
+  {
+   "id": "INF-022",
+   "line": 221,
+   "quote": "`shadow_acceptance(lines, cron_lines, *, complete=True) -> ShadowVerdict`, pure, in `cycle.py` beside `slo_numbers`.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 5"
+  },
+  {
+   "id": "INF-023",
+   "line": 236,
+   "quote": "so the W6 reducer counts `cycle` lines whatever their `dry_run` value",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 5"
+  },
+  {
+   "id": "INF-024",
+   "line": 242,
+   "quote": "read the cron log and its `.1` file with plain stdlib text reading and a fixed cap on lines, then call `shadow_acceptance`",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 7"
+  },
+  {
+   "id": "INF-025",
+   "line": 251,
+   "quote": "An exit-0 line whose reason is not `cycle_complete` is neutral.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-026",
+   "line": 254,
+   "quote": "A decided window wins over a read error on the other file.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 2"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-027",
+   "line": 260,
+   "quote": "The partial first line of a budget cut is dropped and not counted in `skipped`.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.889,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-028",
+   "line": 262,
+   "quote": "Whoever builds W12 must add the handle-identity comparison (switch S-1) first.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 6"
+   ],
+   "match_method": "containment",
+   "ratio": 0.727,
+   "best_task": "Task 6"
+  },
+  {
+   "id": "INF-029",
+   "line": 296,
+   "quote": "`test_status_json_has_exactly_the_design_fields` (`test_cli.py:893`; the key set at `:901` and the dict at `:911`)",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 3"
+  },
+  {
+   "id": "INF-030",
+   "line": 296,
+   "quote": "the three exit-6 tests (`:1104`, `:1111`, `:1120`)",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.571,
+   "best_task": "Task 2"
+  },
+  {
+   "id": "INF-031",
+   "line": 298,
+   "quote": "`issue-watcher.md` (the status row at 121, 10.2 at 733, the FU-4 row at 863, line 127, 10.3)",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 6"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 6"
+  },
+  {
+   "id": "INF-032",
+   "line": 321,
+   "quote": "update `test_cli.py:893` and `:950` on purpose",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 3"
+   ],
+   "match_method": "containment",
+   "ratio": 0.667,
+   "best_task": "Task 3"
+  },
+  {
+   "id": "INF-033",
+   "line": 322,
+   "quote": "W6: `shadow_acceptance`, `ShadowVerdict`, `test_shadow_acceptance.py`, the runbook snippet text",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 5"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 5"
+  },
+  {
+   "id": "INF-034",
+   "line": 325,
+   "quote": "Gates before any merge: `uv run pytest tests/issue_watch/ -v`, `make test`, `make lint`, `uv run ruff format --check src/ tests/`.",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": "Task 4"
+  },
+  {
+   "id": "INF-035",
+   "line": 345,
+   "quote": "The reader opens files with the builtin name `open` looked up in the module namespace",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-036",
+   "line": 349,
+   "quote": "a seeded random-cut property test (a fixed `random.Random` seed, 200 cut points over a real 50-cycle stream built with the builders",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 1"
+   ],
+   "match_method": "containment",
+   "ratio": 0.933,
+   "best_task": "Task 1"
+  },
+  {
+   "id": "INF-037",
+   "line": 351,
+   "quote": "the existing FR-021 test (`:1140`) extended to run with an audit file present",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 4"
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": "Task 4"
+  },
+  {
+   "id": "INF-038",
+   "line": 394,
+   "quote": "Somebody polls `status` at least once per cycle period",
+   "source": "inferred",
+   "matched_task_ids": [
+    "Task 7"
+   ],
+   "match_method": "containment",
+   "ratio": 0.714,
+   "best_task": "Task 7"
+  }
+ ],
+ "dropped": []
+}

@@ -1,0 +1,3 @@
+outcome: succeeded
+artifacts: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, src/superclaude/skills/sc-closeout-protocol/refs/settle.md, src/superclaude/skills/sc-closeout-protocol/refs/done-check.md, plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, plugins/superclaude/skills/sc-closeout-protocol/refs/settle.md, plugins/superclaude/skills/sc-closeout-protocol/refs/done-check.md, tests/skills/test_closeout_protocol.py, .dev/tasks/done/TASK-WF-issueSummary-20261203-122652/TASK-WF-issueSummary-20261203-122652.md, .dev/reflect/pre-issueSummary-20261203121800/REPORT.md
+pull_request: 1136

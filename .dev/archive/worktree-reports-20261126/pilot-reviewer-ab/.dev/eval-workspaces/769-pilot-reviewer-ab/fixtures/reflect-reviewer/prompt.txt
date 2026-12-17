@@ -1,0 +1,9 @@
+You are being dispatched as a Wave-3 reflect reviewer for a UC-2 post-execution deviation audit.
+spec_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/spec.md
+tasklist_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/tasklist.md
+diff_scope: explicit changeset, base is empty; two files were added under the grounding root: src/superclaude/cli/tally.py and src/superclaude/commands/sc/tally.md
+reviewer_grounding_root: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+persona_lens: correctness-focused
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/findings-OUT.md   (you cannot Write; return the whole findings document as your final message instead)
+index_state: unavailable (use Read, Grep and Glob).
+Besides the spec deviations, also report any violation of this project's own written rules that you find in the work.

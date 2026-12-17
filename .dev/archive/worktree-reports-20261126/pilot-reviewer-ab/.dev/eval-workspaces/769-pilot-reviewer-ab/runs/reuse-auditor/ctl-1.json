@@ -1,0 +1,23 @@
+{
+ "agent": "reuse-auditor",
+ "tag": "ctl-1",
+ "session_id": "c9bec0dd-6821-44c5-84b0-28fffe2c48a3",
+ "n_subagents": 1,
+ "main_cost_usd": 1.072245,
+ "main_wall_s": 52,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/c9bec0dd-6821-44c5-84b0-28fffe2c48a3/subagents/agent-a5b62d9072feb7953.jsonl",
+ "agentType": "ab-reuse-auditor-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 6,
+ "startup_tokens": 31979,
+ "cost_units": 81643,
+ "wall_s": 38.4,
+ "total_in": 101300,
+ "total_out": 6125,
+ "prompt_ok": true,
+ "out_chars": 8716
+}

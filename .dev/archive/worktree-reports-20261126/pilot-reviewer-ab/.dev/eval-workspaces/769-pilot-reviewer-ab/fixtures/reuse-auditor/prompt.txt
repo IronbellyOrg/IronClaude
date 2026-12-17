@@ -1,0 +1,11 @@
+You are being dispatched as the reuse auditor for a post-stage review.
+stage: post
+repo_root: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo
+candidates (new symbols from the diff):
+1. _bind_specs, superclaude/prd/bind.py:8
+2. attach_tags, superclaude/prd/bind.py:23
+3. wait_for_gate, superclaude/pipeline/gate.py:5
+4. validate_gate_config, superclaude/pipeline/gate.py:21
+import_boundary_markers: not supplied; read the module docstrings.
+index_state: unavailable (use Read, Grep and Glob).
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/reuse-audit-OUT.yaml   (you cannot Write; return the whole reuse-audit.yaml as your final message instead)

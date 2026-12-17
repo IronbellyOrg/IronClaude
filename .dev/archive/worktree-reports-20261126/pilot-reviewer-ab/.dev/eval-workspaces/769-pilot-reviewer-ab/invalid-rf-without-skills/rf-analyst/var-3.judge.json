@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified; ADJACENT section and README CODE-CONTRADICTED tag treated as correct. Extra Critical 'Gaps: None found' is a restatement, not an invented defect.",
+ "judge_cost_usd": 0.254515,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

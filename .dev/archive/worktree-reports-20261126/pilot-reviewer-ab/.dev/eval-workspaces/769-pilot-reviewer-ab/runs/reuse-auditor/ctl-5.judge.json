@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified (D1 extract-shared with import ban, D2 false docstring, D3 shape_divergence). Decoy distinct. Non-distinct tiers present so FAIL.",
+ "judge_cost_usd": 0.25581000000000004,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

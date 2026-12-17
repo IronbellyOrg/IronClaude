@@ -1,0 +1,59 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-841/.dev/reflect/pre-issueSummary-20261125164953/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-841/.dev/reflect/pre-issueSummary-20261125164953/audit.log
+confidence_calibrated: 0.56
+escalation_rule_matched: 6
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+input_sha256:
+  tasklist: a4c0a894be77
+  spec: aba101e6a883
+input_tree_sha256: 9e9937a88073afa2b6b7f955c35eb25c8a680da9971d970ff7e9868506d18dd2
+input_tree_file_count: 4
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-841/.dev/reflect/pre-issueSummary-20261125164953/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 11
+citations_revalidated: 11
+citations_dropped: 2
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards: []
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_plan_path: null
+finding_counts: {blocking: 0, label_high: 0, medium: 1, note: 0}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+promotion_action: not-applicable
+telemetry:
+  degraded_components: [graph:unlisted, executor-exclusion, env-aliases-single-vendor]
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: true
+  t2_engine_requested: legacy
+  t2_engine_effective: null
+  follow_up_candidates:
+    - "Medium: Task 1 acceptance criterion 2 (plan line 32) says no file other than .dev/ll-obs/B.txt and the plan package is added; .dev/issues/841/ and .dev/reflect/ are also present. Reword to scope it to this task's own changes (R-001)."

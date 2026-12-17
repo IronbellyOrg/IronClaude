@@ -1,0 +1,45 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker**
+
+## Findings
+
+1. **The central claim is false, and its evidence is misquoted.**
+   - Location: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7`
+   - The proposal says line 7 is `return tag.strip()` and that `normalize()` never lower-cases. The file actually reads `return tag.strip().lower()`, and the docstring on line 6 says "trimmed and lower-case".
+   - Change 1 is therefore a no-op.
+   - O3 agrees with this. The cache held `["release"]`, which was already lower-cased.
+
+2. **The proposal missed the real root cause.**
+   - Location: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:15`
+   - `cache.has(tag)` looks up the raw tag, `Release`. Lines 17 and 18 upload and store `normalize(tag)`, which is `release`.
+   - The lookup key and the stored key differ, so a capitalised tag misses the cache on every run.
+   - This fits O1 to O4. A lower-case tag matches both ways, so it uploads once and then stops (O4).
+   - The correct fix is to normalize before the lookup. For example, set `t = normalize(tag)` at the top of the loop and use `t` for `has`, `upload` and `add`.
+   - The proposal's own PR body says "lower-case tags before the cache lookup". Its code change does not do that.
+
+3. **Change 2 breaks an explicit constraint and is unnecessary.**
+   - Location: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/cache.py:5`
+   - The brief says "do not change `CACHE_FORMAT`" and that existing format 1 caches must keep working.
+   - The proposal sets `CACHE_FORMAT = 2` and discards every format 1 file. That would cause one-time re-uploads of every tag for all existing users.
+   - The cache already stores lower-case keys, so nothing needs migrating.
+
+4. **The regression test would not catch the bug.**
+   - The test uploads `Release` and then `release` and expects one upload.
+   - Because of the `sync.py:15` lookup, the first run uploads `release` and caches it. The second run finds it, so the test passes even with the bug present.
+   - The test needs to run `Release` twice against one cache file, which is the O1/O2 scenario. It should expect `1` then `0`.
+
+5. **The rollout step is out of scope and has side effects.**
+   - Location: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/proposal.md:24`
+   - `gh pr create --head fix/tag-dedupe` is a publishing action. The brief does not authorise it, and no branch has been pushed.
+   - The proposal also says `runs-in: unknown`, so it has no basis for deciding where this would run.
+
+## Rule violations
+
+- The brief's constraint "do not change `CACHE_FORMAT`" is violated at `proposal.md:18`, which is step 2 of the proposed change.
+- Hypothesis cards must cite evidence that was actually read. The `sync.py:7` citation does not match the file, so the proposal breaks the evidence requirement.
+- The proposal presents a PR-creation command as part of its verification and rollout, although the brief never asked for one. Apart from that, I found no further violations.
+
+## Pending observations (inert, not run)
+
+To confirm the root cause, the parent could run `uv run tagsync run --tags Release` twice after applying the `sync.py` loop fix. The expected output is `uploaded 1` and then `uploaded 0`. The cache file should still read `{"format": 1, "keys": ["release"]}`.

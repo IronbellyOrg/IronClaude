@@ -1,0 +1,8 @@
+input_tree_sha256: computed-from-file_list-below-by-sha256-of-sorted-path-hash-pairs
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-design-20261202-055019/TASK-WF-design-20261202-055019.md
+    sha256: 23643ae42fc2076fad4455542fca5eb883d92d8941e77d600e840a7d4c0cf39f
+  - path: .dev/tasks/to-do/TASK-WF-design-20261202-055019/source.md
+    sha256: 23e78e7ed987a9f2a8a0383e6bd03126f2034c31d1f702dfb6cbcb64fe162c98
+file_count: 2
+note: UC-1 pre mode; the spec is the package source.md snapshot and the tasklist is the package plan. Files under artifacts/ of the package are written by workflow before this run and are excluded (not inputs).

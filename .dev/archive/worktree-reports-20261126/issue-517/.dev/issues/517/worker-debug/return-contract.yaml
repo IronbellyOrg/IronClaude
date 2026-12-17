@@ -1,0 +1,25 @@
+worker_contract_version: "1"
+worker_status: partial
+command: '/sc:troubleshoot "issue 517 @.dev/issues/517/issue-summary.md" --unattended --report-dir .dev/issues/517/worker-debug'
+report_path: .dev/issues/517/worker-debug/REPORT.md
+artifacts:
+  - .dev/issues/517/worker-debug/audit.log
+  - .dev/issues/517/worker-debug/execution-locus.md
+  - .dev/issues/517/worker-debug/doc-context.md
+  - .dev/issues/517/worker-debug/tier1-observation.md
+  - .dev/issues/517/worker-debug/tier1-hypothesis.md
+  - .dev/issues/517/worker-debug/tier1-calibration.md
+  - .dev/issues/517/worker-debug/evidence-validation.md
+  - .dev/issues/517/worker-debug/repro/test_repro_517.py
+  - .dev/issues/517/worker-debug/repro/run1.txt
+  - .dev/issues/517/worker-debug/handoff/1-troubleshoot.md
+# Skill output contract values
+status: partial
+tier_reached: 1
+confidence: 0.92
+escalation_reason: none
+test_is_wrong: false
+behavior_is_documented: false
+remediation_offered: false
+diagnosability_verdict: unknown
+diagnosability_hard_stop: false

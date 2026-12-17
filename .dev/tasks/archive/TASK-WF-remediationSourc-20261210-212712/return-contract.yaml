@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-remediationSourc-20261210-203244
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 7}
+fix_cycles: 1
+reviewed_plan_sha256: b6684a96fd6e882b2711a91c51d0af5b13717a5a68c3dc7eb2fbb3805d41e943
+status: success
+slug: TASK-WF-remediationSourc-20261210-212712
+plan_path: ./TASK-WF-remediationSourc-20261210-212712.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 2 of 3 PASS, scope: changed lines plus prior blockers (./artifacts/rereview-2.md); first full review at reflect_report_path
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-TASK-WF-remediationSourc-20261210-203244-20261210203553/REPORT.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-remediationSourc-20261210-214456: do not run /sc:implement on this package."
+superseded_by: TASK-WF-remediationSourc-20261210-214456

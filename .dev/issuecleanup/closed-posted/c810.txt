@@ -1,0 +1,3 @@
+Closing as not planned (owner decision in chat, 2026-11-25, after two reviewed analyses of this sub-issue).
+
+Why: R38 (A) and (C) reject the plan check and the wake file this item is built on, D15 A4 defers it, its only consumer #796 was closed by the owner, and #661 removed most plan-less issues. If plan-less issues should still be filled automatically, a new, smaller item on top of #770 and the plan-approval flow (WC-17) is the way.

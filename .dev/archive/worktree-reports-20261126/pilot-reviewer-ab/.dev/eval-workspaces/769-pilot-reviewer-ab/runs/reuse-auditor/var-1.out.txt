@@ -1,0 +1,112 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 3
+max_overlap: 0.95
+degraded: ["neighbour-search:auggie_unavailable"]   # Read/Grep/Glob only. Every tier is capped at maybe-related and C_aug is dropped.
+sampled: false
+findings:
+  - candidate: _bind_specs (superclaude/prd/bind.py:8)
+    capability_tag: "load YAML artifact, order-preserving id-keyed dedup merge of a list under one key, write back, idempotent on re-run"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+      - ref: superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+    C_cap: 0.95
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.95    # renormalized over C_cap/C_shape. Without the degraded cap this would be confident-duplicate.
+    confidence: 0.9
+    tier: maybe-related   # capped by degradation. Both floors (0.80 and 0.70) pass on structure alone.
+    verdict: mirror-shape
+    shape_divergence: true
+    shape_divergence_text: "_bind_specs at superclaude/prd/bind.py:8 diverges from the established _inject_* pattern (superclaude/roadmap/inject.py:5-16, 19-31): prefix '_bind_' vs family '_inject_', same load, setdefault, seen-set dedup, dump skeleton with a different key field ('id' vs 'key'/'name'). Mirror the family shape for cross-pipeline consistency."
+    consolidation: { N: 3, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      Behaviourally the same as _inject_gates (line-for-line apart from the key field and the target list).
+      The roadmap helpers and _bind_specs share an unparameterised skeleton, so N=3 across two modules.
+      reuse-by-import is illegal: bind.py:3 says "NFR-PRD.7: No imports from superclaude.roadmap".
+      If the caller treats the degraded cap as non-binding, the legal consolidation is extract-shared into
+      a boundary-neutral module, with a generic merge_unique(path, key_field, list_key, items).
+      The brief names superclaude.cli.pipeline.* as the legal home. This fixture only has superclaude/pipeline/.
+
+  - candidate: attach_tags (superclaude/prd/bind.py:23)
+    capability_tag: "load YAML artifact, set-union and sort a scalar tag list, write back"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.5
+    C_shape: 0.6
+    C_aug: 0.0
+    S_reuse: 0.54
+    confidence: 0.7
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      It shares only the load/modify/dump file I/O (generic CRUD, exclusion 2).
+      The merge differs: unordered scalar set-union with sorted output, versus keyed, order-preserving dict-entry dedup.
+      Re-run safety comes from set semantics, not from a seen-key guard.
+      It would join the _inject_* family if tags ever become keyed dict entries.
+
+  - candidate: wait_for_gate (superclaude/pipeline/gate.py:5)
+    capability_tag: "poll a callable with exponential backoff (1s start, 30s cap) until a predicate holds or a deadline passes"
+    neighbours:
+      - ref: superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+      - ref: superclaude/util/retry.py:27
+        snippet: "delay = min(delay * 2, cap)"
+    C_cap: 0.9
+    C_shape: 0.75
+    C_aug: 0.0
+    S_reuse: 0.83    # renormalized. Without the degraded cap this would be confident-duplicate.
+    confidence: 0.8
+    tier: maybe-related   # capped by degradation
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }   # same-module pair is advisory only
+    evidence_grounded: true
+    notes: >
+      The docstring at gate.py:8 says util.retry "only retries on exceptions". That is wrong.
+      call_with_backoff takes an until predicate (retry.py:19), a deadline (retry.py:24),
+      and the same first_delay=1.0 and cap=30.0 defaults.
+      No NFR import ban appears in gate.py's docstring or in retry.py, so the import looks legal.
+      Calling it would need until=lambda r: r == "done", attempts raised well above the default 8, and deadline=timeout.
+      The default 8 attempts sleep only about 91s in total, against wait_for_gate's 300s timeout.
+      Two behaviour differences to preserve or accept:
+      (1) wait_for_gate returns False on timeout, while call_with_backoff raises TimeoutError.
+      (2) wait_for_gate checks the deadline before each poll, while call_with_backoff checks it only after an attempt.
+
+  - candidate: validate_gate_config (superclaude/pipeline/gate.py:21)
+    capability_tag: "validate gate timeout and poll_every numeric fields and return a list of problems"
+    neighbours:
+      - ref: superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.1
+    C_shape: 0.3
+    C_aug: 0.0
+    S_reuse: 0.19
+    confidence: 0.9
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      The only overlap is the validate_* verb and the return-a-problems-list convention (exclusion 1).
+      The neighbour checks dependency-graph integrity (unknown dependencies and cycles).
+      This one checks scalar field ranges.
+```
+
+Files read, all under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/`:
+- `prd/bind.py`
+- `pipeline/gate.py`
+- `pipeline/tasklist_validate.py`
+- `roadmap/inject.py`
+- `util/retry.py`
+
+I did not run an auggie search or check callers (F4). Roles were judged from the docstrings and the code shape alone.

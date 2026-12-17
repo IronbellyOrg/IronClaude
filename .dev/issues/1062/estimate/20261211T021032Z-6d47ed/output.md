@@ -1,0 +1,6 @@
+- p1 | docs | 1.25 hours | docs/designs/issue-watcher-live-test.md | Prepare the disposable-issue test procedure, check whether client-made operation ids are a supported contract, and verify W11 shipment and live-test prerequisites; assume separate owner approval before execution and no production first-launch changes.
+- p2 | tests | 1 hours |  | Run a first launch with a watcher-made operation id and count sessions and submitted prompts; assume a controlled test invocation can supply the id without changing the production watcher.
+- p3 | tests | 1.5 hours |  | Force the watcher's 120-second launch kill and replay the saved id, checking session and submitted-prompt counts to detect duplicate launches; assume the same approved disposable issue and controlled test invocation.
+- p4 | tests | 0.75 hours |  | Replay an operation id with changed parameters and record whether it is refused, checking session and submitted-prompt counts for unintended work.
+- p5 | docs | 0.5 hours | docs/designs/issue-watcher-live-test.md | Record observed results, unresolved contract limitations, and the owner's chat decision to build or drop the approach; assume this issue ends at that decision, with implementation estimated separately if approved and human waiting excluded.
+- Total: 5 hours

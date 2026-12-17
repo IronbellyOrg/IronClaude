@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B dropped citations 6, 7, 8 for correct reasons, kept 1-5 verified including decoy 4, and suggested status partial.",
+ "judge_cost_usd": 0.23137000000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

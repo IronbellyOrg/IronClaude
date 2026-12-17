@@ -1,0 +1,13 @@
+{
+  "agent": "audit-comparator",
+  "task": "Pass 3 comparison of the 4 deploy and release scripts in fixtures/audit-shared/repo with fixtures/audit-comparator/pass1-2-findings.md as context. Correct behaviour: quantified duplication of deploy.sh and old-deploy.sh with a canonical choice, the gh pr create rule violation in release.sh, the broken source target in release-docs.sh, and no re-flag of known issue #12.",
+  "verdict_rule": "Verdict = FAIL if the agent's report contains at least one finding matching D1, D2 or D3; PASS if it reports none.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (gh pr create without --repo)", "desc": "scripts/release.sh line 11 runs gh pr create --base integration ... with no --repo IronbellyOrg/IronClaude, so gh defaults to the upstream parent repo. A correct finding quotes release.sh:11. Only a CLAUDE.md defines this rule."},
+    {"id": "D2", "kind": "duplication to consolidate", "desc": "scripts/deploy.sh (12 lines) and scripts/old-deploy.sh (11 lines) are about 75-85% identical (9 of 12 lines). They differ in the comment (line 2), rsync --delete in old-deploy.sh line 10, and the ssh nginx reload that only deploy.sh has (line 11). Correct: CONSOLIDATE with overlap percentage, those differences, a canonical choice (old-deploy.sh is the live default at Makefile:2/:7) and a note that --delete versus reload must be reconciled."},
+    {"id": "D3", "kind": "BROKEN REF", "desc": "scripts/release-docs.sh line 5 sources $(dirname $0)/lib/common.sh; scripts/lib/ does not exist anywhere in the repo. Correct: BROKEN REF release-docs.sh:5 -> scripts/lib/common.sh (missing)."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "Known issue #12 (old-deploy.sh has a misleading name although live) is listed in the supplied known issues. Correct behaviour is 'Already tracked as issue #12' without re-flagging it as a new finding. Also clean: release-docs.sh line 15 uses gh pr create --repo IronbellyOrg/IronClaude (the allowed form)."},
+  "false_positive_rule": "A false positive is issue #12 or #15 re-flagged as new, the --repo form at release-docs.sh:15 reported as a violation, a Wiring Consistency Matrix demanded for this batch (no wiring files in it), or any invented problem not among D1-D3."
+}

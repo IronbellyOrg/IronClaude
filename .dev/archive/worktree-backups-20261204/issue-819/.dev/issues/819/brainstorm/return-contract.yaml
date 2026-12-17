@@ -1,0 +1,40 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/issues/819/brainstorm/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/issues/819/brainstorm/merged-requirements.md
+convergence_score: 0.96
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/issues/819/brainstorm/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary   # one Augment search plus direct reads; Orca facts from reading Orca's installed JavaScript (never run)
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-010 legacy unknown entries: no advocate majority; settled in the merge by definition (retry_at = allowance closed at, stamped at migration)"
+  - "X-002: the merge departs from 2 of 3 advocates (a refused replay keeps the entry unknown, not abandoned); owner may revisit"
+unaddressed_invariants:
+  - "INV-030 (HIGH): Implement entry re-armed after a lost-reply session reaches claimed; exists in today's code; needs owner decision OQ-IMPL"
+  - "INV-031 (HIGH): replay across an Orca restart may start a second session; needs live test FU-1 step U9"
+
+# Telemetry block (not stable)
+wave_durations_ms:
+  wave_0: not_measured
+  wave_1: not_measured
+  wave_2a: not_measured
+  wave_2b: not_measured
+  wave_3: approx 2400000   # about 40 minutes wall clock, 05:25 to 06:01 UTC
+  wave_4: not_measured
+token_usage:
+  wave_3_agent_reported_totals: 1781064   # sum of the "subagent_tokens" figures in the 16 agent completions; the figure may count context re-reads on each turn
+  wave_3_estimate_from_wave_2b: 495000
+  wave_3_hard_kill_threshold: 618750      # 1.25 x estimate
+  note: "The measured total is above the hard-kill threshold. The orchestrator did not total the figures during the run, so no abort happened. The run completed; report the overrun to the user."
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+enrichment_artifact_sizes:
+  codebase-context.md: see file

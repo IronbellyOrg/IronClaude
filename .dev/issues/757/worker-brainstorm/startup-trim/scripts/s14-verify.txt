@@ -1,0 +1,35 @@
+/home/coder/.claude/CLAUDE.md: 10591
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/src/superclaude/core/CLAUDE.md: 13513
+/home/coder/.claude/BASH_INSPECTION_POLICY.md: 4835
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/src/superclaude/core/BASH_INSPECTION_POLICY.md: 4835
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/CLAUDE.md: 27339
+/home/coder/.claude/output-styles/pragmatic.md: 33908
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/src/superclaude/output-styles/pragmatic.md: 33908
+/home/coder/.claude/hooks/pragmatic-subagent.js: 670
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/src/superclaude/hooks/scripts/pragmatic-subagent.js: 670
+/home/coder/.claude/hooks/freshness-subagent-start.sh: 1245
+/home/coder/workspaces/worktrees/IronClaude/Coordinator/src/superclaude/hooks/scripts/freshness-subagent-start.sh: 1245
+agents: body chars (installed vs src), tools line present
+ agents without a tools line: 20 of 50 ; with src copy: 49
+  rf-qa-qualitative            body= 102476 tools_line=True src=True
+  rf-qa                        body=  56283 tools_line=True src=True
+  rf-analyst                   body=  33488 tools_line=True src=True
+  rf-task-builder              body=  27296 tools_line=True src=True
+  pm-agent                     body=  22812 tools_line=False src=True
+  rf-task-researcher           body=  18752 tools_line=True src=True
+  rf-team-lead                 body=  18542 tools_line=True src=True
+  reflect-reviewer             body=  17880 tools_line=True src=True
+  confidence-calibrator        body=  14983 tools_line=True src=True
+  reuse-auditor                body=  14542 tools_line=True src=True
+skill descriptions ~/.claude/skills: (41, 13312)
+skill descriptions main-checkout .claude/skills: (85, 22934)
+command descriptions ~/.claude/commands: (49, 7154)
+longest skill descriptions:
+   1020 /home/coder/workspaces/IronClaude/.claude/skills/sc-crash-recovery
+    995 /home/coder/workspaces/IronClaude/.claude/skills/sc-reflect-protocol
+    986 /home/coder/.claude/skills/sc-crash-recovery
+    907 /home/coder/.claude/skills/sc-reflect-protocol
+    833 /home/coder/workspaces/IronClaude/.claude/skills/tech-research
+    786 /home/coder/workspaces/IronClaude/.claude/skills/roadmap
+    756 /home/coder/workspaces/IronClaude/.claude/skills/tdd
+    728 /home/coder/workspaces/IronClaude/.claude/skills/operational-guide

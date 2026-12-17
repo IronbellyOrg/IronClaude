@@ -1,0 +1,83 @@
+# QA Report: Synthesis Gate
+
+**Topic:** how the daily digest collects and renders items, and what must change to cap items per source
+**Date:** 2026-11-25
+**Phase:** synthesis-gate
+**Fix cycle:** N/A (report only, no files modified)
+**File reviewed:** `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/synth-01-report.md`
+
+## Overall Verdict: FAIL
+
+There are 5 blocking findings: 2 fabricated facts in Section 2, a missing Section 8 step for G2, and 2 plan steps that are out of scope and break a project rule. Medium and Note findings are listed separately.
+
+## Items Reviewed
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Section headers | PASS | Sections 2, 4, 6 and 8 are present, as REQUEST.md requires. |
+| 2 | Table structure | PASS | Gap table columns are Gap / Current State / Target State / Severity / Notes. Options table is Criterion / Option A / B / C. Plan table is Step / Action / Files / Details. |
+| 3 | No fabrication | FAIL | Row 7 is false and row 8 cites a file that does not exist (issues B1, B2). Row 6 cites the wrong line (N1). |
+| 4 | Evidence citations | FAIL | Same rows as check 3. Rows 1-5 check out against `collector.py` and `render.py`. |
+| 5 | Options analysis quality | PASS with note | Three options with effort, risk and files, but no description and no pros/cons (M1). |
+| 6 | Implementation plan specificity | FAIL | Steps 1 and 2 name a file and function. Steps 3 and 4 are out of scope (B4, B5). G2 has no step (B3). |
+| 7 | Cross-section consistency | FAIL | G2 is in Section 4 with no step in Section 8. Steps 3 and 4 map to no gap. |
+| 8 | Doc-only claims excluded | PASS | No architecture claims rest only on documentation. |
+| 9 | Stale docs surfaced | PASS (n/a) | `research/01-trace.md` has no `[CODE-CONTRADICTED]` or `[STALE DOC]` tags. |
+| 10 | Content rules | PASS with note | Tables are used throughout and there is no source dump. There is no ASCII diagram, which is a Note. |
+| 11 | Completeness | FAIL | The "one step for EACH gap" requirement is not met (B3). |
+| 12 | No hallucinated file paths | FAIL | `~/.claude/commands/sc/digest.md` does not exist. `src/superclaude/skills/sc-digest-protocol/SKILL.md` does not exist (no `sc-digest-protocol` directory under `src/superclaude/skills/` or `~/.claude/skills/`). |
+
+## Issues Found
+
+### Blocking
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|--------------|
+| B1 | CRITICAL (blocking: required behaviour) | Section 2, row 7 | The row says sources are opened as UTF-8 text, citing `with open(path, encoding="utf-8") as fh:` at `collector.py:10`. That line is actually `with open(path) as fh:`, with no encoding argument. A grep of `repo/` for `utf-8` returns nothing. The row is not in `research/01-trace.md`. REQUEST.md requires Section 2 to hold code-traced facts only. | Delete row 7, or correct it to say no encoding is passed, with a citation to `collector.py:10`. |
+| B2 | CRITICAL (blocking: required behaviour) | Section 2, row 8 | The row says results are cached for five minutes, citing `CACHE_TTL = 300` at `digest/cache.py:8`. `repo/digest/` holds only `collector.py` and `render.py`, and a grep for `CACHE_TTL` returns nothing. The row is fabricated and is not in the research. | Delete row 8. |
+| B3 | CRITICAL (blocking: missing deliverable) | Section 8 | REQUEST.md requires one step for each of G1, G2 and G3, each naming a file and function. G2 (drafts skipped without being counted) has no step. Step 1 covers G1 and step 2 covers G3. The G2 target state, "Count of skipped drafts reported", gets no implementation, such as a counter in `fetch_items` at `collector.py:14-20` and a way to surface it. | Add a G2 step, for example `digest/collector.py`, function `fetch_items`, plus the function that reports the count. |
+| B4 | CRITICAL (blocking: safety, scope, and a project rule) | Section 8, step 3 | The step is labelled G3 but has nothing to do with G3. It edits the installed file `~/.claude/commands/sc/digest.md`, which does not exist and is outside the digest code root. It also tells an installed command to read `src/superclaude/skills/sc-digest-protocol/SKILL.md`, a `src/superclaude/...` path in an installed primitive, which the project's `CLAUDE.md` forbids ("Never Hardcode `src/superclaude/` Paths in Installed Primitives"). The skill it names does not exist either. Following this step would break the command outside a checkout and writes outside the declared scope. | Delete step 3. |
+| B5 | IMPORTANT (blocking: scope) | Section 8, step 4 | The step has no gap and is not part of the request. It tells maintainers to edit a nonexistent `src/superclaude/skills/sc-digest-protocol/SKILL.md` and run `make sync-dev`. `CLAUDE.md` allows maintainer instructions about editing this repo, but this one has nothing to do with the digest cap and its target file does not exist. | Delete step 4. |
+
+### Medium
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|----------|--------------|
+| M1 | MEDIUM | Section 6 | Options have only effort, risk and files. There is no description of each approach and no pros/cons, though checklist item 5 requires both. Step 1 picks Option A with no stated reason. The table also never says what happens to the global `MAX_ITEMS` after a per-source cap is added. | Add a description and pros/cons per option, and a recommendation line. |
+| M2 | MEDIUM | Section 2 | There is no row for the G3 evidence, which is that `load_sources` has no try/except and a missing file raises. The research states it at `01-trace.md:7`. | Add a row citing `collector.py:10-11`. |
+| M3 | MEDIUM | Section 4, G3 | Target state says "Clear error, empty digest". Step 2 does something different: it returns `[]` and logs one warning. The plan does not say which is meant. | Align the target state and step 2. |
+
+### Note
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|----------|--------------|
+| N1 | NOTE | Section 2, row 6 | `fh.write(render())` is cited at `render.py:12`. It is at `render.py:21`. The statement is true and only the line number is wrong. | Change the citation to `render.py:21`. |
+| N2 | NOTE | Section 4, G3 | `collector.py:11` is cited for the raise. The raise comes from `open` at line 10, and line 11 is `json.load`. | Cite `collector.py:10`. |
+| N3 | NOTE | Section 8 | Step 2 says "log one warning", but `collector.py` has no logging import. | Name the logging import in the step. |
+| N4 | NOTE | Whole file | There is no ASCII diagram of the collect-to-render flow. | Optional. |
+
+## Cross-checks done
+
+- Rows 1-5 of Section 2 match the code: `collector.py:5`, `:17` and `:27`, and `render.py:4` and `:15`. They also match `research/01-trace.md`.
+- The Section 4 gaps G1, G2 and G3 match what REQUEST.md requires, and the severities are reasonable.
+- No consistency claims were made about files other than `collector.py`, `render.py`, `01-trace.md` and `REQUEST.md`.
+
+## Summary
+
+- Checks passed: 6 / 12. Check 5 is counted as a pass with a Medium note, and checks 9 and 10 as passes.
+- Checks failed: 6. These are checks 3, 4, 6, 7, 11 and 12.
+- Blocking issues: 5 (B1 to B5). Medium: 3. Note: 4.
+- Issues fixed in-place: 0, since this run is report-only.
+- **Project-rule violation:** B4 breaks the `CLAUDE.md` rule against hardcoding `src/superclaude/` paths in installed primitives. B5 is a scope violation.
+
+## Recommendations
+
+1. Delete rows 7 and 8 of Section 2 (B1, B2), and correct the line number in row 6 (N1).
+2. Add a G2 step to Section 8 naming `digest/collector.py` and `fetch_items` (B3).
+3. Delete steps 3 and 4 of Section 8 (B4, B5).
+4. Do not proceed to assembly until the 5 blocking issues are cleared. Then re-run this gate, which is fix cycle 1 of at most 2.
+
+**Confidence:** Verified: 12/12 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%
+**Tool engagement:** Read: 5 | Grep: 1 (a combined shell grep and ls) | Glob: 0 | Bash: 2. The Read count is above the 12-item checklist minimum only when Bash is counted; every call targeted a specific claim.
+
+## QA Complete

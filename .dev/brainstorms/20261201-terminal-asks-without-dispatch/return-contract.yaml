@@ -1,0 +1,6 @@
+worker_contract_version: "1"
+worker_status: partial
+command: /sc:brainstorm issue 980 (unattended, lean, no nested adversarial run)
+report_path: brainstorm.md
+artifacts: [SUMMARY-FOR-ISSUE.md, brainstorm.md]
+reason: adversarial delegation skipped (default rotation includes opus, banned by owner); single-author comparison

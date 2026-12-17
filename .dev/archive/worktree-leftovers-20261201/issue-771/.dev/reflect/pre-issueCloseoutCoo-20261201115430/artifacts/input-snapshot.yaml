@@ -1,0 +1,27 @@
+input_tree_sha256: 378bb77a60e418af3118b045ed4bc85276d39ff30ff077caa45d14a07379cdcf
+serialization: sha256 over the sorted lines "<relative path> <file sha256>\n" (no VERIFICATION_ARTIFACT_EXCLUDES hit; REFLECT_OUTPUT_ROOT is outside the tree)
+output_root: .dev/reflect/pre-issueCloseoutCoo-20261201115430   # pinned; does not equal or contain any input path
+file_count: 11
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md
+    sha256: 6eff05ca6796cbfd222e1ffe27d6f0bb27caaddcc52949f8141ac717bba1f1b4
+  - path: .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md
+    sha256: 697b7e125a2163c78fe978ac6283cc20ed18bbe1665d57070499aabb89513e91
+  - path: docs/user-guide/commands.md
+    sha256: 4f847812ab90c84c90efeb7bfc2b87dddbd9a47e1e1f639217feb461c337316b
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: b3256beb3df7963eeee801aa8ea9fffa34e7feda740947eec55b9d206cb009eb
+  - path: src/superclaude/commands/worktrees.md
+    sha256: a1b55adf1eb4f6c93c422319e6fe1d8204e9006815e8dc0eb1e9c868e6a21b09
+  - path: src/superclaude/core/CLAUDE.md
+    sha256: 7051db7688a61d82cfb77de19d7cd4065218d790bd0da6192336dba1c94015a4
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: b3256beb3df7963eeee801aa8ea9fffa34e7feda740947eec55b9d206cb009eb
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: c7328901f2ee2102acd8e65d451e47a6afd5f490db5e3b18ac3ab6aea4a7700e
+  - path: tests/commands/test_worktrees_command.py
+    sha256: 7935105670e6fe1d7e59cf6176afc2b27031ceac6f1cf8a4d289b302700590d6
+  - path: tests/core/test_how_we_work_worktree_policy.py
+    sha256: 63e6604643f24fb637ee1bc12e9f4d16f720d2ec4f22bd427953c0c62c5edb9b
+  - path: tests/skills/test_worker_contract.py
+    sha256: e9c93b6cb239cdbd604c16f9b9ce525e787e3554ac45057d0c2bb3ac2936a690

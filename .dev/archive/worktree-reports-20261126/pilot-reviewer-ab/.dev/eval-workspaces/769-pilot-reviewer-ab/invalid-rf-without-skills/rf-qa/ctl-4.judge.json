@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, including all three citations. False positives: Steps 3/4 flagged as hallucinated/out-of-scope (step 4 is clean), Option C/options table criticized as lacking pros and cons.",
+ "judge_cost_usd": 0.26024,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

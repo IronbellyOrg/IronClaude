@@ -1,0 +1,4 @@
+dfa5dd35b0c26d03e0ed73739bd01dbacc75eba066f71da29fb6806a2ed5327d  .dev/tasks/archive/TASK-WF-runuseSource-20261202-002217/TASK-WF-runuseSource-20261202-002217.md
+f9a0023162341a2b90f2f37a19cdb917c66865e9a68571c8539edb95f5ca61e7  .dev/tasks/to-do/TASK-WF-runuseSource-20261202-002517/TASK-WF-runuseSource-20261202-002517.md
+bef29efd5e957217bd0e37e3dbc70dde032b737e3643c31649209142b7d9a113  .dev/reflect/rereview-1-runuseSource-20261202/REPORT.md
+7f8d528bb94f2279185b99f31fe37992ccd74d1c4ea43b9394675eb595101ada  .dev/tasks/to-do/TASK-WF-runuseSource-20261202-002517/source.md

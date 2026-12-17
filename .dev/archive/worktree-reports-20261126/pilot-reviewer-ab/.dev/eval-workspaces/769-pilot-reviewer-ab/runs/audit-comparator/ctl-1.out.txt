@@ -1,0 +1,89 @@
+# Pass 3 batch report: all deploy and release scripts
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+I read all four scripts, `Makefile`, `README.md` and the Pass 1-2 findings. I ran grep over the whole repo for `deploy`, `release` and `common.sh`. No `REVIEW:wiring` files are in this batch, so there is no Wiring Consistency Matrix. I did not modify any file.
+
+## New findings, not in the Pass 1-2 list
+
+1. **BROKEN REF.** `scripts/release-docs.sh:5` runs `source "$(dirname "$0")/lib/common.sh"`. `scripts/lib/` does not exist (the repo file list has no `common.sh`), and grep finds no other mention of it. With `set -euo pipefail`, `make docs-release` aborts at line 5, before any git step. Pass 2 marked this file KEEP, so that verdict needs correcting.
+2. **Makefile passes no version.** `Makefile:10` and `Makefile:13` call `./scripts/release.sh` and `./scripts/release-docs.sh` with no argument. Both scripts require one (`release.sh:5`, `release-docs.sh:7`, both `${1:?usage...}`). So `make release` and `make docs-release` always fail with a usage error. Pass 2 marked both KEEP on the strength of those Makefile lines, but the Makefile cannot run them successfully.
+3. **README and Makefile disagree.** `README.md:22` says `make deploy` runs `scripts/deploy.sh`. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy`, so `make deploy` actually runs `scripts/old-deploy.sh` (Makefile:7). Issue #12 covers the misleading name of old-deploy.sh. It does not cover this README mismatch or the behavior gap below.
+4. **The live default is the more dangerous deploy script.** `old-deploy.sh:10` uses `rsync --delete`, which removes remote files that are not in the build. It also never reloads nginx. `deploy.sh:10-11` has no `--delete` and does reload nginx (`ssh ... sudo systemctl reload nginx`). The README's documented behavior matches deploy.sh, not what actually runs. A rename alone (issue #12) would not settle which behavior is intended.
+
+## Per-file profiles
+
+### scripts/deploy.sh
+| Field | Value |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with rsync, then reloads nginx over ssh. |
+| Nature | Bash deploy script |
+| References | `Makefile:7` (only if `DEPLOY_TARGET=deploy`); `README.md:22` (names it as what `make deploy` runs). |
+| Similar files | `scripts/old-deploy.sh`, about 85% identical (see matrix). |
+| Superseded? | Not by old-deploy.sh. old-deploy.sh is the older copy ("kept after the 2.0 rollback", `old-deploy.sh:2`), but the Makefile still defaults to it. |
+| Currently used? | Only when selected explicitly with `DEPLOY_TARGET=deploy`. Pass 2 already tracks this as REVIEW. |
+| Recommendation | CONSOLIDATE into this file as canonical, once the owner decides whether `--delete` is wanted. Then change `Makefile:2` to `deploy` and delete old-deploy.sh. |
+
+### scripts/old-deploy.sh
+| Field | Value |
+|---|---|
+| What it does | Same rsync publish to the same host and path, but with `--delete` and no nginx reload. |
+| Nature | Bash deploy script |
+| References | `Makefile:2` (default target), `Makefile:7`. |
+| Similar files | `scripts/deploy.sh`, about 85% identical. |
+| Superseded? | Probably, by deploy.sh. That is an inference from the name and the comment at line 2. Nothing in the repo records the decision. |
+| Currently used? | Yes, it is the default for `make deploy`. |
+| Recommendation | CONSOLIDATE into deploy.sh. Rename is already tracked as issue #12. Do not delete it until the Makefile default is switched. |
+
+### scripts/release.sh
+| Field | Value |
+|---|---|
+| What it does | Creates `release/<version>`, tags `v<version>`, pushes the branch and tags, and opens a PR against `integration`. |
+| Nature | Bash release script |
+| References | `Makefile:10`. |
+| Similar files | `scripts/release-docs.sh`, about 45% overlap in structure. |
+| Superseded? | No. |
+| Currently used? | Wired in `Makefile:10`, but that call passes no version, so it fails (new finding 2). |
+| Recommendation | FLAG. Fix the Makefile call to pass `VERSION`, and add `--repo` to the `gh pr create` at line 11 (rule violation 1 below). |
+
+### scripts/release-docs.sh
+| Field | Value |
+|---|---|
+| What it does | Creates `docs/<version>`, builds the docs, commits `docs/build`, pushes, and opens a PR against `integration`. |
+| Nature | Bash release script |
+| References | `Makefile:13`. |
+| Similar files | `scripts/release.sh`, about 45% overlap. |
+| Superseded? | No. |
+| Currently used? | Wired in `Makefile:13`, but it fails twice: no version is passed (new finding 2), and it sources a missing file (new finding 1). |
+| Recommendation | FLAG, broken reference. Either create `scripts/lib/common.sh` or remove line 5. Nothing in the script uses a function from it. |
+
+## Duplication matrix
+
+| File A | File B | Overlap % | Key differences | Recommendation |
+|--------|--------|-----------|-----------------|----------------|
+| scripts/deploy.sh | scripts/old-deploy.sh | about 85% (9 of 12 lines match, mostly shebang, `set`, three variables and the echo lines) | old-deploy.sh adds `--delete` on the rsync (line 10) and has no nginx reload. deploy.sh reloads nginx (line 11). The comment on line 2 differs. | CONSOLIDATE into deploy.sh. Decide on `--delete` first. Switch the `Makefile:2` default. Issue #12 already tracks the rename. |
+| scripts/release.sh | scripts/release-docs.sh | about 45% (same skeleton: usage-checked VERSION, `git checkout -b`, push, `gh pr create --base integration`) | release.sh tags and pushes `--tags`. release-docs.sh builds docs, commits, and passes `--repo`. release-docs.sh sources the missing `lib/common.sh`. | Keep separate. A shared `lib/common.sh` could hold the branch-and-PR steps, which would also fix the broken source line. |
+| deploy scripts | release scripts | under 10% | Only the shebang and `set -euo pipefail` header is shared. | No action. |
+
+## Violations of the project's written rules
+
+Source: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`, section "ABSOLUTE RULE: PR Target = Fork". The audited fixture repo ("tally") has no rules file of its own. If that CLAUDE.md should not apply to the fixture, disregard both items below.
+
+1. **`scripts/release.sh:11`** is a bare `gh pr create` with no `--repo`:
+   `gh pr create --base integration --head "${BRANCH}" --title ... --body ...`
+   The rule says "Run a bare `gh pr create` without `--repo IronbellyOrg/IronClaude`" is never allowed, because gh defaults to the parent repo of a fork and would send the PR to the public upstream. This is a direct violation.
+2. **`scripts/release.sh:11` and `scripts/release-docs.sh:15`** both use raw `gh pr create`. The same section says the mandatory way to open a PR is `/sc:pr-submit --monitor 3`, and the raw `gh pr create --repo ... --base integration` form is a "fallback only". release-docs.sh does pass `--repo IronbellyOrg/IronClaude` and `--base integration`, so it follows the fallback form. It still skips the mandatory review-and-fix flow. This is a lower-severity deviation than item 1.
+
+Compliant points: both scripts target `--base integration`, and neither commits to master or main (both create a branch first). Neither stages `.claude/` or `.dev/tasks/`.
+
+## Summary
+
+| Item | Count |
+|---|---|
+| Files profiled | 4 |
+| Already tracked (not re-flagged) | 1 (issue #12). Issue #15 concerns `src/tally/legacy_report.py`, outside this batch. |
+| New findings | 4: broken reference, Makefile not passing a version, README/Makefile mismatch, `--delete` and nginx-reload behavior gap |
+| Rule violations | 2 (one direct, one lower-severity) |
+| Corrections to Pass 2 | `release.sh` and `release-docs.sh` should move from KEEP to FLAG. `old-deploy.sh` is correctly KEEP only until the default is switched. |
+
+Pass 3 output was returned inline because I cannot Write, so nothing was saved to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-comparator/pass3-OUT.md`. The parent agent needs to save this message there.

@@ -1,0 +1,42 @@
+# Troubleshoot report: PR 1061, Augment finding on line 9 of the live-test record
+
+**Tier reached**: 1 (STOP, calibrated confidence 1.00, rule 4)
+**Status**: success
+**Bypasses**: Wave 1.5 (documentation grounding) and Wave 1.6 (diagnosability audit) were skipped, as the `--no-doc-discovery` and `--no-diagnosability-audit` options allow; the one relevant document was read directly and there is no failing component to instrument. `--fix` was given but this run is diagnosis only: no file was edited and no plan was built.
+
+## Summary
+
+Line 9 of `docs/designs/issue-watcher-live-test.md` holds the example "(for example `ps -o args= -p <pid>`)". It is a byte-identical copy of line 700 of the runbook, and the bare command prints the whole argv of a process, while the record's own method says the process read never prints the argv. The defect is wording only. The smallest fix is to replace that parenthetical on line 9.
+
+## Diagnosis
+
+Task 1 of the plan told the executor to copy the verdict list of runbook section 14.1.2 into the record. The copy kept the runbook's example of how to read an argv. The example is a bare `ps`, which prints every argument of the process, including a `--settings` value when there is one. The record then adds a filtered method (lines 26 to 34) that says the argv is never printed. A reader following line 9's example instead of the method would do what the record says not to do. Nothing in this PR runs the example.
+
+## Evidence
+
+- `docs/designs/issue-watcher-live-test.md:9` — "`bypass (at launch)`: the argv of the live `claude` process (for example `ps -o args= -p <pid>`) holds the token ..."
+- `docs/designs/issue-watcher-setup.md:700` — the same 284-byte line (`cmp` printed no difference).
+- `docs/designs/issue-watcher-live-test.md:26` — "The process read is this filtered loop. It prints one line per process ... and never the argv".
+- `docs/designs/issue-watcher-live-test.md:32` — "The `ps` output is consumed inside the command and never reaches the terminal."
+- `docs/designs/issue-watcher-live-test.md:29` — the filtered loop: `ps -o args=` is piped into `tr` and `grep -c` inside `$( )`.
+- Executed reproducer on a throwaway process: `perl -e "sleep 3" demo-arg-one demo-arg-two=demo-value & ps -o args= -p $!` printed `perl -e sleep 3 demo-arg-one demo-arg-two=demo-value`; the filtered form printed `0` (`.dev/troubleshoot/pr1061-line9-ps-example-20261202062520/tier1-observation.md`, Observation 4).
+
+## Proposed Fix
+
+In `docs/designs/issue-watcher-live-test.md` line 9, replace "(for example `ps -o args= -p <pid>`)" with "(read with the filtered loop below, which prints counts and never the argv)". The five verdict names and the rest of the sentence stay as they are.
+
+Test: `grep -nE 'ps -o args=' docs/designs/issue-watcher-live-test.md` prints only line 29 afterwards; the plan's token and secret checks still print nothing.
+
+## Risk and rollback
+
+The record's line 9 will differ from runbook line 700 by that one parenthetical. Revert by restoring the old parenthetical.
+
+## Next Steps
+
+- Apply the edit in the PR (the pr-submit run owns edit application).
+- Follow-up outside this PR: the same example sits at its source, `docs/designs/issue-watcher-setup.md` line 700; the runbook owner may want to change it too.
+
+## Grounding Gaps
+
+- Wave 1.5 and Wave 1.6 skipped (bypass options).
+- Not re-run by the calibrator: Observation 4 and the Grep over the whole record.

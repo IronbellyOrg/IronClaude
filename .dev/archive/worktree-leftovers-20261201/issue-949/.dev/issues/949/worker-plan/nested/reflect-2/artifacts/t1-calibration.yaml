@@ -1,0 +1,8 @@
+calibration:
+  citation_grounding: 0.85
+  coverage_completeness: 0.85
+  classification_clarity: 0.85
+  risk_surface: 0.85
+  actionability: 0.75
+  C: 0.83
+  calibration_method: blind-card-only

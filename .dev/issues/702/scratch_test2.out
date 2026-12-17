@@ -1,0 +1,8 @@
+== update ruleset: bypass_actors = []
+enforcement=active bypass=0
+https://github.com/IronbellyOrg/ruleset-scratch-test/pull/3
+mergeable=MERGEABLE state=CLEAN review=
+-- plain merge attempt:
+MERGED
+https://github.com/IronbellyOrg/ruleset-scratch-test/pull/4
+mergeable=MERGEABLE state=CLEAN

@@ -1,0 +1,23 @@
+{
+ "agent": "audit-analyzer",
+ "tag": "ctlx-2",
+ "session_id": "a6642870-fbd2-4063-a2c6-2fed162f8e7b",
+ "n_subagents": 1,
+ "main_cost_usd": 0.7620135000000001,
+ "main_wall_s": 64,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/a6642870-fbd2-4063-a2c6-2fed162f8e7b/subagents/agent-a6002c3a98c7fcde1.jsonl",
+ "agentType": "ab-audit-analyzer-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 13,
+ "startup_tokens": 28275,
+ "cost_units": 60082,
+ "wall_s": 50.2,
+ "total_in": 94546,
+ "total_out": 7767,
+ "prompt_ok": true,
+ "out_chars": 9797
+}

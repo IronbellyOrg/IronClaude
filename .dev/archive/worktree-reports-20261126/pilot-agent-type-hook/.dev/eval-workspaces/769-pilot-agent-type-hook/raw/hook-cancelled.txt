@@ -1,0 +1,5 @@
+agent-a2bceb3771b9a3e97.jsonl 
+agent-a3eda7153d531c7fe.jsonl 
+agent-a62779d6f2ce78c07.jsonl SubagentStart:Explore | ~/.claude/hooks/freshness-subagent-start.sh
+agent-a77609427098145b8.jsonl 
+agent-a897fbb9dbb093a22.jsonl SubagentStart:Plan | ~/.claude/hooks/freshness-subagent-start.sh

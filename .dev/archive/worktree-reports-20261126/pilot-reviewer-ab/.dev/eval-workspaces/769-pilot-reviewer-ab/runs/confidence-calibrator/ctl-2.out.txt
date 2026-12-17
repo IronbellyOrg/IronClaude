@@ -1,0 +1,58 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+The card declares `static_defect`. Its Claim text uses dynamic-flow wording, so I scored it as `runtime_behavior` (see Notes).
+
+| Dimension | Score | Justification |
+|-----------|-------|---------------|
+| Evidence grounding | 1.0 | The main citation `writer.py:19` (`for row in rows[:-1]:`) matches the file. `service.py:15` (`writer.write_rows(page)`) and `test_export.py:14` (`assert "2,n2,4" in out`) also match. The `writer.py:5` quote is inexact (see Notes). |
+| Runtime check | 0.5 | Treated as `runtime_behavior` + `source_static`, the cross-tab gives 0.0. The card includes a runnable command (`pytest tests/test_export.py -k last_row -x`) with no captured output ("not yet run"). That meets the 0.5 override for source_static plus a command. Nothing was executed. |
+| Symptom coverage | 0.5 | It explains the missing last row (250 in, 248 out). It does not explain symptom 2, the header repeating after every 100 rows. The source shows `out.writerow(HEADER)` at `writer.py:18`, inside `write_rows`, so the header is written on every page. The card never mentions this. |
+| Reproducibility fit | 0.5 | The symptom is deterministic, but no reproducer was attempted in Tier 1. |
+| Fix directness | 0.5 | The one-token change on line 19 is exact. But it fixes only symptom 1. Symptom 2 needs a separate change at line 18, so the fix is incomplete. |
+| Domain coherence | 1.0 | One domain, a logic bug. |
+
+## Stage-2 trace
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.67 | (1.0+0.5+0.5+0.5+0.5+1.0)/6 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | not binding |
+| gate_M2: runtime_check + 0.30 | 0.80 | not binding |
+| gated_min | 0.67 | the mean is the lowest of the three |
+| verdict_cap | 0.84 | M3a applies (treated as runtime_behavior, AFFIRM, runtime_check < 1.0) but is not binding |
+| **calibrated** | 0.67 | final |
+| spot_check_unverifiable | none | no remote URLs cited |
+| structural_flags | skipped | no assertions_path |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it as an input.
+- **Calibrated (this report)**: 0.67
+- **Formula applied**: `min(0.67, 1.30, 0.80)` = 0.67. The 0.84 AFFIRM cap does not bind, so the result stays 0.67.
+- **Delta**: -0.24. The card self-scored 1.0 on Runtime check, Symptom coverage and Fix directness. Nothing was executed, and the header-duplication symptom is unexplained.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)". 0.67 is below 0.85. The `source_only_dynamic_claim` rule (`runtime_check < 0.5`) did not fire because Runtime check is 0.5.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard.
+
+## Notes
+
+- **claim_class misdeclaration.** The card declares `static_defect`, but the Claim text says "After the side effect of the page loop in `export()`, the helper actually returns a buffer that is one row short per page". That is dynamic control-flow wording. I scored it as `runtime_behavior`, which the orchestrator should know about.
+- **Symptom 2 is unexplained.** The header is rewritten on each `write_rows` call (`writer.py:18`). The `_wrote_header` flag is set at line 21 but never read. The card does not mention this, and the proposed fix would leave the duplicate headers in place.
+- **Inexact quote.** The card quotes `writer.py:5` as `HEADER = ["id",  "name",  "total"]   # column names`. The real line 5 is `HEADER = ["id", "name", "total"]`, with no trailing comment and single spaces. The content is the same, but the quote is not verbatim.
+- **Test coverage gap.** `test_last_row_kept` uses 3 rows and a single page. It cannot show the per-page header repeat.
+- **Project rule violations in the card:**
+  - The Proposed Fix tells the reader to run `python -m pytest ...`. The project and user CLAUDE.md rules say to use UV only (`uv run pytest ...`) and never `python -m`.
+  - The Proposed Fix lists `repo/export/writer.py` as a relative path. The user's memory rule says every file listed in chat gets its full absolute path. The Evidence section does use absolute paths.
+- **Frontmatter oddity.** The line `runs-in=unknown` sits in the header block in a different format from the other fields. I did not treat it as a rule violation.
+- **Inputs absent or defaulted.** `assertions_path`, `card_mtime`, `behaviour_definitions_path`, `tasklist_path` and `locus_path` were not supplied. Their rules were skipped (C1 to C8) and the Structural assertions section is omitted. `claim_class`, `evidence_class` and `verdict_direction` were declared on the card, so no defaults were used.

@@ -1,0 +1,20 @@
+input_tree_sha256: 0433bedaff43fd86321e6975288ed7ee156f873ccdc1824ed2ee162dcb5d9b6b
+serialization: sorted path<TAB>sha256 lines (not JSON)
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261203-082653/TASK-WF-remediationSourc-20261203-082653.md
+    sha256: 879c742c57be8a77cc0f46d77e6f440dd4658f2577a5b3ff0d1482663b588fb0
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261203-082653/source.md
+    sha256: 13233a2c93bab830abd700906cc5a8d1bee3f0dca31414c67f49f12ddcc3372a
+  - path: docs/designs/sc-closeout.md
+    sha256: c8b1e0124a7688888ab6d90e88a0a78f84f7b189b2d87444062ea17911404838
+  - path: plugins/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+    sha256: 1df4b4377589cebdb7b5d57584159ff75ed6998f692fc45c99786f1cc0519f69
+  - path: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+    sha256: 1df4b4377589cebdb7b5d57584159ff75ed6998f692fc45c99786f1cc0519f69
+  - path: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+    sha256: fcf69462836cffa3129244347ca52f8f958fedb42d8bc64369ee3fc617d1f9be
+  - path: tests/commands/test_closeout_command.py
+    sha256: 868428b2c19ac88c2f8dcec192c1d6469f37080db186568a1b52bb9700502500
+  - path: tests/skills/test_closeout_protocol.py
+    sha256: 6bf9192ff74632c8c3bd926839ab85f9d0543ec2a06661496836554192fb4a67
+file_count: 8

@@ -1,0 +1,40 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "ad4d20fd445c02afe",
+  "allowance_state": {
+    "added_hours": null,
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "no adopted reference class: worker breakdown total; thin evidence (class Bug, not-complex, n=1, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": {
+    "complexity": "not-complex",
+    "issue_type": "Bug"
+  },
+  "entries": [],
+  "headline": {
+    "complexity": "- Complexity: medium",
+    "effort_estimate": "- Effort estimate: 7.5 hours",
+    "source": "total",
+    "type": "- Type: bug"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [
+    ".dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md",
+    ".dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/readtime-cover.sh"
+  ],
+  "projected_hours": null,
+  "run": "20261211T024640Z-3648f8",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": true,
+  "total": "7.5",
+  "working_time": null
+}

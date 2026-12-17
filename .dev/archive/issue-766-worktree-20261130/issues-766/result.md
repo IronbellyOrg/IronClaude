@@ -1,0 +1,3 @@
+outcome: partial. Pull requests 937, 945 and 948 are merged; the live sweep on run_3c5063203944 now reads 1 finished of 344 rows (before: 0 of 344) because 194 of 195 return contracts were lost with their removed worker worktrees. Issue 766 left open.
+artifacts: src/superclaude/cli/sweep/classify.py, src/superclaude/cli/sweep/models.py, src/superclaude/cli/sweep/probes.py, src/superclaude/cli/sweep/report.py, tests/sweep/test_classify.py, tests/sweep/test_probes_allowlist.py, tests/sweep/test_report.py, .dev/brainstorms/20261130-contract-survives-worktree-removal/merged-requirements.md
+pull_request: 948

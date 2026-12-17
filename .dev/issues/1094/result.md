@@ -1,0 +1,3 @@
+outcome: partial
+artifacts: src/superclaude/core/WORKER-CONTRACT.md, src/superclaude/core/HOW-WE-WORK.md, plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md, tests/skills/test_worker_contract.py, tests/core/test_how_we_work_routing_table.py, .dev/tasks/done/TASK-WF-planTheFixForIss-20261202-184542/progress.md, .dev/tasks/done/TASK-WF-planTheFixForIss-20261202-184542/artifacts/scope-decision.md, .dev/tasks/done/TASK-WF-planTheFixForIss-20261202-184542/artifacts/live-listing-fields.md, .dev/tasks/done/TASK-WF-planTheFixForIss-20261202-184542/artifacts/coder-launch-prompt-requirements.md, .dev/tasks/done/TASK-WF-planTheFixForIss-20261202-184542/artifacts/regression-gate.log
+pull_request: 1100

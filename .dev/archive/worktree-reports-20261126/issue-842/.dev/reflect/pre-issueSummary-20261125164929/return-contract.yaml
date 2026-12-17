@@ -1,0 +1,77 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-842/.dev/reflect/pre-issueSummary-20261125164929/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-842/.dev/reflect/pre-issueSummary-20261125164929/audit.log
+confidence_calibrated: 0.68
+escalation_rule_matched: 5
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.5
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-005, INF-006]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: 96ea2503dab97c07226889e229179b87d236d9f1107ff106c2f420abcba082f9
+  spec: 9831f03a17a7121dc63fa2de80a827d86c9d49f461880c2dd386be6ecf599590
+input_tree_sha256: f2a869bd666183a0664580d39b168fa8f8200d6284e83b8a8055bafec64488b4
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-842/.dev/reflect/pre-issueSummary-20261125164929/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 17
+citations_revalidated: 17
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-842/.dev/reflect/pre-issueSummary-20261125164929/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-842/.dev/reflect/pre-issueSummary-20261125164929/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-842/.dev/reflect/pre-issueSummary-20261125164929/adversarial/adversarial
+adversarial_convergence_score: 0.8889
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 1, medium: 1, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+promotion_action: not-applicable
+promotion_adapter: null
+telemetry:
+  degraded_components: [env-aliases-partial, calibrator-class-collision, "graph:stale"]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  reviewer_models: [sonnet, haiku]
+  reviewer_personas: [analyzer, qa]
+  reviewer_isolation: disabled
+  hypothesis_source: inline-fallback
+  memory_persist_skipped: "docs/memory/reflect would add a tracked file outside the issue's one-file scope"
+  zero_drop_flag: true
+  fix_note: "Wave 4R input: finding_counts.blocking == 0, so route none"

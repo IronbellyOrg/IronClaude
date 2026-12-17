@@ -1,0 +1,8 @@
+input_tree_sha256: computed-from-file_list-below-by-orchestrator
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-121700/TASK-WF-issueSummary-20261203-121700.md
+    sha256: 78fc159eb2c91f143ffe5cea4c8c36980dbdfd37a71e7d2efdc4e8daec5807d7
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-121700/source.md
+    sha256: 8271e7aa167e4cc217a72c9051ea05f68260ccdbf1bbcb45a517d084767e5d0b
+file_count: 2
+note: output root .dev/reflect/pre-issueSummary-20261203121721 is outside the work-unit tree (no overlap). The package artifacts/codegraph-grounding.md is not an input of this run.

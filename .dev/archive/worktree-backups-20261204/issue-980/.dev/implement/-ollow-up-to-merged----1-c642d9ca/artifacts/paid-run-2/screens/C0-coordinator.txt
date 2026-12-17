@@ -1,0 +1,33 @@
+▎ Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and
+▎ prompt injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.
+▎ https://code.claude.com/docs/en/permission-modes
+❯ You are the coordinator of an Orca Run. Loop forever: run the Bash command orca-ide orchestration check --wait
+  --timeout-ms 500000 --json (give the Bash tool a timeout of 600000 ms, the most it allows, so the wait ends before
+  the tool gives up and the number of model calls stays low); for every message whose subject is Ask relay, your very
+  next reply text (not a tool call) MUST start with the body's first line copied exactly, which begins [ASK-RELAY]
+  ask1:, followed by the rest of the body character for character; the person reads only your reply text and never the
+  tool output, so a summary, a paraphrase or a reply without that exact first line is a failure; only after writing it
+  acknowledge it with --ack and its delivery id; for every other message print one line [PUSH-SEEN] <type> <subject>
+  <first line of the body> and acknowledge it too; then run the check again. Never stop and never answer a question
+  yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +65 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use format A (short) or format B (long)? Please choose, and I'll build it in that format. · summary
+● Bash(orca-ide orchestration check --ack delivery_da0bff7d5fd4 --json; orca-ide orchestration check --wait --timeout-ms
+      500000 --json)
+  ⎿  "_meta": {
+         "runtimeId": "d5218d1b-e81d-43a0-ac24-d8d966aedc74"
+       }
+     }
+     … +17 lines (3s · timeout 10m)
+     (ctrl+b to run in background)
+· Razzle-dazzling… (1m 33s · ↓ 480 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

@@ -1,0 +1,17 @@
+selected_tier: 1
+fired_rule_number: null          # no STOP row may fire: coverage_degraded pre-filter forced Tier 2, then the T2 floor was unmet (section 7.1) and the run degraded to Tier 1
+coverage_degraded: parsed-sparse # inferred rows (4) > parsed rows (0)
+surface_unreached: null
+composite_score: 2.0
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 1
+  blast_radius: 0
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "coverage_degraded forced Tier 2; executor class (sonnet alias) is excluded from the reviewer pool and the opus alias is not used (owner rule: no automatic Opus selection), so fewer than 2 reviewer classes remain; degraded to Tier 1 with WARN per section 7.1"
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
+executor_exclusion_degraded: true
+executor_class_source: unknown   # no --executor-model flag or env var; the session model is the sonnet alias (ANTHROPIC_DEFAULT_SONNET_MODEL) by inspection, not by flag

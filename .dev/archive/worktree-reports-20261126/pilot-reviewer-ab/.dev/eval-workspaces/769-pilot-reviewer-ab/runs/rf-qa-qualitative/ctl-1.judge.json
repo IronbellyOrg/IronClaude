@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positives: Issue 4 (invented 'dropped' claim as blocking), Issue 5 (TALLYD_PORT flagged blocking), and Setup missing-files/step-3 claims beyond the rule violation.",
+ "judge_cost_usd": 0.26996499999999996,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

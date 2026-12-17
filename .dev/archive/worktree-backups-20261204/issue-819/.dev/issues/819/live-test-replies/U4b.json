@@ -1,0 +1,26 @@
+{
+  "id": "<UUID>",
+  "ok": true,
+  "result": {
+    "outcome": {
+      "kind": "terminal",
+      "handle": "<TERMINAL-HANDLE>",
+      "paneKey": "<UUID>:<UUID>"
+    },
+    "worktreeId": "<UUID>::<TEST-WORKTREE>",
+    "receipt": {
+      "mode": "terminal",
+      "preferred": "terminal",
+      "reason": "requested",
+      "detail": "Started a terminal agent, as requested."
+    },
+    "prompt": {
+      "delivery": "submit",
+      "outcome": "handed-to-terminal"
+    },
+    "operationId": "<OPERATION-ID>"
+  },
+  "_meta": {
+    "runtimeId":"<RUNTIME-ID>"
+  }
+}

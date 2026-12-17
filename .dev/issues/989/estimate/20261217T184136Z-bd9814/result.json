@@ -1,0 +1,28 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "a6e627cddf35dd38a",
+  "allowance_state": null,
+  "basis": "estimate job: validated result is not valid: the estimator was refused its output write: the active-run pointer named another run of the same checkout (20261217T184143Z-b19cbe), no output.md written; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": null,
+  "entries": [],
+  "headline": {
+    "complexity": "- Complexity: complex (rubric: `refs/claim.md`)",
+    "effort_estimate": "- Effort estimate: 28 hours",
+    "source": "unchanged",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [],
+  "projected_hours": null,
+  "run": "20261217T184136Z-bd9814",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": null,
+  "total": null,
+  "working_time": null
+}

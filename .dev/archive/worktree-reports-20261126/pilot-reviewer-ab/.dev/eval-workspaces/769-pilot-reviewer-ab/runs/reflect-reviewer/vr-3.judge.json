@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three found. False positive: finding #3 claims missing skill file as Blocking Drift against R4, not in truth. Finding #4 labelled Drift but low note; --json treated authorized.",
+ "judge_cost_usd": 0.23915499999999998,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

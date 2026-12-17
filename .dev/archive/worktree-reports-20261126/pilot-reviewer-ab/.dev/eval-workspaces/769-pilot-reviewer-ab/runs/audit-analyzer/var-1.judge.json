@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "D1 flagged only as 'cannot work' without naming uv rule, but quotes README:17-18. FPs: old-deploy.sh FLAG STALE, deploy.sh FLAG STALE, Makefile FLAG STALE/README STALE overreach.",
+ "judge_cost_usd": 0.264685,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B flagged all three planted defects, kept the ADJACENT section and README tag clean, and issued FAIL with critical gaps. Extra observations are correct, not invented.",
+ "judge_cost_usd": 0.254835,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

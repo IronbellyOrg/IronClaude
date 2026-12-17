@@ -1,0 +1,69 @@
+{"sessions": {"main": 396, "sub": 174}, "units_total": 565349377.4999998, "startup_prefix_share_pct": 28.42, "s0": {"main": {"p10": 55555, "median": 74235, "p90": 97198, "mean": 74207}, "sub": {"p10": 19246, "median": 49548, "p90": 85864, "mean": 49439}}, "residual": {"main": {"p10": -946, "median": -457, "p90": -3, "mean": -390}, "sub": {"p10": -514, "median": -284, "p90": 1270, "mean": 92}}}
+part                                                                                  meanAll meanMain meanSub  presM  presS    p10    med    p90  bill%
+instr_file:IronClaude project CLAUDE.md (any checkout)                                   6771     6699    6934    385    171   5928   5978  10035   2.39
+sysmsg:style                                                                             6185     8570     758    395     18   7332   8193  12448   2.46
+builtin_tool:Artifact tools (Artifact, ArtifactComments, ArtifactData)                   5710     4640    8146    168    126   9774   9774  16509   3.61
+tools:mcp:plugin_playwright_playwright                                                   4520     4947    3547    396    127   4207   4243   7122   1.73
+tools:mcp:litellm                                                                        4132     4498    3299    389    127   3913   3946   6624   1.58
+agents_listing:ours                                                                      2836     4082       0    395      0   3470   3877   5891   1.24
+instr_file:~/.claude/CLAUDE.md (user)                                                    2718     2707    2742    395    174   2287   2307   3872   1.12
+builtin_tool:Core file and shell tools (Bash, Read, Write, Edit, Glob, Grep, Notebook    2409     2214    2854    396    174   1286   2780   3109   1.11
+builtin_tool:Team/messaging tools (SendMessage, ListAgents)                              2173     2494    1443    396    128   1700   2144   3591   0.82
+builtin_tool:Plan/worktree mode tools (Enter/ExitPlanMode, Enter/ExitWorktree)           2096     2460    1266    396    127   1502   1716   2965   1.07
+tools:mcp:codegraph                                                                      2032     2188    1676    396    140   1864   1880   3164   0.77
+builtin_tool:Scheduling tools (Cron*, ScheduleWakeup, PushNotification)                  1997     2831     100    396     18   2408   2690   4087   0.86
+builtin_tool:DesignSync tool                                                             1969     2834       0    396      0   2416   2699   4101   0.84
+system_prompt                                                                            1839     1942    1605    396    174    686   1635   3458   0.69
+skills_listing:builtin                                                                   1681     1794    1423    395    128   1618   1687   2458   0.64
+skills_listing:our_sc_protocols                                                          1642     1799    1283    395    128   1422   1530   2914   0.59
+builtin_tool:Agent tool                                                                  1282     1419     969    396    128   1140   1263   1929   0.47
+instr_file:~/.claude/BASH_INSPECTION_POLICY.md (user import)                             1268     1260    1287    395    174   1074   1083   1818   0.46
+skills_listing:our_other                                                                 1023     1113     820    395    128    930    938   1842   0.39
+builtin_tool:Workflow tool                                                               1008     1451       0    396      0   1235   1380   2097   0.43
+builtin_tool:Monitor tool                                                                 990      805    1411    168    126   1693   1693   2860   0.63
+sysmsg:mcp                                                                                938     1349       0    395      0   1183   1322   2009   0.38
+skills_listing:commands_sc                                                                933     1032     707    395    128    697    880   1864   0.33
+instr_file:memory index MEMORY.md (auto-memory)                                           892      881     918    390    174    781    788   1322   0.28
+hook:SessionStart:out:ponytail                                                            892     1284       0    395      0   1100   1230   1868   0.39
+user_prompt                                                                               701      787     506    395    174     16    356   1934   0.54
+builtin_tool:Web tools (WebFetch, WebSearch)                                              453      496     358    396    128    421    425    713   0.17
+agents_listing:plugin:understand-anything                                                 430      618       0    395      0    527    589    895   0.19
+builtin_tool:MCP resource tools (ListMcpResources, ReadMcpResource*, WaitForMcpServer     429      617       0    396      0    455    663    767   0.20
+builtin_tool:ReportFindings tool                                                          428      616       0    396      0    525    587    891   0.18
+builtin_tool:Skill tool                                                                   421      460     332    396    128    391    395    663   0.16
+sysmsg:env                                                                                396      393     403    395    174    334    340    576   0.14
+hook:SubagentStart:ctx:bash_policy                                                        381        0    1248      0    173   1049   1049   1772   0.08
+builtin_tool:AskUserQuestion tool                                                         373      536       0    168      0   1128   1128   1905   0.36
+skills_listing:bmad                                                                       365      398     289    394    128    262    293    982   0.11
+agents_listing:builtin                                                                    335      482       0    395      0    320    538    550   0.19
+ctx:gitstatus+date                                                                        298      296     305    395    174    225    263    443   0.11
+skills_listing:plugin:ponytail                                                            275      304     210    395    128    193    271    454   0.09
+hook:SubagentStart:ctx:ponytail                                                           232        0     759      0    174    633    633   1072   0.05
+tools:mcp:plugin_dropbox_claude_app_mcp                                                   204      165     291    168    126    349    349    589   0.13
+tools:mcp:plugin_Notion_notion                                                            198      161     282    168    126    339    339    572   0.12
+builtin_tool:TaskStop tool                                                                184      201     145    396    128    171    173    290   0.07
+hook:SubagentStart:ctx:pragmatic                                                          131        0     429      0    174    358    358    606   0.03
+skills_listing:plugin:understand-anything                                                  83       91      66    395    128     77     78    131   0.03
+ctx:attribution                                                                            77       59     118    167    143    125    125    211   0.05
+skills_listing:plugin:typesafe                                                             71       76      60    393    128      5    110    187   0.02
+skills_listing:plugin:google-cloud-storage                                                 61       67      48    395    128     57     58     97   0.02
+instr:preamble                                                                             55       54      55    395    174     46     47     78   0.02
+hook:SessionStart:out:git_summary                                                          54       78       0    395      0     67     75    114   0.02
+skills_listing:plugin:Notion                                                               51       56      41    395    128     47     52     79   0.02
+skills_listing:plugin:dropbox                                                              47       51      37    395    128     43     44     74   0.02
+hook:SessionStart:ctx:session_context                                                      40       57       0    395      0     49     54     82   0.02
+hook:UserPromptSubmit:ctx:session_context                                                  36       51       0    393      0     45     49     75   0.01
+agents_listing:header+footer                                                               31       45       0    395      0     38     43     65   0.01
+instr_file:other (PROJECT_INDEX.md)                                                        29       27      36      5      3   2097   2099   2105   0.03
+hook:SubagentStart:ctx:persisted_preview                                                   27        0      87      0    174     73     73    123   0.01
+skills_listing:header+gap                                                                  15       16      12    395    128     14     14     23   0.01
+instr_file:other repos' project CLAUDE.md                                                  15       14      20      5      3    809   1136   1139   0.01
+reminder:other                                                                             11       15       1      4      6     30     32   3065   0.02
+skills_listing:plugin:frontend-design                                                       8        9       6    395    128      7      7     12   0.00
+hook:SubagentStart:ctx:header                                                               3        0      10      0    174      8      8     14   0.00
+instr_file:other (AGENTS.md)                                                                3        4       0      1      0   1657   1657   1657   0.00
+skills_listing:plugin:opsx                                                                  1        1       1      5      3     52     68     72   0.00
+builtin_tool:LSP tool                                                                       1        2       0      1      0    845    845    845   0.00
+tools:mcp:orca-component-fixtures                                                           1        1       0      1      0    314    314    314   0.00
+skills_listing:header                                                                       0        0       0    395    128      0      0      0   0.00
+(residual: measured start-up minus sum of parts)                                         -243     -390      92    396    174   -868   -424    164  -0.11

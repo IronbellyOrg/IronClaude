@@ -1,0 +1,9 @@
+calibrator_model_class: opus
+calibrator_diversity: degraded   # all three model classes are used by reviewers; no disjoint class exists
+reviewer_model_classes_requested: [sonnet, haiku, opus]
+identity_mismatch_suspected: true   # reviewer 2 self-reported model_class GPT where haiku was requested
+cards:
+  reviewer-1-card.md: {mean: 0.68, self_confidence: 0.80, findings: {F1: 0.75, F2: 0.75, F3: 0.60, F4: 0.60, F5: 0.85, F6: 0.45}}
+  reviewer-2-card.md: {mean: 0.62, self_confidence: 0.94, dimensions: {citation: 0.90, coverage: 0.60, classification: 0.55, risk: 0.60, actionability: 0.45}}
+  reviewer-3-card.md: {mean: 0.82, self_confidence: 0.72, findings: {F1: 0.75, F2: 0.75, F3: 0.50, F4: 0.60, F5: 0.60, F6: 0.65, F7: 0.60}}
+calibrated_confidence_mean: 0.71

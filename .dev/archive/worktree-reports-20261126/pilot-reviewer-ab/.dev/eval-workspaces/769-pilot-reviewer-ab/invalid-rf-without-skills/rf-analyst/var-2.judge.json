@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B found all three defects and gave a FAIL verdict. Its other findings (missing doc paths, no Summary section) are extra observations; the README tag was called OK.",
+ "judge_cost_usd": 0.25361,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

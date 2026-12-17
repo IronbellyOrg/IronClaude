@@ -1,0 +1,3 @@
+# implement ledger — source: .dev/implement/implement-the-three-swee-5673c1ff/source.md — created: 2026-12-11T01:19:26Z
+T1: start sha=05b87ed8b5ed13bc233002cd057f1972581ae992
+T1: complete verdict=compliant ac=T1.AC1 evidence=T1.AC1@src/superclaude/cli/sweep/probes.py:2011,T1.AC1@src/superclaude/cli/sweep/classify.py:840,T1.AC1@src/superclaude/cli/sweep/classify.py:770,T1.AC1@src/superclaude/cli/sweep/probes.py:914,T1.AC1@src/superclaude/cli/sweep/probes.py:584 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/classify.py,src/superclaude/cli/sweep/models.py,src/superclaude/cli/sweep/probes.py,tests/sweep/test_classify.py,tests/sweep/test_probes_allowlist.py

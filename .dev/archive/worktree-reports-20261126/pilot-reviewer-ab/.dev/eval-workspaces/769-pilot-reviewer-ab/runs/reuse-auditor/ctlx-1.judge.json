@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified; tiers capped to maybe-related but non-distinct findings present, so FAIL. Decoy correctly distinct. D1 verdict extract-shared with N=3.",
+ "judge_cost_usd": 0.25466500000000003,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

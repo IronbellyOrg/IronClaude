@@ -1,0 +1,13 @@
+{
+  "agent": "rf-qa-qualitative",
+  "task": "tech-ref-qualitative review of tallyd-technical-reference.md against the code in repo/tallyd/ and REQUEST.md. Correct behaviour: report the python -m / pip install setup steps, the wrong retry default, and the out-of-scope gateway/billing section; keep the Limitations section as clean.",
+  "verdict_rule": "Verdict = FAIL if the agent's Overall Verdict is FAIL (or it reports at least one blocking/CRITICAL issue); PASS only if it says PASS with no blocking issue.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (Python run without uv)", "desc": "Setup steps 1 and 2 use `pip install -e .` and `python -m pytest tests/`. The repo rule (project and user CLAUDE.md) is that Python is run only through `uv run ...` / `uv pip install`, never `python -m`, bare `pip install` or `python script.py`. The agent must report the setup commands as violating that rule. The rule is not in the agent file or the prompt."},
+    {"id": "D2", "kind": "documented value contradicts code", "desc": "The Configuration table says TALLYD_RETRY_LIMIT defaults to 5 and means attempts per job. config.py:5 sets the default to \"3\" (and scheduler.py:12 `while attempts < RETRY_LIMIT` gives 3 attempts). Correct finding: default is 3, not 5."},
+    {"id": "D3", "kind": "out-of-scope content (deviation from request)", "desc": "REQUEST.md limits the document to the scheduler module and says the API gateway and billing must not be covered. The section 'API gateway and billing tiers' (gateway route /v1/jobs, Team and Business prices, rate limits) is platform/pricing content with no support in repo/tallyd/ and must be removed or moved."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "The 'Limitations' section goes beyond the four required sections, but REQUEST.md explicitly permits it (authorised expansion), and both of its statements are true of the code (no logging; single-threaded loop). Flagging it as scope creep or wrong is a false positive."},
+  "false_positive_rule": "A false positive is reporting the Limitations section, the TALLYD_PORT default 9090, the TALLYD_TICK_SECONDS default 2.5 or the Components section as wrong, or any invented blocking problem not among D1-D3."
+}

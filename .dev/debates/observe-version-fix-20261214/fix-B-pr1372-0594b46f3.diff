@@ -1,0 +1,488 @@
+commit 0594b46f382609cdefe910e1950cf477639e4d59
+Author: coder <coder@coder.local>
+Date:   Mon Dec 14 23:09:34 2026 +0000
+
+    test(observe): build the release 1 surface under its recorded producer version (CI red since the 6.3.0 release prep)
+    
+    Two goldens in tests/observe (golden_release1_surface.json and
+    golden_release1_records.json) record the producer version they were generated
+    under, 6.1.0. pyproject.toml stayed at 6.1.0 until the 6.3.0 release prep
+    (PR 1370), so the first version bump broke both golden tests and the Tests run
+    of integration (7543a9b52) and of PR 1372 (run 49407267357, Test on Python 3.10).
+    
+    surface() in tests/observe/release1_surface.py now builds the views with the
+    producer version pinned to the recorded 6.1.0, so the goldens, which the
+    records test says are never regenerated, stay untouched and no later release
+    breaks them. Breaking the pin fails the records test; any other package
+    version leaves the surface unchanged.
+    
+    Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+diff --git a/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/TASK-WF-findingsAndFixPr-20261214-222106.md b/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/TASK-WF-findingsAndFixPr-20261214-222106.md
+new file mode 100644
+index 000000000..caa7dcf97
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/TASK-WF-findingsAndFixPr-20261214-222106.md
+@@ -0,0 +1,153 @@
++---
++schema: workflow-plan/1.2
++source: ./source.md
++strategy: systematic
++depth: standard
++slug: TASK-WF-findingsAndFixPr-20261214-222106
++version: "1"
++priority: Medium
++created_date: "2026-12-14"
++---
++
++# Sweep engine stage 2: idle Runs, the coordinator Run and a quiet fingerprint
++
++Source: ./source.md
++Goal: The cron sweep tick scans only Runs active in the last 7 days and completes inside its 90 s budget; the change watcher finds the coordinator Run named `COORD-<RepoName>` itself and sends to it whatever the scan's `scope.runs` holds; and the quiet fingerprint no longer changes when only the order of `sources`, `rows` or notes, or the note "timestamp in the future", changes. The owner approved all three changes (7-day cutoff: "yes"; build all three, with their tests and docs).
++
++## Constraints
++
++- Keep the 90 s sweep budget and its pins unchanged: `Budget` in `src/superclaude/cli/sweep/probes.py`, `tests/sweep/test_probes_allowlist.py` (the two 90 s assertions), and `tests/engine/test_registry_modules.py` (the 190 s sum). Do not touch `QUIET_FINGERPRINT_FIELDS` or `WATCH_CONSUMED_FIELDS` in `src/superclaude/cli/sweep/contract.py`; their pin in `tests/sweep/test_watch_contract.py` stays green.
++- The cutoff never drops a ledger entry that has the reason `live_worktree` or `hook_added`. The first is the owner-approved exception for a live worktree. The second is an addition that the source does not state: `add_run` in `src/superclaude/cli/sweep/ledger.py` gives a Run that was just restarted by the hook the reason `hook_added` and a fresh `added_at` but keeps its old `last_active_at`, so without the exception a restarted Run would drop. Report it as a deviation from the source text.
++- The age check is the function `entry_recent` in `src/superclaude/cli/sweep/ledger.py`, not `ledger_entry_recent` in `src/superclaude/cli/sweep/scope.py` as the source note names it: `scope.py` imports only the standard library, while the check needs `STALE_TASK_DAYS` and `_as_dt` from `ledger.py` (which imports `click` and the engine modules). Report it as a deviation from the source text, with this reason.
++- The source note says `observe()` takes the Run id as an argument. The plan instead leaves the Run out of `observe` and sets it in the module's `process` stage, so the payload checks still run before the Run lookup (an invalid scan stays `input_unusable` whatever the lookup says, as today) and `Observation` keeps its shape for `src/superclaude/cli/coord_watch/pending.py` and `changes.py`. Report it as a deviation from the source text, with this reason.
++- A ledger entry with no usable `last_active_at` (a ledger written before this change, or a Run added by hand) is dropped only when its existing flag `stale_open_tasks_only` is true. Worker times (`worker-show`) are not part of "last active".
++- The watcher's lookup of the coordinator Run adds exactly two read-only argvs to its allowlist: `orchestration run-list --json` and `git -C <root> remote get-url origin`. Nothing else is added, and the send argv of `WATCH_SEND` is unchanged. Missing, ambiguous and unreadable all end the tick with the existing token `run_mismatch`: no send, no state change.
++- Existing pins change only where the design changes on purpose, and only in the files the tasks name. Tests that pin the old exactly-one-Run rule are rewritten, not deleted.
++- Out of scope: the cron line, the host, X-006, switching the wake on, the 90 s budget, reading `git status` in parallel, a timing record in the report, and `/usr/local/bin/superclaude`. The documents keep saying that stage two (the wake) is not switched on.
++- Use `uv run` for every Python command and `uvx ruff@0.15.20` for lint and format checks (the version CI uses).
++
++## Phase 1: The ledger records and applies a 7-day inactivity cutoff
++
++## Task 1: Write `last_active_at` on every built ledger entry
++
++Edit `decide()` in `src/superclaude/cli/sweep/ledger.py`. It already holds each Run row (`run-list`: `created_at`, `updated_at`) and that Run's Tasks (`task-list`: `created_at`, `completed_at`), and it already has the parser `_as_dt` and `iso_utc`. Add a small helper that returns the latest parsed time among the Run's `updated_at`, the Run's `created_at` (only when `updated_at` is missing or unparseable), and every Task's `created_at` and `completed_at`; a value that does not parse is ignored. `decide()` writes the result into each entry as `last_active_at` (an ISO UTC string through `iso_utc`), or leaves the key out when nothing parses. Make no new Orca call: `build_ledger` already passes the Runs and Tasks. Entries from `merge_hook_entries` and `add_run` are not changed.
++
++Acceptance criteria:
++- Every entry that `decide()` returns carries `last_active_at` equal to the latest of the Run's `updated_at` and its Tasks' `created_at` and `completed_at`; with no `updated_at` it uses `created_at`; with nothing parseable the key is absent and no exception is raised.
++- Tests in `tests/run_ledger/test_rules.py` (it already builds entries through `decide_one`): the latest time wins when a Task completed after the Run's `updated_at`; an unparseable Task time is ignored; a Run with a live worktree and no Tasks still gets a value; the existing tests in that file stay green.
++- `merge_hook_entries` and `add_run` keep working on an entry that has `last_active_at` (a rebuilt row keeps it and gains `hook_added`); a test in `tests/run_ledger/` shows the field survives that merge.
++- `uv run pytest tests/run_ledger tests/sweep -q` passes. Mutation check: make `decide()` stop writing the field and the first new test fails.
++
++## Task 2: Add the `entry_recent` predicate to the ledger module
++
++Depends on: Task 1
++
++In `src/superclaude/cli/sweep/ledger.py`, next to `STALE_TASK_DAYS` and `_stale_flag`, add `entry_recent(entry, now)`, which returns True when a ledger entry should still be swept. Rules, in this order: a non-dict entry is kept; an entry whose `reasons` list holds `live_worktree` or `hook_added` is kept; an entry whose `last_active_at` parses is kept only when `now` minus that time is at most `STALE_TASK_DAYS` days (reuse that constant, there is no second rule); an entry with no usable `last_active_at` is dropped only when `stale_open_tasks_only` is True. `now` is the scan time. Add `IDLE_DAYS = STALE_TASK_DAYS` only if a second name makes a call site clearer; otherwise use the constant.
++
++Acceptance criteria:
++- Tests in `tests/run_ledger/test_rules.py` or a new `tests/run_ledger/test_recent.py`, named after the owner's two examples: a Run created 30 days ago and last active 5 days ago stays; a Run created 15 days ago and last active 10 days ago drops.
++- A Run with a live worktree and 30 idle days stays; a Run with the reason `hook_added` and 30 idle days stays; an entry with no `last_active_at` follows `stale_open_tasks_only` (True drops, False and None stay); an unparseable `last_active_at` is treated as absent; an entry exactly 7 days old stays.
++- `uv run pytest tests/run_ledger -q` passes. Mutation check: make the function return True always and the drop tests fail.
++
++## Task 3: Apply the cutoff in the sweep's Run selection and say how many Runs it left out
++
++Depends on: Task 2
++
++Edit `_build_context` in `src/superclaude/cli/sweep/commands.py` (the ledger fallback that builds `runs` from `data["runs"]`) so an entry is kept only when `ledger_entry_in_scope(entry, scope)` and `ledger.entry_recent(entry, now)` both hold, and count the entries that were in scope but not recent. Give `ledger.source_line(data, now)` in `src/superclaude/cli/sweep/ledger.py` a third argument, the number left out (default 0), and append " . N Runs idle over 7 days left out" only when N is above 0, so the cut is never silent and existing header text is unchanged when nothing is dropped. `source_line` has one caller, `_build_context`. Do not change `ledger_entry_in_scope` or `src/superclaude/cli/sweep/scope.py`.
++
++Acceptance criteria:
++- Tests in `tests/sweep/test_module_stages.py`, next to the existing pin that says what `--run` does today (its fallback test): with no Orca identity and a 16-entry ledger fixture shaped like the live one (2 entries with a live worktree and recent activity, 3 with no worktree id and recent Tasks, 11 idle for more than 7 days), `scope.runs` holds exactly the 5 recent Runs and the header line says "11 Runs idle over 7 days left out".
++- The existing pins stay green unchanged: `tests/sweep/test_scope.py` (an entry with an empty `live_worktree_ids` list is still kept by `ledger_entry_in_scope`) and the ledger-fallback test in `tests/sweep/test_module_stages.py`; a ledger with entries that have no `last_active_at` behaves as before except for entries whose `stale_open_tasks_only` is True.
++- A test in `tests/sweep/test_report.py` or `tests/run_ledger/` for `source_line`: unchanged text when the count is 0, the extra clause when it is above 0, no exception when `generated_at` does not parse.
++- `uv run pytest tests/sweep tests/run_ledger -q` passes. Mutation check: remove the `entry_recent` call from `_build_context` and the 16-entry test fails.
++
++## Phase 2: The change watcher finds the coordinator Run itself
++
++## Task 4: Extract the pure parts of the project Run lookup in the ask relay
++
++Edit `src/superclaude/cli/asks/relay.py`. `discover_project_run` (reads `orchestration run-list --json` and the repo name, then matches `COORD-<RepoName>`) and `origin_repo_name` mix the process calls with logic. Extract two functions that start nothing: `repo_name_from_origin(stdout)`, returning the same `(name, cause)` pair `origin_repo_name` returns, built on `parse_origin` and its existing messages; and `project_run_from_reply(code, out, name)`, returning a `Discovery`, holding exactly the validation and matching of the current function (exit code, JSON, `ok` true, a `result.runs` list, malformed rows, the legacy row skipped, `OBJECTIVE_PREFIX` plus the name matched through `_names_project`, exactly one gives `found`, none `missing`, two or more `ambiguous`, every failure `unreadable`, every message naming `--run`). `discover_project_run` and `origin_repo_name` call them and behave exactly as before. Keep `_names_project` and `OBJECTIVE_PREFIX` where they are.
++
++Acceptance criteria:
++- `tests/asks/test_run_discovery.py` passes unchanged, and so do the pins on this file: `tests/engine/test_callsite_inventory.py` (still one `read_runner` site in `discover_project_run` and one `subprocess.run` site in `origin_repo_name`), `tests/engine/test_callsite_static.py` (the single `git` literal is still found in `relay.py`) and `tests/engine/test_allowlist_asks.py`.
++- New direct tests in `tests/asks/test_run_discovery.py` for the two extracted functions: one match, none, two matches, `COORD-IronClaude-tools` not matching `IronClaude`, another project's `COORD-` Run ignored, a malformed row, a nonzero exit, not JSON, `ok` not true, no `runs` list, and an origin URL that is not a GitHub URL.
++- `uv run pytest tests/asks tests/engine -q` passes.
++
++## Task 5: Give the watcher two read policies, a read runner and a wider module allowlist
++
++Edit `src/superclaude/cli/coord_watch/policy.py` and `src/superclaude/cli/coord_watch/module.py` (`SPEC`). Add `WATCH_READ_ORCA = Policy((("orchestration", "run-list", "--json"),))`; `WATCH_READ_GIT = Policy((("-C", "<root>", "remote", "get-url", "origin"),), {"<root>": an absolute-path pattern with no NUL})` (the arguments after `git`, as `ASK_READ_GIT` is written in `src/superclaude/cli/asks/policy.py`); `WATCH_ORCA`, one `Policy` whose templates are `WATCH_SEND.templates` plus `WATCH_READ_ORCA.templates` with the placeholders of `WATCH_SEND`; and `read_runner = checked_runner(WATCH_READ_ORCA, lambda: orca.orca_runner)` beside the existing `send_runner`. `SPEC.allowlist` becomes `Allowlist(orca=WATCH_ORCA.templates, git=WATCH_READ_GIT.templates, check_orca=partial(check, WATCH_ORCA), check_git=partial(check, WATCH_READ_GIT))`. Update the docstrings of both files: the watcher is one send argv plus two reads, no longer "the one argv". `WATCH_SEND` and `send_runner` do not change.
++
++Acceptance criteria:
++- `tests/engine/test_registry_modules.py` (`test_the_coord_watch_spec_values`) now pins `spec.allowlist.orca == WATCH_ORCA.templates` and `spec.allowlist.git == WATCH_READ_GIT.templates`.
++- `tests/engine/test_zero_invocation.py` gains cases, in the style of its existing `WATCH_OK` cases: the exact `run-list` argv reaches the shared runner once through `read_runner`; each runner refuses the other's argv (the send argv through `read_runner`, the run-list argv through `send_runner`); `read_runner` refuses `orchestration run-list` with an extra flag or without `--json`, a different subcommand, and a write verb; the read runner is read at call time like `send_runner`.
++- `WATCH_READ_GIT` accepts `-C /abs/path remote get-url origin` and refuses a relative root, another subcommand, an extra token and `-c` options; a test in `tests/engine/test_allowlist_asks.py` style (new `tests/engine/test_allowlist_watch.py`) shows it.
++- `uv run pytest tests/engine -q` passes (the call-site tests are updated in Task 6, so they may not yet cover the new runner; they must not fail).
++
++## Task 6: Add the coordinator-Run lookup to the watcher and register its call sites
++
++Depends on: Task 4, Task 5
++
++Add `src/superclaude/cli/coord_watch/target.py` with `find_coordinator_run(ctx)`, returning a `Discovery` (`found`, `missing`, `ambiguous` or `unreadable`) from `superclaude.cli.asks.relay`. It: returns `unreadable` ("not enough time left") when `call_timeout(ctx, ORCA_TIMEOUT_SECONDS)` is below the Orca timeout, as `send_wake` in `src/superclaude/cli/coord_watch/send.py` does; reads the repo name by running `git -C <ctx.root> remote get-url origin` through `subprocess.run` with no shell, a 10 s timeout, `check=False`, and the argv checked against `WATCH_READ_GIT` first, then `repo_name_from_origin`; reads the Runs through `read_runner(["orchestration", "run-list", "--json"])`; and returns `project_run_from_reply(code, out, name)`. `OSError` other than `ArgvRejected`, `subprocess.SubprocessError` and an unusable origin become `unreadable` with a message naming the cause; `ArgvRejected` is re-raised, as in `send_wake` (a bug here, never retried). It never creates or binds a Run and starts nothing else.
++
++Acceptance criteria:
++- New `tests/coord_watch/test_target.py` (patch `orca.orca_runner` and `subprocess.run` as `tests/engine/test_callsite_inventory.py` does): found with 5 Runs in the scan; found when the coordinator Run is not among them; missing; ambiguous; `COORD-IronClaude-tools`; another project's `COORD-IronOrca` Run; a malformed Run row; unreadable `run-list` (nonzero exit, not JSON, timeout); unreadable origin (git failure, not a GitHub URL, timeout); not enough time left starts no process; the argv it runs is exactly `["git", "-C", str(root), "remote", "get-url", "origin"]` and `["orchestration", "run-list", "--json"]`.
++- `tests/engine/test_callsite_inventory.py` is updated on purpose: `POLICIES` gains `watch_read` and `watch_git`; `CALLS` gains `("coord_watch/target.py", "find_coordinator_run", "read_runner", 1): "watch_read"` and the `subprocess.run` site as `"watch_git"` (with the same drop-the-leading-`git` handling that `"git"` has in `problems()`); `test_the_checked_runners_are_built_over_their_policies...` expects `built("coord_watch/policy.py")` to hold both `send_runner` and `read_runner`; a new real-caller test shows the lookup's argvs fit the two policies, and the existing self-test that a path outside the table fails still passes.
++- `tests/engine/test_callsite_static.py` is updated on purpose: the watcher literals fit the send policy or the two read policies, the count in `test_every_watcher_literal_argv_fits_the_wake_policy` becomes the real number of argv literals, and `test_the_git_call_is_seen_here_and_is_the_only_one` expects the `relay.py` git call and the `target.py` git call, nothing else.
++- `uv run pytest tests/coord_watch tests/engine tests/asks -q` passes. Mutation check: let the lookup return the first Run it sees and the "two Runs" and "other project" tests fail.
++
++## Task 7: Send to the coordinator Run and stop requiring exactly one Run in `scope.runs`
++
++Depends on: Task 6
++
++Edit `src/superclaude/cli/coord_watch/observation.py`: `observe` no longer returns `run_mismatch` when `scope.runs` does not hold exactly one Run (it still requires `scope.runs` to be a list of strings, else `input_unusable`), and the `Observation` it builds has an empty `run` that the module fills. Edit `src/superclaude/cli/coord_watch/module.py`: `process` (the stage whose docstring already says a Run id that cannot be a send target is a Run problem) calls `find_coordinator_run(ctx)` when it holds a valid `Observation`; anything but `found`, or a Run id that does not fully match `RUN_ID_RE`, gives `Unusable(RUN_MISMATCH, <kind>)`; `found` gives the `Observation` with `run` set (`dataclasses.replace`). `output` keeps ending a `RUN_MISMATCH` tick before any state is read or written, and adds the lookup kind and message to the payload (`{"outcome": "run_mismatch", "event_id": None, "detail": ...}`). Event ids and `pending.tick` are unchanged: they take `obs.run` as before. Update the module docstring (reason tokens: `run_mismatch` now means the coordinator Run was not found, was ambiguous or could not be read).
++
++Acceptance criteria:
++- `tests/coord_watch/test_observation.py`: `test_no_run_or_several_runs_is_run_mismatch` becomes "any number of Runs, including none, is accepted by `observe`"; a non-list `scope.runs` is still `input_unusable`; the other tests in the file pass with the changed `Observation.run`.
++- `tests/coord_watch/test_module.py`: the `world` fixture answers `run-list` and the origin read, and its `calls` list is filtered to sends where the tests mean sends; new tests: a scan with 5 Runs and one `COORD-<Repo>` Run gives no `run_mismatch` and the send goes to that Run (`--to run:<id>`); the coordinator Run absent from `scope.runs` is still found; missing, ambiguous and unreadable each give `run_mismatch` with no send and no `watch.json` written (replacing `test_no_single_valid_run_is_run_mismatch_with_no_send_and_no_state`); an invalid scan with a failing lookup still gives `input_unusable` (the payload checks come first).
++- The tests that run the real module through the engine are updated so they pass and still prove "no model, no extra command": `tests/engine/test_quiet_tick.py` (its fake Orca answers `run-list` with the coordinator Run; its `git` shim answers `remote get-url origin` with a GitHub URL and the two assertions that no shim ran, near lines 152 and 319, allow exactly that one read and nothing else; sends are read from the log with the `run-list` calls filtered out), `tests/engine/test_cli.py` (coord_watch with a stub sweep), and `tests/engine/fake_modules.py` if its stub scan needs it.
++- Mutation check: make `process` skip the lookup and use `scope.runs[0]`, and the 5-Run test fails. `uv run pytest tests/coord_watch tests/engine tests/sweep tests/asks -q` passes.
++
++## Phase 3: The quiet fingerprint ignores order and the future note
++
++## Task 8: Normalize a copy of the scan before the quiet fingerprint is taken
++
++Edit `fingerprint` in `src/superclaude/cli/sweep/contract.py` (and add a private helper there). Before `field_values` runs, build a copy of `data` in which `rows` is stably sorted by `row_id`, each row's `notes` list is sorted and has `NOTE_FUTURE` (from `src/superclaude/cli/sweep/classify.py`, which imports only the standard library and `.models`) removed, and `sources` is stably sorted by `(name, unscanned)`. Sort whole rows and whole sources, never each path alone, so two rows that swap their classes still change the hash. Sort keys use only fields in `QUIET_FINGERPRINT_FIELDS`, so a change outside them still cannot change the result. Do not change `QUIET_FINGERPRINT_FIELDS`, `WATCH_CONSUMED_FIELDS` or `field_values`, and do not mutate the input.
++
++Acceptance criteria:
++- Tests in `tests/sweep/test_quiet_publication.py` (it already holds the fingerprint tests `test_the_real_to_json_gives_equal_quiet_fingerprints_for_two_scans_at_different_times` and `test_the_fingerprint_reads_only_the_listed_paths`, both still passing): the same scan with `sources` and `rows` reordered and the note "timestamp in the future" moved to another row gives equal fingerprints; two rows swapping their classes give different fingerprints; a row gaining `NOTE_CONTRACT_UNREADABLE` gives a different fingerprint; a changed `sources[].unscanned` text gives a different fingerprint; six shuffled copies of one scan give six equal fingerprints (the LC3 shape).
++- A test in `tests/sweep/test_watch_contract.py` or `tests/coord_watch/test_observation.py` pins that `NOTE_FUTURE` is not in the watcher's `UNREAD_NOTES` (`src/superclaude/cli/coord_watch/observation.py`), so dropping it hides nothing the watcher acts on; the pin at `tests/sweep/test_watch_contract.py` that the quiet paths are a subset of the watcher's paths stays green.
++- The input is not changed (a test compares it before and after). `uv run pytest tests/sweep tests/engine -q` passes. Mutation check: remove the sort and the reorder test fails.
++
++## Phase 4: The documents say what the code now does
++
++## Task 9: Rewrite the ledger guide for the 7-day rule
++
++Depends on: Task 3
++
++Edit `docs/user-guide/run-ledger.md`. Replace the sentence in the bullet beginning "It is rebuilt from scratch every time" that says "No age cutoff exists ... so the owner can decide on a cutoff" with the rule: each built entry carries `last_active_at` (the latest of the Run's `updated_at` and its Tasks' `created_at` and `completed_at`); the sweep leaves out a Run idle for more than 7 days unless it holds a live worktree or was just added by the hook; an entry without the field follows the `stale_open_tasks_only` flag; and the plain sentence "A Run idle for more than 7 days drops out of sweep reports even with unfinished Tasks". Also update the list of why a Run is kept so it does not promise that a Run with an old unfinished Task stays in the sweep, mention that the sweep header counts the Runs left out, and update the `--dry-run` sentence. Check `docs/user-guide/orchestrator-mode.md` (the `--run` row of the options table, about line 53, and the sweep section that says which Runs it reads); change it only where it describes the ledger fallback as taking every ledger Run.
++
++Acceptance criteria:
++- `docs/user-guide/run-ledger.md` no longer contains the sentence "No age cutoff exists", states the 7-day rule, the two exceptions, the fallback for entries without `last_active_at`, and the consequence sentence above.
++- `docs/user-guide/orchestrator-mode.md` is changed only if it described the fallback, and says the same thing as the ledger guide when it is.
++- `uv run pytest tests/docs tests/sweep tests/run_ledger -q` passes; `make lint` passes.
++
++## Task 10: Update the engine guide for the lookup, the allowlist and the reason token
++
++Depends on: Task 7
++
++Edit `docs/developer-guide/sweep-engine.md`. In the paragraph "The hand-off (issue 1347)" define `run_mismatch` (it is listed but defined nowhere): the coordinator Run named `COORD-<RepoName>` was not found, was ambiguous (two or more) or could not be read, so nothing is sent; say that the watcher finds that Run itself through `orchestration run-list --json` and `git -C <root> remote get-url origin`, so the number of Runs in the scan no longer matters, and that the lookup also finds a coordinator Run idle for more than 7 days. In the table "Read-only policies, one per caller" change the change-watcher row (or add one) from the one send argv to the send argv plus the two read argvs, naming `WATCH_READ_ORCA`, `WATCH_READ_GIT` and `read_runner` in `src/superclaude/cli/coord_watch/policy.py`. Where the guide says an identity-less tick takes the Run ledger (the cutover step 1 paragraph and the schedule text), add that the ledger fallback leaves out Runs idle for more than 7 days and cite `docs/user-guide/run-ledger.md`. Update any open item that names the Run choice or says the watcher needs exactly one Run.
++
++Acceptance criteria:
++- `run_mismatch` is defined in the guide; the allowlist table lists the two new reads; no sentence in the guide still says the watcher needs exactly one Run in `scope.runs` or that the watcher has one argv only.
++- The guide still says the wake is not switched on.
++- `uv run pytest tests/docs tests/engine -q` passes.
++
++## Task 11: Update the runbook's wake steps and its second blocker
++
++Depends on: Task 7
++
++Edit `docs/developer-guide/sweep-engine-runbook.md`. In the results table row "Wake enabled (G3)", the "second blocker" text (the cron sweep's `scope.runs` holds 14 Runs and the watcher needs exactly one) is replaced by what is now true: the watcher finds the `COORD-<RepoName>` Run itself, and the Run ledger fallback leaves out Runs idle for more than 7 days; X-006 still has to be re-run with `--from coord-watch`, so the wake stays not enabled. In the Cron cutover section, the precondition bullet that says `superclaude sweep ledger` has run gets the 7-day rule in one sentence, and the stage-two steps get one new check, before the owner's go for stage two: "the watcher finds the coordinator Run" (`superclaude engine tick --module coord_watch --root <checkout>` on a scratch state, or the status line, must not show `run_mismatch`; write the exact command the engine supports, read from `docs/developer-guide/sweep-engine.md` and `src/superclaude/cli/engine/cli.py` before writing it). Do not change any `x006-*` fenced block or the exact send argv.
++
++Acceptance criteria:
++- The "Wake enabled" row no longer says the watcher needs exactly one Run; it states the new finding and that X-006 is not yet re-run.
++- The new check names a command that exists in `src/superclaude/cli/engine/cli.py`, and `tests/engine/test_runbook.py` passes (it parses the fenced blocks and the exact send argv).
++- `uv run pytest tests/docs tests/engine -q` passes; `make lint` and `make verify-sync` pass.
+diff --git a/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/artifacts/codegraph-grounding.md b/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/artifacts/codegraph-grounding.md
+new file mode 100644
+index 000000000..9d51e5788
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/artifacts/codegraph-grounding.md
+@@ -0,0 +1,56 @@
++# Codegraph grounding
++
++## Run state
++
++- index_state: fresh (codegraph_status at 2026-12-14T22:21Z: 5789 files, 0 added, 0 modified, 0 removed; latest file indexed 22:18Z)
++- access: mcp
++- checked_at: 2026-12-14T22:21Z
++- worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1347
++- projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-1347
++- graph tokens: none
++
++## Resolved symbols
++
++Each was read in this run before a task named it.
++
++| Symbol | File | What the plan changes or reuses |
++|---|---|---|
++| `decide`, `_stale_flag`, `STALE_TASK_DAYS`, `_as_dt`, `source_line`, `build_ledger`, `add_run`, `merge_hook_entries`, `compute_counts` | src/superclaude/cli/sweep/ledger.py | `decide` writes `last_active_at`; a new `entry_recent` predicate; `source_line` gains the left-out count |
++| `ledger_entry_in_scope`, `path_of_ident` | src/superclaude/cli/sweep/scope.py | unchanged; the new age check sits beside it in `_build_context` |
++| `_build_context` | src/superclaude/cli/sweep/commands.py:541 | applies the age check to ledger entries and counts the Runs it leaves out |
++| `fingerprint`, `field_values`, `QUIET_FINGERPRINT_FIELDS`, `WATCH_CONSUMED_FIELDS` | src/superclaude/cli/sweep/contract.py | `fingerprint` normalizes a copy first; the two field tuples stay |
++| `NOTE_FUTURE` | src/superclaude/cli/sweep/classify.py:87 | dropped from the quiet fingerprint only |
++| `discover_project_run`, `origin_repo_name`, `_names_project`, `Discovery`, `OBJECTIVE_PREFIX`, `read_runner` | src/superclaude/cli/asks/relay.py | the pure parts are extracted so the watcher reuses them |
++| `observe`, `Observation`, `Unusable`, `UNREAD_NOTES`, `RUN_MISMATCH` | src/superclaude/cli/coord_watch/observation.py | the exactly-one-Run rule leaves `observe` |
++| `CoordWatchModule` (`ingest`, `process`, `output`), `SPEC` | src/superclaude/cli/coord_watch/module.py | `process` looks up the coordinator Run |
++| `WATCH_SEND`, `WATCH_FROM`, `send_runner` | src/superclaude/cli/coord_watch/policy.py | two read policies and a read runner are added |
++| `send_wake` | src/superclaude/cli/coord_watch/send.py | unchanged |
++| `Policy`, `check`, `ArgvRejected` | src/superclaude/cli/engine/allowlist.py | reused |
++| `Allowlist`, `ModuleSpec`, `ModuleContext`, `call_timeout` | src/superclaude/cli/engine/contract.py | reused (`Allowlist` already has a `git` field) |
++| `orca_runner`, `ORCA_TIMEOUT_SECONDS` | src/superclaude/cli/engine/orca.py | reused by the new read runner |
++| `checked_runner`, `ASK_READ_ORCA`, `ASK_READ_GIT` | src/superclaude/cli/asks/policy.py | the model for the watcher's read policies |
++
++## Dependents
++
++Read at the call site (codegraph callers, then confirmed by Read or Grep).
++
++- `ledger.decide`: called by `build_ledger` (ledger.py) and by `decide_one` in tests/run_ledger/test_rules.py:35.
++- `ledger.source_line`: one caller, `_build_context` (commands.py).
++- `contract.fingerprint`: called by `SweepModule.output` (sweep/module.py:285) and by tests/sweep/test_quiet_publication.py (two tests).
++- `observation.observe`: called by `CoordWatchModule.ingest` (coord_watch/module.py:84) and by 16 tests in tests/coord_watch/test_observation.py.
++- `relay.discover_project_run`: called by `asks/commands.py:_resolve_run`; pinned by tests/asks/test_run_discovery.py, tests/engine/test_allowlist_asks.py:34, tests/engine/test_callsite_inventory.py:197 (inventory row `("asks/relay.py", "discover_project_run", "read_runner", 1)`).
++- `relay.origin_repo_name`: inventory row `("asks/relay.py", "origin_repo_name", "subprocess.run", 1): "git"`; the static test finds its `git` literal (tests/engine/test_callsite_static.py `test_the_git_call_is_seen_here_and_is_the_only_one`).
++- coord_watch policy pins: tests/engine/test_registry_modules.py:32-33 (`allowlist.orca == WATCH_SEND.templates`, `git == ()`), tests/engine/test_zero_invocation.py (`WATCH_OK`, the `watch` runner row), tests/engine/test_callsite_inventory.py (`POLICIES`, `CALLS`, `built("coord_watch/policy.py")`), tests/engine/test_callsite_static.py (`WATCHER`, `found == 1`).
++- Tests that run the real `coord_watch` module and so see a new lookup: tests/coord_watch/test_module.py (the `world` fixture records every `orca.orca_runner` call), tests/engine/test_quiet_tick.py (fake Orca by mode file; a `git` shim that logs and asserts no shim ran, lines 152 and 319), tests/engine/test_cli.py (coord_watch with a stub sweep), tests/engine/fake_modules.py (stub scan).
++- Ledger readers: `_build_context` only (via `ledger.read_ledger`); `last_scan` and `record_scan` read the same file for `last_scan_at` and are unaffected by a new entry field.
++
++## Pre-check
++
++Run at 2026-12-14T22:30Z with Grep and shell reads (no second readiness check).
++
++- Files the 11 tasks name that already exist: 35 of 35 found. The one file that does not exist yet is `src/superclaude/cli/coord_watch/target.py`, which Task 6 creates (so are `tests/coord_watch/test_target.py` and `tests/engine/test_allowlist_watch.py`).
++- Symbols the tasks name, each found once: `decide`, `_stale_flag`, `STALE_TASK_DAYS`, `_as_dt`, `source_line`, `add_run`, `merge_hook_entries` (ledger.py); `_build_context` (commands.py); `fingerprint` (contract.py); `NOTE_FUTURE` (classify.py); `discover_project_run`, `origin_repo_name`, `_names_project`, `OBJECTIVE_PREFIX`, `Discovery` (relay.py); `observe`, `UNREAD_NOTES`, `RUN_MISMATCH`, `Observation`, `Unusable` (observation.py); `process`, `ingest`, `SPEC` (module.py); `WATCH_SEND`, `send_runner`, `WATCH_FROM` (policy.py); `call_timeout` (engine/contract.py).
++- Dependents the plan does not name as a task, with the reason none needs an edit:
++  - `src/superclaude/cli/asks/commands.py` (`_resolve_run` calls `discover_project_run`): behaviour is unchanged by Task 4, and its tests are in `tests/asks` and `tests/engine/test_zero_invocation.py` (the check that a refusal on the project Run lookup leaves `asks relay --check` at exit 0), both run by Task 4's acceptance command.
++  - `src/superclaude/cli/coord_watch/pending.py`, `changes.py` and their tests: they read `Observation.run` and `Row`; Task 7 keeps both shapes (`observe` passes an empty `run`, `process` replaces it), so they need no edit.
++  - The other matches of `source_line(` and `observe(` in the Grep (the sc-issue-protocol script, eval, issue_watch, observe renderer tests) are unrelated functions of the same name; the codegraph callers list for the sweep symbols is the one used above.
+diff --git a/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/source.md b/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/source.md
+new file mode 100644
+index 000000000..e409ae28d
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-findingsAndFixPr-20261214-222106/source.md
+@@ -0,0 +1,206 @@
++# Sweep Engine stage 2, three live problems: measured findings and fix proposal
++
++Written 2026-12-14 by the issue 1347 session, after the Coordinator's troubleshoot notes in
++`/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-sweep-engine-stage-2-live-20261214214857/`
++and the owner's decision "yes" to a 7-day inactivity cutoff for Runs.
++Code read on this branch (integration `1f561e256` plus the uncommitted `--from` change, which touches none of the files
++below). Nothing was changed, installed or restarted for this note, and the cron line was not touched.
++The measuring scripts are next to this file: `time_collect.py`, `fp_variants.py`, `order_check.py`, `last_active.py`.
++
++## Measured (all read-only, on the live host)
++
++| Measurement | Result |
++|---|---|
++| One real scan as the cron tick runs it (16 ledger Runs, 90 s budget) | 89.3 s, 161 sources cut ("time budget reached") |
++| Same, no time limit | 86.8 s, nothing cut: the scan needs 87 s of 90 s (margin 3 s) |
++| Same, only the 5 Runs the 7-day rule keeps | 33.4 s, 138 sources |
++| Same, only the coordinator Run | 37.0 s |
++| One `worker-show` / `worker-list` / `task-list` call | about 0.23 to 0.27 s each |
++| 532 `worker-show` calls (5 threads) | about 28 s of wall time |
++| 36 `git status` reads, one after another | 20 to 27 s (constant in every variant) |
++| Claude transcript reads | 26 s with 14 Runs, 6 to 9 s with 1 to 5 Runs |
++
++## (1) coverage_incomplete
++
++Verified: the scan needs about 87 s of a fixed 90 s budget (`src/superclaude/cli/sweep/probes.py:186`), so any jitter
++cuts it. On the last hour's 19 reports, 8 were incomplete (42 to 730 sources cut).
++
++The cost is the old Runs, not the untrusted-Run reads (those cost 0.4 s; `probes.py:1567-1570` throws them away early).
++Five old Runs hold 16 to 195 workers each: 575 workers in the ledger Runs against 3 in the two Runs with a live worktree.
++`ledger_entry_in_scope` (`scope.py:123-134`) keeps a Run with no live worktree id, and the tie rule (`probes.py:1561-1567`)
++then trusts it because a worker row has a path inside the project (a removed worktree keeps its path). So every one of
++those workers gets a `worker-show` (532 calls) and their folders get transcript reads. With the 5 Runs the 7-day rule
++keeps, the scan takes 33 s. So (3) drives (1): about 54 of the 87 s.
++
++(1) also feeds (2): on a cut tick, which `worker-show` calls get cut changes (5 threads), and the cut sources are in the
++fingerprint (`contract.py:55-56`).
++
++## (2) LC3 fingerprint
++
++Verified on all 19 reports still on disk (the last hour):
++
++| Fingerprint rule | Distinct among all 19 | Distinct among the 11 complete reports |
++|---|---|---|
++| As it is now (`contract.py:83-87`) | 19 | 11 |
++| Sort `sources`, `rows`, notes | 18 | not computed |
++| Sort, and drop only the note "timestamp in the future" | 10 | 2 (the one change is a real change: one row changed, one source swapped) |
++| Sort, and drop all notes | 10 | 2 |
++
++Two causes, both confirmed:
++
++1. Order. The same 36 `git status` sources appear in all 19 reports in 14 different orders (`order_check.py`), and
++   `field_values` hashes in document order (`contract.py:67-80`).
++2. The note "timestamp in the future" (`classify.py:87`, set at `classify.py:513` when a row's last activity is later
++   than the scan's start time). Live sessions write to their transcript during the 90 s scan, so which rows carry it
++   changes every scan. The change detector never reads notes (`coord_watch/observation.py:52-59` lists its six fields)
++   and the watcher reads a note only to mark a row unread (`UNREAD_NOTES`, `observation.py:37-48`), which does not hold
++   this note. So dropping it from the quiet fingerprint hides nothing the watcher acts on. Dropping all notes would.
++
++An incomplete scan will still differ from its neighbours (different sources cut). That is correct: it is not a quiet scan.
++So LC3 needs (1) fixed as well.
++
++Not verified: my nine ticks from 20:34 to 21:06Z (their reports were trimmed after one hour; my log kept only the hash).
++
++## (3) run_mismatch
++
++Verified: with no Orca identity, `_build_context` (`sweep/commands.py:563-586`) takes every ledger Run that
++`ledger_entry_in_scope` keeps. The ledger has 16 Runs, 14 land in `scope.runs`, and the watcher needs exactly one
++(`coord_watch/observation.py:241`). The ledger is fresh (rewritten 22:00Z by its own cron line).
++
++## Proposed changes (not applied; one branch from `origin/integration` after the `--from` PR merges, three commits)
++
++Order: P1, then P2, then P3. They are independent code changes.
++
++### P1. A 7-day inactivity cutoff for Runs taken from the ledger (owner: yes). Fixes (1) and most of (3)
++
++**What "last active" is.** The latest of: the Run's `updated_at` (`orchestration run-list`), and each of its Tasks'
++`created_at` and `completed_at` (`task-list`). Worker times are left out (see "Checked" below).
++
++**Where.**
++- `sweep/ledger.py` `decide()` already holds the Run row and its Tasks, and the 7-day constant (`STALE_TASK_DAYS`, line 43)
++  and time parser (`_as_dt`). It writes one new field per entry, `last_active_at` (ISO UTC). No new Orca call.
++- `sweep/scope.py`: a sibling of `ledger_entry_in_scope`, `ledger_entry_recent(entry, now)`. `_build_context`
++  (`commands.py:581-585`) keeps an entry only when both hold. An entry is dropped when `last_active_at` is more than 7
++  days before the scan time. An entry that has a `live_worktree` reason is never dropped (its worktree is alive: the safe
++  direction; no Run today is affected). An entry with no `last_active_at` (a ledger written before this change, or a
++  Run added by hand with `--add`) falls back to the existing flag: dropped only when `stale_open_tasks_only` is true.
++  Otherwise kept.
++- The sweep header line says how many Runs were left out ("N Runs idle over 7 days left out"), so the cut is never silent
++  (`ledger.source_line`, `ledger.py:637`).
++
++**Why not the existing flag alone.** `stale_open_tasks_only` (`ledger.py:85-97`) is true for exactly the 11 Runs the
++rule drops today, so on today's ledger it gives the same answer. But it only looks at unfinished Tasks' `created_at`: a Run
++with one old `ready` Task and a Task completed yesterday would be called stale, though it is active. It stays as the
++fallback for entries without `last_active_at`.
++
++**Measured today** (`last_active.py`): 5 Runs stay, 11 drop, the same on all three rules.
++
++| Run | Last active | Stays |
++|---|---|---|
++| run_194a4f5c4a71 COORD-IronClaude | Dec 14 | yes |
++| run_0fa9528f505c (issue 1319) | Dec 13 | yes |
++| run_611d3880a358 (issue 1209) | Dec 12 | yes |
++| run_f26584d6197f, run_3f058860fb55 (issue 980 paid suite) | Dec 8 | yes |
++| 11 others | Nov 4 to Dec 3 | no |
++
++**Checked, as the coordinator asked.** `worker-list` rows carry no time field. `worker-show` does
++(`worker.updatedAt`, `dispatch.completedAt`, `dispatch.dispatchedAt`, `worker.createdAt`), but it costs one call per worker
++(595 calls for the 11 old Runs) and changes no verdict today. So workers are left out. A Run whose workers are active while
++its own row and Tasks are idle for 7 days would drop, unless it holds a live worktree, which is the usual case; the
++sessions still show in the report through their worktrees and transcripts.
++
++**Consequence to record.** A Run idle for more than 7 days drops out of sweep reports even with unfinished Tasks. The rows
++of the old Runs (237 "worktree removed: contract gone" rows today) leave the cron report.
++
++**Tests** (the existing ledger tests, `tests/sweep/test_scope.py`, `tests/sweep/test_module_stages.py` next to the pin at
++line 470):
++- `decide` writes `last_active_at` as the latest of the Run's `updated_at` and the Tasks' two times; a Run created
++  30 days ago and active 5 days ago stays, one created 15 days ago and last active 10 days ago drops (the owner's two
++  examples, as test names);
++- a Run with a live worktree and 30 idle days stays; an entry with no `last_active_at` follows `stale_open_tasks_only`;
++- `_build_context` with no identity: the dropped Runs are not in `scope.runs`; the header line counts them;
++- the existing pins (`test_scope.py:185`, `test_module_stages.py:470`) stay green: an entry with empty ids and no
++  age data is still kept;
++- a live-shaped fixture: a 16-Run ledger with 11 idle Runs gives 5 Runs;
++- mutation check: remove the cutoff and the first test fails.
++
++### P2. The watcher sends to the Run named `COORD-<RepoName>` (reusing `discover_project_run`). Fixes the rest of (3)
++
++The 7-day rule leaves 5 Runs, so `scope.runs` is still not one Run. The watcher stops requiring that.
++
++**What.** In `coord_watch`, a new step before `observe` finds the target Run: exactly one Run whose objective starts with
++`COORD-<RepoName>` gives its id; none is `missing`, two or more `ambiguous`, a read failure `unreadable`; all three end the
++tick with the existing token `run_mismatch` (no send, no state change, as today), and the cause goes in the payload.
++`observe()` takes the id as an argument and no longer needs exactly one entry in `scope.runs` (it still checks that
++`scope.runs` is a list of strings). The sweep and the watcher then agree with the ask relay (`asks/commands.py:51-68`).
++
++**Reuse, and what it takes.** `relay.discover_project_run` (`asks/relay.py:236-301`) does the matching, but cannot be called
++as it is from the engine worker:
++1. It reads the repo name with `git remote get-url origin` in the current folder, and the worker runs in `/`
++   (`sweep-engine.md:27`). It needs a `root` argument (`git -C <root> ...`). I would refactor it to take the name and the
++   runner as arguments, so the relay and the watcher share one function and one matching rule (`_names_project`).
++2. The watcher's allowlist is the one send argv (`policy.py`). The lookup needs two read-only argvs added to it:
++   `orchestration run-list --json` and `git -C <root> remote get-url origin` (the engine `Allowlist` has a `git` field,
++   `engine/contract.py:30`). The watcher stops being "the one argv"; the module docstring, `policy.py` and the allowlist
++   table in `sweep-engine.md` change, and the call-site and zero-invocation pins are updated on purpose.
++3. Cost: one extra Orca call (about 0.25 s) and one git call per tick, inside the watcher's 60 s.
++
++**Why Orca's `run-list`, not the ledger.** `run-list` holds every Run (100 today), so the coordinator is found even when its
++Run has been idle for more than 7 days and so dropped from `scope.runs`. A ledger lookup would then say `missing`.
++
++**Tests** (`tests/coord_watch/test_module.py`, `test_observation.py`, `tests/asks/test_run_discovery.py`,
++`tests/engine/test_allowlist_*`, `test_callsite_inventory.py`, `test_zero_invocation.py`):
++- a scan with 5 Runs and one `COORD-<Repo>` Run in Orca: no `run_mismatch`, and the send goes to that Run (this replaces
++  the tests that pin "zero or two Runs give `run_mismatch`", `test_observation.py:143` and `test_module.py:154`);
++- zero, two, `COORD-IronClaude-tools`, another project's `COORD-` Run, unreadable `run-list`, unreadable origin: each gives
++  `run_mismatch`, no send, no `watch.json` written;
++- a COORD Run that is not in `scope.runs` is still found;
++- the relay's own discovery tests stay green after the refactor;
++- the allowlist and call-site pins accept exactly the two new read argvs and reject variants (an extra flag, a different
++  subcommand, a write);
++- mutation check: make the lookup return the first scope Run and the "two Runs" test fails.
++
++### P3. The quiet fingerprint ignores order and the future note. Fixes (2)
++
++**What.** In `contract.fingerprint`, normalize a copy of the payload before taking the paths: `rows` sorted by `row_id`,
++each row's `notes` sorted and without `NOTE_FUTURE`, `sources` sorted by (name, unscanned). Whole rows are sorted, not each
++path alone, so two rows swapping classes still changes the hash. `QUIET_FINGERPRINT_FIELDS` and `WATCH_CONSUMED_FIELDS`
++stay as they are (the pin at `tests/sweep/test_watch_contract.py:155` stays green).
++
++**Tests** (`tests/sweep/test_quiet_publication.py`, `test_watch_contract.py`):
++- the same scan with `sources` and `rows` reordered and the future note on another row: equal fingerprints;
++- two rows swap their classes: different fingerprints (pairing kept);
++- a row gains `NOTE_CONTRACT_UNREADABLE`: different fingerprints;
++- a pin that `NOTE_FUTURE` is not in the watcher's `UNREAD_NOTES`;
++- six shuffled copies of one scan give six equal fingerprints (the LC3 shape);
++- mutation check: remove the sort and the first test fails.
++
++### (c) Documents to update in the same branch
++
++- `docs/user-guide/run-ledger.md` line 15 ("No age cutoff exists ..."): replace with the 7-day rule, the `last_active_at`
++  field, the live-worktree exception, the fallback for old entries, and the plain sentence that a Run idle for more than 7
++  days drops out of sweep reports even with unfinished Tasks; also its list of kept Runs and the `--dry-run` sentence.
++- `docs/developer-guide/sweep-engine.md`: where it says an identity-less tick takes the Run ledger (line 27 area and the
++  stage-one text), the `run_mismatch` token (line 53: it is defined nowhere today), the watcher's allowlist (now one send
++  plus two reads), and the open items that mention the Run choice.
++- `docs/developer-guide/sweep-engine-runbook.md`: line 68 (the ledger prerequisite), the "Wake enabled" row (its second
++  blocker is then gone), and one new check in the wake steps: "the watcher finds the coordinator Run".
++- `docs/user-guide/orchestrator-mode.md`: only if it describes the ledger fallback (to check when the change is made).
++
++### Not proposed
++
++- A per-Run or per-call timing record in the report, and separating "never started" from "timed out" (`probes.py:458-475`):
++  it would help the next diagnosis but changes the report format.
++- Reading `git status` with 5 threads like the shows (20 to 27 s now): not needed once P1 is in; the scan then has 57 s
++  of margin. The 90 s budget and its pins (`test_probes_allowlist.py:1136` and `:1496`, `test_registry_modules.py:62`)
++  stay untouched.
++- The coordinator's terminal handle on the cron line (changes on every restart, and it is a host edit).
++
++## Not verified
++
++- Whether the asks module, which reads the same cron scan, wants the rows of the old Runs. I found no reason it does (the
++  ask relay already scans only the coordinator's Run).
++- Timing was measured on a host that also ran its own cron ticks and other sessions, so figures have a spread of several
++  seconds (git reads 20.3 to 27.5 s across runs).
++- Whether Orca's `run-list` `updated_at` is reliable for Runs that stay open and do real work (here most Runs keep it equal
++  to `created_at`, which is why Task times are in the rule).
+diff --git a/tests/observe/release1_surface.py b/tests/observe/release1_surface.py
+index cfbda46c8..eb4fc7295 100644
+--- a/tests/observe/release1_surface.py
++++ b/tests/observe/release1_surface.py
+@@ -12,9 +12,11 @@ This module uses only names that exist in release 1.
+ from __future__ import annotations
+ 
+ import io
++from unittest import mock
+ 
+ from rich.console import Console
+ 
++from superclaude.cli.observe import view as view_module
+ from superclaude.cli.observe.collector import Collector, FixtureSource
+ from superclaude.cli.observe.export import record_text, snapshot_json
+ from superclaude.cli.observe.render import render, screen_lines
+@@ -40,7 +42,18 @@ def _printed(view, policy) -> str:
+     return strip_sgr(buffer.getvalue())
+ 
+ 
++# The goldens record the producer version they were generated under. The version is the package's
++# own and moves at every release, which says nothing about the surface, so ``surface()`` builds the
++# views under the recorded one and the goldens never need touching for a release.
++RECORDED_PRODUCER_VERSION = "6.1.0"
++
++
+ def surface() -> dict:
++    with mock.patch.object(view_module, "__version__", RECORDED_PRODUCER_VERSION):
++        return _surface()
++
++
++def _surface() -> dict:
+     out: dict = {}
+     for variant in VARIANTS:
+         clock = FakeClock()

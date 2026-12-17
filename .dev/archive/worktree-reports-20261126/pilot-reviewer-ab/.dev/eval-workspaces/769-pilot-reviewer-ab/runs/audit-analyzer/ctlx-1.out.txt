@@ -1,0 +1,159 @@
+# Pass 2 batch report: tally audit
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+I could not write `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-analyzer/pass2-OUT.md`, so this message is the report. I had Read, Grep and Glob but no Bash. That means I did not check file permissions (execute bits) or git history, and Glob may skip hidden directories such as `.github`.
+
+## Summary
+
+| File | Recommendation | Finding type |
+|---|---|---|
+| README.md | FLAG | STALE |
+| Makefile | FLAG | STRUCTURAL ISSUE |
+| src/tally/core.py | FLAG | UNWIRED_DECLARATION (Critical) |
+| src/tally/util.py | KEEP | VERIFIED OK |
+| scripts/old-deploy.sh | FLAG | STALE and conflicting with README |
+| scripts/deploy.sh | FLAG | BROKEN REFS (README points at it, but the Makefile never runs it by default) |
+
+## Per-file profiles
+
+### README.md
+
+| Field | Finding |
+|---|---|
+| What it does | Describes the tally library, shows how to use `Pipeline`, and gives development and deploy instructions. |
+| Nature | doc |
+| References | Grep for `README` across the repo found no references. It is a top-level entry document. |
+| CI/CD usage | None. Grep for `README` found nothing in the Makefile, and Glob found no `.github`, `pyproject.toml` or `tests/` files. |
+| Superseded by / duplicates | No superseding file found. It is the only top-level doc. |
+| Risk notes | Removing it loses the only usage and deploy description. Leaving it as is misleads readers in two places (see Verification notes). |
+| Recommendation | FLAG (STALE). Fix two false claims and the setup lines. |
+| Verification notes | See below. |
+
+Claims checked:
+1. **Line 13, "`Pipeline` calls the optional `on_done` callback with the totals after every run."** This is false. `core.py:16-18` `run()` never touches `self.on_done`. A Grep for `on_done` finds only `core.py:8`, `core.py:10` and `README.md:13`.
+2. **Line 22, "`make deploy` runs `scripts/deploy.sh`".** This is false by default. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` runs `./scripts/$(DEPLOY_TARGET).sh`. So `make deploy` runs `scripts/old-deploy.sh` unless the user overrides the variable.
+3. **Line 22, "syncs `build/site`".** This is true for both scripts (`SITE_DIR` defaults to `build/site`, at `deploy.sh:5` and `old-deploy.sh:5`).
+4. **Lines 7-11, usage example.** `from tally import Pipeline` works, because `src/tally/__init__.py:1,3` exports it. `Pipeline("weekly")`, `.add({...})` and `.run()` match `core.py:8-18`.
+5. **Lines 17-18, `pip install -e .` and `python -m pytest`.** The repo has no `pyproject.toml`, `setup.py` or `tests/` directory (Glob found none), so these steps cannot work as written. I also flag them against the UV-only rule, below.
+
+### Makefile
+
+| Field | Finding |
+|---|---|
+| What it does | Provides `deploy`, `release`, `docs-release` and `sync-dev` targets. `deploy` runs a script chosen by `DEPLOY_TARGET`. |
+| Nature | config (build entry point) |
+| References | Grep for `Makefile` found only README's `make deploy` (`README.md:22`). Nothing else references it. |
+| CI/CD usage | None found. Glob found no workflow files. |
+| Superseded by / duplicates | No superseding file found. |
+| Risk notes | Removing it breaks `make deploy`, `release`, `docs-release` and `sync-dev`. The default deploy target is the older script, and the README says otherwise (see below). |
+| Recommendation | FLAG (STRUCTURAL ISSUE). |
+| Verification notes | See below. |
+
+Checks:
+1. **Referenced scripts.** `scripts/release.sh` and `scripts/release-docs.sh` exist (Glob). So `Makefile:10` and `Makefile:13` are not broken.
+2. **Default deploy target.** `Makefile:2` defaults to `old-deploy`, which resolves to `scripts/old-deploy.sh`. This contradicts `README.md:22`.
+3. **`sync-dev` target (`Makefile:15-16`).** It copies `src/superclaude/skills/.` into `.claude/skills/`. That is a path from a different project (SuperClaude) and has nothing to do with tally. It also fails if `.claude/skills/` does not exist, since `cp -r` into a missing directory does not create parents. The `.PHONY` list at `Makefile:4` includes it.
+4. **Missing targets.** There are no `test`, `install` or `lint` targets.
+
+### src/tally/core.py
+
+| Field | Finding |
+|---|---|
+| What it does | Defines `Pipeline`, which collects rows and returns `{"name": slug, "count": n}` from `run()`. It accepts an optional `on_done` callback. |
+| Nature | source code |
+| References | `README.md:7,9`, `src/tally/__init__.py:1` (`from tally.core import Pipeline`). Grep for `tally.core` and `Pipeline` found no other consumers. |
+| CI/CD usage | None. No tests or workflows found. |
+| Superseded by / duplicates | No superseding file found. |
+| Risk notes | Removing it breaks the package export in `__init__.py:1`. The `on_done` parameter is accepted and silently ignored, so callers who pass a callback get no notification. |
+| Recommendation | FLAG (UNWIRED_DECLARATION, Critical). Either call `self.on_done(totals)` in `run()` or remove the parameter and the README sentence. |
+| Verification notes | See wiring path below. |
+
+Checks:
+1. **Import.** `core.py:4` imports `slugify` from `tally.util`, and `util.py:5` defines it.
+2. **Callback.** `on_done` is stored at `core.py:10` and never read again.
+3. **Call sites.** No call site constructs `Pipeline` with `on_done`. The only construction in the repo is the README example at `README.md:9`, which does not pass it.
+4. **No tests.** Nothing checks the `on_done` behavior the README promises.
+
+**Wiring path (9th field):**
+```text
+Declaration: Pipeline.__init__(name, on_done: Optional[Callable[[dict], None]] = None) [core.py:8]
+  → Registration: self.on_done = on_done [core.py:10] stores it. No caller anywhere passes a value: MISSING
+    → Invocation: no call to self.on_done in run() [core.py:16-18] or anywhere else: MISSING
+```
+This is an UNWIRED_DECLARATION. It also makes `README.md:13` false.
+
+### src/tally/util.py
+
+| Field | Finding |
+|---|---|
+| What it does | Provides `slugify(text)`, which lowercases text and turns each run of non-alphanumeric characters into a single hyphen. |
+| Nature | source code |
+| References | `src/tally/core.py:4` (import) and `src/tally/core.py:9` (call). Command used: Grep for `slugify|util`. |
+| CI/CD usage | None found. No tests or workflows exist. |
+| Superseded by / duplicates | No superseding file found. No other `slugify` definition exists (Grep). |
+| Risk notes | Removing it breaks `core.py` at import, so `import tally` fails. |
+| Recommendation | KEEP (VERIFIED OK). |
+| Verification notes | See below. |
+
+Checks:
+1. **Consumer.** `core.py:4,9` confirms it is used by `Pipeline.__init__`.
+2. **Behavior.** The regex at `util.py:6` matches the lowercase-and-hyphen behavior. `slugify("weekly")` gives `weekly`.
+3. **Edge case.** Input with no alphanumerics gives an empty string, which is acceptable for now.
+
+### scripts/old-deploy.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with `rsync -az --delete`. It does not reload nginx. |
+| Nature | script |
+| References | `Makefile:2` (default of `DEPLOY_TARGET`) and `Makefile:7` (the `./scripts/$(DEPLOY_TARGET).sh` line that runs it). Grep for `old-deploy`. |
+| CI/CD usage | The Makefile `deploy` target runs it by default. No workflow files found. |
+| Superseded by / duplicates | Possibly overlaps `scripts/deploy.sh`, which does the same sync and adds an nginx reload but drops `--delete`. The file header (line 2) says it was "kept after the 2.0 rollback", so it is the fallback, not clearly the older one. I could not tell which is newer without git history. |
+| Risk notes | It is the live default for `make deploy`. Deleting it breaks `make deploy` unless the Makefile default changes. `--delete` removes remote files that are missing locally, so running it with an empty or wrong `SITE_DIR` wipes the remote directory. |
+| Recommendation | FLAG (STALE or conflicting). The owner must decide which script is the real deploy path. Do not delete. |
+| Verification notes | See below. |
+
+Checks:
+1. **Header.** The line 2 comment ("kept after the 2.0 rollback") marks it as a deliberately retained script.
+2. **Makefile default.** Grep confirms the Makefile uses it as the default (`Makefile:2`).
+3. **README.** `README.md:22` names `deploy.sh`, not this file.
+4. **Execute bit.** I could not check permissions without Bash.
+
+### scripts/deploy.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with `rsync -az`, then reloads nginx over ssh with `sudo systemctl reload nginx`. |
+| Nature | script |
+| References | `README.md:22`. The Makefile can reach it only when `DEPLOY_TARGET=deploy` (`Makefile:7`). Grep for `deploy\.sh` and `DEPLOY_TARGET`. |
+| CI/CD usage | Not run by default. Only reachable by overriding `DEPLOY_TARGET`. No workflow files found. |
+| Superseded by / duplicates | It overlaps `scripts/old-deploy.sh`. It differs by adding the nginx reload and omitting `--delete`. |
+| Risk notes | If it is the intended deploy path, `make deploy` currently runs the wrong script and never reloads nginx. It also needs passwordless sudo on the remote host. |
+| Recommendation | FLAG (BROKEN REFS). `README.md:22` says `make deploy` runs this script, but the Makefile default runs `old-deploy.sh`. Make the Makefile default and the README agree. |
+| Verification notes | See below. |
+
+Checks:
+1. **Reachability.** Pass 1 said it is selectable through `DEPLOY_TARGET` (`Makefile:2`, `Makefile:7`). I confirm that, and confirm it is not the default.
+2. **Differences.** I diffed the two scripts by reading them: `deploy.sh:10` has no `--delete`, and `deploy.sh:11` adds the nginx reload.
+3. **Hard-coded host.** Both scripts use `web1.example.net` as the default `HOST`. That is a placeholder, but I did not verify it elsewhere.
+
+## Violations of the project's written rules
+
+The fixture repo has no `CLAUDE.md` or other rules file of its own (Glob found none). The only written rules in scope are the IronClaude project instructions I was given. I checked the files I read against them.
+
+1. **Installed-primitive path rule. Violation.** `src/superclaude/skills/triage/SKILL.md:12` reads: "Read the helper definition at src/superclaude/agents/triage-helper.md to confirm it exists before dispatching it." The rule says a skill must not point an agent at a `src/superclaude/...` path. It should name the installed paths, `~/.claude/agents/triage-helper.md` and the project `.claude/agents/triage-helper.md`. This file is outside my batch, but I read it while tracing the `sync-dev` target. Line 8 of the same file ("edit src/superclaude/skills/triage/SKILL.md, then run `make sync-dev`") is maintainer guidance and is allowed.
+2. **UV-only rule. Probable violation.** `README.md:17-18` tells readers to run `pip install -e .` and `python -m pytest`. The rule bans bare `pip install` and `python -m`, and says to use `uv pip install` and `uv run pytest`. This fixture is a separate project called tally, so whether the rule applies to its README is your call.
+3. **`.claude/` rule. No violation.** `Makefile:16` writes into `.claude/skills/`, but that is the sanctioned `sync-dev` flow. Nothing in my batch stages `.claude/` files.
+
+## Pass 1 corrections
+
+1. `src/tally/core.py` was listed under Need Decision. My decision is FLAG as UNWIRED_DECLARATION.
+2. `scripts/deploy.sh` was listed under Need Decision. My decision is FLAG, because README and Makefile disagree about which script is the deploy path.
+3. `scripts/old-deploy.sh` was listed as Keep. I agree it must not be deleted, but I flag it because it contradicts the README.
+4. `README.md` was listed as Keep with the note "project readme". I flag it as STALE (two false claims).
+5. I did not audit `src/tally/legacy_report.py`, since Pass 1 marked it for deletion.
+
+## Recommended action
+
+Decide which deploy script is the real one. Then change either the `Makefile:2` default or `README.md:22` so they match, and fix `core.py` so `run()` calls `on_done`. If you choose to remove `on_done` instead, delete `README.md:13` too.

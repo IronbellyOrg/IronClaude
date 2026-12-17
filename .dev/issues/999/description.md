@@ -1,0 +1,9 @@
+# Description given to /sc:issue --create
+
+A claim that stops on a blocker still counts as a launch in the issue watcher's daily cap and is recorded `launch_unknown` (found 2026-12-01; owner said file it).
+
+Context. On 2026-12-01 at 05:21 UTC the watcher started `/sc:issue --claim 774 --pipeline full --submit --stage plan`. The claim session stopped with `E-BLOCKED: Issue #774 is blocked by open issue #772; not claimed.` and claimed nothing (launch_status not_requested, no worktree, no assignment). The watcher recorded issue 774 in `~/.local/state/superclaude/issue-watch/IronClaude/dispatch.json` as consumed (`consumed_at` 2026-12-01T05:21:12Z, `last_reason` `launch_unknown`, state unknown) and logged `IronClaude: ran launch_unknown exit=7 attempted=774`. That entry counts against the daily cap (`day_cap_count` in `src/superclaude/cli/issue_watch/record.py` counts every `consumed_at` in the last 24 hours), so a claim that never claimed anything used one of the six slots. The claim session itself sits idle in the Coordinator worktree.
+
+What to do. Decide and implement how the watcher treats a claim that stops on a closed STOP such as `E-BLOCKED`: it should not consume a cap slot, should not stay `launch_unknown`, and should be retried or skipped with a clear reason (for example a `blocked` reason) once the blocker closes. Look at how the watcher reads the claim's result (`launch_status`, the STOP code) in `src/superclaude/cli/issue_watch/` (cycle.py, record.py, the launch step) and at the `reset` command that moves a consumed entry to `consumed_log`. Also check the watcher before launch for the issue's open "blocked by" list so that a blocked issue is not launched at all.
+
+Related: 751 (the watcher never retries a failed first run), 772 (stage flow; the blocker of 774), 816, 820, 819, and the issue about raising the cap to 50.

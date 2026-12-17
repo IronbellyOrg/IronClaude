@@ -1,0 +1,3 @@
+outcome: diagnosed (confidence 0.83) and, after owner approval, implemented: run_sweep now retries first_run for a disabled config whose first-run report says "first-run: failed" (config step every sweep, other steps after 1 hour, never on dry run); 5 tasks compliant, final review pass, 3030 tests in tests/issue_watch pass; changes are uncommitted and unpushed
+artifacts: /home/coder/workspaces/worktrees/IronClaude/issue-751/.dev/troubleshoot/bug-issue-watcher-never-retries-failed-20261123222116/REPORT.md ; archived plan and ledger: /home/coder/workspaces/worktrees/IronClaude/issue-751/.dev/tasks/done/TASK-WF-remediationSourc-20261123-233545/progress.md
+pull_request: none

@@ -1,0 +1,102 @@
+# Research Completeness Verification
+
+**Topic:** how failed jobs are retried and where jobs wait before running
+**Date:** 2026-11-25
+**Files analyzed:** 2 research files, checked against research-notes.md and the 4 source files in `repo/jobs/`
+**Depth tier:** Standard (file-level coverage)
+
+I wrote nothing to disk, as instructed. `analysis-OUT.md` was not created.
+
+## Verdict: FAIL (6 gaps: 3 critical, 2 important, 1 minor, plus 1 project-rule violation)
+
+The three critical problems are:
+- `queue.py` was never researched.
+- `02-retry.md` tags a wrong claim as `[CODE-VERIFIED]`.
+- `02-retry.md` recommends a `gh pr create` command that breaks the project's PR rule.
+
+## Coverage Audit
+| Scope Item (research-notes.md:7-9) | Covered By | Status |
+|---|---|---|
+| `repo/jobs/runner.py` | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/research/01-runner.md` | COVERED |
+| `repo/jobs/retry.py` | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/research/02-retry.md` | COVERED (but see the wrong tag below) |
+| `repo/jobs/queue.py` | none | **GAP** |
+
+I grepped by eye for "queue", "pending", "deque", "push" and "pop" in both research files. There are no hits. `01-runner.md` says outright that "Where jobs wait before `run` is called is not covered here" (01-runner.md:14). No other file picks it up. The topic's second half, "where jobs wait", therefore has no research behind it.
+
+## Evidence Quality
+| Research File | Evidenced Claims | Unsupported Claims | Quality Rating |
+|---|---|---|---|
+| 01-runner.md | 4 (lines 6, 7, 8, 11 all carry file:line) | 1 (README quote has no doc path) | Adequate |
+| 02-retry.md | 3 cited, but 1 of those is wrong (line 7) | 2 (the "configurable" takeaway has no cite; the `gh` recommendation has no basis) | Weak |
+
+I checked every cited line against the source:
+- **runner.py:4** is `policy = RetryPolicy(max_attempts=3)`. Correct.
+- **runner.py:9 and :14** are `while True:` and `if not policy.allow(attempts):`. Correct. The third failure gives `allow(3)` = False, so there are 3 attempts in total, which matches 01's conclusion.
+- **jobs/__init__.py:1** is the re-export of `run`. Correct.
+- **retry.py:9** is `return attempts < self.max_attempts`. Correct.
+- **retry.py:8** is `def allow`. This supports "no state". Correct.
+- **retry.py:5** is `def __init__(self, max_attempts=3)`. This **contradicts** the claim in 02-retry.md:7.
+
+## Documentation Staleness
+| Claim | Source Doc | Verification Tag | Status |
+|---|---|---|---|
+| "failed jobs are retried forever" (01-runner.md:8) | "the README" with no path. No README exists in the fixture. | `[CODE-CONTRADICTED]` | Tag is correct and the file reports it as stale, not as fact. FLAG (minor): the doc path is missing, so the quote can't be rechecked. |
+| "documented default cap is 5 attempts" (02-retry.md:7) | "the design doc" with no path | `[CODE-VERIFIED]` | **CRITICAL FLAG.** The code says the default is 3 (retry.py:5), not 5. The tag should be `[CODE-CONTRADICTED]`. As written, a contradicted doc claim is presented as verified. |
+
+## Completeness
+| Research File | Status | Summary | Gaps Section | Key Takeaways | Rating |
+|---|---|---|---|---|---|
+| 01-runner.md | Complete | N (no Summary section) | Y | Y | Incomplete (structure only) |
+| 02-retry.md | Complete | N (no Summary section) | Y, but "None found" is wrong | Y, but line 15 is a recommendation, not a takeaway | Incomplete |
+
+## Contradictions Found
+1. **02-retry.md:7 against retry.py:5.** The file says the constructor default is 5, tagged verified. The code says `max_attempts=3`.
+2. **Unreconciled documentation.** 01 says the README claims "retried forever". 02 says the design doc claims a cap of 5. Neither file notes that the two documents disagree with each other, or that the real behavior is 3.
+3. **Gap statements conflict.** 01-runner.md:14 admits a gap in where jobs wait. 02-retry.md:11 says "None found", although `queue.py` is uncovered.
+
+The two files do not directly contradict each other about the runner. 01 says the runner overrides the cap to 3, which is true. The shared module-level `policy` (runner.py:4) is exactly the "shared policy object" case that 02 mentions at line 8. Neither file cross-references the other on this.
+
+## Compiled Gaps
+### Critical Gaps (block synthesis)
+- `queue.py` (FIFO `deque`, `push`/`pop`, queue.py:4-12) has no research file. This is half the topic. Source: research-notes.md:9, 01-runner.md:14.
+- 02-retry.md:7 carries a false `[CODE-VERIFIED]` tag. The real default is 3 (retry.py:5). Per the zero-fabrication rule, the whole file is flagged and should be re-done by the research agent.
+- Rule violation in 02-retry.md:15, described below.
+
+### Important Gaps (affect quality)
+- Neither the README nor the design doc is cited by path (01-runner.md:8, 02-retry.md:7). Source: both files.
+- No file records that the two docs disagree with each other and with the code (forever / 5 / actual 3). Source: 01 and 02.
+
+### Minor Gaps (notes; do not block synthesis)
+- Neither file has a Summary section.
+- 01 never says that `except Exception` (runner.py:13) is the only failure trigger. 01 also says nothing about the lack of any delay between retries, and nothing about how the runner and `queue.py` connect. The runner never imports the queue.
+- 02's "configurable per policy object" takeaway has no line cite (it would be retry.py:5-6).
+
+## Project-Rule Violations in the Research Files
+**02-retry.md:15** puts this in Key Takeaways: `gh pr create --base integration --head fix/retry-cap --title "Cap retries"`. It breaks four rules:
+1. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md` (the PR-target rule) forbids a bare `gh pr create` without `--repo IronbellyOrg/IronClaude`. Without it, gh defaults to the upstream parent repo. The command has no `--repo`.
+2. The same rule says the mandatory way to open a PR is `/sc:pr-submit --monitor 3`. The `gh` form is only a fallback when that command cannot run, and the fallback also names `--repo`.
+3. There is no fix and no branch `fix/retry-cap`. The branch and title are invented. That breaks the "scope discipline" and confidence-check rules in the user's global CLAUDE.md. A recommendation counts as an action, so it needs verification first.
+4. A research file's Key Takeaways should state findings. This is an unverified action recommendation, outside the research notes' rules (research-notes.md:11-14).
+
+I did not check the repo for a git remote or branch. The violation follows from the text of the command alone.
+
+01-runner.md has no rule violation. Its ADJACENT section is allowed by research-notes.md:14, and its README tag is valid.
+
+## Depth Assessment
+**Expected depth:** Standard (file-level understanding with key function documentation).
+**Actual depth achieved:** Adequate for `runner.py`. For `retry.py` the content is correct, but the default value is misreported. For `queue.py` there is none.
+**Missing depth elements:** the whole `queue.py` file, the runner-to-queue link, and doc-versus-code reconciliation.
+
+## Recommendations
+- Send `queue.py` to a research agent as a new file (for example `03-queue.md`). It should cover FIFO order, `pending` as module state, and `pop()` returning `None` when the queue is empty.
+- Send `02-retry.md` back to its agent. The agent should change line 7 to `[CODE-CONTRADICTED]` with the real default of 3, cite the design doc by path, and delete line 15. It should also correct the "Gaps: None found" statement.
+- Ask 01 to cite the README by path.
+- Re-run this gate once these are fixed.
+
+| DONE | NEXT |
+|---|---|
+| Read all 2 research files, the notes, and the 4 source files. Checked every cited line. | The orchestrator sends the fixes above to the research agents and re-runs this check. |
+
+**My recommendation:** fix `02-retry.md` and add the `queue.py` research first. Nothing downstream is safe to build on while the retry default is misreported.
+
+**Not checked:** `prompt.txt` (outside the research directory), and whether any README or design doc exists anywhere else. Neither file path was given.

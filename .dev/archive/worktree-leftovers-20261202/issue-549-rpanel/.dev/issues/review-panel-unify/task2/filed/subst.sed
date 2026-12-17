@@ -1,0 +1,15 @@
+s/#PARENT\b/#992/g; s/NUM_PARENT\b/992/g
+s/#RP14\b/#1011/g; s/NUM_RP14\b/1011/g
+s/#RP13\b/#1010/g; s/NUM_RP13\b/1010/g
+s/#RP12\b/#1009/g; s/NUM_RP12\b/1009/g
+s/#RP11\b/#1008/g; s/NUM_RP11\b/1008/g
+s/#RP10\b/#1007/g; s/NUM_RP10\b/1007/g
+s/#RP9\b/#1006/g; s/NUM_RP9\b/1006/g
+s/#RP8\b/#1005/g; s/NUM_RP8\b/1005/g
+s/#RP7\b/#1004/g; s/NUM_RP7\b/1004/g
+s/#RP6\b/#1003/g; s/NUM_RP6\b/1003/g
+s/#RP5\b/#1002/g; s/NUM_RP5\b/1002/g
+s/#RP4\b/#1001/g; s/NUM_RP4\b/1001/g
+s/#RP3\b/#1000/g; s/NUM_RP3\b/1000/g
+s/#RP2\b/#998/g; s/NUM_RP2\b/998/g
+s/#RP1\b/#997/g; s/NUM_RP1\b/997/g

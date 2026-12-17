@@ -1,0 +1,32 @@
+contract_version: "1.9.0"
+status: partial                       # Tier 2 required by the rubric (coverage_degraded: parsed-sparse) and not run
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-698/.dev/reflect/pre-design-20261129040523/REPORT.md
+confidence_calibrated: 0.67           # blind calibrator (haiku class), mean of five dimensions
+escalation_rule_matched: null
+coverage_pct: null
+coverage_pct_union: 0.96              # 25 of 26 inferred rows covered
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-026]
+finding_counts: {blocking: 0, label_high: 0, medium: 1, note: 3}
+citations_total: 28
+citations_revalidated: 28
+citations_dropped: 0
+evidence_validator_ran: true
+executor_exclusion_degraded: true
+executor_class_source: log-heuristic
+executor_class_resolved: true
+t2_model_class_diversity: degraded
+calibrator_diversity: degraded        # calibrator and the one remaining reviewer class are both haiku-class
+adversarial_unavailable: false
+merge_method: null                    # no Tier 2, no merge
+degraded_components: [t2-reviewer-pool, input-tree-hash-not-computed]
+needs_human_decision: false
+input_sha256:
+  tasklist: 3e5c4795e744bda8454cc3018d8e8271dcd7296b5883fadf96eeca6e55b4b6c9
+  spec: c4fd0c7e3ad00528844ba624d096ad8e13050efa0a8f495346aebef06ddd8fa6
+input_drift_detected: false
+not_run: no code, no tests; the Wave 5 memory writes and the metrics export were not performed in this run

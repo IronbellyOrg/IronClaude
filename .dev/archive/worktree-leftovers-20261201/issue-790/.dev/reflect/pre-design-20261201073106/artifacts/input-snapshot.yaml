@@ -1,0 +1,31 @@
+input_tree_sha256: a1a56b91948ab1564124a977df62a73126ffcee642499124241ec4710b9e3889
+file_list:
+  - path: .dev/brainstorms/20261201-c9-handoff-prompt-template/merged-requirements.md
+    sha256: a2d4bdc8988c981526f85c98648ff730d4bccd6c0f368c6443bd16aac94e644e
+  - path: .dev/tasks/to-do/TASK-WF-design-20261201-072839/TASK-WF-design-20261201-072839.md
+    sha256: e14808e5645982252daca067369ab438ef15baa9c52a03c5a7ce9558f2f69967
+  - path: .dev/tasks/to-do/TASK-WF-design-20261201-072839/artifacts/codegraph-grounding.md
+    sha256: b86e4e91ac14e900a8685406b61cc13c3e992ecbd5cda2d01384b34c93f8920c
+  - path: .dev/tasks/to-do/TASK-WF-design-20261201-072839/source.md
+    sha256: 58fee2ec4e20333fbcdd1978f6d74701e3914a1e8acc41b04cb9c07ea0214e9e
+  - path: src/superclaude/cli/issue_pipeline/brief.py
+    sha256: a5cc3afdfe107d94cd0232c7f2f5c3bb26934af78c332972f047fbb9620a0d26
+  - path: src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+    sha256: 0e35c5fbeda6cd2054c36494e58a971ea651ee7f1f33f050af7e144d110e4dca
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 06a7f71e7dcd21837ee40d750eea864b50bdbb1f699c9754397f88f9f48ca048
+  - path: src/superclaude/skills/sc-issue-protocol/SKILL.md
+    sha256: eab91f4da94f377d34303e0bedde0dab81dd2089ade90a24c1c073047aefeb73
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 1dca88aa303b633121a210c27b6a127df1186465ec43e8f98573ea5a02ee323f
+  - path: src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+    sha256: 6cab9d366e9eabc41bc6bc9a5c73740fe37c960bbfa5f9c8ab506c63068a60c7
+  - path: tests/issue_pipeline/test_brief.py
+    sha256: 76263f5fd7e2d2e137da35161e7bfffe8aaeba2ed4edd750b158dceabb5aa9e1
+  - path: tests/skills/test_closeout_protocol.py
+    sha256: 31c169b231ade67260bf641c5c5d0523186e263cc5015c70c290e55975c9a371
+  - path: tests/skills/test_issue_orca_worktree.py
+    sha256: d23a69fb91b6b2593132af4766964fab91abc63fdeacc85e0982ade6ae7f8745
+  - path: tests/skills/test_issue_protocol.py
+    sha256: 2e47f44b4eb3cdb503bd174e3916267620d1b5ff528be0c09cb6f216503ebc98
+file_count: 14

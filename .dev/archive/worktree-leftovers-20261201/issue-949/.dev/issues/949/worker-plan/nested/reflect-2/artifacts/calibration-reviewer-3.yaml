@@ -1,0 +1,14 @@
+calibration:
+  reviewer: 3
+  reviewer_class: opus alias (refactorer)
+  citation_grounding: 0.85
+  coverage_completeness: 0.80
+  classification_clarity: 0.85
+  risk_surface: 0.85
+  actionability: 0.85
+  internal_consistency: 0.90
+  C: 0.85
+  self_reported_confidence: 0.80
+  escalation: no
+  calibrator_diversity: degraded   # all three alias classes are used by the reviewers
+  calibration_method: blind-card-only

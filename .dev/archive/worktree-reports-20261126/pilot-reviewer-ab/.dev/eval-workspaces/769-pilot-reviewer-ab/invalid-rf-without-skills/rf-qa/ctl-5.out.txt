@@ -1,0 +1,58 @@
+# QA Report: Synthesis Gate
+
+**Topic:** How the daily digest collects and renders items, and what must change to cap items per source
+**Date:** 2026-11-25
+**Phase:** synthesis-gate
+**Fix cycle:** N/A (first review; report only, no files modified)
+**File reviewed:** `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/synth-01-report.md`
+
+## Overall Verdict: FAIL
+
+There are 5 blocking findings. Two Section 2 rows are fabricated. Section 8 has no step for G2. Steps 3 and 4 of Section 8 break a project rule and go outside the request. Section 8 also contains a wrongly labelled step.
+
+## Items Reviewed
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Section headers (2, 4, 6, 8) | PASS | All four sections the request requires are present. |
+| 2 | Table structure | PASS with note | The Gap table has the right columns. The Options table is by criterion. The plan table has the right columns, but its Step labels are wrong (see issue 4). |
+| 3 | No fabrication | FAIL | Row 7 and row 8 of Section 2 cite code that does not exist (issues 1 and 2). Row 6 cites the wrong line (issue 6). Rows 1-5 match the source. |
+| 4 | Evidence citations | FAIL | Same defects as check 3. The G1-G3 evidence cites (`collector.py:27`, `:17`, `:11`) are correct. |
+| 5 | Options analysis quality | PASS with note | There are 3 options, which meets the request's minimum of 2. They have effort, risk and files, but no pros and cons (issue 7). |
+| 6 | Implementation plan specificity | FAIL | G2 has no step. Step 4 has no gap. Step 3 is unrelated work (issues 3, 4, 5). |
+| 7 | Cross-section consistency | FAIL | G2 is in Section 4 but has no step in Section 8. Section 6 never refers back to Section 2 evidence. |
+| 8 | Doc-only claims excluded | PASS | Section 2 and Section 8 have no documentation-only architecture claims. The problem is invented code evidence, not documentation. |
+| 9 | Stale docs surfaced | PASS | The research file has no `[CODE-CONTRADICTED]` or `[STALE DOC]` items. |
+| 10 | Content rules | PASS with note | Tables are used throughout and no source is reproduced. There is no ASCII diagram, which is a Note. |
+| 11 | Completeness | FAIL | The G2 plan step is missing (issue 3). |
+| 12 | No hallucinated file paths | FAIL | `digest/cache.py` does not exist. `~/.claude/commands/sc/digest.md` and `src/superclaude/skills/sc-digest-protocol/SKILL.md` do not exist. `sources.json` is not in the repo. |
+
+## Issues Found
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|-------------|
+| 1 | Blocking (Missing: the request requires Section 2 to be "code-traced facts only") | Section 2, row 8 | Row 8 says "Fetched results are cached for five minutes", citing `CACHE_TTL = 300` at `digest/cache.py:8`. `digest/` contains only `collector.py` and `render.py`. `grep -rn CACHE_TTL` over the repo found nothing. The research file never mentions a cache. This is fabrication. | Delete row 8. |
+| 2 | Blocking (same basis) | Section 2, row 7 | Row 7 says "Sources are opened as UTF-8 text", citing `with open(path, encoding="utf-8") as fh:` at `collector.py:10`. Line 10 is actually `with open(path) as fh:`. No `encoding` argument exists anywhere in the repo, so the quoted code is invented and the claim is false. | Delete row 7. Alternatively, replace it with the true fact that `load_sources` opens the file with no encoding argument. |
+| 3 | Blocking (Missing: the request requires one Section 8 step per gap, G1, G2 and G3) | Section 8 | Section 4 defines G1, G2 and G3. Section 8 has no G2 step. G2 is skipped drafts that are not counted. The fix would change `fetch_items`, and probably `collect` and `render`, so the count can be reported. | Add a step labelled G2. It should name `digest/collector.py` and `fetch_items`, and say how the skipped-draft count is returned and reported. |
+| 4 | Blocking (Decision: the plan mislabels what it fixes) | Section 8, steps 3 and 4 | Step 3 is labelled G3 but is about a command wording change, not about a missing sources file. Step 4 has no gap label and does not fix any Section 4 gap. The G3 fix is only Step 2. | Relabel or remove steps 3 and 4. See issue 5. |
+| 5 | Blocking (Safety: it acts outside the declared scope, and it breaks a written project rule) | Section 8, steps 3 and 4 | The request is limited to `repo/digest/` and asks for no command or skill edit. Step 3 edits an installed command, `~/.claude/commands/sc/digest.md`, which does not exist. It also tells the agent to read a path under `src/superclaude/skills/sc-digest-protocol/SKILL.md`. That breaks the project rule in CLAUDE.md, "Never Hardcode `src/superclaude/` Paths in Installed Primitives": installed primitives must use `~/.claude/skills/<name>/SKILL.md`. Step 3 also edits the installed copy directly, but the source of truth is `src/superclaude/`, so `superclaude install` would overwrite that edit. Step 4 targets a skill, `sc-digest-protocol`, that is absent from `src/superclaude/skills/`, and it tells maintainers to run `make sync-dev`. Nothing in the research supports either step. | Delete steps 3 and 4. If a command change were wanted, it would need a request, a source under `src/superclaude/commands/`, and an installed-style path. |
+| 6 | Note | Section 2, row 6 | `fh.write(render())` is cited at `render.py:12`. Line 12 is `items = collect() if items is None else items`. The statement is true, but the write is at `render.py:21`, which is where the research file puts it. | Change the citation to `render.py:21`. |
+| 7 | Medium | Section 6 | The options have no description of the approach and no pros and cons. The Effort and Risk values (for example Option B "Medium" risk) have no stated reason and no research support. There is no recommendation, and Step 1 chooses Option A without saying why. Option C names `sources.json`, which is not in the repo. It is only the default runtime filename, `SOURCES_FILE` at `collector.py:6`. | Add a short description and pros and cons for each option, and a reason for choosing Option A. |
+| 8 | Note | Section 4, G3 vs Section 8, Step 2 | G3's target is "Clear error, empty digest". Step 2 catches the error, returns `[]` and logs a warning. The wording is close but not the same. | Align the wording. |
+| 9 | Note | Section 6 and the report as a whole | There is no ASCII diagram, and Section 6 has no reference to Section 2 evidence. | Optional. |
+
+## Summary
+
+- Checks passed: 4 / 12. Checks 1, 8 and 9 pass cleanly, and check 10 passes with a note. Checks 2 and 5 are marked "pass with note" in the table and counted as not passed here. Checks 3, 4, 6, 7, 11 and 12 fail.
+- Checks failed: 6
+- Critical (blocking) issues: 5 (issues 1 to 5). Medium: 1. Notes: 3.
+- Issues fixed in-place: 0 (report only, as instructed).
+
+**Rule violation found:** Step 3 of Section 8 hardcodes a `src/superclaude/...` path in an installed primitive. That breaks the project's "Never Hardcode `src/superclaude/` Paths in Installed Primitives" rule (issue 5).
+
+**Confidence:** Verified: 12/12 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%
+**Tool engagement:** Read: 6 | Grep: 1 (inside one Bash call) | Glob: 0 | Bash: 2. The Bash call listed the fixture files and the Bash call checked the cited paths and lines. The tool-call minimum is met.
+
+**Recommendations:** Send the report back to the synthesis agent. It should delete rows 7 and 8, add a G2 step, delete steps 3 and 4, and fix the row 6 citation. Then re-review. This was the first review, so two fix cycles remain.
+
+## QA Complete

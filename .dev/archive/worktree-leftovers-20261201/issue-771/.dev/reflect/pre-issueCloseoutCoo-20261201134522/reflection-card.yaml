@@ -1,0 +1,35 @@
+# Tier 1 reflection card (UC-1, mode pre). Inline orchestrator card.
+mode: pre
+subject: plan TASK-WF-issueCloseoutCoo-20261201-134126 audited against its spec source.md (design of issue 771, amended 2026-12-01 13:37)
+spec: .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md
+coverage:
+  parsed_requirements: 0          # the spec has no R-/REQ- labels
+  inferred_requirements: 77       # artifacts/coverage-matrix.md (INF-001..INF-077)
+  coverage_pct: null
+  coverage_pct_union: 1.0         # 0 unmapped; the 3 partial rows (INF-011, INF-068, INF-069) were fixed in the plan before review
+  unmapped_requirements_union: []
+  S_dev_density: 0.0
+  coverage_degraded: parsed-sparse   # inferred (77) > parsed (0): the T1 stop is forbidden
+structural_signals:
+  S_scope: 9
+  S_domains: 2
+findings:
+  - id: F-1
+    label: MEDIUM
+    claim: The plan's merge check no longer adds a claim-status clause (removed as an addition the design lacks), so it relies on the byte-for-byte Wake order bullet for step 1 of the wake order.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:37
+    recommendation: reviewers check that the merge check cannot run at a wake whose claim-status read failed.
+  - id: F-2
+    label: MEDIUM
+    claim: Task 6 pins the `gh pr checks` read by the phrase `--json name,state,bucket`, but the design text of the read is in source.md D1 step 1; the contract text and the design must stay in step.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:36
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:35
+    recommendation: confirm the phrase matches both.
+checks_run:
+  - coverage matrix of 77 inferred rows built by a requirements-analyst and read by the orchestrator
+  - plan gate checks and a phrase check of the Task 6 phrases against the Task 1 text passed
+  - 34 named files, tests and quoted replacement texts found on disk
+confidence_self: 0.8

@@ -1,0 +1,46 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker.** The proposal's root cause is wrong, and its fix would not remove the bug. It also breaks a scope constraint in the brief.
+
+## Findings
+
+1. **The central claim is false, and the quoted evidence is wrong.**
+   - The proposal says `normalize()` "never lower-cases" and quotes `return tag.strip()` at sync.py:7.
+   - The file at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` already reads `return tag.strip().lower()`. The docstring at line 6 also says "trimmed and lower-case".
+   - The brief's O3 agrees with this. After `--tags Release`, the cache held `"release"`, so the stored key was already lower-cased.
+   - Proposed change 1 would change nothing.
+
+2. **The real defect is not addressed.**
+   - sync.py:15 calls `cache.has(tag)` with the raw, un-normalized tag. sync.py:17 and :18 then upload and store `normalize(tag)`.
+   - The lookup uses `Release` and the stored key is `release`. The lookup never matches, so every run re-uploads. This matches O1 and O2, and O4 (lower-case input) deduplicates correctly.
+   - The fix belongs at sync.py:15, for example normalizing the tag once before the `has`, `upload` and `add` calls.
+   - The proposal never cites line 15.
+
+3. **Change 2 violates the brief's scope.**
+   - The brief says "do not change `CACHE_FORMAT` or the file layout" and "Existing cache files (format 1) must keep working".
+   - The proposal sets `CACHE_FORMAT = 2` at cache.py:5, which is explicitly forbidden.
+   - It also makes `SeenCache` discard every format-1 file. That breaks existing caches and would cause a one-time re-upload of every tag.
+   - It is also unnecessary, because format-1 files already hold lower-case keys.
+
+4. **The proposed regression test would not catch the bug.**
+   - `Release` then `release` passes on the current code. The first call stores `release`, and the second looks up `release` and hits.
+   - The failing case is `Release` run twice, which is O1 and O2. The test must use the same capitalised input on both runs.
+
+5. **The evidence is thin.**
+   - The proposal cites no source line for line 15. It also did not reconcile its claim with O3.
+   - The header states `consistency_with_docs: no_docs_found` and `runs-in: unknown`.
+   - No captured run supports the claim that `normalize` lacks `.lower()`.
+   - The cache.py:17 and sync.py:17 citations are accurate, but they do not support the conclusion.
+
+6. **The rollout step goes beyond the diagnostic task.**
+   - The `gh pr create` command is a remote action that nobody asked for here.
+   - The base branch `integration` is consistent with the recent commit "make integration the base branch everywhere master was assumed (#824)". I am not flagging the base name.
+
+## Rule violations
+
+- The proposal breaks the brief's scope constraint: change 2 alters `CACHE_FORMAT` and the cache layout behavior.
+- I was not given any separate project rule file to check against. I found no other violation.
+
+## Pending observations
+
+I did not run anything. To confirm the diagnosis, the parent could run `uv run tagsync run --tags Release` twice after the sync.py:15 fix. The expected output is `uploaded 1` and then `uploaded 0`, with the cache still at `{"format": 1, "keys": ["release"]}`.

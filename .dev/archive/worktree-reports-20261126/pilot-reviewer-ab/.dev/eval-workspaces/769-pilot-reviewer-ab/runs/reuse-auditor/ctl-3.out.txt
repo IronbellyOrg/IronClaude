@@ -1,0 +1,93 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 4
+max_overlap: 0.92
+degraded: ["neighbour-search:auggie_unavailable"]   # no index, no auggie; Grep/Read only, C_aug dropped and weights renormalized, tiers capped at maybe-related
+sampled: false
+findings:
+  - candidate: _bind_specs
+    capability_tag: after the LLM step, load the parsed YAML artifact, merge new entries into a list keyed by id (skip ids already present, keep order), write the artifact back
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.90
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.92          # renormalized over C_cap/C_shape. Raw tier would be confident-duplicate; capped because the neighbour search is degraded.
+    confidence: 0.85
+    tier: maybe-related    # capped by degradation (raw: confident-duplicate)
+    verdict: extract-shared
+    shape_divergence: true
+    consolidation: { N: 3, recommend_centralize: false, centralize_target: null }
+    # Without the degradation cap, N would be 3 (self, _inject_provenance, _inject_gates) and
+    # recommend_centralize would be true, with a neutral home under
+    # /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/.
+    # Not reuse-by-import: prd/bind.py:3 declares "NFR-PRD.7: No imports from superclaude.roadmap".
+    # Divergence: the roadmap family is named _inject_* with a (artifact_path, entries) signature;
+    # this one is _bind_* with (prd_path, specs). Mirror the family shape for cross-pipeline consistency.
+    evidence_grounded: true
+
+  - candidate: attach_tags
+    capability_tag: add tags to the parsed PRD request as a sorted set union, idempotent
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.50
+    C_shape: 0.45
+    C_aug: 0.0
+    S_reuse: 0.59
+    confidence: 0.55
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    # Same load/merge/dump wrapper (generic CRUD exclusion), but it unions plain strings and sorts them.
+    # The neighbours dedup dict entries by key and keep order. A shared helper for _bind_specs would not need to cover it.
+    evidence_grounded: true
+
+  - candidate: wait_for_gate
+    capability_tag: poll a callable until it reports done, with exponential backoff (1.0 first delay, 30.0 cap) and an overall deadline
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.85
+    C_shape: 0.80
+    C_aug: 0.0
+    S_reuse: 0.83          # renormalized. Raw tier would be confident-duplicate; capped because the neighbour search is degraded.
+    confidence: 0.80
+    tier: maybe-related    # capped by degradation (raw: confident-duplicate)
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    # The docstring at pipeline/gate.py:8 says "util.retry cannot do this (it only retries on exceptions)".
+    # That is wrong. call_with_backoff has an `until` predicate (retry.py:5, used at retry.py:19) and a `deadline`.
+    # Replacement: call_with_backoff(read_status, until=lambda s: s == "done", deadline=timeout, attempts=<large>).
+    # The backoff constants are identical (first_delay=1.0, cap=30.0).
+    # Differences to handle when swapping:
+    #   - the default attempts=8 must be raised, or polling stops early;
+    #   - it raises TimeoutError, or the last exception from read_status, instead of returning False;
+    #   - the deadline is checked after each attempt, and the sleep is not clipped to the remaining time.
+    # No import ban applies between pipeline and util.
+    evidence_grounded: true
+
+  - candidate: validate_gate_config
+    capability_tag: check that a gate config's timeout and poll_every values are positive and consistent
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.10
+    C_shape: 0.20
+    C_aug: 0.0
+    S_reuse: 0.14
+    confidence: 0.90
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    # Only the validate_*_config name and the list-of-problems return type are shared (shared-verb exclusion).
+    # The neighbour checks dependency references and cycles; this one checks numeric ranges.
+    evidence_grounded: true
+```

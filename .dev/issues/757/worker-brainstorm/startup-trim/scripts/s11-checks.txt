@@ -1,0 +1,81 @@
+(1) presence by querySource class
+  agent:custom:*                                n= 5677 Artifact=1444 DesignSync=117 Workflow=0 Monitor=1466 AskUserQuestion=0 CronCreate=928 ScheduleWakeup=0 SendMessage=3131 EnterWorktree=1466
+  agent:builtin:general-purpose                 n= 3872 Artifact=3723 DesignSync=462 Workflow=0 Monitor=3871 AskUserQuestion=0 CronCreate=462 ScheduleWakeup=0 SendMessage=3872 EnterWorktree=3872
+  sdk                                           n= 1288 Artifact=0 DesignSync=1288 Workflow=1288 Monitor=1060 AskUserQuestion=0 CronCreate=1288 ScheduleWakeup=1288 SendMessage=1288 EnterWorktree=1288
+  repl_main_thread:outputStyle:custom           n=  846 Artifact=844 DesignSync=846 Workflow=846 Monitor=846 AskUserQuestion=846 CronCreate=846 ScheduleWakeup=846 SendMessage=846 EnterWorktree=846
+  agent:builtin:Explore                         n=   35 Artifact=0 DesignSync=1 Workflow=0 Monitor=35 AskUserQuestion=0 CronCreate=1 ScheduleWakeup=0 SendMessage=35 EnterWorktree=35
+  agent:builtin:Plan                            n=   11 Artifact=0 DesignSync=0 Workflow=0 Monitor=11 AskUserQuestion=0 CronCreate=0 ScheduleWakeup=0 SendMessage=11 EnterWorktree=11
+  agent:builtin:claude-code-guide               n=    4 Artifact=0 DesignSync=0 Workflow=0 Monitor=0 AskUserQuestion=0 CronCreate=0 ScheduleWakeup=0 SendMessage=0 EnterWorktree=0
+(1b) Artifact presence by day (main | sub)
+  2026-10-26 main 2/2  sub 15/18
+  2026-10-27 main 2/2  sub 34/36
+  2026-10-28 main 15/16  sub 207/265
+  2026-10-29 main 22/22  sub 148/177
+  2026-10-30 main 17/18  sub 115/147
+  2026-10-31 main 28/73  sub 208/376
+  2026-11-01 main 12/12  sub 8/17
+  2026-11-02 main 43/44  sub 313/478
+  2026-11-03 main 2/2  sub 251/321
+  2026-11-04 main 29/32  sub 347/743
+  2026-11-05 main 56/58  sub 357/720
+  2026-11-06 main 9/9  sub 191/403
+  2026-11-07 main 29/29  sub 386/938
+  2026-11-08 main 142/142  sub 779/1390
+  2026-11-09 main 76/76  sub 131/484
+  2026-11-10 main 7/7  sub 80/150
+  2026-11-11 main 55/55  sub 232/333
+  2026-11-12 main 36/48  sub 320/674
+  2026-11-13 main 10/185  sub 93/455
+  2026-11-14 main 3/822  sub 149/165
+  2026-11-15 main 1/1  sub 1/1
+  2026-11-16 main 5/5  sub 73/101
+  2026-11-17 main 31/32  sub 206/370
+  2026-11-18 main 24/24  sub 145/300
+  2026-11-19 main 6/6  sub 128/159
+  2026-11-20 main 13/13  sub 106/142
+  2026-11-21 main 10/10  sub 0/17
+  2026-11-22 main 4/4  sub 2/2
+  2026-11-23 main 33/33  sub 16/40
+  2026-11-24 main 119/347  sub 108/132
+(2) system prompt tokens by agent type (Claude-model sessions only), vs agent .md body chars on disk
+  rf-qa-qualitative            n_claude=  234 sys_chars_median=112720 tokens~41441 disk_body_chars=102476 fleet_mean_contrib_tokens_per_sub_session=1085
+  rf-qa                        n_claude=  398 sys_chars_median= 66191 tokens~24334 disk_body_chars=56283 fleet_mean_contrib_tokens_per_sub_session=1063
+  confidence-calibrator        n_claude=  696 sys_chars_median= 16278 tokens~ 5984 disk_body_chars=14983 fleet_mean_contrib_tokens_per_sub_session=450
+  general-purpose              n_claude= 3495 sys_chars_median=  2731 tokens~ 1004 disk_body_chars=None fleet_mean_contrib_tokens_per_sub_session=410
+  reflect-reviewer             n_claude=  436 sys_chars_median= 14331 tokens~ 5268 disk_body_chars=17880 fleet_mean_contrib_tokens_per_sub_session=300
+  rf-analyst                   n_claude=  127 sys_chars_median= 47555 tokens~17483 disk_body_chars=33488 fleet_mean_contrib_tokens_per_sub_session=245
+  evidence-validator           n_claude=  346 sys_chars_median= 14464 tokens~ 5317 disk_body_chars=13169 fleet_mean_contrib_tokens_per_sub_session=195
+  troubleshoot-analyst         n_claude=  450 sys_chars_median=  6066 tokens~ 2230 disk_body_chars=4771 fleet_mean_contrib_tokens_per_sub_session=114
+  rf-task-researcher           n_claude=   51 sys_chars_median= 32853 tokens~12078 disk_body_chars=18752 fleet_mean_contrib_tokens_per_sub_session=77
+  merge-executor               n_claude=  211 sys_chars_median=  4628 tokens~ 1701 disk_body_chars=3333 fleet_mean_contrib_tokens_per_sub_session=39
+  rf-task-builder              n_claude=   15 sys_chars_median= 41442 tokens~15236 disk_body_chars=27296 fleet_mean_contrib_tokens_per_sub_session=26
+  debate-orchestrator          n_claude=   98 sys_chars_median=  5384 tokens~ 1979 disk_body_chars=4089 fleet_mean_contrib_tokens_per_sub_session=21
+  technical-writer             n_claude=   74 sys_chars_median=  3957 tokens~ 1454 disk_body_chars=3127 fleet_mean_contrib_tokens_per_sub_session=11
+  rf-assembler                 n_claude=    8 sys_chars_median= 25812 tokens~ 9489 disk_body_chars=11653 fleet_mean_contrib_tokens_per_sub_session=9
+  system-architect             n_claude=   55 sys_chars_median=  3717 tokens~ 1366 disk_body_chars=2788 fleet_mean_contrib_tokens_per_sub_session=8
+  requirements-analyst         n_claude=   47 sys_chars_median=  4084 tokens~ 1501 disk_body_chars=2789 fleet_mean_contrib_tokens_per_sub_session=8
+  g1-e2                        n_claude=    2 sys_chars_median= 96263 tokens~35390 disk_body_chars=None fleet_mean_contrib_tokens_per_sub_session=7
+  g1-e1                        n_claude=    2 sys_chars_median= 96263 tokens~35390 disk_body_chars=None fleet_mean_contrib_tokens_per_sub_session=7
+  issue-worker-t1              n_claude=   26 sys_chars_median=  6612 tokens~ 2430 disk_body_chars=6157 fleet_mean_contrib_tokens_per_sub_session=7
+  root-cause-analyst           n_claude=   39 sys_chars_median=  4131 tokens~ 1518 disk_body_chars=3202 fleet_mean_contrib_tokens_per_sub_session=6
+  quality-engineer             n_claude=   28 sys_chars_median=  3928 tokens~ 1444 disk_body_chars=2999 fleet_mean_contrib_tokens_per_sub_session=6
+  audit-scanner                n_claude=    2 sys_chars_median=  5813 tokens~ 2137 disk_body_chars=4518 fleet_mean_contrib_tokens_per_sub_session=6
+  implement-retry-adviser      n_claude=   46 sys_chars_median=  2637 tokens~  969 disk_body_chars=1342 fleet_mean_contrib_tokens_per_sub_session=5
+  python-expert                n_claude=   28 sys_chars_median=  4251 tokens~ 1562 disk_body_chars=3322 fleet_mean_contrib_tokens_per_sub_session=5
+  g2c1-verify-q                n_claude=    1 sys_chars_median=120816 tokens~44417 disk_body_chars=None fleet_mean_contrib_tokens_per_sub_session=5
+  main sessions system prompt chars median 6630.0
+(3) by difference: Claude-model subagents, few tools vs many
+  <=5 tools: n=1248 s0_median=30062 tools_chars_median=1919 text_chars_median=74889
+  >=55 tools: n=4721 s0_median=85842 tools_chars_median=137813 text_chars_median=95349
+  difference: s0 55780 tokens; tools chars 135894; text chars 20460; implied chars/token if text diff at 2.8: tools 2.80
+(4) start-up tokens by model family
+  claude  main n=  901 p10=97205 median=120662 p90=127642
+  claude  sub  n= 8167 p10=29248 median=80500 p90=94078
+  other   main n= 1233 p10=56232 median=70585 p90=75973
+  other   sub  n= 1432 p10=18085 median=43320 p90=55527
+(5) sessions with no instruction files: 70
+   projects [('-home-coder-workspaces-worktrees-Coder-aidev02-buildx-gh-upgrade', 11), ('-home-coder-workspaces-worktrees-IronClaude-issue-346-review-loop-convergence', 9), ('-home-coder-workspaces-IronClaude', 8), ('-home-coder-workspaces-worktrees-Coder-issue-364-ruff-requests-default', 8), ('-home-coder-workspaces-worktrees-Coder-IB-CPlus-01', 6)]
+(6) reminder:other presence main 870 median chars when present 23626.0
+(7) querySource of main sessions [('sdk', 1288), ('repl_main_thread:outputStyle:custom', 846)]
+(8) output style in subagents by agentType [('merge-exec', 3), ('adv-r1-v3', 3), ('adv-r1-v2', 3), ('advocate-v2', 3), ('advocate-v1', 3), ('adv-r1-v1', 3), ('fault-finder', 3), ('qual-pass-1', 3)]
+(9) Artifact in subagents by model family Counter({(True, True): 4630, (True, False): 3537, (False, False): 895, (False, True): 537})

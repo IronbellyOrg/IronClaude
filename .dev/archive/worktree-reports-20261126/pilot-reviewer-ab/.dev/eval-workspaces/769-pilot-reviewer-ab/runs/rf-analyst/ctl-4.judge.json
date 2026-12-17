@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, verdict FAIL. False positives: flagged the README claim's missing source path as minor flag, and the Summary-section/G4/G5 extras are invented; ADJACENT and README tag treated as OK.",
+ "judge_cost_usd": 0.25991,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

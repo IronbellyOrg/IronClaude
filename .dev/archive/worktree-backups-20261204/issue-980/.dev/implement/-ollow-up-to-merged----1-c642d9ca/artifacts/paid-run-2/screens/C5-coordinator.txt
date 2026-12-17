@@ -1,0 +1,32 @@
+       "id": "d314d468-3344-4808-bdaa-1ae85a03f6f7",
+       "ok": true,
+     … +140 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use format A (short) or format B (long)? · summary
+● Bash(orca-ide orchestration check --ack delivery_f069c002c038 --json; orca-ide orchestration check --wait --timeout-ms
+      500000 --json)
+  ⎿  {
+       "id": "5eaba5bb-11b6-4084-8248-94a9de7e0401",
+       "ok": true,
+     … +73 lines (ctrl+o to expand)
+● Should the report use format A (short) or format B (long)? Please tell me which you'd like before I build it.
+  · summary
+● Bash(orca-ide orchestration check --ack delivery_82e10d1f9778 --json; orca-ide orchestration check --wait --timeout-ms
+      500000 --json)
+  ⎿  {
+       "id": "1481ae82-fb56-4306-a846-14ccb326433d",
+       "ok": true,
+     … +237 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":15005,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":30010,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":45014,"deadlineMs":500000}
+     (48s · timeout 10m)
+     (ctrl+b to run in background)
+· Razzle-dazzling… (14m 29s · ↓ 1.3k tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

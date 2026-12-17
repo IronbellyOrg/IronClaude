@@ -1,0 +1,1318 @@
+{
+ "instructions": {
+  "/home/coder/.claude/CLAUDE.md": {
+   "chars": 10558,
+   "imports": {
+    "BASH_INSPECTION_POLICY.md": 4835
+   }
+  },
+  "/home/coder/workspaces/worktrees/IronClaude/Coordinator/CLAUDE.md": {
+   "chars": 27173,
+   "imports": {
+    "pytest.mark.confidence_check": null,
+    "pytest.mark.self_check": null,
+    "pytest.mark.reflexion": null,
+    "pytest.mark.complexity(\"medium\")": null
+   }
+  },
+  "memory_indexes": {
+   "/home/coder/.claude/projects/-home-coder-workspaces-IronClaude/memory/MEMORY.md": 3472
+  }
+ },
+ "skills_user": {
+  "ccsession-tag": {
+   "file_chars": 2395,
+   "frontmatter_chars": 263,
+   "name_chars": 13,
+   "name": "ccsession-tag",
+   "description_chars": 177
+  },
+  "computer-use": {
+   "file_chars": 2209,
+   "frontmatter_chars": 494,
+   "name_chars": 12,
+   "name": "computer-use",
+   "description_chars": 462
+  },
+  "confidence-check": {
+   "file_chars": 5184,
+   "frontmatter_chars": 274,
+   "name_chars": 16,
+   "name": "Confidence Check",
+   "description_chars": 238
+  },
+  "orca-cli": {
+   "file_chars": 2310,
+   "frontmatter_chars": 603,
+   "name_chars": 8,
+   "name": "orca-cli",
+   "description_chars": 575
+  },
+  "orchestration": {
+   "file_chars": 3866,
+   "frontmatter_chars": 639,
+   "name_chars": 13,
+   "name": "orchestration",
+   "description_chars": 606
+  },
+  "sc-adversarial-protocol": {
+   "file_chars": 127924,
+   "frontmatter_chars": 198,
+   "name_chars": 23,
+   "name": "sc:adversarial-protocol",
+   "description_chars": 80
+  },
+  "sc-auggie-review-protocol": {
+   "file_chars": 27270,
+   "frontmatter_chars": 608,
+   "name_chars": 25,
+   "name": "sc:auggie-review-protocol",
+   "description_chars": 214
+  },
+  "sc-bare-review": {
+   "file_chars": 5169,
+   "frontmatter_chars": 417,
+   "name_chars": 14,
+   "name": "sc-bare-review",
+   "description_chars": 343,
+   "model_chars": 6
+  },
+  "sc-brainstorm-protocol": {
+   "file_chars": 26171,
+   "frontmatter_chars": 442,
+   "name_chars": 22,
+   "name": "sc:brainstorm-protocol",
+   "description_chars": 105
+  },
+  "sc-cleanup-audit-protocol": {
+   "file_chars": 11360,
+   "frontmatter_chars": 618,
+   "name_chars": 25,
+   "name": "sc:cleanup-audit-protocol",
+   "description_chars": 89
+  },
+  "sc-cli-eval-protocol": {
+   "file_chars": 14384,
+   "frontmatter_chars": 456,
+   "name_chars": 20,
+   "name": "sc:cli-eval-protocol",
+   "description_chars": 203
+  },
+  "sc-cli-portify-protocol": {
+   "file_chars": 36187,
+   "frontmatter_chars": 492,
+   "name_chars": 23,
+   "name": "sc-cli-portify-protocol",
+   "description_chars": 162
+  },
+  "sc-closeout-protocol": {
+   "file_chars": 15671,
+   "frontmatter_chars": 550,
+   "name_chars": 20,
+   "name": "sc:closeout-protocol",
+   "description_chars": 471
+  },
+  "sc-crash-recovery": {
+   "file_chars": 12891,
+   "frontmatter_chars": 1422,
+   "name_chars": 17,
+   "name": "sc-crash-recovery",
+   "description_chars": 986
+  },
+  "sc-diffgate": {
+   "file_chars": 7905,
+   "frontmatter_chars": 374,
+   "name_chars": 11,
+   "name": "sc-diffgate",
+   "description_chars": 317
+  },
+  "sc-fix-audit": {
+   "file_chars": 4258,
+   "frontmatter_chars": 98,
+   "name_chars": 12,
+   "name": "sc-fix-audit",
+   "description_chars": 66
+  },
+  "sc-graph-protocol": {
+   "file_chars": 14910,
+   "frontmatter_chars": 542,
+   "name_chars": 17,
+   "name": "sc:graph-protocol",
+   "description_chars": 231
+  },
+  "sc-impact-protocol": {
+   "file_chars": 21417,
+   "frontmatter_chars": 803,
+   "name_chars": 18,
+   "name": "sc:impact-protocol",
+   "description_chars": 244
+  },
+  "sc-implement-protocol": {
+   "file_chars": 26455,
+   "frontmatter_chars": 436,
+   "name_chars": 21,
+   "name": "sc:implement-protocol",
+   "description_chars": 127
+  },
+  "sc-init-lite-protocol": {
+   "file_chars": 7155,
+   "frontmatter_chars": 383,
+   "name_chars": 21,
+   "name": "sc:init-lite-protocol",
+   "description_chars": 184
+  },
+  "sc-issue-protocol": {
+   "file_chars": 26465,
+   "frontmatter_chars": 610,
+   "name_chars": 17,
+   "name": "sc:issue-protocol",
+   "description_chars": 492
+  },
+  "sc-pm-protocol": {
+   "file_chars": 7801,
+   "frontmatter_chars": 384,
+   "name_chars": 14,
+   "name": "sc:pm-protocol",
+   "description_chars": 135
+  },
+  "sc-post-release-protocol": {
+   "file_chars": 34406,
+   "frontmatter_chars": 644,
+   "name_chars": 24,
+   "name": "sc:post-release-protocol",
+   "description_chars": 432
+  },
+  "sc-pr-submit-protocol": {
+   "file_chars": 57153,
+   "frontmatter_chars": 655,
+   "name_chars": 21,
+   "name": "sc:pr-submit-protocol",
+   "description_chars": 493
+  },
+  "sc-recommend": {
+   "file_chars": 50967,
+   "frontmatter_chars": 1142,
+   "name_chars": 12,
+   "name": "sc-recommend",
+   "description_chars": 701
+  },
+  "sc-reflect-protocol": {
+   "file_chars": 244175,
+   "frontmatter_chars": 1525,
+   "name_chars": 19,
+   "name": "sc:reflect-protocol",
+   "description_chars": 907
+  },
+  "sc-release-split-protocol": {
+   "file_chars": 26224,
+   "frontmatter_chars": 651,
+   "name_chars": 25,
+   "name": "sc:release-split-protocol",
+   "description_chars": 307
+  },
+  "sc-review-ledger": {
+   "file_chars": 13988,
+   "frontmatter_chars": 376,
+   "name_chars": 16,
+   "name": "sc-review-ledger",
+   "description_chars": 314
+  },
+  "sc-review-translation-protocol": {
+   "file_chars": 8643,
+   "frontmatter_chars": 376,
+   "name_chars": 30,
+   "name": "sc:review-translation-protocol",
+   "description_chars": 176
+  },
+  "sc-roadmap-protocol": {
+   "file_chars": 47655,
+   "frontmatter_chars": 349,
+   "name_chars": 19,
+   "name": "sc:roadmap-protocol",
+   "description_chars": 111
+  },
+  "sc-spec-panel-stoprule-protocol": {
+   "file_chars": 8355,
+   "frontmatter_chars": 451,
+   "name_chars": 31,
+   "name": "sc-spec-panel-stoprule-protocol",
+   "description_chars": 360
+  },
+  "sc-swarm-wizard-protocol": {
+   "file_chars": 13386,
+   "frontmatter_chars": 1060,
+   "name_chars": 24,
+   "name": "sc:swarm-wizard-protocol",
+   "description_chars": 656
+  },
+  "sc-sweep-protocol": {
+   "file_chars": 7336,
+   "frontmatter_chars": 294,
+   "name_chars": 17,
+   "name": "sc:sweep-protocol",
+   "description_chars": 149
+  },
+  "sc-task-protocol": {
+   "file_chars": 21688,
+   "frontmatter_chars": 499,
+   "name_chars": 16,
+   "name": "sc:task-protocol",
+   "description_chars": 204
+  },
+  "sc-tasklist-protocol": {
+   "file_chars": 116881,
+   "frontmatter_chars": 507,
+   "name_chars": 20,
+   "name": "sc:tasklist-protocol",
+   "description_chars": 174
+  },
+  "sc-troubleshoot-protocol": {
+   "file_chars": 129839,
+   "frontmatter_chars": 1194,
+   "name_chars": 24,
+   "name": "sc:troubleshoot-protocol",
+   "description_chars": 621
+  },
+  "sc-validate-roadmap-protocol": {
+   "file_chars": 63749,
+   "frontmatter_chars": 809,
+   "name_chars": 28,
+   "name": "sc-validate-roadmap-protocol",
+   "description_chars": 368
+  },
+  "sc-validate-tests-protocol": {
+   "file_chars": 10925,
+   "frontmatter_chars": 212,
+   "name_chars": 26,
+   "name": "sc:validate-tests-protocol",
+   "description_chars": 123
+  },
+  "sc-workflow-protocol": {
+   "file_chars": 13546,
+   "frontmatter_chars": 532,
+   "name_chars": 20,
+   "name": "sc:workflow-protocol",
+   "description_chars": 78
+  },
+  "setup-bmad": {
+   "file_chars": 3338,
+   "frontmatter_chars": 133,
+   "name_chars": 10,
+   "name": "setup-bmad",
+   "description_chars": 103
+  },
+  "task-builder": {
+   "file_chars": 224162,
+   "frontmatter_chars": 560,
+   "name_chars": 12,
+   "name": "task-builder",
+   "description_chars": 528
+  }
+ },
+ "skills_project": {},
+ "skills_plugins": {
+  "marketplaces/claude-plugins-official/external_plugins/discord": {
+   "n": 2,
+   "desc_chars": 430
+  },
+  "marketplaces/claude-plugins-official/external_plugins/telegram": {
+   "n": 2,
+   "desc_chars": 435
+  },
+  "marketplaces/claude-plugins-official/external_plugins/imessage": {
+   "n": 2,
+   "desc_chars": 410
+  },
+  "marketplaces/claude-plugins-official/plugins/example-plugin": {
+   "n": 2,
+   "desc_chars": 333
+  },
+  "marketplaces/claude-plugins-official/plugins/playground": {
+   "n": 1,
+   "desc_chars": 268
+  },
+  "marketplaces/claude-plugins-official/plugins/math-olympiad": {
+   "n": 1,
+   "desc_chars": 724
+  },
+  "marketplaces/claude-plugins-official/plugins/champion-kit": {
+   "n": 7,
+   "desc_chars": 1282
+  },
+  "marketplaces/claude-plugins-official/plugins/frontend-design": {
+   "n": 1,
+   "desc_chars": 204
+  },
+  "marketplaces/claude-plugins-official/plugins/skill-creator": {
+   "n": 1,
+   "desc_chars": 319
+  },
+  "marketplaces/claude-plugins-official/plugins/session-report": {
+   "n": 1,
+   "desc_chars": 154
+  },
+  "marketplaces/claude-plugins-official/plugins/claude-for-manufacturing": {
+   "n": 17,
+   "desc_chars": 13403
+  },
+  "marketplaces/claude-plugins-official/plugins/hookify": {
+   "n": 1,
+   "desc_chars": 191
+  },
+  "marketplaces/claude-plugins-official/plugins/claude-code-setup": {
+   "n": 1,
+   "desc_chars": 354
+  },
+  "marketplaces/claude-plugins-official/plugins/project-artifact": {
+   "n": 1,
+   "desc_chars": 906
+  },
+  "marketplaces/claude-plugins-official/plugins/mcp-server-dev": {
+   "n": 3,
+   "desc_chars": 1342
+  },
+  "marketplaces/claude-plugins-official/plugins/cwc-makers": {
+   "n": 2,
+   "desc_chars": 740
+  },
+  "marketplaces/claude-plugins-official/plugins/claude-security": {
+   "n": 1,
+   "desc_chars": 448
+  },
+  "marketplaces/claude-plugins-official/plugins/plugin-dev": {
+   "n": 7,
+   "desc_chars": 2939
+  },
+  "marketplaces/claude-plugins-official/plugins/receipts": {
+   "n": 1,
+   "desc_chars": 604
+  },
+  "marketplaces/claude-plugins-official/plugins/math-proof": {
+   "n": 2,
+   "desc_chars": 802
+  },
+  "marketplaces/claude-plugins-official/plugins/claude-md-management": {
+   "n": 1,
+   "desc_chars": 338
+  },
+  "marketplaces/typesafe-ai/skills/typesafe-ai": {
+   "n": 1,
+   "desc_chars": 497
+  },
+  "marketplaces/understand-anything/understand-anything-plugin/skills": {
+   "n": 9,
+   "desc_chars": 1143
+  },
+  "cache/claude-plugins-official/dropbox/1.0.1": {
+   "n": 6,
+   "desc_chars": 1425
+  },
+  "cache/claude-plugins-official/frontend-design/1.1.1": {
+   "n": 1,
+   "desc_chars": 204
+  },
+  "cache/claude-plugins-official/google-cloud-storage/1.1.0": {
+   "n": 5,
+   "desc_chars": 4207
+  },
+  "cache/typesafe-ai/typesafe/0.6.2": {
+   "n": 1,
+   "desc_chars": 497
+  },
+  "cache/temp_git_1794750204037_5i5973/skills/google-cloud-storage-basics": {
+   "n": 1,
+   "desc_chars": 981
+  },
+  "cache/temp_git_1794750204037_5i5973/skills/google-cloud-storage-diagnostic": {
+   "n": 1,
+   "desc_chars": 317
+  },
+  "cache/temp_git_1794750204037_5i5973/skills/google-cloud-storage-bucket-architect": {
+   "n": 1,
+   "desc_chars": 1000
+  },
+  "cache/temp_git_1794750204037_5i5973/skills/google-cloud-storage-fuse": {
+   "n": 1,
+   "desc_chars": 1016
+  },
+  "cache/temp_git_1794750204037_5i5973/skills/gcs-security-assessment": {
+   "n": 1,
+   "desc_chars": 893
+  },
+  "cache/ironclaude/ponytail/5.3.3": {
+   "n": 6,
+   "desc_chars": 744
+  },
+  "cache/understand-anything/understand-anything/2.9.7": {
+   "n": 9,
+   "desc_chars": 1143
+  }
+ },
+ "commands_user": {
+  "sc/adversarial.md": {
+   "file_chars": 9042,
+   "frontmatter_chars": 301,
+   "name_chars": 11,
+   "name": "adversarial",
+   "description_chars": 82
+  },
+  "sc/agent.md": {
+   "file_chars": 2778
+  },
+  "sc/analyze.md": {
+   "file_chars": 8592,
+   "frontmatter_chars": 194,
+   "name_chars": 7,
+   "name": "analyze",
+   "description_chars": 93
+  },
+  "sc/auggie-review.md": {
+   "file_chars": 13854,
+   "frontmatter_chars": 603,
+   "name_chars": 13,
+   "name": "auggie-review",
+   "description_chars": 181
+  },
+  "sc/brainstorm.md": {
+   "file_chars": 12129,
+   "frontmatter_chars": 326,
+   "name_chars": 10,
+   "name": "brainstorm",
+   "description_chars": 97
+  },
+  "sc/build.md": {
+   "file_chars": 5050,
+   "frontmatter_chars": 205,
+   "name_chars": 5,
+   "name": "build",
+   "description_chars": 87
+  },
+  "sc/business-panel.md": {
+   "file_chars": 5221,
+   "frontmatter_chars": 201,
+   "description_chars": 64
+  },
+  "sc/cleanup-audit.md": {
+   "file_chars": 7550,
+   "frontmatter_chars": 326,
+   "name_chars": 13,
+   "name": "cleanup-audit",
+   "description_chars": 89
+  },
+  "sc/cleanup.md": {
+   "file_chars": 6266,
+   "frontmatter_chars": 221,
+   "name_chars": 7,
+   "name": "cleanup",
+   "description_chars": 80
+  },
+  "sc/cli-eval.md": {
+   "file_chars": 7751,
+   "frontmatter_chars": 326,
+   "name_chars": 8,
+   "name": "cli-eval",
+   "description_chars": 182
+  },
+  "sc/cli-portify.md": {
+   "file_chars": 7955,
+   "frontmatter_chars": 339,
+   "name_chars": 11,
+   "name": "cli-portify",
+   "description_chars": 115
+  },
+  "sc/closeout.md": {
+   "file_chars": 5774,
+   "frontmatter_chars": 427,
+   "name_chars": 8,
+   "name": "closeout",
+   "description_chars": 231
+  },
+  "sc/design.md": {
+   "file_chars": 9352,
+   "frontmatter_chars": 194,
+   "name_chars": 6,
+   "name": "design",
+   "description_chars": 94
+  },
+  "sc/document.md": {
+   "file_chars": 6036,
+   "frontmatter_chars": 180,
+   "name_chars": 8,
+   "name": "document",
+   "description_chars": 78
+  },
+  "sc/explain.md": {
+   "file_chars": 5823,
+   "frontmatter_chars": 245,
+   "name_chars": 7,
+   "name": "explain",
+   "description_chars": 92
+  },
+  "sc/git.md": {
+   "file_chars": 2484,
+   "frontmatter_chars": 163,
+   "name_chars": 3,
+   "name": "git",
+   "description_chars": 75
+  },
+  "sc/graph.md": {
+   "file_chars": 6288,
+   "frontmatter_chars": 434,
+   "name_chars": 5,
+   "name": "graph",
+   "description_chars": 188
+  },
+  "sc/help.md": {
+   "file_chars": 8160,
+   "frontmatter_chars": 448,
+   "name_chars": 4,
+   "name": "help",
+   "description_chars": 118
+  },
+  "sc/impact.md": {
+   "file_chars": 5776,
+   "frontmatter_chars": 479,
+   "name_chars": 6,
+   "name": "impact",
+   "description_chars": 228
+  },
+  "sc/implement.md": {
+   "file_chars": 4807,
+   "frontmatter_chars": 280,
+   "name_chars": 9,
+   "name": "implement",
+   "description_chars": 101
+  },
+  "sc/improve.md": {
+   "file_chars": 6773,
+   "frontmatter_chars": 235,
+   "name_chars": 7,
+   "name": "improve",
+   "description_chars": 81
+  },
+  "sc/index-repo.md": {
+   "file_chars": 5294,
+   "frontmatter_chars": 110,
+   "name_chars": 13,
+   "name": "sc:index-repo",
+   "description_chars": 52
+  },
+  "sc/index.md": {
+   "file_chars": 5609,
+   "frontmatter_chars": 231,
+   "name_chars": 5,
+   "name": "index",
+   "description_chars": 95
+  },
+  "sc/init-lite.md": {
+   "file_chars": 6835,
+   "frontmatter_chars": 302,
+   "name_chars": 9,
+   "name": "init-lite",
+   "description_chars": 140
+  },
+  "sc/issue.md": {
+   "file_chars": 12180,
+   "frontmatter_chars": 624,
+   "name_chars": 5,
+   "name": "issue",
+   "description_chars": 267
+  },
+  "sc/load.md": {
+   "file_chars": 4160,
+   "frontmatter_chars": 168,
+   "name_chars": 4,
+   "name": "load",
+   "description_chars": 76
+  },
+  "sc/pm.md": {
+   "file_chars": 4142,
+   "frontmatter_chars": 265,
+   "name_chars": 2,
+   "name": "pm",
+   "description_chars": 118
+  },
+  "sc/post-release.md": {
+   "file_chars": 3535,
+   "frontmatter_chars": 430,
+   "name_chars": 12,
+   "name": "post-release",
+   "description_chars": 261
+  },
+  "sc/pr-submit.md": {
+   "file_chars": 14645,
+   "frontmatter_chars": 778,
+   "name_chars": 9,
+   "name": "pr-submit",
+   "description_chars": 310
+  },
+  "sc/recommend.md": {
+   "file_chars": 12504,
+   "frontmatter_chars": 421,
+   "name_chars": 12,
+   "name": "sc:recommend",
+   "description_chars": 219
+  },
+  "sc/reflect.md": {
+   "file_chars": 27543,
+   "frontmatter_chars": 761,
+   "name_chars": 7,
+   "name": "reflect",
+   "description_chars": 203
+  },
+  "sc/release-split.md": {
+   "file_chars": 8712,
+   "frontmatter_chars": 317,
+   "name_chars": 13,
+   "name": "release-split",
+   "description_chars": 96
+  },
+  "sc/research.md": {
+   "file_chars": 5692,
+   "frontmatter_chars": 205,
+   "name_chars": 8,
+   "name": "research",
+   "description_chars": 63
+  },
+  "sc/review-translation.md": {
+   "file_chars": 6077,
+   "frontmatter_chars": 342,
+   "name_chars": 18,
+   "name": "review-translation",
+   "description_chars": 123
+  },
+  "sc/spec-panel-armb.md": {
+   "file_chars": 35789,
+   "frontmatter_chars": 277,
+   "name_chars": 15,
+   "name": "spec-panel-armb",
+   "description_chars": 113
+  },
+  "sc/spec-panel-diffgate.md": {
+   "file_chars": 40112,
+   "frontmatter_chars": 334,
+   "name_chars": 19,
+   "name": "spec-panel-diffgate",
+   "description_chars": 166
+  },
+  "sc/spec-panel-ledger.md": {
+   "file_chars": 36857,
+   "frontmatter_chars": 338,
+   "name_chars": 17,
+   "name": "spec-panel-ledger",
+   "description_chars": 172
+  },
+  "sc/spec-panel-ponytail.md": {
+   "file_chars": 37958,
+   "frontmatter_chars": 329,
+   "name_chars": 19,
+   "name": "spec-panel-ponytail",
+   "description_chars": 161
+  },
+  "sc/spec-panel-stoprule.md": {
+   "file_chars": 37701,
+   "frontmatter_chars": 334,
+   "name_chars": 19,
+   "name": "spec-panel-stoprule",
+   "description_chars": 166
+  },
+  "sc/spec-panel.md": {
+   "file_chars": 40128,
+   "frontmatter_chars": 281,
+   "name_chars": 10,
+   "name": "spec-panel",
+   "description_chars": 113
+  },
+  "sc/swarm-wizard.md": {
+   "file_chars": 5604,
+   "frontmatter_chars": 749,
+   "name_chars": 12,
+   "name": "swarm-wizard",
+   "description_chars": 511
+  },
+  "sc/sweep.md": {
+   "file_chars": 3803,
+   "frontmatter_chars": 359,
+   "name_chars": 5,
+   "name": "sweep",
+   "description_chars": 162
+  },
+  "sc/task.md": {
+   "file_chars": 10123,
+   "frontmatter_chars": 445,
+   "name_chars": 4,
+   "name": "task",
+   "description_chars": 117
+  },
+  "sc/tasklist.md": {
+   "file_chars": 8053,
+   "frontmatter_chars": 359,
+   "name_chars": 8,
+   "name": "tasklist",
+   "description_chars": 113
+  },
+  "sc/test.md": {
+   "file_chars": 5080,
+   "frontmatter_chars": 185,
+   "name_chars": 4,
+   "name": "test",
+   "description_chars": 70
+  },
+  "sc/troubleshoot.md": {
+   "file_chars": 20042,
+   "frontmatter_chars": 728,
+   "name_chars": 12,
+   "name": "troubleshoot",
+   "description_chars": 236
+  },
+  "sc/validate-roadmap.md": {
+   "file_chars": 5278,
+   "frontmatter_chars": 683,
+   "name_chars": 19,
+   "name": "sc:validate-roadmap",
+   "description_chars": 304
+  },
+  "sc/validate-tests.md": {
+   "file_chars": 3784,
+   "frontmatter_chars": 232,
+   "name_chars": 14,
+   "name": "validate-tests",
+   "description_chars": 72
+  },
+  "sc/workflow.md": {
+   "file_chars": 9617,
+   "frontmatter_chars": 397,
+   "name_chars": 8,
+   "name": "workflow",
+   "description_chars": 75
+  },
+  "sc/worktrees.md": {
+   "file_chars": 4980,
+   "frontmatter_chars": 449,
+   "name_chars": 9,
+   "name": "worktrees",
+   "description_chars": 224
+  }
+ },
+ "commands_project": {},
+ "agents_user": {
+  "audit-analyzer": {
+   "file_chars": 5671,
+   "frontmatter_chars": 220,
+   "name_chars": 14,
+   "name": "audit-analyzer",
+   "description_chars": 114,
+   "tools_chars": 16,
+   "model_chars": 6
+  },
+  "audit-comparator": {
+   "file_chars": 5589,
+   "frontmatter_chars": 225,
+   "name_chars": 16,
+   "name": "audit-comparator",
+   "description_chars": 117,
+   "tools_chars": 16,
+   "model_chars": 6
+  },
+  "audit-consolidator": {
+   "file_chars": 4841,
+   "frontmatter_chars": 209,
+   "name_chars": 18,
+   "name": "audit-consolidator",
+   "description_chars": 92,
+   "tools_chars": 23,
+   "model_chars": 6
+  },
+  "audit-scanner": {
+   "file_chars": 4752,
+   "frontmatter_chars": 225,
+   "name_chars": 13,
+   "name": "audit-scanner",
+   "description_chars": 120,
+   "tools_chars": 16,
+   "model_chars": 6
+  },
+  "audit-validator": {
+   "file_chars": 5598,
+   "frontmatter_chars": 198,
+   "name_chars": 15,
+   "name": "audit-validator",
+   "description_chars": 91,
+   "tools_chars": 16,
+   "model_chars": 6
+  },
+  "auggie-reviewer": {
+   "file_chars": 8069,
+   "frontmatter_chars": 454,
+   "name_chars": 15,
+   "name": "auggie-reviewer",
+   "description_chars": 174,
+   "tools_chars": 206,
+   "model_chars": 4
+  },
+  "backend-architect": {
+   "file_chars": 2720,
+   "frontmatter_chars": 150,
+   "name_chars": 17,
+   "name": "backend-architect",
+   "description_chars": 91
+  },
+  "business-panel-experts": {
+   "file_chars": 9833,
+   "frontmatter_chars": 251,
+   "name_chars": 22,
+   "name": "business-panel-experts",
+   "description_chars": 190
+  },
+  "confidence-calibrator": {
+   "file_chars": 15476,
+   "frontmatter_chars": 484,
+   "name_chars": 21,
+   "name": "confidence-calibrator",
+   "description_chars": 364,
+   "tools_chars": 4,
+   "model_chars": 6
+  },
+  "debate-orchestrator": {
+   "file_chars": 4264,
+   "frontmatter_chars": 166,
+   "name_chars": 19,
+   "name": "debate-orchestrator",
+   "description_chars": 108
+  },
+  "deep-research-agent": {
+   "file_chars": 8163,
+   "frontmatter_chars": 1045,
+   "name_chars": 19,
+   "name": "deep-research-agent",
+   "description_chars": 218,
+   "tools_chars": 759
+  },
+  "deep-research": {
+   "file_chars": 5637,
+   "frontmatter_chars": 728,
+   "name_chars": 13,
+   "name": "deep-research",
+   "description_chars": 189,
+   "tools_chars": 477
+  },
+  "devops-architect": {
+   "file_chars": 2542,
+   "frontmatter_chars": 150,
+   "name_chars": 16,
+   "name": "devops-architect",
+   "description_chars": 92
+  },
+  "eval-docs-loader": {
+   "file_chars": 4138,
+   "frontmatter_chars": 489,
+   "name_chars": 16,
+   "name": "eval-docs-loader",
+   "description_chars": 315,
+   "tools_chars": 97,
+   "model_chars": 6
+  },
+  "eval-run-reporter": {
+   "file_chars": 4831,
+   "frontmatter_chars": 535,
+   "name_chars": 17,
+   "name": "eval-run-reporter",
+   "description_chars": 435,
+   "tools_chars": 22,
+   "model_chars": 6
+  },
+  "eval-suite-author": {
+   "file_chars": 3791,
+   "frontmatter_chars": 521,
+   "name_chars": 17,
+   "name": "eval-suite-author",
+   "description_chars": 411,
+   "tools_chars": 35,
+   "model_chars": 4
+  },
+  "evidence-validator": {
+   "file_chars": 13608,
+   "frontmatter_chars": 430,
+   "name_chars": 18,
+   "name": "evidence-validator",
+   "description_chars": 302,
+   "tools_chars": 16,
+   "model_chars": 6
+  },
+  "finding-grader": {
+   "file_chars": 1972,
+   "frontmatter_chars": 444,
+   "name_chars": 14,
+   "name": "finding-grader",
+   "description_chars": 350,
+   "tools_chars": 4,
+   "model_chars": 6
+  },
+  "frontend-architect": {
+   "file_chars": 2410,
+   "frontmatter_chars": 157,
+   "name_chars": 18,
+   "name": "frontend-architect",
+   "description_chars": 97
+  },
+  "implement-retry-adviser": {
+   "file_chars": 1646,
+   "frontmatter_chars": 295,
+   "name_chars": 23,
+   "name": "implement-retry-adviser",
+   "description_chars": 215,
+   "tools_chars": 16
+  },
+  "issue-worker-t1": {
+   "file_chars": 6585,
+   "frontmatter_chars": 419,
+   "name_chars": 15,
+   "name": "issue-worker-t1",
+   "description_chars": 304,
+   "tools_chars": 29,
+   "model_chars": 16
+  },
+  "issue-worker-t2": {
+   "file_chars": 6467,
+   "frontmatter_chars": 407,
+   "name_chars": 15,
+   "name": "issue-worker-t2",
+   "description_chars": 293,
+   "tools_chars": 29,
+   "model_chars": 15
+  },
+  "issue-worker-t3": {
+   "file_chars": 7070,
+   "frontmatter_chars": 368,
+   "name_chars": 15,
+   "name": "issue-worker-t3",
+   "description_chars": 241,
+   "tools_chars": 29,
+   "model_chars": 16
+  },
+  "learning-guide": {
+   "file_chars": 2990,
+   "frontmatter_chars": 181,
+   "name_chars": 14,
+   "name": "learning-guide",
+   "description_chars": 123
+  },
+  "merge-executor": {
+   "file_chars": 3483,
+   "frontmatter_chars": 141,
+   "name_chars": 14,
+   "name": "merge-executor",
+   "description_chars": 89
+  },
+  "performance-engineer": {
+   "file_chars": 3074,
+   "frontmatter_chars": 148,
+   "name_chars": 20,
+   "name": "performance-engineer",
+   "description_chars": 90
+  },
+  "pm-agent": {
+   "file_chars": 22991,
+   "frontmatter_chars": 170,
+   "name_chars": 8,
+   "name": "pm-agent",
+   "description_chars": 127
+  },
+  "python-expert": {
+   "file_chars": 3501,
+   "frontmatter_chars": 170,
+   "name_chars": 13,
+   "name": "python-expert",
+   "description_chars": 115
+  },
+  "quality-engineer": {
+   "file_chars": 3161,
+   "frontmatter_chars": 153,
+   "name_chars": 16,
+   "name": "quality-engineer",
+   "description_chars": 99
+  },
+  "refactoring-expert": {
+   "file_chars": 3320,
+   "frontmatter_chars": 159,
+   "name_chars": 18,
+   "name": "refactoring-expert",
+   "description_chars": 103
+  },
+  "reflect-reviewer": {
+   "file_chars": 18737,
+   "frontmatter_chars": 848,
+   "name_chars": 16,
+   "name": "reflect-reviewer",
+   "description_chars": 506,
+   "tools_chars": 232,
+   "model_chars": 6
+  },
+  "repo-index": {
+   "file_chars": 1452,
+   "frontmatter_chars": 101,
+   "name_chars": 10,
+   "name": "repo-index",
+   "description_chars": 51
+  },
+  "requirements-analyst": {
+   "file_chars": 2985,
+   "frontmatter_chars": 187,
+   "name_chars": 20,
+   "name": "requirements-analyst",
+   "description_chars": 128
+  },
+  "reuse-auditor": {
+   "file_chars": 15311,
+   "frontmatter_chars": 760,
+   "name_chars": 13,
+   "name": "reuse-auditor",
+   "description_chars": 454,
+   "tools_chars": 198,
+   "model_chars": 6
+  },
+  "rf-analyst": {
+   "file_chars": 34615,
+   "frontmatter_chars": 1118,
+   "name_chars": 10,
+   "name": "rf-analyst",
+   "description_chars": 375,
+   "tools_chars": 653
+  },
+  "rf-assembler": {
+   "file_chars": 12847,
+   "frontmatter_chars": 1185,
+   "name_chars": 12,
+   "name": "rf-assembler",
+   "description_chars": 365,
+   "tools_chars": 728
+  },
+  "rf-qa-qualitative": {
+   "file_chars": 103843,
+   "frontmatter_chars": 1358,
+   "name_chars": 17,
+   "name": "rf-qa-qualitative",
+   "description_chars": 522,
+   "tools_chars": 739
+  },
+  "rf-qa": {
+   "file_chars": 57581,
+   "frontmatter_chars": 1289,
+   "name_chars": 5,
+   "name": "rf-qa",
+   "description_chars": 465,
+   "tools_chars": 739
+  },
+  "rf-task-builder": {
+   "file_chars": 28022,
+   "frontmatter_chars": 717,
+   "name_chars": 15,
+   "name": "rf-task-builder",
+   "description_chars": 246,
+   "tools_chars": 376
+  },
+  "rf-task-executor": {
+   "file_chars": 9668,
+   "frontmatter_chars": 655,
+   "name_chars": 16,
+   "name": "rf-task-executor",
+   "description_chars": 163,
+   "tools_chars": 376
+  },
+  "rf-task-researcher": {
+   "file_chars": 19478,
+   "frontmatter_chars": 717,
+   "name_chars": 18,
+   "name": "rf-task-researcher",
+   "description_chars": 243,
+   "tools_chars": 376
+  },
+  "rf-team-lead": {
+   "file_chars": 19590,
+   "frontmatter_chars": 1039,
+   "name_chars": 12,
+   "name": "rf-team-lead",
+   "description_chars": 259,
+   "tools_chars": 688
+  },
+  "root-cause-analyst": {
+   "file_chars": 3396,
+   "frontmatter_chars": 185,
+   "name_chars": 18,
+   "name": "root-cause-analyst",
+   "description_chars": 128
+  },
+  "security-engineer": {
+   "file_chars": 3438,
+   "frontmatter_chars": 153,
+   "name_chars": 17,
+   "name": "security-engineer",
+   "description_chars": 98
+  },
+  "self-review": {
+   "file_chars": 1743,
+   "frontmatter_chars": 101,
+   "name_chars": 11,
+   "name": "self-review",
+   "description_chars": 52
+  },
+  "socratic-mentor": {
+   "file_chars": 12023,
+   "frontmatter_chars": 197,
+   "name_chars": 15,
+   "name": "socratic-mentor",
+   "description_chars": 138
+  },
+  "system-architect": {
+   "file_chars": 2954,
+   "frontmatter_chars": 157,
+   "name_chars": 16,
+   "name": "system-architect",
+   "description_chars": 99
+  },
+  "technical-writer": {
+   "file_chars": 3320,
+   "frontmatter_chars": 184,
+   "name_chars": 16,
+   "name": "technical-writer",
+   "description_chars": 124
+  },
+  "troubleshoot-analyst": {
+   "file_chars": 5306,
+   "frontmatter_chars": 526,
+   "name_chars": 20,
+   "name": "troubleshoot-analyst",
+   "description_chars": 207,
+   "tools_chars": 232
+  },
+  "workflow-reviser": {
+   "file_chars": 1633,
+   "frontmatter_chars": 458,
+   "name_chars": 16,
+   "name": "workflow-reviser",
+   "description_chars": 347,
+   "tools_chars": 22,
+   "model_chars": 6
+  }
+ },
+ "agents_project": {},
+ "output_styles": {
+  "/home/coder/.claude/output-styles/pragmatic.md": 33908
+ },
+ "settings": {
+  "/home/coder/.claude/settings.json": {
+   "keys": [
+    "agentPushNotifEnabled",
+    "alwaysThinkingEnabled",
+    "claudeMdExcludes",
+    "effortLevel",
+    "enabledPlugins",
+    "env",
+    "extraKnownMarketplaces",
+    "hooks",
+    "model",
+    "modelSettings",
+    "outputStyle",
+    "skipDangerousModePermissionPrompt",
+    "statusLine",
+    "teammateMode",
+    "theme",
+    "verbose"
+   ],
+   "outputStyle": "Pragmatic",
+   "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "notion@claude-plugins-official": true,
+    "dropbox@claude-plugins-official": true,
+    "google-cloud-storage@claude-plugins-official": true,
+    "understand-anything@understand-anything": true,
+    "ponytail@ironclaude": true,
+    "typesafe@typesafe-ai": true
+   },
+   "hooks": {
+    "SessionStart": [
+     "session-init.sh",
+     "freshness-session-start.sh",
+     "session-start.sh",
+     "codegraph-session-start.sh",
+     "claude-hook.sh"
+    ],
+    "UserPromptSubmit": [
+     "freshness-user-prompt.sh",
+     "session-name.sh",
+     "launch-level-guard.sh",
+     "claude-hook.sh"
+    ],
+    "Stop": [
+     "claude-hook.sh"
+    ],
+    "StopFailure": [
+     "claude-hook.sh"
+    ],
+    "SubagentStart": [
+     "freshness-subagent-start.sh",
+     "pragmatic-subagent.js",
+     "claude-hook.sh"
+    ],
+    "SubagentStop": [
+     "freshness-subagent-stop.sh",
+     "claude-hook.sh"
+    ],
+    "TeammateIdle": [
+     "claude-hook.sh"
+    ],
+    "PreToolUse": [
+     "freshness-pre-edit.sh",
+     "block-bare-python.sh",
+     "require-orca-worktree-agent.sh",
+     "launch-level-guard.sh",
+     "launch-job-identity.sh",
+     "claude-hook.sh"
+    ],
+    "PostToolUse": [
+     "freshness-post-read.sh",
+     "auggie-flag-clear.sh",
+     "claude-hook.sh"
+    ],
+    "PostToolUseFailure": [
+     "claude-hook.sh"
+    ],
+    "PermissionRequest": [
+     "claude-hook.sh"
+    ],
+    "PostCompact": [
+     "claude-hook.sh"
+    ],
+    "SessionEnd": [
+     "session-name.sh",
+     "claude-hook.sh"
+    ],
+    "Elicitation": [
+     "claude-hook.sh"
+    ],
+    "ElicitationResult": [
+     "claude-hook.sh"
+    ]
+   }
+  },
+  "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.claude/settings.json": {
+   "keys": [
+    "hooks"
+   ],
+   "hooks": {
+    "PreToolUse": [
+     "reject-workspace-writes.sh",
+     "sc-recommend-phase0.sh"
+    ]
+   }
+  }
+ },
+ "claude_json": {
+  "mcpServers_user": [
+   "codegraph",
+   "litellm"
+  ],
+  "projects_with_mcp": {}
+ }
+}

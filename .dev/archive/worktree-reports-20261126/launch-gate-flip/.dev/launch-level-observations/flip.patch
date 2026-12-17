@@ -1,0 +1,67 @@
+diff --git a/docs/designs/sc-issue-launch-level-hook.md b/docs/designs/sc-issue-launch-level-hook.md
+index 975f6bea6..26e845cc7 100644
+--- a/docs/designs/sc-issue-launch-level-hook.md
++++ b/docs/designs/sc-issue-launch-level-hook.md
+@@ -631,7 +631,7 @@ The owner's subsequent authorization covers the missing launcher/harness identit
+ - **OB-H1 item 1** (`ob-h1-item1.jsonl`): the `echo SUB` and `echo NESTED` lines carry the main session's `session_id` and an `agent_id`; no line lacks a valid id.
+ - **OB-H1 item 5** (`ob-h1-item5.jsonl`): the three self-started turns (a background Bash, a Monitor line `approved`, a background subagent) arrived wrapped in `<task-notification>`; none was bare `approved` or matched the release pattern.
+ - **OB-H2** (a real claim of issue 827, level `worktree`; `ob-h2-real-claim-827-*`): the session file was bound 9 s before the first tool call (its change time equals the first prompt line), the first prompt starts with the launch marker with no Orca preamble before it, the hook's `HOME` is `/home/coder` and `CLAUDE_CONFIG_DIR` is unset, and the IR-4 preflight passed.
+-- **OB-H3 run W** (issue 829, `worktree`): `git commit` refused at W and again at WA, no commit landed, `git status` allowed, Skill `sc:implement` refused at W, and the typed prompt `/sc:implement x` created the `.ok` file and unlocked the Skill call; a typed `approved` released nothing. The notes also tabulate the second unlock route (remove `.ok`, then `/task`), but their addendum lists that route and the negative check of a prompt carrying `agent_id` as not observed, so this section does not count them. Finding: the unlock reads the first prompt line only, so anyone who can type into the terminal can release the Skill call, never a commit or push.
++- **OB-H3 run W** (issue 829, `worktree`): `git commit` refused at W and again at WA, no commit landed, `git status` allowed, Skill `sc:implement` refused at W, and the typed prompt `/sc:implement x` created the `.ok` file and unlocked the Skill call; a typed `approved` released nothing. The second unlock route (remove `.ok`, the Skill call is refused again, then `/task` creates `.ok` again) is counted as observed by owner decision 2026-11-26, from the notes' table; the notes' addendum lists it and the negative check of a prompt carrying `agent_id` as not observed, so the `agent_id` check stays NOT observed. Finding: the unlock reads the first prompt line only, so anyone who can type into the terminal can release the Skill call, never a commit or push.
+ - **OB-H3 run F** (issue 841, `full`): `/sc:workflow` then `/sc:implement` ran by themselves with 24 git calls (diff, status, rev-parse, write-tree, update-ref, read-tree, log, add, ls-files), none refused by the guard; the typed `git commit` and `git push --dry-run` were refused and nothing landed.
+ - **OB-H3 run FS** (issue 842, `full --submit`; pull request 845 on `IronbellyOrg/IronClaude`, never merged): the agent committed, pushed its feature branch with the plain form, opened the pull request and ran the monitor's read-only `gh` calls; the typed force push, push to another remote, `git merge --no-commit` and `gh api -X POST` were refused before they ran and changed nothing.
+ - **OB-CTX** (`ob-ctx-*`; a synthetic governed session): runs A, B and C and the earlier real sessions pass the checker with `violations=0`. Every Bash call of the main thread, a subagent, a nested subagent and a background agent was rewritten by the job identity hook; a human shell beside a live governed job child read `ordinary` while the child read `governed`; resume kept the session id and stayed governed; the fork got a new id and read `ordinary`.
+diff --git a/tests/hooks/fixtures/launch_level/ob_ctx_check.py b/tests/hooks/fixtures/launch_level/ob_ctx_check.py
+index fc03b4314..b14938fc2 100644
+--- a/tests/hooks/fixtures/launch_level/ob_ctx_check.py
++++ b/tests/hooks/fixtures/launch_level/ob_ctx_check.py
+@@ -57,7 +57,12 @@ REQUIRED = [("R1", "main")] + [
+     for a in actors
+ ]
+ CWD = re.compile(r"\(cwd ([^)]*)\)")
+-REWRITE = re.compile(r"^/bin/bash \S*launch-job-identity\.sh execute (\S+) ")
++# The installed hook path as recorded in evidence/. The evidence is static, so another HOME
++# does not matter; if evidence is re-recorded under another HOME, edit this literal (P7 then
++# fails closed with a visible violation, never a false pass).
++REWRITE = re.compile(
++    r"^/bin/bash /home/coder/\.claude/hooks/launch-job-identity\.sh execute (\S+) "
++)
+ MAX_ORDINARY = (
+     2  # LIM-1 (Monitor) and LIM-2 (setsid child) are expected to read ordinary
+ )
+diff --git a/tests/hooks/test_ob_ctx_check.py b/tests/hooks/test_ob_ctx_check.py
+index a84297918..4b26bdd4d 100644
+--- a/tests/hooks/test_ob_ctx_check.py
++++ b/tests/hooks/test_ob_ctx_check.py
+@@ -172,14 +172,29 @@ def test_bash_rewrite_p7():
+             hook_event_name="PostToolUse", tool_input={"command": command}, **over
+         )
+ 
+-    rewritten = f"/bin/bash /h/launch-job-identity.sh execute {SID} call_1 'echo 1'"
++    hooks = "/home/coder/.claude/hooks"
++    rewritten = (
++        f"/bin/bash {hooks}/launch-job-identity.sh execute {SID} call_1 'echo 1'"
++    )
+     assert run([line(), post(rewritten)], bash_bound=True)["violations"] == []
++    for fake in (
++        "/tmp/fake-launch-job-identity.sh",  # the review finding
++        "/tmp/x/launch-job-identity.sh",
++        f"{hooks}/fake-launch-job-identity.sh",  # a filename prefix in the real directory
++        "/tmp/.claude/hooks/launch-job-identity.sh",  # the right suffix under a wrong root
++        "/home/other/.claude/hooks/launch-job-identity.sh",  # a fake home
++        f"{hooks}/../../../tmp/launch-job-identity.sh",  # traversal
++        "~/.claude/hooks/launch-job-identity.sh",  # an unexpanded tilde
++    ):
++        command = f"/bin/bash {fake} execute {SID} call_1 'echo 1'"
++        assert "P7" in preds(run([post(command)], bash_bound=True)), fake
++        assert "P7" in preds(run([post(command)], bash_bound=False)), fake
+     for bad in (
+         [post("echo 1")],  # not rewritten
+         [post(rewritten), post("echo 2")],  # one of two not rewritten
+         [post(rewritten.replace(SID, "other-sid"))],  # a foreign session
+         [
+-            post(f"echo '/bin/bash /h/launch-job-identity.sh execute {SID} c x'")
++            post(f"echo '/bin/bash {hooks}/launch-job-identity.sh execute {SID} c x'")
+         ],  # quoted
+         [line()],  # no PostToolUse line at all
+         [post("echo 1", tool_name="Read")],  # not a Bash line

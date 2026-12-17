@@ -1,0 +1,35 @@
+input_tree_sha256: b117040d41d77718196b7103f94919e72fd1ce6443fe2b9b66052b0c07b885f6
+file_list:
+  - path: .dev/issues/816/worker-spec/merged-requirements.md
+    sha256: 15015eb4f1eb5dc6af892a4d70e6bbba4e333fd9967ab16b8713aec323e9ff73
+  - path: .dev/tasks/to-do/TASK-WF-designReport-20261201-114648/TASK-WF-designReport-20261201-114648.md
+    sha256: 1f8bb8954007241b435cdf659292bd62d962a265020a96299a6d1634cb0b1492
+  - path: .dev/tasks/to-do/TASK-WF-designReport-20261201-114648/source.md
+    sha256: ccc275b424c078ad2a47a42f33102be29b538f3251234ab36a4a87388c213607
+  - path: docs/designs/issue-watcher-setup.md
+    sha256: 15dc3d718eba1f803ca75a70e9b45bc38c9dfce5ae8b018beaf9a28e54f21312
+  - path: docs/designs/issue-watcher.md
+    sha256: 4e59511bc1409c14f43fd965ece3d5ffcfb3447ff135706a585d0894ad7b2661
+  - path: src/superclaude/cli/issue_watch/audit.py
+    sha256: 4e1ff48b56323a0f3a684a5dd12133fe12f083f25a61b4e935e1fdcf5e7f354c
+  - path: src/superclaude/cli/issue_watch/cli.py
+    sha256: 35e0654188fda1446ef2a06a586de617fe4d810766684a275287b6b62e83ff82
+  - path: src/superclaude/cli/issue_watch/cycle.py
+    sha256: 7bc1124dc2b745fa800d164b445a1436a40316f66cde9e834530be72f8c94244
+  - path: tests/issue_watch/conftest.py
+    sha256: be6f6be93d4508f76ebb37042d66f60f2f5e345733021e8c1f7d9dc7faae3b34
+  - path: tests/issue_watch/test_audit.py
+    sha256: b955d3a04a4a6ee2156377020573e8784c3f01264b56f4cf44b5d0b97cb3a6bb
+  - path: tests/issue_watch/test_cli.py
+    sha256: 3fbbd048eccd69b97e267ff673f5514afdc5ce3c2deab9f9841a5f0c183c0908
+  - path: tests/issue_watch/test_cycle.py
+    sha256: 26d131f5380ff667a738a058236f7ea6e03fbc58f2a8d5f827cd06b177460e6c
+  - path: tests/issue_watch/test_first_run.py
+    sha256: 49eef36c1aa7d7f790dc11805b1b0e4dd4821112e89aadc4d122e49eb6714c7b
+  - path: tests/issue_watch/test_module_boundaries.py
+    sha256: dc9ec47888b5d9a5bdcd986d5fb70c16c7416649b21f27e762983d1d50dae9c6
+  - path: tests/issue_watch/test_no_text.py
+    sha256: c614840e156772c31413e25eafacbc7a285483696a5f7e40d7ab578b7dad9417
+  - path: tests/issue_watch/test_slo_helper.py
+    sha256: 3d5d0c0e5a4d53f35dcd542bae2c2a9ee0cc7822b776d1423ed8cda18542abf5
+file_count: 16

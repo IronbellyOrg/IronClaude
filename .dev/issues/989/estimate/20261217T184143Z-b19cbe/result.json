@@ -1,0 +1,28 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "a0b919b39c2e843c8",
+  "allowance_state": null,
+  "basis": "estimate job: validated result is not valid: no pieces; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": null,
+  "entries": [],
+  "headline": {
+    "complexity": "- Complexity: complex (rubric: `refs/claim.md`)",
+    "effort_estimate": "- Effort estimate: 28 hours",
+    "source": "unchanged",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [],
+  "projected_hours": null,
+  "run": "20261217T184143Z-b19cbe",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": null,
+  "total": null,
+  "working_time": null
+}
