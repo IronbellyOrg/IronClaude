@@ -1,0 +1,25 @@
+## T10 path check (git ls-files of every path the runbook and the changed ledger rows cite in this repo)
+tests/skills/test_release_protocol.py tracked=yes
+tests/docs/test_release_procedure.py tracked=yes
+src/superclaude/skills/sc-release-protocol/scripts/release.sh tracked=yes
+src/superclaude/skills/sc-release-protocol/SKILL.md tracked=yes
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh tracked=yes
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh tracked=yes
+.dev/issues/1385/artifacts/rehearsal-runbook-B1.md tracked=yes
+.dev/issues/1385/artifacts/poller-note-M11.md tracked=yes
+.dev/issues/1385/artifacts/claude-md-patch-N3.md tracked=yes
+.dev/issues/1385/findings-ledger.md tracked=yes
+.dev/issues/1385/progress.md tracked=yes
+.dev/issues/1385/pr-body.md tracked=yes
+design copy tracked on origin/integration: 0
+design.md under .dev/issues/1385 tracked: 0
+SKILL.md:4 -> allowed-tools: Read, Write, Bash, Skill
+poll-ci-checks.sh 94-96:
+94: CHECKS_JSON="$(jq -nc --argjson req "$(as_array "$REQUIRED_JSON")" --argjson all "$(as_array "$ALL_JSON")" '
+95:     if ($req | length) > 0 then $req else $all end
+96: ')"
+grep of design.md in the 1385 ledger and runbook:
+.dev/issues/1385/findings-ledger.md:20:| M8 | Medium | FIXED (Tasks 9, 11) | Proof class: tests that failed first. `test_skill_relayed_go_counts_only_when_it_quotes_the_person_and_names_this_scope` (8
+.dev/issues/1385/findings-ledger.md:32:| OG-1 | not graded (review change list) | OWNER-GATED | The review's change list (changes 1, 4, 5 and 6 of `/home/coder/workspaces/IronFlow/.dev/coordinator/liv
+.dev/issues/1385/findings-ledger.md:37:Clean-checkout proof (15 Dec 2026, US Central, after the CI failure of pull request 1406 on `Test on Python 3.10` and `Test Summary`): the first version of this 
+.dev/issues/1385/artifacts/rehearsal-runbook-B1.md:7:The five cycles below are the full procedure: nothing outside this page is needed to run them. They were first written in section 12 of the design 

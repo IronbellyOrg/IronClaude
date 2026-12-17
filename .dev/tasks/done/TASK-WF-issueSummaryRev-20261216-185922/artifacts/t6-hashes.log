@@ -1,0 +1,32 @@
+# Task 6 hash recomputation, 2026-12-16 (issue 1416). Private folder: /tmp/ic1416-t6.CPUH53Xs
+# repository CLAUDE.md and the test file are only read, never edited.
+## 1. old hash: worktree section of an unmodified copy, test file's own rule
+command: uv run --no-project python -I /tmp/ic1416-hash.py tests/core/test_project_claude_md_absolute_rules.py /tmp/ic1416-t6.CPUH53Xs/CLAUDE.md
+c2d2576872fcd877220616c7209d0c117d32ced673556ad6f8cb58432570f207
+pin in the test file for that heading: c2d2576872fcd877220616c7209d0c117d32ced673556ad6f8cb58432570f207
+## 2. pin line in the test file (the worktree entry):
+40:    _WORKTREE: "c2d2576872fcd877220616c7209d0c117d32ced673556ad6f8cb58432570f207",
+## 3. apply the patch to the copy only
+command: cd /tmp/ic1416-t6.CPUH53Xs && git apply -v /home/coder/workspaces/worktrees/IronClaude/fix-ledger-gaps/.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.patch
+Checking patch CLAUDE.md...
+Applied patch CLAUDE.md cleanly.
+rc=0
+152c152
+< - **Exception — internal temporary checkouts:** a CLI, script or test that creates and removes its own checkout keeps using `git worktree add` directly and 
+---
+> - **Exception — internal temporary checkouts:** a CLI, script or test that creates and removes its own checkout keeps using `git worktree add` directly and 
+## 4. new hash: worktree section of the patched copy
+3daf2eb224c7f2a51a86fb4b84aa0bb830cf3f55447012244f6376c3b317a47b
+pin in the test file for that heading: c2d2576872fcd877220616c7209d0c117d32ced673556ad6f8cb58432570f207
+## 5. what applying only the patch does to the pin test (run on a copy of the test with the patched CLAUDE.md beside it)
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_rule_section_is_unchanged[### Parallel Development with Git Worktrees]
+FAILED tests/core/test_project_claude_md_absolute_rules.py::test_claude_md_does_not_grow
+2 failed, 41 passed in 0.10s
+## 6. git status of the repository files named in the task (must be empty)
+(end)
+## 7. size ratchet: bytes of CLAUDE.md now and after the patch (the test caps it at _MAX_CLAUDE_MD_BYTES)
+command: wc -c CLAUDE.md /tmp/ic1416-t6.CPUH53Xs/CLAUDE.md
+18560 CLAUDE.md
+18664 /tmp/ic1416-t6.CPUH53Xs/CLAUDE.md
+37224 total
+90:_MAX_CLAUDE_MD_BYTES = 18563

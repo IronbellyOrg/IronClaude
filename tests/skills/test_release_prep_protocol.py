@@ -78,6 +78,15 @@ def test_check_runs_before_commit():
     assert check < stage < commit
 
 
+def test_the_check_runs_again_after_staging_and_before_the_commit():
+    # the first check runs before anything is staged, so only a second check can catch a stray staged path
+    lines = TEXT.splitlines()
+    stage = next(i for i, ln in enumerate(lines) if "`git add " in ln)
+    commit = next(i for i, ln in enumerate(lines) if "`git commit " in ln)
+    between = lines[stage + 1 : commit]
+    assert any("release_prep.py check" in ln and "staged" in ln for ln in between)
+
+
 def test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title():
     stage = next(ln for ln in TEXT.splitlines() if "`git add " in ln)
     assert all(path in stage for path in FIVE_PATHS)
@@ -86,6 +95,39 @@ def test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title
 
 def test_the_text_names_the_stop_sentence():
     assert "Prep stops here" in section("Waves")
+
+
+def test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version():
+    found = [
+        ln
+        for ln in section("Waves").splitlines()
+        if ln.strip().startswith("- With no version the script printed facts")
+    ]
+    assert len(found) == 1
+    for phrase in (
+        "Show those lines",
+        "at most one version",
+        "Step 1",
+        "the owner types the version",
+    ):
+        assert phrase in found[0], phrase
+
+
+def test_the_call_rules_say_the_lines_above_the_last_line_are_evidence_to_show_the_owner():
+    rules = section("Repository and GitHub call rules")
+    assert "The lines above it are evidence" in rules
+    assert "show them to the owner" in rules
+
+
+def test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it():
+    found = [
+        ln
+        for ln in section("Will Not Do").splitlines()
+        if ln.startswith("- Choose the version for the owner")
+    ]
+    assert len(found) == 1
+    assert "Step 1 rule of the page" in found[0]
+    assert "the owner types it" in found[0]
 
 
 def test_the_only_slash_commands_in_the_waves_are_pr_submit_and_release_prep():
