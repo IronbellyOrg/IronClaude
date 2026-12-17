@@ -1,0 +1,20 @@
+## make sync-dev
+   Commands:  43 files
+   Hooks:     21 files
+   Templates: 52 files
+   Output styles: 2 files
+## make verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync rc=0
+## make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+## ruff format --check on changed py files
+5 files already formatted
+## pytest
+........................................................................ [ 97%]
+.........................                                                [100%]
+================= 1175 passed, 2 skipped in 117.82s (0:01:57) ==================

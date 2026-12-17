@@ -1,0 +1,122 @@
+# Provenance: This document was produced by /sc:adversarial
+# Base: reviewer-1-card (persona analyzer)
+# Merge date: 2026-12-17
+merge_method: "adversarial"
+verdict: "FAIL"
+convergence_score: 0.857
+base_variant: "reviewer-1-card"
+source_cards:
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml"
+  - "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-2-card.yaml"
+merged_findings:
+  # Source: reviewer-1-card F1 (base), merged per Change 1
+  - id: "F1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MAJOR"
+    blocking: false
+    claim: "Guide lines 517-524 say the first session gets a statusline note. In the 5.3.3 lead the off-mode activate hook exits before that note, so it likely goes stale. Neither Task 4's sections nor Task 5's change list cover it."
+    citations:
+      - {role: "spec", path: "docs/getting-started/installation.md", line_start: 517, line_end: 524, quote: "the first session on the workspace gets a one-time note"}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 81, line_end: 101}
+    disposition:
+      status: "kept"
+      reason: "Confirmed at the pinned commit (activate exits on off at lines 33-36 before the statusline step at line 73); guide lines 517-524 are in neither Task 4's sections nor Task 5's change list; non-blocking because plan line 100 bars unsupported session claims, but the fix is still needed."
+      blocking_flag_correct: true
+  # Source: reviewer-1-card F2 (base), merged per Change 1
+  - id: "F2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MAJOR"
+    blocking: false
+    claim: "REQ-1252004 and REQ-1252005 are fresh-session checks, but Task 4 only reads source and runs no session. The coverage slice still marks them covered. Nothing makes the final report mark them unverified at runtime. consumer-unknown."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 60, line_end: 61}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 39, line_end: 39, quote: "Current-pin runtime acceptance remains unchecked"}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 65, line_end: 77}
+    disposition:
+      status: "kept"
+      reason: "Same gap as reviewer-2-card F2; the invariant gate (INV-001, INV-002, INV-003) and both rebuttals' 'required before execution' edits show the plan as written can report REQ-1252004/005 covered with zero evidence, so blocking=false is wrong."
+      blocking_flag_correct: false
+      blocking_after_debate: true
+  # Source: reviewer-1-card F3 (base), merged per Change 1
+  - id: "F3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "Task 5 says no sentence may be stronger than Task 4's evidence, but Task 4 has only three sections. Task 5 also asserts bare /ponytail switching on at full under off, and /ponytail full and ultra. That check cannot be applied cleanly."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 65, line_end: 77}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 89, line_end: 100}
+    disposition:
+      status: "kept"
+      reason: "Task 4 section 3 (plan line 74) records only /ponytail lite while Task 5 (plan line 91) asserts full, ultra and bare /ponytail; both advocates kept it as MINOR."
+      blocking_flag_correct: true
+  # Source: reviewer-1-card F4 (base), merged per Change 1
+  - id: "F4"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "The source's verification step lists the full suite, lint and sync checks. No task or constraint runs them, and the coverage slice marks INF-005 unmapped. Only two test files are run."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 16, line_end: 16}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 17, line_end: 22}
+    disposition:
+      status: "kept"
+      reason: "Source line 16 is a worker-estimate line, no numbered requirement names a full suite, sync has nothing to check, and sc-implement extras run lint and tests advisory; MINOR non-blocking holds (merged with reviewer-2-card F1)."
+      blocking_flag_correct: true
+  # Source: reviewer-1-card F5 (base), merged per Change 1
+  - id: "F5"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "Task 2 acceptance says no other assertion in the test file changes, but Task 3 adds a new test with assertions to the same file. A final-diff check of Task 2 would contradict Task 3."
+    citations:
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 46, line_end: 46}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 50, line_end: 61}
+    disposition:
+      status: "dropped"
+      reason: "Plan line 46 is a Task 2 check and Task 3 runs after Task 2 (plan line 54); both advocates dropped it in Round 2."
+      blocking_flag_correct: true
+  # Source: reviewer-2-card F1, merged per Change 2
+  - id: "F1"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-2-card.yaml"
+    severity: "MAJOR"
+    blocking: true
+    claim: "The plan omits the required full test suite, lint and sync checks. It schedules only the two installer test files, leaving required verification work absent."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 16, line_end: 16}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 45, line_end: 48}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 58, line_end: 61}
+    disposition:
+      status: "downgraded"
+      reason: "Source line 16 sits in the 'worker estimate, not measured' block and no numbered requirement names a full suite, lint or sync; the reviewer-2-card advocate conceded the MAJOR blocking rating (merged with reviewer-1-card F4)."
+      blocking_flag_correct: false
+      blocking_after_debate: false
+      severity_after_debate: "MINOR"
+  # Source: reviewer-2-card F2, merged per Change 3
+  - id: "F2"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-2-card.yaml"
+    severity: "MAJOR"
+    blocking: true
+    claim: "Task 4 replaces the required live-session checks with source reading and permits 'not checked'. It can finish without verifying fresh-session silence, subagent silence or manual activation."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 25, line_end: 25}
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 60, line_end: 61}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 71, line_end: 76}
+    disposition:
+      status: "kept"
+      reason: "Blocking upheld: plan line 75 lets every Task 4 section end not checked while plan line 67 still claims REQ-1252004/005, and the rule used to clear it cannot fail (INV-001); the fix is a per-requirement stop and evidence label in Task 4, not a live session, which plan line 71 rules out as written."
+      blocking_flag_correct: true
+  # Source: reviewer-2-card F3, merged per Change 4
+  - id: "F3"
+    source_card: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-cards/reviewer-2-card.yaml"
+    severity: "MINOR"
+    blocking: false
+    claim: "The coverage matrix omits the source requirement to document an optional, backed-up migration for existing users. Task 5 already covers it, so only the coverage record is incomplete."
+    citations:
+      - {role: "spec", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md", line_start: 14, line_end: 14}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md", line_start: 92, line_end: 92}
+      - {role: "plan", path: ".dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/reviewer-briefs/reviewer-2.md", line_start: 16, line_end: 36}
+    disposition:
+      status: "kept"
+      reason: "The coverage matrix (reviewer-2 brief lines 16-36) omits source line 14's backed-up migration; plan line 92 already covers it, so it is a record defect needing no plan edit."
+      blocking_flag_correct: true

@@ -1,0 +1,5 @@
+7b741b1dcf720e68eda0e691eb62f44350e606fe
+A1 r1-1 F1.2 minor ./artifacts/samples/selection.md:9 ac=scope n,n,n,n The small-fix rule requires a title starting with fix and that is the only criterion pull request 1175 fails; the title of 1175 was already listed in the package issue notes before the rule was written, so the row evidence "before viewing pull request 1175" cannot be checked.
+A1 r1-1 F1.3 minor ./artifacts/samples/large-facts.md:51 ac=T7.AC3 n,n,n,n The finished-issue verdicts of the three fact sheets rest on gh issue view and gh pr view outputs read at 2026-12-17T07:37:24Z that were not saved, and no time file holds that time.
+A1 r1-1 F1.4 note ./artifacts/samples/small-facts.md:54 ac=scope n,n,n,n Small row 6.2 and large row 6.1 cite baseline.md:44, which says only that the creation of pull requests 951 to 953 is not known, not that of 1408 or 1427.
+A2 r2-1 F2.1 note ./artifacts/samples/selection.md:7 ac=T7.AC2 n,n,n,n Row 1.1 is tagged MEASURED but its evidence only measures the clock reading and the fetch times; the statement of when each row was written is the author own statement.

@@ -233,6 +233,54 @@ def test_every_error_code_is_in_the_skill_table_and_the_data_and_the_reverse() -
     assert seen <= set(codes), f"a code outside the table: {sorted(seen - set(codes))}"
 
 
+LIVE_CODES = ("E-ITER-LIVE-DRIFT", "E-ITER-LIVE-STALE")
+WHAT_ANSWERS_A_DRIFT = (
+    "a rebuild of the map that changes the file",
+    "a ruling for a story of the drift",
+)
+
+
+def test_the_data_file_names_the_drift_that_nothing_has_answered_for_both_live_codes() -> (
+    None
+):
+    data = json.loads(
+        (SKILL_DIR / "data" / "error-codes.json").read_text(encoding="utf-8")
+    )["codes"]
+    when = {c["code"]: c["when"] for c in data}
+    for code in LIVE_CODES:
+        assert "drift that nothing has answered" in when[code], code
+        for phrase in WHAT_ANSWERS_A_DRIFT:
+            assert phrase in when[code], f"{code}: {phrase}"
+
+
+def test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_drift() -> (
+    None
+):
+    body = _table_of(
+        _skill_md(SKILL_DIR), "## Error handling", ["Code", "Scenario", "Behavior"], 3
+    )
+    rows = {cells[0].strip("`"): " ".join(cells) for cells in body}
+    for code in LIVE_CODES:
+        for phrase in WHAT_ANSWERS_A_DRIFT:
+            assert phrase in rows[code], f"{code}: {phrase}"
+
+
+def test_the_design_page_does_not_tell_what_the_code_no_longer_does() -> None:
+    # DV15 lists where the code differs from the requirements; two of its items described behaviour that later fixes removed
+    page = (REPO_ROOT / "docs" / "designs" / "sc-iteration-plan.md").read_text(
+        encoding="utf-8"
+    )
+    assert "its candidate check never runs" not in page  # `ruling add` runs it
+    assert "from `ongoing.tsv` only" not in page  # a rebuild reads the live projection
+    # a story that left the plan after a live read keeps its last row, so "the stories the last live read covers" is not the rule
+    assert "the stories the last live read covers" not in page
+    assert (
+        "a rebuild reads the picked-up mark of `live/plan-facts.tsv` for every story "
+        "that has a row there (a story that left the plan after a live read keeps its "
+        "last row), and the one of `ongoing.tsv` for the rest" in page
+    )
+
+
 # -- text rules and names ---------------------------------------------------------
 
 

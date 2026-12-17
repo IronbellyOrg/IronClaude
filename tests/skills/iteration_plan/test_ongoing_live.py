@@ -4,7 +4,7 @@ Every branch string here is built from the fixture config's pattern (or the fixt
 
 import iterplan  # noqa: E402
 import pytest
-from lib import live, snapshot, state, tables  # noqa: E402
+from lib import closeout, live, selection, snapshot, state, tables  # noqa: E402
 
 from .snapworld import World, issue, item, make_run, pr  # noqa: E402
 from .test_select import card_text  # noqa: E402
@@ -256,6 +256,121 @@ def facts_rows(run):
     return {r["key"]: r for r in tables.read(run.p("live", "plan-facts.tsv"))}
 
 
+def outside_pull_request(world, number):
+    """A pull request of someone outside the team that closes issue `number` of the web repository."""
+    world.pulls["sample-org/web"] = [
+        {
+            **pr(40, "Fix", f"Closes #{number}"),
+            "user": {"login": "someone-outside"},
+        }
+    ]
+    world.branches["sample-org/web"] = []
+
+
+def cut_to_the_header_of_an_earlier_build(run):
+    """Write live/plan-facts.tsv as the build before the columns pr_authors and branches wrote it."""
+    p = run.p("live", "plan-facts.tsv")
+    cols = [c for c in live.FACT_COLUMNS if c not in ("pr_authors", "branches")]
+    rows = tables.read(p)
+    p.write_text(
+        "\n".join(["\t".join(cols)] + ["\t".join(r[c] for c in cols) for r in rows])
+        + "\n"
+    )
+    assert p.read_text().splitlines()[0].split("\t") == cols
+
+
+def test_a_rebuild_over_an_old_projection_file_keeps_the_authors_and_branches_the_snapshot_knew(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 13)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    rows = tables.read(box.p("ongoing.tsv"))
+    for r in rows:
+        if r["key"] == "WEB-13":
+            r["branches"] = "stranger/wk13-fix"
+    tables.write(box.p("ongoing.tsv"), rows)
+    cut_to_the_header_of_an_earlier_build(box)
+    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
+    inp = selection.load_inputs(box, cfg, {})
+    # empty cells of a column the file never had are not "no authors" and "no branches"
+    assert inp.authors["WEB-13"] == ["someone-outside"]
+    assert inp.ongoing["WEB-13"]["branches"] == "stranger/wk13-fix"
+
+
+def test_the_first_live_read_over_an_old_projection_file_reports_no_false_drift(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 13)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    cut_to_the_header_of_an_earlier_build(box)
+    code, line = run_live(box, capsys)
+    assert code == 0 and "drift=0" in line, line  # no false E-ITER-LIVE-DRIFT
+    assert run_live(box, capsys, "--require-fresh")[0] == 0
+    assert (
+        box.p("live", "plan-facts.tsv").read_text().splitlines()[0].split("\t")
+        == live.FACT_COLUMNS
+    )  # the read gave the file its full header
+    assert facts_rows(box)["WEB-13"]["pr_authors"] == "someone-outside"
+
+
+def test_a_row_kept_from_an_old_projection_file_gets_the_snapshot_authors_and_not_an_empty_cell(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 12)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    cut_to_the_header_of_an_earlier_build(box)
+    # WEB-12 leaves the plan, so this read does not cover it and the projection keeps its last row
+    sel = [
+        r for r in tables.read(box.p("plan", "selection.tsv")) if r["key"] != "WEB-12"
+    ]
+    tables.write(box.p("plan", "selection.tsv"), sel)
+    code, line = run_live(box, capsys)
+    assert code == 0, line
+    assert sorted(facts_rows(box)) == ["WEB-12", "WEB-13"]
+    assert facts_rows(box)["WEB-12"]["pr_authors"] == "someone-outside"
+
+
+def test_a_projection_file_with_every_column_and_no_authors_still_clears_the_snapshot_authors(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 13)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    rows = tables.read(box.p("live", "plan-facts.tsv"))
+    for r in rows:
+        r["pr_authors"] = ""  # a live read that saw no authors
+    tables.write(box.p("live", "plan-facts.tsv"), rows)
+    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
+    assert "WEB-13" not in selection.load_inputs(box, cfg, {}).authors  # paired control
+
+
+def status_live_text(run, stamp):
+    cfg = iterplan.Ctx(args=None, run=run, session="s1").config()
+    facts = json.loads(run.p("facts.json").read_text())
+    return closeout.live_text(run, cfg, facts, stamp)
+
+
+def test_the_status_report_says_no_differences_when_the_plan_stands_on_what_github_holds(
+    live_box, capsys
+):
+    assert run_live(live_box, capsys)[0] == 0
+    assert "0 differences" in status_live_text(live_box, "20261217T000000Z")  # control
+
+
+def test_the_status_report_counts_a_drift_that_nothing_has_answered(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1  # the drift is found and recorded
+    assert run_live(live_box, capsys, "--require-fresh")[0] == 4
+    text = status_live_text(live_box, "20261217T000001Z")
+    assert "0 differences" not in text, text  # the plan is not current
+    assert "WEB-12" in text and "not yet answered" in text, text
+
+
 def test_a_live_read_with_nothing_changed_exits_0_and_an_unchanged_re_read_rewrites_nothing(
     live_box, capsys
 ):
@@ -325,15 +440,145 @@ def test_a_drifted_iteration_a_closed_issue_and_a_new_issue_are_live_drift(
     )
 
 
-def test_a_live_read_that_matches_the_last_one_after_a_drift_is_clean(
+def test_a_drift_nobody_answered_is_reported_again_by_the_next_live_and_refuses_a_fresh_check(
     world, live_box, capsys
 ):
     world.board[0] = item(12, "sample-org/web", "Iteration 5")
     assert run_live(live_box, capsys)[0] == 1
-    code, line = run_live(
-        live_box, capsys
-    )  # nothing moved since the read that saw the drift
-    assert code == 0 and "changed=no" in line
+    # nothing moved since the read that saw the drift, but the map was built on the old data and no ruling answered it
+    code, line = run_live(live_box, capsys)
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line and "changed=no" in line, line
+    recorded = json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
+    assert (
+        recorded
+        and recorded[0].startswith("WEB-12: board_value was Iteration 3")
+        and all(d.startswith("WEB-12") and "not yet answered" in d for d in recorded)
+    )
+    code, line = run_live(live_box, capsys, "--require-fresh")
+    assert code == 4 and "E-ITER-LIVE-STALE" in line and "WEB-12" in line, (
+        line
+    )  # the later verbs refuse it too
+    assert (
+        run_live(live_box, capsys)[0] == 1
+    )  # a third read still carries it: the chain goes on
+    # a rebuilt map answers it: the next live is judged against the rewritten projection
+    live_box.p("plan", "map.json").write_text("{}\n")
+    code, line = run_live(live_box, capsys)
+    assert code == 0 and "drift=0" in line, line
+    assert run_live(live_box, capsys, "--require-fresh")[0] == 0
+
+
+def test_a_ruling_answers_a_drift_that_was_reported_before(world, live_box, capsys):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    assert run_live(live_box, capsys)[0] == 1
+    tables.append(
+        live_box.p("rulings.tsv"),
+        {
+            "id": "R1",
+            "time": "t",
+            "kind": "note",
+            "key": "WEB-12",
+            "before": "",
+            "value": "x",
+            "reason": "r",
+            "source": "s",
+            "by": "kim",
+            "supersedes": "",
+        },
+    )
+    assert run_live(live_box, capsys, "--require-fresh")[0] == 4  # the read is older
+    code, line = run_live(live_box, capsys)
+    assert code == 0 and "drift=0" in line, line
+
+
+def _note_ruling(box, rid, key):
+    tables.append(
+        box.p("rulings.tsv"),
+        {
+            "id": rid,
+            "time": "t",
+            "kind": "note",
+            "key": key,
+            "before": "",
+            "value": "x",
+            "reason": "r",
+            "source": "s",
+            "by": "kim",
+            "supersedes": "",
+        },
+    )
+
+
+def test_a_ruling_for_another_story_does_not_answer_the_drift_of_this_one(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    _note_ruling(live_box, "R1", "WEB-13")  # a ruling, but about another story
+    code, line = run_live(live_box, capsys)
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line, line
+    recorded = json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
+    assert recorded and all(
+        d.startswith("WEB-12") and "not yet answered" in d for d in recorded
+    ), recorded
+    # the ruling that names the story answers it, also when it is a card ruling of one of its fields
+    _note_ruling(live_box, "R2", "WEB-12:size")
+    code, line = run_live(live_box, capsys)
+    assert code == 0 and "drift=0" in line, line
+
+
+def test_the_refusal_of_an_unanswered_drift_says_what_answers_it(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    code, line = run_live(live_box, capsys, "--require-fresh")
+    assert code == 4 and "E-ITER-LIVE-STALE" in line, line
+    assert "a rebuild of the map that changes the file" in line, line
+    assert "a ruling for a story of the drift" in line, line
+
+
+def test_a_second_drift_of_another_story_does_not_hide_the_first_one(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    world.board[2] = item(13, "sample-org/web", "Iteration 6")
+    code, line = run_live(live_box, capsys)
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line, line
+    recorded = json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
+    stories = [d.split(":")[0] for d in recorded]
+    assert stories[0] == "WEB-13" and stories[-1] == "WEB-12", recorded
+    assert stories.count("WEB-12") == 2  # the two earlier lines are carried once each
+    assert "not yet answered" in recorded[-1] and "not yet answered" not in recorded[0]
+
+
+def test_a_new_drift_line_hides_an_earlier_unanswered_line_only_of_the_same_story_and_field():
+    earlier = [
+        "WEB-12: board_value was Iteration 3 and is Iteration 5",
+        "WEB-12: assignees was lou and is empty",
+        "WEB-12: not in the earlier read",
+    ]
+    new = ["WEB-12: assignees was empty and is kim"]
+
+    def field(ln):
+        return ln.removesuffix(live.UNANSWERED).partition(": ")[2].partition(" was ")[0]
+
+    got = live.with_unanswered(new, earlier)
+    assert got[0] == new[0]
+    # the earlier assignees line is replaced by the new one; the other two fields of the story are still carried
+    assert [field(ln) for ln in got[1:]] == [
+        "board_value",
+        "not in the earlier read",
+    ]
+    assert all("not yet answered" in ln for ln in got[1:])
+    # a line that was carried once and is marked already still matches the new line of its own field
+    marked = live.with_unanswered(["WEB-12: not in the earlier read"], got[1:])
+    assert [field(ln) for ln in marked] == [
+        "not in the earlier read",
+        "board_value",
+    ]
 
 
 def test_the_watcher_fields_the_trigger_time_the_approved_value_and_each_owners_trigger_count(

@@ -40,7 +40,8 @@ NEEDED_TOOLS = ("jq", "realpath", "find", "timeout")
 FILL = re.compile(r"\{\{RF_PLACEHOLDER:[^{}]*\}\}|<!-- fill -->")
 # run-folder paths the driver or the guard writes during a wave: never counted as foreign
 DRIVER_OWN = ("record.md", "state.json", "run.lock", "workers.tsv")
-DRIVER_OWN_DIRS = ("receipts", "guard", "backup", "tmp")
+# `status` is listed because the status verb writes status/<stamp>.md at any time, also inside a wave
+DRIVER_OWN_DIRS = ("receipts", "guard", "backup", "tmp", "status")
 STUB_FIRST_LINE = "Status: incomplete"
 
 
@@ -137,8 +138,10 @@ def preflight(
 
     (a) the installed guard is an executable file; (b) jq, GNU realpath (one that accepts -m), find and timeout are on the PATH;
     (c) the copy Claude Code would use is the user-level agent file when the checkout has no project copy, or a project copy
-    byte-identical to the user-level file or, in a checkout of this project, to the shipped source copy (a plugin-only copy, a
-    project copy that differs from both and no copy are stops); (d) that copy declares the guard (`declares_guard`).
+    byte-identical to the user-level file. The installed user-level agent is the only trust anchor: a copy inside the checkout,
+    the shipped source copy included, is never one, because a contributor can commit a project copy and a source copy with the
+    same bytes (a plugin-only copy, a project copy that differs from the user-level file and no user-level file are stops);
+    (d) that copy declares the guard (`declares_guard`).
     Returns {"run": bool, "copy": "user" | "project" | "", "cause": None | str, "agent": str, "guard": str}.
     """
     home_p = Path(home) if home else home_dir()
@@ -146,8 +149,6 @@ def preflight(
     user = home_p / ".claude" / "agents" / AGENT_FILE
     guard = home_p / ".claude" / "hooks" / GUARD_FILE
     project = base / ".claude" / "agents" / AGENT_FILE
-    # in-checkout fallback only: the shipped source of the agent, present in a checkout of this project and absent elsewhere
-    shipped = base / "src" / ("super" + "claude") / "agents" / AGENT_FILE
 
     def skip(cause: str) -> dict:
         return {
@@ -180,24 +181,17 @@ def preflight(
     if not ok:
         return skip("realpath does not accept -m (GNU realpath is needed)")
     try:
-        if project.is_file():
-            data = project.read_bytes()
-            if not any(
-                other.is_file() and other.read_bytes() == data
-                for other in (user, shipped)
-            ):
+        if not user.is_file():  # the installed user-level agent is the only anchor, never a copy inside the checkout
+            if _plugin_copy(home_p):
                 return skip(
-                    "a project copy of the worker agent differs from the user-level file and from the shipped source and would be used"
+                    "only a plugin copy of the worker agent exists; a plugin copy ignores the guard hook"
                 )
-            chosen, copy = project, "project"
-        elif user.is_file():
-            chosen, copy = user, "user"
-        elif _plugin_copy(home_p):
-            return skip(
-                "only a plugin copy of the worker agent exists; a plugin copy ignores the guard hook"
-            )
-        else:
             return skip("the worker agent is not installed as a user-level agent")
+        if project.is_file() and project.read_bytes() != user.read_bytes():
+            return skip(
+                "a project copy of the worker agent differs from the user-level file and would be used"
+            )
+        chosen, copy = (project, "project") if project.is_file() else (user, "user")
         if not declares_guard(chosen.read_text(encoding="utf-8", errors="replace")):
             return skip(
                 "the worker agent copy does not list exactly the tools Read, Grep, Glob and Edit and declare the guard hook, and nothing more"
@@ -216,7 +210,7 @@ def preflight(
 # ---------------------------------------------------------------- the wave start
 def _compared_files(run: state.Run) -> dict[str, str]:
     """{relative path: sha256} of every run-folder file the driver or an earlier stage wrote, minus the files recorded as the
-    driver's own writes during a wave (record.md, state.json, receipts, workers.tsv, the guard logs, backups, the lock)."""
+    driver's own writes during a wave (record.md, state.json, receipts, workers.tsv, the guard logs, backups, the status reports, the lock)."""
     out: dict[str, str] = {}
     for f in sorted(run.path.rglob("*")):
         if not f.is_file() or f.name.startswith(".tmp-"):
@@ -619,11 +613,12 @@ def abandon_started(run: state.Run, home: str | os.PathLike | None = None) -> li
 def reset_wave(
     run: state.Run, wave: int, home: str | os.PathLike | None = None
 ) -> None:
-    """A rebuilt wave starts over: its started workers are abandoned, its pointers and bindings removed and its start record dropped,
-    so the next `start_wave` records the rewritten stubs. Rows stay in workers.tsv, so a worker id is never reused."""
+    """A rebuilt wave starts over: its started, filled and replaced workers are abandoned (a stub of the rebuilt wave may be replaced
+    once again, as for a first failure), its pointers and bindings removed and its start record dropped, so the next `start_wave`
+    records the rewritten stubs. Rows stay in workers.tsv, so a worker id is never reused."""
     rows = _workers(run)
     for r in rows:
-        if r["wave"] == str(wave) and r["state"] in ("started", "filled"):
+        if r["wave"] == str(wave) and r["state"] in ("started", "filled", "replaced"):
             r["state"] = "abandoned"
     if rows:
         _save_workers(run, rows)

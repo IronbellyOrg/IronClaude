@@ -1,0 +1,2 @@
+bd23f91404e3f52dc35c3b99d386edbc98c972bf
+A1 r1-1 F1.1 note ./artifacts/variants/variant-a-minimal.md:7 ac=T4.AC1 n,n,n,n The diff command of row 1.1 gives the template path relative to the repository root and the variant path relative to the package folder, so it cannot run as written from one folder; the hunk list it reports is correct. Also an unanchored grep for the launch-contexts prefix would count the note line that quotes it.

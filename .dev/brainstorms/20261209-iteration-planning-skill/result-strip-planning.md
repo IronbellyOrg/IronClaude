@@ -783,3 +783,286 @@ The order of the strip said the driver does not change; the order of this job sa
 - The first Codex review finished a few seconds after the 600 second wait ended; its findings were taken from the next snapshot, and the run log still holds a `reviewer_incomplete` line for that round.
 - The CI wait of the last head ran 641 seconds, a little over the default 600, because the Python 3.10 job needs about 11 minutes.
 - The PR body was passed with `--body-file` (a file in `/tmp`).
+
+## 13. Driver fixes
+
+Order (Clay, relayed by the coordinator): fix four defects of the driver, each with a test that fails on the old code, and three text items; then an addendum (a false line in the routing guide, and the flags the real planning worker takes). Work was done on this branch with `/sc:workflow` (quick depth) and `/sc:implement`. The source brief is `.dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-source.md`.
+
+### 13.1 Plan and package
+
+- Plan 1 (`.dev/tasks/archive/TASK-WF-driverFixesSourc-20261217-035445/`): 7 tasks, one per item. Its review (reflect, Tier 1, confidence 0.81, 67 citations all checked) found one blocking gap: the source's closing checks were in no task. The plan was repaired on a copy (surgical route, one fix cycle) and replaced.
+- Plan 2 (`.dev/tasks/done/TASK-WF-driverFixesSourc-20261217-040213/`): the repaired plan, which `/sc:implement` ran and archived after a fresh final review (`FINAL: pass`). The first repair added a "run the checks" task; the workflow rules forbid a verification-only task, so that copy was thrown away and the checks went into the plan's Constraints as one bullet.
+- The one Medium finding of the plan review (Task 4 dropped an earlier unanswered drift when a later `live` found a different drift) could not be repaired through the Medium pass (the finding id was not readable by the script). It was built into Task 4 instead (see D-4).
+
+### 13.2 The four driver defects
+
+Which could be reproduced: all four. D-1 had been read in the code only; D-2, D-3 and D-4 had been found by readers only and never run. Every new test was run on the code before the fix and failed; the logs are in the package `artifacts/` folder (`T1-before.log` to `T4-before.log`, and the after logs).
+
+| Item | Reproduced on old code | Fix | New test |
+|---|---|---|---|
+| D-1 `status` stops a worker wave | Yes: the end check raised `E-ITER-OVERWRITE-REFUSED` with the file `status/20261212T060000Z.md` listed as new | `status` added to `DRIVER_OWN_DIRS` in `scripts/lib/workers.py` | `test_a_status_call_between_the_wave_start_and_its_end_check_does_not_stop_the_wave` (`test_worker_preflight.py`). It writes a complete team file into the run before the wave starts, because `status` refuses an incomplete one |
+| D-2 rebuild after one replacement stalls | Yes, at the `reset_wave` level (`E-ITER-WORKER-STALLED`), so no test through `prepare merge --rebuild` was needed | `reset_wave` also sets the `replaced` rows of the wave to `abandoned` (rows stay in `workers.tsv`) | `test_a_rebuilt_wave_forgets_the_replacements_of_its_earlier_build` |
+| D-3 `ruling add` never checks candidates | Yes for two of the three refused cases: a person who lacks a capability the card needs, and a person with no write access on the repository, were accepted. The third case, a person who left, is already refused by the older "not an active person" check, so that test passes before and after (it is the paired case) | New `writer_candidates` in `scripts/lib/selection.py` (ignores `person` rulings, empty before cards exist); `ruling_context(run, cfg=None, facts=None)` fills `candidates` and `candidate_why`; `_ruling_add` passes them; the message now ends with the reason, for example `(lacks org-admin)`. Same code `E-ITER-RULING-INVALID`; `data/error-codes.json` unchanged | five tests in `test_rulings.py` (missing capability, no write access, a person who left, no cards yet, earlier person rulings ignored) |
+| D-4 a second `live` is clean after drift | Yes: the second `live` exited 0 | `live.unanswered_drift` and `live.with_unanswered` carry an earlier drift into the next read until the map or the rulings change; `stale_reason` refuses with the first drift line named; the projection is still written only when its bytes change. One addition beyond the plan text: earlier lines are also carried when the new read has drift for other stories (the story key decides), so a first drift is not hidden by a second one | three tests in `test_ongoing_live.py` |
+
+Existing tests that had to change (D-4 only, listed in `artifacts/T4-existing-tests-changed.md`): `test_a_live_read_that_matches_the_last_one_after_a_drift_is_clean` asserted the defect itself and was replaced by the new tests; `test_brief.py::test_a_left_alone_row_needs_its_section_in_the_brief` relied on a clean second `live` after a drift and now changes `plan/map.json` by one byte between the two (a rebuild answers the drift). Also the stop table of `SKILL.md` (rows `E-ITER-LIVE-DRIFT` and `E-ITER-LIVE-STALE`) and the `--require-fresh` help text were made true for the new rule.
+
+### 13.3 The three text items
+
+- M-17 (`docs/designs/sc-iteration-plan.md`): "; command test" dropped from the R17 row (line 833) and "with paired negatives" dropped from the coordinator line (line 844). One check of the plan could not hold: the plan said a search of the page for "paired negatives" finds nothing, but lines 143 and 858 of the page contain the words in other true statements, and the same task says to change nothing else and exactly two lines. The reviewer and three advisers agreed no edit meets all of it; the run halted and was completed on the coordinator's relayed chat confirmation ("Yes, accept Task 5 as done on the two edits already made; record the page-wide search as a wording slip in the plan"). The slip is recorded in `artifacts/T5-wording-slip.md` of the package and in the ledger. The coordinator's message did not quote Clay's own words, so the provenance is the coordinator's chat message on Clay's standing order.
+- M-18: the `--resume` cell now reads "a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over" in `src/superclaude/commands/iteration-plan.md` and `docs/user-guide/commands.md`; no file holds the old words.
+- M-19: "(the config loader gives each field a default when it is absent)" added to the Will Not bullet in `SKILL.md` and in the command, word for word equal.
+
+### 13.4 Addendum 1: the routing guide line
+
+The file named in the order, `docs/HOW-WE-WORK.md`, does not exist in this checkout; the line is in `src/superclaude/core/HOW-WE-WORK.md` (line 305, the `/sc:iteration-plan` row), copied byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`. It said "This version writes nothing to GitHub; the board write, the handoff files, the publication and the refresh are not built yet." It now says nothing is written until the approver's recorded approval line, and then wave 11 (`apply --approved`) adds each approved story to the project board and sets its Iteration, Pipeline and Status, adds the trigger label, changes the assignees the plan names and sets Approved last, reading each write back, with `ready-check` listing the stories the watcher would skip; the handoff files, the publication and the refresh stay "not built yet". The level table in `core/CLAUDE.md` is unaffected.
+
+### 13.5 Addendum 2: the flags of the real planning worker command (for the ClickUp side)
+
+The ClickUp skill (`sc-iteration-clickup-protocol`, branch `clayphi/iteration-clickup-build-c1`, `scripts/lib/texts.py` lines 555 to 660) builds this call: `uv run --no-project python <planning driver> worker --step S<n> --id <worker> --prompt <absolute file> --stub <absolute file> --input <absolute file> (repeated) --root <absolute folder> --caller-run <dir> --caller-base <...> --caller-config <...>`, then `worker --step S<n> --end-check --caller-run <dir>` and `worker --cleanup --caller-run <dir>`. The real planning driver (`scripts/iterplan.py`, function `_worker_args`, lines 790 to 830) takes only:
+
+| Form | Flags |
+|---|---|
+| start a worker | `worker --run <run folder> --wave <2, 3, 4 or 9> --id <worker id> --prompt <file> --stub <file> [--stub ...] [--input <file> ...] [--root <checkout>] [--session <id>]` (`--session` falls back to the environment variable `ITERPLAN_SESSION`) |
+| end a wave | `worker --run <run folder> --wave <n> --end-check [--session <id>]` |
+| take over a run | `worker --run <run folder> --take-over [--session <id>]` (no `--wave`) |
+
+- Not accepted by the real command: `--step`, `--caller-run`, `--caller-base`, `--caller-config` and `--cleanup`. `--run` and a numeric `--wave` (2, 3, 4 or 9) are required and the ClickUp call has neither.
+- The prompt, stub and input files must be inside the planning run folder (`lib/workers.py` `_rel` refuses a path outside it with `E-ITER-RUN-NOT-FOUND`); an absolute path is accepted only when it is inside that folder. At least one `--stub` is required, each stub must already exist with the first line `Status: incomplete`, and a replacement worker needs a new prompt file name.
+- The verb works only inside a planning run: it needs the run lock held by the session, `config.lock.json`, and a wave start record.
+- The ClickUp skill's own check (`driver_speaks_worker_form`, `texts.py`) already refuses this driver at setup for the same reason. So the planning worker cannot serve ClickUp texts as it is; either the ClickUp side needs its own worker driver, or the planning side must add a separate worker form (not done here; outside this order).
+- The planning driver's other verbs that start workers are `prepare`, `prepare merge` and `prepare qa --target <target>`, each with `--run`, `--session`, `--rebuild` and `--root`; `prepare place` is not built.
+
+### 13.6 Checks run
+
+`make sync-dev`, `make verify-sync` (in sync), `make lint-architecture` (0 errors, 5 warnings as before), `make lint` (all checks passed), `uv run ruff format --check` on the nine changed Python files (formatted), the whole `tests/skills/iteration_plan/` folder with the protocol and return-contract tests (1150 passed, 2 skipped), the command and docs tests, and the whole suite as CI runs it (`pytest -n 16 --ignore=tests/cli/test_verify_sync_hooks.py`): 42066 passed, 3 failed. The three failures are the known ones that this work did not cause: two need `ruff` inside a throwaway environment (`tests/cli/eval/test_claude_process_adapter.py`) and one runs `git add` of an ignored file (`tests/skills/test_issue_orca_worktree.py`). The suite was run before the routing guide edit; after it, the tests that read the guide and the recommend skill passed (532 passed), and `make verify-sync` was run again.
+
+### 13.7 Deviations
+
+- Every per-task review ran as a fresh read-only subagent, which was handed the saved review prompt as a file copy under `/tmp` (outside the retries folder it may not read) instead of as pasted text; the saved prompt in the package is the same text.
+- The plan's `source.md` was copied with `cp` (byte-identical) instead of the Write tool.
+- The ledger Ruling line uses the em dashes that the ledger grammar requires; no other file of this change has a wide dash.
+- The advisers of the halted Task 5 ran on one model family (no second family is reachable on this machine, which the protocol allows and records as a fallback); the first two answers failed the citation check and a critique adviser's answer passed.
+- The routing guide edit (13.4) was committed together with the rest so that the branch needs one push, not two.
+
+## 14. Driver fixes round 2
+
+Order (Clay, relayed by the coordinator): the independent check of the driver fixes (commit `b33dcc2a6`, report `verification-driver-fixes.md` in the `20261215-scale-verification` folder) FAILED on one Blocking item. This is fix cycle 1 of 3. Fix B-1 and the four Medium items M-1 to M-4 with a test that fails on the old code, push once, and stop. The two queued items (the routing guide line and the flags of the real planning worker) were already done in 13.4 and 13.5 and were not changed again. The source brief is `.dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-round-2-source.md`.
+
+### 14.1 Plan and package
+
+- Plan 1 (`.dev/tasks/archive/TASK-WF-driverFixesRound-20261217-052722/`): 4 tasks. Its review (reflect, Tier 1, confidence 0.90, 23 citations checked, 1 dropped) found one blocking gap: the new `stale_reason` wording and its assertion were in no task, although the source asks for both (M-4). The plan was repaired on a copy (surgical route, one fix cycle) and replaced.
+- Plan 2 (`.dev/tasks/done/TASK-WF-driverFixesRound-20261217-053826/`): the repaired plan, run by `/sc:implement` and archived after a fresh final review (`FINAL: pass`). The re-review of the repaired plan passed (review 2 of 3).
+- In Task 2 the first review found one blocking item: my test (c) was meant as a control that passes before and after the change, but its first assertion needed the new behaviour. One fix pass removed that assertion; the re-review passed. One cosmetic note (the light-profile loop comment moved) is in `artifacts/retries/T2/notes.md`.
+
+### 14.2 The five items
+
+| Item | Reproduced on old code | Fix | New tests (fail on old code) |
+|---|---|---|---|
+| B-1 `ruling add --kind person` accepts a light person on a story outside the light profile | Yes: a size L story and the light person `lou` gave `ok id=R1` | `selection.writer_candidates` now also asks `assignment.is_candidate` (the helper is built as `mapcheck.map_13` builds it) and records `outside the light profile` in `candidate_why`; the existing refusal `E-ITER-RULING-INVALID` shows it | `test_a_person_ruling_for_a_light_person_on_a_story_outside_the_light_profile_is_refused` (also pairs a non-light person); the size S case is accepted (`test_rulings.py`) |
+| M-1 a person ruling is refused while the cards are still stubs | Yes: refused with `lacks {{RF_PLACEHOLDER:needs}}` | `writer_candidates` leaves out the stories of every batch file that holds a fill marker or whose first line is `Status: incomplete` (`workers.FILL`, `workers.STUB_FIRST_LINE`); filled files in the same run are still judged | three tests in `test_rulings.py` (a stub file, a file still marked incomplete with no marker, and the control that a filled file beside a stub is still judged; the control passes before and after) |
+| M-2 `data/error-codes.json` not updated | Yes (the `when` texts had no word about unanswered drift) | the `when` of `E-ITER-LIVE-DRIFT` and `E-ITER-LIVE-STALE` now name the drift that nothing has answered and the two ways to answer it | `test_the_data_file_names_the_drift_that_nothing_has_answered_for_both_live_codes` (`test_iteration_plan_protocol.py`) |
+| M-3 any ruling clears the carried drift | Yes: a `note` ruling for another story made `live` exit 0 | I took the narrow rule, not the rewording: `live.write` records `rulings_seen` (every ruling id) in the live read json; `unanswered_drift` returns nothing when the map file changed, all lines when the rulings are unchanged, and otherwise only the lines of stories that no ruling added since the read names by its key (the part before a colon, so a card ruling `WEB-12:size` names WEB-12). A read file without `rulings_seen` keeps the old rule | `test_a_ruling_for_another_story_does_not_answer_the_drift_of_this_one` (`test_ongoing_live.py`) |
+| M-4 the remedy text does not say a rebuild must change the map | Yes: the refusal said "rebuild the map or add a ruling" | I took the wording, not the comparison with the projection: the `stale_reason` message and the two SKILL.md rows now say "a rebuild of the map that changes the file" (the same bytes do not answer it, and neither does putting GitHub back to the value the plan was built on) or "a ruling for a story of the drift"; the `--require-fresh` help text names no remedy and is unchanged | `test_the_refusal_of_an_unanswered_drift_says_what_answers_it` (`test_ongoing_live.py`), `test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_drift` (`test_iteration_plan_protocol.py`) |
+
+No existing test changed its assertions. One helper changed: `_stories` in `test_rulings.py` takes a `size` (default S, the old value); `test_rulings.py` imports `workers`. No new error code. The commands and the user guide did not state the old remedy and are unchanged.
+
+### 14.3 The review rounds of pull request 1429 after the driver fixes
+
+The first push of the driver fixes (`b33dcc2a6`) went through `/sc:pr-submit --monitor 3` (second run of the monitor on this pull request; the first run is section 12.3). The merge guard re-drafted the pull request (the owner had marked it ready at 03:37 UTC). Augment did not answer the first review within 600 seconds; Codex did. Every fix below has a test that fails on the old code.
+
+| Fix cycle | Commit | Finding (reviewer, file) | What was done |
+|---|---|---|---|
+| fix-1 | `3644a4652` | Codex, `apply.py:606`: a prerequisite in another repository (`owner/repo#N`) made `apply --approved` stop with a usage error | `_context` compares such a prerequisite with the live blockers by repository and number; fixed |
+| fix-2 | `1875bf83d` | Codex, `selection.py:369`: a rebuild ignored a milestone gained since the snapshot; Codex, `apply.py:1061`: the apply verdict counted the failed actions of an earlier plan | the milestone comes from the last live read; `verdict` counts only the actions of the plan the run applies; both fixed |
+| fix-3 | `ed24fe633` | Augment, `live.py:438`: a carried drift line was matched by story only; Codex, `selection.py:412`: a rebuild ignored the live assignees and pull request state | the carry matches by story and field; the work-in-progress evidence comes from the last live read; both fixed |
+| fix-4 | `d232acee3` | Codex, `selection.py:336` and Augment, `selection.py:384`: the authors of live pull requests were not seen by a rebuild; Codex, `workmap.py:664`: the map took blocked-by links from the first snapshot only | new projection column `pr_authors`, and one shared function `selection.open_blocker_pairs` for the selection and the map; all fixed |
+
+Each fixed thread got a reply and was resolved. After the push of fix-4 the reviewers were asked once more (the last request); that review found four more things, which are listed in section 15 and were not fixed. Clay's cap of 3 fix cycles was already passed (3 in the first run and 4 in the second); the coordinator's cap notice arrived while fix-4 was done, so no review was requested after it and no fifth cycle was started.
+
+### 14.4 Checks run
+
+`make sync-dev`, `make verify-sync` (in sync), `make lint` (all checks passed), `uv run ruff format --check` on the five changed Python files, and the folder `tests/skills/iteration_plan/` with the protocol, return-contract and command tests (1175 passed, 2 skipped; log `closing-checks.log` in the package). The whole suite as CI runs it (`pytest -n 16 --ignore=tests/cli/test_verify_sync_hooks.py`): 42082 passed, 3 failed, 113 skipped. The three failures are the known ones that this work did not cause: two need `ruff` inside a throwaway environment (`tests/cli/eval/test_claude_process_adapter.py`) and one runs `git add` of an ignored file (`tests/skills/test_issue_orca_worktree.py`).
+
+### 14.5 Deviations
+
+- Every per-task review and the final review ran as a fresh read-only subagent that was told to read its saved prompt file in the package `artifacts/retries/T<n>/` folder (the prompt itself says not to read the retry folders for evidence; none of the reviews cited it).
+- The `workmap.py` change has no test of its own: the shared function `selection.open_blocker_pairs` is tested directly (`test_a_rebuild_takes_the_hard_blockers_of_a_key_from_the_last_live_read`) and the map calls only that function.
+- The new `pr_authors` column changes the header of `live/plan-facts.tsv`; see O-4 in section 15.
+- The ledger and the package were archived by the helper; `git add .dev/tasks` was run for both new packages.
+
+## 15. Open after the cap
+
+State of pull request 1429 when this section was written: OPEN, a draft, held by the merge guard (`gh pr ready 1429 --repo IronbellyOrg/IronClaude` marks it ready by hand). Nothing was merged and pull request 1326 was not touched. The review bots were not asked again after the push of this round. The items below are everything still open or newly raised; none was fixed.
+
+| Id | Source and file | What it says | What fixing it would change |
+|---|---|---|---|
+| O-1 | Codex security, `scripts/lib/apply.py:63` (thread open since the first review; replied "not changed: design-level") | `check_approved` binds the approval to the plan hash and a live projection that holds no title, body or comment, so an issue author can edit the text after the approver read it and before Approved is written | an issue-content digest (or edit times) taken at plan time, stored, compared in `check_approved` and written into the design, the refs and the tests; a design decision |
+| O-2 | Codex security, `scripts/iterplan.py:2266` (thread `PRRT_kwDOPOT5c87FaNKC`, new) | the driver cannot tell a person's session from a worker agent that has a shell and the same account: `--take-over` can replace another session's lock and `ruling approve` trusts the `--by` text, so such an agent could record an approval line and run `apply --approved` | bind the driver to the launch job identity or to a person-issued capability: changes the run lock in `lib/state.py`, `iterplan.py` (`worker --take-over`, `ruling approve`), the hook layer and the design page; a design decision |
+| O-3 | Codex, `scripts/lib/live.py:103` (thread `PRRT_kwDOPOT5c87FaUBq`, new) | a branch name such as `stranger/wk1-fix` that appears after the snapshot is not kept in the live projection, so a rebuild cannot see the outside owner it names (rule 7) | a `branches` column in `plan-facts.tsv` (as `pr_authors` was added), filled by `live.projection` and overlaid in `selection.load_inputs`; a small change of the same kind as the fixes of this round |
+| O-4 | Augment, `data/tsv-schemas.json:441` (thread `PRRT_kwDOPOT5c87FaT-c`, new) | a run folder made before the `pr_authors` column was added has a `live/plan-facts.tsv` with the old header, and `tables.read` refuses it, so `selection.load_inputs` and `open_blocker_pairs` raise `TablesError` on resume | let the reader accept the old header and fill the new column with nothing, or say in the skill that runs made before this change cannot be resumed; the skill is not released, so only run folders of earlier builds of this branch are affected |
+| O-5 | found by the plan review, not by a bot | the helper `ruling add` builds for the candidate test uses an empty `shared_scope`, so the light profile exclusion `shared-scope` never applies to a person ruling (the sample team lists only `dependency`) | give the helper the shared-scope set of the plan (`mapcheck.map_13` builds the same helper with an empty set too, so a shared-scope owner is not caught there either); touches `selection.writer_candidates` and one test |
+| O-6 | independent check, notes N-2 and N-3 (not repaired, notes only) | one D-4 test proves less than it looks (the rebuilt map is `{}`), and the D-2 test calls `reset_wave` directly, not `prepare merge --rebuild` | two stronger tests; no behaviour change |
+
+The two replies and resolutions of the fix-4 round that were not made: the four threads of the last review (O-1 stays as it was, O-2, O-3 and O-4 are new) have no reply from this session.
+
+Status after round 3 (section 16): O-3, O-4 and O-5 are fixed in this round's commit. O-1 and O-2 stay open as design decisions for the owner (section 16.3). O-6 is still open (notes only).
+
+## 16. Driver fixes: the review-round items O-3, O-4 and O-5 (commit d79adecdb)
+
+(The second independent check named its fix cycle "driver fixes round 3"; that work is section 17.)
+
+### 16.1 What was ordered and how it was done
+
+The coordinator answered YES to fixing O-3, O-4 and O-5 now, with a test for each that fails on the old code, as bug fixes and not as a review cycle: one push, no new request to the review bots, no new `/sc:pr-submit` cycle.
+
+- Brief: `.dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-round-3-source.md`.
+- First plan: `.dev/tasks/archive/TASK-WF-driverFixesRound-20261217-063104/` (archived). Plan actually built: `.dev/tasks/to-do/TASK-WF-driverFixesRound-20261217-063512/` (moved to `.dev/tasks/done/` by the archive helper when the final review passed; look there if it is no longer in `to-do/`).
+- Plan review (`/sc:reflect --mode pre`, folder `.dev/reflect/pre-driverFixesRound3-20261217063201/`): one blocking finding, F1: the first plan accepted only the exact old header, so a file that already had `pr_authors` but not `branches` would still have been refused. It was repaired with one surgical fix cycle, and the re-review passed. Other findings, decided as follows. F2 (Medium): `branches` now counts in the drift comparison, because `DRIFT_COLUMNS` follows `FACT_COLUMNS`; this is intended, as it was for `pr_authors`. F3 (Medium): a live row from an old-shape file carries no branch names, so the overlay writes an empty value over the snapshot's branches; accepted, the same as `pr_authors`, and the next `live` run writes the full row. F5 (Medium): the old-header test of the first task could not fail before the second task, so the second task carries its own test for a file with `pr_authors` and without `branches`.
+- Executed with `/sc:implement` on the managed package: each task has its own start snapshot, its own before and after test logs, and a separate fresh read-only reviewer; a fresh final reviewer then read the whole package.
+- Deviation: the brief was copied byte for byte into the first package's `source.md` with `cp` and not with the Write tool.
+
+### 16.2 The three fixes
+
+| Item | Where | What changed | Test that fails on the old code |
+|---|---|---|---|
+| O-4: a run folder made before a column was added could not be resumed | `scripts/lib/tables.py` `read`; `data/tsv-schemas.json` (`plan-facts.tsv` gets an `added` list: `pr_authors`, `branches`) | the reader accepts a header that lacks any of the columns listed in `added` (the others in order) and fills the missing cells with nothing; any other header is still refused. The next `live` write gives the file the full header. | `test_tables.py`: a file without `pr_authors` is read, and any subset of the added columns may be missing; `test_select.py`: a run folder with the old header resumes and is rewritten |
+| O-3: a branch that appeared after the snapshot was not seen by a rebuild | `scripts/lib/live.py` (`branches` column after `pr_authors`, filled by `projection`), `scripts/lib/selection.py` `load_inputs` (overlay), `data/tsv-schemas.json` | an unassigned issue that gains a branch such as `stranger/wk1-fix` is now `out/held-outside-team` in a rebuild; a branch that starts with a login of the team does not hold the issue | `test_select.py`: three tests (the rebuild, the projection keeps the branch names, and a file with `pr_authors` and without `branches` is read) |
+| O-5: the ruling check never applied the light-profile tag `shared-scope` | `scripts/lib/assignment.py` (new `shared_scope_of(run)`, used by `load_inputs`), `scripts/lib/selection.py` `writer_candidates` | `ruling add --kind person` for a light person on a story that sits in a same-owner pair or a merge-scope row is refused with `outside the light profile`; with no pair file it is accepted. `mapcheck.map_13` and `map_14` were not changed. | `test_rulings.py`: the refused case (fails before: the ruling was accepted) and the accepted control |
+
+Choice for O-4: the reader resumes the old folder and fills the new column with an empty value, because it loses no run and needs no new error code; the other choice (refuse with a clear code) would have stopped every run folder of an earlier build of this branch.
+
+### 16.3 Left open on purpose: O-1 and O-2 (design decisions for the owner)
+
+**O-1: an issue author can change the text after the approver read it.**
+- What could happen: the plan is approved after the approver reads it, but the approval is tied to the plan hash and to a live read that holds no title, body or comment. Someone who can edit an issue (its author, or an attacker who got that access) can change its text between the approval and the moment `Approved` is written. The plan then carries out a card that the approver never saw, for example a changed instruction, or a prompt injected into text that a worker later reads. A mistake can do the same thing: an honest edit made at the wrong moment is not noticed.
+- What the fix would cost: store a digest of the issue text (or its last edit time) when the plan is written, compare it when the approval is checked, and fail with the existing drift or stale code when it differs. That touches `scripts/lib/apply.py`, the plan writer, the design page, the reference files and tests, and it needs a rule for what a changed digest does (refuse, or ask for a new approval). Small in code, but it changes the contract of the approval.
+- Recommendation: do it, and do it first of the two, because it is the cheaper one and the one that an outside person can use. Until then the approver should treat the approval as covering the cards only, not the text of the issues.
+
+**O-2: the driver cannot tell a person's session from a worker agent that shares the account.**
+- What could happen: `ruling approve --by <name>` trusts the name that is typed, and `worker --take-over` can replace another session's lock. An agent with a shell and the same account could therefore record an approval line itself and then run `apply --approved`, which writes to GitHub, without a person having approved anything. A mistake looks the same: a worker that has been told too much can approve its own plan.
+- What the fix would cost: tie the driver to an identity that a worker cannot copy, for example the launch job identity or a capability that a person issues for one run. That changes the run lock in `scripts/lib/state.py`, the verbs `worker --take-over` and `ruling approve` in `scripts/iterplan.py`, the hook layer that guards the workers, and the design page. It is a real design change with a migration question for runs in flight.
+- Recommendation: decide it before the skill is released and before any run uses `apply --approved` against a real project. Until then, keep `apply` for a person to start in their own session, and do not give a worker agent a shell with `apply` in reach.
+
+Both threads (O-1 comment 4955818477, O-2 comment 4957976737) get a reply that says "design decision left open for the owner" and are not resolved.
+
+### 16.4 Checks
+
+- Each new test was run on the code before the change (failing) and after it (passing); logs are in the package `artifacts/` (`T1-before*.log`, `T1-after*.log`, `T2-*.log`, `T3-*.log`).
+- Closing checks (`artifacts/closing-checks.log`): `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the seven changed Python files passed; `tests/skills/iteration_plan/` plus the protocol, return-contract and command tests: 1183 passed, 2 skipped.
+- Whole suite as CI runs it: see 16.5.
+- Reviews: three per-task reviews (no blocking finding; the notes are in each task's notes file) and one final review of the package.
+
+### 16.5 Whole suite and push
+
+Whole suite as CI runs it (`pytest -q -n 16 ... --ignore=tests/cli/test_verify_sync_hooks.py`): 42089 passed, 4 failed, 113 skipped, 8 xfailed. Three failures are the known ones of this environment (two in `tests/cli/eval/test_claude_process_adapter.py`, one in `tests/skills/test_issue_orca_worktree.py`); none touches this work. The fourth, `tests/hooks/test_launch_level_guard.py::test_speed_large_commands[backslash-lines-64KB]`, is a timing test that failed while the machine was busy; the whole file passes when run alone (10 passed).
+
+The final review of the package passed with notes only (ledger line numbers that shifted when Task 2 added lines, a thin `closing-checks.log`, and the points of 16.1 that were already decided). The package was archived by the helper to `.dev/tasks/done/TASK-WF-driverFixesRound-20261217-063512/`.
+
+The fixes were pushed once, as commit `d79adecdb` on top of `7096e605e`, with no request to the review bots and no `/sc:pr-submit` cycle. The four open threads of the last review got their replies after the push (O-3 and O-4 resolved; O-1 and O-2 answered as open design decisions and left open).
+
+## 17. Driver fixes round 3 (the second independent check, verification fix cycle 2 of 3)
+
+### 17.1 What was ordered and how it was done
+
+The second independent check of the driver fixes (`/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-driver-fixes-2.md`, sections 5 and 7) failed on two Blocking items and one Medium item. The order was to fix them with a test per defect that fails on the old code, as bug fixes and not as review cycles: one push, no bot re-review, no new `/sc:pr-submit` cycle.
+
+- Brief: `.dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-verify-2-source.md`.
+- First plan: `.dev/tasks/archive/TASK-WF-driverFixesVerif-20261217-073530/` (archived). Plan built: `.dev/tasks/done/TASK-WF-driverFixesVerif-20261217-074054/`.
+- Plan review (`/sc:reflect --mode pre`, quick, folder `.dev/reflect/pre-driverFixesVerif-20261217073656/`): calibrated confidence 0.64; coverage 13 of 13 requirements; 20 citations re-read, 6 dropped (wrong line numbers on true statements). One blocking finding F1: the paired control test of Task 2 passes before the change, but the plan's constraint and Task 2's acceptance bullet required every new test to fail before. Repaired on a copy (surgical route, one fix cycle, two lines); the re-review passed. Five notes were left as they are.
+- Built with `/sc:implement` on the managed package: four tasks, each with its own before and after logs and a separate read-only review; one task had one fix pass (below); a fresh final review of the whole package passed with notes only.
+
+### 17.2 The three fixes
+
+| Item | Where | What changed | Tests that fail on the old code |
+|---|---|---|---|
+| B-1: an old `live/plan-facts.tsv` was read as holding no pull request authors and no branches | `scripts/lib/tables.py` (`lacked`, the added columns a file's header lacks), `scripts/lib/live.py` (`lacked_columns`, `drift(skip=...)`, `write` fills kept rows), `scripts/lib/selection.py` `load_inputs`, `scripts/iterplan.py` `_live`, `scripts/lib/closeout.py` `live_text` | for a file that lacks a column, a rebuild keeps the first snapshot's authors and branches, the first `live` after the upgrade does not compare those columns (so no false `E-ITER-LIVE-DRIFT` and no `E-ITER-LIVE-STALE`), and a row kept for a story that left the plan gets the snapshot's values instead of an empty cell; the next write gives the file the full header | `test_tables.py`: `lacked` per header shape; `test_ongoing_live.py`: the rebuild keeps authors and branches, the first live over an old file reports no drift and `--require-fresh` passes, the kept row gets the author. Paired control (passes before and after, named as such): a file with every column and an empty `pr_authors` cell still clears the snapshot's authors |
+| M-1: `status` said "0 differences" while a drift was unanswered | `scripts/lib/closeout.py` `live_text` | applies `live.with_unanswered(lines, live.unanswered_drift(run))` as `live` does, so the count and the bullets include the unanswered lines | `test_ongoing_live.py`: after a drift, the report does not say "0 differences" and names the story and "not yet answered". Paired control: with no drift it still says "0 differences" |
+| B-2: two false sentences in DV15 of the design page | `docs/designs/sc-iteration-plan.md` line 77 | the person-ruling item ("its candidate check never runs") is removed, and the picked-up clause now says a rebuild reads the picked-up mark of `live/plan-facts.tsv` for the stories the last live read covers and the one of `ongoing.tsv` for the rest; nothing else on the page changed | `test_iteration_plan_protocol.py`: the page no longer holds the two false sentences and holds the new wording |
+
+The per-task review of Task 1 found one real defect: `tables.lacked` was written to read only the first line (the task text and its own docstring say so) but read the whole file. It was fixed (it now reads one line), a family probe was written, and the re-review marked the finding resolved. The notes of the other reviews (a type hint that says tuple where a list is passed, tail-only before logs, ledger line numbers that moved when a later task added lines) are form only and were not repaired.
+
+Limit to know: an old-header file never recorded authors, so a pull request of someone outside the team that was opened after the first snapshot and before the upgrade cannot be recovered from it. The first `live` after the upgrade reads the real authors and rewrites the file, so the gap closes at that read.
+
+### 17.3 Checks
+
+- Each new test was run on the code before the change (failing) and after it (passing); logs are in the package `artifacts/` (`T1-*.log` to `T4-*.log`). Task 4's before run used the old page from `git archive`.
+- Closing checks (`artifacts/closing-checks.log`): `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the eight changed Python files passed; the iteration plan folder plus the protocol, return-contract and command tests: 1191 passed, 2 skipped.
+- Whole suite as CI runs it (`pytest -q -n 16 ... --ignore=tests/cli/test_verify_sync_hooks.py`): 42089 passed, 12 failed. Three are the known environment failures (two in `tests/cli/eval/test_claude_process_adapter.py`, one in `tests/skills/test_issue_orca_worktree.py`). The other nine (eight in `tests/unit/test_ccsession_tag.py`, one in `tests/sweep/test_cli_contract.py`) failed while the machine was busy with the final review and the suite together; both files pass when run alone (632 passed). None touches this work.
+- Deviations: the brief was copied into the first package's `source.md` with `cp` and not with the Write tool; the section above this one (16) was renamed so that "driver fixes round 3" means this work.
+
+### 17.4 Push
+
+One commit (`515bd67bf`) on top of `d79adecdb`, one normal push, no bot re-review, no new `/sc:pr-submit` cycle. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched. O-1 and O-2 (section 16.3) are still open design decisions for the owner; O-6 is still open (notes only).
+
+## 18. Driver fixes round 4 (the third independent check, verification fix cycle 3 of 3)
+
+The third independent check (`/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-driver-fixes-3.md`, section 5) found one Blocking item and no Medium item: a false sentence. The order was to fix it, rename the test of its note N-2, run the checks, push once with no bot re-review, and stop. This is the last verification fix cycle.
+
+### 18.1 The fix
+
+| Item | Where | What changed | Test |
+|---|---|---|---|
+| B-1: DV15 said a rebuild reads the picked-up mark of `live/plan-facts.tsv` "for the stories the last live read covers", which is false for a story that left the plan after a live read: it keeps its last row in that file and a rebuild reads it | `docs/designs/sc-iteration-plan.md` line 77 | the clause now says a rebuild reads the picked-up mark of `live/plan-facts.tsv` for every story that has a row there (a story that left the plan after a live read keeps its last row), and the one of `ongoing.tsv` for the rest; nothing else on the page changed | `test_the_design_page_does_not_tell_what_the_code_no_longer_does` (`tests/skills/test_iteration_plan_protocol.py`) now pins the new words and also checks that "the stories the last live read covers" is gone; it fails on the old page text (run before the page edit) and passes after |
+| N-2 (name only): a test named for "no false drift" never ran `live` | `tests/skills/iteration_plan/test_ongoing_live.py` | renamed to `test_a_rebuild_over_an_old_projection_file_keeps_the_authors_and_branches_the_snapshot_knew`; the next test (`test_the_first_live_read_over_an_old_projection_file_reports_no_false_drift`) is the one that runs `live` | none needed (a name) |
+
+N-1 of the check (the first `live` over an old-header file does not compare `pr_authors` and `branches`, so a change in those two columns that no other column shows is not reported once) is not graded as a defect by the checker and was not changed; it is the limit already named in 17.2.
+
+### 18.2 How, and checks
+
+The change is one design-page line, one pinned phrase and one test name, so it was made directly (three edits, no code file) and not through a written plan. Checks: `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the two test files passed; the iteration plan folder plus the protocol, return-contract and command tests: 1191 passed, 2 skipped; `tests/docs` and `tests/core`: 475 passed, 1 skipped. The page is read by no other test. No wide dash was added. One normal push, no bot re-review, no new `/sc:pr-submit` cycle. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched. O-1, O-2 and O-6 are unchanged.
+
+## 19. Worker anchor (the open Codex security thread on `scripts/lib/workers.py`)
+
+The fourth independent check passed. The coordinator then ordered one last plain bug fix, not a review cycle (no bot re-review, no `/sc:pr-submit` cycle): the open Codex security thread `PRRT_kwDOPOT5c87FaaFb` (comment 4958063579, P2, "Reject checkout-local worker-agent trust anchors").
+
+### 19.1 Verified against the code
+
+It holds. `workers.preflight` accepted a project copy of the worker agent (`<checkout>/.claude/agents/iterplan-worker.md`) when it was byte-identical to the user-level agent or to the shipped source copy (`<checkout>/src/superclaude/agents/iterplan-worker.md`). Both paths are derived from the same `--root`, so a repository contributor who can commit both files can make them byte-identical, and the preflight then ran with the contributor's agent text even though it differs from the installed user-level agent. The guard hook still confines what the worker may write, but the agent text steers what it fills in (cards and review reports), and those shape the plan that a person later approves. Reproduced on the unchanged code by the new test (the preflight returned `run: True, copy: project` with a project copy equal only to the source copy).
+
+### 19.2 The fix
+
+- `scripts/lib/workers.py` `preflight`: the installed user-level agent (`~/.claude/agents/iterplan-worker.md`) is the only trust anchor. With no user-level file the preflight stops with the existing cause (`the worker agent is not installed as a user-level agent`, or the plugin-only cause when a plugin copy exists). A project copy runs only when it is byte-identical to the user-level file; any other project copy stops with `a project copy of the worker agent differs from the user-level file and would be used`. The shipped source copy is no longer read. No new code and no new cause.
+- `docs/designs/sc-iteration-plan.md` section 8 (c) says the same, with the reason; the docstring of `preflight` says the same.
+- Test: `test_a_project_copy_equal_to_the_shipped_source_passes_in_a_checkout_of_this_project` pinned the old behaviour, so it was replaced by `test_a_project_copy_that_matches_only_a_copy_inside_the_checkout_stops` in `tests/skills/iteration_plan/test_worker_preflight.py`: a project copy equal to the source copy but not to the user-level file stops; with no user-level file the two checkout copies do not stand in for it and it stops; and the paired control (a project copy equal to the installed file) passes before and after. It fails on the old code (run before the fix) and passes now.
+- Not changed: the estimator of `/sc:issue` (`sc-issue-protocol`, `scripts/estimate_lookup.py` and its refs) has the same in-checkout fallback; it is another skill and outside this order. It is a candidate for the same fix.
+
+### 19.3 How, and checks
+
+Five edits (the preflight docstring, the removed source-path line, the preflight logic, one design-page sentence, one test), one code file with its matching test and one design sentence, so it was made directly and not through a written plan. Checks: `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the two changed Python files passed; the iteration plan folder, the protocol, return-contract and command tests, the two iterplan hook tests, `tests/docs` and `tests/core`: 1688 passed, 3 skipped. No wide dash was added. One normal push, no bot re-review, no new `/sc:pr-submit` cycle. Replies: the Codex thread got a reply naming the commit and was resolved; the two other open security threads (an issue text edited after approval, comment 4955818477; a worker session that the driver cannot tell from a person, comment 4957976737) got a plain-English reply that they are left open for Clay and stay unresolved. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched.
+
+## 20. Late findings (two new Codex P2 threads, `readycheck.py` and `workmap.py`)
+
+Two more unanswered Codex P2 threads appeared on pull request 1429 after the worker anchor fix. The order was to verify each against the code, fix each that holds with a test that fails on the old code, make plain bug fixes (no bot re-review, no `/sc:pr-submit` cycle), push once, reply and resolve both threads, and leave the two open security threads alone.
+
+### 20.1 Retain readiness checks for approvals from earlier write plans (`scripts/lib/readycheck.py`, thread `PRRT_kwDOPOT5c87FfOPb`, comment 4960131704)
+
+- Verified: it holds. After an apply, the write plan is built again from a fresh live read. `writeplan` leaves out the `approved` row of an issue that is already approved, and `readycheck.check` took its list of stories from the rows of `apply-plan.tsv`. A story this run approved was then listed as "start left to a person" and never read. Reproduced on the unchanged code: apply, a live read, a rebuilt map (it answers the drift that the apply caused), `plan-writes` (no `approved` row left), one condition broken (the issue unassigned): `ready-check` said `ok checked=0 left_to_a_person=2`, exit 0.
+- Fix: `check` now also takes the stories this run approved from the journal (`journal.last_rows` and `ever_verified`: an action of kind `approved` that the journal holds as `verified`), whatever write plan is current, and reads their issue from `keys.tsv`. A story that the current plan still holds an `approved` row for is judged as before; a story with no approved action of this run's is still listed as left to a person. The module text already said this ("a story whose `approved` action this run's journal ever held as `verified`"); the code now does.
+- Test (`tests/skills/iteration_plan/test_ready_check.py`): `test_a_story_this_run_approved_is_still_checked_after_the_write_plan_is_built_again` follows that path, asserts that the rebuilt plan has no `approved` row, that both stories are checked (a paired control: `checked=2`, exit 0), and that a story that then loses its assignee is reported as skipped (`E-ITER-WATCH-NOT-READY`). It fails on the old code (`checked=0`) and passes now.
+
+### 20.2 Use live assignees when rebuilding map start checks (`scripts/lib/workmap.py`, thread `PRRT_kwDOPOT5c87FfOPh`, comment 4960131715)
+
+- Verified: it holds. `workmap.load_inputs` built `assignees` from `issues.tsv` (the first snapshot) only, although `selection.load_inputs` had already overlaid the assignees of the last live read in `sel.ongoing`. A story that gained a second assignee while keeping its owner stayed in scope, but `write_intents` saw only the first snapshot's assignees, so `start.assignee_checks` was empty and the map did not ask for the extra person to be removed first.
+- Fix: after building `assignees`, `load_inputs` overlays the assignees of `sel.ongoing` for every key it holds (the live read for the keys it covers, the same snapshot values for the rest).
+- Test (`tests/skills/iteration_plan/test_map.py`): `test_the_real_loader_reads_the_live_assignees_so_a_second_assignee_gained_since_the_snapshot_is_a_start_check` first checks that with no live read the snapshot stands (`assignee_checks == []`, a control that passes before and after), then writes a live row `lou-sample,stranger` and checks that the loader gives both assignees and the map gets `assignee_checks == ["stranger"]`. It fails on the old code (the loader gave `['lou-sample']`) and passes now.
+- Not changed, on purpose: `assignment.load_inputs` reads the assignees from `issues.tsv` the same way (its rule "a GitHub assignee proposes the owner" and a note about an assignee who is leaving). The thread names only the map loader, and the effect there is a proposal and a note, not a missing start check. It is a candidate for the same overlay; a shared helper in `selection.py` would serve both loaders.
+
+### 20.3 How, and checks
+
+Each fix is within the direct-change limit (one code file and its test), so they were made directly and committed one by one (`28b5bdbec` and `9add216cb`), not through a written plan. Checks: `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the four changed Python files passed; the iteration plan folder, the protocol, return-contract and command tests: 1193 passed, 2 skipped. No wide dash was added. No bot re-review and no new `/sc:pr-submit` cycle. Both threads got a reply that names the commit and were resolved; the two open security threads (comments 4955818477 and 4957976737) were not touched. Slip to record: the two code commits were pushed first and this section followed in a third commit, so the push was made twice, not once. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched.
+
+## 21. Merge with integration, 17 Dec
+
+`origin/integration` moved by 16 commits (the newest is pull request 1437, "turn Ponytail off by default") and conflicted with pull request 1429. The order was a plain job, no review cycle: merge it into `clayphi/iteration-plan-build-i2`, resolve the conflict keeping both sides, change no driver logic, run the checks, push normally, ask for no bot review and start no `/sc:pr-submit` cycle.
+
+### 21.1 The merge and the conflict
+
+- Merge commit `d33f97fdc` (parents `178099d70`, our head before, and `aa218cd15`, the head of `origin/integration`). Only `origin` was used; no other remote exists.
+- One conflict, in `CHANGELOG.md`, under `## [Unreleased]`. Our side held two entries (`/sc:iteration-plan` increment I-2, and the new command with increment I-1); integration's side held one (`Changed: Ponytail is off by default (issue 1252)`). Resolution: all three entries are kept, as three separate sections under the one `[Unreleased]` heading (the two planning entries first, then the Ponytail entry, a blank line between each); none of integration's text was changed or dropped (the merged file differs from `origin/integration`'s file only by our 15 added lines), and the lines we added hold no wide dash.
+- `docs/user-guide/commands.md` merged on its own (our 52 added lines of the planning command, one changed line of integration's); nothing was edited by hand.
+- No file of the skill (`src/superclaude/skills/sc-iteration-plan-protocol/`) changed in the merge: `git diff --stat` of that folder between the two parents is empty on our side of the merge.
+
+### 21.2 Checks
+
+`make sync-dev` and `make verify-sync` (all components in sync), `make lint-architecture` (0 errors, 5 warnings, all existing command-size warnings), ruff 0.15.20 (`uvx --from ruff==0.15.20 ruff check .` clean; `ruff format --check` on the skill folder, `tests/skills/iteration_plan` and the protocol test: 70 files already formatted). Tests (`uv run pytest`): the iteration plan folder, `test_iteration_plan_protocol.py`, `test_iteration_plan_return_contract.py`, `test_worker_contract.py`, `test_turn_end_marker.py`, `tests/commands/test_iteration_plan_command.py`, `tests/commands/test_routing_plugin_parity.py`, `test_help_command.py` and `test_help_text_fixes.py`, the two iterplan hook tests, `tests/docs`, `tests/core`, `tests/recommend`, `test_sc_recommend_routing_contract.py` and `tests/cli/test_how_we_work_install.py`: 3525 passed, 3 skipped. The whole suite was not run. One normal push, no force, no bot review requested, no `/sc:pr-submit` cycle. The two open security threads were not touched. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched.

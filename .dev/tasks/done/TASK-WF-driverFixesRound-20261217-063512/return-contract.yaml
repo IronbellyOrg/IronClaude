@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-driverFixesRound-20261217-063512
+plan_path: ./TASK-WF-driverFixesRound-20261217-063512.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-round-3-source.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/reflect/pre-driverFixesRound3-20261217063201/REPORT.md
+unresolved: []
+supersedes: TASK-WF-driverFixesRound-20261217-063104
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 1}
+fix_cycles: 1
+reviewed_plan_sha256: 6048d2e95bf56578b1623c730ae766ee39c465cecd37c6d5bb8d9e660deb9d2d

@@ -423,9 +423,22 @@ def _main(argv: list[str] | None = None) -> int:
 
 
 # ---------------------------------------------------------------- shared verbs: ruling add, ruling list, quiet
-def ruling_context(run: state.Run) -> dict:
-    """What a ruling's value is checked against, read from files the run already holds (absent files give empty facts)."""
-    ctx: dict = {"assignees": {}, "proposed_merges": {}, "candidates": {}}
+def ruling_context(
+    run: state.Run, cfg: dict | None = None, facts: dict | None = None
+) -> dict:
+    """What a ruling's value is checked against, read from files the run already holds (absent files give empty facts). With the team
+    file and the facts it also holds, for each story of the cards, the people who can write it (`candidates`) and why each other
+    person cannot (`candidate_why`); without them, or before the cards exist, nothing is judged about a person ruling."""
+    ctx: dict = {
+        "assignees": {},
+        "proposed_merges": {},
+        "candidates": {},
+        "candidate_why": {},
+    }
+    if cfg is not None and facts is not None:
+        ctx["candidates"], ctx["candidate_why"] = selection.writer_candidates(
+            run, cfg, facts
+        )
     on = run.p("ongoing.tsv")
     if on.is_file():
         for row in tables.read(on):
@@ -456,7 +469,8 @@ def _ruling_add_args(p: argparse.ArgumentParser) -> None:
 def _ruling_add(ctx: Ctx) -> Result:
     a = ctx.args
     cfg = ctx.config()
-    rctx = ruling_context(ctx.run)
+    facts = _facts(ctx) if ctx.run.p("facts.json").is_file() else {}
+    rctx = ruling_context(ctx.run, cfg, facts)
     prior = rulings.latest(ctx.run, a.kind, a.key)
     if prior:
         rctx["before"] = prior["value"]
@@ -1710,13 +1724,14 @@ def _live_args(p: argparse.ArgumentParser) -> None:
         "--require-fresh",
         action="store_true",
         dest="require_fresh",
-        help="read nothing: refuse (exit 4, E-ITER-LIVE-STALE) when the map or the rulings changed after the last live read",
+        help="read nothing: refuse (exit 4, E-ITER-LIVE-STALE) when the map or the rulings changed after the last live read, or the last read found drift that nothing has answered",
     )
 
 
 def _live(ctx: Ctx) -> Result:
     """Wave 10: a fresh read-only look at GitHub, the plan projection `live/plan-facts.tsv` (rewritten only on change) and the full read.
-    Drift from what the plan stands on is E-ITER-LIVE-DRIFT (exit 1)."""
+    Drift from what the plan stands on is E-ITER-LIVE-DRIFT (exit 1), and it is reported again by every later `live` until the map is
+    rebuilt or a ruling is added."""
     if ctx.args.require_fresh:
         reason = live.stale_reason(ctx.run)
         if reason:
@@ -1761,7 +1776,13 @@ def _live(ctx: Ctx) -> Result:
         got["rows"],
         got["new_issues"],
         frozenset(selection.iteration_moves(rulings.read_effective(ctx.run), cfg)),
+        skip=live.lacked_columns(
+            ctx.run
+        ),  # read before `live.write` gives the file its full header
     )
+    # `live.write` rewrites the projection from this read, so a second read would be clean: an earlier drift that no rebuild of the map
+    # and no ruling has answered is carried into this read, before it is written
+    lines = live.with_unanswered(lines, live.unanswered_drift(ctx.run))
     files, changed = live.write(ctx.run, got, stamp, state.iso(ctx.now), lines)
     kv = {
         "keys": len(keys),

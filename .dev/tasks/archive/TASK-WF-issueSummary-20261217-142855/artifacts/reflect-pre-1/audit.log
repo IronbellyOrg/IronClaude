@@ -1,0 +1,13 @@
+{wave: 0, step: 1, timestamp: 2026-12-17T14:31Z, outcome: ok, evidence_ref: null}   # flags parsed; mode pre by --mode
+{wave: 0, step: 4, timestamp: 2026-12-17T14:32Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash baed98bb..., 8 files
+{wave: 0, step: 5, timestamp: 2026-12-17T14:32Z, outcome: ok, evidence_ref: null}   # 3 aliases (tier1a, tier1b, tier2): full diversity; panel resolved 2 reviewers (anthropic-only)
+{wave: 0, step: 6, timestamp: 2026-12-17T14:32Z, outcome: warn, evidence_ref: null}   # single vendor; executor class unresolved
+{wave: 1, step: 1B, timestamp: 2026-12-17T14:32Z, outcome: ok, evidence_ref: reflection-card.yaml}   # 6 parsed, 5 inferred
+{wave: 1, step: 1D, timestamp: 2026-12-17T14:33Z, outcome: ok, evidence_ref: null}   # calibrated 0.63
+{wave: 2, step: 1, timestamp: 2026-12-17T14:33Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # rule 4 (S_domains 3) -> tier 2
+{wave: 3, step: 3B, timestamp: 2026-12-17T14:34Z, outcome: ok, evidence_ref: reviewer-briefs/}   # 2 briefs
+{wave: 3, step: 3C, timestamp: 2026-12-17T14:38Z, outcome: ok, evidence_ref: panel/cards/}   # calibrators opus: 0.71, 0.72
+{wave: 4, step: 1, timestamp: 2026-12-17T15:05Z, outcome: warn, evidence_ref: adversarial/adversarial/return-contract.yaml}   # convergence 0.857, status partial (3 HIGH invariants), fallback_mode true (guard refused SendMessage to Round 1 advocates)
+{wave: 5, step: 0, timestamp: 2026-12-17T15:05Z, outcome: ok, evidence_ref: null}   # sc-adversarial available; merged-verdict.yaml present with merge_method adversarial and 2 cards
+{wave: 5, step: 1, timestamp: 2026-12-17T15:08Z, outcome: warn, evidence_ref: REPORT.md}   # evidence validator: 22 checked, 1 dropped (M1 wording); zero-drop flag not set
+{wave: 5, step: 2, timestamp: 2026-12-17T15:09Z, outcome: skip, evidence_ref: null}   # tracked memory file not written (out of scope for this change); last-pass not written

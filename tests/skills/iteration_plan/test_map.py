@@ -977,6 +977,132 @@ def test_the_real_loader_feeds_lanes_from_merge_scope_overlaps_only_never_from_s
     ]
 
 
+def test_the_real_loader_reads_the_live_assignees_so_a_second_assignee_gained_since_the_snapshot_is_a_start_check(
+    box,
+):
+    from lib import live
+
+    box.p("plan").mkdir(exist_ok=True)
+    box.p("cards").mkdir(exist_ok=True)
+    tables.write(
+        box.p("keys.tsv"),
+        [
+            {
+                "key": "WEB-1",
+                "repo": "sample-org/web",
+                "repo_node_id": "R1",
+                "number": "1",
+                "issue_node_id": "I1",
+                "state": "open",
+                "title": "T WEB-1",
+                "assignees": "lou-sample",
+                "board_item_id": "",
+                "iteration": "",
+            }
+        ],
+    )
+    tables.write(
+        box.p("issues.tsv"),
+        [
+            {
+                **dict.fromkeys(tables.schema("issues.tsv")["columns"], ""),
+                "key": "WEB-1",
+                "title": "T WEB-1",
+                "state": "open",
+                "assignees": "lou-sample",
+            }
+        ],
+    )
+    tables.write(
+        box.p("manifest.tsv"),
+        [{"key": "WEB-1", "input_file": "inputs/WEB-1.md", "batch": "01"}],
+    )
+    box.p("cards", "batch-01.md").write_text(
+        "Status: complete\n\n"
+        + card_text(
+            "WEB-1",
+            kind="bug-fix",
+            area="none",
+            **{"priority-change": "same", "priority-evidence": "none"},
+        ),
+        encoding="utf-8",
+    )
+    tables.write(
+        box.p("plan", "selection.tsv"),
+        [
+            {
+                "key": "WEB-1",
+                "in_out": "in",
+                "reason": "ready",
+                "detail": "",
+                "fit": "ready",
+                "size": "S",
+                "priority": "Medium",
+                "theme": "Billing",
+                "title": "t",
+            }
+        ],
+    )
+    tables.write(
+        box.p("plan", "assignment.tsv"),
+        [
+            {
+                "key": "WEB-1",
+                "person": "lou",
+                "rule": "theme-owner",
+                "theme": "Billing",
+                "split_rule": "",
+                "start_check": "no",
+                "detail": "",
+            }
+        ],
+    )
+    tables.write(
+        box.p("plan", "themes.tsv"),
+        [
+            {
+                "theme": "Billing",
+                "feature": "other",
+                "feature_reason": "none",
+                "owner": "lou",
+                "basis": "most-held",
+                "stories": "WEB-1",
+            }
+        ],
+    )
+    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
+    facts = {
+        "iteration": {"title": "Iteration 3"},
+        "ending_iteration": None,
+        "writer": {"person": cfg["writer"]},
+        "repositories": {},
+        "people_access": {},
+    }
+    inp = workmap.load_inputs(box, cfg, facts)  # no live read yet: the snapshot stands
+    assert workmap.build(inp)["stories"]["WEB-1"]["start"]["assignee_checks"] == []
+    # the last live read: the story kept its owner and gained a second assignee
+    box.p("live").mkdir(exist_ok=True)
+    tables.write(
+        box.p("live", "plan-facts.tsv"),
+        [
+            {
+                **dict.fromkeys(live.FACT_COLUMNS, ""),
+                "key": "WEB-1",
+                "state": "open",
+                "assignees": "lou-sample,stranger",
+                "board_value": "Iteration 3",
+                "blocker_read": "ok",
+                "carry": "no",
+                "picked_up": "no",
+            }
+        ],
+    )
+    inp = workmap.load_inputs(box, cfg, facts)
+    assert inp.assignees["WEB-1"] == ["lou-sample", "stranger"]
+    data = workmap.build(inp)
+    assert data["stories"]["WEB-1"]["start"]["assignee_checks"] == ["stranger"]
+
+
 # ---------------------------------------------------------------- check map (MAP-1 to MAP-26)
 def clean_map():
     """A map with two owners, a lane, a cross-owner wait, all three theme reasons and one ruling: every check passes on it."""

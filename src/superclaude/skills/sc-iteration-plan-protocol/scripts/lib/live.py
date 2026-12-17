@@ -1,7 +1,7 @@
 """Wave 10, `live` (REQ 7.5, design 8): the read-only live check.
 
 `live` makes one fresh read of GitHub in memory (the same read as `pull`, then `ongoing` and `carryover` on it), keeps the plan projection
-`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests, carry, picked-up: no stamps), and writes the full
+`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests, their authors and the branch names of the work, carry, picked-up: no stamps), and writes the full
 read `live/<stamp>.tsv` and `.json` (never a wave input). It rewrites the projection only when its bytes change. A difference from what the
 plan was built on is drift (`E-ITER-LIVE-DRIFT`). Every call it makes is a read: the gh wrapper refuses a write, and the tests scan the calls.
 """
@@ -25,6 +25,8 @@ FACT_COLUMNS = [
     "open_blockers",
     "blocker_read",
     "pull_requests",
+    "pr_authors",
+    "branches",
     "carry",
     "picked_up",
     "evidence",
@@ -59,9 +61,16 @@ def planned_keys(run: state.Run, cfg: dict, issue_rows: list) -> list:
 
 
 def projection(
-    keys: list, issues: dict, board: dict, blocked: list, ongoing: dict, carry: set
+    keys: list,
+    issues: dict,
+    board: dict,
+    blocked: list,
+    ongoing: dict,
+    carry: set,
+    authors: dict | None = None,
 ) -> list:
-    """One row per key: the values the plan stands on. The same function reads the snapshot and the fresh read, so they compare."""
+    """One row per key: the values the plan stands on. The same function reads the snapshot and the fresh read, so they compare.
+    `authors` is key -> logins of the authors of the pull requests of `ongoing` (`selection.pull_authors_of`)."""
     open_by: dict = {}
     unknown: set = set()
     for b in blocked:
@@ -89,6 +98,8 @@ def projection(
                 else "",
                 "blocker_read": "unknown" if k in unknown else "ok",
                 "pull_requests": og.get("pull_requests", ""),
+                "pr_authors": ",".join((authors or {}).get(k, [])),
+                "branches": og.get("branches", ""),
                 "carry": "yes" if k in carry else "no",
                 "picked_up": "yes" if og.get("picked_up") == "picked-up" else "no",
                 "evidence": og.get("evidence", ""),
@@ -119,15 +130,21 @@ def snapshot_projection(run: state.Run, keys: list) -> list:
         blocked,
         by_key("ongoing.tsv"),
         set(by_key("carryover.tsv")),
+        selection.pull_authors(run, by_key("ongoing.tsv")),
     )
 
 
 def drift(
-    old: list, new: list, new_issues: list, ok_new: frozenset = frozenset()
+    old: list,
+    new: list,
+    new_issues: list,
+    ok_new: frozenset = frozenset(),
+    skip: tuple = (),
 ) -> list:
     """The differences between two projections, one line each, as the session would read them.
 
-    A key in `ok_new` (one a `move` ruling just added to the read) is not drift when the earlier read lacks it."""
+    A key in `ok_new` (one a `move` ruling just added to the read) is not drift when the earlier read lacks it. A column in `skip`
+    is not compared: the earlier file was made without it (`lacked_columns`), so its empty cells say nothing."""
     was = {r["key"]: r for r in old}
     out = []
     for r in new:
@@ -137,7 +154,7 @@ def drift(
                 out.append(f"{r['key']}: not in the earlier read")
             continue
         for c in DRIFT_COLUMNS[1:]:
-            if before[c] != r[c]:
+            if c not in skip and before[c] != r[c]:
                 out.append(
                     f"{r['key']}: {c} was {before[c] or 'empty'} and is {r[c] or 'empty'}"
                 )
@@ -246,7 +263,8 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
     in_scope = {r["key"] for r in cfg["repositories"] if r["in_scope"]}
     keys = planned_keys(run, cfg, out["issues"])
     moved = selection.iteration_moves(rulings.read_effective(run), cfg)
-    rows = projection(keys, issues, board, out["blocked_by"], ongoing, carry)
+    authors = selection.pull_authors_of(out["json"]["pulls.json"], ongoing)
+    rows = projection(keys, issues, board, out["blocked_by"], ongoing, carry, authors)
     known_before = (
         {r["key"] for r in tables.read(run.p("keys.tsv"))}
         if run.p("keys.tsv").is_file()
@@ -372,6 +390,7 @@ def write(
                 "opened_since_snapshot": result["new_issues"],
                 "drift": drift_lines,
                 "plan_digest": _digest(run),
+                "rulings_seen": sorted(r["id"] for r in rulings.read_all(run)),
             },
             indent=2,
             sort_keys=True,
@@ -384,7 +403,15 @@ def write(
     # A key that left the plan (selected out, moved) keeps its last row: a rebuild of the selection reads it, so the key must not come
     # back in from the first snapshot. Only keys this read covers are replaced.
     now_keys = {r["key"] for r in result["rows"]}
+    lacked = lacked_columns(
+        run
+    )  # before the write below gives the file its full header
     kept = [r for r in (previous_projection(run) or []) if r["key"] not in now_keys]
+    if (
+        lacked and kept
+    ):  # a kept row of an older file did not record these columns: the first snapshot's values stand for them
+        snap = {r["key"]: r for r in snapshot_projection(run, [r["key"] for r in kept])}
+        kept = [{**r, **{c: snap[r["key"]][c] for c in lacked}} for r in kept]
     merged = sorted(result["rows"] + kept, key=lambda r: keymod.parse_key(r["key"]))
     changed = tables.write(
         target, merged, "plan-facts.tsv"
@@ -397,6 +424,12 @@ def write(
 def previous_projection(run: state.Run) -> list | None:
     p = run.p("live", "plan-facts.tsv")
     return tables.read(p) if p.is_file() else None
+
+
+def lacked_columns(run: state.Run) -> list:
+    """The columns that the projection file of this run was made without (a run folder of an earlier build): their cells read empty,
+    but empty there means "not recorded", not "none"."""
+    return tables.lacked(run.p("live", "plan-facts.tsv"))
 
 
 def reads_in_order(run: state.Run) -> list:
@@ -413,16 +446,65 @@ def reads_in_order(run: state.Run) -> list:
     )
 
 
+UNANSWERED = "; not yet answered by a rebuild of the map or a ruling"
+
+
+def unanswered_drift(run: state.Run) -> list:
+    """The drift lines the newest live read recorded that nothing has answered: the plan was built on the old data. A change of the map
+    answers all of them; a ruling added since the read answers only the lines of the stories it names by its key (the part before a colon,
+    so a `WEB-12:size` card ruling names WEB-12). A read made before `rulings_seen` was recorded keeps the older rule: any change of the
+    rulings answers all of them."""
+    reads = reads_in_order(run)
+    if not reads:
+        return []
+    last = json.loads(reads[-1].read_text(encoding="utf-8"))
+    lines = list(last.get("drift") or [])
+    then, now = last.get("plan_digest") or {}, _digest(run)
+    if then.get("map") != now["map"]:
+        return []
+    if then.get("rulings") == now["rulings"]:
+        return lines
+    seen = last.get("rulings_seen")
+    if seen is None:
+        return []
+    named = {
+        r["key"].partition(":")[0] for r in rulings.read_all(run) if r["id"] not in seen
+    }
+    return [ln for ln in lines if _what(ln)[0] not in named]
+
+
+def _what(line: str) -> tuple:
+    """(story key, what the line is about): the field of a `<key>: <field> was X and is Y` line, else the text after the key."""
+    key, _, rest = line.removesuffix(UNANSWERED).partition(": ")
+    return key, rest.partition(" was ")[0]
+
+
+def with_unanswered(lines: list, earlier: list) -> list:
+    """`lines` (the drift of this read) followed by the earlier unanswered lines that this read has no line of the same story and field for,
+    each marked as not yet answered. The projection was rewritten by the earlier read, so this read alone cannot see them; a new line for
+    one field of a story does not hide an earlier unanswered line for another field of it."""
+    seen = {_what(ln) for ln in lines}
+    return lines + [
+        ln if ln.endswith(UNANSWERED) else ln + UNANSWERED
+        for ln in earlier
+        if _what(ln) not in seen
+    ]
+
+
 def stale_reason(run: state.Run) -> str | None:
-    """`E-ITER-LIVE-STALE`: the newest live read is missing, or the map or the rulings changed after it."""
+    """`E-ITER-LIVE-STALE`: the newest live read is missing, the map or the rulings changed after it, or it found drift that no rebuild
+    of the map and no ruling has answered."""
     reads = reads_in_order(run)
     if not reads:
         return "there is no live read: run live first"
     last = json.loads(reads[-1].read_text(encoding="utf-8"))
     now = _digest(run)
     changed = [k for k in now if last.get("plan_digest", {}).get(k) != now[k]]
-    return (
-        f"{', '.join(changed)} changed after the last live read: run live again"
-        if changed
-        else None
-    )
+    if changed:
+        return f"{', '.join(changed)} changed after the last live read: run live again"
+    if last.get("drift"):
+        return (
+            f"the last live read found drift ({last['drift'][0]}) and the map and the rulings are unchanged since: "
+            "answer it with a rebuild of the map that changes the file, or a ruling for a story of the drift, then run live again"
+        )
+    return None

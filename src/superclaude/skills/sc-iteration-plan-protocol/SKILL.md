@@ -130,8 +130,8 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 | `E-ITER-ROUTE-MISSING` | A handoff needs a route and has none | Not raised in this version |
 | `E-ITER-HAND-EDIT` | A hand edit inside a fenced handoff body | Not raised in this version |
 | `E-ITER-HAND-EDIT-UNVERIFIED` | A published copy could not be read to verify hand edits | Not raised in this version |
-| `E-ITER-LIVE-DRIFT` | `live` finds a value that differs from the earlier read | Not a stop; rebuild from the wave the drift touches |
-| `E-ITER-LIVE-STALE` | There is no live read, or the map or the rulings changed after it, or the write plan is missing or no longer what `plan-writes` made | Stop; run `live` and `plan-writes` again |
+| `E-ITER-LIVE-DRIFT` | `live` finds a value that differs from the earlier read, or the newest read found drift that nothing has answered: only a rebuild of the map that changes the file (the same bytes do not, and neither does putting GitHub back to the value the plan was built on) or a ruling for a story of the drift answers it | Not a stop; rebuild from the wave the drift touches |
+| `E-ITER-LIVE-STALE` | There is no live read, or the map or the rulings changed after it, or the newest read found drift that nothing has answered (a rebuild of the map that changes the file, or a ruling for a story of the drift, answers it), or the write plan is missing or no longer what `plan-writes` made | Stop; answer the drift with a rebuild of the map that changes the file, or a ruling for a story of the drift, then run `live` and `plan-writes` again |
 | `E-ITER-REVIEW-STALE` | The plan review has not run, has not passed, or went stale | Stop |
 | `E-ITER-NOT-APPROVER` | The person recording the approval is not the approver | Stop |
 | `E-ITER-APPROVAL-REFUSED` | The approval line is not the exact line | Stop |
@@ -160,5 +160,5 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 - Edit a worker's stub, a script, a hook or the team file.
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
 - Start a worker for a wave whose preflight refused.
-- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
+- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill` (the config loader gives each field a default when it is absent).
 - Run as a worker, or work on another session's run without `--take-over` (two sessions that give no `--session` share one lock; `--status` alone needs no run lock).

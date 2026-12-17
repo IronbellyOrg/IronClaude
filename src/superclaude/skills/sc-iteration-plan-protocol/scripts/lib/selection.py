@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import cards, rulings, snapshot, state, tables, themes
+from . import cards, rulings, snapshot, state, tables, themes, workers
 from . import keys as keymod
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
@@ -146,6 +146,54 @@ def writers(inp: Inputs, key: str) -> tuple:
         else:
             ok.append(p["id"])
     return ok, why
+
+
+def writer_candidates(run: state.Run, cfg: dict, facts: dict) -> tuple:
+    """({story key: person ids that pass the candidate filter}, {story key: {person id: why the person does not pass}}) for every card
+    of the run, as selection would compute them with no `person` ruling in force. The two maps are empty while the keys, the manifest
+    or the cards are not there yet, so nothing is judged before the cards exist."""
+    if (
+        not run.p("manifest.tsv").is_file()
+        or not run.p("keys.tsv").is_file()
+        or not list(run.p("cards").glob("batch-*.md"))
+    ):
+        return {}, {}
+    inp = load_inputs(run, cfg, facts)
+    inp = replace(inp, rulings=[r for r in inp.rulings if r["kind"] != "person"])
+    from . import assignment  # here: assignment imports this module
+
+    helper = assignment.Inputs(
+        sel=inp,
+        selected=[],
+        shared_scope=assignment.shared_scope_of(run)[1],
+        assignees={},
+    )  # the shape mapcheck.map_13 builds to ask assignment's own candidate test, with the stories of shared scope the plan builder sees
+    people = {p["id"]: p for p in inp.cfg["people"]}
+    # A batch file the workers have not filled yet still holds fill markers, or its first line `Status: incomplete`: its cards read
+    # `{{RF_PLACEHOLDER:needs}}` and the like, so no person could be judged against them. Those stories do not exist yet.
+    unfilled: set = set()
+    for f in sorted(run.p("cards").glob("batch-*.md")):
+        text = f.read_text(encoding="utf-8")
+        if (
+            workers.FILL.search(text)
+            or text.split("\n", 1)[0] == workers.STUB_FIRST_LINE
+        ):
+            unfilled |= set(cards.parse_cards(text))
+    ok_by_key: dict = {}
+    why_by_key: dict = {}
+    for key in inp.cards:
+        if not KEY.fullmatch(key) or key in unfilled:
+            continue
+        ok, why = writers(inp, key)
+        why_of = dict(line.split(": ", 1) for line in why)
+        # assignment also keeps a light person to the light profile
+        for pid in list(ok):
+            if not assignment.is_candidate(helper, people[pid], key):
+                ok.remove(pid)
+                why_of[pid] = "outside the light profile"
+        ok_by_key[key] = ok
+        why_by_key[key] = why_of
+    return ok_by_key, why_by_key
 
 
 def first_rules(inp: Inputs, row: dict) -> tuple:
@@ -299,13 +347,19 @@ def apply_card_rulings(card_map: dict, rows: list) -> None:
 def pull_authors(run: state.Run, ongoing: dict) -> dict:
     """key -> logins of the authors of the pull requests named in `ongoing.tsv`, read from the current snapshot (none without one)."""
     snap = snapshot.load_current(run)
+    return pull_authors_of(snap["pulls.json"] if snap else {}, ongoing)
+
+
+def pull_authors_of(pulls_by_repo: dict, ongoing: dict) -> dict:
+    """key -> logins of the authors of the pull requests named in `ongoing` (rows with a `pull_requests` column), looked up in
+    `pulls_by_repo` (repository key -> pull request payloads)."""
     out: dict = {}
     for key, og in ongoing.items():
         numbers = {
             int(m)
             for m in re.findall(r"(?:closes|names):(\d+)", og.get("pull_requests", ""))
         }
-        pulls = snap["pulls.json"].get(keymod.parse_key(key)[0], []) if snap else []
+        pulls = pulls_by_repo.get(keymod.parse_key(key)[0], [])
         authors = sorted(
             {
                 (pr.get("user") or {}).get("login")
@@ -317,6 +371,24 @@ def pull_authors(run: state.Run, ongoing: dict) -> dict:
         if authors:
             out[key] = authors
     return out
+
+
+def open_blocker_pairs(run: state.Run) -> list:
+    """(key, open blocker) of every blocked-by link of the plan: the last live read (`live/plan-facts.tsv`) for each key it read the
+    blockers of, else the first snapshot (`blocked-by.tsv`). The selection and the map both read their hard blockers here."""
+    live_rows = {
+        r["key"]: r
+        for r in _read(run, "live", "plan-facts.tsv")
+        if r["blocker_read"] == "ok"
+    }
+    pairs = [
+        (r["key"], r["blocker"])
+        for r in _read(run, "blocked-by.tsv")
+        if r["blocker"] and r["blocker_state"] == "open" and r["key"] not in live_rows
+    ]
+    for key, r in live_rows.items():
+        pairs += [(key, b) for b in r["open_blockers"].split(",") if b]
+    return pairs
 
 
 def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
@@ -339,12 +411,41 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     # again by a rebuild. `live` is imported here because it imports the map loader, which imports this module.
     from . import live
 
+    issues = {r["key"]: r for r in _read(run, "issues.tsv")}
+    ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
+    authors = pull_authors(run, ongoing)
+    # A projection file of an earlier build lacks columns that read as empty; for those the first snapshot's values stand, as they did
+    # before the columns existed (an empty cell there means "not recorded", not "none").
+    lacked = live.lacked_columns(run)
     for r in _read(run, "live", "plan-facts.tsv"):
         if r["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
             board.pop(r["key"], None)
         else:
             board[r["key"]] = r["board_value"]
         state_of[r["key"]] = r["state"]
+        if (
+            r["key"] in issues
+        ):  # rule 6 reads the milestone: an issue that gained one since the snapshot must leave a rebuild
+            issues[r["key"]] = {**issues[r["key"]], "milestone": r["milestone"]}
+        # rule 7 reads the work-in-progress evidence: an issue that was taken up since the snapshot must leave a rebuild too
+        ongoing[r["key"]] = {
+            **ongoing.get(r["key"], {}),
+            "branches": ongoing.get(r["key"], {}).get("branches", "")
+            if "branches" in lacked
+            else r["branches"],
+            "key": r["key"],
+            "state": r["state"],
+            "assignees": r["assignees"],
+            "pull_requests": r["pull_requests"],
+            "picked_up": "picked-up" if r["picked_up"] == "yes" else "none",
+            "evidence": r["evidence"],
+        }
+        live_authors = [a for a in r["pr_authors"].split(",") if a]
+        if "pr_authors" not in lacked:
+            if live_authors:  # the live read names the authors of its own pull requests, which the first snapshot may not hold
+                authors[r["key"]] = live_authors
+            else:
+                authors.pop(r["key"], None)
     rows = [{**r, "state": state_of.get(r["key"], r["state"])} for r in rows]
     children: dict = {}
     for p in _read(run, "parents.tsv"):
@@ -371,26 +472,21 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         for r in _read(run, "plan", "link-dependencies.tsv")
         if r["kind"] == "hard"
     ]
-    hard += [
-        (r["key"], r["blocker"])
-        for r in _read(run, "blocked-by.tsv")
-        if r["blocker"] and r["blocker_state"] == "open"
-    ]
+    hard += open_blocker_pairs(run)
     hard += [
         (r["key"], r["value"].strip())
         for r in all_rulings
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip())
     ]
-    ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
     return Inputs(
         cfg=cfg,
         rows=rows,
         board=board,
-        issues={r["key"]: r for r in _read(run, "issues.tsv")},
+        issues=issues,
         children=children,
         cards=card_map,
         ongoing=ongoing,
-        authors=pull_authors(run, ongoing),
+        authors=authors,
         rulings=all_rulings,
         ending=(facts.get("ending_iteration") or {}).get("title"),
         target=(facts.get("iteration") or {}).get("title"),

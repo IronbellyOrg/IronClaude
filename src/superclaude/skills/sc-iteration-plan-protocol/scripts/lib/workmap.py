@@ -48,7 +48,7 @@ class Inputs:
     assignment: dict  # key -> assignment.tsv row
     theme_rows: list  # themes.tsv rows
     keys: dict  # key -> keys.tsv row (every issue the run knows)
-    assignees: dict  # key -> logins assigned now (issues.tsv)
+    assignees: dict  # key -> logins assigned now (issues.tsv, then the last live read)
     edges: list = field(
         default_factory=list
     )  # {from, to, kind, scope, condition, evidence}: `from` needs `to`
@@ -613,6 +613,12 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         r["key"]: [a for a in r["assignees"].split(",") if a]
         for r in _read(run, "issues.tsv")
     }
+    for (
+        k,
+        og,
+    ) in sel.ongoing.items():  # the last live read beats the first snapshot: `selection.load_inputs` overlaid its assignees
+        if k in assignees:
+            assignees[k] = [a for a in og["assignees"].split(",") if a]
     edges: list = []
     seen = set()
 
@@ -659,9 +665,8 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             r["condition"],
             r["evidence"],
         )
-    for r in _read(run, "blocked-by.tsv"):
-        if r["blocker"] and r["blocker_state"] == "open":
-            add(r["key"], r["blocker"], "hard", evidence="live blocked-by link")
+    for key, blocker in selection.open_blocker_pairs(run):
+        add(key, blocker, "hard", evidence="live blocked-by link")
     for r in sel.rulings:
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip()):
             add(r["key"], r["value"].strip(), "hard", evidence=f"ruling {r['id']}")

@@ -1,8 +1,9 @@
 """The only TSV reader and writer (design section 8 "Library modules", REQ 8.4).
 
 Every run-folder TSV has a header row and a schema in data/tsv-schemas.json. A file is read and written only through
-that schema: the header must equal the schema's columns, every row must have exactly those columns, and a closed column
-accepts only its listed values. No other code opens a TSV.
+that schema: the header must equal the schema's columns (a file made before a column of the schema's `added` list existed may lack
+that column, and `lacked` names it), every row must have exactly those columns, and a closed column accepts only its listed
+values. No other code opens a TSV.
 """
 
 from __future__ import annotations
@@ -69,21 +70,38 @@ def read(path: str | os.PathLike, name: str | None = None) -> list[dict]:
     if not lines:
         raise TablesError(f"{p.name}: the file is empty (no header row)")
     header = lines[0].split("\t")
-    if header != sc["columns"]:
+    # A file made before a column was added (the schema's `added` list) has the header without it: it is read with that column empty,
+    # and the next write gives it the full header. Any other header is refused.
+    added = sc.get("added", [])
+    expected = [c for c in sc["columns"] if c not in added or c in header]
+    if header != expected:
         raise TablesError(
             f"{p.name}: the header differs from the schema: {header} against {sc['columns']}"
         )
     rows = []
     for n, line in enumerate(lines[1:], 2):
         cells = line.split("\t")
-        if len(cells) != len(sc["columns"]):
+        if len(cells) != len(header):
             raise TablesError(
-                f"{p.name} line {n}: {len(cells)} columns, expected {len(sc['columns'])}"
+                f"{p.name} line {n}: {len(cells)} columns, expected {len(header)}"
             )
-        row = dict(zip(sc["columns"], cells))
+        have = dict(zip(header, cells))
+        row = {c: have.get(c, "") for c in sc["columns"]}
         check_row(name or p.name, row)
         rows.append(row)
     return rows
+
+
+def lacked(path: str | os.PathLike, name: str | None = None) -> list[str]:
+    """The columns of the schema's `added` list that the header of this file lacks, in schema order (a file made before they existed).
+    `read` fills such a column with an empty value, so a caller that must tell "empty" from "the file did not have it" asks here.
+    Reads only the first line; a file that does not exist lacks nothing."""
+    p = Path(path)
+    if not p.is_file():
+        return []
+    with p.open(encoding="utf-8") as fh:
+        header = fh.readline().rstrip("\n").split("\t")
+    return [c for c in schema(name or p.name).get("added", []) if c not in header]
 
 
 def _text(sc: dict, rows: list[dict]) -> str:

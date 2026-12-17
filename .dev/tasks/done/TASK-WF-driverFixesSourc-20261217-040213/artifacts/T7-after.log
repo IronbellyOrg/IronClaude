@@ -1,0 +1,16 @@
+# T7 after the edit
+$ git diff -U0 <task 7 start tree> -- SKILL.md and the command, changed lines only
+-- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_ski
++- Name a person, repository, organization or branch in any file of th ... (the config loader gives each field a default when it is absent).
+-- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_ski
++- Name a person, repository, organization or branch in any file of th ... (the config loader gives each field a default when it is absent).
+$ make sync-dev
+   Templates: 52 files
+   Output styles: 2 files
+$ make verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+$ uv run pytest tests/skills/test_iteration_plan_protocol.py tests/commands/test_iteration_plan_command.py -q
+
+============================== 19 passed in 0.60s ==============================

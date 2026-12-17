@@ -601,10 +601,27 @@ class Applier:
         prereqs = []
         for a, b in self._story_edges():
             if a == key:
-                prefix, n = keymod.parse_key(b)
-                state_now = (
-                    self.g.api_json(f"repos/{repos[prefix]}/issues/{n}") or {}
-                ).get("state", "open")
+                external = keymod.RE_EXTERNAL.fullmatch(b)
+                if external:
+                    # a blocker in a repository the team file does not list has no display key: the fresh blocked-by read of this
+                    # story says whether it is still open (an unreadable list counts as open)
+                    state_now = (
+                        "open"
+                        if found is None
+                        or any(
+                            snapshot.blocker_repo(blk or {}, repo)
+                            == external.group(1).lower()
+                            and str((blk or {}).get("number")) == external.group(2)
+                            and (blk or {}).get("state", "open") != "closed"
+                            for blk in found
+                        )
+                        else "closed"
+                    )
+                else:
+                    prefix, n = keymod.parse_key(b)
+                    state_now = (
+                        self.g.api_json(f"repos/{repos[prefix]}/issues/{n}") or {}
+                    ).get("state", "open")
                 prereqs.append(f"{b}:{'open' if state_now != 'closed' else 'closed'}")
         release = (self.facts.get("release") or {}).get("approved") or {}
         return ghmod.ApprovedCtx(
@@ -1037,9 +1054,15 @@ def count_rule(
     return problems
 
 
-def verdict(run: state.Run, problems: list) -> tuple:
-    """(exit code, error code, message): 0 when every action ends well and the counts add up; 1 with E-ITER-WRITE-DRIFT or E-ITER-WRITE-FAILED otherwise."""
-    final = journal.last_states(run)
+def verdict(run: state.Run, problems: list, current: set | None = None) -> tuple:
+    """(exit code, error code, message): 0 when every action ends well and the counts add up; 1 with E-ITER-WRITE-DRIFT or E-ITER-WRITE-FAILED otherwise.
+    `current` is the action ids of the plan this run applies: the journal keeps the actions of every earlier plan (a rebuilt map gives new ids),
+    and those are history that nothing executes or settles, so they do not count."""
+    final = {
+        a: s
+        for a, s in journal.last_states(run).items()
+        if current is None or a in current
+    }
     failed = sorted(a for a, s in final.items() if s in ("failed", "intent"))
     drifted = sorted(a for a, s in final.items() if s == "drift")
     if failed or problems:
@@ -1094,7 +1117,7 @@ def approved_run(
             )
     problems = count_rule(run, cfg, facts, reader, all_rows, approval)
     write_restricted(run, now)
-    code, error, message = verdict(run, problems)
+    code, error, message = verdict(run, problems, {r["action id"] for r in all_rows})
     return {
         "rows": len(keep) + len(out),
         "run": len(keep),

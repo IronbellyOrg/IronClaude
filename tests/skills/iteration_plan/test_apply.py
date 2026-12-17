@@ -1869,6 +1869,45 @@ def test_a_story_held_back_at_planning_by_an_open_blocker_has_no_approved_row_is
     )  # apply lists it too, and it is not a failure
 
 
+@pytest.mark.parametrize(
+    "world",
+    [
+        {
+            "blocked": [
+                {
+                    "number": 9,
+                    "state": "open",
+                    "repository_url": "https://api.github.com/repos/other-org/lib",
+                }
+            ]
+        }
+    ],
+    indirect=True,
+)
+def test_an_external_prerequisite_that_closed_after_the_snapshot_does_not_abort_the_approval(
+    world, planned, capsys
+):
+    # the snapshot holds the blocker of another organization as `other-org/lib#9`, open: the story is held back and the edge is kept
+    assert "approved" not in {
+        r["kind"]
+        for r in tables.read(planned.p("apply-plan.tsv"))
+        if r["story key"] == "WEB-12"
+    }
+    world.blocked[(WEB_ISSUES, 12)] = []  # the blocker closes
+    assert run_live(planned, capsys)[0] == 1  # the first read sees the drift
+    map_file = planned.p("plan", "map.json")
+    map_file.write_text(map_file.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    assert run_live(planned, capsys)[0] == 0  # the map was rebuilt: judged afresh
+    assert verb(capsys, planned, "plan-writes")[0] == 0
+    assert "approved" in {
+        r["kind"]
+        for r in tables.read(planned.p("apply-plan.tsv"))
+        if r["story key"] == "WEB-12"
+    }  # the fresh read shows no open blocker
+    go(capsys, planned)  # the retained edge names an identity without a display key
+    assert APPROVED12 in shapes(world)
+
+
 def test_a_closed_issue_and_a_read_only_repository_exit_0_both_escalated_with_no_failed_row(
     world, planned, capsys
 ):
@@ -1984,6 +2023,20 @@ def test_the_exit_code_of_each_state_combination(run, states, problems, code, er
         )
     got = applymod.verdict(run, problems)
     assert got[0] == code and got[1] == error
+
+
+def test_the_verdict_counts_only_the_actions_of_the_plan_this_run_applies(run):
+    # a rebuilt map gives the actions new ids; the journal keeps the failed and drifted actions of the earlier plan as history
+    for action, st in (
+        ("a-old1", "failed"),
+        ("a-old2", "drift"),
+        ("a-new", "verified"),
+    ):
+        journal.append(run, row(action, st), NOW)
+    assert applymod.verdict(run, [], {"a-new"})[:2] == (0, "")
+    assert applymod.verdict(run, [], {"a-new", "a-old1"})[1] == "E-ITER-WRITE-FAILED"
+    assert applymod.verdict(run, [], {"a-new", "a-old2"})[1] == "E-ITER-WRITE-DRIFT"
+    assert applymod.verdict(run, [])[1] == "E-ITER-WRITE-FAILED"  # no plan given: all
 
 
 @pytest.mark.parametrize(
