@@ -1,0 +1,5 @@
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 7: invalid continuation byte
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 7: invalid continuation byte
+FAILED tests/release_prep/test_nul_decode.py::test_a_non_utf8_staged_name_is_listed_not_a_crash
+FAILED tests/release_prep/test_nul_decode.py::test_a_non_utf8_name_in_a_protected_folder_is_still_refused
+============================== 2 failed in 1.03s ===============================

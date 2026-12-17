@@ -156,7 +156,16 @@ def _run(argv: list[str]) -> tuple[int, str]:
     """The one place that runs git, gh or the generator (--check only). Tests replace it."""
     if not _allowed(argv):
         raise ValueError(f"not a read: {' '.join(argv[:3])}")
-    done = subprocess.run(argv, capture_output=True, text=True, check=False)
+    # A name with a byte that is not UTF-8 (git -z prints names raw) must not crash a check:
+    # the byte becomes U+FFFD, and the folder prefix of the name still reads as it is.
+    done = subprocess.run(
+        argv,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     return done.returncode, done.stdout
 
 
