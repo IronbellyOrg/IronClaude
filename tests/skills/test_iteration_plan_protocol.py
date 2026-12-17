@@ -265,6 +265,19 @@ def test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_dri
             assert phrase in rows[code], f"{code}: {phrase}"
 
 
+def test_the_design_page_does_not_tell_what_the_code_no_longer_does() -> None:
+    # DV15 lists where the code differs from the requirements; two of its items described behaviour that later fixes removed
+    page = (REPO_ROOT / "docs" / "designs" / "sc-iteration-plan.md").read_text(
+        encoding="utf-8"
+    )
+    assert "its candidate check never runs" not in page  # `ruling add` runs it
+    assert "from `ongoing.tsv` only" not in page  # a rebuild reads the live projection
+    assert (
+        "a rebuild reads the picked-up mark of `live/plan-facts.tsv` for the stories "
+        "the last live read covers, and the one of `ongoing.tsv` for the rest" in page
+    )
+
+
 # -- text rules and names ---------------------------------------------------------
 
 

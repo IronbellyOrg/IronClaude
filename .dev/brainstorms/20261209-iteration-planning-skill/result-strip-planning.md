@@ -908,7 +908,9 @@ The two replies and resolutions of the fix-4 round that were not made: the four 
 
 Status after round 3 (section 16): O-3, O-4 and O-5 are fixed in this round's commit. O-1 and O-2 stay open as design decisions for the owner (section 16.3). O-6 is still open (notes only).
 
-## 16. Driver fixes round 3
+## 16. Driver fixes: the review-round items O-3, O-4 and O-5 (commit d79adecdb)
+
+(The second independent check named its fix cycle "driver fixes round 3"; that work is section 17.)
 
 ### 16.1 What was ordered and how it was done
 
@@ -957,4 +959,38 @@ Whole suite as CI runs it (`pytest -q -n 16 ... --ignore=tests/cli/test_verify_s
 
 The final review of the package passed with notes only (ledger line numbers that shifted when Task 2 added lines, a thin `closing-checks.log`, and the points of 16.1 that were already decided). The package was archived by the helper to `.dev/tasks/done/TASK-WF-driverFixesRound-20261217-063512/`.
 
-The fixes are pushed once, on top of `7096e605e`, as one commit, with no request to the review bots and no `/sc:pr-submit` cycle. The four open threads of the last review get their replies after the push (O-3 and O-4 resolved; O-1 and O-2 answered as open design decisions and left open).
+The fixes were pushed once, as commit `d79adecdb` on top of `7096e605e`, with no request to the review bots and no `/sc:pr-submit` cycle. The four open threads of the last review got their replies after the push (O-3 and O-4 resolved; O-1 and O-2 answered as open design decisions and left open).
+
+## 17. Driver fixes round 3 (the second independent check, verification fix cycle 2 of 3)
+
+### 17.1 What was ordered and how it was done
+
+The second independent check of the driver fixes (`/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-driver-fixes-2.md`, sections 5 and 7) failed on two Blocking items and one Medium item. The order was to fix them with a test per defect that fails on the old code, as bug fixes and not as review cycles: one push, no bot re-review, no new `/sc:pr-submit` cycle.
+
+- Brief: `.dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-verify-2-source.md`.
+- First plan: `.dev/tasks/archive/TASK-WF-driverFixesVerif-20261217-073530/` (archived). Plan built: `.dev/tasks/done/TASK-WF-driverFixesVerif-20261217-074054/`.
+- Plan review (`/sc:reflect --mode pre`, quick, folder `.dev/reflect/pre-driverFixesVerif-20261217073656/`): calibrated confidence 0.64; coverage 13 of 13 requirements; 20 citations re-read, 6 dropped (wrong line numbers on true statements). One blocking finding F1: the paired control test of Task 2 passes before the change, but the plan's constraint and Task 2's acceptance bullet required every new test to fail before. Repaired on a copy (surgical route, one fix cycle, two lines); the re-review passed. Five notes were left as they are.
+- Built with `/sc:implement` on the managed package: four tasks, each with its own before and after logs and a separate read-only review; one task had one fix pass (below); a fresh final review of the whole package passed with notes only.
+
+### 17.2 The three fixes
+
+| Item | Where | What changed | Tests that fail on the old code |
+|---|---|---|---|
+| B-1: an old `live/plan-facts.tsv` was read as holding no pull request authors and no branches | `scripts/lib/tables.py` (`lacked`, the added columns a file's header lacks), `scripts/lib/live.py` (`lacked_columns`, `drift(skip=...)`, `write` fills kept rows), `scripts/lib/selection.py` `load_inputs`, `scripts/iterplan.py` `_live`, `scripts/lib/closeout.py` `live_text` | for a file that lacks a column, a rebuild keeps the first snapshot's authors and branches, the first `live` after the upgrade does not compare those columns (so no false `E-ITER-LIVE-DRIFT` and no `E-ITER-LIVE-STALE`), and a row kept for a story that left the plan gets the snapshot's values instead of an empty cell; the next write gives the file the full header | `test_tables.py`: `lacked` per header shape; `test_ongoing_live.py`: the rebuild keeps authors and branches, the first live over an old file reports no drift and `--require-fresh` passes, the kept row gets the author. Paired control (passes before and after, named as such): a file with every column and an empty `pr_authors` cell still clears the snapshot's authors |
+| M-1: `status` said "0 differences" while a drift was unanswered | `scripts/lib/closeout.py` `live_text` | applies `live.with_unanswered(lines, live.unanswered_drift(run))` as `live` does, so the count and the bullets include the unanswered lines | `test_ongoing_live.py`: after a drift, the report does not say "0 differences" and names the story and "not yet answered". Paired control: with no drift it still says "0 differences" |
+| B-2: two false sentences in DV15 of the design page | `docs/designs/sc-iteration-plan.md` line 77 | the person-ruling item ("its candidate check never runs") is removed, and the picked-up clause now says a rebuild reads the picked-up mark of `live/plan-facts.tsv` for the stories the last live read covers and the one of `ongoing.tsv` for the rest; nothing else on the page changed | `test_iteration_plan_protocol.py`: the page no longer holds the two false sentences and holds the new wording |
+
+The per-task review of Task 1 found one real defect: `tables.lacked` was written to read only the first line (the task text and its own docstring say so) but read the whole file. It was fixed (it now reads one line), a family probe was written, and the re-review marked the finding resolved. The notes of the other reviews (a type hint that says tuple where a list is passed, tail-only before logs, ledger line numbers that moved when a later task added lines) are form only and were not repaired.
+
+Limit to know: an old-header file never recorded authors, so a pull request of someone outside the team that was opened after the first snapshot and before the upgrade cannot be recovered from it. The first `live` after the upgrade reads the real authors and rewrites the file, so the gap closes at that read.
+
+### 17.3 Checks
+
+- Each new test was run on the code before the change (failing) and after it (passing); logs are in the package `artifacts/` (`T1-*.log` to `T4-*.log`). Task 4's before run used the old page from `git archive`.
+- Closing checks (`artifacts/closing-checks.log`): `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the eight changed Python files passed; the iteration plan folder plus the protocol, return-contract and command tests: 1191 passed, 2 skipped.
+- Whole suite as CI runs it (`pytest -q -n 16 ... --ignore=tests/cli/test_verify_sync_hooks.py`): 42089 passed, 12 failed. Three are the known environment failures (two in `tests/cli/eval/test_claude_process_adapter.py`, one in `tests/skills/test_issue_orca_worktree.py`). The other nine (eight in `tests/unit/test_ccsession_tag.py`, one in `tests/sweep/test_cli_contract.py`) failed while the machine was busy with the final review and the suite together; both files pass when run alone (632 passed). None touches this work.
+- Deviations: the brief was copied into the first package's `source.md` with `cp` and not with the Write tool; the section above this one (16) was renamed so that "driver fixes round 3" means this work.
+
+### 17.4 Push
+
+One commit on top of `d79adecdb`, one normal push, no bot re-review, no new `/sc:pr-submit` cycle. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched. O-1 and O-2 (section 16.3) are still open design decisions for the owner; O-6 is still open (notes only).

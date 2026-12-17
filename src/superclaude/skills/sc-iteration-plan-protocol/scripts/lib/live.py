@@ -135,11 +135,16 @@ def snapshot_projection(run: state.Run, keys: list) -> list:
 
 
 def drift(
-    old: list, new: list, new_issues: list, ok_new: frozenset = frozenset()
+    old: list,
+    new: list,
+    new_issues: list,
+    ok_new: frozenset = frozenset(),
+    skip: tuple = (),
 ) -> list:
     """The differences between two projections, one line each, as the session would read them.
 
-    A key in `ok_new` (one a `move` ruling just added to the read) is not drift when the earlier read lacks it."""
+    A key in `ok_new` (one a `move` ruling just added to the read) is not drift when the earlier read lacks it. A column in `skip`
+    is not compared: the earlier file was made without it (`lacked_columns`), so its empty cells say nothing."""
     was = {r["key"]: r for r in old}
     out = []
     for r in new:
@@ -149,7 +154,7 @@ def drift(
                 out.append(f"{r['key']}: not in the earlier read")
             continue
         for c in DRIFT_COLUMNS[1:]:
-            if before[c] != r[c]:
+            if c not in skip and before[c] != r[c]:
                 out.append(
                     f"{r['key']}: {c} was {before[c] or 'empty'} and is {r[c] or 'empty'}"
                 )
@@ -398,7 +403,15 @@ def write(
     # A key that left the plan (selected out, moved) keeps its last row: a rebuild of the selection reads it, so the key must not come
     # back in from the first snapshot. Only keys this read covers are replaced.
     now_keys = {r["key"] for r in result["rows"]}
+    lacked = lacked_columns(
+        run
+    )  # before the write below gives the file its full header
     kept = [r for r in (previous_projection(run) or []) if r["key"] not in now_keys]
+    if (
+        lacked and kept
+    ):  # a kept row of an older file did not record these columns: the first snapshot's values stand for them
+        snap = {r["key"]: r for r in snapshot_projection(run, [r["key"] for r in kept])}
+        kept = [{**r, **{c: snap[r["key"]][c] for c in lacked}} for r in kept]
     merged = sorted(result["rows"] + kept, key=lambda r: keymod.parse_key(r["key"]))
     changed = tables.write(
         target, merged, "plan-facts.tsv"
@@ -411,6 +424,12 @@ def write(
 def previous_projection(run: state.Run) -> list | None:
     p = run.p("live", "plan-facts.tsv")
     return tables.read(p) if p.is_file() else None
+
+
+def lacked_columns(run: state.Run) -> list:
+    """The columns that the projection file of this run was made without (a run folder of an earlier build): their cells read empty,
+    but empty there means "not recorded", not "none"."""
+    return tables.lacked(run.p("live", "plan-facts.tsv"))
 
 
 def reads_in_order(run: state.Run) -> list:

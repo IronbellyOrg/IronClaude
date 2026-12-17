@@ -414,6 +414,9 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     issues = {r["key"]: r for r in _read(run, "issues.tsv")}
     ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
     authors = pull_authors(run, ongoing)
+    # A projection file of an earlier build lacks columns that read as empty; for those the first snapshot's values stand, as they did
+    # before the columns existed (an empty cell there means "not recorded", not "none").
+    lacked = live.lacked_columns(run)
     for r in _read(run, "live", "plan-facts.tsv"):
         if r["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
             board.pop(r["key"], None)
@@ -427,7 +430,9 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         # rule 7 reads the work-in-progress evidence: an issue that was taken up since the snapshot must leave a rebuild too
         ongoing[r["key"]] = {
             **ongoing.get(r["key"], {}),
-            "branches": r["branches"],
+            "branches": ongoing.get(r["key"], {}).get("branches", "")
+            if "branches" in lacked
+            else r["branches"],
             "key": r["key"],
             "state": r["state"],
             "assignees": r["assignees"],
@@ -436,10 +441,11 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             "evidence": r["evidence"],
         }
         live_authors = [a for a in r["pr_authors"].split(",") if a]
-        if live_authors:  # the live read names the authors of its own pull requests, which the first snapshot may not hold
-            authors[r["key"]] = live_authors
-        else:
-            authors.pop(r["key"], None)
+        if "pr_authors" not in lacked:
+            if live_authors:  # the live read names the authors of its own pull requests, which the first snapshot may not hold
+                authors[r["key"]] = live_authors
+            else:
+                authors.pop(r["key"], None)
     rows = [{**r, "state": state_of.get(r["key"], r["state"])} for r in rows]
     children: dict = {}
     for p in _read(run, "parents.tsv"):

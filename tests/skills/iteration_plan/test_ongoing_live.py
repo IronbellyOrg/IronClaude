@@ -4,7 +4,7 @@ Every branch string here is built from the fixture config's pattern (or the fixt
 
 import iterplan  # noqa: E402
 import pytest
-from lib import live, snapshot, state, tables  # noqa: E402
+from lib import closeout, live, selection, snapshot, state, tables  # noqa: E402
 
 from .snapworld import World, issue, item, make_run, pr  # noqa: E402
 from .test_select import card_text  # noqa: E402
@@ -254,6 +254,121 @@ def run_live(run, capsys, *extra):
 
 def facts_rows(run):
     return {r["key"]: r for r in tables.read(run.p("live", "plan-facts.tsv"))}
+
+
+def outside_pull_request(world, number):
+    """A pull request of someone outside the team that closes issue `number` of the web repository."""
+    world.pulls["sample-org/web"] = [
+        {
+            **pr(40, "Fix", f"Closes #{number}"),
+            "user": {"login": "someone-outside"},
+        }
+    ]
+    world.branches["sample-org/web"] = []
+
+
+def cut_to_the_header_of_an_earlier_build(run):
+    """Write live/plan-facts.tsv as the build before the columns pr_authors and branches wrote it."""
+    p = run.p("live", "plan-facts.tsv")
+    cols = [c for c in live.FACT_COLUMNS if c not in ("pr_authors", "branches")]
+    rows = tables.read(p)
+    p.write_text(
+        "\n".join(["\t".join(cols)] + ["\t".join(r[c] for c in cols) for r in rows])
+        + "\n"
+    )
+    assert p.read_text().splitlines()[0].split("\t") == cols
+
+
+def test_an_old_projection_file_keeps_what_the_snapshot_knew_and_reports_no_false_drift(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 13)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    rows = tables.read(box.p("ongoing.tsv"))
+    for r in rows:
+        if r["key"] == "WEB-13":
+            r["branches"] = "stranger/wk13-fix"
+    tables.write(box.p("ongoing.tsv"), rows)
+    cut_to_the_header_of_an_earlier_build(box)
+    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
+    inp = selection.load_inputs(box, cfg, {})
+    # empty cells of a column the file never had are not "no authors" and "no branches"
+    assert inp.authors["WEB-13"] == ["someone-outside"]
+    assert inp.ongoing["WEB-13"]["branches"] == "stranger/wk13-fix"
+
+
+def test_the_first_live_read_over_an_old_projection_file_reports_no_false_drift(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 13)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    cut_to_the_header_of_an_earlier_build(box)
+    code, line = run_live(box, capsys)
+    assert code == 0 and "drift=0" in line, line  # no false E-ITER-LIVE-DRIFT
+    assert run_live(box, capsys, "--require-fresh")[0] == 0
+    assert (
+        box.p("live", "plan-facts.tsv").read_text().splitlines()[0].split("\t")
+        == live.FACT_COLUMNS
+    )  # the read gave the file its full header
+    assert facts_rows(box)["WEB-13"]["pr_authors"] == "someone-outside"
+
+
+def test_a_row_kept_from_an_old_projection_file_gets_the_snapshot_authors_and_not_an_empty_cell(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 12)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    cut_to_the_header_of_an_earlier_build(box)
+    # WEB-12 leaves the plan, so this read does not cover it and the projection keeps its last row
+    sel = [
+        r for r in tables.read(box.p("plan", "selection.tsv")) if r["key"] != "WEB-12"
+    ]
+    tables.write(box.p("plan", "selection.tsv"), sel)
+    code, line = run_live(box, capsys)
+    assert code == 0, line
+    assert sorted(facts_rows(box)) == ["WEB-12", "WEB-13"]
+    assert facts_rows(box)["WEB-12"]["pr_authors"] == "someone-outside"
+
+
+def test_a_projection_file_with_every_column_and_no_authors_still_clears_the_snapshot_authors(
+    world, tmp_path, monkeypatch, capsys
+):
+    outside_pull_request(world, 13)
+    box = build_live_box(world, tmp_path, monkeypatch, capsys)
+    assert run_live(box, capsys)[0] == 0
+    rows = tables.read(box.p("live", "plan-facts.tsv"))
+    for r in rows:
+        r["pr_authors"] = ""  # a live read that saw no authors
+    tables.write(box.p("live", "plan-facts.tsv"), rows)
+    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
+    assert "WEB-13" not in selection.load_inputs(box, cfg, {}).authors  # paired control
+
+
+def status_live_text(run, stamp):
+    cfg = iterplan.Ctx(args=None, run=run, session="s1").config()
+    facts = json.loads(run.p("facts.json").read_text())
+    return closeout.live_text(run, cfg, facts, stamp)
+
+
+def test_the_status_report_says_no_differences_when_the_plan_stands_on_what_github_holds(
+    live_box, capsys
+):
+    assert run_live(live_box, capsys)[0] == 0
+    assert "0 differences" in status_live_text(live_box, "20261217T000000Z")  # control
+
+
+def test_the_status_report_counts_a_drift_that_nothing_has_answered(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1  # the drift is found and recorded
+    assert run_live(live_box, capsys, "--require-fresh")[0] == 4
+    text = status_live_text(live_box, "20261217T000001Z")
+    assert "0 differences" not in text, text  # the plan is not current
+    assert "WEB-12" in text and "not yet answered" in text, text
 
 
 def test_a_live_read_with_nothing_changed_exits_0_and_an_unchanged_re_read_rewrites_nothing(

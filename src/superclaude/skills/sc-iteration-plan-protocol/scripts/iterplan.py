@@ -1776,6 +1776,9 @@ def _live(ctx: Ctx) -> Result:
         got["rows"],
         got["new_issues"],
         frozenset(selection.iteration_moves(rulings.read_effective(ctx.run), cfg)),
+        skip=live.lacked_columns(
+            ctx.run
+        ),  # read before `live.write` gives the file its full header
     )
     # `live.write` rewrites the projection from this read, so a second read would be clean: an earlier drift that no rebuild of the map
     # and no ruling has answered is carried into this read, before it is written

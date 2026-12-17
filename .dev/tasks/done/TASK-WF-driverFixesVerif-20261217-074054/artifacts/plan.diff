@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-driverFixesVerif-20261217-073530
++slug: TASK-WF-driverFixesVerif-20261217-074054
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -20,7 +20,7 @@
+ - Plain English in text, comments, tests and commit messages; no em dashes and no en dashes anywhere.
+ - Change only what the four tasks name. No new error code, hook, agent or template; `data/error-codes.json` stays as it is.
+ - Every existing test that does not assert the old behaviour keeps passing. A test that asserts the old behaviour changes only as far as the new behaviour needs, and the task's report names it.
+-- Every new test is run on the code before the change and shown to fail, then run after it. Tests live in `tests/skills/iteration_plan/` and `tests/skills/` and are run with `uv run pytest`.
++- Every new test is run on the code before the change and shown to fail, then run after it, except a paired control: it is the one kind of new test that passes before and after the change, and the task's report names it as such. Tests live in `tests/skills/iteration_plan/` and `tests/skills/` and are run with `uv run pytest`.
+ - Closing checks, run by the executor before the plan is finished: `make sync-dev`, `make verify-sync`, `make lint`, `uv run ruff format --check` on every changed `.py` file, and, through `uv run pytest`, the folder `tests/skills/iteration_plan/` and the files `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py` and `tests/commands/test_iteration_plan_command.py`.
+ - Do not push and do not touch GitHub: the session does that after the tasks.
+ 
+@@ -50,7 +50,7 @@
+ 
+ Acceptance criteria:
+ - A run over an old-header `live/plan-facts.tsv` that holds an outside pull request: `selection.load_inputs` keeps the snapshot's authors and branches, `live` and `live --require-fresh` exit 0 with no drift, the file is rewritten with the full header, and a kept row holds the snapshot's values; with a full header every behaviour is as before (callers `assignment.load_inputs`, `writeplan.load_inputs`, `workmap.load_inputs` and `selection.writer_candidates` keep working).
+-- The new tests fail on the code before the change and pass after it; the tests of `test_ongoing_live.py`, `test_select.py` and `test_tables.py` still pass.
++- The new tests fail on the code before the change and pass after it, except the paired control, which passes before and after and is named as such in the task's report; the tests of `test_ongoing_live.py`, `test_select.py` and `test_tables.py` still pass.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1731
+ 
+ ## Task 3: Count the unanswered drift in the status report (M-1)

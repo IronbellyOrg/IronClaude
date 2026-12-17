@@ -115,6 +115,22 @@ def test_a_header_that_lacks_any_subset_of_the_added_columns_is_read_and_no_othe
             tables.read(p)
 
 
+def test_lacked_names_the_added_columns_that_the_header_of_a_file_lacks(tmp_path):
+    sc = tables.schema("plan-facts.tsv")
+    assert sc["added"] == ["pr_authors", "branches"]
+    p = tmp_path / "plan-facts.tsv"
+    for drop, want in (
+        ([], []),  # the full header
+        (["pr_authors"], ["pr_authors"]),
+        (["branches"], ["branches"]),
+        (["pr_authors", "branches"], ["pr_authors", "branches"]),
+    ):
+        header = [c for c in sc["columns"] if c not in drop]
+        p.write_text("\t".join(header) + "\n")
+        assert tables.lacked(p) == want, drop
+    assert tables.lacked(tmp_path / "missing" / "plan-facts.tsv") == []  # no file
+
+
 def test_wrong_column_count_unknown_column_missing_column_and_tabs(tmp_path):
     cols = tables.schema("keys.tsv")["columns"]
     p = tmp_path / "keys.tsv"

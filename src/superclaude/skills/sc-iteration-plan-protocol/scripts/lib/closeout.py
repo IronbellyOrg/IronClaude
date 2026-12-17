@@ -388,7 +388,10 @@ def live_text(run: state.Run, cfg: dict | None, facts: dict | None, stamp: str) 
             got["rows"],
             got["new_issues"],
             frozenset(selection.iteration_moves(rulings.read_effective(run), cfg)),
+            skip=live.lacked_columns(run),
         )
+        # a drift that no rebuild of the map and no ruling has answered is still a difference, as `live` reports it
+        lines = live.with_unanswered(lines, live.unanswered_drift(run))
     except (
         ghmod.GhError,
         snapshot.SnapshotError,
