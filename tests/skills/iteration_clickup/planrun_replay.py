@@ -8,7 +8,8 @@ It plays the same session as ``tests/skills/iteration_plan/test_replay_fixture.p
 ``Replay`` class and the data of ``replay_data.py``, and edits no planning file) with two differences:
 the planning clock is fixed to the date the planning test data was written for (the replay's iteration
 starts on a day that has passed, so intake would refuse it against the real clock), and the run stops at the
-brief, where the approver's exact line is recorded with the planning skill's own verb ``ruling approve``.
+brief, where the approver's exact line is recorded with the planning skill's own verb ``ruling approve``, and then
+goes on through the board write of wave 11 and the final status, as the planning skill's own replay test does.
 
 Prints one JSON line: the run folder, the approver's id, the approval line and the clock used.
 """
@@ -93,6 +94,16 @@ def main(dest: Path, repo: Path) -> dict:
         "--channel",
         "chat",
     )
+    # The planning skill's second increment builds wave 11 (the board write), so a run that has waves 0 to 12 ended
+    # is one that went on past the approval: read again, apply the approved rows to the fake GitHub, then the final
+    # status (waves 8 and 12 are still not built there and are recorded as such).
+    from tests.skills.iteration_plan.test_replay_fixture import read_again
+
+    read_again(rp)
+    rp.world.attach_hub()
+    rp.drive("apply", "--approved", "A1")
+    rp.drive("ready-check")
+    rp.drive("status", "--final")
     sys.stdout = sys.__stdout__
     return {
         "run": str(rp.run.path),
