@@ -152,11 +152,6 @@ import json  # noqa: E402
 TRIGGER = "issue-watch:trigger"  # the label of the fixture config's release block
 
 
-@pytest.fixture
-def live_box(world, tmp_path, monkeypatch, capsys):
-    return build_live_box(world, tmp_path, monkeypatch, capsys)
-
-
 def build_live_box(world, tmp_path, monkeypatch, capsys):
     """The run of `live_box` over any world (a test file with its own world fixture builds its run from here)."""
     run = make_run(tmp_path, world, monkeypatch)
@@ -646,9 +641,9 @@ def test_a_move_ruling_to_an_iteration_puts_its_key_in_the_live_read_and_one_to_
     rows = facts_rows(live_box)
     assert sorted(rows) == ["WEB-12", "WEB-123", "WEB-13"]
     assert rows["WEB-123"]["board_value"] == "Iteration 3"
-    stamp_file = [
-        f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"
-    ][-1]
+    # the newest read: the glob order of a folder is the file system's, not the time's
+    newest = live.reads_in_order(live_box)[-1]
+    stamp_file = newest.with_suffix(".tsv")
     full = {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}
     assert (
         full["WEB-123"]["watcher"] == "no"

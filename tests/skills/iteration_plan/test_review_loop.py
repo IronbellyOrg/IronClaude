@@ -18,7 +18,7 @@ from superclaude.cli.review import ledger as engine_ledger
 from superclaude.cli.review import ledger_cmd, merge_cmd
 
 from .snapworld import install_home, pr  # noqa: E402
-from .test_ongoing_live import live_box, world  # noqa: E402,F401
+from .test_ongoing_live import world  # noqa: E402,F401
 from .test_select import card_text  # noqa: E402
 
 SKILL = (

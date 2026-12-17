@@ -10,7 +10,7 @@ import pytest
 from lib import brief, review, state, tables  # noqa: E402
 
 from .snapworld import issue
-from .test_ongoing_live import live_box, world  # noqa: E402,F401
+from .test_ongoing_live import world  # noqa: E402,F401
 from .test_review_loop import (  # noqa: E402,F401
     _in_the_run_folder,
     finding,

@@ -103,6 +103,31 @@ def _fake_is_the_default_transport(monkeypatch):
     return default
 
 
+# The fixtures below are used by several test modules. Each is registered here once: a fixture that several test
+# modules import is registered under every one of them, and `pytest --fixtures` (a CI step) cannot sort two such
+# registrations that have the same key. The test modules that need another `world` define their own.
+@pytest.fixture
+def world(request):
+    """The apply tests' world (their `build_world`); a test file with its own `world` fixture overrides it."""
+    from .test_apply import build_world
+
+    return build_world(getattr(request, "param", {}))
+
+
+@pytest.fixture
+def live_box(world, tmp_path, monkeypatch, capsys):
+    from .test_ongoing_live import build_live_box
+
+    return build_live_box(world, tmp_path, monkeypatch, capsys)
+
+
+@pytest.fixture
+def planned(world, live_box, capsys, monkeypatch):
+    from .test_apply import make_planned
+
+    return make_planned(world, live_box, capsys, monkeypatch)
+
+
 @pytest.fixture
 def team_config():
     """The validated sample team (design section 6), a fresh copy per test."""
