@@ -1,0 +1,791 @@
+{
+ "valid": [
+  {
+   "id": "INF-001",
+   "quote": "Rule for any conflict: the requirements document wins on behavior; this document wins on code structure.",
+   "citation": "source.md:35",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-002",
+   "quote": "this design splits that job into `decision_fold.py` (pure fold) and `decision_view.py` (view, fingerprint, state, rendering) so the fold can be tested without file access.",
+   "citation": "source.md:35",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-003",
+   "quote": "The single function `build_view` that every consumer calls is unchanged.",
+   "citation": "source.md:35",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-004",
+   "quote": "No second store: `asks.json` gains no key; no Decide store; no dashboard store.",
+   "citation": "source.md:39",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-005",
+   "quote": "No new engine module, timer or wake (FR-013, NFR-008): the ledger work runs inside the existing asks engine module, and the change-only view is a command the coordinator runs.",
+   "citation": "source.md:40",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-006",
+   "quote": "Only the owner's own answer closes a decision; automated events never do (FR-008).",
+   "citation": "source.md:41",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-007",
+   "quote": "Data files carry minimal syntax: a flat six-key envelope, no header block (requirements 5.1).",
+   "citation": "source.md:42",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-008",
+   "quote": "Nothing in the ledger code stages, commits or pushes (requirements 6.9).",
+   "citation": "source.md:43",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-009",
+   "quote": "Every line enters a source through `decision_store.append` under that source's lock.",
+   "citation": "source.md:81",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-010",
+   "quote": "none opens a source for writing on its own.",
+   "citation": "source.md:81",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-011",
+   "quote": "`sweep/asks.py` and `asks/relay.py` produce the same payload as today; the ledger consumes it.",
+   "citation": "source.md:82",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-012",
+   "quote": "`asks.json` records relay attempts and receipts; the sources record questions, answers and flags. Nothing writes an answer into `asks.json`.",
+   "citation": "source.md:83",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-013",
+   "quote": "The fold reads sources (live, else mirror) and builds one `decisions-view/1` that the coordinator command, the observer adapter and the Decide scoring reader share.",
+   "citation": "source.md:84",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-014",
+   "quote": "All new files live in `src/superclaude/cli/asks/` (the package that already holds `commands.py`, `module.py`, `net.py`, `policy.py`, `relay.py`, `store.py`) except the observer adapter.",
+   "citation": "source.md:88",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-015",
+   "quote": "Event names, the closed status set and the open annotation set; `event_id` builders (requirements 5.5); envelope and per-event validation",
+   "citation": "source.md:92",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-016",
+   "quote": "the locked append transaction; streaming read with problem reporting; torn-tail handling; size limits; mirror copy; retire copy; repair; modes 0600 and 0700 and symlink refusal",
+   "citation": "source.md:93",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-017",
+   "quote": "Fold events into question rows: status, closing-event order (`evidence_at`, channel rank, source name, byte offset), `double_close`, `corrected`, computed flags, time to answer, `missing_evidence`",
+   "citation": "source.md:94",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-018",
+   "quote": "The one shared machine-marker constant and its refusal function; the bound-code parser; short code assignment and collision lengthening; hash check against the `asked` value",
+   "citation": "source.md:95",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-019",
+   "quote": "`record_scan(payload, now)` (the `asked` and flag events for one tick, before the relay send); the selection-answer path; the forward transcript reader and its cursor file",
+   "citation": "source.md:96",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-020",
+   "quote": "`decisions-view/1` read model, fingerprint, last-shown state file, rendering of the outstanding list and the sentinel lines, exit codes and reason tokens",
+   "citation": "source.md:97",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-021",
+   "quote": "Click subcommands `outstanding`, `answer`, `decided`, `repair` registered on the existing `asks` group",
+   "citation": "source.md:98",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-022",
+   "quote": "`asks/relay.py` (one added code line in the relay body), `asks/store.py` (rename a damaged `asks.json`), `sweep/asks.py` (promote two private lists to public names), `coord_watch/` (mute decision kinds)",
+   "citation": "source.md:101",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-023",
+   "quote": "`decision_store` is the only module that opens a source for writing",
+   "citation": "source.md:103",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-024",
+   "quote": "`decision_match` is separate so the detector and every closer import the same marker constant (FR-023, INV-021).",
+   "citation": "source.md:103",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-025",
+   "quote": "checks the six envelope keys, `v`, the event's required fields and types, UTF-8, the 262,144-byte limit (equality allowed) and unknown-name tolerance for annotations",
+   "citation": "source.md:112",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-026",
+   "quote": "reason tokens `coordinator_checkout_missing` and `coordinator_checkout_ambiguous`.",
+   "citation": "source.md:117",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-027",
+   "quote": "Git reads go through one fixed read-only runner template added to the asks module's git allowlist",
+   "citation": "source.md:117",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-028",
+   "quote": "Holds `decisions.lock` for scan, torn-tail repair line, write, flush, fsync (requirements 6.3). Never rewrites a byte.",
+   "citation": "source.md:118",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-029",
+   "quote": "reasons `event_conflict`, `payload_conflict`, `oversized`, `newer_version`, `lock_timeout`, `symlink`, `not_local_disk`.",
+   "citation": "source.md:118",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-030",
+   "quote": "reads the source up to its last LF under the source lock, releases it, then takes the destination lock (no operation holds two locks); replaces the mirror only when it is a byte prefix of the source.",
+   "citation": "source.md:120",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-031",
+   "quote": "The function is deterministic: the same input files in any read order give a byte-identical `Fold` (check N).",
+   "citation": "source.md:125",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-032",
+   "quote": "also refuses a record that contains `[ASK-RELAY]` or `[SWEEP-CHANGE]` anywhere or that holds the ask's stored question text or full ask id outside a bound span.",
+   "citation": "source.md:131",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-033",
+   "quote": "a code is bound when it starts a line or is followed by `:`, `=` or ` -`; its answer span runs to the next bound code or the end; empty spans, nudges and spans ending in `?` produce a `context_request` result that never closes.",
+   "citation": "source.md:132",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-034",
+   "quote": "for every own-project ask in the scan writes `asked` (verbatim question and options, `asked_at` from the ask record) and any `flagged` line; returns counts and a `failed` list; never raises on a lock timeout (returns it in the summary).",
+   "citation": "source.md:137",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-035",
+   "quote": "saves the cursor `(path, inode, byte offset of the last complete LF)` only after its events are durable.",
+   "citation": "source.md:138",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-036",
+   "quote": "exit 0 only in the three cases of requirements 8.1; exit 3 with one `outstanding: failed <reason token>` line otherwise; exit 1 is never produced on purpose.",
+   "citation": "source.md:144",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-037",
+   "quote": "reads the owner's record from the transcript itself, never from an argument; exit 0 applied or duplicate, 2 refused (tokens of requirements 8.1), 3 failure.",
+   "citation": "source.md:145",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-038",
+   "quote": "one idempotent `decided` annotation (requirements 10.1; exit 0, 2 `event_conflict` or `oversized`, 3).",
+   "citation": "source.md:146",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-039",
+   "quote": "this design fixes only that it takes the source path and a directory for the evidence copy, and writes the `repaired` event last (open item D-1, section 13).",
+   "citation": "source.md:147",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-040",
+   "quote": "A repeated observation has the same `event_id`, so it writes zero lines (FR-003).",
+   "citation": "source.md:157",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-041",
+   "quote": "if step 2.1 cannot append an ask (lock timeout, size limit, damage), the relay is still sent for it.",
+   "citation": "source.md:160",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-042",
+   "quote": "The module output carries a reason token (`ledger_unwritten`) so the run is `degraded`, never silent.",
+   "citation": "source.md:160",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-043",
+   "quote": "On the success path the order the requirements state holds: `asked` is durable before the relay for that ask is sent (FR-001).",
+   "citation": "source.md:160",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-044",
+   "quote": "An error, rejection, interrupt or unreadable result appends `flagged selection_not_answered` and leaves the ask open (FR-020).",
+   "citation": "source.md:165",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-045",
+   "quote": "it appends `answered` (`channel: selection`, `match: tool_result`, `by: engine:asks`) in the same lock hold.",
+   "citation": "source.md:165",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-046",
+   "quote": "it appends only `flagged unverified_source` with the verbatim words and the candidate list (requirements 7.6); it never closes.",
+   "citation": "source.md:166",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-047",
+   "quote": "The coordinator runs `superclaude asks answer <code or ask id> --channel chat --transcript <the coordinator's own transcript> --record <uuid of the owner's record>`.",
+   "citation": "source.md:171",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-048",
+   "quote": "It refuses the record if `decision_match.refuse_machine_record` matches (exit 2 `machine_record`)",
+   "citation": "source.md:172",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-049",
+   "quote": "The coordinator then sends any Dispatch reply the worker waits for; the human answer never waits for Decide, scoring or the mirror copy (requirements 10.4).",
+   "citation": "source.md:173",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-050",
+   "quote": "it also runs `superclaude asks outstanding --if-changed` (a contract edit, held, section 8).",
+   "citation": "source.md:178",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-051",
+   "quote": "prints the list and stores the new fingerprint (changed, nonempty); prints one `outstanding: unchanged <8 hex>` line (unchanged); prints one `outstanding: empty <8 hex>` line (empty and newly empty or first run); or prints `outstanding: failed <reason>` and exits 3.",
+   "citation": "source.md:179",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-052",
+   "quote": "The output-style exception makes the turn silent only for exit 0 with a lone sentinel line.",
+   "citation": "source.md:180",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-053",
+   "quote": "the design adds a last copy there and a refusal to retire while source and mirror differ, then appends `source_retired` for each still-open ask of that source to `Coordinator.jsonl` (requirements 6.7 steps 3 and 4).",
+   "citation": "source.md:185",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-054",
+   "quote": "`decisions.lock` (new) | beside the files in each `.dev/decisions/` folder",
+   "citation": "source.md:195",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-055",
+   "quote": "apart from the tick lock that wraps the whole tick, no operation holds two locks.",
+   "citation": "source.md:198",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-056",
+   "quote": "The decision-file lock is never held while the delivery-store lock is held, and the reverse (requirements 6.3).",
+   "citation": "source.md:198",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-057",
+   "quote": "the next append writes LF, then a `flagged torn_tail` line naming the offset, then its event; the deterministic `event_id` makes the retry add the event once",
+   "citation": "source.md:204",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-058",
+   "quote": "Every event has a deterministic `event_id` (requirements 5.5), checked under the lock, so every writer is safe to retry.",
+   "citation": "source.md:213",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-059",
+   "quote": "The ledger work is bounded by NFR-006 (5 seconds for 2,000 entries).",
+   "citation": "source.md:217",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-060",
+   "quote": "The forward reader and the mirror copy check the remaining time before each transcript and each source and stop with `cursor_behind` or a `mirror_pending` reason rather than exceed it; the relay has already run by then.",
+   "citation": "source.md:217",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-061",
+   "quote": "call `record_scan` before `relay.send`; call the forward reader and the mirror copy after it; add reason tokens `ledger_unwritten`, `mirror_diverged`, `coordinator_checkout_missing`, `coordinator_checkout_ambiguous`, `lock_timeout` for ledger locks",
+   "citation": "source.md:225",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-062",
+   "quote": "before a write, rename an unreadable or wrong-version `asks.json` to `asks.json.invalid-<UTC time>` and mark rows created afterwards `duplicate_possible: true` until the next complete scan; `read_store` itself stays unchanged for readers",
+   "citation": "source.md:227",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-063",
+   "quote": "expose both as public names (`MACHINE_PREFIXES` base list, `NUDGES`) with the private names kept as aliases, so the detector and `decision_match` share one list; `detect_asks` behavior is unchanged.",
+   "citation": "source.md:229",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-064",
+   "quote": "re-read, then stop emitting decision kinds in wake output; keep non-decision kinds",
+   "citation": "source.md:232",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-065",
+   "quote": "add the last copy and the refusal; read the script fully before editing",
+   "citation": "source.md:233",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-066",
+   "quote": "the format reference holding the example records; `tests/asks/test_spec_examples.py` parses this file (decision D-3, section 13)",
+   "citation": "source.md:236",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-067",
+   "quote": "all word for word as requirements 9.1 to 9.4. The sweep exception's eligibility sub-bullet stays byte-identical.",
+   "citation": "source.md:242",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-068",
+   "quote": "The implementation prepares the exact replacement text and its test as a patch in the work package report, applies nothing to the contract, and leaves FR-028 open.",
+   "citation": "source.md:243",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-069",
+   "quote": "the five edits of requirements 8.6 to `src/superclaude/core/WORKER-CONTRACT.md` change an owner-set rule (the 15-minute re-report) and need the owner's go (open item O-3).",
+   "citation": "source.md:243",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-070",
+   "quote": "Until the go, the command and the style exception exist but the coordinator is not told to run `--if-changed`.",
+   "citation": "source.md:243",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-071",
+   "quote": "After either edit: `make sync-dev`, then `make verify-sync`; `.claude/` copies are never staged.",
+   "citation": "source.md:244",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-072",
+   "quote": "The dashboard and the Decide scorer call `build_view`; neither folds files.",
+   "citation": "source.md:248",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-073",
+   "quote": "`DASHBOARD_ANSWERS_RELEASED` is False in v1 and `asks answer --channel dashboard` exits 2 `dashboard_not_released`.",
+   "citation": "source.md:249",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-074",
+   "quote": "`decided` never enters the fingerprint and never closes (FR-008).",
+   "citation": "source.md:250",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-075",
+   "quote": "the ask is relayed anyway; module `degraded`, reason `ledger_unwritten`; retried next tick",
+   "citation": "source.md:257",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-076",
+   "quote": "appends that do not depend on the fold continue; `asks outstanding` exits 3 `damaged_source`; `asks answer` exits 3 only when the damage hides the ask's `asked` line",
+   "citation": "source.md:258",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-077",
+   "quote": "refused before append, never truncated; CLI exit 2 `oversized`; module reports identity and size",
+   "citation": "source.md:260",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-078",
+   "quote": "first in fold order wins, `double_close` shown until an owner `corrected` event",
+   "citation": "source.md:264",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-079",
+   "quote": "Regression gate for every package and the last one: `make test`, `make lint`, `make verify-sync` (the commands `CLAUDE.md` names). Tests use temporary worktrees and private state directories and never real owner approvals.",
+   "citation": "source.md:270",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-080",
+   "quote": "`decision_record.py`; `decision_store.py` append, read, limits, torn tail, modes, symlink refusal; `docs/reference/decision-ledger.md` with the example records",
+   "citation": "source.md:274",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-081",
+   "quote": "`decision_fold.py`; `decision_match.py`; promote the two lists in `sweep/asks.py`",
+   "citation": "source.md:275",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-082",
+   "quote": "`decision_ingest.py` (`record_scan`, selection path, forward reader and cursor); hook in `asks/module.py`; `asks.json` quarantine in `store.py`; relay code line in `relay.py`",
+   "citation": "source.md:276",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-083",
+   "quote": "registered-source discovery and Coordinator lookup (git allowlist entry), mirror copy, retire copy and refusal in `worktree_cleanup.py`, repair, `source_retired`",
+   "citation": "source.md:277",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-084",
+   "quote": "`decision_view.py`; `decision_commands.py`; registration in `commands.py`; last-shown state",
+   "citation": "source.md:278",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-085",
+   "quote": "`pragmatic.md` edits and pins; `coord_watch` decision-kind mute; `sweep-engine.md` table; `make sync-dev`, `make verify-sync`",
+   "citation": "source.md:279",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-086",
+   "quote": "`observe/decision_adapter.py`; Decide reader fixtures",
+   "citation": "source.md:280",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-087",
+   "quote": "the flags `DASHBOARD_ANSWERS_RELEASED` and `WORKER_SESSION_CLOSURE_RELEASED` stay False",
+   "citation": "source.md:281",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-088",
+   "quote": "Work packages that touch `asks/module.py` or `asks/commands.py` must not run in parallel.",
+   "citation": "source.md:283",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-089",
+   "quote": "WP3 and WP4 both touch `asks/module.py`, so they run one after the other",
+   "citation": "source.md:283",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-090",
+   "quote": "`asks repair` takes the source path and an evidence-copy directory and writes `repaired` last; no other flag is fixed here",
+   "citation": "source.md:304",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-091",
+   "quote": "A failed ledger append never blocks the relay of that ask; the run is `degraded` and the append is retried next tick",
+   "citation": "source.md:305",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-092",
+   "quote": "The example records live in a repository document, `docs/reference/decision-ledger.md`, and the examples test parses that file",
+   "citation": "source.md:306",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-093",
+   "quote": "`decision_fold.py` and `decision_view.py` replace the single `ledger.py` of requirements 10.2",
+   "citation": "source.md:307",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-094",
+   "quote": "O-2 a real successful-selection fixture (blocks release of selection closure; the implementation uses a labelled fixture and keeps the test marked until a live capture exists)",
+   "citation": "source.md:318",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-095",
+   "quote": "O-4 the taxonomy contract (no `classified` events are written)",
+   "citation": "source.md:318",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-096",
+   "quote": "Where this section and sections 1 to 13 disagree, this section wins. Every plan task that follows from it carries the finding id in its text.",
+   "citation": "source.md:328",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-097",
+   "quote": "Registration of the new `asks` commands is split across the tasks that create them.",
+   "citation": "source.md:332",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-098",
+   "quote": "The task that creates `decision_commands.py` registers only the commands it creates; later tasks register `answer` and `decided`.",
+   "citation": "source.md:332",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-099",
+   "quote": "are edited in the same task as each registration, and each registering task adds `tests/asks/test_asks.py` to its acceptance command.",
+   "citation": "source.md:332",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-100",
+   "quote": "The final list holds eight names: relay, retire-net, net-status, outstanding, repair, retire-copy, answer, decided.",
+   "citation": "source.md:332",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-101",
+   "quote": "A task creates the `repair` Click command over the function (source path plus evidence-copy directory, open item D-1) and its acceptance check runs `superclaude asks repair <source> <dir>` and checks exit 0, 2 and 3.",
+   "citation": "source.md:333",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-102",
+   "quote": "The mirror copy checks the remaining module time before each source and copies a source only when at least a stated reserve is left (the NFR-006 figure of 5 seconds is the floor); otherwise it records the reason `mirror_pending`.",
+   "citation": "source.md:334",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-103",
+   "quote": "the four relay reasons keep their order and win; then `ledger_unwritten`, `lock_timeout`, `coordinator_checkout_missing`, `coordinator_checkout_ambiguous`, `mirror_diverged`, `mirror_pending` and the stopped-forward-read token;",
+   "citation": "source.md:334",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-104",
+   "quote": "every ledger token also goes in a `ledger_reasons` list in the module payload so none is hidden.",
+   "citation": "source.md:334",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-105",
+   "quote": "Tests use a controlled clock that expires before a source and one that expires during a source near the size cap.",
+   "citation": "source.md:334",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-106",
+   "quote": "Everywhere the plan or a gate runs `make verify-sync` it runs `make sync-dev` first.",
+   "citation": "source.md:335",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-107",
+   "quote": "The scope rule reads: never hand-edit or stage anything under `.claude/`; `make sync-dev` regenerates the gitignored copies.",
+   "citation": "source.md:335",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-108",
+   "quote": "The retire copy is a new subcommand `superclaude asks retire-copy <worktree> [--annotate]` that keeps the lock and mirror-naming rules in the one package writer.",
+   "citation": "source.md:336",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-109",
+   "quote": "runs it as `uv run --project <the script's own checkout> --no-sync superclaude asks retire-copy ...`, so an older installed `superclaude` is never used.",
+   "citation": "source.md:336",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-110",
+   "quote": "The hook goes once into `_apply_removal` (script line 4843), before `remove_worktree`, so `retire --apply` and `prune --apply` (the callers at script lines 4962 and 5094) both get the copy and the refusal; a nonzero exit refuses the removal.",
+   "citation": "source.md:336",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-111",
+   "quote": "`--annotate` (the `source_retired` events) runs only after a confirmed removal.",
+   "citation": "source.md:336",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-112",
+   "quote": "The task that adds the hook runs after the task that creates `decision_commands.py`.",
+   "citation": "source.md:336",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-113",
+   "quote": "Acceptance adds a test that launches the script by absolute path under `--no-project` from an empty directory outside the checkout, a `prune --apply` test and a failed-removal test.",
+   "citation": "source.md:336",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-114",
+   "quote": "Sections 3 and 4 gain one note: the new `asks` subcommands are five (`outstanding`, `answer`, `decided`, `repair`, `retire-copy`), eight command names in all.",
+   "citation": "source.md:336",
+   "kind": "deliverable"
+  },
+  {
+   "id": "INF-115",
+   "quote": "`asks answer` succeeds when the damage in the ledger is elsewhere; it exits 3 and appends nothing when the `asked` line or the open set cannot be read;",
+   "citation": "source.md:337",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-116",
+   "quote": "the no-code fallback (the only open entry in the whole fold) refuses when damage could hide an open entry.",
+   "citation": "source.md:337",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-117",
+   "quote": "tests use temporary worktree roots, temporary private state directories and synthetic approval records, and fixtures assert that every writable root is temporary.",
+   "citation": "source.md:338",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-118",
+   "quote": "The task that hooks the ledger into `asks/module.py` extends the existing module fixture in `tests/asks/test_module_relay.py` with a fake git answer and a healthy temporary Coordinator source, so the old reason assertions stay as written.",
+   "citation": "source.md:338",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-119",
+   "quote": "`asks answer` exits 2 with the new token `not_coordinator_transcript` unless the command runs in the checkout that `coordinator_checkout()` returns, the transcript is a regular non-symlink `.jsonl` file whose record `cwd` resolves to that checkout, and the record's `sessionId` equals the transcript file name.",
+   "citation": "source.md:339",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-120",
+   "quote": "Acceptance adds a paired fixture: identical valid answer text, bound code and question hash in a coordinator transcript (applied) and a worker transcript (exit 2, nothing written).",
+   "citation": "source.md:339",
+   "kind": "acceptance"
+  },
+  {
+   "id": "INF-121",
+   "quote": "The new token is listed in `docs/reference/decision-ledger.md` and in the command help; the requirements file is not edited.",
+   "citation": "source.md:339",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-122",
+   "quote": "it must name `tests/engine/test_callsite_static.py` (lines 101 to 111), `tests/engine/test_callsite_inventory.py` (line 38) and `tests/engine/test_registry_modules.py` (lines 56 to 59)",
+   "citation": "source.md:343",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-123",
+   "quote": "in a new Policy, leaving `ASK_ROOT_GIT` alone.",
+   "citation": "source.md:343",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-124",
+   "quote": "section 11 requires it for every package and the last one, so the plan names package boundaries and gates each.",
+   "citation": "source.md:344",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-125",
+   "quote": "the scope rule allows that one file.",
+   "citation": "source.md:345",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-126",
+   "quote": "Add the Depends-on lines for readers: Task 8 for the tasks that extend its allowed-site list, the mirror task for the repair task, the ingest tasks for the relay-code task, the mirror and answer tasks for the consumers task.",
+   "citation": "source.md:349",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-127",
+   "quote": "The watcher-mute task depends on the outstanding-command task.",
+   "citation": "source.md:350",
+   "kind": "constraint"
+  },
+  {
+   "id": "INF-128",
+   "quote": "The dashboard adapter task reads `src/superclaude/cli/observe/questions.py` and `src/superclaude/cli/observe/adapter.py` first.",
+   "citation": "source.md:351",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-129",
+   "quote": "The style-test task adds a fifth key to `_STYLE_LEADS` in `tests/commands/test_sweep_command.py` (lines 42 to 47) and changes the count assertions.",
+   "citation": "source.md:353",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-130",
+   "quote": "The append task enters `private_umask` before `locked(...)`, because `locked` creates the lock folder under the process umask.",
+   "citation": "source.md:354",
+   "kind": "requirement"
+  },
+  {
+   "id": "INF-131",
+   "quote": "tasks run in document order and Depends-on lines are not used for ordering, so every dependency must point to a task earlier in the file.",
+   "citation": "source.md:355",
+   "kind": "constraint"
+  }
+ ],
+ "dropped": []
+}

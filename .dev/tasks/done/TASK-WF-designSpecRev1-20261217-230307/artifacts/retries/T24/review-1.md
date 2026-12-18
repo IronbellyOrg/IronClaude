@@ -1,0 +1,6 @@
+start=48dfe46a9f78b6c9e13e948c056d605d900992ec tree=6912a469e987519f3aa525f9e1e5256afbbc0858
+T24.AC1 unmet docs/developer-guide/sweep-engine.md:82 [F1.1]
+T24.AC2 met ./artifacts/t24-test.log:243 [none]
+T24.AC3 met docs/developer-guide/sweep-engine.md:92 [none]
+F1.1 sev=blocking trigger=B2 ac=T24.AC1 at=docs/developer-guide/sweep-engine.md:82 anchor=src/superclaude/cli/asks/decision_ingest.py:885 chk=n,y,n,n family=writer-path fix=In the "Single writer" cell of row 82, say that `record_scan` writes through `decision_store.append` and `ForwardReader` through `_append_batch`, which takes `decisions.lock` once and runs `decision_store._append_locked` per event first=start origin=new: the row says `ForwardReader` writes through `decision_store.append`; `_append_batch` (decision_ingest.py:856-894) takes `decisions.lock` itself and calls `_append_locked` directly at line 885, and only `record_scan` calls `append` (line 301) (parent Read-back: line 885 holds the `_append_locked` call, so the answer stands).
+(non-blocking note of the reviewer: row 82 says "append-only: an existing byte is never rewritten" while the same row names `asks repair` as replacing a damaged source; the row discloses the repair path)

@@ -108,6 +108,17 @@ def test_every_sweep_git_argv_is_refused_by_the_ask_git_check():
             check(ask_module.ASK_READ_GIT, argv)
 
 
+def test_the_decision_ledger_worktree_read_is_not_a_sweep_read_and_no_sweep_read_is_its_vector():
+    argv = ["-C", "/srv/checkout", "worktree", "list", "--porcelain"]
+    assert sweep_git_refuses(argv)
+    check(ask_module.ASK_WORKTREE_GIT, argv)
+    for sweep_argv in probes.ALLOWED_GIT:
+        with pytest.raises(ArgvRejected):
+            check(ask_module.ASK_WORKTREE_GIT, sweep_argv)
+    with pytest.raises(ArgvRejected):
+        check(ask_module.ASK_READ_GIT, argv)
+
+
 def test_the_ask_read_argv_are_refused_by_the_sweep_checks():
     assert sweep_orca_refuses(("orchestration", "run-list", "--json"))
     assert sweep_git_refuses(("remote", "get-url", "origin"))

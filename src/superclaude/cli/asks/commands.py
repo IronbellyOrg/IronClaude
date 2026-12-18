@@ -18,6 +18,13 @@ from superclaude.cli.sweep import ledger as run_ledger
 
 from . import module as ask_module
 from . import net, relay, store
+from .decision_commands import (
+    answer_command,
+    decided_command,
+    outstanding_command,
+    repair_command,
+    retire_copy_command,
+)
 from .policy import ASK_CONTROL, checked_runner
 
 # The control-plane runner: checks the argv against ``ASK_CONTROL``, then calls ``orca_runner`` as
@@ -286,3 +293,11 @@ def check_command(use_stdin: bool, source: str) -> None:
         raw = None
     unusable = raw is None or len(raw) > CHECK_MAX_BYTES
     click.echo(json.dumps(_unavailable() if unusable else _check_result(source, raw)))
+
+
+# The decision ledger's commands (issue 989) live in ``decision_commands.py``.
+asks_group.add_command(outstanding_command)
+asks_group.add_command(answer_command)
+asks_group.add_command(decided_command)
+asks_group.add_command(repair_command)
+asks_group.add_command(retire_copy_command)

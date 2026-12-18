@@ -1,0 +1,11 @@
+=== T20 attempt 3 (after ruff format) ===
+.                                                                        [100%]
+
+============================= 449 passed in 7.99s ==============================
+rc=0
+
+======================= 1377 passed in 86.36s (0:01:26) ========================
+--- ruff check
+All checks passed!
+--- ruff format --check
+31 files already formatted

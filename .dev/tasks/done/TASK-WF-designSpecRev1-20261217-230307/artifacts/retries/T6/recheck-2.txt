@@ -1,0 +1,12 @@
+50:_DELIMITER = re.compile(r"[ \t]*(?:[:=]|-)")
+53:# Words that may join codes listed together before one shared span.
+54:_CONNECTORS = re.compile(r"(?:[\s,&+/]|and\b|plus\b)*", re.IGNORECASE)
+72:    shared_span: bool = False
+141:    before one span (only connectors between them) each get that span with ``shared_span``. A
+151:    delimited: list[
+156:        delimiter = _DELIMITER.match(record_text, end)
+159:        delimited.append(delimiter is not None)
+165:        if i < len(tokens) - 1 and not delimited[i] and _CONNECTORS.fullmatch(span):
+167:        shared = len(group) > 1
+174:                    Binding(member, None, AMBIGUOUS_CODE, span, shared, tuple(ids))
+178:            out.append(Binding(member, ids[0], result, span, shared))

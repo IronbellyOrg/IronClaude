@@ -1,0 +1,2 @@
+737fcf58cbeee5ad2f7eb6b0e28f3646a0622ed6
+A1 r1-1 F1.1 note src/superclaude/cli/asks/store.py:194 ac=T13.AC1 n,n,n,n the plan prose says the duplicate_possible flag lasts until the next complete scan, but nothing in src clears that flag (begin_relay only sets it); no acceptance criterion tests clearing and a rule would need a new key or would erase begin_relay's flag, so the flag stays on those rows

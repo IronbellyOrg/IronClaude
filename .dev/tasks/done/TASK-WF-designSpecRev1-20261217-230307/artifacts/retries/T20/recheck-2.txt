@@ -1,0 +1,6 @@
+93:## Exit tokens of the commands
+95:`superclaude asks answer <code or ask id> --channel chat --transcript <path> --record <uuid> [--withdraw | --corrects <event id>]` prints one JSON object with `status` (`applied`, `duplicate`, `refused` or `failed`) and `reason` (a token below). Exit `0` is applied or a duplicate of a line already there, `2` is refused (the closing line is not written), `3` is a failure. The answer text is read from the owner's record in the transcript and is never an argument. Three refusals also leave one `flagged` line: `hash_mismatch` and `context_request` (written by the command, holding the owner's words) and `event_conflict` (written by the ledger writer, holding the refused body in `refused`; the writer records that refusal once).
+(docs/user-guide/cli-groups.md:143, the `answer` sentence now reads "(or only a `flagged` line, for `hash_mismatch`, `context_request` and `event_conflict`)")
+src/superclaude/cli/asks/decision_store.py:302:            if flag is not None and not scan.seen:  # the refusal is recorded once
+src/superclaude/cli/asks/decision_store.py:303:                flag_line = _dump(flag)
+src/superclaude/cli/asks/decision_store.py:305:                    _commit(fd, scan, source, flag_line, by, stored["at"])

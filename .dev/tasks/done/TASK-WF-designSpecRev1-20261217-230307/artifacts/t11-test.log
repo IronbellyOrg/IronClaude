@@ -1,0 +1,72 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 48 items
+
+tests/asks/test_decision_cursor.py::test_check_a_one_marker_seen_twice_one_selection_one_dispatch_give_three_asked PASSED [  2%]
+tests/asks/test_decision_cursor.py::test_an_asked_event_holds_the_ask_verbatim_and_its_own_times PASSED [  4%]
+tests/asks/test_decision_cursor.py::test_an_ask_without_a_usable_record_time_gets_a_null_asked_at_not_scan_time PASSED [  6%]
+tests/asks/test_decision_cursor.py::test_the_run_id_argument_wins_over_the_run_of_the_scan PASSED [  8%]
+tests/asks/test_decision_cursor.py::test_each_ask_goes_to_the_source_of_its_own_worktree PASSED [ 10%]
+tests/asks/test_decision_cursor.py::test_a_restart_lists_the_same_open_ask_ids PASSED [ 12%]
+tests/asks/test_decision_cursor.py::test_an_ask_that_leaves_a_scan_or_is_coverage_excluded_stays_open_in_the_fold PASSED [ 14%]
+tests/asks/test_decision_cursor.py::test_a_lock_timeout_names_the_unwritten_asks_and_raises_nothing PASSED [ 16%]
+tests/asks/test_decision_cursor.py::test_an_ask_with_no_registered_worktree_goes_to_the_coordinator_with_a_flag PASSED [ 18%]
+tests/asks/test_decision_cursor.py::test_two_registered_roots_with_one_key_leave_the_ask_unresolved PASSED [ 20%]
+tests/asks/test_decision_cursor.py::test_without_a_coordinator_checkout_local_recording_continues PASSED [ 22%]
+tests/asks/test_decision_cursor.py::test_a_changed_payload_under_one_ask_id_writes_one_conflict_flag_and_no_second_asked PASSED [ 25%]
+tests/asks/test_decision_cursor.py::test_a_code_held_by_another_open_ask_is_lengthened_to_eight_hex PASSED [ 27%]
+tests/asks/test_decision_cursor.py::test_source_map_uses_the_two_lookups_of_the_store PASSED [ 29%]
+tests/asks/test_decision_cursor.py::test_when_git_cannot_list_the_worktrees_nothing_is_written PASSED [ 31%]
+tests/asks/test_decision_cursor.py::test_a_scan_with_no_own_asks_writes_and_reads_nothing PASSED [ 33%]
+tests/asks/test_decision_cursor.py::test_the_cursor_lives_in_the_asks_folder_of_the_engine_state_of_the_root PASSED [ 35%]
+tests/asks/test_decision_cursor.py::test_the_read_cap_is_the_four_mebibytes_the_sweep_reads_whole PASSED [ 37%]
+tests/asks/test_decision_cursor.py::test_check_j_a_selection_ask_and_its_valid_result_between_two_ticks_give_asked_and_answered PASSED [ 39%]
+tests/asks/test_decision_cursor.py::test_check_j_a_selection_ask_in_one_tick_and_its_result_in_the_next PASSED [ 41%]
+tests/asks/test_decision_cursor.py::test_check_j_a_marker_ask_and_a_reply_between_ticks_give_asked_and_a_flagged_candidate PASSED [ 43%]
+tests/asks/test_decision_cursor.py::test_a_reply_in_a_later_read_still_finds_the_marker_ask_of_an_earlier_one PASSED [ 45%]
+tests/asks/test_decision_cursor.py::test_check_j_an_ask_and_its_result_split_across_two_reads_still_bind PASSED [ 47%]
+tests/asks/test_decision_cursor.py::test_check_j_an_unresolved_ask_before_the_old_tail_is_found PASSED [ 50%]
+tests/asks/test_decision_cursor.py::test_a_settled_ask_is_reported_by_the_reader_though_the_detector_drops_it PASSED [ 52%]
+tests/asks/test_decision_cursor.py::test_check_j_a_half_written_last_line_waits_for_its_lf PASSED [ 54%]
+tests/asks/test_decision_cursor.py::test_check_j_a_read_cut_by_the_cap_labels_the_view_cursor_behind PASSED [ 56%]
+tests/asks/test_decision_cursor.py::test_a_record_longer_than_the_cap_is_still_read_whole PASSED [ 58%]
+tests/asks/test_decision_cursor.py::test_check_j_truncating_and_rewriting_the_file_adds_no_duplicate_line PASSED [ 60%]
+tests/asks/test_decision_cursor.py::test_check_j_a_new_file_under_the_same_name_is_read_again_and_adds_nothing PASSED [ 62%]
+tests/asks/test_decision_cursor.py::test_lost_or_damaged_cursor_state_rereads_from_byte_zero_and_adds_nothing[delete] PASSED [ 64%]
+tests/asks/test_decision_cursor.py::test_lost_or_damaged_cursor_state_rereads_from_byte_zero_and_adds_nothing[garbage] PASSED [ 66%]
+tests/asks/test_decision_cursor.py::test_lost_or_damaged_cursor_state_rereads_from_byte_zero_and_adds_nothing[wrong_version] PASSED [ 68%]
+tests/asks/test_decision_cursor.py::test_lost_or_damaged_cursor_state_rereads_from_byte_zero_and_adds_nothing[bad_entry] PASSED [ 70%]
+tests/asks/test_decision_cursor.py::test_check_j_a_crash_before_the_cursor_save_adds_no_duplicate PASSED [ 72%]
+tests/asks/test_decision_cursor.py::test_a_cursor_that_cannot_be_written_is_reported_and_adds_nothing_twice PASSED [ 75%]
+tests/asks/test_decision_cursor.py::test_a_lock_timeout_leaves_the_cursor_and_the_next_tick_writes_the_lines PASSED [ 77%]
+tests/asks/test_decision_cursor.py::test_git_that_cannot_list_the_worktrees_reads_nothing_and_says_so PASSED [ 79%]
+tests/asks/test_decision_cursor.py::test_an_unreadable_transcript_is_named_and_the_others_are_read PASSED [ 81%]
+tests/asks/test_decision_cursor.py::test_with_an_exhausted_budget_the_reader_reads_nothing_and_is_behind PASSED [ 83%]
+tests/asks/test_decision_cursor.py::test_the_budget_is_checked_before_each_transcript_and_the_finished_part_is_returned PASSED [ 85%]
+tests/asks/test_decision_cursor.py::test_an_error_result_for_a_selection_ask_flags_it_and_leaves_it_open PASSED [ 87%]
+tests/asks/test_decision_cursor.py::test_a_successful_result_naming_no_listed_label_flags_it_and_leaves_it_open PASSED [ 89%]
+tests/asks/test_decision_cursor.py::test_a_dispatch_result_is_reported_as_settled_but_never_answers PASSED [ 91%]
+tests/asks/test_decision_cursor.py::test_a_transcript_of_an_unregistered_folder_goes_to_the_coordinator_with_a_flag PASSED [ 93%]
+tests/asks/test_decision_cursor.py::test_an_ask_that_record_scan_wrote_is_found_again_without_a_line_or_a_conflict PASSED [ 95%]
+tests/asks/test_decision_cursor.py::test_an_ask_the_reader_wrote_first_is_not_written_again_by_record_scan PASSED [ 97%]
+tests/asks/test_decision_cursor.py::test_a_second_pass_over_the_check_a_transcript_writes_nothing PASSED [100%]
+
+============================== 48 passed in 3.42s ==============================
+rc=0
+--- ruff check
+All checks passed!
+ruff_check_rc=0
+--- ruff format --check
+3 files already formatted
+ruff_format_rc=0
+--- regression: uv run pytest tests/asks tests/engine -q (last line)
+======================= 1162 passed in 68.66s (0:01:08) ========================
+--- git diff --stat (tracked files)
+ src/superclaude/cli/sweep/asks.py | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)

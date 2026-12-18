@@ -1,0 +1,8 @@
+=== T10 fix pass (F1.1) ===
+.....................................                                    [100%]
+
+============================= 231 passed in 3.74s ==============================
+--- ruff check
+All checks passed!
+--- ruff format --check
+1 file already formatted

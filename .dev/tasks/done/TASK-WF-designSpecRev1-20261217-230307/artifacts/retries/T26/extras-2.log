@@ -1,0 +1,8 @@
+=== T26 fix pass (F1.2) ===
+tests/observe/test_decision_adapter.py ...............................   [100%]
+
+============================== 31 passed in 0.26s ==============================
+--- ruff check
+All checks passed!
+--- ruff format --check
+56 files already formatted

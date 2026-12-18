@@ -1,0 +1,5 @@
+src/superclaude/cli/observe/decision_adapter.py:181:    A row holds ``SHARED_FIELDS`` unchanged plus: ``question_line`` (the capped one-line form),
+src/superclaude/cli/observe/decision_adapter.py:182:    ``discovered_at`` (always ``UNAVAILABLE``: an item carries no record time of its ``asked``
+src/superclaude/cli/observe/decision_adapter.py:183:    event, only ``asked_at``; requirements 5.3 says ``asked_at`` is "never scan time" and gives no
+src/superclaude/cli/observe/decision_adapter.py:184:    rule for a discovered time, so the adapter does not stand the scan time in for it),
+.dev/brainstorms/20261217-190230-outstanding-decision-ledger/merged-requirements.md:260: the `asked` row of section 5.3 (its last field: `asked_at` ... the time of the ask record, never scan time)
