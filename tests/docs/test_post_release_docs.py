@@ -175,17 +175,35 @@ def test_no_page_sends_a_person_to_post_release_as_the_normal_next_step():
     assert "(runs after the release)" not in guide
 
 
-def _unreleased() -> str:
+def _changelog_entry(heading: str) -> str:
+    # Found by its heading across the whole changelog: the entry sits under [Unreleased] until a
+    # release cut moves it under its version heading, and the test must pass on both sides of the cut.
     text = _changelog()
-    start = text.index("## [Unreleased]")
-    return text[start : text.index("\n## [", start + 1)]
+    start = text.index("\n" + heading) + 1
+    end = re.search(r"\n##+ ", text[start:])
+    return text[start : start + end.start()] if end else text[start:]
+
+
+DOCS_UPDATE_HEADING = "### Changed: release prep runs the docs update"
+
+
+def test_the_changelog_entry_finder_works_before_and_after_a_release_cut(
+    tmp_path, monkeypatch
+):
+    entry = f"{DOCS_UPDATE_HEADING} before the merge\n\n- the text of the entry\n"
+    layouts = {
+        "before the cut": f"# Changelog\n\n## [Unreleased]\n\n{entry}\n### Next\n\n- x\n",
+        "after the cut": f"# Changelog\n\n## [Unreleased]\n\n## [6.5.0] - 2026-12-18\n\n{entry}\n## [6.4.1]\n\n- y\n",
+    }
+    monkeypatch.setitem(globals(), "ROOT", tmp_path)
+    for name, text in layouts.items():
+        (tmp_path / "CHANGELOG.md").write_text(text, encoding="utf-8")
+        found = _changelog_entry(DOCS_UPDATE_HEADING)
+        assert found == entry, name
 
 
 def test_the_changelog_entry_for_the_docs_update_is_under_unreleased():
-    section = _unreleased()
-    start = section.index("### Changed: release prep runs the docs update")
-    nxt = section.find("\n### ", start + 1)
-    entry = section[start : nxt if nxt != -1 else len(section)]
+    entry = _changelog_entry(DOCS_UPDATE_HEADING)
     for phrase in (
         "`/sc:release-prep`",
         "`/sc:post-release`",
@@ -239,7 +257,7 @@ def test_user_guide_release_section_keeps_its_related_line_and_the_history_sente
 
 
 def test_the_changelog_entry_names_the_right_owner_of_the_stop_codes():
-    entry = _unreleased()
+    entry = _changelog_entry(DOCS_UPDATE_HEADING)
     assert (
         "the release-prep skill and command gain the stop codes `E-SYNC`, `E-PROTECT` "
         "and `E-DOCS-COMMIT`"

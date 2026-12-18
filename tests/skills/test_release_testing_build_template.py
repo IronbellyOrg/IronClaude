@@ -1861,24 +1861,40 @@ def test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose_and_th
     assert GUIDE.read_bytes() == GUIDE_COPY.read_bytes()
 
 
-def test_the_changelog_has_one_changed_entry_for_the_build_under_unreleased() -> None:
-    text = CHANGELOG.read_text(encoding="utf-8")
-    unreleased = text[text.index("## [Unreleased]") :]
-    unreleased = (
-        unreleased[: unreleased.find("\n## [", 1)]
-        if "\n## [" in unreleased[1:]
-        else unreleased
-    )
-    entries = [
-        ln
-        for ln in unreleased.splitlines()
-        if ln.startswith(
-            "### Changed: release testing starts the Coder test template build"
+BUILD_ENTRY_HEADING = (
+    "### Changed: release testing starts the Coder test template build"
+)
+
+
+def changelog_build_entries(text: str) -> list[str]:
+    # Found by its heading across the whole changelog: the entry sits under [Unreleased] until a
+    # release cut moves it under its version heading, and the test must pass on both sides of the cut.
+    entries = []
+    for match in re.finditer(rf"^{re.escape(BUILD_ENTRY_HEADING)}", text, re.M):
+        end = re.search(r"\n##+ ", text[match.start() :])
+        entries.append(
+            text[match.start() : match.start() + end.start()]
+            if end
+            else text[match.start() :]
         )
-    ]
+    return entries
+
+
+def test_the_changelog_build_entry_finder_works_before_and_after_a_release_cut() -> (
+    None
+):
+    entry = f"{BUILD_ENTRY_HEADING}\n\n- the text of the entry\n"
+    before = f"## [Unreleased]\n\n{entry}\n### Next\n\n- x\n\n## [6.4.1]\n"
+    after = f"## [Unreleased]\n\n## [6.5.0] - 2026-12-18\n\n{entry}\n## [6.4.1]\n"
+    assert changelog_build_entries(before) == [entry]
+    assert changelog_build_entries(after) == [entry]
+    assert changelog_build_entries(before + entry) == [entry, entry]
+
+
+def test_the_changelog_has_one_changed_entry_for_the_build_under_unreleased() -> None:
+    entries = changelog_build_entries(CHANGELOG.read_text(encoding="utf-8"))
     assert len(entries) == 1
-    entry = unreleased[unreleased.index(entries[0]) :]
-    entry = entry[: entry.find("\n### ", 1)] if "\n### " in entry[1:] else entry
+    entry = entries[0]
     for word in (
         "scripts/build-template.sh",
         "CODER_REPO",
