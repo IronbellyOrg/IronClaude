@@ -1267,6 +1267,17 @@ def test_the_legacy_file_form_is_a_file_ask_with_the_legacy_flag(tmp_path):
     assert ask.quality == ("legacy_form", "unannounced")
 
 
+def test_an_opted_in_file_without_a_block_still_yields_its_legacy_ask(tmp_path):
+    text = (
+        "---\nask_format: 1\nneeds_human_decision: true\nstatus: OPEN\n---\n\n"
+        "# Hold\n\n## Question\n\nMay we ship on Friday?\n\n## Notes\n\nnone\n"
+    )
+    records = [_write("toolu_F", "holds/hold.md", text), _result("toolu_F")]
+    (ask,) = _file_asks(tmp_path, records)
+    assert ask.question == "May we ship on Friday?"
+    assert "legacy_form" in ask.quality
+
+
 @pytest.mark.parametrize(
     "path,text",
     [

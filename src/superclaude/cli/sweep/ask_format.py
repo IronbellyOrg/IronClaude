@@ -217,7 +217,7 @@ def _scan(block: str) -> dict:
             }
             entries.append(current)
             continue
-        if m and started:
+        if m:  # a key outside the format, before or after the first known field
             unknown.append(m.group("key"))
             current = None
             continue

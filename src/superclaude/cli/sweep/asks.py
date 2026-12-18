@@ -422,7 +422,10 @@ def _file_blocks(path: str, text: str) -> tuple[list[str], tuple[str, ...]]:
     version = ask_format.file_opt_in(text)
     if version is not None:
         flags = () if version == _KNOWN_ASK_FORMAT else ("unknown_version",)
-        return ask_format.blocks(body), flags
+        found = ask_format.blocks(body)
+        if found:
+            return found, flags
+        # no marker block: a legacy ask in the same file must not disappear, so read the legacy form
     if (
         path.endswith(".md")
         and (_front_value(front, "needs_human_decision") or "").lower() == "true"

@@ -276,6 +276,14 @@ def test_w4_flags_a_key_outside_the_format_after_the_first_known_key():
     assert "W4" in ids(chat(block() + "Mood: hopeful\n"))
 
 
+def test_w4_flags_a_key_outside_the_format_before_the_first_known_key():
+    # the stray line must not pad a one-word question past the T1 word count
+    text = block(question="Go?").replace("\n", "\nMood: happy\n", 1)
+    result = chat(text)
+    assert "W4" in ids(result) and "T1" in ids(result)
+    assert af.parse(text)["question"] == "Go?"
+
+
 def test_w6_flags_an_opted_in_file_without_the_plain_words_section():
     text = "---\nask_format: 1\n---\n" + block()
     assert "W6" in ids(af.check(text, source="write"))
