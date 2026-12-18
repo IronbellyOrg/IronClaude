@@ -1,6 +1,6 @@
 """GENERATED FILE. Do not edit by hand.
 
-Written by ``scripts/gen_retired_install_data.py --tag v5.0.0 --tag v6.0.0 --tag v6.1.0 --tag v6.4.0``.
+Written by ``scripts/gen_retired_install_data.py --tag v5.0.0 --tag v6.0.0 --tag v6.1.0 --tag v6.4.0 --tag v6.4.1``.
 Commands, skills and agents that an earlier release shipped and the current
 tree does not, with the sha256 of each file as shipped at that release's tag.
 ``install_retired_files`` removes an installed copy only when its content has
@@ -8,7 +8,7 @@ one of these hashes. Regenerate at release preparation with the previous tag.
 """
 
 # fmt: off
-SOURCE_TAGS = ("v5.0.0", "v6.0.0", "v6.1.0", "v6.4.0",)
+SOURCE_TAGS = ("v5.0.0", "v6.0.0", "v6.1.0", "v6.4.0", "v6.4.1",)
 
 # command name (without .md) -> sha256 of the file at the tag(s)
 RETIRED_COMMANDS = {

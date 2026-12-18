@@ -1,30 +1,35 @@
 # Upgrading IronClaude
 
 This page is for anyone who already has IronClaude installed (5.0.0, 6.0.0,
-6.1.0, 6.4.0, or an untagged build between 6.1.0 and 6.4.1) and wants a newer version. The same steps apply to an older 4.x install
+6.1.0, 6.4.0, 6.4.1, or an untagged build between 6.1.0 and 6.5.0) and wants a newer version. The same steps apply to an older 4.x install
 (including the untagged 4.3.5); the parts that only matter there are marked
 "from 4.x". For a first install, see the [Installation Guide](installation.md).
 
-**Which version this page covers.** The newest tag is `v6.4.1`. No 6.2.0 or
-6.3.0 was tagged, so the step from `v6.1.0` goes straight to `v6.4.0`, and
-`v6.4.1` is a patch release on top of it. A command that installs "the latest
-commit" gives you the default branch; one that ends in `@v6.4.1` gives you the
-tag.
+**Which version this page covers.** The newest release is `v6.5.0` (a minor
+release on top of `v6.4.1`; the tag is made after its release pull request
+merges). No 6.2.0 or 6.3.0 was tagged, so the step from `v6.1.0` goes straight
+to `v6.4.0`, and `v6.4.1` is a patch release on top of it. A command that
+installs "the latest commit" gives you the default branch; one that ends in
+`@v6.5.0` gives you the tag once it exists.
 
 6.0.0 removed what nobody used any more: six `superclaude` command groups
 (`prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist`, `sprint`), twelve
 slash commands and five skills. 6.1.0 removed nine more skills and the
 `/sc:tdd` command, and 6.4.0 removes nine agents. 6.4.1 removes no command,
 skill or agent and adds one command, `/sc:handoff`, and one `superclaude` group,
-`coordinator-standing`. The upgrade
+`coordinator-standing`. 6.5.0 removes two agents (`issue-judge-t1` and
+`issue-judge-t3`) and adds two commands (`/sc:iteration-plan` and
+`/sc:iteration-clickup`), two skills and one agent (`iterplan-worker`); it adds
+no `superclaude` group. The upgrade
 therefore does more than copy new files: the installer removes the installed
 copies of the removed commands, skills and agents, and it saves a copy of a
 changed file before it overwrites it (for commands, rules, output
 styles, core files, agents and templates). The full lists of changes are in the
 [6.0.0 release notes](../releases/v6.0.0.md),
 [6.1.0 release notes](../releases/v6.1.0.md),
-[6.4.0 release notes](../releases/v6.4.0.md) and
-[6.4.1 release notes](../releases/v6.4.1.md) (no 6.2.0 or 6.3.0 was tagged).
+[6.4.0 release notes](../releases/v6.4.0.md),
+[6.4.1 release notes](../releases/v6.4.1.md) and
+[6.5.0 release notes](../releases/v6.5.0.md) (no 6.2.0 or 6.3.0 was tagged).
 
 From 4.x you also get the 5.0.0 changes: codegraph replaces
 codebase-memory-mcp and Serena, session memory moves to plain files, and the
@@ -80,10 +85,12 @@ pipx install --force git+https://github.com/IronbellyOrg/IronClaude
 superclaude install --force
 ```
 
-To install exactly the `v6.4.1` release rather than the latest commit, use
-`git+https://github.com/IronbellyOrg/IronClaude@v6.4.1` in the first command. To
-install one exact commit, put its full hash after the `@`. The end-to-end test of
-this page installed `@v6.4.1`.
+To install exactly the `v6.5.0` release rather than the latest commit, use
+`git+https://github.com/IronbellyOrg/IronClaude@v6.5.0` in the first command. To
+install one exact commit, put its full hash after the `@`. The last end-to-end
+test of this page installed `@v6.4.1`; no install of `@v6.5.0` was run before
+the tag (release testing's install rows run on the release commit), so the
+6.5.0 steps below are UNVERIFIED by an install run.
 
 Use `superclaude install --force`, not the other two install commands:
 
@@ -102,7 +109,7 @@ In an IronClaude clone, check out the release first, then run `./update.sh`:
 
 ```bash
 git fetch origin --tags
-git checkout v6.4.1
+git checkout v6.5.0
 ./update.sh
 ```
 
@@ -205,7 +212,7 @@ pkill -f local-gateway-alias-proxy.py
 ## Step 4: Check the result
 
 ```bash
-superclaude --version          # prints: SuperClaude, version 6.4.1
+superclaude --version          # prints: SuperClaude, version 6.5.0
 superclaude install --list     # read-only; ends with the codegraph and retired-registration blocks
 superclaude doctor --verbose
 ```
@@ -220,6 +227,11 @@ Check that:
 - `superclaude doctor --verbose` ends with `✅ SuperClaude is healthy` and prints
   no `no codegraph registration` line. Plain `superclaude doctor` passes even
   when codegraph is missing, so use `--verbose`;
+- on 6.5.0, the source holds 44 commands, 44 agents and 35 skills, so those
+  are the counts to expect from `superclaude doctor --verbose` and
+  `superclaude install --list` (counted from the files at the release commit,
+  not from an install run: UNVERIFIED). The paragraph below records the 6.4.1
+  run;
 - on 6.4.1, `superclaude doctor --verbose` counts 45 agents and 33 skills, and
   `superclaude install --list` ends its lists with `Core: 15 available, 15 installed`
   and the same for commands (42), agents (45), skills (33) and templates (53). A
@@ -537,6 +549,21 @@ mkdir -p .superclaude/memory && cp -Rn .serena/memories/. .superclaude/memory/
 | `/sc:post-release` writing the user and system-operator hand-test guides (since 6.4.0) | It no longer writes them and the two guide templates are gone; guide folders written by earlier runs stay as history. |
 | `superclaude review merge` with its earlier review cap (since 6.4.0) | `--cap` now defaults to 4 reviews (3 fix cycles) when round 1 creates the ledger; a round past the cap is refused. |
 
+### From 6.4.1 to 6.5.0
+
+| Old usage | In 6.5.0 |
+|-----------|----------|
+| `issue-judge-t1` and `issue-judge-t3` agents | Removed. The `/sc:issue --create` related-issue check screens and judges at every depth with `issue-judge-t2`. `superclaude install --force` removes an installed copy of either one only when it is byte-identical to the copy shipped in `v6.4.1` (or an older tag in the retire list); a copy you changed is kept and the installer prints the `rm` command. |
+| `/sc:release-prep` that stopped at the pull request and sent you to `/sc:post-release` after the tag | With the version typed it runs the docs update itself (a second commit, `docs(release): sync the docs of X.Y.Z`), ends when its one pull request is open, green and clean, and prints no command for you to run. It has three new stop codes: `E-SYNC`, `E-PROTECT` and `E-DOCS-COMMIT`. |
+| `/sc:post-release` that needed an existing tag | New `--anchor <commit>` (run before the tag), `--since <commit>`, `--protect <paths>` and a read-only `drift` form (`drift --manifest <path> --head <ref>`). The plain run after a tag stays as the repair. |
+| `/sc:release-testing` that left the Coder test template build to a schedule | It starts the build for the promoted commit itself and reports the new template version; new options `--coder-repo <owner/repo>` and `--coder-workflow <file>` override the defaults for one run. A failed build is reported and the tests go on. |
+| `PONYTAIL_DEFAULT_MODE` of `lite` in the shipped settings | The shipped default is `off`. An existing workspace keeps the value it has: the installer adds the key only when it is missing. To move to `off`, back up `~/.claude/settings.json` and set it yourself (steps in the Ponytail section of the [Installation Guide](installation.md)). |
+| Questions that were not in one ask block | A new hook, `ask-format-check.sh`, checks them in `warn` mode by default and never denies a call; see [the hook list](../user-guide/freshness-hooks.md) and `superclaude asks check`. Set `SUPERCLAUDE_ASK_CHECK=off` to turn it off. |
+| The `superclaude asks` group with `relay`, `retire-net` and `net-status` | Also has `check`, `outstanding`, `answer`, `decided`, `repair` and `retire-copy` (the decision ledger); see [CLI groups](../user-guide/cli-groups.md#superclaude-asks). Nothing to change unless you use them. |
+| (new) `/sc:iteration-plan` and `/sc:iteration-clickup` | Two new commands and their skills; nothing to change. `/sc:iteration-clickup` is read only in this release. See the [commands reference](../user-guide/commands.md). |
+
+This section is written from the source at the release-prep commit (`52558486a`) and the 6.5.0 changelog, not from an upgrade run: no upgrade from a `v6.4.1` install to a `v6.5.0` build was run before the tag, so what the installer retires, keeps and saves on that upgrade is UNVERIFIED.
+
 ### From 6.4.0 to 6.4.1
 
 | Old usage | In 6.4.1 |
@@ -563,6 +590,9 @@ The upgrade from a genuine 6.4.0 install to `v6.4.1` retired and kept nothing ("
 
 ## See also
 
+- [6.5.0 release notes](../releases/v6.5.0.md): the minor release after 6.4.1
+  (release prep runs the docs update, two iteration planning commands, the
+  Coder template build from release testing)
 - [6.4.1 release notes](../releases/v6.4.1.md): the patch release after 6.4.0
   (the `/sc:release-prep` repairs; the other 6.4.1 changes are listed above)
 - [6.4.0 release notes](../releases/v6.4.0.md): the seven new commands, three
