@@ -170,3 +170,20 @@ def test_recheck_the_default_commit_is_the_prep_merge_commit_everywhere():
         "Its first step is the check of the merged prep pull request: only the allowed "
         "release and docs files, and its merge commit is the commit to test"
     ) in guide
+
+
+def test_recheck_2_no_guide_still_says_the_default_is_the_development_tip():
+    """Second fresh re-check: the routing guide (and its plugin copy) and the flags page."""
+    mirror = ROOT / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
+    for path in (HOW_WE_WORK, mirror):
+        flat = _flat(path)
+        assert (
+            "Without `--commit` it tests the tip of the development branch" not in flat
+        )
+        assert (
+            "Without `--commit` it tests the merge commit of the merged prep pull request"
+            in flat
+        ), path
+    flags = _flat(ROOT / "docs/user-guide/flags.md")
+    assert "default the tip of the development branch" not in flags
+    assert "default the merge commit of the merged prep pull request" in flags
