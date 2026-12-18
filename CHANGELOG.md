@@ -8,6 +8,10 @@ All notable changes to IronClaude are documented in this file.
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 
+### Removed: the `issue-judge-t1` and `issue-judge-t3` agents (issue 963)
+
+- The two agents are deleted. The `/sc:issue --create` related-issue check now screens and judges at every depth with the one remaining Bash-free agent, `issue-judge-t2`. `superclaude install --force` removes an installed copy of either deleted agent only when it is byte-identical to the copy shipped in `v6.4.1`, and keeps and explains a copy you changed. The project's changelog rule counts a removed agent as a breaking change; this release is numbered as a minor release.
+
 ### Changed: release testing starts the Coder test template build
 
 - `/sc:release-testing` now starts the Coder test template build for the promoted commit itself, once the commit is on the staging branch. The new `scripts/build-template.sh run` dispatches the staging template workflow of the Coder repository for that commit from your own session (no token is stored in this repository), reads that one run back and reports the new template version (`stg-<short sha>-...`). A build that already ran for the commit is reused and not started again. It never prints a command for you to run. (This answers GitHub issue 1432 of the fork, "Release-testing should start the Coder staging template build itself after it promotes a commit to staging".)
