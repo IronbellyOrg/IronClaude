@@ -1,0 +1,14 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py -q
+.........................................                                [100%]
+
+============================= 133 passed in 25.23s =============================
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_e2e_install.py tests/skills/test_worker_contract.py -q
+
+============================ 1712 passed in 36.26s =============================
+$ uv run pytest tests/skills/test_release_testing_promote.py tests/skills/test_release_testing_record.py tests/skills/test_release_testing_file_tests.py -q -k "no_file_types or branch or dash or script_files or executable"
+
+====================== 14 passed, 767 deselected in 2.71s ======================
+$ uv run ruff check tests/skills/test_release_testing_build_template.py
+All checks passed!
+$ grep for the forbidden words on gh lines of the script (empty = none)
+done

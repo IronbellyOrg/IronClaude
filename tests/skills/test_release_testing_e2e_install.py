@@ -814,10 +814,10 @@ def test_a4_with_a_private_origin_keeps_its_injection_and_goes_green(
 # ---------------------------------------------------------------------------
 
 
-def test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts(
+def test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts(
     tmp_path,
 ):
-    """The three scripts source ``common.sh`` from their own folder, so the install must carry it."""
+    """The scripts source ``common.sh`` from their own folder, so the install must carry it."""
     from superclaude.cli.install_skill import install_skill_command
 
     skills = tmp_path / "installed-skills"
@@ -825,18 +825,25 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts(
     assert ok, message
     scripts = skills / "sc-release-testing-protocol" / "scripts"
     assert sorted(p.name for p in scripts.iterdir()) == [
+        "build-template.sh",
         "common.sh",
         "file-tests.sh",
         "promote.sh",
         "record.sh",
     ]
-    for name in ("common.sh", "file-tests.sh", "promote.sh", "record.sh"):
+    for name in (
+        "build-template.sh",
+        "common.sh",
+        "file-tests.sh",
+        "promote.sh",
+        "record.sh",
+    ):
         syntax = subprocess.run(
             [BASH, "-n", str(scripts / name)], capture_output=True, text=True
         )
         assert syntax.returncode == 0, (name, syntax.stderr)
     # Run from the installed folder, each script loads its library and prints its own usage.
-    for name in ("file-tests.sh", "promote.sh", "record.sh"):
+    for name in ("build-template.sh", "file-tests.sh", "promote.sh", "record.sh"):
         run = subprocess.run(
             [BASH, str(scripts / name)],
             capture_output=True,

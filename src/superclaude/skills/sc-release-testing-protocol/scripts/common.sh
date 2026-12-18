@@ -1,12 +1,12 @@
 # common.sh: the helpers that more than one script of this skill uses. It is sourced and never
-# run. promote.sh, file-tests.sh and record.sh each set SELF_DIR (their own folder) and source
-# this file from there, so the four files sit side by side and no script needs another script.
+# run. Each script sets SELF_DIR (its own folder) and sources
+# this file from there, so the files sit side by side and no script needs another script.
 #
 # What a script does before it uses a helper of this file:
 #   SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 #   . "$SELF_DIR/common.sh"
 #   USAGE_LINES=( 'usage: <script> ...' ... )      the lines usage_error prints (an array)
-# parse_flags takes the union of the flags of the three scripts; the caller names the ones its
+# parse_flags takes the union of the flags of the scripts; the caller names the ones its
 # subcommand allows. need_set knows the same names. A function of this file is defined here and
 # in no script; the dispatch and cmd_* functions belong to their script.
 #
@@ -37,6 +37,11 @@ DECISION=""
 FOLLOW_ARG=""
 REPO_ARG=""
 HEAD_ARG=""
+CODER_REPO_ARG=""
+CODER_WORKFLOW_ARG=""
+CODER_REF_ARG=""
+NO_REPEAT=""    # a script sets 1 to make parse_flags refuse a flag given twice (default: last value wins)
+SEEN_FLAGS=""   # the flag names parse_flags has seen in the current call
 USAGE_LINES=()
 
 # Set by origin_repo, find_candidates, make_work and read_subs.
@@ -84,9 +89,10 @@ refuse() {
 parse_flags() {
     local allowed=" $1 " name value
     shift
+    SEEN_FLAGS=" "
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up) ;;
+            --development | --staging | --release | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -94,11 +100,17 @@ parse_flags() {
             *" $name "*) ;;
             *) usage_error "$1 is not an option of $SUBCMD" ;;
         esac
+        if [ "$NO_REPEAT" = 1 ]; then
+            case "$SEEN_FLAGS" in
+                *" $name "*) usage_error "$1 is given twice" ;;
+            esac
+            SEEN_FLAGS="$SEEN_FLAGS$name "
+        fi
         [ $# -ge 2 ] || usage_error "$1 needs a value"
         value=$2
         [ -n "$value" ] || usage_error "$1 needs a value"
         case "$name" in
-            development | staging | release)
+            development | staging | release | coder-ref)
                 [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$value" != -* ]] && [[ "$value" != *..* ]] ||
                     usage_error "the value of $1 is not a branch name"
                 ;;
@@ -128,6 +140,15 @@ parse_flags() {
             repo)
                 [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "--repo needs owner/repo"
                 ;;
+            coder-repo)
+                [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$value" != -* ]] || usage_error "--coder-repo needs owner/repo"
+                [ "${value,,}" != "$UPSTREAM" ] ||
+                    usage_error "--coder-repo is the public upstream project ($UPSTREAM); this skill never reads or writes there"
+                ;;
+            coder-workflow)
+                [[ "$value" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml$ ]] ||
+                    usage_error "--coder-workflow needs a workflow file name (ending .yml or .yaml)"
+                ;;
             head)
                 [[ "$value" =~ ^[0-9a-f]{40}$ ]] || usage_error "--head needs a 40-digit lowercase hex commit sha"
                 ;;
@@ -147,6 +168,9 @@ parse_flags() {
             repo) REPO_ARG=$value ;;
             head) HEAD_ARG=$value ;;
             follow-up) FOLLOW_ARG=$value ;;
+            coder-repo) CODER_REPO_ARG=$value ;;
+            coder-workflow) CODER_WORKFLOW_ARG=$value ;;
+            coder-ref) CODER_REF_ARG=$value ;;
         esac
         shift 2
     done
@@ -163,6 +187,9 @@ need_set() {
             commit) v=$COMMIT ;;
             parent) v=$PARENT_ARG ;;
             pr) v=$PR ;;
+            coder-repo) v=$CODER_REPO_ARG ;;
+            coder-workflow) v=$CODER_WORKFLOW_ARG ;;
+            coder-ref) v=$CODER_REF_ARG ;;
             *) v="" ;;
         esac
         [ -n "$v" ] || usage_error "missing --$n"

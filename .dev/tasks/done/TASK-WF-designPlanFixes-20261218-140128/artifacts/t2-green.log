@@ -1,0 +1,13 @@
+$ grep -rnw main src/superclaude/skills/sc-release-testing-protocol
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:58:| `CODER_REF` | `main` | The branch of `CODER_REPO` that the workflow runs from. It has no comman
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_build_template.py -q
+collected 106 items
+
+tests/skills/test_release_testing_protocol.py .......................... [ 24%]
+..............................................                           [ 67%]
+tests/skills/test_release_testing_build_template.py .................... [ 86%]
+..............                                                           [100%]
+
+============================= 106 passed in 8.12s ==============================
+$ uv run ruff check tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_build_template.py
+All checks passed!

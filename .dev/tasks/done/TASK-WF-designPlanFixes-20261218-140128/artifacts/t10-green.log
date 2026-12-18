@@ -1,0 +1,12 @@
+$ uv run pytest tests/skills/test_release_testing_e2e_install.py -q
+
+============================= 54 passed in 26.91s ==============================
+$ uv run pytest tests/skills/test_release_testing_*.py -q
+tests/skills/test_release_testing_templates.py ....................      [100%]
+
+======================= 1232 passed in 365.02s (0:06:05) =======================
+$ git diff --stat src/superclaude/cli/install_skill.py (empty = unchanged)
+$ G01 line 68
+68:for f in refs/promote.md refs/run.md templates/catalogue.
+53:**Expected result:** `exit=0`, then `1`, then `1` or more, then `guide exit=0`, then `3` (the level table of the rout
+done

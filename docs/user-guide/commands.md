@@ -824,7 +824,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 **Syntax:**
 
 ```
-/sc:release-testing [--commit <sha>] [--team <path>]
+/sc:release-testing [--commit <sha>] [--team <path>] [--coder-repo <owner/repo>] [--coder-workflow <file>]
 ```
 
 **Options:**
@@ -833,24 +833,26 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 |----------|----------|--------------|
 | `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
 | `--team <path>` | no | The team file (or its pointer file) that proposes who each issue is assigned to. Without it, the default team file is used; when it is missing you name the people |
+| `--coder-repo <owner/repo>` | no | The Coder repository that holds the staging template workflow. Without it, the skill setting `CODER_REPO` is used |
+| `--coder-workflow <file>` | no | The workflow file of that repository that builds the Coder test template. Without it, the skill setting `CODER_WORKFLOW` is used. The branch the workflow runs from is the skill setting `CODER_REF` |
 
-An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--team` whose value starts with a dash or any argument that is not a flag prints the usage and stops with no write.
+An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--team` whose value starts with a dash, a `--coder-repo` that is not `owner/repo` or names the public upstream project, a `--coder-workflow` that is not a `.yml` or `.yaml` file name or any argument that is not a flag prints the usage and stops with no write.
 
 **What it does:**
 
 1. Intake: it reads the three branch roles (development, staging, release) and checks that `gh` is signed in and `jq` is installed. A missing role or tool stops the run with nothing written.
-2. Promote: `scripts/file-tests.sh propose` proposes who each issue is assigned to, and you are asked that one question before anything is filed. `file-tests.sh open` then opens the candidate parent issue, and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command tells you when it is waiting.
+2. Promote: `scripts/file-tests.sh propose` proposes who each issue is assigned to, and you are asked that one question before anything is filed. `file-tests.sh open` then opens the candidate parent issue, and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command tells you when it is waiting. Once the commit is on the staging branch, the command starts the Coder test template build for that commit (`scripts/build-template.sh run`): one dispatch of the staging template workflow, the run read back, and the new template version reported. A failed build is reported and the tests go on; the schedule of that workflow stays as a backstop.
 3. File and run: `file-tests.sh rows` opens one issue per catalogue test. The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` and settled with `/sc:closeout`. Rows the fix touches run again. There are at most 2 fix cycles (3 passes) per candidate.
 5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. You are asked for go or no-go in chat, once, with a read-only list of the files changed since the docs update (a prompt for you, not a gate), and `record.sh post` posts the record. GO is posted only over a PASS verdict; NO-GO is always allowed. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` as `/sc:release X.Y.Z` only after that check passes.
 
-**What it writes:** the candidate parent issue, one issue per test, a comment of evidence on each, bug issues and fix pull requests for Blocking failures, the promotion pull request and its merge, and the posted record. Working files live in a private temporary directory outside the checkout. It sets no trigger label, no `Approved` value and no Pipeline on a test issue, so the issue watcher never claims one.
+**What it writes:** the candidate parent issue, one issue per test, a comment of evidence on each, bug issues and fix pull requests for Blocking failures, the promotion pull request and its merge, one dispatch of the Coder staging template workflow, and the posted record. Working files live in a private temporary directory outside the checkout. It sets no trigger label, no `Approved` value and no Pipeline on a test issue, so the issue watcher never claims one.
 
 **Waiting on you (6.4.1):** each time the session waits on the owner (the assignee question, a pull request approval, an escalation, the follow-up question, go or no-go) its message ends with a last line that starts exactly `DECISION NEEDED:` and holds the question; on a wait, that line is the only text after the result block. The command never edits product source in your checkout: a fix is written by an agent in its own worktree.
 
 **The result:** one fixed block, printed last and also after a stop (a usage stop prints only the usage). It names the candidate, the parent issue, the promotion pull request, the passes, the rows, the verdict, your decision, the line of the record check, the open `human` rows, any escalation, the stop code and `next`.
 
-**What it will not do:** merge anything by hand, approve a pull request, bypass a rule or push anywhere but `origin`; type a branch name; run a `human` row, waive a `safety` row or waive any row without your own quoted words; record a PASS over an open Blocking finding; type the verdict, edit a posted record or post GO over a FAIL verdict; start a fourth pass on one candidate; write to the Coder repo; or show or post a secret. It does not build the identity file that holds the branch roles, the staging branch or the Coder test template: those are separate items.
+**What it will not do:** merge anything by hand, approve a pull request, bypass a rule or push anywhere but `origin`; type a branch name; run a `human` row, waive a `safety` row or waive any row without your own quoted words; record a PASS over an open Blocking finding; type the verdict, edit a posted record or post GO over a FAIL verdict; start a fourth pass on one candidate; write to the Coder repo except the one dispatch of the staging template workflow; or show or post a secret. It does not build the identity file that holds the branch roles or the staging branch: those are separate items.
 
 **Who may run it:** a person or the orchestrator. It is never dispatched as a worker, because it opens issues, merges pull requests and asks the owner.
 

@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-design-20261218120109/adversarial/merged-review.md"
+  convergence_score: 0.958          # 23 of 24 diff points agreed; threshold 0.80
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-design-20261218120109/adversarial/adversarial"
+  status: "partial"                 # all five steps ran and the scoring validator passed; partial because convergence is BLOCKED_BY_INVARIANTS (INV-001) and one grade (C-006) was settled by the orchestrator, not by the advocates
+  base_variant: "variant-1-original (reviewer-1 card, sonnet:analyzer)"
+  unresolved_conflicts: 1           # C-006: grade of the installer clause (MR-9), Medium versus Blocking (Decision)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "Fixing M1 to M6 alone leaves a plan whose Task 6 acceptance (the protocol test file passes) can be met; the refusal-token loop at tests/skills/test_release_testing_protocol.py:936-937 would fail for build-template.sh"
+      severity: "HIGH"
+      handling: "found after the last debate round; verified by the orchestrator against the cited lines; carried into merged-review.md as MR-7 (Blocking (Decision)); no advocate debated it"

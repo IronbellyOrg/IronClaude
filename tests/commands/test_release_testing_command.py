@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/release-testing.md"
 SKILL = ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md"
 
-OPTION_ROWS = ["--commit", "--team"]
+OPTION_ROWS = ["--commit", "--team", "--coder-repo", "--coder-workflow"]
 FORBIDDEN_OPTIONS = [
     "--repo",
     "--dry-run",
@@ -65,7 +65,9 @@ def test_frontmatter_fields():
     assert fields["complexity"]
     assert "mcp-servers" in fields
     assert "personas" in fields
-    assert fields["argument-hint"] == '"[--commit <sha>] [--team <path>]"'
+    assert fields["argument-hint"] == (
+        '"[--commit <sha>] [--team <path>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"'
+    )
 
 
 def test_no_model_is_set():
@@ -73,7 +75,7 @@ def test_no_model_is_set():
     assert not re.search(r"^model:", _text(), re.M)
 
 
-def test_options_table_lists_exactly_the_two_arguments():
+def test_options_table_lists_exactly_the_four_arguments():
     assert _options_first_cells() == OPTION_ROWS
 
 
@@ -86,13 +88,20 @@ def test_no_forbidden_option_is_listed():
 
 
 def test_options_agree_with_the_skill_text():
-    """The skill's opening paragraph names the same two options."""
+    """The skill's opening paragraph names the same four options."""
     skill = SKILL.read_text(encoding="utf-8")
+    # the sentence keeps its old pin and names the two new options after it
     assert "`--commit <sha>` and `--team <path>`" in skill
+    assert (
+        "`--coder-repo <owner/repo>`" in skill and "`--coder-workflow <file>`" in skill
+    )
     text = _text()
     assert "`--commit <sha>`" in text and "`--team <path>`" in text
     usage = text.split("## Usage", 1)[1].split("```", 2)[1]
-    assert "[--commit <sha>] [--team <path>]" in usage
+    assert (
+        "[--commit <sha>] [--team <path>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
+        in usage
+    )
 
 
 def test_stop_rules_come_before_activation():
@@ -106,6 +115,10 @@ def test_stop_rules_come_before_activation():
         "a repeated flag",
         "a `--commit` that is not 7 to 40 hex digits",
         "a `--team` whose value starts with a dash",
+        "a `--coder-repo` that is not `owner/repo`",
+        "a `--coder-repo` that names the public upstream project "
+        "(`superclaude-org/superclaude_framework`, in any letter case)",
+        "a `--coder-workflow` that is not a file name ending `.yml` or `.yaml`",
         "any argument that is not a flag",
     ):
         assert rule in rules
@@ -220,3 +233,61 @@ def test_the_boundaries_hold_the_drift_will_do_and_the_no_docs_update_will_not()
     will_not = _bullets(_text(), "**Will Not:**", "## Activation")
     assert "Run `DOCS_DRIFT` once before go or no-go and show its list." in will
     assert "Run a docs update, or print a command for a person to run one." in will_not
+
+
+def test_the_two_coder_options_name_the_skill_settings_and_type_no_value():
+    section = _text().split("## Options", 1)[1].split("\n## ", 1)[0]
+    rows = {
+        ln.strip().strip("|").split("|")[0].strip().strip("`").split(" ")[0]: [
+            c.strip() for c in ln.strip().strip("|").split("|")
+        ]
+        for ln in section.splitlines()
+        if ln.startswith("| `")
+    }
+    assert rows["--coder-repo"][1] == "no" and "`CODER_REPO`" in rows["--coder-repo"][2]
+    assert (
+        rows["--coder-workflow"][1] == "no"
+        and "`CODER_WORKFLOW`" in rows["--coder-workflow"][2]
+    )
+    # the defaults live in the skill table only: the command file types none of them
+    assert "IronbellyOrg" not in _text() and "coder-staging-template" not in _text()
+    assert "CODER_REF" not in _text()  # the branch has no option
+
+
+def test_the_opening_list_names_the_template_build_after_the_promotes_bullet():
+    head = _text().split("The open candidate parent issue", 1)[0]
+    bullets = re.findall(r"^- \*\*(.+?)\*\*", head, re.M)
+    assert (
+        bullets.index("Builds the Coder test template.")
+        == bullets.index("Promotes.") + 1
+    )
+
+
+def test_the_boundaries_carry_the_template_build_and_its_exceptions():
+    will = _bullets(_text(), "**Will:**", "**Will Not:**")
+    will_not = _bullets(_text(), "**Will Not:**", "## Activation")
+    assert (
+        "Start the Coder test template build for the promoted commit, read it back and report "
+        "its version; a build that fails or cannot be proven is reported and the tests go on."
+    ) in will
+    assert (
+        "Resolve `<R>` from `origin` only, and pass the three role values to every script "
+        "except `scripts/build-template.sh`."
+    ) in will
+    assert (
+        "Start a fourth pass on one candidate, or write to the Coder repo other than the one "
+        "dispatch of `scripts/build-template.sh`."
+    ) in will_not
+    assert (
+        "Type a branch name of the origin repository, or use the identity file anywhere but "
+        "Wave 0."
+    ) in will_not
+
+
+def test_the_outputs_say_the_result_block_is_unchanged_and_the_build_is_said_in_plain_words():
+    outputs = " ".join(_text().split("## Outputs", 1)[1].split("\n## ", 1)[0].split())
+    assert "The result block is unchanged (no new key)" in outputs
+    assert (
+        "the Coder test template build is said in plain words where it happens"
+        in outputs
+    )

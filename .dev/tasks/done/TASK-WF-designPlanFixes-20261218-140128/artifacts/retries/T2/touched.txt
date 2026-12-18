@@ -1,0 +1,3 @@
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+tests/skills/test_release_testing_protocol.py
+tests/skills/test_release_testing_build_template.py

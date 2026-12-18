@@ -1,0 +1,8 @@
+SWEEP refs/superclaude/implement/TASK-WF-designPlanFixes-20261218-140128/retry/T9/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+RESTORED src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+RESTORED src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+RESTORED tests/skills/test_release_testing_protocol.py
+DONE
+exit=0

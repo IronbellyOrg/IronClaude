@@ -1,0 +1,9 @@
+input_tree_sha256: 38770932baba988b2e225df472abb81e67d9f7ce44facc75543fba86113c52ca
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md
+    sha256: 903e6c9419b8d71762a3f5bfb1421e5fad05424b63ba80ddfa8f9645b5a6cdc9
+  - path: .dev/tasks/to-do/TASK-WF-design-20261218-115633/artifacts/codegraph-grounding.md
+    sha256: b3591ca5a2c6ad383d2ce0f8a1982577f7bcb42dfd75a4763b904ffe96cb3a43
+  - path: .dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md
+    sha256: e58b5d8a62d23b859eb8cb08abe9ae4b16b5099e7a7ec030161fcde5c58e234d
+file_count: 3

@@ -1,0 +1,6 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py -q -k "user_guide or routing_guide_names or changelog_has"   (after the doc edits)
+====================== 4 passed, 143 deselected in 0.09s =======================
+$ uv run pytest tests/core tests/cli/test_how_we_work_install.py tests/commands/test_routing_plugin_parity.py tests/recommend tests/unit/test_cli_install.py -q
+637 passed
+$ cmp src/superclaude/core/HOW-WE-WORK.md plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+cmp-exit-0

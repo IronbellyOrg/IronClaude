@@ -1,0 +1,5 @@
+7fd822e7e1730503c2a23f358b579025510cde49 tree=4236b79841ed7b6966208de21ac24249bf082bde
+F1.1 resolved
+AC marks: T9.AC1 met, T9.AC2 met, T9.AC3 met, T9.AC4 met (reviewer reply); finding F2.1 is attached to scope
+F2.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-release-testing-protocol/refs/promote.md:48 anchor=build-template.sh:238 and :247 (uncertain run_ambiguous and uncertain run_not_found end the call after a dispatch was accepted, before the dispatched line at :320); build-template.sh:259, :261, :266, :290, :293 and :295 (uncertain printed after dispatched) chk=n,y,n,n family=promote-md-build-line-order fix=do not tie the progress line to starts a build or to the uncertain form; say it is printed once the run that was started is identified, and that an ending line can come with or without it first=A2 origin=fix-induced: the reworded promote.md sentences still overstate the script: dispatched is not printed when the dispatch is accepted but the run is not identified, and an uncertain line can come after dispatched
+F2.1 resolved

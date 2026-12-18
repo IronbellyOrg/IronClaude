@@ -29,6 +29,7 @@ The catalogue is `~/.claude/skills/sc-release-testing-protocol/templates/catalog
 - There is no headless fallback. A candidate with no live session leaves every `GnnC` row `MISSING`, and only the owner's waiver (with the owner's own words) lets the verdict pass.
 - Run the tiers of a file in order, **one shell per tier**: the helper functions a Tier B file defines in its first step are used by its later steps. Every cross-cutting entry is one shell of its own.
 - Where a step says "covered by C1", the group's pytest folders already ran in the CI `Tests` workflow on this commit. Cite the path and do not rerun it.
+- The build helper `scripts/build-template.sh` is tested only with fake GitHub answers, and no release test row dispatches a live build.
 
 ## Placeholders
 
