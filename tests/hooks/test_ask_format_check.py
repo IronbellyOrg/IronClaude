@@ -22,7 +22,7 @@ HOOK = (
     / "src/superclaude/hooks/scripts/ask-format-check.sh"
 )
 BASH = shutil.which("bash") or "bash"
-TOOLS = ["cat", "stat", "mkdir", "mv", "rm", "jq", "timeout", "head"]
+TOOLS = ["cat", "stat", "mkdir", "mv", "rm", "jq", "timeout", "head", "realpath"]
 
 GOOD = {
     "result": "valid",
@@ -549,6 +549,25 @@ def test_a_field_only_edit_of_an_existing_ask_file_is_checked(tmp_path):
     assert done.calls == ["asks check --stdin --source edit"]
     # the session's working directory goes to the check as the root the target must lie in
     assert json.loads(done.stub_stdin) == {**edit, "root": str(tmp_path)}
+
+
+def test_a_field_only_edit_outside_the_working_directory_is_not_probed(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    target = tmp_path / "outside.md"
+    target.write_text("---\nask_format: 1\n---\n\n" + FILE_BLOCK)
+    edit = {"file_path": str(target), "old_string": "fact", "new_string": "x"}
+    payload = {**tool_payload("Edit", edit), "cwd": str(work)}
+    done = run(tmp_path, "pre-tool", payload, reply=BAD)
+    assert not done.called and done.out == "" and done.log == []
+
+
+def test_a_field_only_edit_without_a_working_directory_is_not_probed(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("---\nask_format: 1\n---\n\n" + FILE_BLOCK)
+    edit = {"file_path": str(target), "old_string": "fact", "new_string": "x"}
+    done = run(tmp_path, "pre-tool", tool_payload("Edit", edit), reply=BAD)
+    assert not done.called and done.out == "" and done.log == []
 
 
 def test_an_edit_of_a_file_that_is_not_an_ask_file_is_not_checked(tmp_path):

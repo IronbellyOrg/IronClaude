@@ -235,12 +235,22 @@ if [ "$ASK_OK" != ok ]; then
     exit 0
 fi
 
-# True when the Edit's target is a regular file (never a symlink) whose first 4 KiB holds `ask_format:`.
+# True when the Edit's target lies inside the session's working directory, is a regular file (never a
+# symlink) and its first 4 KiB holds `ask_format:`. This runs before the permission prompt, so a file
+# outside the working directory is never opened, and nothing here is shown to the caller.
 ask_edit_in_ask_file() {
-    local path head
+    local path root real real_root head
     path=$(printf '%s' "$ASK_TEXT" | jq -r '.file_path // empty' 2>/dev/null) || return 1
-    [ -n "$path" ] && [ -f "$path" ] && [ ! -L "$path" ] || return 1
-    head=$(head -c 4096 -- "$path" 2>/dev/null) || return 1
+    root=$(printf '%s' "$ASK_TEXT" | jq -r '.root // empty' 2>/dev/null) || return 1
+    [ -n "$path" ] && [ -n "$root" ] || return 1
+    real=$(realpath -- "$path" 2>/dev/null) || return 1
+    real_root=$(realpath -- "$root" 2>/dev/null) || return 1
+    case $real in
+    "$real_root"/*) ;;
+    *) return 1 ;;
+    esac
+    [ -f "$real" ] && [ ! -L "$path" ] || return 1
+    head=$(head -c 4096 -- "$real" 2>/dev/null) || return 1
     case $head in
     *'ask_format:'*) return 0 ;;
     esac
