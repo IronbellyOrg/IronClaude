@@ -1,0 +1,10 @@
+HC1 positive witness (fixed code, Task 4 and Task 6 of this plan in place; captured by the implement run of issue 1443)
+
+Command: uv run python replay_tick.py live-payload-reduced.json
+(both files are in this folder; replay_tick.py calls the production functions observation.observe and pending.tick with a temporary state folder and a recording sender)
+
+Output on the fixed code:
+observe -> Observation complete = True
+tick outcome = None | sends = 0 | state file written = True
+
+Compare: the same command on the unfixed code printed (hc1-negative-witness-unfixed.txt) observe -> Observation complete = False and tick outcome = not_seeded.

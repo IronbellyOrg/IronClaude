@@ -1,0 +1,615 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 0.9218421052631579,
+      "variant_score": 0.910921052631579,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:6-34 producer pin A1; v1:73-80 Part A premise and seeding; v1:77 unread negatives; v1:81 detect interaction. Covers the spec acceptance areas 24-30.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:76-78 failure scenarios: the exit-note exemption cannot hide an unreadable transcript; an unscanned contract source forces could not determine.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:88 'Existing test helpers named in the plan exist ... All eight test files named in Task 6's acceptance exist'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:6-71 each finding states grade, blocking_reason, consequence_if_corrected and suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:4 'It is outside the Tasks 4 and 6 lens'; v1:93-95 'Not covered: exact line numbers in test_classify.py, and whether the positive replay prints as the plan expects'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "round-2-advocate-1.md:43 and round-1-advocate-3.md:34 found no outright false claim; the A1 mechanism was confirmed by probe-lifecycle.py output (settled, settled, settled, unknown, running).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:29-34 A1 suggested_fix to_json(run(sweep_input(..., orca_rows=[orca(outcome='succeeded')]), ctx), ctx, '') was run in probe-lifecycle.py and printed settled for succeeded, partial and failed.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:7-71 lifecycle, to_json, dimensions, Row and unread are used with one meaning throughout.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 (applied to the card as a review artifact) is not met in reviewer-1-card",
+          "evidence": "v1:4 and v1:32-34 grade A1 Blocking yet say it 'can be argued down' and to 'downgrade this to Medium' (diff point X-003, conceded in round-1-advocate-1.md:30).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:15-22, v1:42, v1:55 and v1:67 each finding has an evidence field with file and line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:1-96 verdict, findings, verified_ok, checked, self_confidence in the card order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:6-71 four findings at the same depth with the same keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:5 findings, v1:72 verified_ok and v1:89 checked are separate keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:4 '(see A1)' cross-reference; findings carry ids A1 to A4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:1-96 follows the reviewer-card schema (reviewer, persona, verdict, findings, verified_ok, checked, self_confidence).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 reconciled after comparing both passes for reviewer-1-card",
+          "evidence": "Comparison of both passes: v1:4 and v1:32-34 state two grades for A1; the V1 advocate conceded 'A finding should state one grade' (round-2-advocate-1.md:8). A stated hedge on a grade is still ambiguous, so NOT MET.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "v1:4 'can be argued down' and v1:32-34 'If the orchestrator accepts the explicit fallback as a recorded deviation, downgrade this to Medium' give A1 two grades.",
+          "pass_2_evidence": "v1:33 the hedge is an explicit stated condition, not vague wording; grep finds one vague hit in v1:4."
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:29-34 A1 fix names the exact call and assertion.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:9-14, v1:38-45, v1:50-56, v1:61-67 each finding opens with one claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 (applied to the card as a review artifact) is not met in reviewer-1-card",
+          "evidence": "No evidence found: searched v1:1-96; to_json, lifecycle, gone_only, UNREAD_NOTES and Part B are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:29, v1:46, v1:57, v1:69 each finding ends with a suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:5-71 four findings each with a grade (impact); v1:96 self_confidence 'about 0.9 on no Blocking defect in Tasks 4 and 6; about 0.55 on the grade of A1'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:29-34, v1:46, v1:57, v1:69-71 a suggested_fix per finding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:78 an unscanned contract source forces could not determine, which is why a finished row flips class after cleanup; v1:81 unread freezes a candidate while an empty diff pops it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:76 fenced_evidence is never assigned (dependence on the producer); v1:79 WORKTREE_GONE_REASON at probes.py:2133 and the kept-copy answer.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:29-34 an executable to_json assertion; v1:89-95 'checked' lists what was read and what was not.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:80 'Reduced live payload: 23 rows ... (3 of them with duplicated sources, so set equality is needed)' addresses duplicated collection members.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:81 a cleaned row pops unread_ticks; new_decision runs before diff_fields; an empty diff pops the candidate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:73-74 lifecycle is added outside the ok clause so an absent or non-string value never makes the payload unusable; the Unusable checks are untouched.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:84 HYSTERESIS_S is 240 so scans 300 s apart confirm; v1:87 Task 7 member count 2+5+4+1+1 = 13.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 (applied to the card as a review artifact) is met in reviewer-1-card",
+          "evidence": "v1:81 Part A and changes.detect interaction; v1:83 the terminal_ask ordering at changes.py:266-271 versus :288.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 19,
+      "denominator": 30,
+      "qual_score": 0.6333333333333333,
+      "quant_score": 0.9700000000000001,
+      "variant_score": 0.8016666666666667,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:32 'Reviewed all ten acceptance bullets and all seven tasks'; v2:28-31 verified_ok spans observation, tick, cleaned-row and replay areas.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:28 verified_ok lists invalid lifecycle values, mixed reasons, look-alike sources, cut worker output and source gaps as covered edge cases.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:1-33 for task order, dependencies or prerequisites.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:5-26 Q1 to Q3 each carry grade, consequence_if_corrected and suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:32 'No commands or tests were run. Type-error verification remains unconfirmed'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "round-1-advocate-2.md:21 and diff-analysis C-004: Q2's pointer correction is true (test_observation.py:286-327 builds rows through as_row); Q1 citations hold.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: v2:12 Q1 suggested_fix names no mechanism, so feasibility inside the allowed files is not shown by the card (searched v2:5-26).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:10, v2:17, v2:24 use 'tasklist' for the plan consistently.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:5-31 no statement of Q1 to Q3 or verified_ok contradicts another.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:10, v2:17, v2:24 each finding cites file and line evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:1-33 verdict, findings, verified_ok, checked, self_confidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:5-26 three findings at one depth.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:5, v2:27, v2:32 separate keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:1-33 for cross-references between findings or an index.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:1-33 follows the reviewer-card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:5-33 no hedging phrases (grep for vague terms: 0).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: v2:12 'a mandatory test that builds a settled Orca row' names no helper, call or file.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:9, v2:16, v2:23 one-sentence claims.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:9-16 plain-language phrases ('settled Orca row', 'real JSON producer', 'classifier test') with no undefined identifiers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:12, v2:19, v2:26 each finding ends with a suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:5-26 and v2:33; three findings (one Blocking, two Notes) with no per-risk probability or confidence.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:12, v2:19, v2:26 a suggested_fix per finding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: v2:11 gives only Q1's consequence; no failure mode or recovery discussed (searched v2:5-33).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: external tooling or file dependencies are not discussed beyond the one-line v2:32.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 (applied to the card as a review artifact) is met in reviewer-2-card",
+          "evidence": "v2:12 Q1 fix is a mandatory test asserting lifecycle equal to settled.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:27-32 for empty, single-element or maximum collection cases.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 reconciled after comparing both passes for reviewer-2-card",
+          "evidence": "Comparison of both passes: v2:30 cites a specific interaction (finished versus working baseline with a new decision) tied to cleaned-row tests; the evidence is specific, so MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "v2:30 'The cleaned-row tests distinguish a finished baseline from a working baseline and preserve notification of a new decision'.",
+          "pass_2_evidence": "No evidence found beyond a list of plan tests (v2:30); the card does not itself analyse a state interaction."
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:1-33 for guard-condition gaps or unguarded type assumptions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:1-33 for count, off-by-one or range checks.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 (applied to the card as a review artifact) is not met in reviewer-2-card",
+          "evidence": "No evidence found: searched v2:1-33 for interaction effects between combined changes.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "reviewer-3-card",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 0.91,
+      "variant_score": 0.905,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:41-51 allowed-file scope, task order, Part B scope, keep-incomplete cases and Task 7 count; v3:52 'checked' list names every plan task and the spec.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:19 'a strict verifier fails correct code, or the check has to be waived by judgment'; v3:44 without Part B a finished to could-not-determine flip becomes a class_changed candidate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:43 'Dependencies are not circular and the order works: 1 -> 2 -> 4, 3 -> 4, 4 -> 5 -> 6 -> 7'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:5-40 each finding has grade, blocking_reason, consequence_if_corrected and suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:54 'Not checked: whether the sweep test world can actually produce a settled Orca row through to_json without touching a file outside the allowed list'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 reconciled after comparing both passes for reviewer-3-card",
+          "evidence": "Comparison of both passes: the overstated words concern grade and wording of true statements ('as described' for the helper; the replay prints no count). No false citation or fabricated fact was found by any advocate, so MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "round-2-advocate-3.md:51 and round-2-advocate-1.md:43 found no false citation; probe-lifecycle.py output confirms R1's mechanism (lifecycle settled).",
+          "pass_2_evidence": "v3:16 R3 'cannot build either case' and v3:39 R5 'no named way' are overstated (conceded in round-2-advocate-3.md:21 and round-1-advocate-3.md:30)."
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:19 and v3:26 give concrete rewordings and a rules mapping; v3:12 flags the R1 world-fixture route as [INFERRED].",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:5-51 terms used with one meaning.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:5-54 no finding contradicts another; the closing note v3:54 agrees with R2's grade rationale.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:10, v3:17, v3:24, v3:31, v3:38 every finding cites file and line evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:1-54 card order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:5-40 five findings at one depth.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:5, v3:41, v3:52 separate keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:54 closing note refers to R1 and R2; v3:12 cites plan lines and the spec.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:1-54 follows the reviewer-card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:12 and v3:54 tag uncertainty as [INFERRED] once, explicitly; grep for vague terms: 0.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:19 quotes the replacement wording; v3:26 names the rules mapping.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:9, v3:16, v3:23, v3:30, v3:37 one-sentence claims.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 (applied to the card as a review artifact) is not met in reviewer-3-card",
+          "evidence": "No evidence found: searched v3:1-54; Part B, world fixture, gone_only and to_json are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:12, v3:19, v3:26, v3:33, v3:40 each finding ends with a suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 (applied to the card as a review artifact) is not met in reviewer-3-card",
+          "evidence": "No evidence found: five findings with grades and v3:53 self_confidence 0.75, but no per-risk probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:12, v3:19, v3:26, v3:33, v3:40 a suggested_fix per finding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:19 a strict verifier fails correct code or the check is waived; v3:44 detect would turn finished to could-not-determine into a class_changed candidate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:12 and v3:54 allowed-file dependence; v3:47 probes.WORKTREE_GONE_REASON pinned through test_probes_allowlist.py, which is not edited.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:12 R1 fix asserts dimensions.lifecycle equal to settled; v3:19 R2 gives a runnable rewording of the check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 reconciled after comparing both passes for reviewer-3-card",
+          "evidence": "Comparison of both passes: the empty worker-list at v3:10 is incidental fixture evidence for R1's fix, not an analysis of a collection boundary in the plan, so NOT MET.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found: searched v3:41-51 for empty, single or duplicated collections beyond the fixture's empty worker-list at v3:10.",
+          "pass_2_evidence": "v3:10 the fixture's worker-list is answered with {'workers': []}, an empty collection."
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:44 the Part B guard in diff_fields makes detect pop the candidate; the new_decision path runs before diff_fields.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:48 existing unread tests keep passing because lifecycle defaults to absent; v3:46 a defaulted cleaned field keeps keyword-built Row helpers valid.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:51 'Task 7's thirteen members add up: 2 + 5 + 4 + 1 + 1 = 13'; v3:43 equality pin ordering.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 (applied to the card as a review artifact) is met in reviewer-3-card",
+          "evidence": "v3:44 Part B versus changes.detect ordering; v3:43 the equality pin fails until Task 4 adds the constant.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "reviewer-3-card"
+}
