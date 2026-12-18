@@ -404,6 +404,10 @@ def test_a_successful_receipt_still_suppresses_a_second_send_and_adds_no_key(
         "resolution",
         "delivered_at",
         "receipt",
+        # the three fields issue 1298 added to every row; issue 989 adds none
+        "source_path",
+        "repairs",
+        "quality",
     }
     assert invalid_files(ledger_file) == []
 
