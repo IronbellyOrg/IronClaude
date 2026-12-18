@@ -1,0 +1,4 @@
+9eb5f19679d88767c4fa32ed1e0e7b0e4b8589c8
+A3 r3-1 F4.1 note .dev/issues/1298/coverage/batch-3-settled.md:35 ac=scope n,n,n,n the note column of the first 69c0513d row repeats a reader's "4 DECISION NEEDED lines" while the settlement row at line 51 records three marker lines plus one unmarked question (wording only; recorded, not edited at A3)
+A3 r3-1 F4.2 note .dev/issues/1298/coverage/batch-1-settled.md:39 ac=scope n,n,n,n e86211e7 (run /sc:closeout 1345 for issue 1062) stays open although later general owner orders say run /sc:closeout on all worktrees (2a2d5c81, 809cd266, a7cb1fbc); open is defensible but arguable
+superseded A2 r2-1 F3.2 note .dev/issues/1298/coverage/batch-1-settled.md:123 ac=scope n,n,n,n a settlement row cited a reader-a note ("about 35 more exist") that is not in reader a's label file (the text is gone from the final tree)

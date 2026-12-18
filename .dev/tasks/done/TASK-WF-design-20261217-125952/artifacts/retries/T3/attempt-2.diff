@@ -1,0 +1,516 @@
+diff --git a/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py b/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
+index 251003ecc..42786d3de 100755
+--- a/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
++++ b/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
+@@ -17,10 +17,15 @@ re-derives by hand what this script decided.
+                        the highest earlier release whose manifest is a usable baseline; a FOUND
+                        line also carries `anchor_commit=` and `anchor_check=` when that manifest
+                        stores a 40-hex anchor commit
+-  stub <version> --dir <output-dir> --templates <skill base>/templates
+-                       the two output files, `incomplete`, before any scanning starts
++  stub <version> --dir <output-dir> --templates <skill base>/templates [--anchor <sha>] [--since <sha>]
++                       the two output files, `incomplete`, before any scanning starts; `--anchor`
++                       makes an anchored (before-tag) run, `--since` records where the delta starts;
++                       a tag-route stub beside a finished same-version manifest carries its anchor
+   finish <version> --dir <output-dir> --lineage <passed|failed|unverified>
+-                       mark the pair `complete`; a rerun's `.new` pair replaces the old pair
++                       mark the pair `complete`; a rerun's `.new` pair replaces the old pair; a pair
++                       that dropped or changed the stored anchor on the tag route, or an anchored
++                       pair whose anchor is not 40 hex, is refused (manifest-anchor-dropped,
++                       manifest-anchor-invalid)
+ 
+ Writes: `tag` and `baseline` write nothing. `lineage` writes only remote-tracking refs and, when
+ the tag is not local yet, that one tag (fetched without force, so a tag is never moved or deleted).
+@@ -34,6 +39,7 @@ deleted.
+ Git is always called with an argument list, never through a shell, and with prompts off.
+ """
+ 
++import copy
+ import json
+ import os
+ import re
+@@ -584,10 +590,42 @@ def cmd_baseline(args):
+ 
+ REPORT_NAME = "post-release-report.md"
+ LINEAGE_VALUES = ("passed", "failed", "unverified")
+-_STUB_USAGE = "stub <version> --dir <output-dir> --templates <skill base>/templates"
++_STUB_USAGE = (
++    "stub <version> --dir <output-dir> --templates <skill base>/templates"
++    " [--anchor <sha>] [--since <sha>]"
++)
+ _FINISH_USAGE = (
+     "finish <version> --dir <output-dir> --lineage <passed|failed|unverified>"
+ )
++_SHA = re.compile(r"[0-9a-f]{40}")
++_E2E_NOTE = (
++    "install proof owned by release testing, rows U1 to U3 and A1 to A4, "
++    "on the commit that holds these edits"
++)
++
++
++def _optional(args, names, usage_text):
++    """(args without the optional `--flag value` pairs, {flag: value}).
++
++    A repeat, a missing value, an empty value or a value that is itself a flag is a usage error. The
++    strict `_parse` that follows still refuses every flag it does not list.
++    """
++    rest, values, i = [], {}, 0
++    while i < len(args):
++        if args[i] in names:
++            if (
++                i + 1 >= len(args)
++                or args[i] in values
++                or not args[i + 1]
++                or args[i + 1].startswith("--")
++            ):
++                usage(usage_text)
++            values[args[i]] = args[i + 1]
++            i += 2
++        else:
++            rest.append(args[i])
++            i += 1
++    return rest, values
+ 
+ 
+ def _parse(args, flags, usage_text):
+@@ -663,7 +701,9 @@ def _with_status(text, status):
+ 
+ 
+ def cmd_stub(args):
++    args, optional = _optional(args, ("--anchor", "--since"), _STUB_USAGE)
+     version, opts = _parse(args, ("--dir", "--templates"), _STUB_USAGE)
++    anchor, since = optional.get("--anchor"), optional.get("--since")
+     out, templates = Path(opts["--dir"]), Path(opts["--templates"])
+     manifest_template = templates / MANIFEST_NAME
+     report_template = templates / REPORT_NAME
+@@ -677,7 +717,7 @@ def cmd_stub(args):
+     if _symlinked(out):
+         emit("stub", "REFUSED", reason="output-symlink")
+         return
+-    mode, final = "fresh", out / MANIFEST_NAME
++    mode, final, existing = "fresh", out / MANIFEST_NAME, None
+     if final.exists():
+         existing = _read_manifest(final)
+         if existing is None or existing.get("version") != version:
+@@ -689,11 +729,24 @@ def cmd_stub(args):
+             emit("stub", "REFUSED", reason="existing-manifest-not-replaceable")
+             return
+     suffix = ".new" if mode == "beside" else ""
+-    manifest = dict(template, version=version, tag=version)
+-    manifest.update(status="incomplete", lineage="unverified")
++    manifest = copy.deepcopy(template)
++    manifest.update(version=version, tag=version, status="incomplete")
++    manifest.update(lineage="unverified")
++    # The carry rule: a tag-route run beside a finished same-version manifest keeps its stored anchor,
++    # so a repair run after the tag never destroys it (`finish` refuses a pair that dropped it).
++    carried = (existing or {}).get("anchor_commit") if mode == "beside" else None
++    carried = carried if isinstance(carried, str) and carried else None
++    stored = anchor or carried
++    manifest.update(
++        anchor_kind="commit" if anchor else "tag", anchor_commit=stored, since=since
++    )
++    if anchor:
++        e2e = manifest["workstreams"]["C_install_deploy"]["e2e"]
++        e2e.update(ran=False, result="not-applicable", note=_E2E_NOTE)
+     report = report_template.read_text(encoding="utf-8")
+-    for placeholder in ("`<version>`", "`<tag>`"):
+-        report = report.replace(placeholder, f"`{version}`")
++    report = report.replace("`<anchor_commit>`", f"`{stored or 'none (tag route)'}`")
++    report = report.replace("`<tag>`", f"`{'untagged' if anchor else version}`")
++    report = report.replace("`<version>`", f"`{version}`")
+     out.mkdir(parents=True, exist_ok=True)
+     manifest_path, report_path = (
+         out / (MANIFEST_NAME + suffix),
+@@ -742,6 +795,20 @@ def cmd_finish(args):
+     if tag != version:
+         emit("finish", "REFUSED", reason="manifest-other-tag")
+         return
++    anchor = data.get("anchor_commit")
++    if data.get("anchor_kind") == "commit" and not (
++        isinstance(anchor, str) and _SHA.fullmatch(anchor)
++    ):
++        emit("finish", "REFUSED", reason="manifest-anchor-invalid")
++        return
++    if beside and data.get("anchor_kind") != "commit":
++        # A tag-route rerun carries the anchor of the finished manifest beside it unchanged: a pair
++        # that lost it, or holds another value, would make the next release diff from somewhere else.
++        old = _read_manifest(out / MANIFEST_NAME)
++        stored = old.get("anchor_commit") if old and _is_complete(old) else None
++        if stored and anchor != stored:
++            emit("finish", "REFUSED", reason="manifest-anchor-dropped")
++            return
+     if not report_path.is_file():
+         emit("finish", "REFUSED", reason="report-missing")
+         return
+diff --git a/src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json b/src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+index d2933170a..630614934 100644
+--- a/src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
++++ b/src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+@@ -2,10 +2,13 @@
+   "schema_version": 2,
+   "status": "incomplete",
+   "lineage": "unverified",
+-  "_comment": "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete.",
++  "_comment": "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete. anchor_kind is commit for a run anchored to a commit before any tag exists and tag for a run anchored to the release tag; anchor_commit is the 40-hex commit scanned (the next run's diff base, or null when none is stored); since is the commit a run was told to start its delta from, or null. These three only add: schema_version stays 2, and a manifest without them is read as no stored anchor, so its tag is the diff base.",
+   "repo": "<repo-name>",
+   "version": "<version, e.g. v1.4.1>",
+   "tag": "<git tag>",
++  "anchor_kind": "<commit | tag>",
++  "anchor_commit": null,
++  "since": null,
+   "previous_version": null,
+   "previous_tag": null,
+   "run_mode": "ground-up",
+@@ -53,7 +56,8 @@
+         "result": "not-applicable",
+         "target": "<vm coords (no secrets) | clean-container | fresh-venv | none>",
+         "transcript": "<path or null>",
+-        "carried_forward_from": null
++        "carried_forward_from": null,
++        "note": null
+       }
+     }
+   }
+diff --git a/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md b/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+index 4296b8145..5789ab1f4 100644
+--- a/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
++++ b/src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+@@ -9,9 +9,10 @@ The first line is the run status. The run writes this file as a stub when the RU
+ 
+ # Post-Release Report — `<version>`
+ 
+-- **Version / tag:** `<version>` (`<tag>`)
+-- **Baseline (last post-released tag):** `<prev_tag>` (or `none, ground-up run`)
++- **Version / anchor:** `<version>` at `<anchor_commit>` (tag: `<tag>`)
++- **Baseline (diff base: the stored anchor, `--since`, or the tag):** `<prev_tag>` (or `none, ground-up run`)
+ - **Run mode:** `<ground-up | additive>` — evidence: `<manifest path found, or "no prior manifest → ground-up">`
++- **Needs the tag:** `<what this run could not prove before a tag exists, or none>`
+ - **Install-surface class:** `<vm-e2e | local-deploy | package | no-install-surface>`
+ - **Date:** `<YYYY-MM-DD>`
+ - **Branch:** `<feature-branch>`
+@@ -51,7 +52,7 @@ The first line is the run status. The run writes this file as a stub when the RU
+ 
+ - **Surface class:** `<class>` — evidence: `<what was found>`
+ - **E2E target:** `<VM coordinates (no secrets) / clean container / fresh venv / n-a>`
+-- **Result:** `<GREEN | RED | carried-forward | n-a>`
++- **Result:** `<GREEN | RED | carried-forward | n-a | n-a: proof owned by release testing (anchor route)>`
+ - **Transcript:** `<path to saved transcript (secrets scrubbed)>`
+ - **Updated/created scripts:** `<files + re-validation note>`
+ 
+@@ -80,4 +81,6 @@ The first line is the run status. The run writes this file as a stub when the RU
+ 
+ ## Suggested next step
+ 
++On the anchor route: Nothing to run: the caller commits these edits.
++
+ <Paste-ready commit/PR command, or "review the gap list before committing." Follow the skill's guardrails for THIS repo: feature branch off the auto-detected default branch; PR to the repo's own origin (resolve from `git remote -v`, never assume an owner/name); respect the host repo's own staging conventions for generated/vendored dirs; commit only when asked.>
+diff --git a/tests/skills/test_post_release_anchor.py b/tests/skills/test_post_release_anchor.py
+index 666e4d6d0..64804308b 100644
+--- a/tests/skills/test_post_release_anchor.py
++++ b/tests/skills/test_post_release_anchor.py
+@@ -14,6 +14,7 @@ import pytest
+ 
+ from tests.skills.post_release_fixtures import (
+     SCRIPT,
++    TEMPLATES,
+     env,
+     git,
+     make_repos,
+@@ -196,3 +197,221 @@ def test_baseline_ignores_a_stored_anchor_that_is_not_40_hex(tmp_path):
+     word, fields = _baseline(repos, "v2.0.0")
+     assert word == "FOUND"
+     assert "anchor_commit" not in fields
++
++
++# --- stub: the anchor fields and the carry rule (case 4) -------------------------------------------
++
++MANIFEST = "post-release-manifest.json"
++REPORT = "post-release-report.md"
++SHA_B = "b" * 40
++
++
++def _stub(repos, version, rel, *extra):
++    args = ("stub", version, "--dir", rel, "--templates", str(TEMPLATES), *extra)
++    sub, word, fields, code = run_resolve(repos.work, *args)
++    assert sub == "stub" and code == 0
++    return word, fields
++
++
++def _finish(repos, version, rel, lineage="passed"):
++    args = ("finish", version, "--dir", rel, "--lineage", lineage)
++    sub, word, fields, code = run_resolve(repos.work, *args)
++    assert sub == "finish" and code == 0
++    return word, fields
++
++
++def _load(repos, rel, name=MANIFEST):
++    return json.loads((repos.work / rel / name).read_text(encoding="utf-8"))
++
++
++def test_stub_with_an_anchor_writes_the_three_keys_before_any_tag_exists(tmp_path):
++    repos = make_repos(tmp_path)
++    assert git(repos.work, "tag", "--list") == ""
++    word, fields = _stub(repos, "v2.0.0", "out", "--anchor", SHA_A, "--since", SHA_B)
++    assert word == "CREATED" and fields["mode"] == "fresh"
++    data = _load(repos, "out")
++    assert data["anchor_kind"] == "commit"
++    assert data["anchor_commit"] == SHA_A
++    assert data["since"] == SHA_B
++    assert data["version"] == data["tag"] == "v2.0.0"
++    assert data["status"] == "incomplete"
++    e2e = data["workstreams"]["C_install_deploy"]["e2e"]
++    assert e2e["ran"] is False and e2e["result"] == "not-applicable"
++    assert "release testing" in e2e["note"]
++
++
++def test_stub_without_an_anchor_is_the_tag_route(tmp_path):
++    repos = make_repos(tmp_path)
++    _stub(repos, "v2.0.0", "out")
++    data = _load(repos, "out")
++    assert data["anchor_kind"] == "tag"
++    assert data["anchor_commit"] is None and data["since"] is None
++    assert data["workstreams"]["C_install_deploy"]["e2e"]["note"] is None
++
++
++def test_stub_takes_a_starting_commit_without_an_anchor(tmp_path):
++    repos = make_repos(tmp_path)
++    _stub(repos, "v2.0.0", "out", "--since", SHA_B)
++    data = _load(repos, "out")
++    assert data["anchor_kind"] == "tag" and data["since"] == SHA_B
++
++
++def test_the_tag_route_stub_beside_a_finished_manifest_carries_its_anchor(tmp_path):
++    repos = make_repos(tmp_path)
++    _manifest(repos, "v2.0.0", anchor_commit=SHA_A)
++    (repos.work / "docs/testing/v2.0.0" / REPORT).write_text(
++        "Status: complete\n\nold\n", encoding="utf-8"
++    )
++    word, fields = _stub(repos, "v2.0.0", "docs/testing/v2.0.0")
++    assert word == "CREATED" and fields["mode"] == "beside"
++    assert (
++        _load(repos, "docs/testing/v2.0.0", MANIFEST + ".new")["anchor_commit"] == SHA_A
++    )
++    # the finished pair beside it is untouched
++    assert _load(repos, "docs/testing/v2.0.0")["anchor_commit"] == SHA_A
++
++
++def test_the_anchor_report_names_the_exact_commit_and_what_needs_the_tag(tmp_path):
++    repos = make_repos(tmp_path)
++    _stub(repos, "v2.0.0", "out", "--anchor", SHA_A)
++    report = (repos.work / "out" / REPORT).read_text(encoding="utf-8")
++    body = report.split("-->", 1)[1]
++    assert f"`v2.0.0` at `{SHA_A}`" in body
++    assert "untagged" in body
++    assert "Needs the tag:" in body
++    assert "<anchor_commit>" not in body
++
++
++@pytest.mark.parametrize(
++    "extra",
++    [
++        ("--bogus", "x"),
++        ("--anchor",),
++        ("--anchor", SHA_A, "--anchor", SHA_B),
++        ("--since",),
++    ],
++)
++def test_stub_still_refuses_an_unknown_flag_a_missing_value_or_a_repeat(
++    tmp_path, extra
++):
++    """Regression guard for the strict parser: the optional flags must not loosen it."""
++    repos = make_repos(tmp_path)
++    result = subprocess.run(
++        [
++            sys.executable,
++            str(SCRIPT),
++            "stub",
++            "v2.0.0",
++            "--dir",
++            "out",
++            "--templates",
++            str(TEMPLATES),
++            *extra,
++        ],
++        cwd=repos.work,
++        env=env(),
++        text=True,
++        capture_output=True,
++    )
++    assert result.returncode == 2
++    assert not (repos.work / "out").exists()
++
++
++# --- finish: the anchor refusals and the anchored finish (case 5) ----------------------------------
++
++
++def test_finish_refuses_a_tag_route_pair_that_dropped_the_stored_anchor(tmp_path):
++    repos = make_repos(tmp_path)
++    rel = "docs/testing/v2.0.0"
++    _manifest(repos, "v2.0.0", anchor_commit=SHA_A)
++    (repos.work / rel / REPORT).write_text(
++        "Status: complete\n\nold\n", encoding="utf-8"
++    )
++    _stub(repos, "v2.0.0", rel)
++    new = _load(repos, rel, MANIFEST + ".new")
++    new["anchor_commit"] = None
++    (repos.work / rel / (MANIFEST + ".new")).write_text(
++        json.dumps(new), encoding="utf-8"
++    )
++    word, fields = _finish(repos, "v2.0.0", rel)
++    assert word == "REFUSED" and fields["reason"] == "manifest-anchor-dropped"
++    assert _load(repos, rel, MANIFEST + ".new")["status"] == "incomplete"
++    assert (
++        _load(repos, rel)["anchor_commit"] == SHA_A
++    )  # the old pair is still the finished one
++
++
++def test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor(tmp_path):
++    repos = make_repos(tmp_path)
++    rel = "docs/testing/v2.0.0"
++    _manifest(repos, "v2.0.0", anchor_commit=SHA_A)
++    (repos.work / rel / REPORT).write_text(
++        "Status: complete\n\nold\n", encoding="utf-8"
++    )
++    _stub(repos, "v2.0.0", rel)
++    new = _load(repos, rel, MANIFEST + ".new")
++    new["anchor_commit"] = (
++        SHA_B  # for example the tagged commit instead of the stored anchor
++    )
++    (repos.work / rel / (MANIFEST + ".new")).write_text(
++        json.dumps(new), encoding="utf-8"
++    )
++    word, fields = _finish(repos, "v2.0.0", rel)
++    assert word == "REFUSED" and fields["reason"] == "manifest-anchor-dropped"
++    assert _load(repos, rel)["anchor_commit"] == SHA_A
++
++
++def test_an_anchored_rerun_may_replace_the_stored_anchor_with_its_own(tmp_path):
++    """Regression guard (holds on the earlier condition too): the carry rule is for the tag route,
++    an anchored rerun has a new prep commit of its own."""
++    repos = make_repos(tmp_path)
++    rel = "docs/testing/v2.0.0"
++    _manifest(repos, "v2.0.0", anchor_commit=SHA_A)
++    (repos.work / rel / REPORT).write_text(
++        "Status: complete\n\nold\n", encoding="utf-8"
++    )
++    _stub(repos, "v2.0.0", rel, "--anchor", SHA_B)
++    word, fields = _finish(repos, "v2.0.0", rel)
++    assert word == "DONE" and fields["mode"] == "beside"
++    assert _load(repos, rel)["anchor_commit"] == SHA_B
++
++
++def test_finish_keeps_the_carried_anchor_of_a_repair_run(tmp_path):
++    repos = make_repos(tmp_path)
++    rel = "docs/testing/v2.0.0"
++    _manifest(repos, "v2.0.0", anchor_commit=SHA_A)
++    (repos.work / rel / REPORT).write_text(
++        "Status: complete\n\nold\n", encoding="utf-8"
++    )
++    _stub(repos, "v2.0.0", rel)
++    word, fields = _finish(repos, "v2.0.0", rel)
++    assert word == "DONE" and fields["mode"] == "beside"
++    data = _load(repos, rel)
++    assert data["status"] == "complete" and data["anchor_commit"] == SHA_A
++
++
++@pytest.mark.parametrize("bad", ["abc123", "Z" * 40, SHA_A[:-1], SHA_A + "a"])
++def test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex(tmp_path, bad):
++    repos = make_repos(tmp_path)
++    _stub(repos, "v2.0.0", "out", "--anchor", bad)
++    word, fields = _finish(repos, "v2.0.0", "out")
++    assert word == "REFUSED" and fields["reason"] == "manifest-anchor-invalid"
++    assert _load(repos, "out")["status"] == "incomplete"
++    assert (repos.work / "out" / REPORT).read_text().splitlines()[
++        0
++    ] == "Status: incomplete"
++
++
++def test_an_anchor_route_manifest_with_tag_equal_to_the_version_finishes(tmp_path):
++    repos = make_repos(tmp_path)
++    _stub(repos, "v2.0.0", "out", "--anchor", SHA_A)
++    word, fields = _finish(repos, "v2.0.0", "out", "unverified")
++    assert word == "DONE" and fields["mode"] == "inplace"
++    data = _load(repos, "out")
++    assert data["status"] == "complete" and data["lineage"] == "unverified"
++    assert data["anchor_commit"] == SHA_A and data["tag"] == "v2.0.0"
++    # and it is the baseline of the next release, with its stored anchor
++    sub, word, fields, code = run_resolve(
++        repos.work, "baseline", "v2.1.0", "--output", "out"
++    )
++    assert word == "FOUND" and fields["anchor_commit"] == SHA_A
+diff --git a/tests/skills/test_post_release_manifest.py b/tests/skills/test_post_release_manifest.py
+index b60fc59c8..22fc8880e 100644
+--- a/tests/skills/test_post_release_manifest.py
++++ b/tests/skills/test_post_release_manifest.py
+@@ -65,6 +65,28 @@ def test_manifest_template_workstreams_are_still_only_a_b_c():
+         assert not [key for key in row if "guide" in key], row
+ 
+ 
++def test_manifest_template_holds_the_anchor_keys_and_stays_schema_two():
++    data = _template()
++    assert data["schema_version"] == 2
++    for key in ("anchor_kind", "anchor_commit", "since"):
++        assert key in data, key
++    assert data["anchor_commit"] is None and data["since"] is None
++    assert "note" in data["workstreams"]["C_install_deploy"]["e2e"]
++    comment = data["_comment"]
++    for word in ("anchor_kind", "anchor_commit", "since"):
++        assert word in comment, word
++
++
++def test_report_template_names_the_anchor_the_tag_need_and_the_install_owner():
++    text = _REPORT.read_text(encoding="utf-8")
++    assert "**Version / anchor:**" in text
++    assert "**Version / tag:**" not in text
++    assert "diff base: the stored anchor, `--since`, or the tag" in text
++    assert "**Needs the tag:**" in text
++    assert "n-a: proof owned by release testing (anchor route)" in text
++    assert "Nothing to run: the caller commits these edits" in text
++
++
+ def test_report_template_first_line_is_the_run_status():
+     first = _REPORT.read_text(encoding="utf-8").splitlines()[0]
+     assert first == "Status: incomplete"
+@@ -729,7 +751,7 @@ def test_finish_with_an_unknown_lineage_is_a_usage_error(tmp_path):
+ 
+ # A value is plain text or a shell-quoted word (a folder name with spaces is printed quoted).
+ _LINE = re.compile(
+-    r"^RESOLVE (tag|lineage|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
++    r"^RESOLVE (tag|lineage|anchor|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
+ )
+ 
+ 
+@@ -754,6 +776,20 @@ _SHAPE_CASES = [
+     pytest.param(None, ("tag", "bad..name"), "TAG_BAD_NAME", id="tag-bad-name"),
+     pytest.param(_prep_tag, ("lineage", "v1.1.0"), "PASSED", id="lineage-passed"),
+     pytest.param(None, ("lineage", "v9.9.9"), "TAG_MISSING", id="lineage-missing"),
++    # Regression guards: the two `anchor` cases below already hold on the code before this task
++    # (the subcommand came in the task before); they keep its lines in the one documented shape.
++    pytest.param(
++        None,
++        ("anchor", "v1.1.0", "--commit", "no-such-ref"),
++        "ANCHOR_BAD_REF",
++        id="anchor-bad-ref-regression-guard",
++    ),
++    pytest.param(
++        None,
++        ("anchor", "v1.1.0", "--commit", "HEAD"),
++        "ANCHOR_VERSION_UNKNOWN",
++        id="anchor-version-unknown-regression-guard",
++    ),
+     pytest.param(None, ("baseline", "v1.1.0"), "NONE", id="baseline-none"),
+     pytest.param(
+         _prep_finished,
+@@ -762,6 +798,12 @@ _SHAPE_CASES = [
+         id="baseline-found",
+     ),
+     pytest.param(None, _STUB, "CREATED", id="stub-created"),
++    pytest.param(
++        None,
++        (*_STUB, "--anchor", "a" * 40, "--since", "b" * 40),
++        "CREATED",
++        id="stub-created-anchor",
++    ),
+     pytest.param(
+         None,
+         ("stub", "v1.1.0", "--dir", "o", "--templates", "nowhere"),

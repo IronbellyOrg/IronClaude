@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261218-002809
+plan_path: ./TASK-WF-remediationSourc-20261218-002809.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/troubleshoot/bug-coord_watch-never-seeds-removed-worker-20261217222904/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/archive/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/REPORT.md
+unresolved:
+  - "reflect_status records the re-review of this repaired package (scope: changed lines plus prior blockers, verdict PASS, ./artifacts/re-review-1.md); reflect_report_path is the first, full review of the superseded plan (that review's own status was partial: the evidence validator dropped 1 of 74 citations, and its verdict was FAIL with MF-1 and MF-2 blocking, both repaired here)"
+  - "Medium findings of the first review were not repaired by design and are follow-up candidates: MF-3 (scan() cannot set a row's rule; add a rules mapping), MF-4 (no type-check step for the spec's 'no new type errors'), MF-5 (the cleaned flag can hide a real change on a row whose contract was read); details in the reflect_report_path file"
+  - "Minor notes from the re-review: the reworded grep check may still hit the existing startswith/removeprefix on contract source names (F1); the (MF-1) and (MF-2) tags in the plan point at labels in the archived report (F2)"
+  - "Evidence files this plan names under ./artifacts/ (live-payload-reduced.json, replay_tick.py, hc1-negative-witness-unfixed.txt) were copied from the archived package into this one by Read and Write after placement (byte-identical, checked with cmp); the remediation tool places only its own four files"
+supersedes: TASK-WF-remediationSourc-20261217-232437
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 5}
+fix_cycles: 1
+reviewed_plan_sha256: bde472ce2d271b67f03a417fa5366cffc924fd5598f03cf138dada0eecc0113d

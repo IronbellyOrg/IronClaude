@@ -1,0 +1,2 @@
+890a827ef3c4c6dcdcadfed324daebcb6da47e7a
+Q6 extras for the A4 attempt: lint skip, typecheck skip, test skip (the task changes only working files under .dev/issues/1298/coverage/; no product code or test exists to run).

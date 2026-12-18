@@ -1,0 +1,3 @@
+22b6a62a2ea1e1ca95702a775096e201da5f10d8
+A1 r1-1 F1.1 note tests/skills/test_issue_orca_worktree.py:3275 ac=T4.AC1 n,n,n,n one test of the seven-file run fails at its own staging step in a temporary repository before it reaches any repository code; the test file is not in the touched set; not reproduced at the start sha because the launch guard refuses the reproduction command
+A1 r1-1 F1.2 note src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:91 ac=scope n,n,n,n two sentences beyond the listed ones (ids from the preamble, outcome failed mapping) repeat the brief sentences; kept

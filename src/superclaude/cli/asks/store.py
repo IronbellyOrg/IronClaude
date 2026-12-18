@@ -147,6 +147,10 @@ def observe(
                     "options": ask.get("options") or [],
                     "payload_hash": digest,
                     "project_key": ask.get("project_key"),
+                    # issue 1298: outside the payload hash, so a change never sets ``conflict``
+                    "source_path": ask.get("source_path"),
+                    "quality": list(ask.get("quality") or []),
+                    "repairs": ask.get("repairs"),
                     "first_seen": stamp,
                     "last_seen": stamp,
                     "run_id": run_id,
@@ -158,6 +162,11 @@ def observe(
             row["last_seen"] = stamp
             if run_id is not None:
                 row["run_id"] = run_id
+            # the quality list, the file and the repair link are refreshed on every scan: a rewrite or
+            # an announcement can change them while the question text (the hash) stays the same
+            row["source_path"] = ask.get("source_path")
+            row["quality"] = list(ask.get("quality") or [])
+            row["repairs"] = ask.get("repairs")
             if row.get("project_key") is None and ask.get("project_key") is not None:
                 row["project_key"] = ask[
                     "project_key"

@@ -1,0 +1,2 @@
+348d0008f38e4ddcf45b9e00953b12c1c3d83741
+A1 r1-1 F1.1 note tests/coord_watch/test_module.py:480-487 ac=T5.AC1 amiss=n,false=n,harm=n,constraint=n the world.calls == [] check after the first cleaned scan of the new-decision case holds trivially even before Task 6, because a candidate is only confirmed on the second scan; the candidate drop itself is pinned by the diff_fields cases with and without cleaned, as the task text says

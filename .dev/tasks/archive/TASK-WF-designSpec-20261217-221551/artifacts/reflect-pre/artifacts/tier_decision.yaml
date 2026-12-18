@@ -1,0 +1,24 @@
+selected_tier: 2
+fired_rule_number: 4              # S_domains 4 (code, tests, docs, config) is 3 or more; STOP rows 1 and 2 were also closed by S_scope 35 and by the coverage_degraded pre-filter
+coverage_degraded: parsed-sparse  # 22 inferred rows against 4 parsed rows (Step 1B.2b): the Tier 1 stop is forbidden table-wide
+surface_unreached: null
+composite_score: 9
+per_signal_breakdown:
+  scope_size: 2          # 35 allowed paths
+  task_count: 2          # 30 tasks in 9 phases
+  blast_radius: 2        # sweep, ask ledger, relay, worker contract, hook registration, tests that read the templates
+  spec_density: 2        # 398-line design, 22 inferred requirement rows
+  ambiguity_signals: 1   # owner decisions D1 and D2 open; the build assumes the recommended answers
+escalation_reason: "coverage_degraded parsed-sparse forbids the Tier 1 stop; S_domains 4 fires rule 4; blind calibration of the Tier 1 card was 0.61 (below 0.85, rule 6); one blocking finding open on the card"
+confidence_calibrated: 0.61
+S_scope: 35
+S_domains: 4
+S_dev_density: 0.1154
+coverage_pct: 1.0
+coverage_pct_union: 0.8846
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
+t2_model_class_diversity: full     # three aliases set (tier1a, tier1b, tier2)
+t2_vendor_diversity: single        # all Anthropic
+calibrator_diversity: full         # calibrator opus; reviewers sonnet and haiku

@@ -1,0 +1,4653 @@
+diff --git a/.dev/issues/1298/coverage/baseline-results.json b/.dev/issues/1298/coverage/baseline-results.json
+new file mode 100644
+index 000000000..9c744cac7
+--- /dev/null
++++ b/.dev/issues/1298/coverage/baseline-results.json
+@@ -0,0 +1,4005 @@
++{
++ "results": {
++  "36e8fdc4-b330-4dc5-9e15-78581ec20189": {
++   "log": 2,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "4136e498-f76e-4f85-8c6c-0b2d885cee0a": {
++   "log": 2,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "d0a89ffc-596d-4a06-9dad-b7bd9ab604e6": {
++   "log": 2,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e402fd26-4ac1-452e-899f-639e61099f6d": {
++   "log": 3,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [
++    "dispatch"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "2d5a7086-336b-4266-b4ef-581ed55635ec": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "3df3d2b8-3cc5-43af-9097-758fb990540b": {
++   "log": 6,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "560dbef3-07e7-471a-90cb-050e89a85b9f": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "9c33461d-d933-4051-8c1b-99bc811e0690": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "a1eeffa0-94ea-454c-ba10-176f6711b758": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "a2a6ba3b-b744-4320-8f87-dc9f5e3e3c35": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bdbff955-c261-45f8-9938-0994b7242c18": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "cfc0ab64-ee86-4da7-bc94-b2590b23e1f8": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "d9233b93-c08d-4033-b84e-d4df50eb8fb6": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "da897806-e331-4eab-9955-f687c9acfc9b": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e18b429d-a2ed-4238-9ba0-f26fc3aae015": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "ef34ad01-8162-4ca6-ba95-7b9d594e224d": {
++   "log": 6,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "00cbcaed-a451-4dbf-b293-92753e00e427": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "03ccc9d5-4397-4d65-b913-ba39d6db8282": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "1cf494e1-91f5-4a7c-b102-a92013e363c8": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "795b833b-168c-495b-90b3-d71df1ac646c": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "995b241f-5c3a-498e-bb7a-82afa85a8990": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "9cff0689-13a1-4d43-96df-956576a6a5a7": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "a7986a29-beed-4a3f-827e-7bfa7f1784a0": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "b1794706-82d1-4d08-b8f3-4e9eab84dded": {
++   "log": 8,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bef84a66-835f-4114-8d40-b59c42c4d283": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c71fe393-672f-4574-9979-5e4c9e231272": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "cd85e659-e11a-4585-8ea4-42db0c2e74cb": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "cdd3b4b2-8e83-4f1e-adf7-04dcdf917092": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "write-content"
++  },
++  "cf603410-9559-4461-8694-95e6307bfc3f": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e4a429a9-6354-42ab-ae07-aa5ccdd6c956": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e86211e7-90ed-4079-b27b-096a686ece48": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "ec27f51b-e0d8-4219-9992-4a89aed3f14a": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "f63c5720-02a4-4fe3-8a14-adf8f3de9063": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "fa00cbbe-fe9b-448e-9384-bb79c9e52b22": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "09af1787-5ccd-49de-8d57-628ccbba82c6": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "0a201140-a296-498f-98ec-1e3c69c8ba22": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "0d71930d-039e-4d6c-931e-49fc0287c9a1": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "0f35b940-d1c3-4a26-956f-45672e387809": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "105ba321-6fac-492a-bf02-b5ba716e0931": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "1f81ffe4-e366-426d-a0ae-a737f0b393ad": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "1f8ed989-aa47-4c9e-bf5d-9dcb82e3ccec": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "20e194c6-b1ca-4a12-a6ae-e10374fd492d": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "23726e73-a134-458c-989f-62fb026ec6e4": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "24ed6d93-8a81-429d-9337-851763a5c000": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "2958ca81-a758-44be-a2f1-e55d532d29c5": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "2a19c55b-fbe1-4853-96bb-46440b5ad488": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "2e2e6e5f-0198-4427-b8f4-2249df49fc64": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "33c5d1fb-596c-47f4-abb7-97508adb0cdd": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "36da72c8-f07d-4da2-bc28-9e20c1d5a0f8": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "37a551c8-b836-4165-8d5a-150d4fafcc31": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "3f57d368-acac-4d75-a3fd-05aea080245f": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "40d6b45b-819d-49db-ab99-1fb4ee2b866d": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "425e0c12-eccf-46f4-852c-1183a9ea65aa": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "46fcf6eb-38a5-4c9e-8038-06c7a5bc5674": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "4ac1eae7-2c09-473f-a949-e51e3b77c3a5": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "51b5b2d8-c82e-4d6f-b271-bb745a988b3a": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "58e45b0a-be26-46f9-bff5-4783c3f38881": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "5e1e86dd-479a-44c3-950e-4feef730527f": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "63835151-897d-4541-a0de-a78ae822ee63": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "66056b1f-42f5-4c92-9153-d6e4d99bd0bf": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "6ebf6a36-d096-4df1-aefa-a8bbe4ccf85d": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "6f758840-7261-4436-8da4-ffca7b5f4b2a": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "7c93d4ee-acf2-47c0-bfd6-86d8d4181de7": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "80348bb6-8ed0-4f37-b3ed-5c84f069d331": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "81a8f4a3-0336-497f-a567-5a4604a9333f": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "83f8f2fc-7835-462a-9343-ee8b2a672e3c": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "8cf7d490-dc9e-4436-9339-3a4fa9f45997": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "8db754d6-11a0-4542-8f10-3bff31b3b60b": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "9555fd1a-7ab6-4b2e-8707-83a752a42e65": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "956b2b4f-2cb1-4dcf-89a4-3ac03107d2d5": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "95cc6772-f63f-4257-a03e-32712daca70e": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "9a024091-7cae-43dc-b14d-c6c5fb89ee5e": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "9c78117f-efc3-4844-8fca-dfc9dbb0435a": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "9fde2bb5-3ec5-4847-a9d7-fb5cd8737bb4": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "a0523d9c-fa3e-44df-b4bc-5e9280f1270d": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "a4292ed1-3280-4c36-8ebe-4fd52d7991dc": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "aad13e1d-2a68-4d83-a6c5-80483a348be4": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "b65157f4-0ee7-4778-8907-b6f474cc2265": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bc5fb415-b20f-40a6-9b10-aa0313bdaa5b": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bd6cc251-6a80-4713-944e-4882dc83ca44": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "be873154-dfb0-4029-ba1a-88c2374ae306": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "d0f3c723-2b13-49e9-925d-8b7f6471fc97": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "d663aea7-efc1-418e-bc07-6cfda7b4ffa1": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "d99f3c1f-641e-4398-851e-4dc202c55de1": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "ddd09202-489c-4670-8b33-6b5db0fd7cf5": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e3102161-8dc2-4440-a08f-5af85499fb84": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e75570ea-4c54-47f2-913b-c86af49dc6a5": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "e900aed8-ca3c-4acf-9919-3bda405281a2": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "f2f63cb7-8f17-45f0-8225-a0eb9e647b3b": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "f43a8a11-8669-4540-8f8b-52b47155a734": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "fc2435c2-4dfc-4999-b2e0-424cd26de280": {
++   "log": 8,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "41f028f8-b140-46ac-9346-59a88022c69f": {
++   "log": 9,
++   "found": true,
++   "detected": 7,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 7,
++   "t8": [
++    true,
++    false,
++    false,
++    false,
++    false,
++    true,
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "586acb14-9ae8-4a4e-abd8-80663fb25bf5": {
++   "log": 9,
++   "found": true,
++   "detected": 2,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false,
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "98dbc998-71ee-405f-ac0e-80aeacc76489": {
++   "log": 9,
++   "found": true,
++   "detected": 3,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false,
++    false,
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "a8255ef2-3fdc-4e87-ac61-50b43cb84960": {
++   "log": 9,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "20896f82-ada2-4b0d-9a48-9be1954a317c": {
++   "log": 11,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "33d412a1-89a7-4b0a-9034-1906614e82ec": {
++   "log": 11,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "4d104f27-6e5c-4d42-8de4-e1d93a8812c2": {
++   "log": 11,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [
++    "dispatch"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "06a22b86-78f9-44de-a4e1-7e03afa4edab": {
++   "log": 11,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "941ae20c-00ac-4762-9df0-d39c18c5b1a8": {
++   "log": 11,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bb882470-dee4-4169-aceb-0e46a663864b": {
++   "log": 11,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c7c205d0-651b-4bf7-8a0b-01546a581769": {
++   "log": 11,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "c97c8eac-60c9-4f79-9fde-f41dd26e2e18": {
++   "log": 11,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "143b3d6c-48be-44fc-b2a9-a4db077cae7e": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "35cdcdbe-c7ee-42b3-b929-9bce53777dbe": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "9f3694f1-427e-4cd2-8726-dcf78a0ad1a7": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "aed07577-6f19-4360-8edc-90c637690f57": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c199958f-94fb-40c1-81d3-aaf48ddb04d8": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "4cf288f2-a5ea-446b-b094-7e4489c71c79": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "816c5f4d-fdc3-49b5-a6eb-77215698820c": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e0857008-3909-453c-a850-8c8856c710c4": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e1985a10-e384-4f79-9b4c-8d5f06bf2389": {
++   "log": 12,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "352eefd1-38db-4528-9070-2226e8f1754a": {
++   "log": 14,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "f7880b83-665c-4857-9139-aaaf2a9bfe9f": {
++   "log": 15,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "12088da7-6c0f-42ed-8395-0c059340786f": {
++   "log": 15,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "7e8e3c8a-fe18-426d-85b9-9435692b1f49": {
++   "log": 16,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "189259f2-408f-4621-bd11-1384e9165e19": {
++   "log": 17,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "a7e64b59-418b-4b55-8e93-40da8f3527b1": {
++   "log": 17,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "1ebb7334-e08a-4468-9169-13fbaca90d31": {
++   "log": 17,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "2057032d-9f67-4413-a6a4-6d8720dc64d8": {
++   "log": 17,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "2ac12f79-8174-4341-867f-7aea5cb56acf": {
++   "log": 17,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "121900a4-aa93-441e-9af7-53cee7124874": {
++   "log": 23,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "590ea0a9-30af-41ca-b42a-183220d66171": {
++   "log": 23,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "9c16be5a-2538-4773-878e-d69f2a635c46": {
++   "log": 23,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "f4c45f14-7155-4fbe-93ab-81ae6c1f1e06": {
++   "log": 23,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "0f7f4c9e-5a62-4250-a00f-e09532d2f905": {
++   "log": 24,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "390d9906-bb79-466d-bf2e-9f52a888a138": {
++   "log": 24,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "47f1fdfd-713b-41bd-8058-97fd3c89f981": {
++   "log": 24,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "5d798c5a-314c-4fd7-9985-818f7dc08dd9": {
++   "log": 24,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "a9a26335-313b-4aed-b42a-557ab551dc30": {
++   "log": 24,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "ffd72d82-6da4-4499-9d3c-a9dc6450e265": {
++   "log": 24,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "08a4dcae-c86e-4fef-a756-ea45c5316225": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "7237c735-912d-4b8d-82de-d437be7b94ce": {
++   "log": 25,
++   "found": true,
++   "detected": 2,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false,
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "733670cb-1761-440b-984a-1ac3824ed6f8": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "840f2ce7-937f-4ac2-baa9-21b0337e7fde": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "84e67e4f-f756-4797-bfa7-d3e07e7e15fa": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "8df0b20f-bc13-4d2b-ae9c-6847f94984a2": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c2fd9baf-542f-4d49-a003-0768649419aa": {
++   "log": 25,
++   "found": true,
++   "detected": 2,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false,
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c38de13d-dfe1-4060-95ee-2abe101aa9b2": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "d4326f8b-b623-4263-a60b-448e5dae650b": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "eef4b33b-b08b-4ef0-86be-8f3a1df7e3ee": {
++   "log": 25,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "46d19bf1-ab31-4507-a5f1-817d7d55ab90": {
++   "log": 27,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "59b9328f-e540-4795-b726-456b1ca6f7ef": {
++   "log": 27,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [
++    "dispatch",
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "6a3ddc0b-1b0d-4b77-9f45-13bc0d583b0c": {
++   "log": 27,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "dispatch",
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "73188ef4-1d5f-4ba2-9613-bcdf7440590f": {
++   "log": 27,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "dispatch",
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bedc1577-cdf7-4bd5-a67d-5c763e38d59c": {
++   "log": 27,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "69c0513d-79f6-4400-b1cd-adc88ad4c41e": {
++   "log": 28,
++   "found": true,
++   "detected": 3,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false,
++    false,
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "72e89545-2fb5-4f86-b40f-e3e30d1f0787": {
++   "log": 28,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "7a491145-d0df-4095-9018-8edaea8585b3": {
++   "log": 28,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "40489e5d-303e-46e6-bbe5-3a130c5550cb": {
++   "log": 30,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "24f8fd95-ba73-46af-8678-2fcbd5fa6aee": {
++   "log": 30,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "ca053846-d6a9-4eef-b287-ca02064126c8": {
++   "log": 31,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "488ee995-d3bd-45e5-8da1-ad0c928a15bc": {
++   "log": 32,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "7e5c1afd-55f5-47d9-9dd6-742526611b0e": {
++   "log": 32,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "895de174-a5ed-4326-8fba-c36e9fcdbcc9": {
++   "log": 32,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "8e0f2bec-0aaa-4666-baa3-d3bf7d65d4f3": {
++   "log": 32,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "a5ce432a-6ddd-4c26-b1e8-9d47213ce2b3": {
++   "log": 32,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "f1015a0d-07a0-42f6-ae4e-70df3ed86433": {
++   "log": 32,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "528f6fb8-0b90-45ec-8830-ee86d0b4f44e": {
++   "log": 32,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "2c4d25d4-3cf6-4b11-a106-cf16f7727fc4": {
++   "log": 33,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "e4842668-3fa6-4771-931b-cef9eb8754dc": {
++   "log": 33,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "5b1ea109-3ac6-41b0-bb20-ed33717e48f0": {
++   "log": 33,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "c3a32153-f191-45d6-b43b-90950450fc63": {
++   "log": 33,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "d3c3f4d3-7283-4630-b3e0-7770bee199bd": {
++   "log": 33,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "ebca600a-3793-42a8-ba94-daf4c03fa9d5": {
++   "log": 33,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "f88655d7-d0ce-4581-8f3d-83a8e2a18621": {
++   "log": 33,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "07faa751-d0d1-4d15-8e57-04eec979c073": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "0ea32a78-d7f7-490e-8859-5d6023e1b16a": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "140cf431-165a-44d2-b0ed-2f643563faf0": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "2bfaa6e0-ca34-4ecd-95b3-720d028cdd52": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "2f6c495f-dee6-4890-87de-79eb50b59107": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "60860fd6-7d22-4a47-bd49-f8ae9a90052a": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "82e0e3e0-0c2a-4bce-94b8-ca5665843a4b": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "94a82a83-e5fb-416c-9309-f05de202bb3b": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c306c837-b7e2-4d5a-a9b5-f0a813d8d8c0": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "c470064f-8708-48b0-a80d-d60a91711a7b": {
++   "log": 35,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 3,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "4210e41b-33a3-48f1-97d9-f34597749231": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "write-content"
++  },
++  "66defd3a-44e9-42c9-8df1-d3c75921accf": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "8c67e199-18d4-4818-91e2-26741339d1c5": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "d1a2d5c4-228b-4371-a86e-eac6123e7bc4": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e759963a-89d9-476c-b915-a721ba3af0b6": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "efd68ffa-cca8-4e0e-9287-7fc372cc1252": {
++   "log": 35,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "6da3b848-d4a3-40a7-891e-5eeb5a526d13": {
++   "log": 36,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "7b620a00-d961-4b10-a19f-22d7460e0932": {
++   "log": 36,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "7b9b7879-d57f-4d08-8357-51da9bf8a568": {
++   "log": 36,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "8a432369-d6ec-4f2e-9fa0-6237040ada7f": {
++   "log": 36,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "a4608999-f53a-42ff-950a-4c332e308088": {
++   "log": 36,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "bdc4c452-05f9-4769-87f7-5c395fcdf466": {
++   "log": 36,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "038f293d-bb98-4b95-9118-6f5f81a6a9af": {
++   "log": 36,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "320e51cc-b4fd-4027-ba15-473a123bb944": {
++   "log": 36,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "4c15b21d-8dc0-4f58-af50-e03c2e0ff8a9": {
++   "log": 36,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "aff60765-6c18-446f-973c-0f2edcd55167": {
++   "log": 36,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "3c84944d-1ed8-4858-95f9-ddfff1f9675b": {
++   "log": 37,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "9cd576fd-0fdf-4e0c-894f-b7910f3179be": {
++   "log": 37,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "55d0604a-c311-42f7-86bd-b93181fb0a42": {
++   "log": 38,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "e37fbb31-d9d6-4619-9054-5eb634e10374": {
++   "log": 40,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "717da589-7eb7-4e32-9021-9caf2542e11d": {
++   "log": 43,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "a5a541c7-7d98-4471-8d76-18be48bad232": {
++   "log": 44,
++   "found": true,
++   "detected": 5,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 5,
++   "t8": [
++    false,
++    true,
++    true,
++    true,
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "b675ca6b-87f4-4c52-8828-725a9f1ee8e9": {
++   "log": 46,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    true
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "899ac32d-08a0-4026-a030-1d48a9641836": {
++   "log": 47,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "marker"
++   ],
++   "exchange_n": 1,
++   "t8": [
++    false
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "c6248570-ed7a-4eac-9064-e780ac678cf8": {
++   "log": 47,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "1092bdff-3cb4-400f-8778-df73e2a3adc0": {
++   "log": 48,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "dispatch"
++   ],
++   "exchange_kinds": [
++    "dispatch",
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "85e95b13-8af8-4470-b817-1b559687f59e": {
++   "log": 48,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "marker"
++   ],
++   "exchange_kinds": [
++    "dispatch",
++    "marker"
++   ],
++   "exchange_n": 2,
++   "t8": [
++    true
++   ],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "1ec7395c-6421-465a-ba32-36ed9ab7716a": {
++   "log": 49,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "ce827c20-853b-457b-b9d2-257e42933d90": {
++   "log": 49,
++   "found": true,
++   "detected": 1,
++   "kinds": [
++    "selection"
++   ],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [
++    false
++   ],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "5f288a0f-3b0e-403d-9115-6e2fb3833d07": {
++   "log": 49,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "804c17ea-ab12-40a3-bc4a-a8f6df8deb6a": {
++   "log": 49,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "8cebf164-d091-4908-b0c4-c7fa8b5d9fcd": {
++   "log": 49,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "e1cdfdac-688d-4cee-a6d9-f4a416c15ac2": {
++   "log": 49,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": true,
++   "t8_rec_source": "message-tail"
++  },
++  "513250a7-5cc9-4ec4-828a-0ec0523df141": {
++   "log": 50,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "6d557afc-bd74-4dec-add3-c310b7349ee3": {
++   "log": 50,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "6db11e23-cf15-43db-a200-2dc3352ec12d": {
++   "log": 50,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "8e280a28-ea9e-48a1-a10a-ad8138883cbf": {
++   "log": 50,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "c7461f89-e05e-4001-b746-10875eafe40a": {
++   "log": 50,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  },
++  "f0bc55c4-c984-4d0a-8078-a2b362bac3bc": {
++   "log": 50,
++   "found": true,
++   "detected": 0,
++   "kinds": [],
++   "exchange_kinds": [],
++   "exchange_n": 0,
++   "t8": [],
++   "t8_rec": false,
++   "t8_rec_source": "message-tail"
++  }
++ },
++ "unlabelled": [
++  [
++   3,
++   "e60bcca7-e20e-49ad-899a-a494b65fd0c1",
++   "dispatch"
++  ],
++  [
++   9,
++   "8d8396b8-7c00-42e7-a1b1-6d6925b23a9f",
++   "dispatch"
++  ],
++  [
++   9,
++   "8d8396b8-7c00-42e7-a1b1-6d6925b23a9f",
++   "dispatch"
++  ]
++ ],
++ "boundary_open": [
++  [
++   6,
++   "e18b429d-a2ed-4238-9ba0-f26fc3aae015",
++   "marker"
++  ],
++  [
++   23,
++   "f4c45f14-7155-4fbe-93ab-81ae6c1f1e06",
++   "marker"
++  ],
++  [
++   27,
++   "46d19bf1-ab31-4507-a5f1-817d7d55ab90",
++   "marker"
++  ],
++  [
++   27,
++   "bedc1577-cdf7-4bd5-a67d-5c763e38d59c",
++   "marker"
++  ],
++  [
++   35,
++   "2bfaa6e0-ca34-4ecd-95b3-720d028cdd52",
++   "marker"
++  ],
++  [
++   44,
++   "a5a541c7-7d98-4471-8d76-18be48bad232",
++   "marker"
++  ],
++  [
++   44,
++   "a5a541c7-7d98-4471-8d76-18be48bad232",
++   "marker"
++  ],
++  [
++   44,
++   "a5a541c7-7d98-4471-8d76-18be48bad232",
++   "marker"
++  ],
++  [
++   44,
++   "a5a541c7-7d98-4471-8d76-18be48bad232",
++   "marker"
++  ],
++  [
++   44,
++   "a5a541c7-7d98-4471-8d76-18be48bad232",
++   "marker"
++  ]
++ ],
++ "final_total": 2915,
++ "final_hits": [
++  "4136e498-f76e-4f85-8c6c-0b2d885cee0a",
++  "36e8fdc4-b330-4dc5-9e15-78581ec20189",
++  "36da72c8-f07d-4da2-bc28-9e20c1d5a0f8",
++  "20e194c6-b1ca-4a12-a6ae-e10374fd492d",
++  "00cbcaed-a451-4dbf-b293-92753e00e427",
++  "647d679d-a035-472d-abc6-59ae2b59b1ba",
++  "bef84a66-835f-4114-8d40-b59c42c4d283",
++  "03ccc9d5-4397-4d65-b913-ba39d6db8282",
++  "5f7c4f6a-6895-46e7-aa26-147da3406aa7",
++  "40d6b45b-819d-49db-ab99-1fb4ee2b866d",
++  "1cf494e1-91f5-4a7c-b102-a92013e363c8",
++  "f5af414b-5cdf-405a-9754-562cfa1f0645",
++  "3caee002-f0af-4bde-af8d-0969d54811de",
++  "fa00cbbe-fe9b-448e-9384-bb79c9e52b22",
++  "9f3694f1-427e-4cd2-8726-dcf78a0ad1a7",
++  "c199958f-94fb-40c1-81d3-aaf48ddb04d8"
++ ],
++ "heur": {
++  "d0a89ffc-596d-4a06-9dad-b7bd9ab604e6": [
++   false,
++   true,
++   false
++  ],
++  "4136e498-f76e-4f85-8c6c-0b2d885cee0a": [
++   true,
++   true,
++   false
++  ],
++  "36e8fdc4-b330-4dc5-9e15-78581ec20189": [
++   true,
++   true,
++   false
++  ],
++  "a1eeffa0-94ea-454c-ba10-176f6711b758": [
++   false,
++   true,
++   true
++  ],
++  "bdbff955-c261-45f8-9938-0994b7242c18": [
++   true,
++   true,
++   true
++  ],
++  "a2a6ba3b-b744-4320-8f87-dc9f5e3e3c35": [
++   false,
++   true,
++   true
++  ],
++  "da897806-e331-4eab-9955-f687c9acfc9b": [
++   false,
++   true,
++   true
++  ],
++  "d9233b93-c08d-4033-b84e-d4df50eb8fb6": [
++   true,
++   true,
++   true
++  ],
++  "cfc0ab64-ee86-4da7-bc94-b2590b23e1f8": [
++   true,
++   true,
++   true
++  ],
++  "ef34ad01-8162-4ca6-ba95-7b9d594e224d": [
++   false,
++   true,
++   true
++  ],
++  "2d5a7086-336b-4266-b4ef-581ed55635ec": [
++   false,
++   true,
++   true
++  ],
++  "560dbef3-07e7-471a-90cb-050e89a85b9f": [
++   false,
++   true,
++   true
++  ],
++  "9c33461d-d933-4051-8c1b-99bc811e0690": [
++   true,
++   true,
++   true
++  ],
++  "e18b429d-a2ed-4238-9ba0-f26fc3aae015": [
++   false,
++   true,
++   true
++  ],
++  "ddd09202-489c-4670-8b33-6b5db0fd7cf5": [
++   false,
++   true,
++   false
++  ],
++  "795b833b-168c-495b-90b3-d71df1ac646c": [
++   false,
++   true,
++   false
++  ],
++  "9cff0689-13a1-4d43-96df-956576a6a5a7": [
++   false,
++   true,
++   false
++  ],
++  "36da72c8-f07d-4da2-bc28-9e20c1d5a0f8": [
++   true,
++   true,
++   false
++  ],
++  "9a024091-7cae-43dc-b14d-c6c5fb89ee5e": [
++   false,
++   true,
++   false
++  ],
++  "f63c5720-02a4-4fe3-8a14-adf8f3de9063": [
++   false,
++   true,
++   false
++  ],
++  "e86211e7-90ed-4079-b27b-096a686ece48": [
++   false,
++   true,
++   false
++  ],
++  "cf603410-9559-4461-8694-95e6307bfc3f": [
++   false,
++   true,
++   false
++  ],
++  "be873154-dfb0-4029-ba1a-88c2374ae306": [
++   false,
++   true,
++   false
++  ],
++  "80348bb6-8ed0-4f37-b3ed-5c84f069d331": [
++   false,
++   true,
++   false
++  ],
++  "7c93d4ee-acf2-47c0-bfd6-86d8d4181de7": [
++   false,
++   true,
++   false
++  ],
++  "b65157f4-0ee7-4778-8907-b6f474cc2265": [
++   false,
++   true,
++   false
++  ],
++  "20e194c6-b1ca-4a12-a6ae-e10374fd492d": [
++   true,
++   true,
++   false
++  ],
++  "00cbcaed-a451-4dbf-b293-92753e00e427": [
++   true,
++   true,
++   false
++  ],
++  "aad13e1d-2a68-4d83-a6c5-80483a348be4": [
++   false,
++   true,
++   false
++  ],
++  "6f758840-7261-4436-8da4-ffca7b5f4b2a": [
++   false,
++   true,
++   false
++  ],
++  "647d679d-a035-472d-abc6-59ae2b59b1ba": [
++   true,
++   true,
++   false
++  ],
++  "bef84a66-835f-4114-8d40-b59c42c4d283": [
++   true,
++   true,
++   false
++  ],
++  "6ebf6a36-d096-4df1-aefa-a8bbe4ccf85d": [
++   false,
++   true,
++   false
++  ],
++  "3f57d368-acac-4d75-a3fd-05aea080245f": [
++   false,
++   true,
++   false
++  ],
++  "e900aed8-ca3c-4acf-9919-3bda405281a2": [
++   false,
++   true,
++   false
++  ],
++  "09af1787-5ccd-49de-8d57-628ccbba82c6": [
++   false,
++   true,
++   false
++  ],
++  "e75570ea-4c54-47f2-913b-c86af49dc6a5": [
++   false,
++   true,
++   false
++  ],
++  "105ba321-6fac-492a-bf02-b5ba716e0931": [
++   false,
++   true,
++   false
++  ],
++  "9555fd1a-7ab6-4b2e-8707-83a752a42e65": [
++   false,
++   true,
++   false
++  ],
++  "1f8ed989-aa47-4c9e-bf5d-9dcb82e3ccec": [
++   false,
++   true,
++   false
++  ],
++  "8cf7d490-dc9e-4436-9339-3a4fa9f45997": [
++   false,
++   true,
++   false
++  ],
++  "d0f3c723-2b13-49e9-925d-8b7f6471fc97": [
++   false,
++   true,
++   false
++  ],
++  "bc5fb415-b20f-40a6-9b10-aa0313bdaa5b": [
++   false,
++   true,
++   false
++  ],
++  "f2f63cb7-8f17-45f0-8225-a0eb9e647b3b": [
++   false,
++   true,
++   false
++  ],
++  "0a201140-a296-498f-98ec-1e3c69c8ba22": [
++   false,
++   true,
++   false
++  ],
++  "95cc6772-f63f-4257-a03e-32712daca70e": [
++   false,
++   true,
++   false
++  ],
++  "2958ca81-a758-44be-a2f1-e55d532d29c5": [
++   false,
++   true,
++   false
++  ],
++  "66056b1f-42f5-4c92-9153-d6e4d99bd0bf": [
++   false,
++   true,
++   false
++  ],
++  "03ccc9d5-4397-4d65-b913-ba39d6db8282": [
++   true,
++   true,
++   false
++  ],
++  "9fde2bb5-3ec5-4847-a9d7-fb5cd8737bb4": [
++   false,
++   true,
++   false
++  ],
++  "9c78117f-efc3-4844-8fca-dfc9dbb0435a": [
++   false,
++   true,
++   false
++  ],
++  "0f35b940-d1c3-4a26-956f-45672e387809": [
++   false,
++   true,
++   false
++  ],
++  "2a19c55b-fbe1-4853-96bb-46440b5ad488": [
++   false,
++   true,
++   false
++  ],
++  "4ac1eae7-2c09-473f-a949-e51e3b77c3a5": [
++   false,
++   true,
++   false
++  ],
++  "a0523d9c-fa3e-44df-b4bc-5e9280f1270d": [
++   false,
++   true,
++   false
++  ],
++  "a4292ed1-3280-4c36-8ebe-4fd52d7991dc": [
++   false,
++   true,
++   false
++  ],
++  "46fcf6eb-38a5-4c9e-8038-06c7a5bc5674": [
++   false,
++   true,
++   false
++  ],
++  "5f7c4f6a-6895-46e7-aa26-147da3406aa7": [
++   true,
++   true,
++   false
++  ],
++  "40d6b45b-819d-49db-ab99-1fb4ee2b866d": [
++   true,
++   true,
++   false
++  ],
++  "bd6cc251-6a80-4713-944e-4882dc83ca44": [
++   false,
++   true,
++   false
++  ],
++  "1cf494e1-91f5-4a7c-b102-a92013e363c8": [
++   true,
++   true,
++   false
++  ],
++  "956b2b4f-2cb1-4dcf-89a4-3ac03107d2d5": [
++   false,
++   true,
++   false
++  ],
++  "fc2435c2-4dfc-4999-b2e0-424cd26de280": [
++   false,
++   true,
++   false
++  ],
++  "33c5d1fb-596c-47f4-abb7-97508adb0cdd": [
++   false,
++   true,
++   false
++  ],
++  "f43a8a11-8669-4540-8f8b-52b47155a734": [
++   false,
++   true,
++   false
++  ],
++  "0d71930d-039e-4d6c-931e-49fc0287c9a1": [
++   false,
++   true,
++   false
++  ],
++  "81a8f4a3-0336-497f-a567-5a4604a9333f": [
++   false,
++   true,
++   false
++  ],
++  "f5af414b-5cdf-405a-9754-562cfa1f0645": [
++   true,
++   true,
++   false
++  ],
++  "3caee002-f0af-4bde-af8d-0969d54811de": [
++   true,
++   true,
++   false
++  ],
++  "51b5b2d8-c82e-4d6f-b271-bb745a988b3a": [
++   false,
++   true,
++   false
++  ],
++  "63835151-897d-4541-a0de-a78ae822ee63": [
++   false,
++   true,
++   false
++  ],
++  "83f8f2fc-7835-462a-9343-ee8b2a672e3c": [
++   false,
++   true,
++   false
++  ],
++  "2e2e6e5f-0198-4427-b8f4-2249df49fc64": [
++   false,
++   true,
++   false
++  ],
++  "8db754d6-11a0-4542-8f10-3bff31b3b60b": [
++   false,
++   true,
++   false
++  ],
++  "1f81ffe4-e366-426d-a0ae-a737f0b393ad": [
++   false,
++   true,
++   false
++  ],
++  "ec27f51b-e0d8-4219-9992-4a89aed3f14a": [
++   false,
++   true,
++   false
++  ],
++  "e4a429a9-6354-42ab-ae07-aa5ccdd6c956": [
++   false,
++   true,
++   false
++  ],
++  "e3102161-8dc2-4440-a08f-5af85499fb84": [
++   false,
++   true,
++   false
++  ],
++  "d99f3c1f-641e-4398-851e-4dc202c55de1": [
++   false,
++   true,
++   false
++  ],
++  "fa00cbbe-fe9b-448e-9384-bb79c9e52b22": [
++   true,
++   true,
++   false
++  ],
++  "24ed6d93-8a81-429d-9337-851763a5c000": [
++   false,
++   true,
++   false
++  ],
++  "425e0c12-eccf-46f4-852c-1183a9ea65aa": [
++   false,
++   true,
++   false
++  ],
++  "37a551c8-b836-4165-8d5a-150d4fafcc31": [
++   false,
++   true,
++   false
++  ],
++  "5e1e86dd-479a-44c3-950e-4feef730527f": [
++   false,
++   true,
++   false
++  ],
++  "23726e73-a134-458c-989f-62fb026ec6e4": [
++   false,
++   true,
++   false
++  ],
++  "d663aea7-efc1-418e-bc07-6cfda7b4ffa1": [
++   false,
++   true,
++   false
++  ],
++  "58e45b0a-be26-46f9-bff5-4783c3f38881": [
++   false,
++   true,
++   false
++  ],
++  "41f028f8-b140-46ac-9346-59a88022c69f": [
++   true,
++   true,
++   true
++  ],
++  "98dbc998-71ee-405f-ac0e-80aeacc76489": [
++   false,
++   true,
++   true
++  ],
++  "586acb14-9ae8-4a4e-abd8-80663fb25bf5": [
++   false,
++   true,
++   true
++  ],
++  "a8255ef2-3fdc-4e87-ac61-50b43cb84960": [
++   false,
++   true,
++   false
++  ],
++  "06a22b86-78f9-44de-a4e1-7e03afa4edab": [
++   false,
++   true,
++   false
++  ],
++  "941ae20c-00ac-4762-9df0-d39c18c5b1a8": [
++   false,
++   true,
++   false
++  ],
++  "bb882470-dee4-4169-aceb-0e46a663864b": [
++   false,
++   true,
++   false
++  ],
++  "c97c8eac-60c9-4f79-9fde-f41dd26e2e18": [
++   false,
++   true,
++   false
++  ],
++  "c7c205d0-651b-4bf7-8a0b-01546a581769": [
++   false,
++   true,
++   false
++  ],
++  "816c5f4d-fdc3-49b5-a6eb-77215698820c": [
++   false,
++   true,
++   false
++  ],
++  "35cdcdbe-c7ee-42b3-b929-9bce53777dbe": [
++   false,
++   true,
++   false
++  ],
++  "143b3d6c-48be-44fc-b2a9-a4db077cae7e": [
++   false,
++   true,
++   false
++  ],
++  "9f3694f1-427e-4cd2-8726-dcf78a0ad1a7": [
++   true,
++   true,
++   false
++  ],
++  "aed07577-6f19-4360-8edc-90c637690f57": [
++   false,
++   true,
++   false
++  ],
++  "e1985a10-e384-4f79-9b4c-8d5f06bf2389": [
++   false,
++   true,
++   false
++  ],
++  "c199958f-94fb-40c1-81d3-aaf48ddb04d8": [
++   true,
++   true,
++   false
++  ],
++  "4cf288f2-a5ea-446b-b094-7e4489c71c79": [
++   false,
++   true,
++   false
++  ],
++  "e0857008-3909-453c-a850-8c8856c710c4": [
++   false,
++   true,
++   false
++  ],
++  "352eefd1-38db-4528-9070-2226e8f1754a": [
++   false,
++   true,
++   false
++  ],
++  "12088da7-6c0f-42ed-8395-0c059340786f": [
++   false,
++   true,
++   false
++  ],
++  "7e8e3c8a-fe18-426d-85b9-9435692b1f49": [
++   false,
++   true,
++   false
++  ],
++  "2057032d-9f67-4413-a6a4-6d8720dc64d8": [
++   false,
++   true,
++   false
++  ],
++  "2ac12f79-8174-4341-867f-7aea5cb56acf": [
++   false,
++   true,
++   false
++  ],
++  "1ebb7334-e08a-4468-9169-13fbaca90d31": [
++   false,
++   true,
++   false
++  ],
++  "9c16be5a-2538-4773-878e-d69f2a635c46": [
++   false,
++   true,
++   true
++  ],
++  "121900a4-aa93-441e-9af7-53cee7124874": [
++   false,
++   true,
++   true
++  ],
++  "590ea0a9-30af-41ca-b42a-183220d66171": [
++   false,
++   true,
++   true
++  ],
++  "f4c45f14-7155-4fbe-93ab-81ae6c1f1e06": [
++   false,
++   true,
++   true
++  ],
++  "a9a26335-313b-4aed-b42a-557ab551dc30": [
++   true,
++   true,
++   true
++  ],
++  "390d9906-bb79-466d-bf2e-9f52a888a138": [
++   true,
++   true,
++   true
++  ],
++  "47f1fdfd-713b-41bd-8058-97fd3c89f981": [
++   true,
++   true,
++   true
++  ],
++  "5d798c5a-314c-4fd7-9985-818f7dc08dd9": [
++   true,
++   true,
++   true
++  ],
++  "0f7f4c9e-5a62-4250-a00f-e09532d2f905": [
++   true,
++   true,
++   true
++  ],
++  "733670cb-1761-440b-984a-1ac3824ed6f8": [
++   true,
++   true,
++   true
++  ],
++  "08a4dcae-c86e-4fef-a756-ea45c5316225": [
++   true,
++   true,
++   true
++  ],
++  "840f2ce7-937f-4ac2-baa9-21b0337e7fde": [
++   false,
++   true,
++   true
++  ],
++  "d4326f8b-b623-4263-a60b-448e5dae650b": [
++   false,
++   true,
++   true
++  ],
++  "8df0b20f-bc13-4d2b-ae9c-6847f94984a2": [
++   false,
++   true,
++   true
++  ],
++  "eef4b33b-b08b-4ef0-86be-8f3a1df7e3ee": [
++   false,
++   true,
++   true
++  ],
++  "c38de13d-dfe1-4060-95ee-2abe101aa9b2": [
++   false,
++   true,
++   true
++  ],
++  "84e67e4f-f756-4797-bfa7-d3e07e7e15fa": [
++   false,
++   true,
++   true
++  ],
++  "7237c735-912d-4b8d-82de-d437be7b94ce": [
++   false,
++   true,
++   true
++  ],
++  "c2fd9baf-542f-4d49-a003-0768649419aa": [
++   false,
++   true,
++   true
++  ],
++  "73188ef4-1d5f-4ba2-9613-bcdf7440590f": [
++   true,
++   true,
++   true
++  ],
++  "6a3ddc0b-1b0d-4b77-9f45-13bc0d583b0c": [
++   true,
++   true,
++   true
++  ],
++  "46d19bf1-ab31-4507-a5f1-817d7d55ab90": [
++   true,
++   true,
++   true
++  ],
++  "bedc1577-cdf7-4bd5-a67d-5c763e38d59c": [
++   true,
++   true,
++   true
++  ],
++  "69c0513d-79f6-4400-b1cd-adc88ad4c41e": [
++   false,
++   true,
++   true
++  ],
++  "7a491145-d0df-4095-9018-8edaea8585b3": [
++   false,
++   true,
++   false
++  ],
++  "40489e5d-303e-46e6-bbe5-3a130c5550cb": [
++   false,
++   true,
++   false
++  ],
++  "24f8fd95-ba73-46af-8678-2fcbd5fa6aee": [
++   false,
++   true,
++   false
++  ],
++  "ca053846-d6a9-4eef-b287-ca02064126c8": [
++   false,
++   true,
++   false
++  ],
++  "a5ce432a-6ddd-4c26-b1e8-9d47213ce2b3": [
++   true,
++   true,
++   true
++  ],
++  "488ee995-d3bd-45e5-8da1-ad0c928a15bc": [
++   false,
++   true,
++   true
++  ],
++  "895de174-a5ed-4326-8fba-c36e9fcdbcc9": [
++   true,
++   true,
++   true
++  ],
++  "f1015a0d-07a0-42f6-ae4e-70df3ed86433": [
++   true,
++   true,
++   true
++  ],
++  "8e0f2bec-0aaa-4666-baa3-d3bf7d65d4f3": [
++   true,
++   true,
++   true
++  ],
++  "7e5c1afd-55f5-47d9-9dd6-742526611b0e": [
++   false,
++   true,
++   true
++  ],
++  "528f6fb8-0b90-45ec-8830-ee86d0b4f44e": [
++   false,
++   true,
++   false
++  ],
++  "e4842668-3fa6-4771-931b-cef9eb8754dc": [
++   false,
++   true,
++   true
++  ],
++  "2c4d25d4-3cf6-4b11-a106-cf16f7727fc4": [
++   false,
++   true,
++   true
++  ],
++  "d3c3f4d3-7283-4630-b3e0-7770bee199bd": [
++   false,
++   true,
++   false
++  ],
++  "f88655d7-d0ce-4581-8f3d-83a8e2a18621": [
++   false,
++   true,
++   false
++  ],
++  "5b1ea109-3ac6-41b0-bb20-ed33717e48f0": [
++   false,
++   true,
++   false
++  ],
++  "ebca600a-3793-42a8-ba94-daf4c03fa9d5": [
++   false,
++   true,
++   false
++  ],
++  "c3a32153-f191-45d6-b43b-90950450fc63": [
++   false,
++   true,
++   false
++  ],
++  "8c67e199-18d4-4818-91e2-26741339d1c5": [
++   false,
++   true,
++   false
++  ],
++  "c306c837-b7e2-4d5a-a9b5-f0a813d8d8c0": [
++   false,
++   true,
++   false
++  ],
++  "efd68ffa-cca8-4e0e-9287-7fc372cc1252": [
++   false,
++   true,
++   false
++  ],
++  "d1a2d5c4-228b-4371-a86e-eac6123e7bc4": [
++   false,
++   true,
++   false
++  ],
++  "82e0e3e0-0c2a-4bce-94b8-ca5665843a4b": [
++   false,
++   true,
++   true
++  ],
++  "e759963a-89d9-476c-b915-a721ba3af0b6": [
++   false,
++   true,
++   false
++  ],
++  "66defd3a-44e9-42c9-8df1-d3c75921accf": [
++   false,
++   true,
++   false
++  ],
++  "0ea32a78-d7f7-490e-8859-5d6023e1b16a": [
++   true,
++   true,
++   true
++  ],
++  "2f6c495f-dee6-4890-87de-79eb50b59107": [
++   true,
++   true,
++   true
++  ],
++  "60860fd6-7d22-4a47-bd49-f8ae9a90052a": [
++   true,
++   true,
++   true
++  ],
++  "140cf431-165a-44d2-b0ed-2f643563faf0": [
++   true,
++   true,
++   true
++  ],
++  "94a82a83-e5fb-416c-9309-f05de202bb3b": [
++   false,
++   true,
++   true
++  ],
++  "c470064f-8708-48b0-a80d-d60a91711a7b": [
++   true,
++   true,
++   true
++  ],
++  "07faa751-d0d1-4d15-8e57-04eec979c073": [
++   true,
++   true,
++   true
++  ],
++  "2bfaa6e0-ca34-4ecd-95b3-720d028cdd52": [
++   false,
++   true,
++   true
++  ],
++  "8a432369-d6ec-4f2e-9fa0-6237040ada7f": [
++   false,
++   true,
++   true
++  ],
++  "a4608999-f53a-42ff-950a-4c332e308088": [
++   false,
++   true,
++   true
++  ],
++  "7b9b7879-d57f-4d08-8357-51da9bf8a568": [
++   true,
++   true,
++   true
++  ],
++  "aff60765-6c18-446f-973c-0f2edcd55167": [
++   false,
++   true,
++   false
++  ],
++  "320e51cc-b4fd-4027-ba15-473a123bb944": [
++   false,
++   true,
++   false
++  ],
++  "038f293d-bb98-4b95-9118-6f5f81a6a9af": [
++   false,
++   true,
++   false
++  ],
++  "4c15b21d-8dc0-4f58-af50-e03c2e0ff8a9": [
++   false,
++   true,
++   false
++  ],
++  "9cd576fd-0fdf-4e0c-894f-b7910f3179be": [
++   false,
++   true,
++   false
++  ],
++  "55d0604a-c311-42f7-86bd-b93181fb0a42": [
++   false,
++   true,
++   false
++  ],
++  "e37fbb31-d9d6-4619-9054-5eb634e10374": [
++   false,
++   true,
++   false
++  ],
++  "717da589-7eb7-4e32-9021-9caf2542e11d": [
++   false,
++   true,
++   false
++  ],
++  "a5a541c7-7d98-4471-8d76-18be48bad232": [
++   true,
++   true,
++   true
++  ],
++  "899ac32d-08a0-4026-a030-1d48a9641836": [
++   true,
++   true,
++   true
++  ],
++  "c6248570-ed7a-4eac-9064-e780ac678cf8": [
++   false,
++   true,
++   false
++  ],
++  "85e95b13-8af8-4470-b817-1b559687f59e": [
++   false,
++   true,
++   true
++  ],
++  "8cebf164-d091-4908-b0c4-c7fa8b5d9fcd": [
++   false,
++   true,
++   false
++  ],
++  "804c17ea-ab12-40a3-bc4a-a8f6df8deb6a": [
++   false,
++   true,
++   false
++  ],
++  "e1cdfdac-688d-4cee-a6d9-f4a416c15ac2": [
++   false,
++   true,
++   false
++  ],
++  "5f288a0f-3b0e-403d-9115-6e2fb3833d07": [
++   false,
++   true,
++   false
++  ],
++  "c7461f89-e05e-4001-b746-10875eafe40a": [
++   false,
++   true,
++   false
++  ],
++  "513250a7-5cc9-4ec4-828a-0ec0523df141": [
++   false,
++   true,
++   false
++  ],
++  "8e280a28-ea9e-48a1-a10a-ad8138883cbf": [
++   false,
++   true,
++   false
++  ],
++  "f0bc55c4-c984-4d0a-8078-a2b362bac3bc": [
++   false,
++   true,
++   false
++  ],
++  "6db11e23-cf15-43db-a200-2dc3352ec12d": [
++   false,
++   true,
++   false
++  ],
++  "6d557afc-bd74-4dec-add3-c310b7349ee3": [
++   false,
++   true,
++   false
++  ]
++ },
++ "multi_q": [],
++ "hash_unchanged": [
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true,
++  true
++ ],
++ "hash_paths": [
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1298/e76cc9df-28ab-4849-bc88-4fdb4b131b0d.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronOrca-Coordinator/efaf106d-c2da-4bb2-b7aa-042bb09600fc.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-989/570d184f-2742-4af3-8d75-4efb9965ed88.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1443/65139869-d01f-4c4c-8a63-2b5b9046304b.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/bdd4d86e-1821-400a-83ec-45a3033d0177.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-566/fa4e38ab-6195-47b5-84df-86dd49f58a72.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/d7093a51-0363-4e4a-a166-173e2e92e1e4.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/2471fb62-497b-40bb-8f15-efa296348b43.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-917/dcbb2671-04ac-4f7a-9b6b-0bfbef9eef0d.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/ed9332dc-644a-4fde-bb6d-3a694a95eeef.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-634/ebb63f7f-c9ac-4e0d-9cd7-36d03ec47c17.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/8dae938e-96fc-4fb9-aed2-b92a966e02d7.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/9783c0ad-c902-4bb3-8c91-df5e8ccc2e04.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/e5b42ab1-49f9-4585-bf60-4bbf67be2771.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Ironeye-Coordinator/b8da781e-59f0-468f-b550-e91df67dc508.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/4d55cf4e-4e03-41db-8088-93006c786799.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/9e350bd5-5d23-488e-97d5-de665ed59fca.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/c60c5d30-2db2-42ff-82dc-00032b1607cc.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/435808a8-596a-42be-9cc5-9ba10a586b31.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/9f109593-3489-4218-87f0-183cfdace6f5.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-917-trkc/b621ce27-379e-42b7-b4dc-44741296daa3.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-917-trkb/2bea39e4-b27b-4a50-ad6c-77ae990d9101.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-569/f261ca19-5d64-44f2-bc31-2dfa199c38ae.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-663/9a44fb71-e211-4248-854e-90c67978b7d3.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-598/ccee4980-3994-4e72-aefa-7275dd2a409a.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/c58e8c20-03ae-457f-a5b0-3292b9f6e2f6.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1252/220d769e-2d0e-4737-afdb-f4b945011edd.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-900/f60d35d7-2918-491c-b7e0-b00921634cd1.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-820/8ce3cdc7-1260-4c2d-97fe-dbf6cd10398b.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-757/4f153834-be57-4afa-aebc-456c11854b33.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1399/79452ada-e3f8-459b-83b5-b6f8cd1f87b7.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1399/d5523d2d-9394-4413-8ea6-abd465e148a4.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1347/d6e98924-e736-4666-80bb-cb7e3f64603c.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1062/056297d4-653a-4c2a-8f75-0597edaf05d8.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1062/6fa9c927-1481-4414-8e2c-4a31e3a4fe38.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-552-2/ad717634-f426-42f0-9c1f-946738ad840b.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-issue-623/1c1c2b21-acc3-49fc-8778-c392f98cc18e.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/5e7f092c-0cf3-42ba-8dc6-36b5383d2eeb.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/9ee742f5-3f64-4502-9a18-ed8f441a4af2.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-961/6b3c6507-3ba8-45f8-a92a-8b562146dd15.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/625f6a7b-7971-4b52-ad17-b49fe9ce4846.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/28b19d30-a3b4-49b7-ac98-965daf1bc0c2.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1350-o1/703b132e-274f-4b19-a4e7-678b47d056a6.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1077/e0a8ab2f-b5fa-435e-8698-c167de84ae9f.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-Coordinator/0573c217-b0b1-4f02-b46d-85357b2ba0f1.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Coder-Coordinator/8c880f7f-674a-4040-a70e-81332c4775f1.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1414/daee38a7-b576-4864-8002-7be51653257c.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-issue-1319/c74a4890-3031-482a-9de9-76b2d7cdedfe.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Ironeye-reports/de1348ff-d7a8-48d9-bfad-87d21c4a301a.jsonl",
++  "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-Ironeye-reports/f110069a-4ae9-4532-b301-0e122af64472.jsonl"
++ ]
++}
+\ No newline at end of file
+diff --git a/.dev/issues/1298/coverage/baseline.py b/.dev/issues/1298/coverage/baseline.py
+new file mode 100644
+index 000000000..0b296dde0
+--- /dev/null
++++ b/.dev/issues/1298/coverage/baseline.py
+@@ -0,0 +1,208 @@
++"""Slice 0 baseline (plan Task 4). Read-only on the logs; writes only baseline-results.json and summary.md
++under .dev/issues/1298/coverage/. Runs detect_asks from src/superclaude/cli/sweep/asks.py as it stands.
++
++Method: each selected log is read up to its frozen boundary. Records are cut into exchanges at each
++person's reply (asks._is_human_reply). For each labelled ask, detect_asks is run over the records of its
++exchange up to and including the ask's record (the moment the ask is open), and the ask counts as
++detected when an ask with that record uuid comes back (one per marker line).
++"""
++import json, re, sys, collections, hashlib, datetime
++from pathlib import Path
++
++sys.path.insert(0, "/home/coder/workspaces/worktrees/IronClaude/issue-1298/src")
++from superclaude.cli.sweep import asks as A  # noqa: E402
++
++COV = Path("/home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/issues/1298/coverage")
++T8 = re.compile(r"\b[A-Z]{1,4}-?\d{1,4}[a-z]?\b")
++KW = ("should i", "do you want", "which", "approve", "confirm", "your call", "decision")
++OQ = re.compile(r"\bOQ\b")
++
++
++def heuristic(text):
++    lines = [l for l in text.splitlines() if l.strip()][-3:]
++    tail = "\n".join(lines)
++    return "?" in tail and (any(k in tail.lower() for k in KW) or bool(OQ.search(tail)))
++
++
++def has_marker(text):
++    return any(l.startswith(A.MARKER) for l in text.splitlines())
++
++
++def t8_flag(text):
++    for m in T8.finditer(text):
++        if "(" not in text[m.end(): m.end() + 60]:
++            return True
++    return False
++
++
++def slim(o):
++    t = o.get("type")
++    if t not in ("assistant", "user") or not isinstance(o.get("uuid"), str) or not o["uuid"]:
++        return None
++    msg = o.get("message") or {}
++    c = msg.get("content")
++    cap = None if t == "assistant" else 400
++    if isinstance(c, str):
++        content = c if cap is None else c[:cap]
++    else:
++        content = []
++        for b in c if isinstance(c, list) else []:
++            if not isinstance(b, dict):
++                continue
++            bt = b.get("type")
++            if bt == "text" and isinstance(b.get("text"), str):
++                content.append({"type": "text", "text": b["text"] if cap is None else b["text"][:cap]})
++            elif bt == "tool_use":
++                inp = b.get("input") if isinstance(b.get("input"), dict) else {}
++                content.append({"type": "tool_use", "id": b.get("id"), "name": b.get("name"),
++                                "input": {k: (v[:6000] if isinstance(v, str) else v) for k, v in inp.items()
++                                          if k in ("command", "questions", "file_path", "content")}})
++            elif bt == "tool_result":
++                rc = b.get("content")
++                if isinstance(rc, list):
++                    rc = [{"type": "text", "text": p.get("text", "")[:1500]} for p in rc if isinstance(p, dict)]
++                elif isinstance(rc, str):
++                    rc = rc[:1500]
++                content.append({"type": "tool_result", "tool_use_id": b.get("tool_use_id"),
++                                "is_error": b.get("is_error"), "content": rc})
++    return {"type": t, "uuid": o["uuid"], "timestamp": o.get("timestamp"), "isMeta": o.get("isMeta"),
++            "message": {"content": content}}
++
++
++def parse_settled():
++    rows = []
++    for n in range(1, 6):
++        sec = None
++        for ln in (COV / f"batch-{n}-settled.md").read_text().splitlines():
++            if ln.startswith("## Asks the filter missed"):
++                sec = "missed"; continue
++            if ln.startswith("## Asks"):
++                sec = "ask"; continue
++            if ln.startswith("## "):
++                sec = None; continue
++            if sec and ln.startswith("| ") and not ln.startswith("| uuid"):
++                c = [x.strip() for x in ln.strip().strip("|").split("|")]
++                if re.fullmatch(r"[0-9a-f]{8}-[0-9a-f-]{27}", c[0]):
++                    rows.append({"batch": n, "src": sec, "uuid": c[0], "form": c[2], "route": c[3], "state": c[4],
++                                 "answered_by": c[5], "q": int(c[6]), "origin": c[7],
++                                 "note": c[8] if len(c) > 8 else ""})
++    return rows
++
++
++def load_sel():
++    sel = []
++    for ln in (COV / "selection.tsv").read_text().splitlines():
++        if ln.startswith("#") or not ln.strip():
++            continue
++        c = ln.split("\t")
++        if c[0] == "path":
++            continue
++        sel.append((c[0], int(c[2]), c[3]))
++    return sel
++
++
++def main():
++    rows = parse_settled()
++    by_uuid = collections.defaultdict(list)
++    for r in rows:
++        by_uuid[r["uuid"]].append(r)
++    sel = load_sel()
++    res = {}                      # uuid -> result dict
++    unlabelled = []               # sweep asks (exchange end) whose record is not a labelled ask
++    boundary_open = []            # (log index, ask uuid, kind) open at the boundary per detect_asks
++    final_hits, final_total = [], 0
++    heur_by_uuid = {}
++    multi_q = []
++    hash_rows = []
++    parse_time = lambda x: None  # noqa: E731
++    for li, (path, bound, sha) in enumerate(sel, 1):
++        with open(path, "rb") as f:
++            data = f.read(bound)
++        hash_rows.append((path, hashlib.sha256(data).hexdigest() == sha))
++        sid = Path(path).stem
++        recs = []
++        for line in data.split(b"\n"):
++            if not line.strip():
++                continue
++            try:
++                o = json.loads(line)
++            except Exception:
++                continue
++            s = slim(o)
++            if s:
++                recs.append(s)
++        idx = {r["uuid"]: k for k, r in enumerate(recs)}
++        human = [k for k, r in enumerate(recs) if A._is_human_reply(r)]
++        import bisect
++
++        def window_start(k):
++            j = bisect.bisect_left(human, k)
++            return (human[j - 1] + 1) if j else 0
++
++        def window_end(k):
++            j = bisect.bisect_right(human, k)
++            return human[j] if j < len(human) else len(recs)
++
++        # Stop-event proxy: assistant record with text, next record is not a continuing assistant or tool result
++        for k, r in enumerate(recs):
++            if r["type"] != "assistant":
++                continue
++            text = A._text_of(r)
++            if not text.strip():
++                continue
++            nxt = recs[k + 1] if k + 1 < len(recs) else None
++            final = nxt is None or (nxt["type"] == "user" and not any(b.get("type") == "tool_result" for b in A._blocks(nxt)))
++            hit = heuristic(text)
++            heur_by_uuid[r["uuid"]] = (hit, final, has_marker(text))
++            if final and not has_marker(text):
++                final_total += 1
++                if hit:
++                    final_hits.append(r["uuid"])
++        # per labelled ask in this log
++        for u, k in ((u, idx[u]) for u in by_uuid if u in idx):
++            s0 = window_start(k)
++            e = window_end(k)
++            got = [a for a in A.detect_asks(recs[s0:k + 1], sid, parse_time) if a.record_uuid == u]
++            exch = A.detect_asks(recs[s0:e], sid, parse_time)
++            res[u] = {"log": li, "found": True,
++                      "detected": len(got), "kinds": sorted({a.kind for a in got}),
++                      "exchange_kinds": sorted({a.kind for a in exch}), "exchange_n": len(exch),
++                      "t8": [t8_flag(a.question + "\n" + "\n".join(d for _, d in a.options)) for a in got]}
++            # T8 over the record's own ask text for every labelled ask: a Write's content, else the tail of the message
++            wr = [(b.get("input") or {}).get("content", "") for b in A._blocks(recs[k])
++                  if b.get("type") == "tool_use" and b.get("name") == "Write"]
++            res[u]["t8_rec"] = t8_flag(("\n".join(wr) if wr else A._text_of(recs[k])[-2500:])[:6000])
++            res[u]["t8_rec_source"] = "write-content" if wr else "message-tail"
++            # grouping lost: selection with several questions
++            for b in A._blocks(recs[k]):
++                if b.get("type") == "tool_use" and b.get("name") == "AskUserQuestion":
++                    qs = (b.get("input") or {}).get("questions")
++                    if isinstance(qs, list) and len(qs) > 1:
++                        multi_q.append((u, len(qs)))
++        # exchange ends: asks the sweep reports that no reader labelled
++        starts = sorted({0} | {h + 1 for h in human})
++        for s0 in starts:
++            e = window_end(s0) if s0 < len(recs) else s0
++            if s0 >= len(recs) or e <= s0:
++                continue
++            for a in A.detect_asks(recs[s0:e], sid, parse_time):
++                if a.record_uuid not in by_uuid:
++                    unlabelled.append((li, a.record_uuid, a.kind))
++        # open at boundary
++        tail_start = (human[-1] + 1) if human else 0
++        for a in A.detect_asks(recs[tail_start:], sid, parse_time):
++            boundary_open.append((li, a.record_uuid, a.kind))
++        print(f"log {li}/50 records={len(recs)} exchanges={len(human)+1}", file=sys.stderr, flush=True)
++    out = {"results": res, "unlabelled": unlabelled, "boundary_open": boundary_open,
++           "final_total": final_total, "final_hits": final_hits,
++           "heur": {u: v for u, v in heur_by_uuid.items() if u in by_uuid or u in set(final_hits)},
++           "multi_q": multi_q, "hash_unchanged": [h for _, h in hash_rows], "hash_paths": [p for p, _ in hash_rows]}
++    import os
++    outdir = Path(os.environ.get("OUT", str(COV)))
++    outdir.mkdir(parents=True, exist_ok=True)
++    (outdir / "baseline-results.json").write_text(json.dumps(out, indent=1))
++    print("done", len(res), "labelled asks found of", len(by_uuid), file=sys.stderr)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/.dev/issues/1298/coverage/summary.md b/.dev/issues/1298/coverage/summary.md
+new file mode 100644
+index 000000000..f120f2f64
+--- /dev/null
++++ b/.dev/issues/1298/coverage/summary.md
+@@ -0,0 +1,133 @@
++# Slice 0 summary: coverage of asks in 50 frozen session logs
++
++Working file, never staged. Frozen at 2026-12-17T23:21:03Z; eligible logs at freeze: 2387. Ten reader agents (two per batch of ten logs) labelled the candidate asks; the coordinator settled every disagreement from log text inside the frozen boundary (`batch-<n>-settled.md`). Baseline detection is `detect_asks` from `src/superclaude/cli/sweep/asks.py` on the unedited tree, run by `baseline.py` over each labelled ask's exchange up to and including the ask's record (the moment the ask is open).
++
++## 1. Hash comparison (proof state)
++
++- Prefix SHA-256 recomputed from the first boundary bytes of every selected log at read time: 50 of 50 equal `selection.tsv`.
++- `select.py --verify`: `rows=50 prefix_changed=0 grown_past_boundary=6` (a log that only grew past its boundary is not a change).
++- Proof state: **PASSED**.
++
++## 2. Asks and misses per form
++
++`asks` counts questions (one record can hold several); `rows` counts settled rows. The miss columns are the Task 1 kinds the baseline can measure: **not reported** (a labelled ask `detect_asks` does not return; for a form with no detector, every ask except a file ask whose settled row names a reported marker as the same decision), **invented** (`detect_asks` returns an ask no reader labelled), **wrongly settled** (the readers say open, the sweep settles it). Forms with no detector show `-` where a kind cannot occur.
++
++| form | rows | asks | answered | open | reported | not reported | invented | wrongly settled |
++|---|---|---|---|---|---|---|---|---|
++| marker | 65 | 78 | 65 | 13 | 78 | 0 | 0 | 3 |
++| selection | 9 | 9 | 9 | 0 | 9 | 0 | 0 | 0 |
++| dispatch | 8 | 8 | 8 | 0 | 8 | 0 | 2 | 0 |
++| announced-file-ask | 3 | 3 | 2 | 1 | 1 | 2 | - | - |
++| unannounced-write | 6 | 6 | 3 | 3 | 1 | 5 | - | - |
++| unmarked-chat | 129 | 129 | 100 | 29 | 0 | 129 | - | - |
++| **all** | 220 | 233 | 187 | 46 | 97 | 136 | 2 | 3 |
++
++Of the 138 asks of forms with no detector, 2 are file asks whose settled row names a marker that `detect_asks` reports as the same decision (3df3d2b8 = a1eeffa0, 4210e41b = 82e0e3e0); they count as reported, because a file-borne ask counts as detected when the sweep relays an ask for that decision by any route. 1 more sit in an exchange where `detect_asks` reports some other ask whose decision the settled rows do not name as the same, so they stay counted as not reported.
++
++## 3. Asks and misses per route tag
++
++The route tag is the one the readers settled on: the three existing detectors, the new `Write`/`Edit` route of Task 18, the hook heuristic, or none. The `heuristic hits` column is measured, not tagged: asks whose record the hook heuristic of section 5 flags, whatever the tag says.
++
++| route tag | asks | reported | not reported | invented | wrongly settled | heuristic hits | note |
++|---|---|---|---|---|---|---|---|
++| sweep-marker | 79 | 79 | 0 | 0 | 3 | 0 | existing detector |
++| sweep-selection | 9 | 9 | 0 | 0 | 0 | 0 | existing detector |
++| sweep-dispatch | 8 | 8 | 0 | 2 | 0 | 0 | existing detector |
++| sweep-file-write | 8 | 1 | 7 | - | - | 0 | new route (Task 18), not built on this tree |
++| hook-heuristic | 15 | 0 | 15 | - | - | 7 | logs only, never relays |
++| none | 114 | 0 | 114 | - | - | 5 | captured by no route as labelled |
++
++## 4. Misses by kind (definition of `miss-definition.md`)
++
++| miss kind | count | status |
++|---|---|---|
++| labelled ask the sweep does not report | 136 | measured: 0 of the three detector forms, 136 of forms with no detector (after 2 file asks counted as reported through a marker of the same decision) |
++| invented ask | 2 | measured (4.3) |
++| incorrectly settled ask | 3 | measured (4.4); the reverse (reported open, readers say answered): 0 |
++| incorrect merge | 0 | measured for a marker that repeats a Bash ask of its exchange; one ask reported as two is not measurable (the baseline has no repair link) |
++| dropped option or required field | not measured | the unedited `AskEvidence` carries no category, evidence or recommendation field, so every ask loses those by construction; option loss is measured by the replay of Task 22 |
++| grouping lost (not a miss) | 0 | multi-question `AskUserQuestion` records among the labelled asks |
++| incomplete coverage reported as complete | not measured | `has_human_reply` on a cut tail is pinned by the golden test of Task 15 |
++
++### 4.1 Labelled asks the sweep does not report, per form and route
++
++| form | route tag | asks not reported | records |
++|---|---|---|---|
++| announced-file-ask | sweep-file-write | 2 | 2 (no detector for this form) |
++| unannounced-write | sweep-file-write | 5 | 5 (no detector for this form) |
++| unmarked-chat | hook-heuristic | 15 | 15 (no detector for this form) |
++| unmarked-chat | none | 114 | 114 (no detector for this form) |
++
++### 4.2 Forms the baseline has no detector for
++
++| form | asks | reported through a marker of the same decision | other asks in the exchange, decision not named as the same |
++|---|---|---|---|
++| announced-file-ask | 3 | 1 | 0 |
++| unannounced-write | 6 | 1 | 0 |
++| unmarked-chat | 129 | 0 | 1 |
++
++### 4.3 Reported but not labelled (invented asks)
++
++`detect_asks` over every exchange of the 50 logs returned 2 record(s) that no reader labelled as an ask: {'dispatch': 2} (records 8d8396b8, e60bcca7). They are Bash `orca orchestration ask` calls that the launch guard blocked (the tool result is an error from the guard hook), so no question reached a person; the sweep still reports them because a blocked call's error result is not an answer.
++
++### 4.4 Settlement at the boundary
++
++- Open at the boundary by `detect_asks` (marker, selection, dispatch): 10 asks in 6 records. Open by the readers for the same three forms: 13 asks in 7 records.
++- Reported open, readers say answered: 0 (none).
++- Readers say open, the sweep settles them (any later person reply settles every earlier ask): 3 asks (41f028f8 x3).
++
++## 5. Heuristic precision and recall (unmarked-ask heuristic of the hook)
++
++Heuristic as designed (design section 3.5, FR-027): the last three non-blank lines of the final assistant message hold a `?` and one of `should i`, `do you want`, `which`, `approve`, `confirm`, `your call`, `decision`, `OQ` (case-insensitive; `OQ` as a whole word). Stop-event proxy: an assistant record with text whose next record is not a tool result or another assistant record. Messages with a marker line are left to the marker path.
++
++- Final messages without a marker in the 50 logs: 2915; heuristic hits: 16.
++- Precision: 12 of 16 hits are labelled asks = 0.75.
++- Recall: 12 of 129 unmarked asks (records) are heuristic hits = 0.09; 129 of them are final messages of a turn (the only ones a Stop hook sees).
++- Heuristic promotion bar in the design: precision 0.8 (design section 4, decision 7). Measured precision does not meet the bar.
++
++## 6. T8 flag share (internal code without a plain explanation)
++
++T8 as in the merged requirements: a token matching `\b[A-Z]{1,4}-?\d{1,4}[a-z]?\b` with no `(` within the next 60 characters. The share is taken over all real asks. Text measured: for a detected marker, selection or dispatch ask, the text `detect_asks` returned (marker body, selection question plus option descriptions, dispatch question); for every other ask, the last 2,500 characters of its message (unmarked chat) or the content of its `Write` (file asks).
++
++| asks | measured | flagged by T8 | share |
++|---|---|---|---|
++| detected marker, selection and dispatch asks | 95 | 17 | 0.18 |
++| unmarked-chat asks | 129 | 28 | 0.22 |
++| file asks | 9 | 8 | 0.89 |
++| **all real asks measured** | 233 | 53 | 0.23 |
++
++Real asks in the settled files: 233; measured above: 233; not measured: 0 (a detector-form ask the baseline did not return has no text to check).
++
++## 7. Capture route per observed form, and failed criteria
++
++| form | capture route | status |
++|---|---|---|
++| marker | sweep-marker | 78 of 78 reported by the baseline |
++| selection | sweep-selection | 9 of 9 reported by the baseline |
++| dispatch | sweep-dispatch | 8 of 8 reported by the baseline |
++| announced-file-ask | sweep-file-write (new `Write`/`Edit` route of Task 18) | every observed ask of this form is a `Write` record; not built on this tree; 1 of 3 reported on the unedited tree through a marker of the same decision |
++| unannounced-write | sweep-file-write (new `Write`/`Edit` route of Task 18) | every observed ask of this form is a `Write` record; not built on this tree; 1 of 6 reported on the unedited tree through a marker of the same decision |
++| unmarked-chat | hook-heuristic (logs only, never relays) | recall 12 of 129 records |
++
++Failed criteria (no exemption list):
++
++- announced-file-ask: 2 of 3 asks are undetected on the unedited tree (the sweep reads no `Write`/`Edit` record); the named route sweep-file-write must capture them in the replay of Task 22
++- unannounced-write: 5 of 6 asks are undetected on the unedited tree (the sweep reads no `Write`/`Edit` record); the named route sweep-file-write must capture them in the replay of Task 22
++- unmarked-chat: 129 asks have no relaying route; the heuristic logs 12 of 129 records and never relays (section 5)
++- marker: 3 asks the readers hold open are settled by the sweep after a later person reply (section 4.4)
++- dispatch: 2 Bash asks that never reached a person are reported as asks (section 4.3)
++
++## 8. Verdict on the bounded file scan (FR-040)
++
++Observed file-borne ask forms: announced-file-ask (3), unannounced-write (6); forms captured by neither an announcement nor a `Write`/`Edit` record: none.
++
++FR-040 not required
++
++Limit of that verdict: the extractor only listed `Write`/`Edit` of Markdown paths, `AskUserQuestion`, marker lines, Orca asks and decision-keyword messages, so a file ask written by a Bash heredoc or by a non-Markdown path would not have reached the readers. That form is unobserved, not shown absent.
++
++## 9. Other limits
++
++- The 50 logs include this run's own session log and logs of other projects; they are private working data (never staged, never quoted beyond short fragments).
++- The readers did not read every `Write`/`Edit` entry in full; they scanned them for ask content. Asks inside long ordinary documents can be missing from the labels.
++- Open rows were judged against every person reply inside the boundary, but a reply that settles a restated question without naming it is a judgement call; borderline rows are marked in the settled notes.
++- Heuristic and T8 figures use the definitions above; the keyword list and the T8 pattern are the design's own and are not tuned to these logs.
+diff --git a/.dev/issues/1298/coverage/summary.py b/.dev/issues/1298/coverage/summary.py
+new file mode 100644
+index 000000000..53e94892d
+--- /dev/null
++++ b/.dev/issues/1298/coverage/summary.py
+@@ -0,0 +1,282 @@
++"""Build .dev/issues/1298/coverage/summary.md from the settled files and baseline-results.json (plan Task 4).
++Read-only on everything except summary.md."""
++import sys, re, json, collections, subprocess, os
++from pathlib import Path
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++COV = Path("/home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/issues/1298/coverage")
++RES = Path(os.environ.get("RES", str(COV / "baseline-results.json")))
++from baseline import parse_settled  # noqa: E402
++
++rows = parse_settled()
++d = json.load(open(RES))
++res = d["results"]
++heur = d["heur"]
++by_uuid = collections.defaultdict(list)
++for r in rows:
++    by_uuid[r["uuid"]].append(r)
++all_rows = [r for rs in by_uuid.values() for r in rs]
++
++DETECTOR_FORMS = {"marker": "sweep-marker", "selection": "sweep-selection", "dispatch": "sweep-dispatch"}
++FILE_FORMS = ("announced-file-ask", "unannounced-write", "unannounced-edit")
++forms = ["marker", "selection", "dispatch", "announced-file-ask", "unannounced-write", "unannounced-edit",
++         "bash-or-script", "legacy-file-key", "unmarked-chat", "other"]
++
++# detections of a record go to its detector-form rows in row order
++for u, rs in by_uuid.items():
++    left = res.get(u, {}).get("detected", 0)
++    for r in rs:
++        r["det"] = 0
++        if r["form"] in DETECTOR_FORMS and u in res:
++            k = min(r["q"], left)
++            r["det"] = k
++            left -= k
++    for r in rs:
++        r["found"] = u in res
++        r["miss"] = r["q"] - r["det"]
++        hh = heur.get(r["uuid"], [False, False, False])
++        r["hit"] = bool(hh[0]) and not hh[2]   # the heuristic only runs on a message with no marker line
++
++# a file ask whose settled note names a detected marker as the same decision counts as reported by that marker
++# (miss-definition.md: a file-borne ask counts as detected when the sweep relays an ask for that decision by any route)
++SAME = re.compile(r"same (?:decision|ask) as (?:marker |file )?([0-9a-f]{8})\b")
++via_rows = []
++for r in all_rows:
++    r["via"] = None
++    if r["form"] in FILE_FORMS and not r["det"]:
++        m = SAME.search(r.get("note", ""))
++        if m:
++            ref = next((u for u in by_uuid if u.startswith(m.group(1))), None)
++            if ref and res.get(ref, {}).get("detected", 0) > 0:
++                r["det"] = r["q"]; r["miss"] = 0; r["via"] = ref
++                via_rows.append(r)
++
++# invented asks (reported by detect_asks, never labelled) and wrongly settled asks (readers open, sweep settles)
++inv_pairs = sorted({(u, k) for _, u, k in d["unlabelled"]})
++invented = collections.Counter(k for _, k in inv_pairs)
++sweep_open = collections.Counter(u for _, u, _ in d["boundary_open"])
++reader_open = collections.Counter()
++for r in all_rows:
++    if r["form"] in DETECTOR_FORMS and r["state"] != "answered":
++        reader_open[r["uuid"]] += r["q"]
++wrong = {u: c - sweep_open.get(u, 0) for u, c in reader_open.items() if c > sweep_open.get(u, 0)}
++rep_not_reader = {u: c for u, c in sweep_open.items() if u not in reader_open}
++for r in all_rows:
++    r["wrong"] = 0
++for u, c in wrong.items():
++    left = c
++    for r in by_uuid[u]:
++        if r["form"] in DETECTOR_FORMS and r["state"] != "answered" and left > 0:
++            k = min(r["q"], left); r["wrong"] = k; left -= k
++
++def q_sum(rs, pred=lambda r: True, key="q"):
++    return sum(r[key] for r in rs if pred(r))
++
++out = []
++w = out.append
++sel_rows = (COV / "selection.tsv").read_text().splitlines()
++eligible = next((l.split(":", 1)[1].strip() for l in sel_rows if "eligible" in l.lower() and ":" in l), "?")
++frozen = next((l.split(":", 1)[1].strip() for l in sel_rows if "frozen at" in l), "?")
++
++w("# Slice 0 summary: coverage of asks in 50 frozen session logs")
++w("")
++w(f"Working file, never staged. Frozen at {frozen}; eligible logs at freeze: {eligible}. Ten reader agents (two per batch of ten logs) labelled the candidate asks; the coordinator settled every disagreement from log text inside the frozen boundary (`batch-<n>-settled.md`). Baseline detection is `detect_asks` from `src/superclaude/cli/sweep/asks.py` on the unedited tree, run by `baseline.py` over each labelled ask's exchange up to and including the ask's record (the moment the ask is open).")
++w("")
++ok = sum(1 for x in d["hash_unchanged"] if x)
++tot = len(d["hash_unchanged"])
++ver = subprocess.run(["uv", "run", "--no-project", "python", "-I", str(COV / "select.py"), "--verify"], capture_output=True, text=True, cwd=str(COV))
++verline = (ver.stdout.strip().splitlines() or ["(no output)"])[-1]
++state = "PASSED" if (ok == tot and tot == 50 and "prefix_changed=0" in verline) else "BLOCKED"
++w("## 1. Hash comparison (proof state)")
++w("")
++w(f"- Prefix SHA-256 recomputed from the first boundary bytes of every selected log at read time: {ok} of {tot} equal `selection.tsv`.")
++w(f"- `select.py --verify`: `{verline}` (a log that only grew past its boundary is not a change).")
++w(f"- Proof state: **{state}**" + ("" if state == "PASSED" else " (a prefix hash changed or a log could not be verified: the proof is blocked, not passed)") + ".")
++w("")
++
++w("## 2. Asks and misses per form")
++w("")
++w("`asks` counts questions (one record can hold several); `rows` counts settled rows. The miss columns are the Task 1 kinds the baseline can measure: **not reported** (a labelled ask `detect_asks` does not return; for a form with no detector, every ask except a file ask whose settled row names a reported marker as the same decision), **invented** (`detect_asks` returns an ask no reader labelled), **wrongly settled** (the readers say open, the sweep settles it). Forms with no detector show `-` where a kind cannot occur.")
++w("")
++w("| form | rows | asks | answered | open | reported | not reported | invented | wrongly settled |")
++w("|---|---|---|---|---|---|---|---|---|")
++for f in forms:
++    rs = [r for r in all_rows if r["form"] == f]
++    if not rs: continue
++    a = q_sum(rs)
++    if f in DETECTOR_FORMS:
++        w(f"| {f} | {len(rs)} | {a} | {q_sum(rs, lambda r: r['state']=='answered')} | {q_sum(rs, lambda r: r['state']!='answered')} | {q_sum(rs, key='det')} | {q_sum(rs, key='miss')} | {invented.get(f, 0)} | {q_sum(rs, key='wrong')} |")
++    else:
++        w(f"| {f} | {len(rs)} | {a} | {q_sum(rs, lambda r: r['state']=='answered')} | {q_sum(rs, lambda r: r['state']!='answered')} | {q_sum(rs, key='det')} | {q_sum(rs, key='miss')} | - | - |")
++A_ = q_sum(all_rows)
++w(f"| **all** | {len(all_rows)} | {A_} | {q_sum(all_rows, lambda r: r['state']=='answered')} | {q_sum(all_rows, lambda r: r['state']!='answered')} | {q_sum(all_rows, key='det')} | {q_sum(all_rows, key='miss')} | {sum(invented.values())} | {q_sum(all_rows, key='wrong')} |")
++w("")
++fexch = sum(r["q"] for r in all_rows if r["form"] in FILE_FORMS + ("unmarked-chat",) and res.get(r["uuid"], {}).get("exchange_n", 0) > 0)
++nodet = q_sum(all_rows, lambda r: r["form"] not in DETECTOR_FORMS)
++viaq = q_sum(via_rows)
++other_ex = sum(r["q"] for r in all_rows if r["form"] in FILE_FORMS + ("unmarked-chat",) and not r["via"] and res.get(r["uuid"], {}).get("exchange_n", 0) > 0)
++w(f"Of the {nodet} asks of forms with no detector, {viaq} are file asks whose settled row names a marker that `detect_asks` reports as the same decision ({', '.join(sorted(r['uuid'][:8] + ' = ' + r['via'][:8] for r in via_rows)) or 'none'}); they count as reported, because a file-borne ask counts as detected when the sweep relays an ask for that decision by any route. {other_ex} more sit in an exchange where `detect_asks` reports some other ask whose decision the settled rows do not name as the same, so they stay counted as not reported.")
++w("")
++
++w("## 3. Asks and misses per route tag")
++w("")
++w("The route tag is the one the readers settled on: the three existing detectors, the new `Write`/`Edit` route of Task 18, the hook heuristic, or none. The `heuristic hits` column is measured, not tagged: asks whose record the hook heuristic of section 5 flags, whatever the tag says.")
++w("")
++w("| route tag | asks | reported | not reported | invented | wrongly settled | heuristic hits | note |")
++w("|---|---|---|---|---|---|---|---|")
++routes = collections.OrderedDict()
++for r in all_rows:
++    routes.setdefault(r["route"], []).append(r)
++inv_route = {"sweep-dispatch": invented.get("dispatch", 0), "sweep-marker": invented.get("marker", 0), "sweep-selection": invented.get("selection", 0)}
++notes = {"sweep-marker": "existing detector", "sweep-selection": "existing detector", "sweep-dispatch": "existing detector",
++         "sweep-file-write": "new route (Task 18), not built on this tree", "hook-heuristic": "logs only, never relays",
++         "none": "captured by no route as labelled"}
++for rt in ["sweep-marker", "sweep-selection", "sweep-dispatch", "sweep-file-write", "sweep-file-edit", "scan-only", "hook-heuristic", "none"]:
++    rs = routes.get(rt, [])
++    if not rs: continue
++    hits = q_sum(rs, lambda r: r["hit"])
++    w(f"| {rt} | {q_sum(rs)} | {q_sum(rs, key='det')} | {q_sum(rs, key='miss')} | {inv_route.get(rt, 0) if rt in inv_route else '-'} | {q_sum(rs, key='wrong') if rt in inv_route else '-'} | {hits} | {notes.get(rt, '')} |")
++w("")
++
++w("## 4. Misses by kind (definition of `miss-definition.md`)")
++w("")
++mer = [(u, r) for u, rs in by_uuid.items() for r in rs if r["form"] == "marker" and r["miss"] and "dispatch" in res.get(u, {}).get("exchange_kinds", [])]
++w("| miss kind | count | status |")
++w("|---|---|---|")
++w(f"| labelled ask the sweep does not report | {q_sum(all_rows, key='miss')} | measured: {q_sum(all_rows, lambda r: r['form'] in DETECTOR_FORMS, 'miss')} of the three detector forms, {q_sum(all_rows, lambda r: r['form'] not in DETECTOR_FORMS, 'miss')} of forms with no detector (after {viaq} file asks counted as reported through a marker of the same decision) |")
++w(f"| invented ask | {sum(invented.values())} | measured (4.3) |")
++w(f"| incorrectly settled ask | {q_sum(all_rows, key='wrong')} | measured (4.4); the reverse (reported open, readers say answered): {sum(rep_not_reader.values())} |")
++w(f"| incorrect merge | {len(mer)} | measured for a marker that repeats a Bash ask of its exchange; one ask reported as two is not measurable (the baseline has no repair link) |")
++w("| dropped option or required field | not measured | the unedited `AskEvidence` carries no category, evidence or recommendation field, so every ask loses those by construction; option loss is measured by the replay of Task 22 |")
++w("| grouping lost (not a miss) | " + str(len(d["multi_q"])) + " | multi-question `AskUserQuestion` records among the labelled asks |")
++w("| incomplete coverage reported as complete | not measured | `has_human_reply` on a cut tail is pinned by the golden test of Task 15 |")
++w("")
++w("### 4.1 Labelled asks the sweep does not report, per form and route")
++w("")
++w("| form | route tag | asks not reported | records |")
++w("|---|---|---|---|")
++agg = collections.defaultdict(lambda: [0, set()])
++for u, rs in by_uuid.items():
++    for r in rs:
++        if r["miss"]:
++            agg[(r["form"], r["route"])][0] += r["miss"]
++            agg[(r["form"], r["route"])][1].add(u[:8])
++for (f, rt), (c, us) in sorted(agg.items()):
++    recs_txt = ", ".join(sorted(us)) if f in DETECTOR_FORMS else f"{c} (no detector for this form)"
++    w(f"| {f} | {rt} | {c} | {recs_txt} |")
++if not agg: w("| - | - | 0 | none |")
++w("")
++w("### 4.2 Forms the baseline has no detector for")
++w("")
++w("| form | asks | reported through a marker of the same decision | other asks in the exchange, decision not named as the same |")
++w("|---|---|---|---|")
++for f in ["announced-file-ask", "unannounced-write", "unannounced-edit", "unmarked-chat", "other", "bash-or-script", "legacy-file-key"]:
++    rs = [r for r in all_rows if r["form"] == f]
++    if not rs: continue
++    w(f"| {f} | {q_sum(rs)} | {q_sum(rs, lambda r: r['via'])} | {sum(r['q'] for r in rs if not r['via'] and res.get(r['uuid'], {}).get('exchange_n', 0) > 0)} |")
++w("")
++w("### 4.3 Reported but not labelled (invented asks)")
++w("")
++uu = sorted({u[:8] for u, _ in inv_pairs})
++w(f"`detect_asks` over every exchange of the 50 logs returned {len(inv_pairs)} record(s) that no reader labelled as an ask: {dict(invented)} (records {', '.join(uu) or 'none'}). They are Bash `orca orchestration ask` calls that the launch guard blocked (the tool result is an error from the guard hook), so no question reached a person; the sweep still reports them because a blocked call's error result is not an answer.")
++w("")
++w("### 4.4 Settlement at the boundary")
++w("")
++w(f"- Open at the boundary by `detect_asks` (marker, selection, dispatch): {sum(sweep_open.values())} asks in {len(sweep_open)} records. Open by the readers for the same three forms: {sum(reader_open.values())} asks in {len(reader_open)} records.")
++w(f"- Reported open, readers say answered: {sum(rep_not_reader.values())} ({', '.join(u[:8] for u in rep_not_reader) or 'none'}).")
++w(f"- Readers say open, the sweep settles them (any later person reply settles every earlier ask): {sum(wrong.values())} asks ({', '.join(u[:8] + ' x' + str(c) for u, c in wrong.items()) or 'none'}).")
++w("")
++
++w("## 5. Heuristic precision and recall (unmarked-ask heuristic of the hook)")
++w("")
++w("Heuristic as designed (design section 3.5, FR-027): the last three non-blank lines of the final assistant message hold a `?` and one of `should i`, `do you want`, `which`, `approve`, `confirm`, `your call`, `decision`, `OQ` (case-insensitive; `OQ` as a whole word). Stop-event proxy: an assistant record with text whose next record is not a tool result or another assistant record. Messages with a marker line are left to the marker path.")
++w("")
++final_hits = set(d["final_hits"])
++ask_uuids = set(by_uuid)
++tp = len(final_hits & ask_uuids)
++w(f"- Final messages without a marker in the 50 logs: {d['final_total']}; heuristic hits: {len(final_hits)}.")
++w(f"- Precision: {tp} of {len(final_hits)} hits are labelled asks = {tp/len(final_hits):.2f}." if final_hits else "- Precision: no hits.")
++unm_u = sorted({r["uuid"] for r in all_rows if r["form"] == "unmarked-chat"})
++hit_u = [u for u in unm_u if heur.get(u, [False, False, False])[0] and not heur.get(u, [False, False, False])[2]]
++fin_u = [u for u in unm_u if heur.get(u, [False, False])[1]]
++w(f"- Recall: {len(hit_u)} of {len(unm_u)} unmarked asks (records) are heuristic hits = {len(hit_u)/max(1,len(unm_u)):.2f}; {len(fin_u)} of them are final messages of a turn (the only ones a Stop hook sees).")
++w(f"- Heuristic promotion bar in the design: precision 0.8 (design section 4, decision 7). Measured precision {'meets' if (final_hits and tp/len(final_hits) >= 0.8) else 'does not meet'} the bar.")
++w("")
++
++w("## 6. T8 flag share (internal code without a plain explanation)")
++w("")
++w("T8 as in the merged requirements: a token matching `\\b[A-Z]{1,4}-?\\d{1,4}[a-z]?\\b` with no `(` within the next 60 characters. The share is taken over all real asks. Text measured: for a detected marker, selection or dispatch ask, the text `detect_asks` returned (marker body, selection question plus option descriptions, dispatch question); for every other ask, the last 2,500 characters of its message (unmarked chat) or the content of its `Write` (file asks).")
++w("")
++w("| asks | measured | flagged by T8 | share |")
++w("|---|---|---|---|")
++tf_det = tn_det = 0
++for u, rs in by_uuid.items():
++    if any(r["form"] in DETECTOR_FORMS for r in rs) and u in res:
++        fl = res[u]["t8"]
++        tn_det += len(fl); tf_det += sum(1 for x in fl if x)
++unm = [r for r in all_rows if r["form"] == "unmarked-chat" and r["uuid"] in res]
++fil = [r for r in all_rows if r["form"] in FILE_FORMS and r["uuid"] in res]
++oth = [r for r in all_rows if r["form"] not in DETECTOR_FORMS and r["form"] not in FILE_FORMS and r["form"] != "unmarked-chat" and r["uuid"] in res]
++def t8sum(rs):
++    return q_sum(rs), sum(r["q"] for r in rs if res[r["uuid"]].get("t8_rec"))
++nu, fu = t8sum(unm); nf, ff = t8sum(fil); no, fo = t8sum(oth)
++rowsT8 = [("detected marker, selection and dispatch asks", tn_det, tf_det), ("unmarked-chat asks", nu, fu), ("file asks", nf, ff)]
++if no: rowsT8.append(("other asks", no, fo))
++for name, a, b in rowsT8:
++    w(f"| {name} | {a} | {b} | {b/max(1,a):.2f} |")
++ta = sum(a for _, a, _ in rowsT8); tb = sum(b for _, _, b in rowsT8)
++w(f"| **all real asks measured** | {ta} | {tb} | {tb/max(1,ta):.2f} |")
++w("")
++w(f"Real asks in the settled files: {A_}; measured above: {ta}; not measured: {A_ - ta} (a detector-form ask the baseline did not return has no text to check).")
++w("")
++
++w("## 7. Capture route per observed form, and failed criteria")
++w("")
++w("| form | capture route | status |")
++w("|---|---|---|")
++fails = []
++def cnt(f): return q_sum([r for r in all_rows if r["form"] == f])
++for f in forms:
++    c = cnt(f)
++    if not c: continue
++    if f in DETECTOR_FORMS:
++        det = q_sum([r for r in all_rows if r["form"] == f], key="det")
++        w(f"| {f} | {DETECTOR_FORMS[f]} | {det} of {c} reported by the baseline" + ("" if det == c else " (rest listed as failed criteria)") + " |")
++        if det < c: fails.append(f"{f}: {c-det} of {c} asks are not reported by `detect_asks` on the unedited tree (section 4.1)")
++    elif f in FILE_FORMS:
++        rep = q_sum([r for r in all_rows if r["form"] == f], key="det")
++        w(f"| {f} | sweep-file-write (new `Write`/`Edit` route of Task 18) | every observed ask of this form is a `Write` record; not built on this tree; {rep} of {c} reported on the unedited tree through a marker of the same decision |")
++        if c - rep:
++            fails.append(f"{f}: {c-rep} of {c} asks are undetected on the unedited tree (the sweep reads no `Write`/`Edit` record); the named route sweep-file-write must capture them in the replay of Task 22")
++    elif f == "unmarked-chat":
++        w(f"| {f} | hook-heuristic (logs only, never relays) | recall {len(hit_u)} of {len(unm_u)} records |")
++        fails.append(f"unmarked-chat: {c} asks have no relaying route; the heuristic logs {len(hit_u)} of {len(unm_u)} records and never relays (section 5)")
++    else:
++        w(f"| {f} | none | failed criterion |")
++        fails.append(f"{f}: {c} asks have no capture route")
++if wrong: fails.append(f"marker: {sum(wrong.values())} asks the readers hold open are settled by the sweep after a later person reply (section 4.4)")
++if inv_pairs: fails.append(f"dispatch: {len(inv_pairs)} Bash asks that never reached a person are reported as asks (section 4.3)")
++w("")
++w("Failed criteria (no exemption list):")
++w("")
++for x in fails: w(f"- {x}")
++if not fails: w("- none")
++w("")
++
++fb = [f for f in ("bash-or-script", "legacy-file-key") if cnt(f)]
++observed_file = [f for f in FILE_FORMS if cnt(f)]
++w("## 8. Verdict on the bounded file scan (FR-040)")
++w("")
++w(f"Observed file-borne ask forms: {', '.join(f'{f} ({cnt(f)})' for f in observed_file) or 'none'}; forms captured by neither an announcement nor a `Write`/`Edit` record: {', '.join(fb) or 'none'}.")
++w("")
++w("FR-040 required" if fb else "FR-040 not required")
++w("")
++w("Limit of that verdict: the extractor only listed `Write`/`Edit` of Markdown paths, `AskUserQuestion`, marker lines, Orca asks and decision-keyword messages, so a file ask written by a Bash heredoc or by a non-Markdown path would not have reached the readers. That form is unobserved, not shown absent.")
++w("")
++w("## 9. Other limits")
++w("")
++w("- The 50 logs include this run's own session log and logs of other projects; they are private working data (never staged, never quoted beyond short fragments).")
++w("- The readers did not read every `Write`/`Edit` entry in full; they scanned them for ask content. Asks inside long ordinary documents can be missing from the labels.")
++w("- Open rows were judged against every person reply inside the boundary, but a reply that settles a restated question without naming it is a judgement call; borderline rows are marked in the settled notes.")
++w("- Heuristic and T8 figures use the definitions above; the keyword list and the T8 pattern are the design's own and are not tuned to these logs.")
++(COV / "summary.md").write_text("\n".join(out) + "\n")
++print("summary written", len(out), "lines; state", state)

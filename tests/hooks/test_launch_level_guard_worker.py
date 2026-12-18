@@ -8,17 +8,20 @@ coordinator-side ``release`` helper, which creates the session's ``.ok`` file.
 
 from __future__ import annotations
 
+import re
 import time
 
 import pytest
 
-from superclaude.cli.issue_pipeline import approval_record, release
+from superclaude.cli.issue_pipeline import approval_record, brief, release
 from tests.hooks.test_launch_level_guard import (
+    LEVEL_FILES,
     NONCE,
     SID,
     _assert_bound,
     _assert_decision,
     _bash,
+    _bind,
     _marker,
     _pending,
     _prompt,
@@ -188,6 +191,93 @@ def test_a_bound_worker_cannot_address_another_worker_or_a_group(tmp_path, comma
     _assert_decision(
         _run(_bash(command), tmp_path), tmp_path, "LL-ESCAPE", "W", text=True
     )
+
+
+# --- issue 1446: the completion call a governed worker sends -----------------------
+
+WORKER_DONE = (
+    "orca orchestration send --from term_1d62 --type worker_done"
+    ' --subject "plan done" --body "{body}"'
+    " --task-id task_b5dfd99e2619 --dispatch-id ctx_edef53ea30df"
+    " --outcome succeeded --report-path .dev/issues/9/result.md"
+)
+PLAIN_BODY = "I wrote the plan. I found one blocker. Nothing else is left."
+
+
+def _done(body: str = PLAIN_BODY) -> str:
+    return WORKER_DONE.format(body=body)
+
+
+def test_a_bound_worker_may_send_worker_done_with_task_and_dispatch_ids(tmp_path):
+    _bind_worker(tmp_path)
+    assert _allowed(_run(_bash(_done()), tmp_path))
+
+
+@pytest.mark.parametrize(
+    ("body", "msg_id"),
+    [
+        ("see `result.md` for the report", "LL-ESCAPE"),
+        ("the cost was $5", "LL-ESCAPE"),
+        ("first line\nsecond line", "LL-ESCAPE"),
+        ("word " * 1700, "LL-ESCAPE"),
+        ("I ran git commit then git push of my branch", "LL-PUSH"),
+        ("issue-pipeline complete is the coordinator job", "LL-TAMPER"),
+    ],
+    ids=["backtick", "dollar", "line-break", "over-8192-bytes", "git-push", "complete"],
+)
+def test_a_worker_done_body_the_guard_refuses_keeps_its_reason(tmp_path, body, msg_id):
+    _bind_worker(tmp_path)
+    result = _run(_bash(_done(body)), tmp_path)
+    _assert_decision(result, tmp_path, msg_id, "W", text=True)
+
+
+def test_worker_done_with_an_address_is_still_refused(tmp_path):
+    _bind_worker(tmp_path)
+    result = _run(_bash(_done() + " --to run:run_93bf"), tmp_path)
+    _assert_decision(result, tmp_path, "LL-ESCAPE", "W", text=True)
+
+
+COMPLETION_SPAN = re.compile(r"`(orca orchestration send --from [^`\n]*)`")
+PLACEHOLDERS = {
+    "<handle>": "term_1d62",
+    "<task_id>": "task_b5dfd99e2619",
+    "<dispatch_id>": "ctx_edef53ea30df",
+    "<subject>": "plan done",
+    "<body>": PLAIN_BODY,
+}
+GOVERNED = {"W": "worktree", "F": "full", "FS": "full-submit"}
+
+
+def completion_span(text: str) -> str:
+    """The one documented completion call on the ``Report:`` line of a brief."""
+    lines = [line for line in text.splitlines() if line.startswith("Report:")]
+    assert len(lines) == 1, "the brief has no single Report: line"
+    spans = COMPLETION_SPAN.findall(lines[0])
+    assert len(spans) == 1, (
+        "the brief holds no documented completion call: expected one inline code "
+        "span that starts with 'orca orchestration send --from' on the Report: line"
+    )
+    return spans[0]
+
+
+@pytest.mark.parametrize("level", list(GOVERNED))
+def test_the_brief_documents_a_worker_done_call_the_guard_accepts(tmp_path, level):
+    span = completion_span(brief.build(9, "plan", None, NONCE, GOVERNED[level]))
+    for part in (
+        "--type worker_done",
+        "--task-id",
+        "--dispatch-id",
+        "--report-path .dev/issues/9/result.md",
+    ):
+        assert part in span, part
+    for option in ("--to", "--run", "--environment", "--pairing-code"):
+        assert option not in span.split(), option
+    call = span
+    for placeholder, value in PLACEHOLDERS.items():
+        call = call.replace(placeholder, value)
+    assert "<" not in call and "\n" not in call
+    _bind(tmp_path, *LEVEL_FILES[level])
+    assert _allowed(_run(_bash(call), tmp_path))
 
 
 @pytest.mark.parametrize(

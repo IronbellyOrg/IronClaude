@@ -93,7 +93,7 @@ def _call(subcommand: str) -> str:
 @pytest.mark.parametrize(
     "subcommand",
     ["tag <version>", "lineage <version>", "baseline <version>", "stub <version> --dir"]
-    + ["finish <version> --dir"],
+    + ["finish <version> --dir", "anchor <version> --commit", "drift --manifest"],
 )
 def test_skill_names_every_helper_subcommand_with_its_call(subcommand):
     assert _call(subcommand) in _skill()
@@ -530,7 +530,8 @@ def test_baseline_is_the_tag_of_a_prior_manifest():
     text = _skill()
     assert "newest first" not in text
     assert "under the repo's version scheme" not in text
-    assert "git show <tag>:CHANGELOG.md" in _additive()
+    # The anchor route reads the changelog at the scanned ref: the tag, or the anchor commit.
+    assert "git show <this_ref>:CHANGELOG.md" in _additive()
 
 
 # Patterns that find a leftover of the deleted guide workstreams D and E. Case-sensitive on purpose
@@ -681,3 +682,315 @@ def test_a_message_that_waits_for_the_person_ends_with_the_decision_needed_line(
     assert "ends with one line that starts exactly" in guardrails
     for waiting in ("output-directory question", "confirmation above"):
         assert waiting in guardrails
+
+
+# --- the anchor route and the drift route (issue 1374) -------------------------------------------
+# The tag route text above stays word for word where a case pins it; the cases below pin the text
+# that is added beside it.
+
+
+def test_the_front_matter_and_the_files_table_name_the_anchor_and_drift_forms():
+    head = _skill().split("\n---\n", 1)[0]
+    (hint,) = [ln for ln in head.splitlines() if ln.startswith("argument-hint:")]
+    for word in ("--anchor <commit>", "--since <commit>", "--protect <paths>", "drift"):
+        assert word in hint, word
+    (description,) = [ln for ln in head.splitlines() if ln.startswith("description:")]
+    assert "before the tag" in description and "as a repair" in description
+    rows = {
+        ln.split("`")[1]: ln
+        for ln in _section("Files of this skill").splitlines()
+        if ln.startswith("| `")
+    }
+    assert (
+        "`anchor`" in rows["scripts/resolve.py"]
+        and "drift" in rows["scripts/resolve.py"]
+    )
+
+
+def test_triggers_and_purpose_say_release_prep_starts_it_before_the_tag():
+    text = _skill()
+    triggers = _section("Triggers")
+    assert (
+        "`/sc:release-prep` runs `/sc:post-release" in triggers
+        and "--anchor" in triggers
+    )
+    purpose = _section("Purpose & Identity")
+    assert (
+        "Release prep runs this protocol before the tag, anchored on a commit; "
+        "after the tag it is the repair run." in purpose
+    )
+    assert "its tag or, before the tag exists, the `--anchor` commit" in purpose
+    assert "The release step tags the version and merges" not in text
+
+
+def test_wave_zero_picks_the_route_and_calls_anchor_instead_of_tag_on_the_anchor_route():
+    wave = _wave(0)
+    assert "**Which route.**" in wave
+    assert "first word `drift` is the Drift route" in wave
+    assert "`--anchor <commit>` is the anchor route" in wave
+    assert _call("anchor <version> --commit <anchor>") in wave
+
+
+@pytest.mark.parametrize(
+    "word",
+    ["ANCHOR_OK", "ANCHOR_BAD_REF", "ANCHOR_WRONG_VERSION", "ANCHOR_VERSION_UNKNOWN"],
+)
+def test_wave_zero_says_what_each_anchor_word_causes(word):
+    (row,) = [ln for ln in _wave(0).splitlines() if ln.startswith(f"| `{word}`")]
+    assert row.count("|") == 3 and row.split("|")[2].strip()
+
+
+def test_a_missing_tag_no_longer_tells_the_reader_to_run_this_after_the_release_step():
+    assert "run this after it" not in _skill()
+    sentence = (
+        "A tag run needs the tag. A release that is not tagged yet is started by release "
+        "prep, which passes `--anchor`."
+    )
+    (row,) = [ln for ln in _wave(0).splitlines() if "`TAG_MISSING`" in ln]
+    assert sentence in row
+    (error_row,) = [
+        ln for ln in _section("Error handling").splitlines() if "`TAG_MISSING`" in ln
+    ]
+    assert "a tag run needs the tag" in error_row and "`--anchor`" in error_row
+
+
+def test_the_anchor_route_has_its_own_warn_that_ends_with_the_commit():
+    (line,) = [
+        ln
+        for ln in _wave(0).splitlines()
+        if "then continue, anchored to the commit" in ln
+    ]
+    assert line.rstrip().rstrip(".").endswith("then continue, anchored to the commit")
+    assert "`lineage=failed`" in line and "`ANCHOR_VERSION_UNKNOWN`" in line
+    # the tag route's own ending stays on its own single line (test_warn_line_still_ends_with_the_tag)
+    assert _skill().count("then continue, anchored to the tag") == 1
+
+
+def test_the_baseline_call_names_the_new_diff_base_and_the_stored_anchor_keys():
+    line = _line_starting("- **Detect previous release tag**")
+    assert "`<prev_base>..<this_ref>`" in line
+    assert "`anchor_commit=`" in line and "`anchor_check=`" in line
+
+
+def test_wave_one_reads_the_anchor_commit_with_git_show_and_never_checks_it_out():
+    wave = _wave(1)
+    assert "**Anchor route.**" in wave
+    assert "`git show <anchor>:<path>`" in wave and "`git ls-tree <anchor>`" in wave
+    assert "no checkout of any kind on this route" in wave
+    assert "do not call `lineage`" in wave
+    # the tag route's own step 3 stays word for word (a worker-contract row is keyed by its text)
+    assert "3. **Anchor the scan to the tagged commit.**" in wave
+
+
+def test_the_diff_base_rule_is_in_order_and_a_missing_anchor_object_means_ground_up():
+    wave = _wave(1)
+    assert "**The diff base.**" in wave
+    paragraph = wave[wave.index("**The diff base.**") :]
+    order = [
+        paragraph.index(word)
+        for word in (
+            "`--since` when given",
+            "`anchor_check=OBJECT_OK`",
+            "else the baseline tag when",
+        )
+    ]
+    assert order == sorted(order)
+    assert (
+        "`anchor_check=OBJECT_MISSING`" in wave and "never a diff from the tag" in wave
+    )
+    # the previous sync's own edits are left out by content, not by whole path (review finding)
+    assert "left out by content, not by path" in wave
+
+
+def test_the_additive_bullet_and_the_baseline_bullet_use_the_one_diff_base():
+    wave = _wave(1)
+    (bullet,) = [ln for ln in wave.splitlines() if ln.startswith("- **Additive")]
+    assert "compute the delta from the diff base to this release's ref" in bullet
+    assert "between that baseline tag and this one" not in bullet
+    assert "neither `--since` nor a stored anchor" in bullet
+    baseline = _line_starting("- **Detect previous release tag**")
+    assert "`<prev_base>` is the diff base of Wave 1" in baseline
+    assert "stored anchor, else" not in baseline
+
+
+def test_the_stub_call_passes_the_anchor_and_the_run_header_records_it():
+    wave = _wave(2)
+    assert "`--anchor <anchor>`" in wave and "`--since <commit>`" in wave
+    assert "carries that manifest's stored `anchor_commit`" in wave
+    header = _section("Machine-readable headers")
+    for key in ("anchor_kind:", "anchor_commit:", "since:"):
+        assert key in header.split("<!-- SC:POST-RELEASE:RUN", 1)[1].split("-->", 1)[0]
+
+
+def test_protected_paths_are_read_only_for_every_agent_and_a_needed_change_is_a_gap():
+    wave = _wave(3)
+    assert "**Protected paths.**" in wave and "`--protect`" in wave
+    assert "read-only" in wave
+    assert "gap entry (workstream, path, why, remedy), never an edit" in wave
+    assert "make no worktree" in wave
+
+
+def test_workstream_c_on_the_anchor_route_runs_no_install_and_hands_the_proof_over():
+    wave = _wave(4)
+    assert "### Workstream C on the anchor route" in wave
+    assert "runs no install and no VM" in wave
+    # the report names the rows; the manifest note is the one `stub` writes (resolve.py)
+    assert (
+        "install proof owned by release testing, rows U1 to U3 and A1 to A4, " in wave
+    )
+    for sentence in (
+        "which run on the commit that holds these edits",
+        "A1 to A4, on the commit that holds these edits",
+    ):
+        assert sentence in wave, sentence
+    assert "`c_e2e_result` is `not-applicable`" in wave and "`ran: false`" in wave
+    assert "never presented as a pass" in wave
+
+
+def test_wave_five_lists_the_two_anchor_refusals_of_finish():
+    wave = _wave(5)
+    assert "`manifest-anchor-dropped`" in wave and "`manifest-anchor-invalid`" in wave
+    assert "`Needs the tag:`" in wave
+
+
+def test_the_drift_route_is_its_own_section_after_wave_five_and_before_outputs():
+    text = _skill()
+    start = text.index("\n## Drift route")
+    assert text.index("\n## Wave 5:") < start < text.index("\n## Outputs")
+    section = _section("Drift route")
+    assert _call("drift --manifest <path> --head <ref>") in section
+    for required in (
+        "no wave, no agent, no write, no `audit.log` and no RUN or RESULT block",
+        "a prompt for the owner, not a gate",
+        "A `DRIFT_UNKNOWN` line is printed as it is",
+    ):
+        assert required in section, required
+    assert "## Drift route" not in _wave(5)
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "`ANCHOR_BAD_REF`",
+        "`ANCHOR_WRONG_VERSION`",
+        "`ANCHOR_VERSION_UNKNOWN`",
+        "`anchor_check=OBJECT_MISSING`",
+        "A protected path needs a change",
+        "`DRIFT_UNKNOWN`",
+    ],
+)
+def test_error_table_has_a_row_for_each_anchor_and_drift_path(scenario):
+    rows = [ln for ln in _section("Error handling").splitlines() if ln.startswith("| ")]
+    (row,) = [ln for ln in rows if scenario in ln.split("|")[1]]
+    behavior, fallback = row.split("|")[2:4]
+    assert behavior.strip() and fallback.strip()
+
+
+def test_the_finish_row_names_the_two_anchor_refusals():
+    (row,) = [
+        ln
+        for ln in _section("Error handling").splitlines()
+        if ln.split("|")[1:2] and "`finish` is refused" in ln.split("|")[1]
+    ]
+    assert "`manifest-anchor-dropped`" in row and "`manifest-anchor-invalid`" in row
+
+
+def test_boundaries_and_guardrails_name_the_anchor_route():
+    boundaries = _section("Boundaries")
+    assert "or, before the tag, at the `--anchor` commit" in boundaries
+    will_not = boundaries[boundaries.index("**Will Not:**") :]
+    assert (
+        "Print a command for a person to run it: its callers start it themselves."
+        in will_not
+    )
+    assert (
+        "Commit, push or open a pull request on the anchor route: the caller's own "
+        "commit and pull request carry the edits." in will_not
+    )
+    guardrails = _section("Guardrails")
+    assert (
+        "on the anchor route the edits stay in the caller's working tree on the caller's branch"
+        in guardrails
+    )
+
+
+def test_the_fan_out_ref_says_anchor_route_writers_make_no_worktree():
+    text = _ref("fan-out-pattern.md")
+    assert "On the anchor route" in text
+    assert "edit the caller's working tree and make no worktree" in text
+
+
+def test_the_additive_ref_has_the_diff_base_section_and_the_anchor_keys():
+    text = _additive()
+    assert "`<prev_base>..<this_ref>`" in text
+    assert "## Diff base" in text
+    assert "`git show <this_ref>:CHANGELOG.md`" in text
+    for key in ("`anchor_kind`", "`anchor_commit`", "`since`"):
+        assert key in text, key
+
+
+def test_the_playbook_hands_the_install_proof_over_on_the_anchor_route():
+    text = _ref("workstream-playbook.md")
+    assert "the diff from the diff base to the scanned ref" in text
+    assert "on the anchor route there is no run: see SKILL.md Wave 4" in text
+    assert (
+        "on the anchor route the change is handed to release testing's install rows, "
+        "and the report says so" in text
+    )
+
+
+def test_the_previous_syncs_own_edits_are_left_out_by_content_not_by_whole_path():
+    """A path the baseline wrote must still show a later real change (review finding on the PR)."""
+    root = Path(__file__).resolve().parents[2]
+    skill_dir = root / "src/superclaude/skills/sc-post-release-protocol"
+    texts = {
+        "SKILL.md": (skill_dir / "SKILL.md").read_text(encoding="utf-8"),
+        "additive-diff.md": (skill_dir / "refs/additive-diff.md").read_text(
+            encoding="utf-8"
+        ),
+    }
+    for name, text in texts.items():
+        flat = " ".join(text.split())
+        assert "Subtract the baseline's own outputs" not in flat, name
+        assert "are left out of the delta" not in flat, name
+        assert (
+            "only the changes made after the commit that added the baseline manifest"
+            in flat
+        ), name
+        assert "not by path" in flat, name
+
+
+def test_wave_0_checks_the_output_folder_and_audit_log_for_symlinks_before_opening_the_log():
+    """The audit log is opened in append mode in Wave 0, so the check must come first."""
+    root = Path(__file__).resolve().parents[2]
+    skill = (
+        root / "src/superclaude/skills/sc-post-release-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    flat = " ".join(skill.split())
+    call = 'resolve.py" outdir <version> --dir <output-dir>'
+    assert call in flat
+    wave0 = flat[flat.index("## Wave 0") : flat.index("## Wave 1")]
+    assert call in wave0
+    assert (
+        "Before `audit.log` is opened, run `uv run --no-project python "
+        '"<skill base>/scripts/resolve.py" outdir <version> --dir <output-dir>`'
+    ) in wave0
+    assert "`REFUSED` with `reason=output-symlink`" in wave0
+    # the call comes before the sentence that opens the log
+    assert wave0.index(call) < wave0.index(
+        "`<output-dir>/audit.log` opened in append mode"
+    )
+
+
+def test_a_writer_never_writes_through_a_symlink():
+    """Security review finding on the pull request: the nested docs update edits the worktree."""
+    root = Path(__file__).resolve().parents[2]
+    skill_dir = root / "src/superclaude/skills/sc-post-release-protocol"
+    rule = (
+        "Before a writer edits or creates a file, it checks that neither the file nor any "
+        "parent folder is a symlink (`test -L`, and `realpath` equal to the path); a path "
+        "that fails is not written and its item is recorded as a gap"
+    )
+    for name in ("refs/fan-out-pattern.md", "SKILL.md"):
+        flat = " ".join((skill_dir / name).read_text(encoding="utf-8").split())
+        assert rule in flat, name

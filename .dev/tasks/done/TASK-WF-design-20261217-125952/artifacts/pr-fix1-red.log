@@ -1,0 +1,3 @@
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_docs_sync.py::test_a_development_tip_that_changed_the_changelog_is_refused_with_the_merge_by_hand_text
+========================= 1 failed, 51 passed in 4.07s =========================

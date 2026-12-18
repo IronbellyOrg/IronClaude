@@ -7,13 +7,16 @@ publication of the report (the one write) lives in ``commands``, never here.
 
 JSON v1 key ``asks`` (issue 980, additive, schema_version stays 1): one object per open ask
 in the transcript tails read, oldest first, one entry per ask id. Keys: ``ask_id``,
-``kind`` (``marker``, ``selection`` or ``dispatch``), ``row_id`` (the session row that holds it),
+``kind`` (``marker``, ``selection``, ``dispatch`` or ``file``), ``row_id`` (the session row that holds it),
 ``question`` (sanitized, never cut), ``options`` (``[{"label", "description"}]`` in the order
 shown), ``record_time``, ``age_seconds``, ``past_limit`` (True when older than the 10 minute
 delivery limit of WORKER-CONTRACT.md S14, None when the age is unknown),
 ``past_degraded_limit`` (the same against the 15 minute degraded limit), ``moved_on``,
-``multi_select``, ``alias`` and ``project_key`` (the Claude project folder of the session's
-transcript, None without one). The dashboard of issues 409 and 716 reads this key.
+``multi_select``, ``alias``, ``project_key`` (the Claude project folder of the session's
+transcript, None without one) and, since issue 1298, ``source_path`` (the file a file ask was
+written to, else None), ``quality`` (the ids of the checks the ask failed, a list), ``repairs``
+(the id of the earlier ask this one repairs, else None) and ``fields`` (the parsed ask block with
+every string sanitized, else None). The dashboard of issues 409 and 716 reads this key.
 
 JSON v1 key ``safety_net`` (issue 980, additive): ``last_scan_at`` (when ``superclaude asks
 relay`` last finished a complete scan, None when none is recorded), ``limit_seconds`` (the
@@ -360,6 +363,17 @@ def _past_limit(age: int | None) -> bool | None:
 def _past_degraded_limit(age: int | None) -> bool | None:
     """The sweep cannot see whether delivery is degraded: this is the 15 minute reading."""
     return None if age is None else age > ASK_DEGRADED_LIMIT_S
+
+
+def _sanitized(value: object) -> object:
+    """A parsed value with every string sanitized, lists and objects walked, other values kept."""
+    if isinstance(value, str):
+        return sanitize(value)
+    if isinstance(value, (list, tuple)):
+        return [_sanitized(v) for v in value]
+    if isinstance(value, dict):
+        return {sanitize(k): _sanitized(v) for k, v in value.items()}
+    return value
 
 
 def _options_text(options: tuple) -> str:
@@ -1053,6 +1067,12 @@ def to_json(
                 "moved_on": ask.moved_on,
                 "multi_select": ask.multi_select,
                 "alias": None if ask.alias is None else sanitize(ask.alias),
+                "source_path": (
+                    None if ask.source_path is None else sanitize(ask.source_path)
+                ),
+                "quality": [sanitize(q) for q in ask.quality],
+                "repairs": None if ask.repairs is None else sanitize(ask.repairs),
+                "fields": None if ask.fields is None else _sanitized(ask.fields),
                 # the Claude project folder of the session's transcript (None when the row
                 # has no transcript): lets the ask relay keep only its own project's asks
                 "project_key": (

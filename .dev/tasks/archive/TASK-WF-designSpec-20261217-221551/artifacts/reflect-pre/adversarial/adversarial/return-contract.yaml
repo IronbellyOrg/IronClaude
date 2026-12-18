@@ -1,0 +1,20 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-17.
+# Judge, scorer and probe model class: opus (judge and scorer), sonnet (probe). Advocates: sonnet (variant 1) and haiku (variant 2); merge executor: sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/adversarial/merged-verdict.yaml"
+  convergence_score: 0.818
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/adversarial/adversarial"
+  status: "partial"  # merge produced; INV-001 (HIGH, sufficiency) stayed UNADDRESSED in the probe table and was resolved only by the judge's ruling, so the invariant gate is treated conservatively
+  base_variant: "reviewer-2-card"  # reviewer-2-card.yaml, persona qa, header model_class haiku
+  unresolved_conflicts: 2  # R2-F9 (advocates split; judge ruled blocking) and the F1 severity label (advocates split CRITICAL against MAJOR; judge ruled CRITICAL)
+  fallback_mode: false  # round 2 used fresh advocates because the round 1 agents had finished; no SendMessage was refused
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "Task 1's rerun check (identical selection.tsv on an unchanged ~/.claude/projects/) fails for the same live-log reason, so a frozen-byte-boundary repair of Tasks 2 and 4 alone does not remove F1"
+      severity: "HIGH"
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Effective blocking findings: F1 (log-hash proof, CRITICAL, Decision), F2 (commit boundaries, MAJOR, Missing), F3 (changed-files gate wording, MAJOR, Decision).
+  # Deviations from the full protocol: no separate analytical review of refactor-plan.md ran; the scorer evaluated both qualitative passes in one session (stated in base-selection.md).

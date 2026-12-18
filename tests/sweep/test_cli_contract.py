@@ -1045,6 +1045,12 @@ GOLDEN_V1 = {
             "multi_select": bool,
             "alias": (str, type(None)),
             "project_key": (str, type(None)),
+            # Issue 1298, additive: where a file ask was written, the checks it failed, the earlier
+            # ask it repairs and its parsed block (None, or a free-form object with string values).
+            "source_path": (str, type(None)),
+            "quality": [str],
+            "repairs": (str, type(None)),
+            "fields": (dict, type(None)),
         }
     ],
     # Issue 980, additive: the ask safety net's last complete scan, for the dashboard.

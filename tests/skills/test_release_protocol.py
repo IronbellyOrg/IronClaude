@@ -3942,7 +3942,7 @@ def test_result_template_has_exactly_the_keys_with_next_last() -> None:
     assert list(result_block(text)) == ["release"]
     assert result_key_paths(text) == RESULT_KEYS
     data = result_block(text)["release"]
-    assert list(data)[-1] == "next" and data["next"] == "/sc:post-release vX.Y.Z"
+    assert list(data)[-1] == "next" and data["next"] == "none"
     assert data["coder"] == CODER_SENTENCE
     assert "src/superclaude/" not in text
 
@@ -3983,7 +3983,7 @@ def test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_f
         "last_good_pin and merge_commit.first_parent",
         "`git rev-parse <merge>^1`",
         "merge_commit.sha is the full 40-character `git rev-parse <merge>`",
-        "next is the literal /sc:post-release vX.Y.Z only for status complete",
+        "next is the literal none only for status complete",
     ):
         assert needle in first, needle
 
@@ -4202,14 +4202,16 @@ def test_release_notes_come_from_the_merge_commit() -> None:
     assert "docs/releases/" not in line
 
 
-def test_skill_result_block_ends_with_the_post_release_next_line() -> None:
+def test_skill_result_block_ends_with_next_none_and_names_no_post_release_line() -> (
+    None
+):
     text = skill_text()
-    assert (
-        "its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete`"
-        in text
-    )
+    assert "its `next` is `none` only when the status is `complete`" in text
     assert "it ends with `next: /sc:post-release vX.Y.Z`" not in text
+    assert "/sc:post-release vX.Y.Z" not in text
     assert "does not run post-release" in text
+    # the full merge sha stays 40 characters; the stated reason no longer names a hand-off
+    assert "because the hand-off to post-release reads it" not in text
 
 
 def skill_section(name: str) -> str:
@@ -4226,14 +4228,13 @@ def test_skill_return_contract_defines_the_four_statuses_and_the_next_rule() -> 
         line = next(x for x in section.splitlines() if x.startswith(f"- `{status}`"))
         assert "`stop:`" in line, status
     complete = next(x for x in section.splitlines() if x.startswith("- `complete`"))
-    assert "`DONE`" in complete and "`next: /sc:post-release vX.Y.Z`" in complete
+    assert "`DONE`" in complete and "`next: none`" in complete
     partial = next(x for x in section.splitlines() if x.startswith("- `partial`"))
     assert "candidate_open" in partial and "staging has not moved" in partial
     stopped = next(x for x in section.splitlines() if x.startswith("- `stopped`"))
     assert "`why=`" in stopped and "reason in `next:`" in stopped
-    assert (
-        "`next` is the post-release line only when the status is `complete`" in section
-    )
+    assert "`next` is `none` only when the status is `complete`" in section
+    assert "for every other status it says what is left or why the run ended" in section
     # The wave 6 sentence and the section agree.
     wave6 = skill_text()[
         skill_text().index("6. **Report.**") : skill_text().index("## The go")

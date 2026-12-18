@@ -1,0 +1,42 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 5 items
+
+tests/core/test_how_we_work_post_release_route.py FFFF.                  [100%]
+
+=================================== FAILURES ===================================
+__________ test_no_line_routes_a_person_to_post_release_after_release __________
+tests/core/test_how_we_work_post_release_route.py:37: in test_no_line_routes_a_person_to_post_release_after_release
+    assert old not in TEXT, old
+E   AssertionError: which runs before `/sc:post-release`
+E   assert 'which runs ...ost-release`' not in '# IronClaud... behavior.\n'
+E     
+E     'which runs before `/sc:post-release`' is contained here:
+E     ?                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      ...
+E     
+E     ...Full output truncated, use '-vv' to show
+__ test_the_docs_row_makes_post_release_the_repair_and_prep_the_normal_caller __
+tests/core/test_how_we_work_post_release_route.py:41: in test_the_docs_row_makes_post_release_the_repair_and_prep_the_normal_caller
+    row = _row("| Docs repair after a tag |")
+tests/core/test_how_we_work_post_release_route.py:25: in _row
+    (row,) = [ln for ln in TEXT.splitlines() if ln.startswith(start)]
+E   ValueError: not enough values to unpack (expected 1, got 0)
+____ test_the_order_rows_name_prep_testing_release_and_no_post_release_step ____
+tests/core/test_how_we_work_post_release_route.py:49: in test_the_order_rows_name_prep_testing_release_and_no_post_release_step
+    assert "runs the docs update itself" in prep and "second commit" in prep
+E   AssertionError: assert ('runs the docs update itself' in '| `/sc:release-prep` | Prepare a release before testing (`/sc:release-prep [X.Y.Z]`; with no version it only proposes...re named in plain words here. It is not `/sc:release-split`, which only plans a split. For a person, never a worker. |')
+_ test_the_post_release_route_row_keeps_the_six_s13_phrases_and_names_the_repair_role _
+tests/core/test_how_we_work_post_release_route.py:63: in test_the_post_release_route_row_keeps_the_six_s13_phrases_and_names_the_repair_role
+    assert "run by release prep before the merge" in row and "repair" in row
+E   AssertionError: assert ('run by release prep before the merge' in '| post-release | bring shipped tagged-release docs/install/deploy surface current | - | 1. `/sc:post-release <existin...ernal state and needs separate outward-action approval; gaps/failing installs are reported, never fabricated success |')
+=========================== short test summary info ============================
+FAILED tests/core/test_how_we_work_post_release_route.py::test_no_line_routes_a_person_to_post_release_after_release
+FAILED tests/core/test_how_we_work_post_release_route.py::test_the_docs_row_makes_post_release_the_repair_and_prep_the_normal_caller
+FAILED tests/core/test_how_we_work_post_release_route.py::test_the_order_rows_name_prep_testing_release_and_no_post_release_step
+FAILED tests/core/test_how_we_work_post_release_route.py::test_the_post_release_route_row_keeps_the_six_s13_phrases_and_names_the_repair_role
+PASSED tests/core/test_how_we_work_post_release_route.py::test_the_plugin_copy_is_a_byte_copy
+========================= 4 failed, 1 passed in 0.08s ==========================

@@ -10,12 +10,18 @@ Mode detection (in SKILL.md) found a prior manifest. Read it. It tells you the l
 
 Only a manifest whose `status` is `complete`, or one that has no `status` key and `schema_version` 1 (a schema 1 manifest was written once, at the end of its run), can be the baseline. A complete manifest that records a red install, a `failed` or `unverified` lineage or open gaps stays usable: honest results are the point of the manifest. An `incomplete` manifest, the stub of an interrupted run, is never a baseline. The return contract's `partial` means the run finished and recorded everything it could, so its manifest is `complete`. `scripts/resolve.py baseline` applies these rules: it picks the highest tag strictly below `<version>` (a prerelease tag such as `v6.2.0-rc.1` sorts below its release and above the release before it) and breaks a tie between two manifests of one tag by the later `generated_at`, compared as a point in time (a zone is honored, a time with no zone counts as UTC, and text that is not an ISO 8601 time sorts last), then by path.
 
+## Diff base
+
+The base of the diff is, in order: the `--since` commit when the run was given one; else the baseline manifest's stored `anchor_commit` when `baseline` says `anchor_check=OBJECT_OK`; else the baseline tag when its `tag_check=` word says it can be used; else there is no base and the workstream runs ground-up. A stored anchor whose object is missing (`anchor_check=OBJECT_MISSING`) makes the workstream ground-up, never a diff from the tag: the tag's tree already holds every release-testing fix, so a diff from it would skip what merged between the old anchor and the tag.
+
+The previous sync's own edits are not new delta every release, and they are left out by content, not by path. A path that the baseline manifest's `updated` or `created` list names, or that sits in its output folder, contributes only the changes made after the commit that added the baseline manifest (diff that path from that commit, not from the base). A path the baseline did not write is diffed from the base as usual, so a later real change to a file the previous sync also wrote is never hidden.
+
 ## Step 1 — Establish the delta
 
 Compute what changed between the previous release and this one from two sources:
 
-1. **Code diff:** with `<prev_tag>` the published tag (`tag_check=TAG_OK`, or fetched by `lineage <prev_tag>` as Wave 1 of the skill says), `git diff <prev_tag>..<this_tag>` (name-only first to scope, then per-file where a workstream needs detail). This is the ground truth for "what actually changed."
-2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus every `CHANGELOG.md` section above the baseline up to `<version>`, read from the file at the tag (`git show <tag>:CHANGELOG.md`; the headings may omit the leading `v`). This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
+1. **Code diff:** `git diff <prev_base>..<this_ref>` (name-only first to scope, then per-file where a workstream needs detail), where `<prev_base>` is the diff base of the "Diff base" section below and `<this_ref>` is this release's tag or, before the tag, its anchor commit. Call the range `<prev_base>..<this_ref>`. When the base is `<prev_tag>`, it is the published tag (`tag_check=TAG_OK`, or fetched by `lineage <prev_tag>` as Wave 1 of the skill says). This is the ground truth for "what actually changed."
+2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus every `CHANGELOG.md` section above the baseline up to `<version>`, read from the file at the scanned ref (`git show <this_ref>:CHANGELOG.md`; the headings may omit the leading `v`). This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
 
 Cross the two: the code diff catches changes the PRD forgot to mention; the PRD catches intent the diff can't express. Build a **delta feature list** — new capabilities, changed capabilities, removed capabilities — each tagged with the audience(s) it touches (user / sysop / implementer / installer).
 
@@ -43,7 +49,7 @@ For **created** artifacts (a new capability with no existing doc/guide), follow 
 
 ## Step 4 — Workstream C in additive mode
 
-Only re-run the e2e install if the install/deploy/packaging surface actually changed in `<prev_tag>..<this_tag>` (or if the prior manifest recorded C as red/incomplete). If nothing install-related changed, you may carry forward the prior green result **but must say so explicitly** in the report ("install surface unchanged since `<prev_tag>`; prior green transcript carried forward, not re-run"). Never imply a fresh run happened when it didn't — that's the same honesty rule as everywhere else. If the version number changed, at minimum re-verify the entry point reports `<version>`.
+Only re-run the e2e install if the install/deploy/packaging surface actually changed in the diff (or if the prior manifest recorded C as red/incomplete). If nothing install-related changed, you may carry forward the prior green result **but must say so explicitly** in the report ("install surface unchanged since `<prev_tag>`; prior green transcript carried forward, not re-run"). Never imply a fresh run happened when it didn't: that is the same honesty rule as everywhere else. On the anchor route there is no run at all; the proof belongs to release testing (see SKILL.md Wave 4). If the version number changed, at minimum re-verify the entry point reports `<version>`.
 
 ## Step 5 — Reconcile the manifest
 
@@ -57,6 +63,7 @@ Produce the new `post-release-manifest.json` for `<version>` by evolving the pri
 - Re-open every gap of workstreams A and B that the baseline still lists as open: each becomes an item of this run's worklist, and it stays in `gaps` until a run closes it. Earlier gaps are not carried forward silently.
 - Set `schema_version` to 2, `status` to `incomplete` while the run works (`scripts/resolve.py finish` makes it `complete`), and `lineage` to the result of the lineage check.
 - Set `previous_version`/`previous_tag` to the baseline you diffed against, `run_mode: "additive"`, and refresh `generated_at`.
+- Set `anchor_kind`, `anchor_commit` and `since`: the anchor route stores the commit it scanned as `anchor_commit` (`anchor_kind: commit`) and the `--since` commit as `since`, and that stored anchor is the next run's diff base; the tag route sets `anchor_kind: tag` and carries a stored `anchor_commit` forward unchanged.
 
 The report still summarizes all three workstreams, but each section leads with the delta ("since `<prev_tag>`: 2 new user features, 1 changed flag, install unchanged") so a reader sees at a glance what this release moved.
 

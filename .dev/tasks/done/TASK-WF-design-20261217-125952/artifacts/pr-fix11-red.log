@@ -1,0 +1,2 @@
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_round_4_codex_the_anchor_route_runs_no_command_that_repository_text_names
+========================= 1 failed, 22 passed in 0.28s =========================

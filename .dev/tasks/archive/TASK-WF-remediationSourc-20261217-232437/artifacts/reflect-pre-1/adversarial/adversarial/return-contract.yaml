@@ -1,0 +1,42 @@
+# sc:adversarial return contract (Mode A, depth standard). Written 2026-12-18T00:23:02Z by the debate-orchestrator.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/adversarial/merged-verdict.md"
+  convergence_score: 1.0          # majority rule (at least 2 of 3 advocates) on 20 of 20 diff points; strict unanimity is 0.80 (16 of 20)
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:refactorer"  # reviewer-3-card; selected by tiebreaker level 1 (top two within 5%)
+  unresolved_conflicts: 0          # no diff point lacks a majority; two dissents are recorded in the merged verdict (MF-2 Medium by V1, MF-3 Note by V2)
+  fallback_mode: false             # every step used sub-agents (3 advocates x 2 rounds, fault-finder, merge-executor); SendMessage was blocked by the launch-level guard, so Round 2 used fresh agents of the same model class instead of resuming Round 1 agents
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []       # no HIGH-severity UNADDRESSED probe item; INV-003 and INV-004 are MEDIUM UNADDRESSED (warnings, merged as MF-5 and MF-6)
+
+# Extra detail for the caller (not part of the skill's field list)
+details:
+  overall_verdict: "FAIL"          # MF-1 Blocking (Missing) and MF-2 Blocking (Decision) survive
+  scoring:
+    validator: "uv run --no-project python -I ~/.claude/skills/sc-adversarial-protocol/scripts/validate_scoring.py"
+    render_exit: 0
+    report_exit: 0                 # validated-scoring.json saved; re-check identical (validated-scoring.recheck.json)
+    selected_base: "reviewer-3-card"
+  artifacts:
+    - diff-analysis.md
+    - debate-transcript.md
+    - invariant-probe.md
+    - base-selection.md
+    - refactor-plan.md
+    - merge-log.md
+    - candidate-inputs.json
+    - scoring-record.json
+    - validated-scoring.json
+  merged_findings:
+    - {id: MF-1, grade: Blocking, reason: Missing, sources: [A1, Q1, R1]}
+    - {id: MF-2, grade: Blocking, reason: Decision, sources: [R2, A4]}
+    - {id: MF-3, grade: Medium, sources: [R3, A2]}
+    - {id: MF-4, grade: Medium, sources: [Q-checked-note, C-007]}
+    - {id: MF-5, grade: Medium, sources: [INV-003]}
+    - {id: MF-6, grade: Note, sources: [INV-004]}
+    - {id: MF-7, grade: Note, sources: [A3, Q2, R4]}
+    - {id: MF-8, grade: Note, sources: [Q3]}
+    - {id: MF-9, grade: Note, sources: [R5]}
+    - {id: MF-10, grade: Note, sources: [debate-round-2]}

@@ -155,7 +155,7 @@ check_version_files() {
         in_u && NF { n++ }
         END { print n + 0 }')
     if [ "$entries" -gt 0 ]; then
-        refuse version_not_ready "on $sha7 pyproject.toml says $VERSION but '## [Unreleased]' still holds entries. If the prep PR for $VERSION is merged and development moved since, run '/sc:release-prep $VERSION' (it prints the prep merge sha) and rerun '/sc:release-testing --commit <that sha>'. If prep is not merged, run '/sc:release-prep $VERSION' and merge its PR first."
+        refuse version_not_ready "on $sha7 pyproject.toml says $VERSION but '## [Unreleased]' still holds entries. If the prep PR for $VERSION is merged and development moved since, pass the merge commit of that pull request as --commit (the prep check at the start of /sc:release-testing prints it). If prep is not merged, run '/sc:release-prep $VERSION' and merge its PR first."
     fi
 }
 

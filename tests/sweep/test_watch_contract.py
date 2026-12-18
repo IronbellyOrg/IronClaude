@@ -152,6 +152,26 @@ def test_a_deleted_or_renamed_watched_path_is_reported_by_the_presence_check(
     assert missing_fields(mutated) == [path]
 
 
+# The change watcher reads one more path, ``rows[].detail.dimensions.lifecycle`` (issue 1443): a row whose
+# lifecycle is exactly "settled" may be read although its contract and exit evidence never can be. The path
+# is not in ``WATCH_CONSUMED_FIELDS`` (``contract.py`` is outside this change), so this file pins it alone;
+# ``TYPES`` above must keep the same keys as ``WATCH_CONSUMED_FIELDS``.
+LIFECYCLE = "rows[].detail.dimensions.lifecycle"
+
+
+def test_every_row_carries_a_lifecycle_the_watcher_can_read(payload):
+    found = locations(payload, LIFECYCLE)
+
+    assert missing_fields(payload, (LIFECYCLE,)) == []
+    assert payload["rows"] and len(found) == len(payload["rows"])
+    for node, key in found:
+        assert node[key] in {"settled", "running", "unknown"}, node[key]
+
+
+def test_a_renamed_lifecycle_path_is_reported_by_the_presence_check(payload):
+    assert missing_fields(rename(payload, LIFECYCLE), (LIFECYCLE,)) == [LIFECYCLE]
+
+
 def test_the_quiet_list_is_the_watch_list_without_observed_at_or_a_subset_of_it():
     watch = set(contract.WATCH_CONSUMED_FIELDS)
     quiet = set(contract.QUIET_FINGERPRINT_FIELDS)

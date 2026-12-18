@@ -123,11 +123,12 @@ def test_no_source_tree_path_and_no_write_verb():
     assert [verb for verb in WRITE_VERBS if verb in text] == []
 
 
-def test_result_block_next_is_the_post_release_line_only_for_complete():
+def test_result_block_next_is_none_only_for_complete_and_names_no_post_release_line():
     text = _text()
-    assert (
-        "`next` is `/sc:post-release vX.Y.Z` only when the status is `complete`" in text
-    )
+    assert "`next` is `none` only when the status is `complete`" in text
+    assert "which is `none` only when the status is `complete`" in text
+    assert "/sc:post-release vX.Y.Z" not in text
+    assert "the post-release line" not in text
     # The old intro clause promised the post-release line after every stop.
     assert "ending with `next: /sc:post-release vX.Y.Z`" not in text
     assert "also after a stop" in text
@@ -237,3 +238,12 @@ def test_user_guide_result_block_paragraph_says_only_the_decision_line_follows_i
     assert "printed after everything else the run prints" in paragraph
     assert EXCEPTION in paragraph
     assert "printed last" not in paragraph
+
+
+def test_the_related_commands_row_says_post_release_has_no_part_in_a_release():
+    related = _text().split("## Related Commands", 1)[1]
+    (row,) = [
+        ln for ln in related.splitlines() if ln.startswith("| `/sc:post-release`")
+    ]
+    assert "Has no part in a release; it only repairs the docs after a tag" in row
+    assert "ends by naming it" not in row

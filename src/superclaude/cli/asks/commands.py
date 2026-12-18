@@ -7,13 +7,14 @@ import json
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import click
 
 from superclaude.cli.engine.orca import orca_runner
 from superclaude.cli.engine.state import LockTimeout
+from superclaude.cli.sweep import ask_format, probes
 from superclaude.cli.sweep import ledger as run_ledger
-from superclaude.cli.sweep import probes
 
 from . import module as ask_module
 from . import net, relay, store
@@ -166,3 +167,122 @@ def net_status_command() -> None:
         listed == "absent" or (listed == "present" and result["enabled"] is False)
     ) and result["lapsed"] is False
     sys.exit(0 if healthy else 1)
+
+
+# What `check` reads: stdin and a target file are each cut off at this size (design section 3.4).
+CHECK_MAX_BYTES = 1024 * 1024
+CHECK_SOURCES = ("stop", "subagent-stop", "bash", "ask-user", "write", "edit")
+# `check` source name -> the `source` of `ask_format.check` (a Stop and a SubagentStop message are chat text)
+_CHECK_KIND = {
+    "stop": "chat",
+    "subagent-stop": "chat",
+    "bash": "bash",
+    "ask-user": "ask-user",
+    "write": "write",
+    "edit": "edit",
+}
+
+
+def _text_to_check(source: str, raw: str) -> str | None:
+    """The text ``ask_format.check`` reads for this source, or None when the input cannot be used.
+
+    ``write`` is the file content; ``edit`` is the target file with the one edit applied, read-only,
+    at most 1 MiB, never through a symlink, and only when ``old_string`` occurs exactly once. When
+    the input carries a ``root`` key (the hook passes the session's working directory), the target
+    must lie inside it and an empty ``root`` reads nothing: the hook runs before the permission
+    prompt, so a file outside the workspace is never opened and never tells a guess apart.
+    """
+    if source not in ("write", "edit"):
+        return raw
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        return None
+    if source == "write":
+        content = data.get("content")
+        return content if isinstance(content, str) else None
+    path_text, old, new = (
+        data.get("file_path"),
+        data.get("old_string"),
+        data.get("new_string"),
+    )
+    if (
+        not (
+            isinstance(path_text, str) and isinstance(old, str) and isinstance(new, str)
+        )
+        or not old
+    ):
+        return None
+    path = Path(path_text)
+    if "root" in data:
+        root = data["root"]
+        if not isinstance(root, str) or not root:
+            return None
+        try:
+            path.resolve().relative_to(Path(root).resolve())
+        except ValueError:
+            return None
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > CHECK_MAX_BYTES:
+        return None
+    current = path.read_text(encoding="utf-8")
+    return current.replace(old, new, 1) if current.count(old) == 1 else None
+
+
+def _unavailable() -> dict:
+    return {
+        "result": "unavailable",
+        "findings": [],
+        "first_line": "",
+        "blocks": 0,
+        "refusal": "",
+    }
+
+
+def _check_result(source: str, raw: str) -> dict:
+    try:
+        text = _text_to_check(source, raw)
+        if text is None:
+            return _unavailable()
+        found = ask_format.check(text, source=_CHECK_KIND[source])
+    except (
+        Exception
+    ):  # bad input, an unreadable file or an internal fault: the check could not run
+        return _unavailable()
+    return {
+        "result": found.result,
+        "findings": [
+            {"id": f.id, "hard": f.hard, "text": f.text} for f in found.findings
+        ],
+        "first_line": found.first_line,
+        "blocks": found.blocks,
+        "refusal": ask_format.refusal_text(found.findings)
+        if found.result == "invalid"
+        else "",
+    }
+
+
+@asks_group.command("check")
+@click.option(
+    "--stdin",
+    "use_stdin",
+    is_flag=True,
+    required=True,
+    help="Read the text to check from stdin.",
+)
+@click.option(
+    "--source",
+    type=click.Choice(CHECK_SOURCES),
+    required=True,
+    help="What stdin holds: raw text (stop, subagent-stop, bash) or the tool input JSON (ask-user, write, edit).",
+)
+def check_command(use_stdin: bool, source: str) -> None:
+    """Check the ask block(s) in a message, a Bash command, a question call or a file write.
+
+    Prints one JSON line {result, findings, first_line, blocks, refusal}. Exit 0 whenever the check
+    completed or could not run (result "unavailable"); exit 2 on a usage error.
+    """
+    try:
+        raw = sys.stdin.read(CHECK_MAX_BYTES + 1)
+    except Exception:  # unreadable stdin: the check could not run
+        raw = None
+    unusable = raw is None or len(raw) > CHECK_MAX_BYTES
+    click.echo(json.dumps(_unavailable() if unusable else _check_result(source, raw)))

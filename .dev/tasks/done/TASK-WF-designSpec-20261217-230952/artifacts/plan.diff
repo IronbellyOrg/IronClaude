@@ -1,0 +1,101 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261217-221551
++slug: TASK-WF-designSpec-20261217-230952
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -31,34 +31,35 @@
+ 
+ ## Task 1: Freeze the 50-log selection and the miss definition
+ 
+-Write a read-only script `.dev/issues/1298/coverage/select.py` (working file, run with `uv run --no-project python -I`) that picks the 50 most recently modified `*.jsonl` files larger than 1,000,000 bytes directly under `~/.claude/projects/*/` (2,385 files qualified on 2026-12-17, so the proof is not blocked) and writes `.dev/issues/1298/coverage/selection.tsv` with one row per log: path, size in bytes, SHA-256. The same file records the byte rule and the number of eligible files at freeze time. If fewer than 50 qualify the script stops and reports the proof as blocked; it never falls back to a smaller sample. The script writes nothing under `~/.claude/projects/`.
++Write a read-only script `.dev/issues/1298/coverage/select.py` (working file, run with `uv run --no-project python -I`) that picks the 50 most recently modified `*.jsonl` files larger than 1,000,000 bytes directly under `~/.claude/projects/*/` (2,385 files qualified on 2026-12-17, so the proof is not blocked) and writes `.dev/issues/1298/coverage/selection.tsv` with one row per log: path, size in bytes at freeze, frozen byte boundary (that size cut back to the last newline), SHA-256 of the bytes up to the boundary only. The same file records the byte rule and the number of eligible files at freeze time. If fewer than 50 qualify the script stops and reports the proof as blocked; it never falls back to a smaller sample. The script opens logs read-only and writes only under `.dev/issues/1298/coverage/`.
+ 
+ Also write `.dev/issues/1298/coverage/miss-definition.md` before any reader starts. It states what counts as an ask: an assistant message or tool call after which the session waits for a person's answer, decision, approval or choice (the next human record answers it, or the session ends without moving on). A miss is any of: an ask the readers labelled that the sweep does not report; a dropped option or required field; an incorrect merge; an invented ask; an incorrectly settled ask; incomplete coverage reported as complete. A multi-question `AskUserQuestion` whose questions and options all reach the relay is recorded as "grouping lost", not as a miss. Every ask is tagged by form (marker, selection, dispatch, announced file ask, unannounced `Write`, unannounced `Edit`, Bash or script, legacy file key, unmarked chat, other) and by the route that captured it. A file-borne ask counts as detected when the sweep relays an ask for that decision by any route. A historic legacy file question is labelled open or answered from human-answer evidence in the log, never from its own `status` line. An observed form left undetected is a failed criterion; there is no exemption list. Design section 3.7 step 1 and section 4 decision 7 give the source of these rules.
+ 
+ Acceptance criteria:
+-- `selection.tsv` has exactly 50 data rows, every size is above 1,000,000 bytes, every row has a 64-hex SHA-256, and the header records the byte rule and the eligible count.
++- `selection.tsv` has exactly 50 data rows, every size is above 1,000,000 bytes, every row has a boundary that ends at a newline and a 64-hex SHA-256 of the bytes up to it, and the header records the byte rule and the eligible count.
+ - `miss-definition.md` exists and its file time is earlier than every batch file written by Task 2 and Task 3.
+-- Running the script twice on an unchanged `~/.claude/projects/` gives an identical `selection.tsv`, and a listing of `~/.claude/projects/` shows no file written by the script.
++- Recomputing the SHA-256 of the first boundary bytes of every log from the recorded `selection.tsv` reproduces the same prefix hashes even when a log has grown since, and a check of the script source shows that it opens logs read-only and writes only under `.dev/issues/1298/coverage/`.
+ 
+ ## Task 2: Extract candidate asks from the frozen logs
+ 
+ Depends on: Task 1
+ 
+-Write a read-only script `.dev/issues/1298/coverage/extract.py` that, for each log in `selection.tsv`, lists every assistant message or tool call that precedes a human reply or the end of the session and that holds a candidate signal: a line starting `DECISION NEEDED:`, an `AskUserQuestion` tool use, a Bash `orchestration ask` call, a `Write` or `Edit` tool use whose `file_path` ends `.md`, or a question mark together with a decision keyword (`should I`, `do you want`, `which`, `approve`, `confirm`, `your call`, `decision`, `OQ`) in its last lines. Each entry carries a bounded excerpt (at most 1,500 characters), the record uuid, and the three assistant messages before the next human reply so a form the filter missed can still be seen. Output: five files `.dev/issues/1298/coverage/batch-1-candidates.jsonl` to `batch-5-candidates.jsonl`, ten logs per batch in `selection.tsv` order. The extractor is a superset filter and never judges. It opens every log in read mode only. Design section 3.7 step 2.
++Write a read-only script `.dev/issues/1298/coverage/extract.py` that, for each log in `selection.tsv`, lists every assistant message or tool call that precedes a human reply or the end of the session and that holds a candidate signal: a line starting `DECISION NEEDED:`, an `AskUserQuestion` tool use, a Bash `orchestration ask` call, a `Write` or `Edit` tool use whose `file_path` ends `.md`, or a question mark together with a decision keyword (`should I`, `do you want`, `which`, `approve`, `confirm`, `your call`, `decision`, `OQ`) in its last lines. Each entry carries a bounded excerpt (at most 1,500 characters), the record uuid, and the three assistant messages before the next human reply so a form the filter missed can still be seen. Output: five files `.dev/issues/1298/coverage/batch-1-candidates.jsonl` to `batch-5-candidates.jsonl`, ten logs per batch in `selection.tsv` order. The extractor is a superset filter and never judges. It opens every log in read mode only, reads only the bytes up to that log's frozen boundary in `selection.tsv`, and treats the boundary as the end of the log. Design section 3.7 step 2.
+ 
+ Acceptance criteria:
+ - Five batch files exist, each covering exactly ten logs of `selection.tsv`, and every entry has the log path, the record uuid and an excerpt of at most 1,500 characters.
+-- A second run produces identical files, and the SHA-256 of every selected log is unchanged after the run.
+-- No file is written under `~/.claude/projects/` and no excerpt file is placed outside `.dev/issues/1298/coverage/`.
++- A second run produces identical files, and the SHA-256 of the frozen prefix of every selected log still equals its value in `selection.tsv` after the run.
++- A check of the script source shows that it opens logs read-only and writes only under `.dev/issues/1298/coverage/`, and no entry comes from a byte past a frozen boundary.
+ 
+ ## Task 3: Label every ask with two independent readers per batch
+ 
+ Depends on: Task 2
+ 
+-For each of the five batches, start two reader agents (local sub-agents, one per reader, five batches so ten agent runs) that do not see each other's output. Each reader reads one `batch-<n>-candidates.jsonl` and, where an excerpt is not enough, the log itself in pieces of at most 80 lines in read mode, and writes `.dev/issues/1298/coverage/batch-<n>-labels-a.md` or `-b.md`: for every real ask, its form and route using the tags of `miss-definition.md`, whether it is open or answered (from human-answer evidence in the log), and for a file-borne ask whether the sweep's detectors (marker line, selection, Orca ask, and the new `Write`/`Edit` route of Task 18) would report it. The coordinator of the run then writes `batch-<n>-settled.md`, settling each disagreement from the log text and recording the settlement. Readers copy no secret, token or credential into any file; labels hold form names, counts and short quotes only. Design section 3.7 step 3.
++For each of the five batches, start two reader agents (local sub-agents, one per reader, five batches so ten agent runs) that do not see each other's output. Each reader reads one `batch-<n>-candidates.jsonl` and, where an excerpt is not enough, the log itself, only inside its frozen boundary in `selection.tsv`, in pieces of at most 80 lines in read mode, and writes `.dev/issues/1298/coverage/batch-<n>-labels-a.md` or `-b.md`: for every real ask, its form and route using the tags of `miss-definition.md`, whether it is open or answered (from human-answer evidence in the log inside the boundary; an ask with no answer inside it is open as of the boundary), and for a file-borne ask whether the sweep's detectors (marker line, selection, Orca ask, and the new `Write`/`Edit` route of Task 18) would report it. The coordinator of the run then writes `batch-<n>-settled.md`, settling each disagreement from the log text inside the boundary and recording the settlement. Readers copy no secret, token or credential into any file; labels hold form names, counts and short quotes only. Design section 3.7 step 3.
+ 
+ Acceptance criteria:
+ - For each of the five batches there are two label files and one settled file, and every disagreement between the two readers has a recorded settlement.
++- Every settled label cites a record uuid that lies inside the frozen boundary of its log.
+ - Every labelled ask has a form from the tag list of `miss-definition.md`; asks that fit no tag are tagged "other" with a one-line description.
+ - A search of the label and settled files for token-like strings (long base64 or hex runs, `sk-`, `ghp_`, `Bearer `) finds nothing.
+ 
+@@ -66,12 +67,12 @@
+ 
+ Depends on: Task 3
+ 
+-Write `.dev/issues/1298/coverage/summary.md` from the settled files: asks per form, misses per form and per route (a miss uses the definition of Task 1; the sweep's own detectors are applied to the records by running `detect_asks` from `src/superclaude/cli/sweep/asks.py` as it stands on the unedited tree, which is the baseline), grouping-lost count, heuristic precision and recall for the unmarked-ask heuristic of the hook (precision is the share of heuristic hits that are real asks, recall the share of unmarked asks that are hits), the share of real asks that the internal-code check (T8 in design section 3.1) would flag, and one verdict line: "FR-040 required" when an observed file-borne ask form is captured by neither an announcement nor a `Write`/`Edit` record, otherwise "FR-040 not required". Recompute the SHA-256 of every selected log and compare with `selection.tsv`; a changed hash fails the proof and the summary says so. Numbers are reported per form and per route; recall and false positives are never merged into one score.
++Write `.dev/issues/1298/coverage/summary.md` from the settled files: asks per form, misses per form and per route (a miss uses the definition of Task 1; the sweep's own detectors are applied to the records by running `detect_asks` from `src/superclaude/cli/sweep/asks.py` as it stands on the unedited tree, which is the baseline), grouping-lost count, heuristic precision and recall for the unmarked-ask heuristic of the hook (precision is the share of heuristic hits that are real asks, recall the share of unmarked asks that are hits), the share of real asks that the internal-code check (T8 in design section 3.1) would flag, and one verdict line: "FR-040 required" when an observed file-borne ask form is captured by neither an announcement nor a `Write`/`Edit` record, otherwise "FR-040 not required". Recompute the SHA-256 of the first boundary bytes of every selected log and compare with `selection.tsv`; a changed prefix hash fails the proof and the summary says so (a log that only grew past its boundary is not a change). Numbers are reported per form and per route; recall and false positives are never merged into one score.
+ 
+ Acceptance criteria:
+ - `summary.md` holds the per-form and per-route table, the precision and recall figures, the T8 flag share, the hash comparison result and the verdict line.
+ - Every observed form has a named capture route or an entry in a "failed criteria" list; there is no exemption list.
+-- The proof is reported as blocked (not passed) if a log hash changed.
++- The proof is reported as blocked (not passed) if a prefix hash changed.
+ 
+ ## Phase 2: Shared ask definition and the check command (slice A core)
+ 
+@@ -358,7 +359,7 @@
+ 
+ Depends on: Task 7, Task 10, Task 11, Task 13, Task 14, Task 21, Task 22, Task 23, Task 25, Task 26, Task 27, Task 28
+ 
+-Run `make sync-dev`, then the repository's own gates: `make test`, `make lint`, `make verify-sync`, and `uv run python src/superclaude/cli/pragmatic_helper.py --check`. Save each command's output under `./artifacts/gates/` (copy no secret). If a check fails, fix the cause in the right earlier task's files and run it again; if a check cannot run, record why. Then list the changed files with `git status --short` and `git diff --name-only` and compare them with this allowed list of 35 paths (36 if Task 23 built the file scan, which adds `src/superclaude/cli/sweep/probes.py`), plus the task package itself:
++Run `make sync-dev`, then the repository's own gates: `make test`, `make lint`, `make verify-sync`, and `uv run python src/superclaude/cli/pragmatic_helper.py --check`. Save each command's output under `./artifacts/gates/` (copy no secret). If a check fails, fix the cause in the right earlier task's files and run it again; if a check cannot run, record why. Then list the changed files with `git status --short`, `git diff --name-only` and `git diff --cached --name-only` and compare them with this allowed list of 35 paths (36 if Task 23 built the file scan, which adds `src/superclaude/cli/sweep/probes.py`), plus the task package itself:
+ 
+ - `src/superclaude/output-styles/pragmatic.md`
+ - `src/superclaude/output-styles/pragmatic-helper.md`
+@@ -400,18 +401,20 @@
+ 
+ Acceptance criteria:
+ - Tests, lint and sync pass: the outputs of the full test run, the lint run and the sync check are saved under `./artifacts/gates/` and each exited 0, and the helper style check exited 0.
+-- Only the allowed files changed: every changed path is in the list above or is the task package, and no path under `.claude/` (except an unchanged settings file) and none under `.dev/issues/` is staged.
++- Only the allowed files changed: every changed or untracked path is in the list above, is the task package, or lies under `.dev/issues/` or `.dev/brainstorms/` (working files that are never staged), and no path under `.claude/` (except an unchanged settings file) and none under `.dev/issues/` is staged.
++- The submit step reruns that listing after staging and checks it against the list plus `.dev/tasks`.
+ - The comparison is saved in `./artifacts/gates/changed-files.md` with any difference explained.
+ 
+ ## Task 30: Write the pull request body
+ 
+ Depends on: Task 28, Task 29
+ 
+-Write `./artifacts/pr-body.md`, the text the submit step will use for the pull request that `/sc:pr-submit --monitor 3` opens against the fork `IronbellyOrg/IronClaude`. Contents, from design section 7: what changed in plain words; the red-then-green and mutation evidence quoted from `./artifacts/mutation-runs.md`; the golden-test fixtures that changed, by test id, with the one-time upgrade effect of the shared reader; the coverage-review numbers from `.dev/issues/1298/coverage/summary.md` (counts only, no log text); a statement that the build assumed the owner answers D1-a and D2-a and which tasks move under another answer; a statement that the hook ships in `warn`, that the probe did not run and that every hook route is unproven (link `./artifacts/hook-routes-unproven.md` content); the follow-up issues to propose (relay grouping for multi-question `AskUserQuestion`, linked answer evidence for file asks with issue 989, installed-copy checks for helper reach, plugin mirror parity for the hook scripts). The body names issue 1298 on exactly one line, as `Refs IronbellyOrg/IronClaude#1298` because the owner's two decisions and the unrun probe are open; it uses none of the words close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved next to that issue, and none of them in a commit message.
++Write `./artifacts/pr-body.md`, the text the submit step will use for the pull request that `/sc:pr-submit --monitor 3` opens against the fork `IronbellyOrg/IronClaude`. Contents, from design section 7: what changed in plain words; the red-then-green and mutation evidence quoted from `./artifacts/mutation-runs.md`; the golden-test fixtures that changed, by test id, with the one-time upgrade effect of the shared reader; the coverage-review numbers from `.dev/issues/1298/coverage/summary.md` (counts only, no log text; the design's whole-log hash is read as a hash of the frozen prefix recorded in `selection.tsv`, and the body says so); a statement that the build assumed the owner answers D1-a and D2-a and which tasks move under another answer; a statement that the hook ships in `warn`, that the probe did not run and that every hook route is unproven (link `./artifacts/hook-routes-unproven.md` content); the follow-up issues to propose (relay grouping for multi-question `AskUserQuestion`, linked answer evidence for file asks with issue 989, installed-copy checks for helper reach, plugin mirror parity for the hook scripts). The body names issue 1298 on exactly one line, as `Refs IronbellyOrg/IronClaude#1298` because the owner's two decisions and the unrun probe are open; it uses none of the words close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved next to that issue, and none of them in a commit message. Also write `./artifacts/commit-plan.md`. The submit step follows this commit plan. It assigns every path of the allowed list of Task 29 and `.dev/tasks` to exactly one of three code commits: A (the rule and format slice), B (the sweep and relay slice, with `src/superclaude/cli/sweep/probes.py` when Task 23 built it) and C (the hook slice). It states where the constants freeze of Task 27 goes and holds no commit of coverage data. `tests/asks/test_asks.py` is split by hunk between A (the check command tests) and B (the ledger and relay tests). The last commit holds exactly `src/superclaude/hooks/scripts/ask-format-check.sh`, `src/superclaude/hooks/hooks.json`, `src/superclaude/cli/install_hooks.py` and the two hook test files, with Task 27's edit to a hook test; the check `git show --name-only --format= HEAD` run after it must list exactly that set. The revert set of the hook is defined by those paths, and a review fix to a hook file is its own hook-only commit. The file also gives each commit message, free of the words listed above.
+ 
+ Covers: REQ-1298004
+ 
+ Acceptance criteria:
+ - `./artifacts/pr-body.md` exists, names the issue on exactly one line with `Refs`, and contains the statements listed above.
++- `./artifacts/commit-plan.md` exists and partitions all 35 allowed paths (36 with `src/superclaude/cli/sweep/probes.py`) and `.dev/tasks` over commits A, B and C, with no path in two commits except the named hunk split of `tests/asks/test_asks.py`, and its last commit lists exactly the five hook paths.
+ - The body says the pull request is opened only through the submit step with the monitor level 3 against `IronbellyOrg/IronClaude`, never against the upstream parent, and that its URL must start with `https://github.com/IronbellyOrg/IronClaude/pull/`.
+ - No secret, token or personal data appears in the body.

@@ -1,0 +1,2 @@
+2e1feec1f1379b9de91c51f0d3d9eec7894f08a6
+A1 r1-1 F1.1 minor src/superclaude/cli/sweep/asks.py:388 ac=scope n,n,n,n a file that holds both the opt-in line and the legacy form (needs_human_decision true with a Question section) but no live block mints no ask, because the opt-in branch returns before the legacy check; the design lets a file qualify by either, and the acceptance criteria excuse only a file that is not the legacy form; a narrow edge case

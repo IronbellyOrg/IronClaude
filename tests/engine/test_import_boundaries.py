@@ -34,6 +34,7 @@ ASKS_MAY_IMPORT = {
     "superclaude.cli.engine.orca",
     "superclaude.cli.engine.state",
     "superclaude.cli.issue_watch.launch",
+    "superclaude.cli.sweep.ask_format",  # asks/commands.py `check` subcommand (issue 1298); the pure ask definition
     "superclaude.cli.sweep.contract",
     "superclaude.cli.sweep.ledger",
     "superclaude.cli.sweep.probes",

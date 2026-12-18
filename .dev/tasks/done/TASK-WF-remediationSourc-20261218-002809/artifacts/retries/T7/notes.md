@@ -1,0 +1,3 @@
+3226a5f0b06e27079b961cf316cc19aea55855d4
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-002809/artifacts/hc3-fixture-coverage.md:11 ac=T7.AC3 amiss=n,false=n,harm=n,constraint=n rows 3 and 12 of the coverage map name a test without its line number, as the other rows give; the test names are correct and exist (form only)
+A1 r1-1 F1.2 note .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-002809/artifacts/hc1-negative-outside-root.txt:3 ac=T7.AC2 amiss=n,false=n,harm=n,constraint=n the claim "one line differs" between the two payloads rests on the sorted diff that this run recorded in its review brief and that the implementer checked (one changed line); a reviewer could not run the full diff, form only

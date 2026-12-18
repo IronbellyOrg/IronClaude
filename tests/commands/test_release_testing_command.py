@@ -197,3 +197,26 @@ def test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line():
         "with a last line that starts exactly `DECISION NEEDED:` and holds the question, "
         "placed after the result block."
     ) in flat
+
+
+def test_the_records_bullet_says_the_go_question_comes_with_the_docs_drift_list():
+    text = " ".join(_text().split())
+    assert (
+        "asks the owner for go or no-go in chat (with the read-only list of files changed "
+        "since the docs update), posts it"
+    ) in text
+
+
+def test_the_related_commands_name_the_read_only_drift_route_of_post_release():
+    related = _text().split("## Related Commands", 1)[1]
+    (row,) = [
+        ln for ln in related.splitlines() if ln.startswith("| `/sc:post-release`")
+    ]
+    assert "Runs its read-only `drift` route at the go decision" in row
+
+
+def test_the_boundaries_hold_the_drift_will_do_and_the_no_docs_update_will_not():
+    will = _bullets(_text(), "**Will:**", "**Will Not:**")
+    will_not = _bullets(_text(), "**Will Not:**", "## Activation")
+    assert "Run `DOCS_DRIFT` once before go or no-go and show its list." in will
+    assert "Run a docs update, or print a command for a person to run one." in will_not
