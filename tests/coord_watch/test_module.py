@@ -27,7 +27,11 @@ from superclaude.cli.coord_watch import module, state
 from superclaude.cli.coord_watch.changes import HEALTH_LIMIT, STUCK_TICKS
 from superclaude.cli.engine import orca
 from superclaude.cli.engine.contract import ModuleContext, ModuleOutput
-from superclaude.cli.sweep.classify import NOTE_TRANSCRIPT_UNREADABLE
+from superclaude.cli.sweep.classify import (
+    NOTE_CONTRACT_UNREADABLE,
+    NOTE_EXITED_UNREADABLE,
+    NOTE_TRANSCRIPT_UNREADABLE,
+)
 from superclaude.cli.sweep.models import JSON_SCHEMA_VERSION
 
 RUN = "run_0123456789ab"  # the coordinator Run of the fixture
@@ -38,23 +42,46 @@ BASE = [("orca:d1", "working", None)]
 ASKING = [*BASE, ("orca:d2", "waiting", "a")]
 
 
-def scan(root, rows, runs=(RUN,), window="6h"):
+def scan(
+    root,
+    rows,
+    runs=(RUN,),
+    window="6h",
+    *,
+    lifecycle=None,
+    notes=None,
+    rules=None,
+    sources=None,
+    observed_at="2026-12-14T10:00:00Z",
+):
+    """A hand-built scan. The keywords (all by row id, default as before) set what a row carries:
+    ``lifecycle`` its ``detail.dimensions.lifecycle``, ``notes`` its notes and ``rules`` its rule."""
+    lifecycle, notes, rules = lifecycle or {}, notes or {}, rules or {}
     return {
         "schema_version": JSON_SCHEMA_VERSION,
-        "observed_at": "2026-12-14T10:00:00Z",
+        "observed_at": observed_at,
         "window": window,
         "scope": {"root": str(root), "runs": list(runs)},
-        "sources": [],
+        "sources": list(sources or []),
         "rows": [
             {
                 "row_id": row_id,
                 "class": cls,
                 "waiting_kind": kind,
-                "rule": "running",
+                "rule": rules.get(row_id, "running"),
                 "policy": None,
                 "person_started": False,
-                "detail": {"dimensions": {"result": None}},
-                "notes": [],
+                "detail": {
+                    "dimensions": {
+                        "result": None,
+                        **(
+                            {"lifecycle": lifecycle[row_id]}
+                            if row_id in lifecycle
+                            else {}
+                        ),
+                    }
+                },
+                "notes": list(notes.get(row_id, [])),
             }
             for row_id, cls, kind in rows
         ],
@@ -336,6 +363,128 @@ def test_a_row_that_stays_unread_for_six_scans_is_stuck_partial_until_it_is_read
     assert world.go(unread()).reason == "stuck_partial"  # and it stays so
     assert world.go(world.scan(BASE)).reason is None  # read again: healthy again
     assert world.calls == []
+
+
+# --- settled rows whose worktree was removed (issue 1443) -------------------------------------------------
+
+GONE = "worktree removed: contract gone"
+
+
+def src(name, unscanned):
+    return {
+        "name": name,
+        "coverage": "unscanned",
+        "age_seconds": None,
+        "unscanned": unscanned,
+    }
+
+
+def live_shaped(world, observed_at="2026-12-14T10:00:00Z", *, outside_root=False):
+    """The shape of the live sweep of 2026-12-17: 11 settled rows with the contract note and the gone
+    source (three of them name it twice), 2 settled rows with the exit note (one is a terminal ask) and
+    3 large worktrees whose git status was not read. Nothing in it can be read again."""
+    gone_ids = [f"orca:g{n}" for n in range(11)]
+    rows = [(i, "could not determine", None) for i in gone_ids]
+    rows += [
+        ("orca:x1", "could not determine", None),
+        ("orca:x2", "waiting on a person", "a"),
+    ]
+    notes = {i: [NOTE_CONTRACT_UNREADABLE] for i in gone_ids}
+    notes["orca:x1"] = [NOTE_EXITED_UNREADABLE]
+    notes["orca:x2"] = [NOTE_EXITED_UNREADABLE]
+    sources = [src(f"contract g{n}", GONE) for n in range(11)]
+    sources += [src(f"contract g{n}", GONE) for n in (1, 2, 3)]
+    sources += [
+        src(f"git status /wt/large{n}", "worktree not readable") for n in range(3)
+    ]
+    if outside_root:
+        sources[0] = src("contract g0", "outside root")
+    return world.scan(
+        rows,
+        lifecycle={row_id: "settled" for row_id, _, _ in rows},
+        notes=notes,
+        rules={"orca:x2": "terminal_ask"},
+        sources=sources,
+        observed_at=observed_at,
+    )
+
+
+def test_a_live_shaped_first_scan_seeds_and_sends_nothing(world):
+    out = world.go(live_shaped(world))
+
+    assert (out.ok, out.reason) == (True, None)
+    assert (world.folder / state.STATE_NAME).exists()
+    assert world.calls == []
+
+
+def test_a_live_shaped_scan_seen_again_and_again_is_never_stuck_and_sends_nothing(
+    world,
+):
+    scans = STUCK_TICKS + 2
+    reasons = [
+        world.go(live_shaped(world, f"2026-12-14T10:{n * 5:02d}:00Z")).reason
+        for n in range(scans)
+    ]
+
+    assert reasons == [None] * scans
+    assert world.calls == []
+
+
+def test_a_live_shaped_scan_with_one_outside_root_row_is_not_seeded(world):
+    out = world.go(live_shaped(world, outside_root=True))
+
+    assert (out.ok, out.reason) == (True, "not_seeded")
+    assert world.calls == [] and not (world.folder / state.STATE_NAME).exists()
+
+
+def minute(n):
+    """The ``observed_at`` of scan n: the scans are 5 minutes apart, over the 240 s hysteresis."""
+    return f"2026-12-14T10:{n * 5:02d}:00Z"
+
+
+def cleaned_scan(world, n, rows=(("orca:d1", "could not determine", None),)):
+    """The row after its worktree was removed: settled, contract note, the gone source, rule fallback."""
+    return world.scan(
+        list(rows),
+        lifecycle={"orca:d1": "settled"},
+        notes={"orca:d1": [NOTE_CONTRACT_UNREADABLE]},
+        rules={"orca:d1": "fallback"},
+        sources=[src("contract d1", GONE)],
+        observed_at=minute(n),
+    )
+
+
+def test_a_finished_row_cleaned_up_after_seeding_sends_nothing_and_is_never_stuck(
+    world,
+):
+    world.go(world.scan([("orca:d1", "finished", None)], observed_at=minute(0)))
+
+    scans = STUCK_TICKS + 2
+    reasons = [world.go(cleaned_scan(world, n)).reason for n in range(1, scans + 1)]
+
+    assert reasons == [None] * scans
+    assert world.calls == []
+
+
+def test_a_working_row_that_is_cleaned_up_still_sends_its_change_once(world):
+    world.go(world.scan(BASE, observed_at=minute(0)))
+
+    for n in range(1, 6):
+        world.go(cleaned_scan(world, n))
+
+    assert (
+        len(world.calls) == 1
+    )  # the candidate of scan 1 is confirmed by scan 2, then it is the baseline
+
+
+def test_a_cleaned_row_that_gains_a_waiting_kind_still_sends_a_new_decision(world):
+    world.go(world.scan([("orca:d1", "finished", None)], observed_at=minute(0)))
+    world.go(cleaned_scan(world, 1))
+    assert world.calls == []
+
+    world.go(cleaned_scan(world, 2, rows=[("orca:d1", "waiting on a person", "a")]))
+
+    assert len(world.calls) == 1
 
 
 def test_a_scan_that_cannot_be_read_is_input_unusable(world):

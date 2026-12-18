@@ -5,6 +5,11 @@ and returns the rows the watcher compares, or ``Unusable`` with the reason token
 There is no file read here, so the age and lock rules of the file design do not apply. The names the
 read flag looks for are imported from the sweep package, so a renamed constant breaks an import in the
 unit test instead of silently changing what counts as "read".
+
+Issue 1443 narrows rule 1 of section 6.3 for a row whose ``detail.dimensions.lifecycle`` is exactly
+``"settled"``, by exact text only: the sweep never fills in ``fenced_evidence``, so every exited row carries
+the exit note, and the contract of a removed worktree can never be read again. Without the exemption the
+first scan never completes and the watcher never seeds. See ``_unread_rows``.
 """
 
 from __future__ import annotations
@@ -32,8 +37,16 @@ INPUT_UNUSABLE = "input_unusable"
 RUN_MISMATCH = "run_mismatch"
 KNOWN_SCHEMA_VERSIONS = frozenset({JSON_SCHEMA_VERSION})
 
+# The lifecycle value of a row whose worker has finished (``classify._lifecycle``).
+SETTLED = "settled"
+# The reason the sweep gives a dispatch whose worktree is gone, so its contract can never be read again.
+# It must equal ``probes.WORKTREE_GONE_REASON``; this module does not import ``probes``, and
+# ``tests/coord_watch/test_observation.py`` pins the two equal.
+WORKTREE_GONE_REASON = "worktree removed: contract gone"
+
 # A row note that says the row was not read completely (section 6.3, rule 1): the five named
-# constants and every ``NOTE_ORIGIN_*`` value of the classifier.
+# constants and every ``NOTE_ORIGIN_*`` value of the classifier. For a settled row ``_unread_rows``
+# sets two of them aside by exact text (issue 1443).
 UNREAD_NOTES = (
     NOTE_CONTRACT_UNREADABLE,
     NOTE_TRANSCRIPT_UNREADABLE,
@@ -72,6 +85,9 @@ class Row:
     result: str | None
     notes: tuple[str, ...]
     unread: bool
+    # The removed-worktree exemption of ``_unread_rows`` applied to this row and nothing else keeps it
+    # unread (issue 1443). Not in ``fields()`` or the fingerprint, so a stored record never holds it.
+    cleaned: bool = False
 
     @property
     def terminal_ask(self) -> bool:
@@ -139,6 +155,9 @@ def _parse_row(raw: object) -> dict[str, Any] | None:
         "policy": raw.get("policy"),
         "person_started": raw.get("person_started"),
         "result": dims.get("result") if isinstance(dims, dict) else None,
+        # not in the validity clause below, in ``Row.fields()`` or in the fingerprint: an absent or odd
+        # value only leaves the row on the plain read rule
+        "lifecycle": dims.get("lifecycle") if isinstance(dims, dict) else None,
         "notes": notes,
     }
     ok = (
@@ -169,9 +188,21 @@ def _unscanned(sources: list[dict[str, Any]]) -> list[tuple[str, str]]:
 
 def _unread_rows(
     rows: list[dict[str, Any]], unscanned: list[tuple[str, str]]
-) -> set[str]:
-    """The ids of rows the sweep did not read completely (section 6.3)."""
+) -> tuple[set[str], set[str]]:
+    """The ids of rows the sweep did not read completely (section 6.3), and the ids of ``cleaned`` rows.
+
+    A cleaned row is a settled row whose dispatch has only the removed-worktree reason and that nothing
+    else keeps unread; the change detector treats it as the worktree going away, not as a change.
+
+    Issue 1443: a row whose lifecycle is exactly ``"settled"`` is read although it carries the exit note
+    (``NOTE_EXITED_UNREADABLE``: the sweep puts it on every exited row), and although its contract note
+    (``NOTE_CONTRACT_UNREADABLE``) and ``contract <dispatch>`` gap stay, provided every unscanned
+    ``contract <dispatch>`` source of that dispatch reads exactly ``WORKTREE_GONE_REASON``. Both are exact
+    equality. A row with any other unread note, a cut worker-show, any other lifecycle or any other reason
+    (``outside root``, ``kept copy refused: ...``, a mixed set) stays unread.
+    """
     unread: set[str] = set()
+    cleaned: set[str] = set()
     transcript_gap = any(name.startswith("transcript ") for name, _ in unscanned)
     cut_shows = {
         name.removeprefix("orca worker-show ")
@@ -179,23 +210,34 @@ def _unread_rows(
         if name.startswith("orca worker-show ")
         and any(reason in why for reason in CUT_SHOW_REASONS)
     }
-    contract_gaps = {
-        name.removeprefix("contract ")
-        for name, _ in unscanned
-        if name.startswith("contract ")
-    }
+    # why each dispatch's contract could not be read: the texts of its unscanned ``contract`` sources
+    reasons: dict[str, set[str]] = {}
+    for name, why in unscanned:
+        if name.startswith("contract "):
+            reasons.setdefault(name.removeprefix("contract "), set()).add(why)
+    contract_gaps = set(reasons)
+    gone_only = {d for d, why in reasons.items() if why == {WORKTREE_GONE_REASON}}
     for row in rows:
         row_id = row["row_id"]
         dispatch = row_id.removeprefix("orca:") if row_id.startswith("orca:") else None
-        if any(note.startswith(UNREAD_NOTES) for note in row["notes"]):
+        settled = row.get("lifecycle") == SETTLED
+        gone = settled and dispatch in gone_only
+        triggers = [note for note in row["notes"] if note.startswith(UNREAD_NOTES)]
+        if settled:
+            triggers = [note for note in triggers if note != NOTE_EXITED_UNREADABLE]
+        if gone:
+            triggers = [note for note in triggers if note != NOTE_CONTRACT_UNREADABLE]
+        if triggers:
             unread.add(row_id)
         elif dispatch is not None and (
-            dispatch in cut_shows or dispatch in contract_gaps
+            dispatch in cut_shows or (dispatch in contract_gaps and not gone)
         ):
             unread.add(row_id)
         elif row_id.startswith("transcript:") and transcript_gap:
             unread.add(row_id)  # coarse on purpose: it errs towards unread
-    return unread
+        elif gone:
+            cleaned.add(row_id)
+    return unread, cleaned
 
 
 def observe(
@@ -245,7 +287,7 @@ def observe(
         return _unusable("runs")
 
     unscanned = _unscanned(sources)
-    unread = _unread_rows(rows, unscanned)
+    unread, cleaned = _unread_rows(rows, unscanned)
     # Positive proof that a row that is absent is really gone: nothing is unread, the Run-level
     # worker list was read in full and no transcript source was left unscanned.
     gap = any(
@@ -267,6 +309,7 @@ def observe(
                 result=r["result"],
                 notes=tuple(r["notes"]),
                 unread=r["row_id"] in unread,
+                cleaned=r["row_id"] in cleaned,
             )
             for r in rows
         },
@@ -278,7 +321,16 @@ def observe(
 
 
 def diff_fields(record: dict[str, Any], row: Row) -> list[str]:
-    """The fingerprint fields where ``row`` differs from a stored ``record``."""
+    """The fingerprint fields where ``row`` differs from a stored ``record``.
+
+    A ``cleaned`` row (issue 1443) against a baseline of ``finished`` differs in nothing: the worker's
+    worktree was removed, which turns it into "could not determine", and that is not a change of the
+    worker. ``changes.detect`` takes the empty answer as "no difference", so it drops a pending candidate,
+    where an unread row is skipped and keeps its candidate frozen; ``changes.py`` is deliberately not
+    edited. A baseline of anything else (a worker that was still ``working``) does change and is reported.
+    """
+    if row.cleaned and record.get("class") == "finished":
+        return []
     now = row.fields()
     return [name for name in FINGERPRINT_FIELDS if record.get(name) != now[name]]
 

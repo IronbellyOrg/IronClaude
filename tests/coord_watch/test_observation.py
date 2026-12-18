@@ -15,11 +15,13 @@ from superclaude.cli.coord_watch.observation import (
     INPUT_UNUSABLE,
     RUN_MISMATCH,
     Observation,
+    Row,
     Unusable,
     diff_fields,
     fold,
     observe,
 )
+from superclaude.cli.sweep import probes
 from superclaude.cli.sweep.classify import (
     NOTE_CONTRACT_UNREADABLE,
     NOTE_EXITED_UNREADABLE,
@@ -40,8 +42,19 @@ T0 = "2026-12-14T10:00:00Z"
 
 
 def row(
-    row_id, *, rule="running", cls="working", kind=None, notes=(), result=None, **kw
+    row_id,
+    *,
+    rule="running",
+    cls="working",
+    kind=None,
+    notes=(),
+    result=None,
+    lifecycle=None,
+    **kw,
 ):
+    dims = {"result": result}
+    if lifecycle is not None:  # None leaves the key out: a payload with no lifecycle
+        dims["lifecycle"] = lifecycle
     return {
         "row_id": row_id,
         "class": cls,
@@ -50,7 +63,7 @@ def row(
         "policy": kw.get("policy"),
         "person_started": kw.get("person_started", False),
         "notes": list(notes),
-        "detail": {"dimensions": {"result": result}},
+        "detail": {"dimensions": dims},
     }
 
 
@@ -280,6 +293,300 @@ def test_the_decision_set_leaves_out_terminal_asks(tmp_path):
     assert [r.row_id for r in obs.rows.values() if r.decision] == ["orca:d1"]
 
 
+# --- settled rows whose worktree was removed (issue 1443) -------------------------------------------------
+#
+# The sweep puts the exit note on every exited row (it never fills in ``fenced_evidence``) and keeps the
+# contract gap of a removed worktree for ever, so neither can ever be read again. For a row whose lifecycle
+# is exactly "settled" they must not keep the first scan from seeding; everything else keeps the rule of
+# section 6.3.
+
+GONE = "worktree removed: contract gone"
+
+
+def gone(dispatch):
+    return source(f"contract {dispatch}", GONE)
+
+
+def settled(row_id, *, notes=(), **kw):
+    return row(row_id, notes=notes, lifecycle="settled", **kw)
+
+
+def unread_ids(obs):
+    return sorted(r.row_id for r in obs.rows.values() if r.unread)
+
+
+def test_a_settled_row_with_the_contract_note_and_the_gone_source_is_read(tmp_path):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE]), row("orca:d2")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=[gone("d1")]), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_a_settled_row_with_only_the_exit_note_is_read(tmp_path):
+    rows = [settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE])]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_a_settled_row_with_both_notes_and_the_gone_source_is_read(tmp_path):
+    rows = [
+        settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE, NOTE_CONTRACT_UNREADABLE])
+    ]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=[gone("d1")]), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_a_settled_terminal_ask_row_with_the_exit_note_is_read_and_is_not_a_decision(
+    tmp_path,
+):
+    rows = [
+        settled(
+            "orca:d1",
+            rule="terminal_ask",
+            cls="waiting on a person",
+            kind="a",
+            notes=[NOTE_EXITED_UNREADABLE],
+        )
+    ]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+    assert [r.row_id for r in obs.rows.values() if r.decision] == []
+
+
+def live_shaped(tmp_path):
+    """The shape of the live sweep of 2026-12-17: 13 settled rows nobody can read, 3 large worktrees."""
+    rows = [settled(f"orca:g{n}", notes=[NOTE_CONTRACT_UNREADABLE]) for n in range(11)]
+    rows += [
+        settled("orca:x1", notes=[NOTE_EXITED_UNREADABLE]),
+        settled(
+            "orca:x2",
+            rule="terminal_ask",
+            cls="waiting on a person",
+            kind="a",
+            notes=[NOTE_EXITED_UNREADABLE],
+        ),
+        row("orca:w1", lifecycle="running"),
+    ]
+    sources = [gone(f"g{n}") for n in range(11)]
+    sources += [gone("g1"), gone("g2"), gone("g3")]  # three dispatches name it twice
+    sources += [
+        source(f"git status /wt/large{n}", "worktree not readable") for n in range(3)
+    ]
+    return payload(tmp_path, rows=rows, sources=sources)
+
+
+def test_a_live_shaped_payload_is_complete_with_no_unread_row(tmp_path):
+    obs = observe(live_shaped(tmp_path), tmp_path)
+
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+# the read inputs of this section, each as (notes, row keywords, whether the gone source is present)
+READ_INPUTS = {
+    "exit note": ([NOTE_EXITED_UNREADABLE], {}, False),
+    "gone contract": ([NOTE_CONTRACT_UNREADABLE], {}, True),
+    "both notes": ([NOTE_EXITED_UNREADABLE, NOTE_CONTRACT_UNREADABLE], {}, True),
+    "terminal ask": (
+        [NOTE_EXITED_UNREADABLE],
+        {"rule": "terminal_ask", "cls": "waiting on a person", "kind": "a"},
+        False,
+    ),
+}
+
+
+@pytest.mark.parametrize("lifecycle", ["running", "unknown", None, 5, "Settled"])
+@pytest.mark.parametrize("case", list(READ_INPUTS))
+def test_a_row_whose_lifecycle_is_not_exactly_settled_stays_unread(
+    tmp_path, lifecycle, case
+):
+    notes, kw, has_gone = READ_INPUTS[case]
+    rows = [row("orca:d1", notes=notes, lifecycle=lifecycle, **kw)]
+    sources = [gone("d1")] if has_gone else []
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+@pytest.mark.parametrize("lifecycle", ["running", "unknown", "Settled"])
+def test_a_live_shaped_payload_without_a_settled_lifecycle_is_not_complete(
+    tmp_path, lifecycle
+):
+    data = live_shaped(tmp_path)
+    for each in data["rows"]:
+        each["detail"]["dimensions"]["lifecycle"] = lifecycle
+
+    obs = observe(data, tmp_path)
+
+    # the 11 rows with the contract note and the 2 with the exit note: nothing is exempt
+    assert len(unread_ids(obs)) == 13
+    assert obs.complete is False
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "outside root",
+        "kept copy refused: hash mismatch",
+        "contract not readable",
+    ],
+)
+def test_a_second_reason_for_the_same_dispatch_keeps_the_row_unread(tmp_path, reason):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+    sources = [gone("d1"), source("contract d1", reason)]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "outside root",
+        "kept copy refused: hash mismatch",
+        "contract not readable",
+        GONE + ".",
+        GONE + "\u200b",
+        GONE.replace("o", "\u043e", 1),
+    ],
+)
+def test_a_reason_other_than_the_exact_gone_text_keeps_the_row_unread(tmp_path, reason):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+
+    obs = observe(
+        payload(tmp_path, rows=rows, sources=[source("contract d1", reason)]), tmp_path
+    )
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+def test_the_outside_root_row_is_the_negative_witness_of_the_live_shaped_payload(
+    tmp_path,
+):
+    data = live_shaped(tmp_path)
+    for src in data["sources"]:
+        if src["name"] == "contract g0":
+            src["unscanned"] = "outside root"
+
+    obs = observe(data, tmp_path)
+
+    assert "orca:g0" in unread_ids(
+        obs
+    )  # also true before the fix, which keeps every row unread
+    assert obs.complete is False
+
+
+def test_a_settled_row_with_the_contract_note_and_no_source_stays_unread(tmp_path):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["contract d10", "contract  d1", "Contract d1", "contract d1 x", "contract"],
+)
+def test_a_source_name_that_only_looks_like_the_dispatchs_does_not_clear_the_row(
+    tmp_path, name
+):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=[source(name, GONE)]), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        NOTE_INCONSISTENT,
+        NOTE_ORCA_NOT_OBSERVED,
+        NOTE_ORIGIN_UNAVAILABLE,
+        NOTE_TRANSCRIPT_UNREADABLE,
+    ],
+)
+def test_the_exit_note_exemption_never_clears_another_unread_note(tmp_path, other):
+    rows = [settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE, other])]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+def test_a_note_that_only_starts_with_the_exit_note_is_not_the_exit_note(tmp_path):
+    rows = [settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE + ": extra"])]
+
+    obs = observe(payload(tmp_path, rows=rows), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+def test_a_cut_worker_show_keeps_a_settled_gone_row_unread(tmp_path):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+    sources = [gone("d1"), source("orca worker-show d1", f"{SHOW_CAP_REASON} (3 of 9)")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"]
+    assert obs.complete is False
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "transcript /x/y.jsonl",
+        "claude project x f.jsonl",
+        "orca worker-list run_aaaaaaaaaaaa",
+    ],
+)
+def test_an_unscanned_transcript_or_worker_list_source_still_makes_the_scan_incomplete(
+    tmp_path, name
+):
+    rows = [settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE])]
+
+    obs = observe(
+        payload(tmp_path, rows=rows, sources=[source(name, "scan cap")]), tmp_path
+    )
+
+    assert obs.complete is False
+
+
+def test_an_unscanned_git_status_source_alone_leaves_the_scan_complete(tmp_path):
+    sources = [source("git status /p", "worktree not readable")]
+
+    obs = observe(payload(tmp_path, sources=sources), tmp_path)
+
+    assert not any(r.unread for r in obs.rows.values())
+    assert obs.complete is True
+
+
+def test_the_local_gone_reason_equals_the_sweeps_constant():
+    """``observation`` does not import ``probes``; this pin keeps its copy of the text equal."""
+    assert observation.WORKTREE_GONE_REASON == probes.WORKTREE_GONE_REASON == GONE
+
+
 # --- terminal-ask rows (section 6.4) --------------------------------------------------------------------
 
 
@@ -342,3 +649,110 @@ def test_the_future_note_is_not_an_unread_note_so_the_quiet_fingerprint_may_drop
 
     assert not any(NOTE_FUTURE.startswith(note) for note in observation.UNREAD_NOTES)
     assert not any(note.startswith(NOTE_FUTURE) for note in observation.UNREAD_NOTES)
+
+
+# --- the cleaned flag (issue 1443) ---------------------------------------------------------------------
+#
+# A worker the watcher tracked as "finished" turns, once its worktree is removed, into "could not determine"
+# (its contract can never be read again). That is the worktree going away, not the worker changing, so
+# ``diff_fields`` reports nothing for such a row; ``changes.detect`` then drops a pending candidate instead
+# of freezing it, as it does for an unread row. A worker that was "working" and is then cleaned up did change.
+
+
+def built(**kw):
+    """A row built by hand, with the keywords of ``Row``."""
+    base = {
+        "row_id": "orca:d1",
+        "class_name": "finished",
+        "waiting_kind": None,
+        "rule": "finished",
+        "policy": None,
+        "person_started": False,
+        "result": "succeeded",
+        "notes": (),
+        "unread": False,
+    }
+    base.update(kw)
+    return Row(**base)
+
+
+AFTER_CLEANUP = {
+    "class_name": "could not determine",
+    "rule": "fallback",
+    "result": "unknown",
+}
+
+
+def test_a_cleaned_row_against_a_finished_baseline_reports_no_change():
+    record = fold(None, built(), T0)
+
+    assert diff_fields(record, built(**AFTER_CLEANUP, cleaned=True)) == []
+
+
+def test_the_same_row_that_is_not_cleaned_still_reports_its_change():
+    record = fold(None, built(), T0)
+
+    assert diff_fields(record, built(**AFTER_CLEANUP, cleaned=False)) == [
+        "class",
+        "rule",
+        "result",
+    ]
+
+
+def test_a_cleaned_row_against_a_working_baseline_still_reports_its_change():
+    record = fold(None, built(class_name="working", rule="working", result=None), T0)
+
+    assert diff_fields(record, built(**AFTER_CLEANUP, cleaned=True)) == [
+        "class",
+        "rule",
+        "result",
+    ]
+
+
+def test_cleaned_is_not_a_fingerprint_field_and_a_row_without_it_is_valid():
+    assert observation.FINGERPRINT_FIELDS == (
+        "class",
+        "waiting_kind",
+        "rule",
+        "policy",
+        "person_started",
+        "result",
+    )
+    assert set(built(cleaned=True).fields()) == set(observation.FINGERPRINT_FIELDS)
+    assert built().cleaned is False  # a Row built without it, as the other tests do
+
+
+@pytest.mark.parametrize(
+    ("case", "cleaned"),
+    [
+        ("gone contract", True),
+        ("exit note only", False),
+        ("running lifecycle", False),
+        ("outside root", False),
+        ("cut worker-show", False),
+    ],
+)
+def test_only_the_removed_worktree_exemption_marks_a_row_cleaned(
+    tmp_path, case, cleaned
+):
+    notes = (
+        [NOTE_EXITED_UNREADABLE]
+        if case == "exit note only"
+        else [NOTE_CONTRACT_UNREADABLE]
+    )
+    sources = {
+        "gone contract": [gone("d1")],
+        "exit note only": [],
+        "running lifecycle": [gone("d1")],
+        "outside root": [source("contract d1", "outside root")],
+        "cut worker-show": [
+            gone("d1"),
+            source("orca worker-show d1", f"{SHOW_CAP_REASON} (3 of 9)"),
+        ],
+    }[case]
+    lifecycle = "running" if case == "running lifecycle" else "settled"
+    rows = [row("orca:d1", notes=notes, lifecycle=lifecycle)]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert obs.rows["orca:d1"].cleaned is cleaned

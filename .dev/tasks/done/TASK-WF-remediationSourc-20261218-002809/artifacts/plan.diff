@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261217-232437
++slug: TASK-WF-remediationSourc-20261218-002809
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - Edit only the files named in the tasks: `src/superclaude/cli/coord_watch/observation.py`, `tests/coord_watch/test_observation.py`, `tests/coord_watch/test_module.py`, `tests/sweep/test_watch_contract.py` and `tests/sweep/test_classify.py`. Do not edit `src/superclaude/cli/sweep/probes.py`, `classify.py`, `contract.py`, `models.py`, `src/superclaude/cli/coord_watch/changes.py`, `pending.py`, `module.py` or any documentation file in this change; the issue says to stop and ask first if another file is needed.
+-- Every exemption compares by exact equality: the lifecycle value `"settled"`, the note strings `NOTE_EXITED_UNREADABLE` and `NOTE_CONTRACT_UNREADABLE`, and the reason text `worktree removed: contract gone`. Never use `startswith`, `in` or a regular expression for an exemption; the existing `startswith(UNREAD_NOTES)` rule stays as it is.
++- Every exemption compares by exact equality: the lifecycle value `"settled"`, the note strings `NOTE_EXITED_UNREADABLE` and `NOTE_CONTRACT_UNREADABLE`, and the reason text `worktree removed: contract gone`. No prefix, substring or regular-expression match on a lifecycle, note or reason text in the new exemption code; exact equality only. Exact membership of a dispatch id in `gone_only`, `cut_shows`, `contract_gaps` or `cleaned`, and the unchanged `startswith(UNREAD_NOTES)` trigger, are allowed (MF-2).
+ - Do not change the rule for a transcript or `claude project` source, a worker-list source, a cut worker-show, `outside root`, `kept copy refused: ...`, or any other note; do not touch `ASK_SOURCE_PREFIXES`.
+ - Reading the Git state of a large worktree (the 8 MiB `check-attr` output limit in `probes.py`) is deferred: an unscanned `git status` source already does not block seeding, and the deferral is recorded in the pull request, not fixed here.
+ - Run Python and tests only through `uv run`. Task-owned evidence goes under `./artifacts/` in this package. The reduced live payload `./artifacts/live-payload-reduced.json`, the replay script `./artifacts/replay_tick.py` and the unfixed-code witness `./artifacts/hc1-negative-witness-unfixed.txt` already exist there.
+@@ -59,11 +59,11 @@
+ 
+ In `tests/sweep/test_watch_contract.py`, add a test that uses the existing `payload` fixture and the existing `locations`, `rename` and `missing_fields` helpers: every row of the real sweep payload carries `detail.dimensions.lifecycle` as one of `settled`, `running` or `unknown`, and renaming that path is reported by `missing_fields(mutated, ("rows[].detail.dimensions.lifecycle",))` as exactly that path. Do not edit `src/superclaude/cli/sweep/contract.py`: this local pin replaces adding the path to `WATCH_CONSUMED_FIELDS`, which would take a file outside the issue's allowed list.
+ 
+-In `tests/sweep/test_classify.py`, add a test that classifies Orca rows with outcomes `succeeded`, `partial` and `failed` and checks `row.lifecycle == "settled"`, an Orca row with no outcome and checks `"unknown"`, and an Orca row with another outcome such as `in_progress` and checks `"running"`, using the file's existing `run`, `sweep_input`, `orca`, `make_ctx` and `by_id` helpers.
++In `tests/sweep/test_classify.py`, add a test that classifies Orca rows with outcomes `succeeded`, `partial`, `failed`, none and `in_progress`, passes each result through the production `to_json` and asserts the row's `detail.dimensions.lifecycle`: `settled` for the first three, `unknown` for none, `running` for `in_progress` (MF-1). Build it with `ctx = make_ctx(now)` and `report_module.to_json(run(sweep_input(now, orca_rows=[orca(outcome=o)]), ctx), ctx, "")`, where `report_module` is the already-imported `superclaude.cli.sweep.report`.
+ 
+ Acceptance criteria:
+ - Both new tests pass on the unfixed code (they pin producer behaviour the fix relies on) and are named so a reader sees they guard the watcher's lifecycle input.
+-- If a real settled Orca row cannot be run through `to_json` with the existing test helpers, the producer pin stays at the classifier test above and the contract test above, and the pull request says so.
++- If the `to_json` assertion cannot be built with the existing helpers, stop and ask before dropping it (MF-1).
+ - `uv run pytest tests/sweep/test_watch_contract.py tests/sweep/test_classify.py` passes.
+ 
+ ## Phase 2: The seeding fix in the watcher
+@@ -82,7 +82,7 @@
+ Acceptance criteria:
+ - `uv run pytest tests/coord_watch tests/sweep/test_watch_contract.py tests/sweep/test_classify.py` passes, including the read cases of Task 1 and the tick cases of Task 2 that failed before.
+ - Replaying the reduced live payload with `uv run python replay_tick.py live-payload-reduced.json` (both files in `./artifacts/`) prints `complete = True` and `tick outcome = None`, and the unread count of the same payload is 0 of 23.
+-- `Row.fields()`, `FINGERPRINT_FIELDS`, the `Unusable` checks of `observe` and the `gap` rule (`orca worker-list` and `ASK_SOURCE_PREFIXES`) are byte-for-byte unchanged, and a grep of the diff shows no `startswith`, `in` or regular expression added for an exemption.
++- `Row.fields()`, `FINGERPRINT_FIELDS`, the `Unusable` checks of `observe` and the `gap` rule (`orca worker-list` and `ASK_SOURCE_PREFIXES`) are byte-for-byte unchanged, and a grep of the diff shows no prefix, substring or regular-expression match on a lifecycle, note or reason text in the new exemption code; exact membership of a dispatch id in `gone_only`, `cut_shows`, `contract_gaps` or `cleaned` and the unchanged `startswith(UNREAD_NOTES)` trigger are allowed (MF-2).
+ - `uv run ruff check src/superclaude/cli/coord_watch/observation.py tests/coord_watch tests/sweep/test_watch_contract.py tests/sweep/test_classify.py` reports no new finding.
+ 
+ ## Phase 3: No false wake for workers cleaned up after seeding

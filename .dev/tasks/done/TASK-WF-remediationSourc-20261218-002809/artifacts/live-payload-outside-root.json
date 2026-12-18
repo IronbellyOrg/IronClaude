@@ -1,0 +1,563 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-17T22:34:02Z",
+  "window": "6h",
+  "scope": {
+    "root": "/home/coder/workspaces/IronClaude",
+    "runs": [
+      "run_194a4f5c4a71"
+    ]
+  },
+  "sources": [
+    {
+      "name": "orca worker-list run_194a4f5c4a71",
+      "coverage": "read",
+      "age_seconds": null,
+      "unscanned": null
+    },
+    {
+      "name": "git status /home/coder/workspaces/IronClaude",
+      "coverage": "read",
+      "age_seconds": null,
+      "unscanned": null
+    },
+    {
+      "name": "git status /home/coder/workspaces/worktrees/IronClaude/Coordinator",
+      "coverage": "read",
+      "age_seconds": null,
+      "unscanned": null
+    },
+    {
+      "name": "git status /home/coder/workspaces/worktrees/IronClaude/issue-989",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree not readable"
+    },
+    {
+      "name": "git status /home/coder/workspaces/worktrees/IronClaude/issue-1443",
+      "coverage": "read",
+      "age_seconds": null,
+      "unscanned": null
+    },
+    {
+      "name": "git status /home/coder/workspaces/worktrees/IronClaude/issue-1298",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree not readable"
+    },
+    {
+      "name": "git status /home/coder/workspaces/worktrees/IronClaude/issue-917",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree not readable"
+    },
+    {
+      "name": "contract ctx_9ed6ce17a324",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "outside root"
+    },
+    {
+      "name": "contract ctx_2a8a599c1abd",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_95c1f22650c8",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_4270b0399aa6",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_57e499ca87cc",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_57e499ca87cc",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_ae2de7d92e38",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_ae2de7d92e38",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_374cde83a3f8",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_531a9fa3a3f6",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_2e4029e31524",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_4bcacd10c910",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_bd76bb6b1950",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    },
+    {
+      "name": "contract ctx_bd76bb6b1950",
+      "coverage": "unscanned",
+      "age_seconds": null,
+      "unscanned": "worktree removed: contract gone"
+    }
+  ],
+  "rows": [
+    {
+      "row_id": "orca:ctx_0d3e1271487d",
+      "class": "working",
+      "waiting_kind": null,
+      "rule": "working",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "running"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_102a646c3143",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_2a8a599c1abd",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_2d955dfbb1e4",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_2e4029e31524",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "session started before this Dispatch window",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_32032c513f67",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_374cde83a3f8",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "session started before this Dispatch window",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_4270b0399aa6",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_45e399c0621a",
+      "class": "waiting on a person",
+      "waiting_kind": "a",
+      "rule": "terminal_ask",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "Orca: exited; fenced evidence not readable",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_4bcacd10c910",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "session started before this Dispatch window",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_531a9fa3a3f6",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_57e499ca87cc",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_7274ad13bf7f",
+      "class": "working",
+      "waiting_kind": null,
+      "rule": "working",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "timestamp in the future",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "running"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_83c11d25d335",
+      "class": "waiting on a person",
+      "waiting_kind": "a",
+      "rule": "terminal_ask",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_95c1f22650c8",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_9cd260133f4d",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": null,
+      "notes": [
+        "Orca: exited; fenced evidence not readable",
+        "no contract read for this row; finished needs a parsed contract"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_9ed6ce17a324",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_9f9d8b940dcd",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_aa232c4fcfd4",
+      "class": "working",
+      "waiting_kind": null,
+      "rule": "working",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "timestamp in the future",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "running"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_ae2de7d92e38",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_bd76bb6b1950",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane",
+        "unscanned: contract not readable"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_cad97b90642d",
+      "class": "could not determine",
+      "waiting_kind": null,
+      "rule": "fallback",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "no contract read for this row; finished needs a parsed contract",
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "settled"
+        }
+      }
+    },
+    {
+      "row_id": "orca:ctx_e92730b6c73a",
+      "class": "working",
+      "waiting_kind": null,
+      "rule": "working",
+      "policy": null,
+      "person_started": false,
+      "notes": [
+        "joined by pane: latest session of the pane"
+      ],
+      "detail": {
+        "dimensions": {
+          "result": "unknown",
+          "lifecycle": "running"
+        }
+      }
+    }
+  ],
+  "ask_coverage": {
+    "complete": true
+  }
+}
