@@ -37,7 +37,7 @@ Print the usage block and stop, with no write, for: a version that is not `N.N.N
 ```
 
 ## Outputs
-One line, printed last and also after a stop: `RELEASE_PREP <WORD> ... next: <text>`. The words are PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN, PREP_PR_MERGED, CHECKED_OK, REFUSED and CHECK_FAILED, or STOPPED when the skill stops itself. The `state` field of the `PREP_IN_PROGRESS` line is `committed` (the prep commit exists and the docs commit does not) or `synced` (both exist). Above it, at most three plain sentences say what was done and what you do next.
+One line, printed last and also after a stop: `RELEASE_PREP <WORD> ... next: <text>`. The words are PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN, PREP_PR_MERGED, CHECKED_OK, REFUSED and CHECK_FAILED, or STOPPED when the skill stops itself. The `state` field of the `PREP_IN_PROGRESS` line is `committed` (the prep commit exists and the docs commit does not) or `synced` (both exist). Above it, at most three plain sentences say what was done and what you do next. No sentence repeats a command that pr-submit printed; a held draft is said in words.
 
 A STOPPED line reads `RELEASE_PREP STOPPED code=<code> next: <text>`, with one of these codes:
 - `E-BAD-ARGS`: bad arguments reached the skill directly.
@@ -69,6 +69,7 @@ A STOPPED line reads `RELEASE_PREP STOPPED code=<code> next: <text>`, with one o
 - Post to GitHub except through pr-submit, or ask the owner a question.
 - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched.
 - Write a status or escalation sentence of its own beyond the three sentences above the result line.
+- Repeat, in any sentence or in the `next:` field, a command, flag or snippet that pr-submit or another skill printed, or build one from its text; say in words what the owner does.
 
 ## Activation
 **MANDATORY**: Before executing any protocol steps, invoke:
