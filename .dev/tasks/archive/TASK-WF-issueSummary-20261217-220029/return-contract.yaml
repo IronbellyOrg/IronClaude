@@ -1,0 +1,26 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261217-215224
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+medium_pass: used
+review_verdict: FAIL
+open_blockers: ["N-1"]
+fix_cycles: 3
+reviewed_plan_sha256: 6ae40f7b589509cedcbf565890f144f622b6d92ccfede1e64d4888e4eadfd2e8
+status: partial
+slug: TASK-WF-issueSummary-20261217-220029
+plan_path: ./TASK-WF-issueSummary-20261217-220029.md
+source_path: ./source.md
+source_origin: .dev/issues/1444/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1444/.dev/reflect/pre-issueSummary-20261217210357/re-review-3/REPORT.md
+unresolved:
+  - "open blocker N-1 after the extra fix cycle ordered by the owner (3 fix cycles run): the Task 4 acceptance bullet copies tests/conftest.py into the temporary red-run tree but not tests/__init__.py, tests/paid/__init__.py and tests/paid/budget.py, which tests/conftest.py:13 imports, so the red run cannot start; the package is marked review_verdict FAIL and the plan gate refuses it"
+  - "FR-1 (the BUNDLED monkeypatch does not reach the ccsession subprocess), FR-2 and FR-3 are resolved by this cycle; the owner stop rule applies (a different blocker ends the run)"
+  - "open Medium follow-up candidates of review 4: M-1 (select only the new tests and drop the tag-file copy), M-2 (how to run uv outside the repository), M-3 (the no-slot test must put another id in T0Model01); Notes: origin/integration versus HEAD for the old JSON, unmapped jq statuses, make verify-sync failure, separate green tests"
+  - "earlier history: first review found 2 blocking findings (MF-1, MF-2) repaired in cycle 1; the owner's Tier 0 order change (gpt-6.3-astra first, claude-fable-5-1 second) was applied as cycle 2; one Medium-only pass; final review found FR-1; cycle 3 was ordered by the owner"
+  - "no handoff run: /sc:implement refuses a package marked review_verdict FAIL"
