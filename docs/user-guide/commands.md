@@ -819,7 +819,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 ### `/sc:release-testing` - Test a Release Candidate
 
-**When to use:** When you decide to test a release candidate. Typing the command is the owner's "promote now". On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, files and runs the release regression tests, loops fixes, then records your go or no-go for `/sc:release`. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run.
+**When to use:** When you decide to test a release candidate. Typing the command is the owner's "promote now". On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, files and runs the release regression tests, loops fixes, then records your go or no-go for `/sc:release`. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run. Its first step is the check of the merged prep pull request: only the allowed release and docs files, and its merge commit is the commit to test (release prep is not run again after the merge).
 
 **Syntax:**
 
@@ -831,7 +831,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 | Argument | Required | What it does |
 |----------|----------|--------------|
-| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the tip of the development branch. A run in progress for another commit is not replaced |
+| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
 | `--team <path>` | no | The team file (or its pointer file) that proposes who each issue is assigned to. Without it, the default team file is used; when it is missing you name the people |
 
 An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--team` whose value starts with a dash or any argument that is not a flag prints the usage and stops with no write.

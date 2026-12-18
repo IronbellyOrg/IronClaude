@@ -152,3 +152,21 @@ def test_the_pipeline_and_user_guide_describe_the_merge_check_as_release_testing
         "test (release testing runs this check)"
     ) in commands
     assert "and then prints the commit to test" not in _flat(HOW_WE_WORK)
+
+
+def test_recheck_the_default_commit_is_the_prep_merge_commit_everywhere():
+    """Fresh re-check F1 to F3: no table still says the default is the tip of development."""
+    for path in (TESTING_COMMAND, COMMANDS):
+        flat = _flat(path)
+        assert "Without it, the tip of the development branch" not in flat, path.name
+        assert (
+            "Without it, the merge commit of the merged prep pull request (found by the "
+            "prep check)"
+        ) in flat, path.name
+    step = _flat(TESTING_SKILL)
+    assert "with `--commit`, skip the plain `propose V` call" in step
+    guide = _flat(COMMANDS)
+    assert (
+        "Its first step is the check of the merged prep pull request: only the allowed "
+        "release and docs files, and its merge commit is the commit to test"
+    ) in guide

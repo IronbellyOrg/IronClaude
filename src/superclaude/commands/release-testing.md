@@ -35,7 +35,7 @@ Explicit only: the user types `/sc:release-testing`. Nothing starts it by itself
 
 | Argument | Required | Meaning |
 |---|---|---|
-| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the tip of the development branch. A run in progress for another commit is not replaced |
+| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
 | `--team <path>` | no | The team file (or its pointer file) that proposes who each issue is assigned to. Without it, the default team file is used; when it is missing the owner names the people |
 
 ## STOP rules (checked before Activation)
