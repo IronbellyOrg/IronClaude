@@ -41,10 +41,10 @@ TIER_BLOCK = """\
 # AI defaults (non-secret)
 export T0Model01_WINDOW_DOC=ignored
 export T0_WINDOW=850000
-export T0Model01=claude-fable-5-1
-export T0Model01_WINDOW=1000000
-export T0Model02=gpt-6-astra
-export T0Model02_WINDOW=850000
+export T0Model01=gpt-6.3-astra
+export T0Model01_WINDOW=850000
+export T0Model02=claude-fable-5-1
+export T0Model02_WINDOW=1000000
 export T1a_WINDOW=850000
 export T1aModel01=claude-opus-5-5
 export T1aModel01_WINDOW=1000000
@@ -316,6 +316,15 @@ def test_shipped_picker_lists_muse_ember() -> None:
     assert picker["display_overrides"]["muse-ember-1.1"] == "Muse Ember 1.1"
 
 
+def test_shipped_picker_lists_astra_6_3_not_the_old_astra() -> None:
+    picker = json.loads(models.BUNDLED.read_text())["picker"]
+    # Astra 6.3 takes the picker slot the old Astra held (second, after Opus 5.5).
+    assert picker["show"].index("gpt-6.3-astra") == 1
+    assert "gpt-6-astra" not in picker["show"]
+    assert "gpt-6.3-astra" in picker["one_million_context"]
+    assert picker["display_overrides"]["gpt-6.3-astra"] == "GPT 6.3 Astra"
+
+
 def test_tier_rule_naming_tier2b_needs_it_defined(tmp_path: Path, monkeypatch) -> None:
     text = TIER_BLOCK + 'export CCSESSION_ACCESS="bob=tier2b:tier2b,tier3"\n'
     monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path, text)))
@@ -331,7 +340,8 @@ def test_named_model_window_comes_from_its_tier_slot(
     tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.setenv("AIDEV_AI_DEFAULTS_PATH", str(_defaults(tmp_path)))
-    assert models.model_window("gpt-6-astra") == (850000, "T0Model02")
+    assert models.model_window("gpt-6.3-astra") == (850000, "T0Model01")
+    assert models.model_window("claude-fable-5-1") == (1000000, "T0Model02")
     assert models.model_window("grok-4.7") == (500000, "T2Model02")
     assert models.model_window("some-new-model") == (200000, "not in any tier")
     data = json.loads(models.BUNDLED.read_text())
@@ -679,11 +689,11 @@ def test_tier_flag_and_named_model(tmp_path: Path) -> None:
     assert rc == 0 and _model_arg(seen) == "claude-gw-tier1a[1m]"
     rc, _, err, seen = _launch(tmp_path, "work", "--tier", "tier4")
     assert rc == 0 and _model_arg(seen) == "claude-gw-tier4[1m]"
-    rc, _, err, seen = _launch(tmp_path, "work", "--model", "gpt-6-astra")
+    rc, _, err, seen = _launch(tmp_path, "work", "--model", "gpt-6.3-astra")
     assert rc == 0, err
-    assert _model_arg(seen) == "gpt-6-astra"
-    assert seen["context"] == "850000" and _compact(seen, "gpt-6-astra") == 850000
-    assert seen["custom"] == "gpt-6-astra"
+    assert _model_arg(seen) == "gpt-6.3-astra"
+    assert seen["context"] == "850000" and _compact(seen, "gpt-6.3-astra") == 850000
+    assert seen["custom"] == "gpt-6.3-astra"
     rc, _, err, seen = _launch(tmp_path, "work", "--model", "claude-opus-5-5")
     assert rc == 0 and _model_arg(seen) == "claude-opus-5-5[1m]"
     assert seen["context"] == "1000000"
@@ -1063,8 +1073,8 @@ def test_show_all_lists_every_tier_model_with_env_windows(shim) -> None:
     assert ids[:7] == TIER_IDS
     # No CCSESSION_MODEL_ORDER in this file: each model once, in tier order.
     assert ids[7:] == [
+        "claude-gw-gpt-6.3-astra[1m]",
         "claude-fable-5-1[1m]",
-        "claude-gw-gpt-6-astra[1m]",
         "claude-opus-5-5[1m]",
         "claude-sonnet-5-5[1m]",
         "claude-gw-gpt-6.1-sol[1m]",
@@ -1187,14 +1197,14 @@ def test_errors_outside_the_rules_pass_back_unchanged(shim, reply) -> None:
 
 def test_backup_too_small_for_the_tier_is_never_used(shim) -> None:
     gateway, start, _ = shim
-    # Tier 0 window 850000: shrink Astra's own window below it.
+    # Tier 0 window 850000: shrink Fable's own window (the backup) below it.
     base = start(
-        TIER_BLOCK.replace("T0Model02_WINDOW=850000", "T0Model02_WINDOW=400000")
+        TIER_BLOCK.replace("T0Model02_WINDOW=1000000", "T0Model02_WINDOW=400000")
     )
-    gateway.script["claude-fable-5-1"] = [COOLING]
+    gateway.script["gpt-6.3-astra"] = [COOLING]
     status, body = _ask(base, "claude-gw-tier0")
     assert status == 429 and b"all Tier 0 models are out of usage" in body
-    assert gateway.models_called() == ["claude-fable-5-1"]
+    assert gateway.models_called() == ["gpt-6.3-astra"]
 
 
 def test_backup_rejecting_size_tries_the_next_one(shim) -> None:
@@ -2798,14 +2808,18 @@ def test_exhausted_tier_with_string_errors_returns_valid_json(shim) -> None:
 def test_named_model_window_accepts_the_picker_id() -> None:
     tenv = {
         "T0_WINDOW": "850000",
-        "T0Model02": "gpt-6-astra",
-        "T0Model02_WINDOW": "850000",
+        "T0Model01": "gpt-6.3-astra",
+        "T0Model01_WINDOW": "850000",
         "T2Model03": "Qwen3.8-max",
         "T2Model03_WINDOW": "1000000",
     }
     data = models.load()[0]
-    for name in ("gpt-6-astra", "claude-gw-gpt-6-astra", "claude-gw-gpt-6-astra[1m]"):
-        assert models.model_window(name, data=data, tenv=tenv) == (850000, "T0Model02")
+    for name in (
+        "gpt-6.3-astra",
+        "claude-gw-gpt-6.3-astra",
+        "claude-gw-gpt-6.3-astra[1m]",
+    ):
+        assert models.model_window(name, data=data, tenv=tenv) == (850000, "T0Model01")
     assert models.model_window("claude-gw-qwen3.8-max[1m]", data=data, tenv=tenv) == (
         1000000,
         "T2Model03",
@@ -3467,7 +3481,7 @@ def test_owner_roles_are_part_of_the_shim_settings() -> None:
 # The workspace rules: anyone above member starts on Tier 1a with every tier and
 # each model listed; everyone else starts on Tier 2 with Tiers 2-4 only.
 MODEL_ORDER = (
-    "claude-fable-5-1 claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 gpt-6-astra gpt-6.1-sol "
+    "claude-fable-5-1 claude-opus-5-5 claude-sonnet-5-5 claude-haiku-5-5 gpt-6.3-astra gpt-6.1-sol "
     "gpt-6.1-terra gpt-6-luna muse-wonder-full-1.0 muse-wonder-1.0 muse-spark-1.3 "
     "muse-ember-1.1 glm-5.3 grok-4.7 Qwen3.8-max"
 )
@@ -3594,7 +3608,7 @@ def test_shim_lists_each_model_by_provider_for_role_holders(shim) -> None:
         "Claude Opus 5.5",
         "Claude Sonnet 5.5",
         "Claude Haiku 5.5",
-        "GPT 6 Astra",
+        "GPT 6.3 Astra",
         "GPT 6.1 Sol",
         "GPT 6.1 Terra",
         "GPT 6 Luna",
@@ -3902,10 +3916,10 @@ def test_model_and_tier_flags_win_over_anthropic_model(tmp_path: Path) -> None:
     assert rc == 0, err
     assert _model_arg(seen) == "claude-gw-tier0[1m]"
     rc, _, err, seen = _launch(
-        tmp_path, "work", "--model", "gpt-6-astra", ANTHROPIC_MODEL="gpt-6.1-sol"
+        tmp_path, "work", "--model", "gpt-6.3-astra", ANTHROPIC_MODEL="gpt-6.1-sol"
     )
     assert rc == 0, err
-    assert _model_arg(seen) == "gpt-6-astra"
+    assert _model_arg(seen) == "gpt-6.3-astra"
 
 
 @pytest.mark.parametrize(
@@ -3925,12 +3939,12 @@ def test_anthropic_model_not_in_a_tier_keeps_the_tier_default(
 def test_anthropic_model_from_a_tier_the_user_may_not_use_is_ignored(
     tmp_path: Path,
 ) -> None:
-    # bob may use only tiers 2 and 3; gpt-6-astra is a tier 0 model.
+    # bob may use only tiers 2 and 3; gpt-6.3-astra is a tier 0 model.
     rc, _, err, seen = _launch(
         tmp_path,
         "work",
         defaults=ACCESS_BLOCK,
-        ANTHROPIC_MODEL="gpt-6-astra",
+        ANTHROPIC_MODEL="gpt-6.3-astra",
         CODER_WORKSPACE_OWNER_NAME="bob",
     )
     assert rc == 0, err
@@ -3941,11 +3955,11 @@ def test_anthropic_model_from_a_tier_the_user_may_not_use_is_ignored(
         tmp_path,
         "work",
         defaults=ACCESS_BLOCK,
-        ANTHROPIC_MODEL="gpt-6-astra",
+        ANTHROPIC_MODEL="gpt-6.3-astra",
         CODER_WORKSPACE_OWNER_NAME="alice",
     )
     assert rc == 0, err
-    assert _model_arg(seen) == "gpt-6-astra"
+    assert _model_arg(seen) == "gpt-6.3-astra"
 
 
 def test_anthropic_model_is_ignored_outside_tier_mode(tmp_path: Path) -> None:

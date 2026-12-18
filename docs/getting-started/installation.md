@@ -628,7 +628,7 @@ reported by name and installed on a later run.
 | `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1` | |
 | `env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | `5000` | |
 | `env.PONYTAIL_DEFAULT_MODE` | `off` | See the Ponytail paragraph above |
-| `modelSettings.gpt-6-astra`, `.gpt-6.1-sol`, `.gpt-6-sol`, `.gpt-5.6-sol` | `{"effortLevel": "xhigh"}` for each model | |
+| `modelSettings.gpt-6.3-astra`, `.gpt-6-astra`, `.gpt-6.1-sol`, `.gpt-6-sol`, `.gpt-5.6-sol` | `{"effortLevel": "xhigh"}` for each model | |
 | `enabledPlugins.frontend-design@claude-plugins-official` | `true` | |
 | `enabledPlugins.playwright@claude-plugins-official` | `false` | Off by default; see the Playwright paragraph above |
 | `enabledPlugins.notion@claude-plugins-official` | `true` | |
