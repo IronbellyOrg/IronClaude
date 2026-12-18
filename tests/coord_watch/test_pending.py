@@ -140,12 +140,13 @@ def test_a_first_complete_tick_without_decisions_seeds_and_sends_nothing(folder,
     assert s.pending is None and s.seq == 0
 
 
-def test_a_first_tick_with_an_outstanding_decision_sends_one_bootstrap_of_it_only(
+def test_a_first_tick_with_an_outstanding_decision_seeds_and_sends_nothing(
     folder, root
 ):
+    """Issue 989 (FR-027): the first-seed decision bootstrap is muted; `asks outstanding` shows it."""
     send = Sender()
 
-    tick(
+    result = tick(
         folder,
         root,
         obs(0, row("orca:d1"), row("orca:d2", kind="a", cls="waiting")),
@@ -153,13 +154,10 @@ def test_a_first_tick_with_an_outstanding_decision_sends_one_bootstrap_of_it_onl
         now=at(0),
     )
 
-    assert len(send.calls) == 1
-    changes = send.calls[0][2]["changes"]
-    assert [c["kind"] for c in changes] == ["bootstrap"]
-    assert [r["row_id"] for r in changes[0]["rows"]] == ["orca:d2"]
+    assert send.calls == [] and result.outcome is None
     s = stored(folder)
     assert (
-        s.pending is None and s.seq == 1 and set(s.baseline) == {"orca:d1", "orca:d2"}
+        s.pending is None and s.seq == 0 and set(s.baseline) == {"orca:d1", "orca:d2"}
     )
 
 
@@ -588,33 +586,30 @@ def test_a_result_change_kept_in_a_combined_event_keeps_its_new_result_in_the_ba
     assert quiet.calls == []
 
 
-def test_a_kept_new_decision_does_not_overwrite_the_fields_a_fresh_class_change_confirmed(
+def test_a_row_entering_the_decision_set_sends_nothing_and_its_class_change_is_still_sent_once(
     folder, root
 ):
-    """Review of PR 1358 (Codex, round 5b): the announcement is kept, the newer fields are too."""
+    """Issue 989 (FR-027): the new_decision of the old PR 1358 test is muted; the class change is not."""
     seed(folder, root, row("orca:base"), row("orca:r"))
-    send = Sender(REFUSED, REFUSED, REFUSED, ACCEPTED)
+    send = Sender(REFUSED, ACCEPTED)
     base = row("orca:base")
     waiting = row("orca:r", cls="waiting", kind="a")
     idle = row("orca:r", cls="idle")
 
-    tick(
-        folder, root, obs(300, base, waiting), send=send, now=at(300)
-    )  # new_decision, refused
-    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["new_decision"]
+    entered = tick(folder, root, obs(300, base, waiting), send=send, now=at(300))
+    assert send.calls == [] and entered.outcome is None  # no new_decision wake
+    assert stored(folder).baseline["orca:r"]["waiting_kind"] == "a"
     tick(
         folder, root, obs(600, base, idle), send=send, now=at(600)
     )  # a class candidate
     tick(
         folder, root, obs(840, base, idle), send=send, now=at(840)
-    )  # confirmed: event replaced
-    combined = stored(folder).pending
-    assert sorted(c["kind"] for c in combined["changes"]) == [
-        "class_changed",
-        "new_decision",
-    ]
-    record = combined["snapshot"]["orca:r"]
-    assert (record["class"], record["waiting_kind"]) == ("idle", None)
+    )  # confirmed, refused
+    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["class_changed"]
+    assert send.calls[0][2]["changes"][0]["from"] == {
+        "class": "waiting",
+        "waiting_kind": "a",
+    }
 
     tick(folder, root, obs(1140, base, idle), send=send, now=at(1140))  # accepted
 
@@ -626,10 +621,10 @@ def test_a_kept_new_decision_does_not_overwrite_the_fields_a_fresh_class_change_
     assert quiet.calls == []  # the class change is not announced a second time
 
 
-def test_a_fresh_new_decision_with_a_newer_result_wins_over_the_kept_result_change(
+def test_a_row_entering_the_decision_set_after_a_kept_result_change_is_never_announced(
     folder, root
 ):
-    """Review of PR 1358 (Codex, round 6): the rule is the same for every kind of fresh change."""
+    """Issue 989 (FR-027): the new_decision of the old PR 1358 test is muted; the kept result change is not."""
     seed(folder, root, row("orca:base"), row("orca:r"))
     send = Sender(REFUSED, REFUSED, ACCEPTED)
     base = row("orca:base")
@@ -642,18 +637,19 @@ def test_a_fresh_new_decision_with_a_newer_result_wins_over_the_kept_result_chan
     )  # result done, refused
     tick(
         folder, root, obs(600, base, waiting_failed), send=send, now=at(600)
-    )  # new_decision
-    combined = stored(folder).pending
-    assert sorted(c["kind"] for c in combined["changes"]) == [
-        "new_decision",
-        "result_changed",
-    ]
-    record = combined["snapshot"]["orca:r"]
-    assert (record["result"], record["class"]) == ("failed", "waiting")
+    )  # enters the decision set: muted, the kept event is resent and refused
+    kept = stored(folder).pending
+    assert [c["kind"] for c in kept["changes"]] == ["result_changed"]
+    assert all(
+        c["kind"] != "new_decision" for call in send.calls for c in call[2]["changes"]
+    )
 
     tick(
         folder, root, obs(900, base, waiting_failed), send=send, now=at(900)
     )  # accepted
+    tick(
+        folder, root, obs(1200, base, waiting_failed), send=send, now=at(1200)
+    )  # the row is adopted silently
 
     after = stored(folder).baseline["orca:r"]
     assert (after["result"], after["class"], after["waiting_kind"]) == (
@@ -1145,6 +1141,7 @@ def test_a_candidate_for_a_row_the_new_baseline_lacks_is_dropped_on_accept():
 
 
 def test_a_bootstrap_body_counts_the_rows_it_could_not_list(folder, root):
+    (folder / "watch.json.invalid-20261214T100000Z").write_text("broken")
     rows = [row(f"orca:d{i:02d}", kind="a", cls="waiting") for i in range(25)]
     send = Sender()
 
@@ -1152,6 +1149,72 @@ def test_a_bootstrap_body_counts_the_rows_it_could_not_list(folder, root):
 
     lines = send.calls[0][1].splitlines()
     assert len(lines) == 1 + BOOTSTRAP_LINES + 1 and lines[-1] == "and 5 more"
+
+
+def test_a_first_tick_of_25_decisions_sends_no_bootstrap(folder, root):
+    rows = [row(f"orca:d{i:02d}", kind="a", cls="waiting") for i in range(25)]
+    send = Sender()
+
+    tick(folder, root, obs(0, *rows), send=send, now=at(0))
+
+    assert send.calls == [] and len(stored(folder).baseline) == 25
+
+
+# --- state files of an earlier run that still hold the muted decision kinds (issue 989, FR-027) -----------
+
+
+def _muted_changes():
+    fields = row("orca:d1", kind="a", cls="waiting").fields()
+    return (
+        {"kind": "new_decision", "row_id": "orca:d1", "from": None, "to": fields},
+        {
+            "kind": "bootstrap",
+            "row_id": "",
+            "from": None,
+            "to": None,
+            "full_state": False,
+            "rows": [{"row_id": "orca:d1", "class": "waiting", "waiting_kind": "a"}],
+            "more": 0,
+        },
+    )
+
+
+def _plant(folder, s, changes, obligations):
+    """Write a state file the way an earlier run left it: a pending slot and obligations."""
+    slot = pending.build_event(
+        s, list(changes), s.baseline, observed_at=at(0), complete=True, now=at(0)
+    )
+    state.save(folder, replace(s, pending=slot, obligations=list(obligations)))
+    return slot
+
+
+def test_a_retained_decision_change_of_an_earlier_run_is_dropped_silently(folder, root):
+    s = seed(folder, root, row("orca:d1"))
+    _plant(folder, s, _muted_changes(), _muted_changes())
+    send = Sender()
+
+    result = tick(folder, root, obs(300, row("orca:d1")), send=send, now=at(300))
+
+    assert send.calls == [] and result.outcome is None  # not re-sent, no crash
+    after = stored(folder)
+    assert after.pending is None and after.obligations == []
+
+
+def test_a_slot_that_mixes_a_decision_kind_with_others_is_resent_without_it(
+    folder, root
+):
+    s = seed(folder, root, row("orca:d1"))
+    new_row = {"kind": "new_row", "row_id": "orca:d1", "from": None, "to": {}}
+    old = _plant(folder, s, [new_row, *_muted_changes()], _muted_changes())
+    send = Sender()
+
+    tick(folder, root, obs(300, row("orca:d1")), send=send, now=at(300))
+
+    [(_, _, payload)] = send.calls
+    assert [c["kind"] for c in payload["changes"]] == ["new_row"]
+    assert payload["supersedes"] == old["event_id"]
+    after = stored(folder)
+    assert after.pending is None and after.obligations == [] and after.seq == 1
 
 
 def test_a_damaged_pending_slot_ends_as_state_invalid_and_is_not_touched(folder, root):

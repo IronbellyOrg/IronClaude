@@ -35,9 +35,11 @@ ASKS_MAY_IMPORT = {
     "superclaude.cli.engine.state",
     "superclaude.cli.issue_watch.launch",
     "superclaude.cli.sweep.ask_format",  # asks/commands.py `check` subcommand (issue 1298); the pure ask definition
+    "superclaude.cli.sweep.asks",  # asks/decision_match.py: the detector's machine prefixes and nudges (issue 989)
     "superclaude.cli.sweep.contract",
     "superclaude.cli.sweep.ledger",
     "superclaude.cli.sweep.probes",
+    "superclaude.cli.sweep.report",  # asks/decision_ingest.py: ``sanitize``, so a transcript ask hashes like the sweep's row (issue 989)
     "superclaude.cli.sweep.scope",  # asks/relay.py own_project_keys: the sweep's worktree folder (issue 1399)
 }
 
@@ -197,7 +199,8 @@ def test_the_ask_package_imports_from_outside_itself_only_what_is_listed():
 
 
 def test_the_list_check_fails_on_a_new_import():
-    tree = ast.parse("from superclaude.cli.sweep.report import render\n")
+    # ``sweep.report`` is listed since issue 989 (``sanitize``); ``sweep.classify`` is not
+    tree = ast.parse("from superclaude.cli.sweep.classify import classify\n")
     names = imported_modules(tree, top_level_only=False)
     assert not names <= ASKS_MAY_IMPORT
 

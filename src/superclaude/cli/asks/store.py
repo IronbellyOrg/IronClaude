@@ -60,6 +60,38 @@ def read_store(path: Path) -> dict:
     return data
 
 
+def _set_aside_damaged(path: Path, now: datetime) -> bool:
+    """Rename an unreadable, non-object or wrong-version ledger; True when one was renamed.
+
+    The file becomes ``asks.json.invalid-<UTC time>`` (a ``-<n>`` suffix is added when that name
+    exists, so an earlier invalid file is never overwritten). A missing or valid file is left
+    alone. Only ``observe`` calls this: it is the one writer that can save over a damaged file
+    (``begin_relay`` and ``finish_relay`` find no row in it and return before writing). A rename
+    that fails raises ``OSError``, so the caller never writes over the damaged file.
+    """
+    path = Path(path)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        data = None
+    if (
+        isinstance(data, dict)
+        and data.get("version") == LEDGER_VERSION
+        and isinstance(data.get("asks"), dict)
+    ):
+        return False
+    stamp = iso_utc(now).replace("-", "").replace(":", "")
+    target = path.with_name(f"{path.name}.invalid-{stamp}")
+    n = 0
+    while target.exists():
+        n += 1
+        target = path.with_name(f"{path.name}.invalid-{stamp}-{n}")
+    path.rename(target)
+    return True
+
+
 def payload_hash(ask: dict) -> str:
     """Hash of what an ask says: a changed payload under the same id is a conflict."""
     body = {
@@ -124,12 +156,18 @@ def observe(
     transcript asks (issue 1324 item a). A row with no key (an ``orca:`` worker row, or a row stored
     before this change) keeps closing as before, so no data migration is needed; it gains a key
     the next time a scan sees it. ``scanned_keys=None`` keeps the old rule for direct callers.
+
+    A damaged ledger file (not JSON, not an object, not version 1) is first renamed to
+    ``asks.json.invalid-<UTC time>`` and never overwritten; the rows this call creates then carry
+    ``duplicate_possible`` (the existing flag of an expired relay), because a receipt that was in
+    the lost file is never rebuilt. Nothing in this module clears the flag.
     """
     stamp = iso_utc(now)
     new: list[str] = []
     resolved: list[str] = []
     closed_excluded: list[str] = []
     with locked(path, lock_name=LOCK_NAME):
+        recovered = _set_aside_damaged(path, now)
         data = read_store(path)
         rows = data["asks"]
         seen = set()
@@ -157,6 +195,9 @@ def observe(
                     "delivery": "open",
                     "resolution": "pending",
                 }
+                if recovered:
+                    # the lost file may hold a receipt: a repeat relay is labelled, not hidden
+                    rows[ask_id]["duplicate_possible"] = True
                 new.append(ask_id)
                 continue
             row["last_seen"] = stamp

@@ -1,0 +1,204 @@
+diff --git a/src/superclaude/cli/asks/store.py b/src/superclaude/cli/asks/store.py
+index 373c4a50c..9a9ae9764 100644
+--- a/src/superclaude/cli/asks/store.py
++++ b/src/superclaude/cli/asks/store.py
+@@ -60,6 +60,38 @@ def read_store(path: Path) -> dict:
+     return data
+ 
+ 
++def _set_aside_damaged(path: Path, now: datetime) -> bool:
++    """Rename an unreadable, non-object or wrong-version ledger; True when one was renamed.
++
++    The file becomes ``asks.json.invalid-<UTC time>`` (a ``-<n>`` suffix is added when that name
++    exists, so an earlier invalid file is never overwritten). A missing or valid file is left
++    alone. Only ``observe`` calls this: it is the one writer that can save over a damaged file
++    (``begin_relay`` and ``finish_relay`` find no row in it and return before writing). A rename
++    that fails raises ``OSError``, so the caller never writes over the damaged file.
++    """
++    path = Path(path)
++    try:
++        data = json.loads(path.read_text(encoding="utf-8"))
++    except FileNotFoundError:
++        return False
++    except (OSError, ValueError):
++        data = None
++    if (
++        isinstance(data, dict)
++        and data.get("version") == LEDGER_VERSION
++        and isinstance(data.get("asks"), dict)
++    ):
++        return False
++    stamp = iso_utc(now).replace("-", "").replace(":", "")
++    target = path.with_name(f"{path.name}.invalid-{stamp}")
++    n = 0
++    while target.exists():
++        n += 1
++        target = path.with_name(f"{path.name}.invalid-{stamp}-{n}")
++    path.rename(target)
++    return True
++
++
+ def payload_hash(ask: dict) -> str:
+     """Hash of what an ask says: a changed payload under the same id is a conflict."""
+     body = {
+@@ -124,12 +156,18 @@ def observe(
+     transcript asks (issue 1324 item a). A row with no key (an ``orca:`` worker row, or a row stored
+     before this change) keeps closing as before, so no data migration is needed; it gains a key
+     the next time a scan sees it. ``scanned_keys=None`` keeps the old rule for direct callers.
++
++    A damaged ledger file (not JSON, not an object, not version 1) is first renamed to
++    ``asks.json.invalid-<UTC time>`` and never overwritten; the rows this call creates then carry
++    ``duplicate_possible`` (the existing flag of an expired relay), because a receipt that was in
++    the lost file is never rebuilt. Nothing in this module clears the flag.
+     """
+     stamp = iso_utc(now)
+     new: list[str] = []
+     resolved: list[str] = []
+     closed_excluded: list[str] = []
+     with locked(path, lock_name=LOCK_NAME):
++        recovered = _set_aside_damaged(path, now)
+         data = read_store(path)
+         rows = data["asks"]
+         seen = set()
+@@ -153,6 +191,9 @@ def observe(
+                     "delivery": "open",
+                     "resolution": "pending",
+                 }
++                if recovered:
++                    # the lost file may hold a receipt: a repeat relay is labelled, not hidden
++                    rows[ask_id]["duplicate_possible"] = True
+                 new.append(ask_id)
+                 continue
+             row["last_seen"] = stamp
+diff --git a/tests/asks/test_asks.py b/tests/asks/test_asks.py
+index 63fd07a96..dc1b4b0c6 100644
+--- a/tests/asks/test_asks.py
++++ b/tests/asks/test_asks.py
+@@ -299,6 +299,127 @@ def test_an_expired_relaying_pass_is_taken_over_and_never_counts_as_answered(fil
+     assert row["duplicate_possible"] is True and row["resolution"] == "pending"
+ 
+ 
++# --- a damaged ledger file is set aside, never overwritten -------------------------------
++
++DAMAGED = [
++    pytest.param(b"{not json", id="not-json"),
++    pytest.param(b"[1, 2]", id="not-an-object"),
++    pytest.param(b'{"version": 2, "asks": {}}', id="wrong-version"),
++    pytest.param(b'{"version": 1, "asks": []}', id="asks-not-an-object"),
++    pytest.param(b"\xff\xfe\x00", id="not-utf8"),
++]
++
++
++def invalid_files(ledger_file):
++    return sorted(ledger_file.parent.glob(f"{ledger_file.name}.invalid-*"))
++
++
++@pytest.mark.parametrize("content", DAMAGED)
++def test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible(
++    tmp_path, files, content
++):
++    ledger_file, _ = files
++    assert ledger_file.is_relative_to(tmp_path)
++    ledger_file.parent.mkdir(parents=True, exist_ok=True)
++    ledger_file.write_bytes(content)
++    # readers still see an empty ledger and never rename anything
++    assert store.read_store(ledger_file) == {"version": 1, "asks": {}}
++    assert ledger_file.read_bytes() == content and invalid_files(ledger_file) == []
++    done = store.observe(ledger_file, [an_ask()], NOW, True)
++    (kept,) = invalid_files(ledger_file)
++    assert kept.name == "asks.json.invalid-20261108T120000Z"
++    assert kept.read_bytes() == content  # the damaged bytes are kept whole
++    assert done["new"] == ["ask1:S1:rec:u-1#0"]
++    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
++    assert row["duplicate_possible"] is True
++    assert "[ASK-RELAY]" in relay.format_body(row)
++    assert "may already have been sent" in relay.format_body(row)
++
++
++def test_an_existing_invalid_file_is_never_overwritten(tmp_path, files):
++    ledger_file, _ = files
++    assert ledger_file.is_relative_to(tmp_path)
++    ledger_file.parent.mkdir(parents=True, exist_ok=True)
++    for i, content in enumerate([b"first damage", b"second damage", b"third damage"]):
++        ledger_file.write_bytes(content)
++        store.observe(ledger_file, [], NOW, True)  # same second every time
++        assert len(invalid_files(ledger_file)) == i + 1  # each one is a new file
++    assert sorted(f.read_bytes() for f in invalid_files(ledger_file)) == [
++        b"first damage",
++        b"second damage",
++        b"third damage",
++    ]
++
++
++def test_a_missing_ledger_is_not_renamed_and_its_rows_carry_no_flag(tmp_path, files):
++    ledger_file, _ = files
++    assert ledger_file.is_relative_to(tmp_path)
++    store.observe(ledger_file, [an_ask()], NOW, True)
++    assert invalid_files(ledger_file) == []
++    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
++    assert "duplicate_possible" not in row
++
++
++def test_a_valid_ledger_is_untouched_by_the_recovery_step(tmp_path, files):
++    ledger_file, _ = files
++    assert ledger_file.is_relative_to(tmp_path)
++    store.observe(ledger_file, [an_ask()], NOW, True)
++    before = ledger_file.read_bytes()
++    store.observe(ledger_file, [an_ask()], NOW, True)  # nothing new to say
++    assert ledger_file.read_bytes() == before
++    assert invalid_files(ledger_file) == []
++    store.observe(ledger_file, [an_ask(S9_ASK, row_id="transcript:S9")], NOW, True)
++    rows = store.read_store(ledger_file)["asks"]
++    assert all("duplicate_possible" not in r for r in rows.values())
++    assert invalid_files(ledger_file) == []
++
++
++def test_a_successful_receipt_still_suppresses_a_second_send_and_adds_no_key(
++    tmp_path, files
++):
++    ledger_file, _ = files
++    assert ledger_file.is_relative_to(tmp_path)
++    ask_id = "ask1:S1:rec:u-1#0"
++    store.observe(ledger_file, [an_ask()], NOW, True)
++    assert store.begin_relay(ledger_file, ask_id, NOW) is True
++    store.finish_relay(ledger_file, ask_id, NOW, True, "msg_1")
++    store.observe(ledger_file, [an_ask()], NOW + timedelta(minutes=5), True)
++    assert store.begin_relay(ledger_file, ask_id, NOW) is False
++    assert store.pending_relays(ledger_file, NOW) == []
++    row = store.read_store(ledger_file)["asks"][ask_id]
++    assert (row["delivery"], row["receipt"]) == ("delivered", "msg_1")
++    assert set(row) == {
++        "ask_id",
++        "kind",
++        "row_id",
++        "question",
++        "options",
++        "payload_hash",
++        "project_key",
++        "first_seen",
++        "last_seen",
++        "run_id",
++        "delivery",
++        "resolution",
++        "delivered_at",
++        "receipt",
++    }
++    assert invalid_files(ledger_file) == []
++
++
++@pytest.mark.parametrize("call", ["begin", "finish"])
++def test_the_relay_writers_never_save_over_a_damaged_ledger(tmp_path, files, call):
++    ledger_file, _ = files
++    assert ledger_file.is_relative_to(tmp_path)
++    ledger_file.parent.mkdir(parents=True, exist_ok=True)
++    ledger_file.write_bytes(b"{broken")
++    if call == "begin":
++        assert store.begin_relay(ledger_file, "ask1:S1:rec:u-1#0", NOW) is False
++    else:
++        store.finish_relay(ledger_file, "ask1:S1:rec:u-1#0", NOW, True, "msg_1")
++    assert ledger_file.read_bytes() == b"{broken"
++
++
+ # --- the precheck and the relay -----------------------------------------------------------
+ 
+ 

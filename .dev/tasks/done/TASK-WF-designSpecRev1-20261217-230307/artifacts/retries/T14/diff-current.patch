@@ -1,0 +1,290 @@
+diff --git a/src/superclaude/cli/asks/decision_ingest.py b/src/superclaude/cli/asks/decision_ingest.py
+index 210bc1d1c..61c4ac7d1 100644
+--- a/src/superclaude/cli/asks/decision_ingest.py
++++ b/src/superclaude/cli/asks/decision_ingest.py
+@@ -194,6 +194,29 @@ def _read_ledger(
+     return fold(pairs), {e["event_id"] for _, r in pairs for e in r.events}
+ 
+ 
++def asked_code(ask: dict[str, Any], sources: SourceMap | None) -> str | None:
++    """The code of the ``asked`` event of ``ask`` (a store row or a scan ask), or None.
++
++    The relay body shows it (requirements 7.5). It reads the one file ``record_scan`` wrote the ask
++    to: the source of the ask's worktree (found by its ``project_key``), else ``Coordinator.jsonl``,
++    through ``read_source``. None when the lookup has no ``SourceMap``, when the file or the line is
++    missing or damaged, and on any error: it never raises into ``relay.send``.
++    """
++    try:
++        if sources is None or isinstance(sources.registered, Failure):
++            return None
++        dest = _destination(_worktree_of(ask, sources.registered), sources.coordinator)
++        if isinstance(dest, Failure):
++            return None
++        for event in read_source(dest).events:
++            if event["event"] == "asked" and event["ask_id"] == ask.get("ask_id"):
++                code = event.get("code")
++                return code if isinstance(code, str) and code else None
++    except Exception:  # a failed lookup is "no code", never a failed send
++        return None
++    return None
++
++
+ def _asked(
+     ask: dict[str, Any],
+     code: str,
+diff --git a/src/superclaude/cli/asks/module.py b/src/superclaude/cli/asks/module.py
+index b294a8b42..ecba8a243 100644
+--- a/src/superclaude/cli/asks/module.py
++++ b/src/superclaude/cli/asks/module.py
+@@ -210,6 +210,7 @@ class AsksRelayModule:
+                 lambda: (payload, ""),
+                 run_id=result.run_id,
+                 ready=lambda: call_timeout(ctx, wanted) >= wanted,
++                sources=sources,
+             )
+         except LockTimeout:
+             return ModuleOutput(ok=False, payload=None, reason=REASON_LOCK, exit_code=3)
+diff --git a/src/superclaude/cli/asks/relay.py b/src/superclaude/cli/asks/relay.py
+index 024675b15..73ab0fc22 100644
+--- a/src/superclaude/cli/asks/relay.py
++++ b/src/superclaude/cli/asks/relay.py
+@@ -21,6 +21,7 @@ from collections.abc import Callable
+ from dataclasses import dataclass
+ from datetime import datetime
+ from pathlib import Path
++from typing import TYPE_CHECKING
+ 
+ from superclaude.cli.engine.orca import orca_runner
+ from superclaude.cli.engine.state import LockTimeout
+@@ -29,9 +30,12 @@ from superclaude.cli.sweep import ledger as run_ledger
+ from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
+ from superclaude.cli.sweep.scope import project_scope
+ 
+-from . import store
++from . import decision_ingest, store
+ from .policy import ASK_READ_ORCA, ASK_SEND, checked_runner
+ 
++if TYPE_CHECKING:
++    from .decision_ingest import SourceMap
++
+ # The two checked runners of this file: each checks its argv first, then calls ``orca_runner`` as
+ # this module names it at that moment (so a test that patches ``relay.orca_runner`` still lands).
+ read_runner = checked_runner(ASK_READ_ORCA, lambda: orca_runner)
+@@ -327,11 +331,16 @@ def project_run_from_reply(code: int, out: str, name: str) -> Discovery:
+     )
+ 
+ 
+-def format_body(row: dict) -> str:
+-    """The relay message: the id line, the handle, then the question and options word for word."""
++def format_body(row: dict, code: str | None = None) -> str:
++    """The relay message: the id line, the handle, then the question and options word for word.
++
++    ``code`` is the short code of the ask's ``asked`` ledger event (issue 989); with none the body is
++    what it always was.
++    """
+     lines = [
+         f"[ASK-RELAY] {row['ask_id']}",
+-        f"Kind: {row.get('kind')}  Handle: {row.get('row_id')}  First seen: {row.get('first_seen')}",
++        f"Kind: {row.get('kind')}  Handle: {row.get('row_id')}  First seen: {row.get('first_seen')}"
++        + (f"  Code: {code}" if code else ""),
+         "",
+         str(row.get("question") or ""),
+     ]
+@@ -429,9 +438,13 @@ def send(
+     sender: Sender = orca_send,
+     run_id: str | None = None,
+     ready: Callable[[], bool] | None = None,
++    sources: SourceMap | None = None,
+ ) -> dict:
+     """Relay every unrelayed ask once; return a summary dict (what the command prints).
+ 
++    ``sources`` is the decision ledger's ``SourceMap`` (the engine module has it): with it the body of
++    each ask shows the code of its ``asked`` event; without it, or with no line for the ask, no code.
++
+     ``run_id`` names the Run to send to when the caller found it (the engine module); without it the
+     one Run the scan read is used, and with none or several nothing is sent. ``ready`` is asked before
+     each send (the engine module's time check): when it says no, the ask is deferred and stays pending,
+@@ -474,8 +487,11 @@ def send(
+                 ask_id
+             )  # another pass holds it, or it is delivered
+             continue
++        stored = store.read_store(ledger_file)["asks"][ask_id]
+         ok, receipt = sender(
+-            run_id, SUBJECT, format_body(store.read_store(ledger_file)["asks"][ask_id])
++            run_id,
++            SUBJECT,
++            format_body(stored, decision_ingest.asked_code(stored, sources)),
+         )
+         store.finish_relay(ledger_file, ask_id, now, ok, receipt)
+         (summary["relayed"] if ok else summary["failed"]).append(
+diff --git a/tests/asks/test_asks.py b/tests/asks/test_asks.py
+index dc1b4b0c6..9ff999946 100644
+--- a/tests/asks/test_asks.py
++++ b/tests/asks/test_asks.py
+@@ -13,7 +13,8 @@ from pathlib import Path
+ import pytest
+ from click.testing import CliRunner
+ 
+-from superclaude.cli.asks import commands, net, relay, store
++from superclaude.cli.asks import commands, decision_ingest, net, relay, store
++from superclaude.cli.asks.decision_store import Failure, Source, read_source
+ from superclaude.cli.sweep import ledger as run_ledger
+ 
+ NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
+@@ -571,6 +572,133 @@ def test_send_relays_each_ask_once_with_the_question_and_options_in_order(
+     assert first["scan"] == "complete" and first["last_scan_recorded"] is True
+ 
+ 
++# --- the short code on the relay body (issue 989, requirements 7.5) ---------------------
++
++
++def ledgered(tmp_path: Path, *asks: dict, record: bool = True):
++    """One registered worktree under ``tmp_path``, a scan of ``asks`` of it and its ``SourceMap``.
++
++    With ``record`` the scan is written to the decision ledger first, as the engine tick does.
++    """
++    work = tmp_path.resolve() / "worktrees" / "issue-989"
++    work.mkdir(parents=True)
++    assert tmp_path.resolve() in work.parents  # every writable root is temporary
++    sources = decision_ingest.SourceMap(
++        [Source(work.name, work)], Failure("coordinator_checkout_missing")
++    )
++    key = relay._project_key(str(work))
++    payload = payload_of(tmp_path, [{**a, "project_key": key} for a in asks])
++    payload["scope"]["root"] = str(work)
++    if record:
++        written = decision_ingest.record_scan(payload, NOW, sources=sources)
++        assert written.asked == len(asks) and not written.unwritten
++    return work, sources, payload
++
++
++def sent_bodies(files, payload, sources) -> dict[str, str]:
++    """Run ``relay.send`` with a spy for the Orca send; ``{ask id: body}`` of what it sent."""
++    ledger_file, run_file = files
++    bodies: dict[str, str] = {}
++
++    def spy(run_id, subject, body):
++        bodies[body.splitlines()[0].removeprefix("[ASK-RELAY] ")] = body
++        return True, "msg_1"
++
++    out = relay.send(
++        NOW, ledger_file, run_file, sweep_of(payload), spy, sources=sources
++    )
++    assert sorted(out["relayed"]) == sorted(bodies)
++    return bodies
++
++
++def stored_code(work: Path, ask_id: str) -> str:
++    events = read_source(work / ".dev" / "decisions" / "issue-989.jsonl").events
++    (asked,) = [e for e in events if e["event"] == "asked" and e["ask_id"] == ask_id]
++    return asked["code"]
++
++
++def test_format_body_adds_the_code_to_line_2_only_and_is_unchanged_without_one():
++    row = {
++        **an_ask(
++            "ask1:S2:tu:toolu_7",
++            "Push merge?",
++            options=[{"label": "Yes", "description": "go"}, {"label": "No"}],
++        ),
++        "first_seen": "2026-11-08T12:00:00Z",
++    }
++    plain = relay.format_body(row)
++    assert relay.format_body(row, None) == relay.format_body(row, "") == plain
++    coded = relay.format_body(row, "q-0a1b2c").splitlines()
++    plain_lines = plain.splitlines()
++    assert coded[0] == plain_lines[0] == "[ASK-RELAY] ask1:S2:tu:toolu_7"
++    assert coded[1] == plain_lines[1] + "  Code: q-0a1b2c"
++    assert coded[2:] == plain_lines[2:]  # question and options word for word
++
++
++def test_a_relayed_body_shows_the_ledger_code_on_line_2_and_changes_nothing_else(
++    tmp_path, files
++):
++    ask = an_ask(
++        "ask1:S2:tu:toolu_7",
++        "Push merge?",
++        kind="selection",
++        options=[
++            {"label": "Yes", "description": "push now"},
++            {"label": "No", "description": ""},
++        ],
++    )
++    work, sources, payload = ledgered(tmp_path, ask)
++    body = sent_bodies(files, payload, sources)[ask["ask_id"]]
++    row = store.read_store(files[0])["asks"][ask["ask_id"]]
++    code = stored_code(work, ask["ask_id"])
++    lines, plain = body.splitlines(), relay.format_body(row).splitlines()
++    assert code.startswith("q-") and lines[1].endswith(f"  Code: {code}")
++    assert lines[0] == plain[0] == "[ASK-RELAY] ask1:S2:tu:toolu_7"
++    assert lines[1] == plain[1] + f"  Code: {code}"
++    assert lines[2:] == plain[2:] and "1. Yes - push now" in lines and "2. No" in lines
++
++
++def test_a_body_with_no_ledger_line_is_byte_identical_to_the_old_body(tmp_path, files):
++    ask = an_ask("ask1:S2:tu:toolu_7", "Push merge?")
++    _, sources, payload = ledgered(
++        tmp_path, ask, record=False
++    )  # the ledger is unwritten
++    body = sent_bodies(files, payload, sources)[ask["ask_id"]]
++    row = store.read_store(files[0])["asks"][ask["ask_id"]]
++    assert body == relay.format_body(row) and "Code:" not in body
++
++
++def test_a_body_with_no_source_map_or_a_damaged_ledger_has_no_code_and_the_send_goes_out(
++    tmp_path, files
++):
++    ask = an_ask("ask1:S2:tu:toolu_7", "Push merge?")
++    work, sources, payload = ledgered(tmp_path, ask)
++    ledger = work / ".dev" / "decisions" / "issue-989.jsonl"
++    ledger.write_bytes(b"not json\n")  # the only line is damaged
++    assert decision_ingest.asked_code(ask, sources) is None
++    assert decision_ingest.asked_code(ask, None) is None
++    bodies = sent_bodies(files, payload, sources)
++    row = store.read_store(files[0])["asks"][ask["ask_id"]]
++    assert bodies[ask["ask_id"]] == relay.format_body(row)
++
++
++def test_the_code_on_the_body_is_the_code_of_the_asked_event_of_that_ask(
++    tmp_path, files
++):
++    one = an_ask("ask1:S1:rec:u-1#0", "First?")
++    two = an_ask("ask1:S1:rec:u-2#0", "Second?")
++    work, sources, payload = ledgered(tmp_path, one, two)
++    bodies = sent_bodies(files, payload, sources)
++    codes = {a["ask_id"]: stored_code(work, a["ask_id"]) for a in (one, two)}
++    assert len(set(codes.values())) == 2
++    for ask_id, code in codes.items():
++        assert bodies[ask_id].splitlines()[1].endswith(f"  Code: {code}")
++        # a key of no registered worktree falls to Coordinator.jsonl, which holds no such line
++        assert decision_ingest.asked_code(an_ask(ask_id), sources) is None
++    row_key = {"ask_id": one["ask_id"], "project_key": relay._project_key(str(work))}
++    assert decision_ingest.asked_code(row_key, sources) == codes[one["ask_id"]]
++
++
+ def send_summary(files, payload: dict) -> dict:
+     ledger_file, run_file = files
+     return relay.send(
+diff --git a/tests/asks/test_module_relay.py b/tests/asks/test_module_relay.py
+index 333b11c77..b796431f6 100644
+--- a/tests/asks/test_module_relay.py
++++ b/tests/asks/test_module_relay.py
+@@ -346,6 +346,18 @@ def test_a_tick_writes_one_asked_per_ask_before_it_is_sent_and_a_second_tick_wri
+     assert first.payload["ledger_reasons"] == second.payload["ledger_reasons"] == []
+ 
+ 
++def test_the_tick_sends_the_code_of_the_asked_event_on_line_2_of_the_body(
++    env, tmp_path
++):
++    scan = work_scan(env, tmp_path, [work_ask(env)])
++    run_module(ctx_of(env, scan))
++    (asked,) = [e for e in lines_of(env.work_file) if e["event"] == "asked"]
++    (argv,) = sends(env)
++    body = argv[argv.index("--body") + 1].splitlines()
++    assert body[0] == f"[ASK-RELAY] {ASK_ID}"
++    assert body[1].endswith(f"  Code: {asked['code']}")
++
++
+ def test_a_busy_ledger_still_relays_the_ask_and_the_next_tick_writes_the_missing_line(
+     env, tmp_path
+ ):

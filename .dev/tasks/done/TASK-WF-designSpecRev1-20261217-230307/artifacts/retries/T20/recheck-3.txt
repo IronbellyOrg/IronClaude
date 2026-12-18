@@ -1,0 +1,8 @@
+src/superclaude/cli/asks/decision_commands.py:673:        # No code in the record: only the one open entry of the whole fold may be named (7.5). A
+src/superclaude/cli/asks/decision_commands.py:675:        # is a no-op; neither needs the entry to be open. Anything but "the named ask is the only
+src/superclaude/cli/asks/decision_commands.py:678:        if mode != "correct" and not again:
+src/superclaude/cli/asks/decision_commands.py:680:            if only != [row.ask_id]:
+src/superclaude/cli/asks/decision_commands.py:681:                raise _Stop(2, "ambiguous")
+docs/reference/decision-ledger.md:102: | 2 | `ambiguous` | The record names no code and the named ask is not the only open entry of the whole fold |
+docs/reference/decision-ledger.md:111: | 2 | `unmatched` | No ask has that code or ask id, or `--corrects` names no closing line of that ask |
+tests/asks/test_decision_matching.py: test_the_same_record_again_is_a_duplicate_and_adds_no_line (last case) and test_a_no_code_record_naming_a_closed_ask_while_another_is_open_is_ambiguous

@@ -1,0 +1,102 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks/test_decision_rollup.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 77 items
+
+tests/asks/test_decision_rollup.py::test_registered_sources_come_from_the_worktree_list_and_name_their_files PASSED [  1%]
+tests/asks/test_decision_rollup.py::test_registered_sources_ignore_relative_paths_and_report_an_unreadable_list PASSED [  2%]
+tests/asks/test_decision_rollup.py::test_sources_are_never_read_from_asks_json_keys PASSED [  3%]
+tests/asks/test_decision_rollup.py::test_one_coordinator_checkout_is_found PASSED [  5%]
+tests/asks/test_decision_rollup.py::test_no_coordinator_checkout_is_missing PASSED [  6%]
+tests/asks/test_decision_rollup.py::test_a_branch_mismatch_is_missing[coordinator] PASSED [  7%]
+tests/asks/test_decision_rollup.py::test_a_branch_mismatch_is_missing[ironbelly/Coordinator] PASSED [  9%]
+tests/asks/test_decision_rollup.py::test_a_branch_mismatch_is_missing[None] PASSED [ 10%]
+tests/asks/test_decision_rollup.py::test_two_coordinator_checkouts_are_ambiguous PASSED [ 11%]
+tests/asks/test_decision_rollup.py::test_a_checkout_of_another_project_is_not_the_coordinator PASSED [ 12%]
+tests/asks/test_decision_rollup.py::test_an_unreadable_origin_or_list_is_a_named_failure PASSED [ 14%]
+tests/asks/test_decision_rollup.py::test_the_real_runner_reads_a_throwaway_repository PASSED [ 15%]
+tests/asks/test_decision_rollup.py::test_the_default_runner_refuses_an_argv_outside_the_allowlist_before_any_process PASSED [ 16%]
+tests/asks/test_decision_rollup.py::test_the_default_runner_turns_a_start_failure_into_a_failed_read PASSED [ 18%]
+tests/asks/test_decision_rollup.py::test_a_missing_file_is_an_empty_ledger PASSED [ 19%]
+tests/asks/test_decision_rollup.py::test_the_reader_returns_events_with_their_byte_offsets PASSED [ 20%]
+tests/asks/test_decision_rollup.py::test_a_malformed_terminated_line_is_damage_and_never_an_empty_result PASSED [ 22%]
+tests/asks/test_decision_rollup.py::test_a_first_line_that_is_malformed_stays_damage_even_if_alone PASSED [ 23%]
+tests/asks/test_decision_rollup.py::test_a_final_fragment_without_lf_is_uncommitted_bytes_not_damage PASSED [ 24%]
+tests/asks/test_decision_rollup.py::test_a_one_line_file_with_only_a_fragment_is_a_tail_not_damage PASSED [ 25%]
+tests/asks/test_decision_rollup.py::test_a_fragment_that_a_torn_tail_flag_names_is_acknowledged PASSED [ 27%]
+tests/asks/test_decision_rollup.py::test_a_torn_flag_at_another_offset_does_not_acknowledge_damage PASSED [ 28%]
+tests/asks/test_decision_rollup.py::test_a_repaired_range_acknowledges_the_problems_inside_it PASSED [ 29%]
+tests/asks/test_decision_rollup.py::test_a_higher_version_is_skipped_and_counted_but_is_not_damage PASSED [ 31%]
+tests/asks/test_decision_rollup.py::test_a_line_past_the_event_cap_is_one_problem_and_the_reader_goes_on PASSED [ 32%]
+tests/asks/test_decision_rollup.py::test_a_huge_final_fragment_is_a_tail_and_a_line_at_the_cap_is_a_problem_from_the_validator PASSED [ 33%]
+tests/asks/test_decision_rollup.py::test_bytes_that_are_not_utf8_are_a_problem_of_their_line PASSED [ 35%]
+tests/asks/test_decision_rollup.py::test_an_unreadable_source_is_a_file_level_problem_not_an_empty_ledger PASSED [ 36%]
+tests/asks/test_decision_rollup.py::test_a_source_never_created_reads_as_an_empty_ledger PASSED [ 37%]
+tests/asks/test_decision_rollup.py::test_a_source_that_exists_is_read_as_it_is PASSED [ 38%]
+tests/asks/test_decision_rollup.py::test_a_mirror_without_its_source_is_missing_evidence_never_empty[issue-989.jsonl] PASSED [ 40%]
+tests/asks/test_decision_rollup.py::test_a_mirror_without_its_source_is_missing_evidence_never_empty[issue-989.0a1b2c3d.jsonl] PASSED [ 41%]
+tests/asks/test_decision_rollup.py::test_a_mirror_of_another_worktree_does_not_count PASSED [ 42%]
+tests/asks/test_decision_rollup.py::test_the_coordinators_own_source_has_no_mirror PASSED [ 44%]
+tests/asks/test_decision_rollup.py::test_the_reserve_is_a_named_constant_of_at_least_five_seconds PASSED [ 45%]
+tests/asks/test_decision_rollup.py::test_a_grown_source_reaches_its_mirror_within_one_tick PASSED [ 46%]
+tests/asks/test_decision_rollup.py::test_resolved_events_stay_in_the_mirror PASSED [ 48%]
+tests/asks/test_decision_rollup.py::test_an_unterminated_final_fragment_is_neither_copied_nor_compared PASSED [ 49%]
+tests/asks/test_decision_rollup.py::test_a_source_that_is_only_a_fragment_or_empty_or_never_created_has_no_mirror PASSED [ 50%]
+tests/asks/test_decision_rollup.py::test_a_mirror_that_is_not_a_byte_prefix_is_kept_and_reported PASSED [ 51%]
+tests/asks/test_decision_rollup.py::test_after_a_repaired_event_the_old_mirror_is_renamed_and_a_fresh_copy_written PASSED [ 53%]
+tests/asks/test_decision_rollup.py::test_a_mirror_that_already_holds_the_repaired_event_is_not_renamed_again PASSED [ 54%]
+tests/asks/test_decision_rollup.py::test_two_repair_copies_in_one_second_do_not_overwrite_each_other PASSED [ 55%]
+tests/asks/test_decision_rollup.py::test_a_reused_worktree_name_gets_a_hash_suffixed_mirror PASSED [ 57%]
+tests/asks/test_decision_rollup.py::test_the_coordinators_own_source_is_never_copied_over_itself_and_is_read_as_a_source PASSED [ 58%]
+tests/asks/test_decision_rollup.py::test_the_folder_total_only_warns_at_75_percent_and_never_refuses_a_copy PASSED [ 59%]
+tests/asks/test_decision_rollup.py::test_a_mirror_carries_the_cap_of_its_source PASSED [ 61%]
+tests/asks/test_decision_rollup.py::test_a_crash_between_the_temporary_file_and_the_replace_leaves_the_old_mirror PASSED [ 62%]
+tests/asks/test_decision_rollup.py::test_a_killed_process_leaves_a_stale_temporary_file_that_the_next_copy_overwrites PASSED [ 63%]
+tests/asks/test_decision_rollup.py::test_a_crash_that_is_not_an_oserror_still_leaves_no_temporary_file PASSED [ 64%]
+tests/asks/test_decision_rollup.py::test_a_clock_that_expires_before_a_source_copies_nothing_further PASSED [ 66%]
+tests/asks/test_decision_rollup.py::test_the_check_runs_before_each_source_and_again_before_the_replace PASSED [ 67%]
+tests/asks/test_decision_rollup.py::test_a_clock_that_expires_while_a_large_source_is_read_keeps_the_old_mirror PASSED [ 68%]
+tests/asks/test_decision_rollup.py::test_no_operation_holds_two_locks PASSED [ 70%]
+tests/asks/test_decision_rollup.py::test_a_busy_lock_is_a_retryable_failure_and_changes_nothing[source] PASSED [ 71%]
+tests/asks/test_decision_rollup.py::test_a_busy_lock_is_a_retryable_failure_and_changes_nothing[destination] PASSED [ 72%]
+tests/asks/test_decision_rollup.py::test_a_symlinked_mirror_is_refused_and_nothing_is_written_through_it PASSED [ 74%]
+tests/asks/test_decision_rollup.py::test_the_module_step_copies_every_registered_source_and_reports_nothing_when_healthy PASSED [ 75%]
+tests/asks/test_decision_rollup.py::test_a_failed_coordinator_lookup_copies_nothing_and_records_its_token PASSED [ 76%]
+tests/asks/test_decision_rollup.py::test_the_module_step_reports_the_diverged_and_pending_tokens PASSED [ 77%]
+tests/asks/test_decision_rollup.py::test_the_module_step_reports_the_folder_warning_and_survives_a_fault PASSED [ 79%]
+tests/asks/test_decision_rollup.py::test_a_damaged_source_is_repaired_to_its_valid_prefix_and_keeps_its_open_asks[first_line] PASSED [ 80%]
+tests/asks/test_decision_rollup.py::test_a_damaged_source_is_repaired_to_its_valid_prefix_and_keeps_its_open_asks[interior] PASSED [ 81%]
+tests/asks/test_decision_rollup.py::test_a_damaged_source_is_repaired_to_its_valid_prefix_and_keeps_its_open_asks[last_line] PASSED [ 83%]
+tests/asks/test_decision_rollup.py::test_a_prefix_that_holds_an_acknowledged_torn_tail_is_still_a_valid_prefix PASSED [ 84%]
+tests/asks/test_decision_rollup.py::test_a_source_that_is_not_damaged_is_refused_and_nothing_changes PASSED [ 85%]
+tests/asks/test_decision_rollup.py::test_a_second_repair_of_a_repaired_source_is_refused PASSED [ 87%]
+tests/asks/test_decision_rollup.py::test_the_evidence_copy_is_never_overwritten_or_deleted PASSED [ 88%]
+tests/asks/test_decision_rollup.py::test_an_unwritable_evidence_directory_fails_and_changes_nothing PASSED [ 89%]
+tests/asks/test_decision_rollup.py::test_a_lock_held_past_its_timeout_fails_and_changes_nothing PASSED [ 90%]
+tests/asks/test_decision_rollup.py::test_a_crash_at_the_replace_leaves_the_source_whole_and_the_evidence_kept PASSED [ 92%]
+tests/asks/test_decision_rollup.py::test_a_failure_after_the_replace_is_reported_with_the_evidence PASSED [ 93%]
+tests/asks/test_decision_rollup.py::test_a_source_with_a_line_of_a_newer_version_is_refused PASSED [ 94%]
+tests/asks/test_decision_rollup.py::test_a_later_line_that_conflicts_with_a_kept_one_is_skipped_and_listed PASSED [ 96%]
+tests/asks/test_decision_rollup.py::test_a_symlinked_source_is_refused PASSED [ 97%]
+tests/asks/test_decision_rollup.py::test_a_mirror_that_is_no_longer_a_byte_prefix_after_a_repair_is_renamed_and_copied_afresh PASSED [ 98%]
+tests/asks/test_decision_rollup.py::test_nothing_in_the_module_or_the_tick_calls_the_repair PASSED [100%]
+
+============================== 77 passed in 2.85s ==============================
+rc=0
+$ uv run ruff check src/superclaude/cli/asks/decision_store.py tests/asks/test_decision_rollup.py
+All checks passed!
+rc=0
+$ uv run ruff format --check src/superclaude/cli/asks/decision_store.py tests/asks/test_decision_rollup.py
+2 files already formatted
+rc=0
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks tests/engine -q (last line)
+...................                                                      [100%]
+
+======================= 1237 passed in 83.24s (0:01:23) ========================
+rc=0

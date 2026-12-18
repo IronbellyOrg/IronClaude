@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from superclaude.cli.asks import commands, net, relay, store
+from superclaude.cli.asks import commands, decision_ingest, net, relay, store
+from superclaude.cli.asks.decision_store import Failure, Source, read_source
 from superclaude.cli.sweep import ledger as run_ledger
 
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
@@ -299,6 +300,131 @@ def test_an_expired_relaying_pass_is_taken_over_and_never_counts_as_answered(fil
     assert row["duplicate_possible"] is True and row["resolution"] == "pending"
 
 
+# --- a damaged ledger file is set aside, never overwritten -------------------------------
+
+DAMAGED = [
+    pytest.param(b"{not json", id="not-json"),
+    pytest.param(b"[1, 2]", id="not-an-object"),
+    pytest.param(b'{"version": 2, "asks": {}}', id="wrong-version"),
+    pytest.param(b'{"version": 1, "asks": []}', id="asks-not-an-object"),
+    pytest.param(b"\xff\xfe\x00", id="not-utf8"),
+]
+
+
+def invalid_files(ledger_file):
+    return sorted(ledger_file.parent.glob(f"{ledger_file.name}.invalid-*"))
+
+
+@pytest.mark.parametrize("content", DAMAGED)
+def test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible(
+    tmp_path, files, content
+):
+    ledger_file, _ = files
+    assert ledger_file.is_relative_to(tmp_path)
+    ledger_file.parent.mkdir(parents=True, exist_ok=True)
+    ledger_file.write_bytes(content)
+    # readers still see an empty ledger and never rename anything
+    assert store.read_store(ledger_file) == {"version": 1, "asks": {}}
+    assert ledger_file.read_bytes() == content and invalid_files(ledger_file) == []
+    done = store.observe(ledger_file, [an_ask()], NOW, True)
+    (kept,) = invalid_files(ledger_file)
+    assert kept.name == "asks.json.invalid-20261108T120000Z"
+    assert kept.read_bytes() == content  # the damaged bytes are kept whole
+    assert done["new"] == ["ask1:S1:rec:u-1#0"]
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert row["duplicate_possible"] is True
+    assert "[ASK-RELAY]" in relay.format_body(row)
+    assert "may already have been sent" in relay.format_body(row)
+
+
+def test_an_existing_invalid_file_is_never_overwritten(tmp_path, files):
+    ledger_file, _ = files
+    assert ledger_file.is_relative_to(tmp_path)
+    ledger_file.parent.mkdir(parents=True, exist_ok=True)
+    for i, content in enumerate([b"first damage", b"second damage", b"third damage"]):
+        ledger_file.write_bytes(content)
+        store.observe(ledger_file, [], NOW, True)  # same second every time
+        assert len(invalid_files(ledger_file)) == i + 1  # each one is a new file
+    assert sorted(f.read_bytes() for f in invalid_files(ledger_file)) == [
+        b"first damage",
+        b"second damage",
+        b"third damage",
+    ]
+
+
+def test_a_missing_ledger_is_not_renamed_and_its_rows_carry_no_flag(tmp_path, files):
+    ledger_file, _ = files
+    assert ledger_file.is_relative_to(tmp_path)
+    store.observe(ledger_file, [an_ask()], NOW, True)
+    assert invalid_files(ledger_file) == []
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert "duplicate_possible" not in row
+
+
+def test_a_valid_ledger_is_untouched_by_the_recovery_step(tmp_path, files):
+    ledger_file, _ = files
+    assert ledger_file.is_relative_to(tmp_path)
+    store.observe(ledger_file, [an_ask()], NOW, True)
+    before = ledger_file.read_bytes()
+    store.observe(ledger_file, [an_ask()], NOW, True)  # nothing new to say
+    assert ledger_file.read_bytes() == before
+    assert invalid_files(ledger_file) == []
+    store.observe(ledger_file, [an_ask(S9_ASK, row_id="transcript:S9")], NOW, True)
+    rows = store.read_store(ledger_file)["asks"]
+    assert all("duplicate_possible" not in r for r in rows.values())
+    assert invalid_files(ledger_file) == []
+
+
+def test_a_successful_receipt_still_suppresses_a_second_send_and_adds_no_key(
+    tmp_path, files
+):
+    ledger_file, _ = files
+    assert ledger_file.is_relative_to(tmp_path)
+    ask_id = "ask1:S1:rec:u-1#0"
+    store.observe(ledger_file, [an_ask()], NOW, True)
+    assert store.begin_relay(ledger_file, ask_id, NOW) is True
+    store.finish_relay(ledger_file, ask_id, NOW, True, "msg_1")
+    store.observe(ledger_file, [an_ask()], NOW + timedelta(minutes=5), True)
+    assert store.begin_relay(ledger_file, ask_id, NOW) is False
+    assert store.pending_relays(ledger_file, NOW) == []
+    row = store.read_store(ledger_file)["asks"][ask_id]
+    assert (row["delivery"], row["receipt"]) == ("delivered", "msg_1")
+    assert set(row) == {
+        "ask_id",
+        "kind",
+        "row_id",
+        "question",
+        "options",
+        "payload_hash",
+        "project_key",
+        "first_seen",
+        "last_seen",
+        "run_id",
+        "delivery",
+        "resolution",
+        "delivered_at",
+        "receipt",
+        # the three fields issue 1298 added to every row; issue 989 adds none
+        "source_path",
+        "repairs",
+        "quality",
+    }
+    assert invalid_files(ledger_file) == []
+
+
+@pytest.mark.parametrize("call", ["begin", "finish"])
+def test_the_relay_writers_never_save_over_a_damaged_ledger(tmp_path, files, call):
+    ledger_file, _ = files
+    assert ledger_file.is_relative_to(tmp_path)
+    ledger_file.parent.mkdir(parents=True, exist_ok=True)
+    ledger_file.write_bytes(b"{broken")
+    if call == "begin":
+        assert store.begin_relay(ledger_file, "ask1:S1:rec:u-1#0", NOW) is False
+    else:
+        store.finish_relay(ledger_file, "ask1:S1:rec:u-1#0", NOW, True, "msg_1")
+    assert ledger_file.read_bytes() == b"{broken"
+
+
 # --- the precheck and the relay -----------------------------------------------------------
 
 
@@ -448,6 +574,133 @@ def test_send_relays_each_ask_once_with_the_question_and_options_in_order(
         body.index("1. Yes - push now") < body.index("2. No") and "Push merge?" in body
     )
     assert first["scan"] == "complete" and first["last_scan_recorded"] is True
+
+
+# --- the short code on the relay body (issue 989, requirements 7.5) ---------------------
+
+
+def ledgered(tmp_path: Path, *asks: dict, record: bool = True):
+    """One registered worktree under ``tmp_path``, a scan of ``asks`` of it and its ``SourceMap``.
+
+    With ``record`` the scan is written to the decision ledger first, as the engine tick does.
+    """
+    work = tmp_path.resolve() / "worktrees" / "issue-989"
+    work.mkdir(parents=True)
+    assert tmp_path.resolve() in work.parents  # every writable root is temporary
+    sources = decision_ingest.SourceMap(
+        [Source(work.name, work)], Failure("coordinator_checkout_missing")
+    )
+    key = relay._project_key(str(work))
+    payload = payload_of(tmp_path, [{**a, "project_key": key} for a in asks])
+    payload["scope"]["root"] = str(work)
+    if record:
+        written = decision_ingest.record_scan(payload, NOW, sources=sources)
+        assert written.asked == len(asks) and not written.unwritten
+    return work, sources, payload
+
+
+def sent_bodies(files, payload, sources) -> dict[str, str]:
+    """Run ``relay.send`` with a spy for the Orca send; ``{ask id: body}`` of what it sent."""
+    ledger_file, run_file = files
+    bodies: dict[str, str] = {}
+
+    def spy(run_id, subject, body):
+        bodies[body.splitlines()[0].removeprefix("[ASK-RELAY] ")] = body
+        return True, "msg_1"
+
+    out = relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), spy, sources=sources
+    )
+    assert sorted(out["relayed"]) == sorted(bodies)
+    return bodies
+
+
+def stored_code(work: Path, ask_id: str) -> str:
+    events = read_source(work / ".dev" / "decisions" / "issue-989.jsonl").events
+    (asked,) = [e for e in events if e["event"] == "asked" and e["ask_id"] == ask_id]
+    return asked["code"]
+
+
+def test_format_body_adds_the_code_to_line_2_only_and_is_unchanged_without_one():
+    row = {
+        **an_ask(
+            "ask1:S2:tu:toolu_7",
+            "Push merge?",
+            options=[{"label": "Yes", "description": "go"}, {"label": "No"}],
+        ),
+        "first_seen": "2026-11-08T12:00:00Z",
+    }
+    plain = relay.format_body(row)
+    assert relay.format_body(row, None) == relay.format_body(row, "") == plain
+    coded = relay.format_body(row, "q-0a1b2c").splitlines()
+    plain_lines = plain.splitlines()
+    assert coded[0] == plain_lines[0] == "[ASK-RELAY] ask1:S2:tu:toolu_7"
+    assert coded[1] == plain_lines[1] + "  Code: q-0a1b2c"
+    assert coded[2:] == plain_lines[2:]  # question and options word for word
+
+
+def test_a_relayed_body_shows_the_ledger_code_on_line_2_and_changes_nothing_else(
+    tmp_path, files
+):
+    ask = an_ask(
+        "ask1:S2:tu:toolu_7",
+        "Push merge?",
+        kind="selection",
+        options=[
+            {"label": "Yes", "description": "push now"},
+            {"label": "No", "description": ""},
+        ],
+    )
+    work, sources, payload = ledgered(tmp_path, ask)
+    body = sent_bodies(files, payload, sources)[ask["ask_id"]]
+    row = store.read_store(files[0])["asks"][ask["ask_id"]]
+    code = stored_code(work, ask["ask_id"])
+    lines, plain = body.splitlines(), relay.format_body(row).splitlines()
+    assert code.startswith("q-") and lines[1].endswith(f"  Code: {code}")
+    assert lines[0] == plain[0] == "[ASK-RELAY] ask1:S2:tu:toolu_7"
+    assert lines[1] == plain[1] + f"  Code: {code}"
+    assert lines[2:] == plain[2:] and "1. Yes - push now" in lines and "2. No" in lines
+
+
+def test_a_body_with_no_ledger_line_is_byte_identical_to_the_old_body(tmp_path, files):
+    ask = an_ask("ask1:S2:tu:toolu_7", "Push merge?")
+    _, sources, payload = ledgered(
+        tmp_path, ask, record=False
+    )  # the ledger is unwritten
+    body = sent_bodies(files, payload, sources)[ask["ask_id"]]
+    row = store.read_store(files[0])["asks"][ask["ask_id"]]
+    assert body == relay.format_body(row) and "Code:" not in body
+
+
+def test_a_body_with_no_source_map_or_a_damaged_ledger_has_no_code_and_the_send_goes_out(
+    tmp_path, files
+):
+    ask = an_ask("ask1:S2:tu:toolu_7", "Push merge?")
+    work, sources, payload = ledgered(tmp_path, ask)
+    ledger = work / ".dev" / "decisions" / "issue-989.jsonl"
+    ledger.write_bytes(b"not json\n")  # the only line is damaged
+    assert decision_ingest.asked_code(ask, sources) is None
+    assert decision_ingest.asked_code(ask, None) is None
+    bodies = sent_bodies(files, payload, sources)
+    row = store.read_store(files[0])["asks"][ask["ask_id"]]
+    assert bodies[ask["ask_id"]] == relay.format_body(row)
+
+
+def test_the_code_on_the_body_is_the_code_of_the_asked_event_of_that_ask(
+    tmp_path, files
+):
+    one = an_ask("ask1:S1:rec:u-1#0", "First?")
+    two = an_ask("ask1:S1:rec:u-2#0", "Second?")
+    work, sources, payload = ledgered(tmp_path, one, two)
+    bodies = sent_bodies(files, payload, sources)
+    codes = {a["ask_id"]: stored_code(work, a["ask_id"]) for a in (one, two)}
+    assert len(set(codes.values())) == 2
+    for ask_id, code in codes.items():
+        assert bodies[ask_id].splitlines()[1].endswith(f"  Code: {code}")
+        # a key of no registered worktree falls to Coordinator.jsonl, which holds no such line
+        assert decision_ingest.asked_code(an_ask(ask_id), sources) is None
+    row_key = {"ask_id": one["ask_id"], "project_key": relay._project_key(str(work))}
+    assert decision_ingest.asked_code(row_key, sources) == codes[one["ask_id"]]
 
 
 def send_summary(files, payload: dict) -> dict:
@@ -744,25 +997,41 @@ def test_the_retire_command_exits_1_when_the_job_cannot_be_removed(monkeypatch):
     assert result.exit_code == 1 and json.loads(result.output)["status"] == "failed"
 
 
-def test_the_asks_group_has_the_relay_retire_status_and_check_commands_only():
+def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_outstanding_answer_and_decided_commands_only():
     assert set(commands.asks_group.commands) == {
         "relay",
         "retire-net",
         "net-status",
         "check",
+        "repair",
+        "retire-copy",
+        "outstanding",
+        "answer",
+        "decided",
     }
 
 
 def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names():
     """Issue 1399: `superclaude asks --help` (through the real main group) lists the commands the
-    user guides name (issue 1298 adds `check`), and no `install-net`."""
+    user guides name (issue 1298 adds `check`, issue 989 adds the decision ledger commands), and no
+    `install-net`."""
     from superclaude.cli.main import main
 
     result = CliRunner().invoke(main, ["asks", "--help"])
     assert result.exit_code == 0, result.output
     block = result.output.split("Commands:", 1)[1]
     names = sorted(ln.split()[0] for ln in block.splitlines() if ln.startswith("  "))
-    assert names == ["check", "net-status", "relay", "retire-net"]
+    assert names == [
+        "answer",
+        "check",
+        "decided",
+        "net-status",
+        "outstanding",
+        "relay",
+        "repair",
+        "retire-copy",
+        "retire-net",
+    ]
 
 
 # --- `asks check` (issue 1298) -------------------------------------------------------------------

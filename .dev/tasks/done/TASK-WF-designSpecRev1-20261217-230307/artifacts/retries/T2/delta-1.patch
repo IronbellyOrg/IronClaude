@@ -1,0 +1,41 @@
+diff --git a/src/superclaude/cli/asks/decision_store.py b/src/superclaude/cli/asks/decision_store.py
+index 9e5b922f0..4f16b0310 100644
+--- a/src/superclaude/cli/asks/decision_store.py
++++ b/src/superclaude/cli/asks/decision_store.py
+@@ -276,6 +276,8 @@ def _append_locked(source: Path, line: bytes, by: str) -> AppendResult:
+         if scan.found is not None:
+             offset, original = scan.found
+             if _body(original) == _body(stored):
++                # An earlier attempt may have failed its fsync: acknowledge only durable bytes.
++                _fsync(fd)
+                 return AppendResult("duplicate", event=original, offset=offset)
+             if flag is not None and not scan.seen:  # the refusal is recorded once
+                 flag_line = _dump(flag)
+diff --git a/tests/asks/test_decision_append.py b/tests/asks/test_decision_append.py
+index 7a730715b..3149e6e80 100644
+--- a/tests/asks/test_decision_append.py
++++ b/tests/asks/test_decision_append.py
+@@ -266,6 +266,23 @@ def test_an_fsync_failure_is_not_acknowledged(source, monkeypatch):
+     assert len(lines_of(source)) == 1
+ 
+ 
++def test_a_duplicate_is_acknowledged_only_after_an_fsync(source, monkeypatch):
++    assert append(source, asked(0, at=AT), by=BY).status == "appended"
++    calls = []
++    real = ds._fsync
++    monkeypatch.setattr(ds, "_fsync", lambda fd: (calls.append(fd), real(fd))[1])
++    assert append(source, asked(0, at=LATER), by=BY).status == "duplicate"
++    assert len(calls) == 1  # the duplicate path syncs the bytes it acknowledges
++
++    def boom(fd):
++        raise OSError(errno.EIO, "disk gone")
++
++    monkeypatch.setattr(ds, "_fsync", boom)
++    retry = append(source, asked(0, at=LATER), by=BY)
++    assert (retry.status, retry.reason) == ("refused", "io_error") and not retry.ok
++    assert len(lines_of(source)) == 1
++
++
+ def test_a_lock_held_past_the_wait_returns_lock_timeout_unacknowledged(source):
+     assert state.LOCK_TIMEOUT_SECONDS == 10
+     assert inspect.signature(append).parameters["lock_timeout"].default == 10

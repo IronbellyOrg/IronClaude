@@ -1,0 +1,71 @@
+{
+ "A": [],
+ "B": [
+  {
+   "id": "STR-2",
+   "criterion": "Consistent hierarchy depth (no orphaned subsections)",
+   "pass_1": {
+    "id": "STR-2",
+    "claim": "Consistent hierarchy depth is not met in Variant B",
+    "evidence": "The 'gaps' list mixes finding entries (C13, C25) with an aggregate entry 'C-delivered' that has only id, status, note and no claim, citation or grade; acceptance_issues entries use a different key set again.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "STR-2",
+    "claim": "Consistent hierarchy depth is met in Variant B",
+    "evidence": "gaps and acceptance_issues entries share id, requirement, status, task, grade, claim, citation, evidence, fix.",
+    "verdict": "MET"
+   }
+  },
+  {
+   "id": "STR-5",
+   "criterion": "Follows conventions of the artifact type",
+   "pass_1": {
+    "id": "STR-5",
+    "claim": "Follows conventions of the artifact type is not met in Variant B",
+    "evidence": "Entries use 'status: gap' and no 'classification' field (Drift, Necessary deviation etc.) and a 'gaps' / 'acceptance_issues' layout instead of the 'deviations' list the other cards use.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "STR-5",
+    "claim": "Follows conventions of the artifact type is met in Variant B",
+    "evidence": "Card schema with reviewer, persona, summary, graded findings with claim/citation/evidence/fix, checked and confidence.",
+    "verdict": "MET"
+   }
+  }
+ ],
+ "C": [
+  {
+   "id": "CORR-4",
+   "criterion": "No internal contradictions (cross-validated with quantitative IC metric)",
+   "pass_1": {
+    "id": "CORR-4",
+    "claim": "No internal contradictions is not met in Variant C",
+    "evidence": "Summary: 'each defect is caught by a stated acceptance check or bounded by later ticks', but R3-5 says 'No check proves those tokens reach ledger_reasons' and R3-3 says retire can succeed 'with source and mirror unequal'.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "CORR-4",
+    "claim": "No internal contradictions is met in Variant C",
+    "evidence": "summary 'No blocking findings' agrees with grades: R3-1 to R3-6 Medium, R3-7 and R3-8 Note; summary list of defects in Tasks 14, 15, 17 matches the entries.",
+    "verdict": "MET"
+   }
+  },
+  {
+   "id": "RISK-4",
+   "criterion": "Considers external dependencies and their failure scenarios",
+   "pass_1": {
+    "id": "RISK-4",
+    "claim": "Considers external dependencies and their failure scenarios is not met in Variant C",
+    "evidence": "No evidence found: R3-8 only mentions 'two runtime environments' and a 5,000-line standard-library script as size; no failure scenario for an external dependency is described.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "RISK-4",
+    "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+    "evidence": "R3-2/R3-3 on scripts/worktree_cleanup.py (stdlib-only script that cannot import the package): it removes the folder, then returns 'failed'; R3-6 import cycle relay <-> decision_ingest.",
+    "verdict": "MET"
+   }
+  }
+ ]
+}

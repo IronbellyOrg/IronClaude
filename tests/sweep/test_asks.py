@@ -1802,3 +1802,18 @@ def test_the_fixture_holds_no_token_like_string_and_no_real_name():
     assert TOKEN_LIKE.findall(text) == []
     for name in REAL_NAMES:
         assert name not in text, name
+
+
+def test_machine_prefixes_and_nudges_are_public_and_still_reject_replies():
+    """Issue 989: the decision ledger reads the public names; the private aliases stay."""
+    from superclaude.cli.sweep import asks as sweep_asks
+
+    assert sweep_asks.MACHINE_PREFIXES is sweep_asks._INJECTED_PREFIXES
+    assert sweep_asks.NUDGES is sweep_asks._NUDGES
+    assert sweep_asks.MACHINE_PREFIXES and sweep_asks.NUDGES
+    for prefix in sweep_asks.MACHINE_PREFIXES:
+        assert not sweep_asks._is_human_reply(_text("user", f"{prefix} body"))
+    for nudge in sweep_asks.NUDGES:
+        assert not sweep_asks._is_human_reply(_text("user", nudge))
+        assert not sweep_asks._is_human_reply(_text("user", nudge.upper() + "."))
+    assert sweep_asks._is_human_reply(_text("user", "Yes, ship it."))

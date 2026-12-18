@@ -15,11 +15,19 @@ starts no sweep of its own. The four stages:
   Run ledger, send each unrelayed ask once to the Run. Before every send it asks whether the module still
   has the 30 s an Orca call can take, so a send is never started that the deadline would cut short.
 
-Reason tokens (``engine status`` shows them): ``scan_failed`` and ``lock_timeout`` end ``failed``;
-``run_mismatch`` (no coordinator Run and no single Run in the scan), ``send_failed`` (a send was not
-accepted), ``coverage_unknown`` (the scan could not tell it saw every ask) and ``send_deferred`` (the
-time budget ran out before an ask's send, so its delivery is still pending) end ``degraded``. The
-send carries ``--from ask-relay`` (``policy.ASK_FROM``): the tick has no terminal.
+The decision ledger (issue 989) adds two steps around the relay in ``output``: ``record_scan`` appends an
+``asked`` event for each own-project ask before ``relay.send`` runs, and the forward transcript reader
+runs after it, on the time the module has left, and the mirror copy of each registered source into the
+Coordinator folder runs last, with its own time reserve (``decision_store.MIRROR_RESERVE_S``). A ledger step that fails never stops the relay (design
+decision D-2): the run ends ``degraded`` with a ledger token, and the next tick writes what is missing.
+
+Reason tokens (``engine status`` shows them): ``scan_failed`` and ``lock_timeout`` (the relay's own lock)
+end ``failed``; ``run_mismatch`` (no coordinator Run and no single Run in the scan), ``send_failed`` (a
+send was not accepted), ``coverage_unknown`` (the scan could not tell it saw every ask) and
+``send_deferred`` (the time budget ran out before an ask's send, so its delivery is still pending) end
+``degraded``, and so do the ledger tokens below. The ``reason`` slot holds one token, the first present
+in ``REASON_ORDER``; the payload's ``ledger_reasons`` lists every ledger token present. The send carries
+``--from ask-relay`` (``policy.ASK_FROM``): the tick has no terminal.
 
 ``AsksModule`` and ``run_check`` are the manual ``asks relay --check``: ``relay.check`` called whole. It
 stays a command a person can run; nothing schedules it any more.
@@ -31,6 +39,7 @@ test that patches them there still lands.
 from __future__ import annotations
 
 import functools
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -44,17 +53,20 @@ from superclaude.cli.engine.contract import (
     ModuleOutput,
     ModuleSpec,
     call_timeout,
+    remaining_s,
 )
-from superclaude.cli.engine.state import LockTimeout
+from superclaude.cli.engine.state import LOCK_TIMEOUT_SECONDS, LockTimeout
 from superclaude.cli.sweep import ledger as run_ledger
 
-from . import relay, store
+from . import decision_ingest, decision_store, relay, store
+from .decision_store import Failure, Source
 from .policy import (  # noqa: F401  (the policies are named here: they are this module's data)
     ASK_CONTROL,
     ASK_READ_GIT,
     ASK_READ_ORCA,
     ASK_ROOT_GIT,
     ASK_SEND,
+    ASK_WORKTREE_GIT,
 )
 
 REASON_SCAN = "scan_failed"
@@ -65,6 +77,85 @@ REASON_COVERAGE = "coverage_unknown"
 REASON_DEFERRED = (
     "send_deferred"  # an ask waited because the time budget ran out before its send
 )
+# The decision ledger tokens (issue 989). ``REASON_LOCK`` is also the token of a busy ledger lock.
+REASON_LEDGER = (
+    "ledger_unwritten"  # an ask has no durable ``asked`` line yet; retried next tick
+)
+REASON_CHECKOUT_MISSING = "coordinator_checkout_missing"
+REASON_CHECKOUT_AMBIGUOUS = "coordinator_checkout_ambiguous"
+REASON_MIRROR_DIVERGED = (
+    decision_store.MIRROR_DIVERGED
+)  # a mirror that is not a byte prefix
+REASON_MIRROR_PENDING = (
+    decision_store.MIRROR_PENDING
+)  # a mirror not brought up to date this tick
+# The token of a stopped forward read: the label ``ForwardResult.behind`` stands for (requirements
+# 6.11 step 6), set when the read stopped before the end of a transcript or before a transcript.
+REASON_CURSOR_BEHIND = "cursor_behind"
+
+# The one order of the single ``reason`` slot of ``ModuleOutput`` (review finding M-3): the four relay
+# reasons keep their order and win; then the ledger tokens in this order.
+RELAY_REASONS = (REASON_RUN, REASON_SEND, REASON_COVERAGE, REASON_DEFERRED)
+LEDGER_REASONS = (
+    REASON_LEDGER,
+    REASON_LOCK,
+    REASON_CHECKOUT_MISSING,
+    REASON_CHECKOUT_AMBIGUOUS,
+    REASON_MIRROR_DIVERGED,
+    REASON_MIRROR_PENDING,
+    REASON_CURSOR_BEHIND,
+)
+REASON_ORDER = (*RELAY_REASONS, *LEDGER_REASONS)
+
+LEDGER_RESERVE_S = (
+    5.0  # time the forward read leaves for the work after it (NFR-006 floor, M-3)
+)
+_NOT_LOSS = "transcript_unreadable"  # a transcript that vanished between listing and read loses nothing
+
+# The git runner of the ledger lookups, read at call time so a test can replace it. It checks every
+# argv against the module's git allowlist before a process starts.
+git_runner = decision_store.default_git_runner
+
+
+def pick_reason(present: Iterable[str]) -> str | None:
+    """The first token of ``REASON_ORDER`` among ``present``, or None."""
+    found = set(present)
+    return next((t for t in REASON_ORDER if t in found), None)
+
+
+def _loss_tokens(unwritten: Iterable[Any], lock_timeout: bool) -> set[str]:
+    """The ledger tokens of what a ledger step could not write."""
+    lost = [u.reason for u in unwritten if u.reason != _NOT_LOSS]
+    tokens = {
+        r for r in lost if r in (REASON_CHECKOUT_MISSING, REASON_CHECKOUT_AMBIGUOUS)
+    }
+    if lost:
+        tokens.add(REASON_LEDGER)
+    if lock_timeout:
+        tokens.add(REASON_LOCK)
+    return tokens
+
+
+def _transcripts(registered: list[Source]) -> list[Path]:
+    """The transcripts of the registered checkouts, newest first (the sweep's folder rule).
+
+    A project folder that is a symlink to another folder is never read, as in ``probes._read_transcripts``.
+    """
+    projects = Path.home() / ".claude" / "projects"
+    found: list[tuple[float, Path]] = []
+    for source in registered:
+        folder = projects / relay._project_key(str(source.root))
+        try:
+            if folder.resolve() != projects.resolve() / folder.name:
+                continue
+            for entry in folder.glob("*.jsonl"):
+                if entry.is_file() and not entry.is_symlink():
+                    found.append((entry.stat().st_mtime, entry))
+        except OSError:
+            continue
+    return [
+        path for _, path in sorted(found, key=lambda item: (-item[0], str(item[1])))
+    ]
 
 
 @dataclass(frozen=True)
@@ -113,6 +204,9 @@ class AsksRelayModule:
         run_ledger_file = params.get("run_ledger_file") or run_ledger.ledger_path(None)
         wanted = orca.ORCA_TIMEOUT_SECONDS
         payload = result.payload
+        sources, ledger = self._lookup(ctx)
+        if sources is not None:
+            ledger |= self._record(payload, result.run_id, sources, ctx)
         try:
             summary = relay.send(
                 ctx.now.replace(microsecond=0),
@@ -121,19 +215,24 @@ class AsksRelayModule:
                 lambda: (payload, ""),
                 run_id=result.run_id,
                 ready=lambda: call_timeout(ctx, wanted) >= wanted,
+                sources=sources,
             )
         except LockTimeout:
             return ModuleOutput(ok=False, payload=None, reason=REASON_LOCK, exit_code=3)
-        no_run = result.run_id is None and relay.single_run(payload) is None
-        reason = None
-        if no_run:
-            reason = REASON_RUN
-        elif summary["failed"]:
-            reason = REASON_SEND
-        elif summary["scan"] != "complete":
-            reason = REASON_COVERAGE
-        elif summary["deferred"]:
-            reason = REASON_DEFERRED
+        folder_warning = False
+        if sources is not None:
+            ledger |= self._forward(result.run_id, sources, ctx)
+            mirror_tokens, folder_warning = self._mirror(sources, ctx)
+            ledger |= mirror_tokens
+        present = set(ledger)
+        if result.run_id is None and relay.single_run(payload) is None:
+            present.add(REASON_RUN)
+        if summary["failed"]:
+            present.add(REASON_SEND)
+        if summary["scan"] != "complete":
+            present.add(REASON_COVERAGE)
+        if summary["deferred"]:
+            present.add(REASON_DEFERRED)
         return ModuleOutput(
             ok=True,
             payload={
@@ -142,10 +241,124 @@ class AsksRelayModule:
                 "failed": len(summary["failed"]),
                 "skipped": len(summary["skipped"]),
                 "deferred": len(summary["deferred"]),
+                "ledger_reasons": [t for t in LEDGER_REASONS if t in ledger],
+                "mirror_folder_warning": folder_warning,
             },
-            reason=reason,
+            reason=pick_reason(present),
             exit_code=0,
         )
+
+    def _lookup(
+        self, ctx: ModuleContext
+    ) -> tuple[decision_ingest.SourceMap | None, set[str]]:
+        """The registered checkouts and the Coordinator checkout, and the tokens they already carry."""
+        try:
+            sources = decision_ingest.source_map(git_runner, ctx.root)
+        except (
+            Exception
+        ):  # a ledger fault never stops the relay (D-2); the run is degraded
+            return None, {REASON_LEDGER}
+        coordinator = sources.coordinator
+        found = set()
+        if isinstance(coordinator, Failure) and coordinator.reason in (
+            REASON_CHECKOUT_MISSING,
+            REASON_CHECKOUT_AMBIGUOUS,
+        ):
+            found.add(coordinator.reason)
+        return sources, found
+
+    def _record(
+        self,
+        payload: dict[str, Any],
+        run_id: str | None,
+        sources: decision_ingest.SourceMap,
+        ctx: ModuleContext,
+    ) -> set[str]:
+        """Step 1: one ``asked`` per ask, before the relay. Returns the ledger tokens of what failed."""
+        try:
+            summary = decision_ingest.record_scan(
+                payload,
+                ctx.now.replace(microsecond=0),
+                sources=sources,
+                run_id=run_id,
+                lock_timeout=ctx.params.get(
+                    "ledger_lock_timeout", LOCK_TIMEOUT_SECONDS
+                ),
+            )
+        except Exception:  # D-2: the relay still goes out
+            return {REASON_LEDGER}
+        return _loss_tokens(summary.unwritten, summary.lock_timeout)
+
+    def _forward(
+        self, run_id: str | None, sources: decision_ingest.SourceMap, ctx: ModuleContext
+    ) -> set[str]:
+        """Step 3: the forward transcript read, on the time left; it runs after the relay."""
+        if isinstance(sources.registered, Failure):
+            return {
+                REASON_LEDGER
+            }  # the checkouts could not be listed: no transcript is known
+        transcripts = _transcripts(sources.registered)
+        if not transcripts:
+            return set()
+        budget = remaining_s(ctx) - LEDGER_RESERVE_S
+        if budget <= 0:
+            return {REASON_CURSOR_BEHIND}
+        reader = decision_ingest.ForwardReader(
+            ctx.state_dir / decision_ingest.CURSOR_NAME,
+            sources=sources,
+            run_id=run_id,
+            lock_timeout=ctx.params.get("ledger_lock_timeout", LOCK_TIMEOUT_SECONDS),
+        )
+        try:
+            out = reader.read(
+                transcripts, budget_s=budget, now=ctx.now.replace(microsecond=0)
+            )
+        except Exception:  # D-2
+            return {REASON_LEDGER}
+        tokens = _loss_tokens(out.unwritten, out.lock_timeout)
+        if out.behind:
+            tokens.add(REASON_CURSOR_BEHIND)
+        return tokens
+
+    def _mirror(
+        self, sources: decision_ingest.SourceMap, ctx: ModuleContext
+    ) -> tuple[set[str], bool]:
+        """Step 4: copy each registered source over its mirror in the Coordinator folder (requirements
+        6.7 step 1). Runs last, after the forward reader, on the time the module has left (design
+        6.4): a source is started only with ``MIRROR_RESERVE_S`` left, else it is ``mirror_pending``.
+        Returns the ledger tokens and whether the Coordinator folder passed 75 percent of its cap."""
+        coordinator = sources.coordinator
+        if isinstance(
+            coordinator, Failure
+        ):  # nothing is copied; the lookup's own token is kept
+            known = (REASON_CHECKOUT_MISSING, REASON_CHECKOUT_AMBIGUOUS)
+            return {
+                coordinator.reason if coordinator.reason in known else REASON_LEDGER
+            }, False
+        if isinstance(sources.registered, Failure):
+            return {REASON_LEDGER}, False
+        lock_timeout = ctx.params.get("ledger_lock_timeout", LOCK_TIMEOUT_SECONDS)
+        tokens: set[str] = set()
+        warning = False
+        try:
+            for source in sources.registered:
+                copied = decision_store.copy_mirror(
+                    source,
+                    coordinator,
+                    lambda: remaining_s(ctx),
+                    lock_timeout=lock_timeout,
+                    now=ctx.now,
+                )
+                warning = warning or copied.folder_warning
+                if copied.status == "diverged":
+                    tokens.add(REASON_MIRROR_DIVERGED)
+                elif copied.status in ("pending", "failed"):
+                    tokens.add(REASON_MIRROR_PENDING)
+                    if copied.reason == "lock_timeout":
+                        tokens.add(REASON_LOCK)
+        except Exception:  # D-2: a ledger fault never stops the relay
+            tokens.add(REASON_LEDGER)
+        return tokens, warning
 
 
 class AsksModule:
@@ -209,12 +422,14 @@ def run_check(
 MODULE = AsksRelayModule()  # what the tick worker loads through ``SPEC.module``
 
 # The module's whole Orca allowlist: the Run lookup and the send. Its git allowlist: the origin read of
-# ``relay.origin_repo_name`` and the ``-C <root>`` read of the engine lookup. Data for the call-site tests.
+# ``relay.origin_repo_name``, the ``-C <root>`` read of the engine lookup and the ``-C <root> worktree
+# list --porcelain`` read of the decision ledger. Data for the call-site tests.
 ASK_ORCA = Policy(
     (*ASK_READ_ORCA.templates, *ASK_SEND.templates), ASK_SEND.placeholders
 )
 ASK_GIT = Policy(
-    (*ASK_READ_GIT.templates, *ASK_ROOT_GIT.templates), ASK_ROOT_GIT.placeholders
+    (*ASK_READ_GIT.templates, *ASK_ROOT_GIT.templates, *ASK_WORKTREE_GIT.templates),
+    ASK_ROOT_GIT.placeholders,
 )
 
 SPEC = ModuleSpec(

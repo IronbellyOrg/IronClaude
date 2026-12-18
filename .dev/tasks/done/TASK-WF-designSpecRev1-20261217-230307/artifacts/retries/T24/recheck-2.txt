@@ -1,0 +1,3 @@
+docs/developer-guide/sweep-engine.md:82: the `asks` tick module: `record_scan` writes through `decision_store.append`, and `ForwardReader` through `_append_batch` in `asks/decision_ingest.py`, which takes `decisions.lock` once and runs the same locked step (`decision_store._append_locked`) for each event
+src/superclaude/cli/asks/decision_ingest.py:885:                    else _append_locked(dest, line, BY)
+src/superclaude/cli/asks/decision_ingest.py:301: (record_scan's call of `append`; re-check the line)

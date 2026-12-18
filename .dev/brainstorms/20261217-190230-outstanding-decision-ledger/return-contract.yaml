@@ -1,0 +1,27 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261217-190230-outstanding-decision-ledger/seed-brief.md
+merged_output_path: .dev/brainstorms/20261217-190230-outstanding-decision-ledger/merged-requirements.md
+convergence_score: 0.974
+adversarial_artifacts_dir: .dev/brainstorms/20261217-190230-outstanding-decision-ledger/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary          # mcp__litellm__augment_code-augment_code_search, branch integration
+  - source: research-deep
+    quality_tier: primary          # /sc:research --depth deep route (Tavily), run attended
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []           # S-010 and X-014 had no 2-of-3 vote after Round 2; settled by Round 3 positions
+# telemetry (non-stable)
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+wave_durations_ms: null            # not captured; run started 2026-12-17T19:02Z and the merge finished 20:40Z
+token_usage: null                  # not measured by the orchestrator; subagent token counts were reported per agent only
+enrichment_artifact_sizes:
+  codebase-context.md: 5522
+  research-deep.md: 7132
+notes:
+  - "Wave 2B token pre-flight used refs/agent-spec-builder.md (deep 35000 per proposal, estimate about 126000), not the 350000 per proposal written in SKILL.md step 5, which would have stopped the run at 3 proposals; the two numbers disagree in the skill and the run was not downscaled."
+  - "Adversarial rounds: R1 convergence 0.705, R2 0.974, invariant probe 24 findings (7 HIGH unaddressed), R3 forced by the invariant gate, all 7 closed."
+  - "Selected base: blind variant C; combined 0.9596 against A 0.9565 and B 0.9327; tiebreaker level 1 (debate points 28 against 20)."

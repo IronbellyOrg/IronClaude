@@ -36,7 +36,7 @@ from .models import AskEvidence
 
 _ALIAS = re.compile(r"\[ask_id=([^\]\s]+)\]")
 # Injected user records (hooks, system reminders, interrupts) are not a person's reply.
-_INJECTED_PREFIXES = (
+MACHINE_PREFIXES = (
     "<system-reminder>",
     "<command-",
     "<local-command",
@@ -45,7 +45,10 @@ _INJECTED_PREFIXES = (
     "Caveat:",
 )
 # A bare nudge does not answer a question.
-_NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
+NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
+# Private aliases keep the old names; the decision ledger reads the public ones (issue 989).
+_INJECTED_PREFIXES = MACHINE_PREFIXES
+_NUDGES = NUDGES
 
 ParseTime = Callable[[object], "datetime | None"]
 

@@ -1,0 +1,14 @@
+{
+ "total": 202,
+ "dropped": 0,
+ "dropped_list": [],
+ "inferred_dropped": [],
+ "inferred_rows_checked": {"INF-049": "ok (source.md:173)", "INF-096": "ok (source.md:328)"},
+ "validator": "evidence-validator agent, read-only; the total is the validator's own count of the Citation, Evidence, Fix and Rejected lines, so it may be off by one or two",
+ "notes": [
+  "M-12 cites plan:287 for a coordinator_checkout_* stop; plan:287 does not name those tokens (they appear at plan:274 for `outstanding`); a fair reading, loose wording",
+  "M-1 calls req:414 a falsifier; the falsifier is req:193 and req:414 is the retire-refusal step; the citation is a correct pointer",
+  "N-1 cites SKILL.md:89, 97 and 115; line 97 says 'Ignore MDTM fields (`depends-on`, ...)'",
+  "the N-7 search for 'timeout' in scripts/worktree_cleanup.py found no match, so the claim holds"
+ ]
+}

@@ -1,0 +1,7 @@
+calibration:
+  dimensions: {citation_grounding: 0.85, coverage_completeness: 0.70, deviation_classification_clarity: 0.60, risk_surface_coverage: 0.75, recommendation_actionability: 0.85}
+  C: 0.75
+  escalation_recommendation: escalate
+  calibrator_model_class: opus
+  calibrator_diversity: degraded
+  note: "Returned by the confidence-calibrator agent; calibrator saw only t1-card.md."

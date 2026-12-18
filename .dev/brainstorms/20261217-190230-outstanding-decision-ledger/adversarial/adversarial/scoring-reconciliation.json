@@ -1,0 +1,18 @@
+{
+ "A": [],
+ "B": [],
+ "C": [
+  {
+   "id": "STR-4",
+   "claim": "Navigation aids present (table of contents, cross-references, or index) is not met in Variant C",
+   "evidence": "Re-evaluation with both passes' evidence: grep of Variant C finds only generic pointers ('described below' at line 69, 'evidence above' at line 90) and no table of contents, no numbered sections and no reference to a named section. The FR/NFR lines tag REQ-989 ids, but those point to the source brief, outside the document, so they are traceability tags and not navigation inside it. No specific evidence of a navigation aid; NOT MET.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CLR-4",
+   "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+   "evidence": "Re-evaluation with both passes' evidence: Variant C line 5 defines 'JSONL means one JSON object per physical line' and defines derived row and origin receipt, but 'UUID' (first used in the Record schema v1 field list), 'LF' (Storage and write contract) and the domain terms 'Run' and 'Dispatch' are used without definition. Defined on first use is only partly true; an additive binary criterion with undefined acronyms in the text is NOT MET.",
+   "verdict": "NOT MET"
+  }
+ ]
+}

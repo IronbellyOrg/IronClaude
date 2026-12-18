@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from superclaude.cli.engine.orca import orca_runner
 from superclaude.cli.engine.state import LockTimeout
@@ -30,8 +31,11 @@ from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
 from superclaude.cli.sweep.scope import project_scope
 
-from . import store
+from . import decision_ingest, store
 from .policy import ASK_READ_ORCA, ASK_SEND, checked_runner
+
+if TYPE_CHECKING:
+    from .decision_ingest import SourceMap
 
 # The two checked runners of this file: each checks its argv first, then calls ``orca_runner`` as
 # this module names it at that moment (so a test that patches ``relay.orca_runner`` still lands).
@@ -328,16 +332,20 @@ def project_run_from_reply(code: int, out: str, name: str) -> Discovery:
     )
 
 
-def format_body(row: dict) -> str:
+def format_body(row: dict, code: str | None = None) -> str:
     """The relay message: the id line, the handle, then the question and options word for word.
 
     Issue 1298 adds, only when the row carries them: ``File: <path>`` after the ``Kind:`` line,
     ``Quality: <plain words>`` after the options, then ``Repair of: <id>; the earlier ask also
     remains pending``. The first line (the id line) never changes.
+
+    ``code`` is the short code of the ask's ``asked`` ledger event (issue 989), appended to the
+    ``Kind:`` line; with none the body is what it always was.
     """
     lines = [
         f"[ASK-RELAY] {row['ask_id']}",
-        f"Kind: {row.get('kind')}  Handle: {row.get('row_id')}  First seen: {row.get('first_seen')}",
+        f"Kind: {row.get('kind')}  Handle: {row.get('row_id')}  First seen: {row.get('first_seen')}"
+        + (f"  Code: {code}" if code else ""),
     ]
     if row.get("source_path"):
         lines.append(f"File: {row['source_path']}")
@@ -444,8 +452,12 @@ def send(
     sender: Sender = orca_send,
     run_id: str | None = None,
     ready: Callable[[], bool] | None = None,
+    sources: SourceMap | None = None,
 ) -> dict:
     """Relay every unrelayed ask once; return a summary dict (what the command prints).
+
+    ``sources`` is the decision ledger's ``SourceMap`` (the engine module has it): with it the body of
+    each ask shows the code of its ``asked`` event; without it, or with no line for the ask, no code.
 
     ``run_id`` names the Run to send to when the caller found it (the engine module); without it the
     one Run the scan read is used, and with none or several nothing is sent. ``ready`` is asked before
@@ -489,8 +501,11 @@ def send(
                 ask_id
             )  # another pass holds it, or it is delivered
             continue
+        stored = store.read_store(ledger_file)["asks"][ask_id]
         ok, receipt = sender(
-            run_id, SUBJECT, format_body(store.read_store(ledger_file)["asks"][ask_id])
+            run_id,
+            SUBJECT,
+            format_body(stored, decision_ingest.asked_code(stored, sources)),
         )
         store.finish_relay(ledger_file, ask_id, now, ok, receipt)
         (summary["relayed"] if ok else summary["failed"]).append(

@@ -477,14 +477,21 @@ def test_a_working_row_that_is_cleaned_up_still_sends_its_change_once(world):
     )  # the candidate of scan 1 is confirmed by scan 2, then it is the baseline
 
 
-def test_a_cleaned_row_that_gains_a_waiting_kind_still_sends_a_new_decision(world):
+def test_a_cleaned_row_that_gains_a_waiting_kind_sends_no_decision_change(world):
+    # Issue 989 (requirements 8.7, FR-027): the watcher no longer emits decision kinds, so a cleaned
+    # row that gains a waiting kind sends nothing; ``asks outstanding --if-changed`` shows the decision.
     world.go(world.scan([("orca:d1", "finished", None)], observed_at=minute(0)))
     world.go(cleaned_scan(world, 1))
     assert world.calls == []
 
-    world.go(cleaned_scan(world, 2, rows=[("orca:d1", "waiting on a person", "a")]))
+    out = world.go(
+        cleaned_scan(world, 2, rows=[("orca:d1", "waiting on a person", "a")])
+    )
 
-    assert len(world.calls) == 1
+    assert (
+        out.reason is None
+    )  # the module stays healthy: the muted change is not a failure
+    assert world.calls == []
 
 
 def test_a_scan_that_cannot_be_read_is_input_unusable(world):
