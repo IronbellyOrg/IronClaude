@@ -2550,7 +2550,9 @@ STAGE_TEXT_PINS = {
             # Issue 1446 added the worker_done completion call to the result block, and its pull request
             # review added the partial outcome mapping and the word limit to that call; the card-moving
             # text is unchanged. The previous digest was 084214b0367274d9c1d8bc40bbfae820aa9dd541e8cb8fd72449ac40789ec1c0.
-            "248c91c5a6e8b3f8df132d94311808f6a0c42e582863b7181014be668a5e0f7c",
+            # Issue 1298 changed the marker sentence of the common block (an ask block, not one line);
+            # the card-moving text is unchanged. The previous digest was 248c91c5a6e8b3f8df132d94311808f6a0c42e582863b7181014be668a5e0f7c.
+            "05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6",
         ),
     ],
 }

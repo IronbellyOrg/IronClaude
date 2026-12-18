@@ -331,8 +331,8 @@ RULE_PHRASES = {
     "ask-marker-worker": (
         "WC-20",
         [
-            "**WC-20. A worker that needs the owner or the coordinator ends its message with the marker line.**",
-            "must end that message with one line that starts exactly `DECISION NEEDED:` at the start of the line, followed by the question and, for a choice, the options.",
+            "**WC-20. A worker that needs the owner or the coordinator ends its message with an ask block.**",
+            "must end that message with an ask block whose first line starts exactly `DECISION NEEDED:` at the start of the line, followed by the question and, for a choice, the options.",
             "The launch prompt carries this same sentence word for word, and a test keeps the two equal.",
             "One id per ask across both channels.",
             "the worker never types or invents one",
@@ -346,7 +346,7 @@ RULE_PHRASES = {
             "| S14 terminal ask |",
             "The transcript tail shows a `DECISION NEEDED:` line in the last assistant text",
             "within the delivery limit of 10 minutes (15 when degraded)",
-            "**Terminal asks (S14).** A worker terminal whose last turn ends in a `DECISION NEEDED:` line (WC-20)",
+            "**Terminal asks (S14).** A worker terminal whose last turn ends in an ask block that starts with a `DECISION NEEDED:` line (WC-20)",
             "**Delivery limit: 10 minutes on both channels**",
             "The coordinator never answers an S14 ask by assumption and never treats it as covered by an earlier grant",
             "**One ask, one relay.** The ask id is the dedupe key (WC-20).",

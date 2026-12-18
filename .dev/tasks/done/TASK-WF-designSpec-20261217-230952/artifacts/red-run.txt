@@ -1,0 +1,42 @@
+date: 2026-12-18T01:41:59Z
+command: uv run pytest tests/commands/test_plain_language_rule.py -k plain_language -q (unedited tree: no rule heading, no helper sentence, no template section)
+E   AssertionError: src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md: heading count
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of str object at 0x73fdc8adec10>('## In plain words')
+E    +    where <built-in method count of str object at 0x73fdc8adec10> = '<!-- slots: {{REPO}} {{PR}} {{DATE}} {{NAME}} {{COMMIT}} {{WHAT}} {{REASON}} {{CRITERIA}} {{LINK_SENTENCE}} -->\nClos...\n{{CRITERIA}}\n\nThe pull request {{LINK_SENTENCE}}.\n\nStatus: completed (merged).\n<!-- sc:closeout pr={{PR}} -->\n'.count
+_ test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md] _
+tests/commands/test_plain_language_rule.py:111: in test_plain_language_template_has_the_section_once_with_its_three_lines
+    assert text.count(SECTION_HEADING) == 1, f"{template}: heading count"
+E   AssertionError: src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md: heading count
+E   assert 0 == 1
+E    +  where 0 = <built-in method count of str object at 0x73fdc8ace590>('## In plain words')
+E    +    where <built-in method count of str object at 0x73fdc8ace590> = '<!-- slots: {{REPO}} {{PR}} {{DATE}} {{NAME}} {{COMMIT}} {{REMAINING}} {{REASON}} -->\nA pull request merged: {{REPO}...remains:\n{{REMAINING}}\n\nWhy: {{REASON}}\n\nThe issue stays open.\n<!-- sc:closeout pr={{PR}} verdict=not_done -->\n'.count
+_ test_plain_language_reflect_template_keeps_its_machine_header_before_the_section _
+tests/commands/test_plain_language_rule.py:120: in test_plain_language_reflect_template_keeps_its_machine_header_before_the_section
+    assert header_end < text.index(SECTION_HEADING)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: substring not found
+=========================== short test summary info ============================
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_heading_occurs_once_and_after_decision_requests
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_covers[hold files]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_covers[review reports]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_covers[issue summaries]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_covers[closeout comments]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_covers[issue bodies]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_covers[ask_format: 1]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_leaves_out[logs]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_leaves_out[JSON]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_leaves_out[ledgers]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_leaves_out[return contracts]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_names_each_document_kind_it_leaves_out[other machine-read files]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_describes_the_section_and_its_limits
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_rule_keeps_a_machine_readable_header_first
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_helper_sentence_is_in_the_helper_style
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-reflect-protocol/refs/report-template.md]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_template_has_the_section_once_with_its_three_lines[src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md]
+FAILED tests/commands/test_plain_language_rule.py::test_plain_language_reflect_template_keeps_its_machine_header_before_the_section
+============================= 22 failed in 28.57s ==============================

@@ -1,0 +1,7 @@
+Tests that read the four templates (found with a Grep of each file name under tests/), run on the edited tree:
+
+command: uv run pytest tests/skills/test_issue_estimate_claim_wiring.py tests/skills/test_issue_orca_worktree.py tests/skills/test_issue_protocol.py tests/skills/test_issue_worker_agents.py tests/issue_pipeline tests/estimate tests/troubleshoot/test_hardening_output_contract.py tests/review/test_reflect_consumer_inventory.py tests/unit/test_cli_install.py tests/org_rulesets/test_page.py -q
+
+files: tests/skills/test_issue_estimate_claim_wiring.py, tests/skills/test_issue_orca_worktree.py, tests/skills/test_issue_protocol.py, tests/skills/test_issue_worker_agents.py, tests/issue_pipeline/ (test_brief, test_discover, test_handoff_cli, test_handoff_concurrency, test_pending_list_cli, test_stage_steps, test_steps_check_cli), tests/estimate/ (test_build_dataset, test_records), tests/troubleshoot/test_hardening_output_contract.py, tests/review/test_reflect_consumer_inventory.py, tests/unit/test_cli_install.py, tests/org_rulesets/test_page.py
+
+Result: 2434 passed, 3 skipped, 1 failed. The one failure is `tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified`: it stages a settings file inside a throwaway repository under /tmp and that staging call exits 1 on this machine. The test neither reads nor depends on any of the four templates, and no file this task edited is involved. It is recorded as unrelated red, not caused by Task 12.

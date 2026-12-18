@@ -744,20 +744,216 @@ def test_the_retire_command_exits_1_when_the_job_cannot_be_removed(monkeypatch):
     assert result.exit_code == 1 and json.loads(result.output)["status"] == "failed"
 
 
-def test_the_asks_group_has_the_relay_retire_and_status_commands_only():
-    assert set(commands.asks_group.commands) == {"relay", "retire-net", "net-status"}
+def test_the_asks_group_has_the_relay_retire_status_and_check_commands_only():
+    assert set(commands.asks_group.commands) == {
+        "relay",
+        "retire-net",
+        "net-status",
+        "check",
+    }
 
 
 def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names():
-    """Issue 1399: `superclaude asks --help` (through the real main group) lists the three commands the
-    user guides name, and no `install-net`."""
+    """Issue 1399: `superclaude asks --help` (through the real main group) lists the commands the
+    user guides name (issue 1298 adds `check`), and no `install-net`."""
     from superclaude.cli.main import main
 
     result = CliRunner().invoke(main, ["asks", "--help"])
     assert result.exit_code == 0, result.output
     block = result.output.split("Commands:", 1)[1]
     names = sorted(ln.split()[0] for ln in block.splitlines() if ln.startswith("  "))
-    assert names == ["net-status", "relay", "retire-net"]
+    assert names == ["check", "net-status", "relay", "retire-net"]
+
+
+# --- `asks check` (issue 1298) -------------------------------------------------------------------
+
+VALID_FACT = (
+    "DECISION NEEDED: Confirm the rollout order for the release train\n"
+    "Category: fact\n"
+    "Context: The order was agreed in the planning thread and nothing has changed since then.\n"
+    "Evidence: src/superclaude/cli/sweep/ask_format.py\n"
+)
+OPEN_NO_RECOMMEND = (
+    "DECISION NEEDED: Pick the rollout order for the release train\n"
+    "Category: open-decision\n"
+    "Context: Two orders are possible and the team has not chosen one yet.\n"
+    "Options:\n"
+    "- First: ship the sweep part before the hook part\n"
+    "- Second: ship the hook part before the sweep part\n"
+    "Evidence: src/superclaude/cli/sweep/ask_format.py\n"
+)
+
+
+def _run_check(source: str, text: str):
+    result = CliRunner().invoke(
+        commands.asks_group, ["check", "--stdin", "--source", source], input=text
+    )
+    return result, json.loads(result.output.strip().splitlines()[-1])
+
+
+def test_check_accepts_a_valid_block_from_a_stop_message():
+    result, out = _run_check("stop", "Some text first.\n\n" + VALID_FACT)
+    assert result.exit_code == 0
+    assert out["result"] == "valid" and out["blocks"] == 1
+    assert out["first_line"].startswith("DECISION NEEDED:") and out["refusal"] == ""
+    assert not [f for f in out["findings"] if f["hard"]]
+
+
+def test_check_reports_an_invalid_block_with_finding_ids_and_a_refusal():
+    result, out = _run_check("subagent-stop", OPEN_NO_RECOMMEND)
+    assert result.exit_code == 0
+    assert out["result"] == "invalid"
+    assert "T2" in {f["id"] for f in out["findings"] if f["hard"]}
+    assert out["refusal"].startswith("ask-format:")
+
+
+def test_check_reads_the_question_argument_of_a_bash_command():
+    command = "orca orchestration ask --question 'Confirm the rollout order for the release train today'"
+    result, out = _run_check("bash", command)
+    assert result.exit_code == 0 and out["result"] == "valid" and out["blocks"] == 1
+
+
+def test_check_reads_a_question_call_as_json():
+    payload = json.dumps(
+        {
+            "questions": [
+                {
+                    "question": "Which rollout order should we use for the release train?",
+                    "options": [
+                        {
+                            "label": "Sweep first (Recommended)",
+                            "description": "ship the sweep part first",
+                        },
+                        {
+                            "label": "Hook first",
+                            "description": "ship the hook part first",
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+    result, out = _run_check("ask-user", payload)
+    assert result.exit_code == 0 and out["result"] == "valid" and out["blocks"] == 1
+
+
+def test_check_of_a_write_with_input_that_is_not_json_is_unavailable_with_exit_0():
+    result, out = _run_check("write", "this is not json")
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_a_write_reads_the_content():
+    payload = json.dumps({"file_path": "x.md", "content": OPEN_NO_RECOMMEND})
+    result, out = _run_check("write", payload)
+    assert result.exit_code == 0 and out["result"] == "invalid"
+
+
+def test_check_of_an_edit_with_a_unique_old_string_checks_the_edited_file(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    payload = json.dumps(
+        {
+            "file_path": str(target),
+            "old_string": "PLACEHOLDER",
+            "new_string": VALID_FACT,
+        }
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "valid" and out["blocks"] == 1
+    assert "PLACEHOLDER" in target.read_text(encoding="utf-8")  # the command only reads
+
+
+def _edit_with_root(target, root) -> str:
+    return json.dumps(
+        {
+            "file_path": str(target),
+            "old_string": "PLACEHOLDER",
+            "new_string": VALID_FACT,
+            "root": root,
+        }
+    )
+
+
+def test_check_of_an_edit_inside_the_given_root_reads_the_file(tmp_path):
+    target = tmp_path / "work" / "hold.md"
+    target.parent.mkdir()
+    target.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    result, out = _run_check("edit", _edit_with_root(target, str(tmp_path / "work")))
+    assert result.exit_code == 0 and out["result"] == "valid"
+
+
+def test_check_of_an_edit_outside_the_given_root_opens_nothing(tmp_path):
+    outside = tmp_path / "secret.md"
+    outside.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    root = tmp_path / "work"
+    root.mkdir()
+    result, out = _run_check("edit", _edit_with_root(outside, str(root)))
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_with_an_empty_root_opens_nothing(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    result, out = _run_check("edit", _edit_with_root(target, ""))
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_with_an_ambiguous_old_string_is_unavailable(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("same\nsame\n", encoding="utf-8")
+    payload = json.dumps(
+        {"file_path": str(target), "old_string": "same", "new_string": VALID_FACT}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_of_a_missing_file_is_unavailable(tmp_path):
+    payload = json.dumps(
+        {"file_path": str(tmp_path / "none.md"), "old_string": "a", "new_string": "b"}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_of_a_file_over_1_mib_is_unavailable(tmp_path):
+    target = tmp_path / "big.md"
+    target.write_text("A" + "x" * commands.CHECK_MAX_BYTES, encoding="utf-8")
+    payload = json.dumps(
+        {"file_path": str(target), "old_string": "A", "new_string": "B"}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_through_a_symlink_is_unavailable(tmp_path):
+    real = tmp_path / "real.md"
+    real.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    link = tmp_path / "link.md"
+    link.symlink_to(real)
+    payload = json.dumps(
+        {"file_path": str(link), "old_string": "PLACEHOLDER", "new_string": VALID_FACT}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_with_input_over_1_mib_is_unavailable():
+    result, out = _run_check("stop", "x" * (commands.CHECK_MAX_BYTES + 1))
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["check", "--stdin"],
+        ["check", "--source", "stop"],
+        ["check", "--stdin", "--source", "nonsense"],
+    ],
+)
+def test_check_exits_2_on_a_usage_error(args):
+    result = CliRunner().invoke(commands.asks_group, args, input="x")
+    assert result.exit_code == 2
 
 
 def test_net_status_reports_a_leftover_job_and_a_lapsed_scan():
@@ -1164,3 +1360,170 @@ def test_check_with_a_pending_ask_records_no_scan_time_and_send_then_records_it(
     )
     assert summary["last_scan_recorded"] is True
     assert run_ledger.last_scan(run_file) == NOW
+
+
+# --- the ask-format fields in the ledger and the relay message (issue 1298, Task 21) --------------------
+
+FIRST_ID = "ask1:S1:rec:u-1#0"
+REPAIR_ID = "ask1:S1:rec:u-2#0"
+
+
+def test_a_new_row_records_the_file_the_quality_list_and_the_repair_link(files):
+    ledger_file, _ = files
+    ask = an_ask(
+        "ask1:S1:tu:toolu_9#0",
+        kind="file",
+        source_path="/work/holds/hold-1.md",
+        quality=["T2", "unannounced"],
+        repairs=FIRST_ID,
+    )
+    store.observe(ledger_file, [ask], NOW, True)
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:tu:toolu_9#0"]
+    assert row["source_path"] == "/work/holds/hold-1.md"
+    assert row["quality"] == ["T2", "unannounced"] and row["repairs"] == FIRST_ID
+
+
+def test_a_refresh_of_the_new_fields_never_sets_conflict_and_the_hash_is_unchanged(
+    files,
+):
+    ledger_file, _ = files
+    plain = an_ask()
+    store.observe(ledger_file, [plain], NOW, True)
+    # a row stored before the change has none of the three keys
+    data = store.read_store(ledger_file)
+    for key in ("source_path", "quality", "repairs"):
+        data["asks"][FIRST_ID].pop(key, None)
+    ledger_file.write_text(json.dumps(data))
+    before = store.read_store(ledger_file)["asks"][FIRST_ID]["payload_hash"]
+    richer = an_ask(
+        source_path="/work/h.md", quality=["T2"], repairs="ask1:S1:rec:u-0#0"
+    )
+    assert store.payload_hash(richer) == store.payload_hash(plain) == before
+    store.observe(ledger_file, [richer], NOW + timedelta(minutes=5), True)
+    row = store.read_store(ledger_file)["asks"][FIRST_ID]
+    assert "conflict" not in row and row["payload_hash"] == before
+    assert row["source_path"] == "/work/h.md" and row["quality"] == ["T2"]
+    assert row["repairs"] == "ask1:S1:rec:u-0#0"
+
+
+def test_a_malformed_ask_and_its_linked_repair_close_only_with_a_persons_reply(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    bad = an_ask(FIRST_ID, "Which order?\nCategory: open-decision", quality=["T2"])
+    fixed = an_ask(
+        REPAIR_ID, "Which order?\nCategory: open-decision\nContext: x", repairs=FIRST_ID
+    )
+    bodies: dict[str, str] = {}
+
+    def sender(run_id, subject, body):
+        bodies[body.splitlines()[0]] = body
+        return True, "m"
+
+    relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload_of(tmp_path, [bad])), sender
+    )
+    both = payload_of(tmp_path, [bad, fixed])
+    relay.send(
+        NOW + timedelta(minutes=2), ledger_file, run_file, sweep_of(both), sender
+    )
+    # a complete rescan with both present closes neither: no person's reply record exists yet
+    relay.send(
+        NOW + timedelta(minutes=4), ledger_file, run_file, sweep_of(both), sender
+    )
+    rows = store.read_store(ledger_file)["asks"]
+    assert rows[FIRST_ID]["resolution"] == "pending" == rows[REPAIR_ID]["resolution"]
+    assert "Repair of:" not in bodies[f"[ASK-RELAY] {FIRST_ID}"]
+    assert (
+        f"Repair of: {FIRST_ID}; the earlier ask also remains pending"
+        in bodies[f"[ASK-RELAY] {REPAIR_ID}"]
+    )
+    # the person replies: both asks leave the scan and close together
+    relay.send(
+        NOW + timedelta(minutes=6),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [])),
+        sender,
+    )
+    rows = store.read_store(ledger_file)["asks"]
+    assert (
+        rows[FIRST_ID]["resolution"]
+        == "reply_observed"
+        == rows[REPAIR_ID]["resolution"]
+    )
+
+
+def test_a_rewrite_with_no_link_is_two_rows_and_no_repair_line(tmp_path, files):
+    ledger_file, run_file = files
+    first = an_ask(FIRST_ID, "Which order?", quality=["T2"])
+    second = an_ask(REPAIR_ID, "Which order, please?")
+    bodies: list[str] = []
+    relay.send(
+        NOW,
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [first, second])),
+        lambda r, s, b: (bodies.append(b), (True, "m"))[1],
+    )
+    assert len(bodies) == 2 and not any("Repair of:" in b for b in bodies)
+    rows = store.read_store(ledger_file)["asks"]
+    assert rows[REPAIR_ID]["repairs"] is None
+
+
+def _row(**kw) -> dict:
+    base = {
+        "ask_id": FIRST_ID,
+        "kind": "marker",
+        "row_id": "transcript:S1",
+        "first_seen": "2026-11-08T12:00:00Z",
+        "question": "Merge PR 12?",
+        "options": [{"label": "Yes", "description": "push now"}],
+    }
+    base.update(kw)
+    return base
+
+
+def test_the_relay_body_prints_the_file_the_quality_and_the_repair_lines_in_order():
+    body = relay.format_body(
+        _row(
+            kind="file",
+            source_path="/work/holds/hold-1.md",
+            quality=["T2", "unannounced"],
+            repairs=FIRST_ID,
+            duplicate_possible=True,
+        )
+    )
+    lines = body.splitlines()
+    assert lines[0] == f"[ASK-RELAY] {FIRST_ID}"
+    assert (
+        lines[1].startswith("Kind: file") and lines[2] == "File: /work/holds/hold-1.md"
+    )
+    assert (
+        lines[3] == ""
+        and lines[4] == "Merge PR 12?"
+        and lines[5] == "1. Yes - push now"
+    )
+    assert lines[6].startswith("Quality: required lines are missing")
+    assert "file ask with no chat message that names the file" in lines[6]
+    assert lines[7] == f"Repair of: {FIRST_ID}; the earlier ask also remains pending"
+    assert lines[8] == "(a copy of this ask may already have been sent)"
+
+
+def test_a_row_without_the_new_fields_prints_exactly_the_old_body():
+    body = relay.format_body(_row())
+    assert body == "\n".join(
+        [
+            f"[ASK-RELAY] {FIRST_ID}",
+            "Kind: marker  Handle: transcript:S1  First seen: 2026-11-08T12:00:00Z",
+            "",
+            "Merge PR 12?",
+            "1. Yes - push now",
+        ]
+    )
+
+
+def test_the_relay_message_of_a_bare_legacy_marker_prints_the_legacy_quality_only():
+    body = relay.format_body(_row(quality=["legacy_marker"], options=[]))
+    assert "Quality: legacy marker, no fields" in body.splitlines()
+    assert "missing" not in body and "Category" not in body

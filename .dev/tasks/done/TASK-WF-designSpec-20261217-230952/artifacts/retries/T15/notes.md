@@ -1,0 +1,3 @@
+d1f96f812d435bc2475e65004021ff8e25d37d23
+A2 r2-1 F2.1 minor tests/sweep/test_asks.py:911 ac=scope n,n,n,n the docstring of `_ask_dict` says the dict has the shape the sweep report carries, but the report applies `sanitize` to each question, label and description and the golden hashes the raw values; on three inline scenarios the raw and sanitized text differ
+A2 r2-1 F2.2 note tests/sweep/test_asks.py:703 ac=scope n,n,n,n some records that existing tests build are still not in the golden set (look-alike marker texts, non-ask Bash commands, malformed records, read-window tests); nearly all expect no ask and their own tests still guard them
