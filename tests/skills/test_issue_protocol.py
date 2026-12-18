@@ -2548,9 +2548,9 @@ STAGE_TEXT_PINS = {
             # The issue 1078 follow-up added the Ruling halt: paragraph to the common block; the card-moving
             # text is unchanged. The previous digest was b38f52cd0fe57c7fd0c963c0f03367eeac851b5256d91ff23c43eeef25efd93a.
             # Issue 1446 added the worker_done completion call to the result block, and its pull request
-            # review added the partial outcome mapping to that call; the card-moving
+            # review added the partial outcome mapping and the word limit to that call; the card-moving
             # text is unchanged. The previous digest was 084214b0367274d9c1d8bc40bbfae820aa9dd541e8cb8fd72449ac40789ec1c0.
-            "d6a6a5560cbb080a941de07f86e70ee0d2da7fd210104ec96f07dfecca1e86b6",
+            "dc2f278e2ab163e9f1f3f2057cc4ec32e899819f51103432f723ceefd5ca9eff",
         ),
     ],
 }
