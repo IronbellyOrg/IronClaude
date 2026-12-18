@@ -1,0 +1,52 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/TASK-WF-designSpec-20261217-221551.md
+verdict: FAIL
+self_reported_confidence: 0.78
+coverage:
+  parsed_requirements: 4        # REQ-1298001..004 (source.md lines 394-397)
+  parsed_mapped: 4              # each named on a Covers: line (tasklist lines 116, 129, 351, 399, 412)
+  coverage_pct: 1.0
+  inferred_requirements: 22     # INF-001..022, quote-pinned in artifacts/inferred-rows.json; matrix in artifacts/coverage-matrix.json
+  inferred_mapped: 19
+  coverage_pct_union: 0.8846    # 23 of 26
+  unmapped_requirements_union: [INF-006, INF-013, INF-019]
+  coverage_degraded: parsed-sparse   # inferred (22) > parsed (4): Tier 1 stop forbidden (Step 1B.2b)
+unmapped_notes:
+  INF-006: "source.md:39 (hook heuristic is shell only, never a second Python copy): Task 24 builds the shell heuristic and pins its keyword list, but no acceptance check asserts that Python holds no copy."
+  INF-013: "source.md:248 (the hook never calls the model, Orca or the network): no task or acceptance check asserts it."
+  INF-019: "source.md:343 (hook last and alone in its own commit so one revert removes it): no task, constraint or gate defines commit boundaries; the plan names the slices only in headings."
+findings:
+  - id: F1
+    severity: blocking
+    claim: "The slice 0 integrity check cannot pass. Task 1 selects the 50 most recently modified logs, so live session logs are in the set; Task 2 and Task 4 require every selected log's SHA-256 to be unchanged after the review and make a changed hash fail the proof. A check on 2026-12-17 found 19 of the 2,386 logs over 1,000,000 bytes modified in the last 60 minutes (6 in the last 5 minutes), and this session's own log is one of them. Tasks 22, 23 and 27 depend on Task 4."
+    citation: "plan:34, plan:41, plan:51, plan:69, plan:74; source.md:286, source.md:288"
+  - id: F2
+    severity: medium
+    claim: "Task 20 says 'add a report test' with no file named, and Task 23 says 'add the tests of design section 3.2' with no file named. The natural homes (tests/sweep/test_report.py, a new probes test) are not on the 35-path allowed list that Task 29 enforces, so an executor that picks them fails REQ-1298003."
+    citation: "plan:259, plan:293, plan:363-397; source.md:323-335"
+  - id: F3
+    severity: medium
+    claim: "Task 12 gives no placement for the new section in issue-summary.md. tests/skills/test_issue_estimate_claim_wiring.py pins lines 8 to 10 of that template (Complexity, Effort estimate, spec-route) and requires the estimate block to precede '## What the issue asks for'. A section placed at the top breaks that test, and fixing the test is an edit outside the allowed list."
+    citation: "plan:161; tests/skills/test_issue_estimate_claim_wiring.py:213-229; src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md:6-18"
+  - id: F4
+    severity: medium
+    claim: "The plan names the slices (A, B, C) only in phase headings. No task or gate cuts commits per slice, so the design's promise that the hook sits last and alone in its own commit and can be reverted with one revert (source.md:343) is not carried by the plan."
+    citation: "plan:15, plan:76, plan:299; source.md:343, source.md:349"
+  - id: F5
+    severity: note
+    claim: "Task 8 calls the helper sentence 'the helper sentence of Task 9' and its red-run rule names Tasks 9, 12 and 13; the helper sentence is written in Task 10."
+    citation: "plan:114, plan:121, plan:140"
+  - id: F6
+    severity: note
+    claim: "Task 25 verifies with a command that names tests/cli/test_install_hooks.py and the hook files; this run's launch guard refused a shell command that named the hook registration file and the installer file. UNVERIFIED which token the guard matches; the executor may need to run those tests by directory."
+    citation: "plan:319; launch guard output of this run"
+  - id: F7
+    severity: note
+    claim: "Task 1 selects logs under every project folder of ~/.claude/projects, not only this repository's. Only counts go into the pull request and labels hold form names and short quotes, but the readers see other projects' sessions."
+    citation: "plan:34, plan:24; source.md:286"
+domains_touched: [code, tests, docs, config]
+S_scope: 35
+S_domains: 4
+S_dev_density: 0.1154

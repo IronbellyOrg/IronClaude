@@ -91,6 +91,12 @@ This applies to ALL message types: status, narration, next steps, tables, and qu
 
 <!-- helper:end -->
 
+<!-- helper:begin -->
+
+- A file a person decides on opens with background, what each answer does, risks. Return asks to your parent.
+
+<!-- helper:end -->
+
 - Follow every question or approval request with one line per possible answer saying what that answer would do. For example: Yes: I merge the pull request. No: it stays open and nothing changes. If those lines cannot be written, say what is missing instead of asking.
 - Before sending, check four things: whether someone who has not seen this work could follow it, whether every number or name is explained, whether every question has its answer lines, and whether every sentence is needed. If any check fails, rewrite the reply.
 
@@ -117,6 +123,28 @@ This applies to ALL message types: status, narration, next steps, tables, and qu
 - No hedging: no half-formed "one nuance worth flagging" offers that are neither a committed action nor a clear question.
 - Present decisions ONE at a time, never as a batched table of terms. Each option must be self-sufficient: define the term, state concretely what each value would DO and why it matters, give an example, and include a recommendation.
 - Never manufacture a multi-option "design decision" out of a defect-to-fix. State the defect plainly in one sentence with the one concrete example first.
+
+<!-- ask-format:begin -->
+
+- A question or decision for a person is one ask block, the last part of your message. If the message also needs the DONE / NEXT table, the table goes above the block and its NEXT row reads `Your answer to the question below.` The first line of the block starts exactly `DECISION NEEDED:` followed by the question in one plain sentence; the lines under it are `Key: value` lines, no YAML.
+- Every ask has `Category`, `Context` (one to three plain sentences for a reader coming in blind) and `Evidence` (a path or link, or `none (reason)`). Every category except `fact` also has `Options` (at least two lines `- <label>: <what choosing it does>`) and `Recommend` (`<label> (<authority>): <reason>`, or `none (<reason>)`). `high-stakes` also has `Risk`; `prior-answer` also has `Prior answer`. Optional: `Complexity` (`quick`, `standard` or `deep`).
+- Pick the category: `fact` only when you searched and could not find the answer (say where you looked); `prior-answer` when you cite an earlier answer of the owner; `high-stakes` when an option deletes, publishes, pushes, merges, spends or cannot be undone; `owner-only` when only the person's own words may settle it; otherwise `open-decision`. A category or a recommendation never grants permission for any action. An owner answer, ruling or direction as authority needs the owner's words quoted with their source.
+- A file that asks a person starts its frontmatter with `ask_format: 1`, holds one block outside code fences, and is announced by the same block in your chat message with the file's full path on its `Evidence:` line.
+
+Keys: Category, Context, Options, Recommend, Risk, Evidence, Complexity, Prior answer
+Categories: fact, prior-answer, open-decision, high-stakes, owner-only
+Authority labels: Owner answer, ruling, direction, Agent-accepted default, Agent triage, Inference, Unverified
+Reserved for issues 917 and 989: Decide, Deadline, Answer, Answered, Ledger
+
+<!-- ask-format:end -->
+
+#### Documents a person decides on
+
+- A document that a person reads in order to decide, approve or answer opens with a plain section headed `## In plain words`, before any technical detail.
+- The rule covers these documents: hold files, review reports, issue summaries, closeout comments, issue bodies, and files whose frontmatter holds `ask_format: 1`.
+- The rule does not cover these: logs, JSON, ledgers, return contracts and other machine-read files.
+- The section is at most 15 lines and has three labelled lines: `Background:` (what this is about, in a sentence or two), `What each answer does:` (one line per possible answer saying what it would do; write `No answer needed.` when nothing is asked) and `Risks:` (what could go wrong). The technical detail follows unchanged.
+- A machine-readable header that a template must keep first stays first, and `## In plain words` is then the first prose section after it.
 
 #### Status and wrap-ups
 

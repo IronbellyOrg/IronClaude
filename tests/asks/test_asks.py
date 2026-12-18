@@ -744,20 +744,181 @@ def test_the_retire_command_exits_1_when_the_job_cannot_be_removed(monkeypatch):
     assert result.exit_code == 1 and json.loads(result.output)["status"] == "failed"
 
 
-def test_the_asks_group_has_the_relay_retire_and_status_commands_only():
-    assert set(commands.asks_group.commands) == {"relay", "retire-net", "net-status"}
+def test_the_asks_group_has_the_relay_retire_status_and_check_commands_only():
+    assert set(commands.asks_group.commands) == {
+        "relay",
+        "retire-net",
+        "net-status",
+        "check",
+    }
 
 
 def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names():
-    """Issue 1399: `superclaude asks --help` (through the real main group) lists the three commands the
-    user guides name, and no `install-net`."""
+    """Issue 1399: `superclaude asks --help` (through the real main group) lists the commands the
+    user guides name (issue 1298 adds `check`), and no `install-net`."""
     from superclaude.cli.main import main
 
     result = CliRunner().invoke(main, ["asks", "--help"])
     assert result.exit_code == 0, result.output
     block = result.output.split("Commands:", 1)[1]
     names = sorted(ln.split()[0] for ln in block.splitlines() if ln.startswith("  "))
-    assert names == ["net-status", "relay", "retire-net"]
+    assert names == ["check", "net-status", "relay", "retire-net"]
+
+
+# --- `asks check` (issue 1298) -------------------------------------------------------------------
+
+VALID_FACT = (
+    "DECISION NEEDED: Confirm the rollout order for the release train\n"
+    "Category: fact\n"
+    "Context: The order was agreed in the planning thread and nothing has changed since then.\n"
+    "Evidence: src/superclaude/cli/sweep/ask_format.py\n"
+)
+OPEN_NO_RECOMMEND = (
+    "DECISION NEEDED: Pick the rollout order for the release train\n"
+    "Category: open-decision\n"
+    "Context: Two orders are possible and the team has not chosen one yet.\n"
+    "Options:\n"
+    "- First: ship the sweep part before the hook part\n"
+    "- Second: ship the hook part before the sweep part\n"
+    "Evidence: src/superclaude/cli/sweep/ask_format.py\n"
+)
+
+
+def _run_check(source: str, text: str):
+    result = CliRunner().invoke(
+        commands.asks_group, ["check", "--stdin", "--source", source], input=text
+    )
+    return result, json.loads(result.output.strip().splitlines()[-1])
+
+
+def test_check_accepts_a_valid_block_from_a_stop_message():
+    result, out = _run_check("stop", "Some text first.\n\n" + VALID_FACT)
+    assert result.exit_code == 0
+    assert out["result"] == "valid" and out["blocks"] == 1
+    assert out["first_line"].startswith("DECISION NEEDED:") and out["refusal"] == ""
+    assert not [f for f in out["findings"] if f["hard"]]
+
+
+def test_check_reports_an_invalid_block_with_finding_ids_and_a_refusal():
+    result, out = _run_check("subagent-stop", OPEN_NO_RECOMMEND)
+    assert result.exit_code == 0
+    assert out["result"] == "invalid"
+    assert "T2" in {f["id"] for f in out["findings"] if f["hard"]}
+    assert out["refusal"].startswith("ask-format:")
+
+
+def test_check_reads_the_question_argument_of_a_bash_command():
+    command = "orca orchestration ask --question 'Confirm the rollout order for the release train today'"
+    result, out = _run_check("bash", command)
+    assert result.exit_code == 0 and out["result"] == "valid" and out["blocks"] == 1
+
+
+def test_check_reads_a_question_call_as_json():
+    payload = json.dumps(
+        {
+            "questions": [
+                {
+                    "question": "Which rollout order should we use for the release train?",
+                    "options": [
+                        {
+                            "label": "Sweep first (Recommended)",
+                            "description": "ship the sweep part first",
+                        },
+                        {
+                            "label": "Hook first",
+                            "description": "ship the hook part first",
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+    result, out = _run_check("ask-user", payload)
+    assert result.exit_code == 0 and out["result"] == "valid" and out["blocks"] == 1
+
+
+def test_check_of_a_write_with_input_that_is_not_json_is_unavailable_with_exit_0():
+    result, out = _run_check("write", "this is not json")
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_a_write_reads_the_content():
+    payload = json.dumps({"file_path": "x.md", "content": OPEN_NO_RECOMMEND})
+    result, out = _run_check("write", payload)
+    assert result.exit_code == 0 and out["result"] == "invalid"
+
+
+def test_check_of_an_edit_with_a_unique_old_string_checks_the_edited_file(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    payload = json.dumps(
+        {
+            "file_path": str(target),
+            "old_string": "PLACEHOLDER",
+            "new_string": VALID_FACT,
+        }
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "valid" and out["blocks"] == 1
+    assert "PLACEHOLDER" in target.read_text(encoding="utf-8")  # the command only reads
+
+
+def test_check_of_an_edit_with_an_ambiguous_old_string_is_unavailable(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("same\nsame\n", encoding="utf-8")
+    payload = json.dumps(
+        {"file_path": str(target), "old_string": "same", "new_string": VALID_FACT}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_of_a_missing_file_is_unavailable(tmp_path):
+    payload = json.dumps(
+        {"file_path": str(tmp_path / "none.md"), "old_string": "a", "new_string": "b"}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_of_a_file_over_1_mib_is_unavailable(tmp_path):
+    target = tmp_path / "big.md"
+    target.write_text("A" + "x" * commands.CHECK_MAX_BYTES, encoding="utf-8")
+    payload = json.dumps(
+        {"file_path": str(target), "old_string": "A", "new_string": "B"}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_through_a_symlink_is_unavailable(tmp_path):
+    real = tmp_path / "real.md"
+    real.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    link = tmp_path / "link.md"
+    link.symlink_to(real)
+    payload = json.dumps(
+        {"file_path": str(link), "old_string": "PLACEHOLDER", "new_string": VALID_FACT}
+    )
+    result, out = _run_check("edit", payload)
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_with_input_over_1_mib_is_unavailable():
+    result, out = _run_check("stop", "x" * (commands.CHECK_MAX_BYTES + 1))
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["check", "--stdin"],
+        ["check", "--source", "stop"],
+        ["check", "--stdin", "--source", "nonsense"],
+    ],
+)
+def test_check_exits_2_on_a_usage_error(args):
+    result = CliRunner().invoke(commands.asks_group, args, input="x")
+    assert result.exit_code == 2
 
 
 def test_net_status_reports_a_leftover_job_and_a_lapsed_scan():

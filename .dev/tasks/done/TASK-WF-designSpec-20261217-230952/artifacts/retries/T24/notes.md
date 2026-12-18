@@ -1,0 +1,2 @@
+8803e18db63e490f0bf6ba9c2db793918725fbc5
+A1 r1-1 F1.2 minor src/superclaude/hooks/scripts/ask-format-check.sh:316 ac=scope n,n,n,n if the check answers a JSON object whose `findings` is not a list (for example a string), the first `jq -e` passes but the second `jq` fails, so every field is read as empty and, in warn, the script prints the generic `ask-format:` context instead of failing open; the real `superclaude asks check` never answers that shape (`src/superclaude/cli/asks/commands.py:239-249`), so it is recorded and not edited

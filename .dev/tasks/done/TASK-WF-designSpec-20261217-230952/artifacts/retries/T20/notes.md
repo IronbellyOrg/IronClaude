@@ -1,0 +1,2 @@
+1f56f58c5ec23f44db3225d57e4c8c250c781077
+A1 r1-1 F1.1 note tests/sweep/test_relay_contract.py:158 ac=scope n,n,n,n the comments on the new reader types of asks[].source_path and asks[].repairs name store.observe and format_body as readers, which they become only in Task 21; the comments are not a claim any criterion or behaviour depends on, and the reviewer's anchor was a grep result, not a path:line

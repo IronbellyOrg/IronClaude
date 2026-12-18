@@ -1,0 +1,18 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261217-230952/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED .dev/issues/1298/coverage/batch-1-labels-a.md
+DELETED .dev/issues/1298/coverage/batch-1-labels-b.md
+DELETED .dev/issues/1298/coverage/batch-1-settled.md
+DELETED .dev/issues/1298/coverage/batch-2-labels-a.md
+DELETED .dev/issues/1298/coverage/batch-2-labels-b.md
+DELETED .dev/issues/1298/coverage/batch-2-settled.md
+DELETED .dev/issues/1298/coverage/batch-3-labels-a.md
+DELETED .dev/issues/1298/coverage/batch-3-labels-b.md
+DELETED .dev/issues/1298/coverage/batch-3-settled.md
+DELETED .dev/issues/1298/coverage/batch-4-labels-a.md
+DELETED .dev/issues/1298/coverage/batch-4-labels-b.md
+DELETED .dev/issues/1298/coverage/batch-4-settled.md
+DELETED .dev/issues/1298/coverage/batch-5-labels-a.md
+DELETED .dev/issues/1298/coverage/batch-5-labels-b.md
+DELETED .dev/issues/1298/coverage/batch-5-settled.md
+DONE

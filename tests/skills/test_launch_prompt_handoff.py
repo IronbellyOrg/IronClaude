@@ -238,8 +238,9 @@ def test_c9_secrets_line_in_every_prompt_equals_the_contract(level, submit, stag
 # Issue 980: the marker rule of the `common` block. MARKER_SENTENCE is the one sentence
 # that the worker contract (WC-20) and the launch prompt both carry word for word.
 MARKER_SENTENCE = (
-    "end that message with one line that starts exactly `DECISION NEEDED:` at the "
-    "start of the line, followed by the question and, for a choice, the options."
+    "end that message with an ask block whose first line starts exactly "
+    "`DECISION NEEDED:` at the start of the line, followed by the question and, "
+    "for a choice, the options."
 )
 MARKER_PARAGRAPH_START = "Marker rule: whenever you need a decision"
 
@@ -270,7 +271,9 @@ def test_marker_sentence_in_the_prompt_equals_the_contract():
     assert template.count(MARKER_SENTENCE) == 1
     rendered = _render("worktree", False)
     for text in (contract, template, rendered):
-        found = re.findall(r"end that message with one line .*? the options\.", text)
+        found = re.findall(
+            r"end that message with an ask block .*? the options\.", text
+        )
         assert found == [MARKER_SENTENCE]
 
 

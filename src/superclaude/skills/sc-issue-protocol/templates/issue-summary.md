@@ -9,6 +9,12 @@ Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 - Effort estimate: <hours> hours
 - spec-route: <design | brainstorm> — <one-line reason> (design: Simple or Medium with a stated acceptance criterion; brainstorm: anything else, and always for Complex, which then hands off to `/sc:design`)
 
+## In plain words
+
+Background: <one or two plain sentences: what the issue is about and why it matters>
+What each answer does: <one line per decision the summary leaves open, saying what each answer would do; write "No answer needed." when none is open>
+Risks: <what could go wrong if the work goes ahead as summarized, in plain words>
+
 <!-- estimate:begin -->
 ## Effort breakdown (worker estimate, not measured)
 
