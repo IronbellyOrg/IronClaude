@@ -1325,3 +1325,170 @@ def test_check_with_a_pending_ask_records_no_scan_time_and_send_then_records_it(
     )
     assert summary["last_scan_recorded"] is True
     assert run_ledger.last_scan(run_file) == NOW
+
+
+# --- the ask-format fields in the ledger and the relay message (issue 1298, Task 21) --------------------
+
+FIRST_ID = "ask1:S1:rec:u-1#0"
+REPAIR_ID = "ask1:S1:rec:u-2#0"
+
+
+def test_a_new_row_records_the_file_the_quality_list_and_the_repair_link(files):
+    ledger_file, _ = files
+    ask = an_ask(
+        "ask1:S1:tu:toolu_9#0",
+        kind="file",
+        source_path="/work/holds/hold-1.md",
+        quality=["T2", "unannounced"],
+        repairs=FIRST_ID,
+    )
+    store.observe(ledger_file, [ask], NOW, True)
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:tu:toolu_9#0"]
+    assert row["source_path"] == "/work/holds/hold-1.md"
+    assert row["quality"] == ["T2", "unannounced"] and row["repairs"] == FIRST_ID
+
+
+def test_a_refresh_of_the_new_fields_never_sets_conflict_and_the_hash_is_unchanged(
+    files,
+):
+    ledger_file, _ = files
+    plain = an_ask()
+    store.observe(ledger_file, [plain], NOW, True)
+    # a row stored before the change has none of the three keys
+    data = store.read_store(ledger_file)
+    for key in ("source_path", "quality", "repairs"):
+        data["asks"][FIRST_ID].pop(key, None)
+    ledger_file.write_text(json.dumps(data))
+    before = store.read_store(ledger_file)["asks"][FIRST_ID]["payload_hash"]
+    richer = an_ask(
+        source_path="/work/h.md", quality=["T2"], repairs="ask1:S1:rec:u-0#0"
+    )
+    assert store.payload_hash(richer) == store.payload_hash(plain) == before
+    store.observe(ledger_file, [richer], NOW + timedelta(minutes=5), True)
+    row = store.read_store(ledger_file)["asks"][FIRST_ID]
+    assert "conflict" not in row and row["payload_hash"] == before
+    assert row["source_path"] == "/work/h.md" and row["quality"] == ["T2"]
+    assert row["repairs"] == "ask1:S1:rec:u-0#0"
+
+
+def test_a_malformed_ask_and_its_linked_repair_close_only_with_a_persons_reply(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    bad = an_ask(FIRST_ID, "Which order?\nCategory: open-decision", quality=["T2"])
+    fixed = an_ask(
+        REPAIR_ID, "Which order?\nCategory: open-decision\nContext: x", repairs=FIRST_ID
+    )
+    bodies: dict[str, str] = {}
+
+    def sender(run_id, subject, body):
+        bodies[body.splitlines()[0]] = body
+        return True, "m"
+
+    relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload_of(tmp_path, [bad])), sender
+    )
+    both = payload_of(tmp_path, [bad, fixed])
+    relay.send(
+        NOW + timedelta(minutes=2), ledger_file, run_file, sweep_of(both), sender
+    )
+    # a complete rescan with both present closes neither: no person's reply record exists yet
+    relay.send(
+        NOW + timedelta(minutes=4), ledger_file, run_file, sweep_of(both), sender
+    )
+    rows = store.read_store(ledger_file)["asks"]
+    assert rows[FIRST_ID]["resolution"] == "pending" == rows[REPAIR_ID]["resolution"]
+    assert "Repair of:" not in bodies[f"[ASK-RELAY] {FIRST_ID}"]
+    assert (
+        f"Repair of: {FIRST_ID}; the earlier ask also remains pending"
+        in bodies[f"[ASK-RELAY] {REPAIR_ID}"]
+    )
+    # the person replies: both asks leave the scan and close together
+    relay.send(
+        NOW + timedelta(minutes=6),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [])),
+        sender,
+    )
+    rows = store.read_store(ledger_file)["asks"]
+    assert (
+        rows[FIRST_ID]["resolution"]
+        == "reply_observed"
+        == rows[REPAIR_ID]["resolution"]
+    )
+
+
+def test_a_rewrite_with_no_link_is_two_rows_and_no_repair_line(tmp_path, files):
+    ledger_file, run_file = files
+    first = an_ask(FIRST_ID, "Which order?", quality=["T2"])
+    second = an_ask(REPAIR_ID, "Which order, please?")
+    bodies: list[str] = []
+    relay.send(
+        NOW,
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [first, second])),
+        lambda r, s, b: (bodies.append(b), (True, "m"))[1],
+    )
+    assert len(bodies) == 2 and not any("Repair of:" in b for b in bodies)
+    rows = store.read_store(ledger_file)["asks"]
+    assert rows[REPAIR_ID]["repairs"] is None
+
+
+def _row(**kw) -> dict:
+    base = {
+        "ask_id": FIRST_ID,
+        "kind": "marker",
+        "row_id": "transcript:S1",
+        "first_seen": "2026-11-08T12:00:00Z",
+        "question": "Merge PR 12?",
+        "options": [{"label": "Yes", "description": "push now"}],
+    }
+    base.update(kw)
+    return base
+
+
+def test_the_relay_body_prints_the_file_the_quality_and_the_repair_lines_in_order():
+    body = relay.format_body(
+        _row(
+            kind="file",
+            source_path="/work/holds/hold-1.md",
+            quality=["T2", "unannounced"],
+            repairs=FIRST_ID,
+            duplicate_possible=True,
+        )
+    )
+    lines = body.splitlines()
+    assert lines[0] == f"[ASK-RELAY] {FIRST_ID}"
+    assert (
+        lines[1].startswith("Kind: file") and lines[2] == "File: /work/holds/hold-1.md"
+    )
+    assert (
+        lines[3] == ""
+        and lines[4] == "Merge PR 12?"
+        and lines[5] == "1. Yes - push now"
+    )
+    assert lines[6].startswith("Quality: required lines are missing")
+    assert "file ask with no chat message that names the file" in lines[6]
+    assert lines[7] == f"Repair of: {FIRST_ID}; the earlier ask also remains pending"
+    assert lines[8] == "(a copy of this ask may already have been sent)"
+
+
+def test_a_row_without_the_new_fields_prints_exactly_the_old_body():
+    body = relay.format_body(_row())
+    assert body == "\n".join(
+        [
+            f"[ASK-RELAY] {FIRST_ID}",
+            "Kind: marker  Handle: transcript:S1  First seen: 2026-11-08T12:00:00Z",
+            "",
+            "Merge PR 12?",
+            "1. Yes - push now",
+        ]
+    )
+
+
+def test_the_relay_message_of_a_bare_legacy_marker_prints_the_legacy_quality_only():
+    body = relay.format_body(_row(quality=["legacy_marker"], options=[]))
+    assert "Quality: legacy marker, no fields" in body.splitlines()
+    assert "missing" not in body and "Category" not in body

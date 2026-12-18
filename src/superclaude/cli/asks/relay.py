@@ -25,6 +25,7 @@ from pathlib import Path
 from superclaude.cli.engine.orca import orca_runner
 from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
+from superclaude.cli.sweep import ask_format
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
 from superclaude.cli.sweep.scope import project_scope
@@ -328,16 +329,30 @@ def project_run_from_reply(code: int, out: str, name: str) -> Discovery:
 
 
 def format_body(row: dict) -> str:
-    """The relay message: the id line, the handle, then the question and options word for word."""
+    """The relay message: the id line, the handle, then the question and options word for word.
+
+    Issue 1298 adds, only when the row carries them: ``File: <path>`` after the ``Kind:`` line,
+    ``Quality: <plain words>`` after the options, then ``Repair of: <id>; the earlier ask also
+    remains pending``. The first line (the id line) never changes.
+    """
     lines = [
         f"[ASK-RELAY] {row['ask_id']}",
         f"Kind: {row.get('kind')}  Handle: {row.get('row_id')}  First seen: {row.get('first_seen')}",
-        "",
-        str(row.get("question") or ""),
     ]
+    if row.get("source_path"):
+        lines.append(f"File: {row['source_path']}")
+    lines += ["", str(row.get("question") or "")]
     for i, opt in enumerate(row.get("options") or [], 1):
         label, desc = opt.get("label", ""), opt.get("description", "")
         lines.append(f"{i}. {label}" + (f" - {desc}" if desc else ""))
+    quality = [q for q in row.get("quality") or [] if isinstance(q, str)]
+    if quality:
+        words = ", ".join(ask_format.QUALITY_TEXT.get(q, q) for q in quality)
+        lines.append(f"Quality: {words}")
+    if row.get("repairs"):
+        lines.append(
+            f"Repair of: {row['repairs']}; the earlier ask also remains pending"
+        )
     if row.get("duplicate_possible"):
         lines.append("(a copy of this ask may already have been sent)")
     return "\n".join(lines)

@@ -630,9 +630,41 @@ def test_marker_ask_is_listed_with_age_flag_and_the_question(ctx):
                 "multi_select": False,
                 "alias": None,
                 "project_key": None,  # this row has no transcript file
+                "source_path": None,
+                "quality": [],
+                "repairs": None,
+                "fields": None,
             }
         ]
     )
+
+
+def test_an_ask_with_a_source_path_a_quality_list_and_a_repair_link_is_serialised(ctx):
+    ask = an_ask(
+        ask_id="ask1:S1:tu:toolu_9#0",
+        kind="file",
+        source_path="/work/holds/hold-1.md",
+        quality=("T2", "unannounced"),
+        repairs="ask1:S1:rec:u-0#0",
+        fields={
+            "question": "Which order?",
+            "options": [{"label": "A", "effect": "ship it\x1b[31m"}],
+            "category": None,
+            "evidence": ["src/a.py"],
+        },
+    )
+    result = result_of(ctx, [ask_row("transcript:S1", ask)])
+    item = report.to_json(result, ctx, "/r.md")["asks"][0]
+    assert item["kind"] == "file"
+    assert item["source_path"] == "/work/holds/hold-1.md"
+    assert item["quality"] == ["T2", "unannounced"]
+    assert item["repairs"] == "ask1:S1:rec:u-0#0"
+    assert item["fields"]["category"] is None
+    assert item["fields"]["evidence"] == ["src/a.py"]
+    assert item["fields"]["options"][0]["label"] == "A"
+    assert (
+        "\x1b" not in item["fields"]["options"][0]["effect"]
+    )  # every string is sanitized
 
 
 def test_selection_ask_lists_every_option_in_order_and_is_inside_the_limit(ctx):
