@@ -1,30 +1,26 @@
 #!/usr/bin/env python3
-"""Check the text a judging agent returned before it is used (issue 963 review).
+"""Check the text a judging agent returned before it is used (issue 963).
 
-    validate_related_issues.py --file <related-issues.md> --depth quick|standard|deep
-        [--scout <scout.md>] [--description <description.md>]
-        [--candidates <candidates.json>]
+    validate_related_issues.py --file <related-<g>.md> [--group <group-<g>.json>]
+        [--description <description.md>]
 
-The judging agents have no Write tool: the orchestrator saves their reply as
-``related-issues.md`` and runs this check on it. It verifies the shape of the file
-(the four sections, one ruling row per candidate with a known kind, the quotes each
-kind needs, at most 200 characters per quote, no more rulings than the depth's
-budget, the ``unjudged`` lines) and refuses secret-like text. At least one completed
-ruling row is required: the unfilled template is not a reply.
+The judging agents have no Write tool: the orchestrator saves each judge's reply as
+``related-<g>.md`` and runs this check on it. It verifies the shape of the file (the
+three sections, one ruling row per issue with a known kind, the quotes each kind
+needs, at most 200 characters per quote) and refuses secret-like text. At least one
+completed ruling row is required: the unfilled template is not a reply. The top
+heading ``# Related issues`` may be left out (the reply then starts at
+``## Rulings``): the merge writes its own.
 
-With ``--scout`` the shortlisted candidates are read from the ``Shortlisted`` column
-of ``### Related issue candidates``: a ruling about any other issue number is
-refused (a crafted issue must not steer a dependency write to an unrelated issue),
-and each shortlisted candidate, up to the budget, needs its ruling. The shortlist is
-read best score first; when it is longer than the depth's budget the judged
-candidates must be its first ones. One ruling per issue number: a second row for the
-same issue is refused. Every line of ``## Dependencies`` must name a shortlisted
-issue that has a completed ruling of the same kind (Blocks or Blocked by) in the
-rulings table, so a dependency write cannot target an issue the judge did not rule. With
-``--description`` every quote about the new description must occur in it, and with
-``--candidates`` every quote about the existing issue must occur in that issue's
-title or body (compared without case and with the whitespace collapsed), so a
-fabricated quote is refused.
+With ``--group`` (the records of the judge's group, written by
+``build_shortlist.py``) every issue of the group needs exactly one ruling and a
+ruling about any other issue is refused, so a crafted issue cannot steer a
+dependency write to an unrelated issue and no flagged issue goes unjudged. Every
+line of ``## Dependencies`` must name an issue that has a completed ruling of the
+same kind (Blocks or Blocked by) in the rulings table. With ``--description`` every
+quote about the new description must occur in it, and every quote about an existing
+issue must occur in that issue's title or body in the group records (compared
+without case and with the whitespace collapsed), so a fabricated quote is refused.
 
 It prints one summary line, then one ``line <n>: <reason>`` line per problem, and
 never prints file text. Exit 0 means ok, 1 means problems, 2 means a file could not
@@ -34,20 +30,20 @@ be read. Standard library only.
 from __future__ import annotations
 
 import argparse
+import html
 import importlib.util
 import json
 import re
 import sys
 from pathlib import Path
 
-BUDGET = {"quick": 5, "standard": 10, "deep": 15}
 KINDS = ("Duplicate", "Overlap", "Related", "Blocked by", "Blocks", "None")
 TWO_QUOTES = ("Duplicate", "Overlap", "Blocked by", "Blocks")
-SECTIONS = ("## Rulings", "## Recommendation", "## Dependencies", "## Unjudged")
+SECTIONS = ("## Rulings", "## Recommendation", "## Dependencies")
 MAX_QUOTE = 200
 MAX_WHY = 400
 MAX_CHARS = 30000
-MARKER = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
+DEPENDENCY_RE = re.compile(r"(Blocked by|Blocks) #(\d+)(?::.*)?")
 
 
 def _scan_kinds(text: str) -> list[str]:
@@ -66,71 +62,52 @@ def _cells(line: str) -> list[str]:
     return [p.strip() for p in parts[1:-1]]
 
 
+_PLACEHOLDER = re.compile(r"[-–—\s]*|none|n/a", re.I)  # dashes, None, N/A
+
+
 def _quote(cell: str) -> str:
-    return cell.strip().strip('"').strip()
+    # A judge escapes a double quote or a pipe inside its quote: compare the plain text.
+    text = cell.strip().strip('"').strip()
+    if _PLACEHOLDER.fullmatch(text):
+        return ""  # judges fill an unused quote cell with a dash, None or N/A
+    return text.replace('\\"', '"').replace("\\|", "|")
 
 
 def _norm(text: str) -> str:
-    return " ".join(text.lower().split())
-
-
-def _score(cells: list[str]) -> float:
-    """The Score cell (fifth column) of a candidate row, 0 when it is not a number."""
-    try:
-        return float(cells[4]) if len(cells) > 4 else 0.0
-    except ValueError:
-        return 0.0
-
-
-def shortlist_of(scout_text: str) -> list[int]:
-    """Shortlisted numbers of scout.md, best score first (table order breaks ties)."""
-    rows: list[tuple[float, int, int]] = []
-    inside = False
-    for line in scout_text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("#"):
-            inside = stripped == "### Related issue candidates"
-            continue
-        if inside and stripped.startswith("|"):
-            cells = _cells(stripped)
-            if len(cells) >= 2 and re.fullmatch(r"#\d+", cells[0]):
-                if cells[-1].strip().lower() == "yes":
-                    rows.append((-_score(cells), len(rows), int(cells[0][1:])))
-    return [number for _, _, number in sorted(rows)]
-
-
-DEPENDENCY_RE = re.compile(r"(Blocked by|Blocks) #(\d+)(?::.*)?")
+    # The orchestrator can receive the reply with &lt; &gt; &amp; for < > &; compare both as text.
+    return " ".join(html.unescape(text).lower().split())
 
 
 def problems_of(
     text: str,
-    depth: str,
-    shortlist: list[int] | set[int] | None = None,
+    members: set[int] | None = None,
     description: str | None = None,
     candidates: dict[int, str] | None = None,
 ) -> list[tuple[int, str]]:
-    """Problems of a reply. A ``shortlist`` given as a list is best score first, so the
-    judged candidates must be its first ones; a set only fixes membership."""
+    """Problems of a reply; ``members`` are the issues of the judge's group."""
     found: list[tuple[int, str]] = []
-    ranked = list(shortlist) if isinstance(shortlist, (list, tuple)) else None
-    members = set(shortlist) if shortlist is not None else None
     if len(text) > MAX_CHARS:
         found.append((0, f"the file is longer than {MAX_CHARS} characters"))
     lines = text.splitlines()
     body = [(i + 1, ln) for i, ln in enumerate(lines) if ln.strip()]
     if not body:
         return [(0, "the file is empty")]
-    start = 1 if body[0][1].strip() == MARKER else 0
-    if start >= len(body):
-        return [(0, "the file holds only the fallback marker line")]
-    if body[start][1].strip() != "# Related issues":
+    start = 0
+    # The top heading carries nothing the merge needs (it writes its own), so a reply
+    # that starts at its first section, or at the rulings table itself (seen in the
+    # tier measurement), is accepted; any other first line is not.
+    table_first = body[start][1].strip().startswith("| Issue |")
+    if (
+        body[start][1].strip() not in ("# Related issues", SECTIONS[0])
+        and not table_first
+    ):
         found.append((body[start][0], "the first heading is not '# Related issues'"))
     positions = {}
     for number, line in body:
         if line.strip() in SECTIONS:
             positions[line.strip()] = number
     for name in SECTIONS:
-        if name not in positions:
+        if name not in positions and not (table_first and name == SECTIONS[0]):
             found.append((0, f"the section '{name}' is missing"))
     if list(positions.values()) != sorted(positions.values()):
         found.append((0, "the sections are out of order"))
@@ -140,20 +117,16 @@ def problems_of(
     if kinds:
         found.append((0, "secret-like text (" + ", ".join(kinds) + ")"))
     norm_description = _norm(description) if description is not None else None
-    ruled = 0
     ruled_numbers: set[int] = set()
     kind_of: dict[int, str] = {}
-    unjudged: set[int] = set()
     dependencies: list[tuple[int, str, int]] = []
     completed = 0
-    in_rulings = False
-    in_unjudged = False
+    in_rulings = table_first
     in_dependencies = False
     for number, line in enumerate(lines, start=1):
         stripped = line.strip()
         if stripped in SECTIONS:
             in_rulings = stripped == "## Rulings"
-            in_unjudged = stripped == "## Unjudged"
             in_dependencies = stripped == "## Dependencies"
             continue
         if in_dependencies and stripped and not stripped.startswith("<!--"):
@@ -168,14 +141,6 @@ def problems_of(
                 )
             elif match:
                 dependencies.append((number, match[1], int(match[2])))
-        if in_unjudged and stripped and not stripped.startswith("<!--"):
-            match = re.fullmatch(r"unjudged: #(\d+)", stripped)
-            if stripped != "None" and not match:
-                found.append((number, "an unjudged line is not 'unjudged: #<M>'"))
-            elif match:
-                unjudged.add(int(match[1]))
-                if members is not None and int(match[1]) not in members:
-                    found.append((number, "an unjudged candidate is not shortlisted"))
         if not (in_rulings and stripped.startswith("|")):
             continue
         cells = _cells(stripped)
@@ -199,12 +164,11 @@ def problems_of(
             if issue_number in ruled_numbers:
                 found.append((number, "a second ruling about the same issue"))
                 continue
-            ruled += 1
             ruled_numbers.add(issue_number)
             kind_of[issue_number] = kind
             if members is not None and issue_number not in members:
                 found.append(
-                    (number, "the ruling is about an issue that is not shortlisted")
+                    (number, "the ruling is about an issue that is not in the group")
                 )
         if len(why) > MAX_WHY:
             found.append((number, f"the Why cell is longer than {MAX_WHY} characters"))
@@ -223,16 +187,12 @@ def problems_of(
             source = candidates.get(issue_number)
             if source is None or _norm(quotes[1]) not in _norm(source):
                 found.append((number, "the quote of the existing issue is not in it"))
-    if ruled > BUDGET[depth]:
-        found.append(
-            (0, f"{ruled} rulings exceed the {depth} budget of {BUDGET[depth]}")
-        )
     if completed == 0:
         found.append((0, "the file holds no completed ruling row"))
     for number, kind, target in dependencies:
         if members is not None and target not in members:
             found.append(
-                (number, "the dependency names an issue that is not shortlisted")
+                (number, "the dependency names an issue that is not in the group")
             )
         elif kind_of.get(target) != kind:
             found.append(
@@ -242,27 +202,9 @@ def problems_of(
                 )
             )
     if completed and members is not None:
-        if ranked is not None and len(ranked) > BUDGET[depth]:
-            best = set(ranked[: BUDGET[depth]])
-            if ruled_numbers != best:
-                found.append(
-                    (
-                        0,
-                        "the judged candidates are not the best-scored shortlisted ones",
-                    )
-                )
-        missing = members - ruled_numbers - unjudged
+        missing = members - ruled_numbers
         if missing:
-            found.append(
-                (
-                    0,
-                    f"{len(missing)} shortlisted candidates have no ruling and are not listed as unjudged",
-                )
-            )
-        if unjudged and ruled < BUDGET[depth]:
-            found.append(
-                (0, "a candidate is unjudged before the judging budget is used")
-            )
+            found.append((0, f"{len(missing)} issues of the group have no ruling"))
     return found
 
 
@@ -273,26 +215,24 @@ def _read(path: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--file", required=True)
-    parser.add_argument("--depth", required=True, choices=sorted(BUDGET))
-    parser.add_argument("--scout")
+    parser.add_argument("--group")
     parser.add_argument("--description")
-    parser.add_argument("--candidates")
     args = parser.parse_args(argv)
     try:
         text = _read(args.file)
-        shortlist = shortlist_of(_read(args.scout)) if args.scout else None
         description = _read(args.description) if args.description else None
-        candidates = None
-        if args.candidates:
-            records = json.loads(_read(args.candidates))
+        members = candidates = None
+        if args.group:
+            records = json.loads(_read(args.group))
             candidates = {
                 int(r["number"]): f"{r.get('title', '')}\n{r.get('body', '')}"
                 for r in records
             }
+            members = set(candidates)
     except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError):
         print("related-issues check: could not read a file")
         return 2
-    found = problems_of(text, args.depth, shortlist, description, candidates)
+    found = problems_of(text, members, description, candidates)
     if not found:
         print("related-issues check: ok")
         return 0

@@ -1,6 +1,6 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, hook:iterplan-worker-guard.sh, agent:issue-estimator, agent:issue-judge-t1, agent:issue-judge-t2, agent:issue-judge-t3, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, hook:iterplan-worker-guard.sh, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
@@ -219,22 +219,6 @@ An agent pinned to a model the session cannot serve (the `model:` line shows `cl
 
 **Result:** (the runner fills this in)
 
-#### agent: issue-judge-t1
-
-**Do:**
-
-```text
-Spawn the issue-judge-t1 agent (Agent tool, subagent_type "issue-judge-t1") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
-```
-
-Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-judge-t1.md`.
-
-**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`: it has no shell and no Write tool, because it reads issue text written by other people.
-
-A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
-
-**Result:** (the runner fills this in)
-
 #### agent: issue-judge-t2
 
 **Do:**
@@ -248,22 +232,6 @@ Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-judge-t2.
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
 
 A model the session cannot serve (`claude-gw-tier2`) is a finding, not a skip.
-
-**Result:** (the runner fills this in)
-
-#### agent: issue-judge-t3
-
-**Do:**
-
-```text
-Spawn the issue-judge-t3 agent (Agent tool, subagent_type "issue-judge-t3") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
-```
-
-Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-judge-t3.md`.
-
-**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
-
-A model the session cannot serve (`claude-gw-tier2b`) is a finding, not a skip.
 
 **Result:** (the runner fills this in)
 

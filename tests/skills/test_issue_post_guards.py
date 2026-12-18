@@ -1,8 +1,8 @@
 """Tests for the two checking scripts of /sc:issue --create (issue 963 review).
 
-``validate_related_issues.py`` checks the text a judging agent returned (the judges
-have no Write tool, so the orchestrator saves their reply and runs it).
-``comment_scan.py`` scans the related comment for secret-like text before it is
+``validate_related_issues.py`` checks the text a judging agent returned for its
+group (the judges have no Write tool, so the orchestrator saves their reply and runs
+it). ``comment_scan.py`` scans the related comment for secret-like text before it is
 posted. Both are contract tests of the scripts; they do not prove how a model
 behaves.
 """
@@ -45,10 +45,6 @@ post with the overlap stated, because only the tag rules are new
 ## Dependencies
 
 None
-
-## Unjudged
-
-None
 """
 
 ROW_702 = '| #702 | Overlap | same rulesets work | "protect the master branch" | "branch protection for master" |\n'
@@ -57,13 +53,13 @@ ROW_771 = "| #771 | None | unrelated | | |\n"
 
 
 def _file(tmp_path, text):
-    path = tmp_path / "related-issues.md"
+    path = tmp_path / "related-1.md"
     path.write_text(text, encoding="utf-8")
     return path
 
 
-def _run(tmp_path, capsys, text, depth="standard"):
-    code = check.main(["--file", str(_file(tmp_path, text)), "--depth", depth])
+def _run(tmp_path, capsys, text):
+    code = check.main(["--file", str(_file(tmp_path, text))])
     return code, capsys.readouterr().out
 
 
@@ -71,28 +67,75 @@ def test_a_well_formed_reply_is_ok(tmp_path, capsys):
     assert _run(tmp_path, capsys, GOOD) == (0, "related-issues check: ok\n")
 
 
-def test_the_marker_line_of_the_t2_fallback_is_allowed_first(tmp_path, capsys):
-    text = f"{check.MARKER}\n\n{GOOD}"
-    assert _run(tmp_path, capsys, text, "deep")[0] == 0
+def test_a_reply_may_start_at_its_rulings_section(tmp_path, capsys):
+    """Judges in the dry run left out the top heading; it carries nothing the merge
+    needs, so the reply is accepted, while a wrong first heading is still refused."""
+    bare = GOOD.replace("# Related issues\n\n", "", 1)
+    assert bare.startswith("## Rulings")
+    assert _run(tmp_path, capsys, bare) == (0, "related-issues check: ok\n")
+    wrong = GOOD.replace("# Related issues", "## Recommendation", 1)
+    assert _run(tmp_path, capsys, wrong)[0] == 1
+    # Seen in the tier measurement: a judge started its reply at the table itself.
+    table = GOOD.replace("# Related issues\n\n## Rulings\n\n", "", 1)
+    assert table.startswith("| Issue |")
+    assert _run(tmp_path, capsys, table) == (0, "related-issues check: ok\n")
+    assert _run(tmp_path, capsys, "Here are my rulings.\n\n" + table)[0] == 1
 
 
-def test_the_none_row_of_a_check_with_no_candidate_is_ok(tmp_path, capsys):
+def test_an_escaped_quote_or_an_html_entity_still_matches_the_text():
+    """Seen in the tier measurement: a judge wrote \\" inside a quote, and replies can
+    reach the orchestrator with &lt; and &gt;; both are the same words as the source."""
+    desc = 'give a "not done" result somewhere to go when <Repo> & a pipe | differ'
+    row = '| #438 | Related | same area | "a \\"not done\\" result" | |\n'
+    assert (
+        check.problems_of(
+            GOOD.replace(ROW_438, row), description=desc + " protect the master branch"
+        )
+        == []
+    )
+    row = '| #438 | Related | same area | "when &lt;Repo&gt; &amp; a pipe \\| differ" | |\n'
+    assert (
+        check.problems_of(
+            GOOD.replace(ROW_438, row), description=desc + " protect the master branch"
+        )
+        == []
+    )
+    row = '| #438 | Related | same area | "a result that is not there" | |\n'
+    assert check.problems_of(
+        GOOD.replace(ROW_438, row), description=desc + " protect the master branch"
+    )
+
+
+def test_a_dash_or_none_in_an_unused_quote_cell_is_an_empty_quote():
+    """Seen in the tier measurement: a judge filled the quote cells of a None ruling
+    with a dash; that is no quote, so it is not looked for in the texts."""
+    for filler in ("—", "-", "None", "N/A", '""'):
+        row = f"| #771 | None | unrelated | {filler} | {filler} |\n"
+        assert (
+            check.problems_of(
+                GOOD.replace(ROW_771, row),
+                description="protect the master branch, rulesets",
+            )
+            == []
+        )
+    row = '| #438 | Related | same area | "—" | |\n'
+    assert check.problems_of(
+        GOOD.replace(ROW_438, row), description="protect the master branch"
+    )
+
+
+def test_the_none_row_of_a_check_with_no_flagged_issue_is_ok(tmp_path, capsys):
     text = (
-        GOOD.replace(
-            '| #702 | Overlap | same rulesets work | "protect the master branch" | "branch protection for master" |\n',
-            "",
-        )
-        .replace('| #438 | Related | same area | "rulesets" | |\n', "")
-        .replace(
-            "| #771 | None | unrelated | | |", "| None | None | no candidate | | |"
-        )
+        GOOD.replace(ROW_702, "")
+        .replace(ROW_438, "")
+        .replace("| #771 | None | unrelated | | |", "| None | None | no issue | | |")
     )
     assert _run(tmp_path, capsys, text)[0] == 0
 
 
 def test_an_empty_reply_and_a_missing_file_fail(tmp_path, capsys):
     assert _run(tmp_path, capsys, "")[0] == 1
-    assert check.main(["--file", str(tmp_path / "none.md"), "--depth", "quick"]) == 2
+    assert check.main(["--file", str(tmp_path / "none.md")]) == 2
     assert "could not read" in capsys.readouterr().out
 
 
@@ -114,9 +157,9 @@ def test_an_empty_reply_and_a_missing_file_fail(tmp_path, capsys):
         ),
         ('| "rulesets" | |', "| | |", "Related needs one quote naming the shared area"),
         (
-            "## Unjudged\n\nNone",
-            "## Unjudged\n\nsee also 881",
-            "an unjudged line is not 'unjudged: #<M>'",
+            "## Dependencies\n\nNone",
+            "## Dependencies\n\nsee also 881",
+            "a dependency line is not 'Blocked by #<M>' or 'Blocks #<M>'",
         ),
         (
             "| #771 | None | unrelated | | |",
@@ -124,8 +167,8 @@ def test_an_empty_reply_and_a_missing_file_fail(tmp_path, capsys):
             "a ruling row does not have five cells",
         ),
         (
-            "None\n\n## Unjudged",
-            "```\nrm -rf x\n```\n\n## Unjudged",
+            "post with the overlap stated, because only the tag rules are new",
+            "```\nrm -rf x\n```",
             "the file holds a code fence",
         ),
     ],
@@ -144,14 +187,14 @@ def test_a_quote_over_200_characters_is_reported(tmp_path, capsys):
     assert code == 1 and "a quote is longer than 200 characters" in out
 
 
-def test_more_rulings_than_the_budget_is_reported(tmp_path, capsys):
+def test_there_is_no_judging_budget(tmp_path, capsys):
+    """Every flagged issue is judged: twenty rulings in one reply are not cut."""
     rows = "\n".join(
-        f'| #{n} | Related | same area | "a" | "b" |' for n in range(100, 107)
+        f'| #{n} | Related | same area | "a" | "b" |' for n in range(100, 120)
     )
     text = GOOD.replace("| #771 | None | unrelated | | |", rows)
-    code, out = _run(tmp_path, capsys, text, "quick")
-    assert code == 1 and "exceed the quick budget of 5" in out
-    assert _run(tmp_path, capsys, text, "deep")[0] == 0
+    assert _run(tmp_path, capsys, text) == (0, "related-issues check: ok\n")
+    assert not hasattr(check, "BUDGET")
 
 
 def test_secret_like_text_is_refused_and_never_printed(tmp_path, capsys):
@@ -172,10 +215,10 @@ def test_the_unfilled_template_is_not_a_valid_reply(tmp_path, capsys):
     template = TEMPLATE.read_text(encoding="utf-8")
     code, out = _run(tmp_path, capsys, template)
     assert code == 1 and "file: the file holds no completed ruling row" in out
-    assert check.problems_of(template, "quick") == [
+    assert check.problems_of(template) == [
         (0, "the file holds no completed ruling row")
     ]
-    assert check.problems_of(template, "deep", shortlist={438, 702, 771}) == [
+    assert check.problems_of(template, {438, 702, 771}) == [
         (0, "the file holds no completed ruling row")
     ]
 
@@ -186,52 +229,29 @@ def test_an_empty_rulings_table_is_not_a_valid_reply(tmp_path, capsys):
     assert code == 1 and "no completed ruling row" in out
 
 
-def test_a_reply_with_only_the_fallback_marker_is_a_problem_not_a_crash():
-    assert check.problems_of(check.MARKER + "\n", "deep") == [
-        (0, "the file holds only the fallback marker line")
-    ]
-    assert check.problems_of("\n\n", "deep") == [(0, "the file is empty")]
+def test_a_blank_reply_is_a_problem_not_a_crash():
+    assert check.problems_of("\n\n") == [(0, "the file is empty")]
 
 
-def test_every_shortlisted_candidate_up_to_the_budget_needs_a_ruling():
-    assert check.problems_of(GOOD, "standard", shortlist={702, 438, 771}) == []
-    assert check.problems_of(GOOD, "standard", shortlist={702, 438, 771, 5}) == [
-        (0, "1 shortlisted candidates have no ruling and are not listed as unjudged")
+def test_every_issue_of_the_group_needs_a_ruling():
+    assert check.problems_of(GOOD, {702, 438, 771}) == []
+    assert check.problems_of(GOOD, {702, 438, 771, 5}) == [
+        (0, "1 issues of the group have no ruling")
     ]
-    # a candidate beyond the budget is listed as unjudged, and only then
-    over = GOOD.replace("## Unjudged\n\nNone", "## Unjudged\n\nunjudged: #5")
-    assert check.problems_of(over, "standard", shortlist={702, 438, 771, 5}) == [
-        (0, "a candidate is unjudged before the judging budget is used")
-    ]
-    rows = "".join(
-        f'| #{n} | Related | same area | "a" | "b" |\n' for n in (1, 2, 3, 4, 5)
-    )
-    quick = (
-        GOOD.replace(ROW_702, rows)
-        .replace(ROW_438, "")
-        .replace(ROW_771, "")
-        .replace("## Unjudged\n\nNone", "## Unjudged\n\nunjudged: #6")
-    )
-    assert check.problems_of(quick, "quick", shortlist={1, 2, 3, 4, 5, 6}) == []
     none_only = (
         GOOD.replace(ROW_702, "")
         .replace(ROW_438, "")
-        .replace(ROW_771, "| None | None | no candidate | | |\n")
+        .replace(ROW_771, "| None | None | no issue | | |\n")
     )
-    assert check.problems_of(none_only, "quick", shortlist=set()) == []
+    assert check.problems_of(none_only, set()) == []
 
 
-def test_a_ruling_about_an_issue_that_is_not_shortlisted_is_refused():
+def test_a_ruling_about_an_issue_outside_the_group_is_refused():
     """A crafted issue must not steer a dependency write to an unrelated issue."""
-    problems = check.problems_of(GOOD, "standard", shortlist={702, 438})
+    problems = check.problems_of(GOOD, {702, 438})
     assert [reason for _, reason in problems] == [
-        "the ruling is about an issue that is not shortlisted"
+        "the ruling is about an issue that is not in the group"
     ]
-    unjudged = GOOD.replace("## Unjudged\n\nNone", "## Unjudged\n\nunjudged: #999")
-    reasons = [
-        r for _, r in check.problems_of(unjudged, "standard", shortlist={702, 438, 771})
-    ]
-    assert "an unjudged candidate is not shortlisted" in reasons
 
 
 DESCRIPTION = "Please protect the master branch with rulesets and tag rules."
@@ -243,60 +263,49 @@ CANDIDATES = {
 
 
 def test_a_quote_must_occur_in_its_source():
-    ok = check.problems_of(GOOD, "standard", None, DESCRIPTION, CANDIDATES)
+    ok = check.problems_of(GOOD, None, DESCRIPTION, CANDIDATES)
     assert ok == []
     fabricated = GOOD.replace(
         '"protect the master branch"', '"delete every branch immediately"'
     )
-    assert [
-        r for _, r in check.problems_of(fabricated, "standard", None, DESCRIPTION)
-    ] == ["the quote of the new description is not in it"]
+    assert [r for _, r in check.problems_of(fabricated, None, DESCRIPTION)] == [
+        "the quote of the new description is not in it"
+    ]
     other = GOOD.replace('"branch protection for master"', '"nothing like this"')
-    assert [
-        r for _, r in check.problems_of(other, "standard", None, None, CANDIDATES)
-    ] == ["the quote of the existing issue is not in it"]
-    missing = check.problems_of(GOOD, "standard", None, None, {438: "x", 771: "y"})
+    assert [r for _, r in check.problems_of(other, None, None, CANDIDATES)] == [
+        "the quote of the existing issue is not in it"
+    ]
+    missing = check.problems_of(GOOD, None, None, {438: "x", 771: "y"})
     assert [r for _, r in missing] == ["the quote of the existing issue is not in it"]
 
 
-def test_the_command_line_reads_the_scout_description_and_candidates(tmp_path, capsys):
-    scout = tmp_path / "scout.md"
-    scout.write_text(
-        "## Create\n\n### Related issue candidates\n\n| Issue | State | Id | Found by | Score | Shared terms | Shortlisted |\n"
-        "|---|---|---|---|---|---|---|\n"
-        "| #702 | OPEN | 1 | 1 | 5 | a | yes |\n| #438 | OPEN | 2 | 1 | 4 | a | yes |\n"
-        "| #771 | OPEN | 3 | 2 | 3 | a | yes |\n| #5 | OPEN | 4 | 2 | 1 | a | no |\n",
-        encoding="utf-8",
-    )
+def test_the_command_line_reads_the_group_and_the_description(tmp_path, capsys):
     desc = tmp_path / "description.md"
     desc.write_text(DESCRIPTION, encoding="utf-8")
-    cands = tmp_path / "candidates.json"
-    cands.write_text(
+    group = tmp_path / "group-1.json"
+    group.write_text(
         json.dumps(
             [
-                {"number": n, "title": body.split("\n")[0], "body": body.split("\n")[1]}
-                for n, body in CANDIDATES.items()
+                {"number": n, "title": text.split("\n")[0], "body": text.split("\n")[1]}
+                for n, text in CANDIDATES.items()
             ]
         ),
         encoding="utf-8",
     )
-    args = ["--file", str(_file(tmp_path, GOOD)), "--depth", "standard"]
     full = [
-        *args,
-        "--scout",
-        str(scout),
+        "--file",
+        str(_file(tmp_path, GOOD)),
+        "--group",
+        str(group),
         "--description",
         str(desc),
-        "--candidates",
-        str(cands),
     ]
     assert check.main(full) == 0
     assert capsys.readouterr().out == "related-issues check: ok\n"
-    assert check.shortlist_of(scout.read_text(encoding="utf-8")) == [702, 438, 771]
     desc.write_text("something else entirely", encoding="utf-8")
     assert check.main(full) == 1
     assert "the quote of the new description is not in it" in capsys.readouterr().out
-    cands.write_text("not json", encoding="utf-8")
+    group.write_text("not json", encoding="utf-8")
     assert check.main(full) == 2
     assert "could not read a file" in capsys.readouterr().out
 
@@ -362,10 +371,10 @@ def test_a_scanner_with_no_patterns_would_pass_a_secret(tmp_path, capsys, monkey
     assert _scan(tmp_path, "password: hunter2\n", capsys)[0] == 0
 
 
-# --- the dependency section, repeated rulings and the best-score-first order ----------
+# --- the dependency section and repeated rulings -------------------------------------
 
 
-def _reply(rows: str, dependencies: str = "None", unjudged: str = "None") -> str:
+def _reply(rows: str, dependencies: str = "None") -> str:
     return f"""# Related issues
 
 ## Rulings
@@ -380,10 +389,6 @@ None
 ## Dependencies
 
 {dependencies}
-
-## Unjudged
-
-{unjudged}
 """
 
 
@@ -391,15 +396,15 @@ def _row(number, kind="Related", new='"a"', old='"b"'):
     return f"| #{number} | {kind} | why | {new} | {old} |\n"
 
 
-def _reasons(text, depth="standard", shortlist=None):
-    return [r for _, r in check.problems_of(text, depth, shortlist)]
+def _reasons(text, members=None):
+    return [r for _, r in check.problems_of(text, members)]
 
 
 def test_a_dependency_with_only_a_none_ruling_is_refused():
     """The reply the review reproduced: Blocks #9999 beside a single None ruling."""
     text = _reply(_row(702, "None", "", ""), "Blocks #9999: it depends on this one")
-    assert _reasons(text, shortlist=[702]) == [
-        "the dependency names an issue that is not shortlisted"
+    assert _reasons(text, {702}) == [
+        "the dependency names an issue that is not in the group"
     ]
     assert _reasons(text) == [
         "the dependency has no completed Blocks ruling for that issue"
@@ -408,64 +413,29 @@ def test_a_dependency_with_only_a_none_ruling_is_refused():
 
 def test_a_dependency_must_match_a_ruling_of_the_same_kind():
     blocks = _reply(_row(702, "Blocks"), "Blocks #702: #702 would depend on this")
-    assert _reasons(blocks, shortlist=[702]) == []
+    assert _reasons(blocks, {702}) == []
     blocked = _reply(_row(702, "Blocked by"), "- Blocked by #702: needs it first")
-    assert _reasons(blocked, shortlist=[702]) == []
+    assert _reasons(blocked, {702}) == []
     wrong = _reply(_row(702, "Blocked by"), "Blocks #702: the wrong direction")
-    assert _reasons(wrong, shortlist=[702]) == [
+    assert _reasons(wrong, {702}) == [
         "the dependency has no completed Blocks ruling for that issue"
     ]
     related = _reply(_row(702, "Related"), "Blocked by #702: not a dependency ruling")
-    assert _reasons(related, shortlist=[702]) == [
+    assert _reasons(related, {702}) == [
         "the dependency has no completed Blocked by ruling for that issue"
     ]
 
 
 def test_a_malformed_dependency_line_is_refused():
     text = _reply(_row(702, "Blocks"), "it blocks #702, maybe")
-    assert _reasons(text, shortlist=[702]) == [
+    assert _reasons(text, {702}) == [
         "a dependency line is not 'Blocked by #<M>' or 'Blocks #<M>'"
     ]
-    assert _reasons(_reply(_row(702), "None"), shortlist=[702]) == []
+    assert _reasons(_reply(_row(702), "None"), {702}) == []
 
 
-def test_a_second_ruling_for_the_same_issue_is_refused_and_not_counted():
+def test_a_second_ruling_for_the_same_issue_is_refused():
     text = _reply(_row(702) + _row(702, "Duplicate") + _row(5))
-    assert _reasons(text, "quick", [702, 5]) == ["a second ruling about the same issue"]
-    # the repeated row does not use up the budget: 5 distinct rulings still fit quick
+    assert _reasons(text, {702, 5}) == ["a second ruling about the same issue"]
     rows = _row(1) + _row(1) + _row(1) + "".join(_row(n) for n in range(2, 6))
-    assert (
-        _reasons(_reply(rows), "quick") == ["a second ruling about the same issue"] * 2
-    )
-
-
-def test_the_judged_candidates_must_be_the_best_scored_ones_when_the_list_is_long():
-    ranked = [1, 2, 3, 4, 5, 6, 7]
-    best = "".join(_row(n) for n in (1, 2, 3, 4, 5))
-    ok = _reply(best, unjudged="unjudged: #6\nunjudged: #7")
-    assert _reasons(ok, "quick", ranked) == []
-    skipped_best = "".join(_row(n) for n in (3, 4, 5, 6, 7))
-    bad = _reply(skipped_best, unjudged="unjudged: #1\nunjudged: #2")
-    assert _reasons(bad, "quick", ranked) == [
-        "the judged candidates are not the best-scored shortlisted ones"
-    ]
-    # a set only fixes membership: the same reply is not an order violation
-    assert (
-        "the judged candidates are not the best-scored shortlisted ones"
-        not in _reasons(bad, "quick", set(ranked))
-    )
-    # a list no longer than the budget needs no order
-    assert _reasons(_reply("".join(_row(n) for n in (2, 1))), "quick", [1, 2]) == []
-
-
-def test_the_shortlist_is_read_best_score_first(tmp_path):
-    scout = (
-        "### Related issue candidates\n\n"
-        "| Issue | State | Id | Found by | Score | Shared terms | Shortlisted |\n"
-        "|---|---|---|---|---|---|---|\n"
-        "| #8 | OPEN | 1 | 1 | 3 | a | yes |\n"
-        "| #9 | OPEN | 2 | 1 | 7 | a | yes |\n"
-        "| #4 | OPEN | 3 | 1 | 7 | a | yes |\n"
-        "| #2 | OPEN | 4 | 1 | 9 | a | no |\n"
-    )
-    assert check.shortlist_of(scout) == [9, 4, 8]
+    assert _reasons(_reply(rows)) == ["a second ruling about the same issue"] * 2
