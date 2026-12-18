@@ -779,3 +779,65 @@ def test_only_the_removed_worktree_exemption_marks_a_row_cleaned(
     obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
 
     assert obs.rows["orca:d1"].cleaned is cleaned
+
+
+# A dispatch can name two contract paths: one in a removed worktree and one that the sweep reads. Its
+# result comes from the readable contract, so the row is not "the worktree going away" (Codex review
+# of PR 1445): it is neither cleaned nor read, and a real result change on it is never suppressed.
+
+
+@pytest.mark.parametrize("notes", [[NOTE_CONTRACT_UNREADABLE], []])
+def test_a_dispatch_with_a_readable_contract_beside_the_removed_one_is_not_cleaned(
+    tmp_path, notes
+):
+    rows = [settled("orca:d1", notes=notes, result="succeeded")]
+    sources = [source("contract d1"), gone("d1")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert obs.rows["orca:d1"].cleaned is False
+    assert unread_ids(obs) == [
+        "orca:d1"
+    ]  # the gone source still counts as a gap, as before 1443
+    assert obs.complete is False
+
+
+def test_the_order_of_the_readable_and_the_removed_contract_does_not_matter(tmp_path):
+    rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+
+    obs = observe(
+        payload(tmp_path, rows=rows, sources=[gone("d1"), source("contract d1")]),
+        tmp_path,
+    )
+
+    assert obs.rows["orca:d1"].cleaned is False
+    assert unread_ids(obs) == ["orca:d1"]
+
+
+def test_a_readable_contract_of_another_dispatch_does_not_block_the_exemption(tmp_path):
+    rows = [
+        settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE]),
+        settled("orca:d2"),
+    ]
+    sources = [gone("d1"), source("contract d2")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert obs.rows["orca:d1"].cleaned is True
+    assert obs.rows["orca:d2"].cleaned is False
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_a_settled_row_with_a_readable_contract_and_the_exit_note_is_read_not_cleaned(
+    tmp_path,
+):
+    rows = [settled("orca:d1", notes=[NOTE_EXITED_UNREADABLE], result="partial")]
+
+    obs = observe(
+        payload(tmp_path, rows=rows, sources=[source("contract d1")]), tmp_path
+    )
+
+    assert obs.rows["orca:d1"].cleaned is False
+    assert unread_ids(obs) == []
+    assert obs.complete is True
