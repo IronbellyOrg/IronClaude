@@ -750,10 +750,57 @@ def _repaired_ids(data: bytes) -> set[str]:
     return found
 
 
-def _mirror_path(source: Source, coordinator: Checkout, digest: str) -> Path:
+def _ask_ids(data: bytes) -> set[str]:
+    """The non-empty ``ask_id`` of every readable line of ``data`` (an unreadable line is skipped).
+
+    An ask id carries the transcript session id, so it names one worktree's history. The other event
+    ids do not: a torn-tail flag and a ``repaired`` event are keyed by file name and offset or time,
+    so two unrelated worktrees of one name can hold equal ones (their ``ask_id`` is null).
+    """
+    found: set[str] = set()
+    for raw in data.split(b"\n"):
+        try:
+            event = json.loads(raw)
+        except (ValueError, RecursionError):  # a damaged line may be anything
+            continue
+        if (
+            isinstance(event, dict)
+            and isinstance(event.get("ask_id"), str)
+            and event["ask_id"]
+        ):
+            found.add(event["ask_id"])
+    return found
+
+
+def _repaired_from(mirror: Path, data: bytes) -> bool:
+    """True when ``data`` is the repaired continuation of ``mirror`` rather than another worktree's.
+
+    The source holds a ``repaired`` event the mirror lacks and shares an ``ask_id`` with it. A repair
+    replays every later valid line, so a source whose damaged first line was repaired still shares
+    them; a reused worktree name does not.
+
+    shortcut: a source whose only line was damaged, with nothing readable replayed, shares no ask id
+    with its mirror and cannot be told from a reused name by content. It takes the hash-suffixed
+    mirror and the damaged plain mirror stays; upgrade by comparing the repaired event's
+    ``evidence_copy`` bytes with the mirror if that case matters.
+    """
+    held = mirror.read_bytes()
+    if not _repaired_ids(data) - _repaired_ids(held):
+        return False
+    return bool(_ask_ids(held) & _ask_ids(data))
+
+
+def _mirror_path(source: Source, coordinator: Checkout, data: bytes) -> Path:
     """Where this source's mirror lives (requirements 6.1): ``<name>.jsonl``, or, when that file is
     another worktree's (a different first line) or is the Coordinator's own source,
-    ``<name>.<first 8 hex of the digest>.jsonl``."""
+    ``<name>.<first 8 hex of the first line's digest>.jsonl``.
+
+    A different first line is not another worktree's when the source is the repaired continuation of
+    that file (``_repaired_from``: a repair of a damaged first line rewrites the first line). The
+    plain name is then kept, and ``_install`` renames the old file ``<name>.diverged-<UTC time>``
+    and writes the mirror afresh (requirements 6.7 step 2).
+    """
+    digest = _first_line_hash(data) or ""
     plain = coordinator.folder / f"{source.name}.jsonl"
     suffixed = coordinator.folder / f"{source.name}.{digest[:8]}.jsonl"
     if suffixed.is_symlink() or plain.is_symlink():
@@ -763,7 +810,9 @@ def _mirror_path(source: Source, coordinator: Checkout, digest: str) -> Path:
     if plain == coordinator.source_path:
         return suffixed  # a worktree named like the Coordinator's source never writes over it
     if os.path.lexists(plain) and _mirror_first_line(plain) not in (None, digest):
-        return suffixed  # a worktree name reused after an earlier worktree was retired
+        # a worktree name reused after an earlier worktree was retired, unless the source is the
+        # repaired continuation of that very file
+        return plain if _repaired_from(plain, data) else suffixed
     return plain
 
 
@@ -799,7 +848,7 @@ def _install(
     """Under the destination folder's lock: replace the mirror with ``data`` when it is a prefix."""
     folder = coordinator.folder
     with private_umask(), locked(coordinator.source_path, LOCK_NAME, lock_timeout):
-        mirror = _mirror_path(source, coordinator, _first_line_hash(data) or "")
+        mirror = _mirror_path(source, coordinator, data)
         state = _compare(mirror, data)
         if state == "equal":
             return CopyResult("current", mirror)
