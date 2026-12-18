@@ -116,10 +116,17 @@ esac
 # 4. The cheap filter: raw string tests, before any jq or Python. The strings hold no quote,
 #    backslash or control character, so JSON escaping never splits them; the check decides.
 ASK_MARKED=0
+ASK_EDIT_PROBE=0
 case $ASK_EVENT in
 pre-tool)
     case $ASK_INPUT in
     *'DECISION NEEDED:'* | *AskUserQuestion* | *'ask_format:'*) ;;
+    # An Edit that changes only a field of an existing ask file carries neither string: let it reach
+    # the jq step, which checks the target file's head (no Python for any other file).
+    *'"Edit"'*)
+        [ "$ASK_HAVE_JQ" = 1 ] || exit 0
+        ASK_EDIT_PROBE=1
+        ;;
     *orchestration*)
         case $ASK_INPUT in
         *ask*) ;;
@@ -228,6 +235,18 @@ if [ "$ASK_OK" != ok ]; then
     exit 0
 fi
 
+# True when the Edit's target is a regular file (never a symlink) whose first 4 KiB holds `ask_format:`.
+ask_edit_in_ask_file() {
+    local path head
+    path=$(printf '%s' "$ASK_TEXT" | jq -r '.file_path // empty' 2>/dev/null) || return 1
+    [ -n "$path" ] && [ -f "$path" ] && [ ! -L "$path" ] || return 1
+    head=$(head -c 4096 -- "$path" 2>/dev/null) || return 1
+    case $head in
+    *'ask_format:'*) return 0 ;;
+    esac
+    return 1
+}
+
 # 8. What is checked, and with which source.
 ASK_SOURCE=
 ASK_CHECK_TEXT=
@@ -249,7 +268,10 @@ pre-tool)
         ;;
     AskUserQuestion) ASK_SOURCE=ask-user ;;
     Write) ASK_SOURCE=write ;;
-    Edit) ASK_SOURCE=edit ;;
+    Edit)
+        if [ "$ASK_EDIT_PROBE" = 1 ]; then ask_edit_in_ask_file || exit 0; fi
+        ASK_SOURCE=edit
+        ;;
     *) exit 0 ;;
     esac
     ASK_CHECK_TEXT=$ASK_TEXT

@@ -1562,6 +1562,20 @@ def test_a_repair_after_a_refusal_is_linked_and_nothing_is_removed(tmp_path):
     assert "T2" in early.quality and "T2" not in late.quality
 
 
+def test_a_repair_links_to_the_latest_of_many_identical_failing_asks(tmp_path):
+    bad = [
+        _text("assistant", BAD_BLOCK, ts=f"2026-12-02T10:00:{k:02d}.000Z")
+        for k in range(30)
+    ]
+    fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
+    asks = sorted(
+        _all_asks(tmp_path, [*bad, _refusal(), fixed]), key=lambda a: a.record_ts
+    )
+    assert len(asks) == 31
+    assert asks[-1].repairs == asks[-2].ask_id
+    assert all(a.repairs is None for a in asks[:-1])
+
+
 def test_a_rewrite_prompted_only_by_a_warning_is_not_linked(tmp_path):
     first = _text("assistant", BAD_BLOCK)
     fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")

@@ -599,6 +599,9 @@ def _refusal_between(records: list[dict], low: int, high: int) -> bool:
     return False
 
 
+_REPAIR_LOOKBACK = 20
+
+
 def _annotate(
     asks: list[AskEvidence], records: list[dict], index: dict
 ) -> list[AskEvidence]:
@@ -626,18 +629,21 @@ def _annotate(
         key=lambda a: (index.get(a.record_uuid, -1), a.ask_id),
     )
     repairs: dict[str, str] = {}
-    for j, later in enumerate(ordered):
+    # earlier hard-failing asks, by first line
+    failed_by_key: dict[str, list[AskEvidence]] = {}
+    for later in ordered:
+        key = _first_line_key(_strip_marker(later.question))
         if hard_fail[later.ask_id]:
+            failed_by_key.setdefault(key, []).append(later)
             continue
-        for earlier in reversed(ordered[:j]):
+        # shortcut: only the latest _REPAIR_LOOKBACK failing asks with this first line are tried, so a
+        # transcript full of asks stays near-linear; raise the limit if a real transcript needs more
+        for earlier in reversed(failed_by_key.get(key, [])[-_REPAIR_LOOKBACK:]):
             m, n = index.get(earlier.record_uuid), index.get(later.record_uuid)
             if (
                 m is None
                 or n is None
                 or m == n
-                or not hard_fail[earlier.ask_id]
-                or _first_line_key(_strip_marker(earlier.question))
-                != _first_line_key(_strip_marker(later.question))
                 or not _same_exchange(records, index, earlier, later)
                 or not _refusal_between(records, m, n)
             ):

@@ -22,7 +22,7 @@ HOOK = (
     / "src/superclaude/hooks/scripts/ask-format-check.sh"
 )
 BASH = shutil.which("bash") or "bash"
-TOOLS = ["cat", "stat", "mkdir", "mv", "rm", "jq", "timeout"]
+TOOLS = ["cat", "stat", "mkdir", "mv", "rm", "jq", "timeout", "head"]
 
 GOOD = {
     "result": "valid",
@@ -533,6 +533,35 @@ def test_edit_with_a_unique_old_string_is_checked_as_an_edit(tmp_path):
     assert done.calls == ["asks check --stdin --source edit"]
     assert json.loads(done.stub_stdin) == edit
     assert "ask-format:" in done.json["hookSpecificOutput"]["additionalContext"]
+
+
+def test_a_field_only_edit_of_an_existing_ask_file_is_checked(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("---\nask_format: 1\n---\n\n" + FILE_BLOCK)
+    edit = {
+        "file_path": str(target),
+        "old_string": "open-decision",
+        "new_string": "invalid",
+    }
+    done = run(tmp_path, "pre-tool", tool_payload("Edit", edit), reply=BAD)
+    assert done.calls == ["asks check --stdin --source edit"]
+    assert json.loads(done.stub_stdin) == edit
+
+
+def test_an_edit_of_a_file_that_is_not_an_ask_file_is_not_checked(tmp_path):
+    target = tmp_path / "notes.md"
+    target.write_text("# notes\n")
+    edit = {"file_path": str(target), "old_string": "notes", "new_string": "n"}
+    done = run(tmp_path, "pre-tool", tool_payload("Edit", edit), reply=BAD)
+    assert not done.called and done.out == "" and done.log == []
+
+
+def test_an_edit_without_jq_is_not_checked_and_not_logged(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("---\nask_format: 1\n---\n\n" + FILE_BLOCK)
+    edit = {"file_path": str(target), "old_string": "fact", "new_string": "x"}
+    done = run(tmp_path, "pre-tool", tool_payload("Edit", edit), reply=BAD, jq=False)
+    assert not done.called and done.out == "" and done.log == []
 
 
 def test_edit_with_an_ambiguous_old_string_is_unavailable_and_prints_nothing(tmp_path):
