@@ -109,8 +109,14 @@ def test_the_wave_3_of_the_prep_skill_reads_back_three_fields_and_gives_the_held
         "no command, flag or snippet it printed is repeated, copied or rebuilt",
         "The pull request is still a draft that pr-submit holds",
         "The pull request may still be a draft",
+        # the held reason comes from `status` only when `status` itself names it (review of PR 1450)
+        "Take <why> from `status` only when `status` itself names it",
+        "`terminal_max_rounds` (the review rounds ran out)",
+        'for any other `status`, <why> is "the reason was not read back"',
     ):
         assert phrase in wave3, phrase
+    # `terminal_halted` names no reason, so the line must not offer it as a source of one
+    assert "terminal_halted" not in wave3
 
 
 def test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3():
