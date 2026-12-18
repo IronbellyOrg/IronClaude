@@ -1,0 +1,5 @@
+$ uv run pytest tests/skills/test_release_testing_protocol.py -q
+
+============================== 84 passed in 2.90s ==============================
+$ uv run ruff check tests/skills/test_release_testing_protocol.py
+All checks passed!

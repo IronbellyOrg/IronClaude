@@ -1,0 +1,26 @@
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_build_template.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_e2e_install.py -q
+tests/skills/test_release_testing_build_template.py .................... [ 40%]
+....................................................                     [ 62%]
+tests/skills/test_release_testing_baselines.py ......................... [ 73%]
+.......                                                                  [ 76%]
+tests/skills/test_release_testing_e2e_install.py ....................... [ 86%]
+...............................                                          [100%]
+
+============================= 230 passed in 33.69s =============================
+$ uv run pytest tests/skills/test_worker_contract.py -q
+.......                                                                  [100%]
+
+============================= 1554 passed in 5.92s =============================
+$ uv run pytest tests/skills/test_release_testing_promote.py tests/skills/test_release_testing_record.py tests/skills/test_release_testing_file_tests.py -q
+........................................................................ [ 92%]
+.............................................................            [100%]
+
+======================= 781 passed in 309.54s (0:05:09) ========================
+$ bash -n and usage
+syntax-ok
+build-template.sh: a subcommand is needed (run)
+usage: build-template.sh run --commit <40 lowercase hex> --coder-repo <owner/repo> --coder-workflow <file> --coder-ref <name>
+exit=2
+$ uv run ruff check tests/skills/test_release_testing_build_template.py tests/skills/test_release_testing_e2e_install.py
+All checks passed!
+(empty git diff --stat above means the three scripts are unchanged)

@@ -1,0 +1,46 @@
+# red run of the current tests against the start-state common.sh (tree fa39b222e6d79f99aadbeb89aefc557556ba8b13), attempt 3
+E   assert '--coder-repo is not an option of run' in 'sh: unknown argument: --coder-repo\nusage: test-script run\n'
+E    +  where 'sh: unknown argument: --coder-repo\nusage: test-script run\n' = CompletedProcess(args=['/usr/bin/bash', '-c', '. "$1"; USAGE_LINES=("usage: test-script run"); SUBCMD=run; parse_flags...ol/scripts/common.sh'], returncode=2, stdout='', stderr='sh: unknown argument: --coder-repo\nusage: test-script run\n').stderr
+__________________ test_need_set_knows_the_three_coder_names ___________________
+tests/skills/test_release_testing_build_template.py:178: in test_need_set_knows_the_three_coder_names
+    assert ok.returncode == 0 and ok.stdout == "fine\n", (name, ok.stderr)
+E   AssertionError: ('coder-repo', 'sh: unknown argument: --coder-repo
+E     usage: test-script run
+E     ')
+E   assert (2 == 0)
+E    +  where 2 = CompletedProcess(args=['/usr/bin/bash', '-c', '. "$1"; USAGE_LINES=("usage: test-script run"); SUBCMD=run; parse_flags...ol/scripts/common.sh'], returncode=2, stdout='', stderr='sh: unknown argument: --coder-repo\nusage: test-script run\n').returncode
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_build_template.py::test_each_coder_flag_accepts_a_good_value_and_stores_it
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[acme]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[acme/]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[/tools]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[acme/too/many]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[ac me/tools]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[acme/tools;x]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_repo_is_refused[a b/c]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[a/b.yml]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[build]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[build.yml.txt]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[build.json]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[.yml]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[-x.yml]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[a b.yml]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_workflow_is_refused[x.yml;y]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_ref_is_refused[a..b]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_ref_is_refused[..]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_ref_is_refused[-x]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_ref_is_refused[a b]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_ref_is_refused[a;b]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_malformed_coder_ref_is_refused[a~1]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag[--coder-repo--acme/tools---coder-repo needs owner/repo]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag[--coder-workflow--build.yml---coder-workflow needs a workflow file name]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag[--coder-ref--stage-the value of --coder-ref is not a branch name]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag[--coder-repo---commit---coder-repo needs owner/repo]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag[--coder-workflow---commit---coder-workflow needs a workflow file name]
+FAILED tests/skills/test_release_testing_build_template.py::test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag[--coder-ref---commit-the value of --coder-ref is not a branch name]
+FAILED tests/skills/test_release_testing_build_template.py::test_the_upstream_project_is_refused_as_coder_repo_in_any_letter_case
+FAILED tests/skills/test_release_testing_build_template.py::test_a_repeated_flag_is_refused_only_when_no_repeat_is_on
+FAILED tests/skills/test_release_testing_build_template.py::test_the_seen_list_is_reset_at_the_start_of_every_call
+FAILED tests/skills/test_release_testing_build_template.py::test_names_not_in_the_allowed_list_are_refused_as_unknown_options
+FAILED tests/skills/test_release_testing_build_template.py::test_need_set_knows_the_three_coder_names
+============================== 33 failed in 0.38s ==============================

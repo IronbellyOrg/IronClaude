@@ -1,0 +1,13 @@
+$ uv run pytest tests/skills/test_release_testing_protocol.py -q
+
+============================== 84 passed in 3.61s ==============================
+$ uv run pytest tests/skills/test_worker_contract.py -q
+
+============================= 1554 passed in 5.73s =============================
+$ uv run pytest tests/skills/test_release_testing_build_template.py tests/commands/test_release_testing_command.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_e2e_install.py -q
+
+============================= 249 passed in 55.39s =============================
+$ uv run ruff check tests/skills/test_release_testing_protocol.py
+All checks passed!
+$ grep for dashes, the word main and gh workflow run / coder update in the three refs (empty = none)
+done

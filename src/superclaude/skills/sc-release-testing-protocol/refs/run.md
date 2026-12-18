@@ -8,6 +8,7 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
 - Trust: a step file is read from the candidate commit, which `promote.sh` accepts only when it is already in the development history (reviewed code). Its commands run with this session's own access: the throwaway HOME keeps the real HOME files out of the test, it is not a sandbox. Read each command before you run it; do not run one that pushes, posts, deletes outside the test folder or sends a real token, and tell the owner which step it is.
 - Tier A and B run in this session or in a helper agent, which `refs/helpers.md` says how to brief and check; only this session posts. Tier C runs in a live interactive session, which `refs/helpers.md` says how to start and drive. A step marked `[NOT RUN: 16 Nov ruling]` is not run.
 - A step marked `[PERSON]` is done by a person: post the evidence they paste. The row stays `MISSING` until it is posted. A `human` row is never run by this session: list it in `human_open`.
+- A `live` row waits for the ending line of the build of the head it runs on (Wave 2 of `SKILL.md`); a row of another runner does not wait for it.
 
 ## Evidence and grading
 
@@ -28,7 +29,7 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
 | `ROW <id> MISSING RERUN` | Run that row again on the live head and post its result |
 | `never_waived <id>:` | A safety row: tell the owner it cannot be waived; it must pass, or the candidate is dropped |
 | `not_waived <id>:` | A Blocking finding with the basis Safety is never waived, on any row: tell the owner as above |
-| `MERGED pr=<n> commit=<M2> head=<sha>` and `already_final merge pr=<n> commit=<M2>` | Show the owner `gh workflow run <workflow> --repo <coder-repo> -f sha=<M2>` and `coder update <workspace>`, and run neither: a person runs the first, merges the pin pull request it opens, then runs the second. No path of this skill changes the Coder repo |
+| `MERGED pr=<n> commit=<M2> head=<sha>` and `already_final merge pr=<n> commit=<M2>` | Printed by `promote.sh merge` for a fix pull request: note `<M2>` and start the build once per fix cycle, for the last `commit=` of the cycle, as Wave 3 of `SKILL.md` says, after an earlier session-started build has ended. The same lines printed by `promote.sh run` start nothing: its `PROMOTED` line does. No path of this skill changes the Coder repo except that one dispatch; making the version active and updating the test workspace is a person's step and is said in words only |
 
 ## The rerun rule
 

@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: release testing starts the Coder test template build
+
+- `/sc:release-testing` now starts the Coder test template build for the promoted commit itself, once the commit is on the staging branch. The new `scripts/build-template.sh run` dispatches the staging template workflow of the Coder repository for that commit from your own session (no token is stored in this repository), reads that one run back and reports the new template version (`stg-<short sha>-...`). A build that already ran for the commit is reused and not started again. It never prints a command for you to run. (This answers GitHub issue 1432 of the fork, "Release-testing should start the Coder staging template build itself after it promotes a commit to staging".)
+- The Coder repository, the workflow file and the branch it runs from are skill settings with defaults: `CODER_REPO`, `CODER_WORKFLOW` and `CODER_REF`. The command takes two new options, `--coder-repo <owner/repo>` and `--coder-workflow <file>`, to override the first two for one run; the public upstream project is refused as a Coder repository.
+- A failed, timed out or unreadable build is reported and the release tests go on; the build never stops a run. The schedule of the Coder workflow stays as a backstop.
+- The skill still never writes to the Coder repo except through that one dispatch. Tests use a fake `gh` and never dispatch a live build.
+
 ### Changed: release prep runs the docs update before the merge, with no tag needed
 
 - `/sc:release-prep` (with the version typed) now makes the docs update itself, so the release docs and install scripts are current before the merge and no tag is needed. After the prep commit it runs `/sc:post-release` through its `DOCS_SYNC` setting, checks that the five prep files are byte for byte unchanged, and makes a second commit `docs(release): sync the docs of X.Y.Z`; the prep pull request carries both commits. It never prints a command for you to run for the docs. (This answers GitHub issue 1374 of the fork, "Release-prep should nest post-release so the release docs are updated before the merge, with no tag needed".)

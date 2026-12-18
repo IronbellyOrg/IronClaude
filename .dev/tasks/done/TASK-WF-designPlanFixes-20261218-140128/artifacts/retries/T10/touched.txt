@@ -1,0 +1,3 @@
+docs/testing/release/G01-routing-help.md
+docs/testing/release/README.md
+tests/skills/test_release_testing_build_template.py

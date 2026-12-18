@@ -1,0 +1,66 @@
+=== control: the real script, nothing added
+  ====================== 8 passed, 132 deselected in 3.19s =======================
+=== canary: the script prints the GH_TOKEN value
+  mutation: 208a209
+  mutation: >     echo "token=${GH_TOKEN:-}"
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_gh_token_canary_is_in_no_output_and_no_recorded_call
+  ================= 1 failed, 7 passed, 132 deselected in 3.03s ==================
+=== gh_api: the script makes a gh api call
+  mutation: 309a310
+  mutation: >     gh_call api user >/dev/null 2>&1 || true
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_only_the_three_gh_subcommands_are_called_and_none_of_the_forbidden_ones
+  ================= 1 failed, 7 passed, 132 deselected in 3.03s ==================
+=== unscoped: a message names a gh command without --repo
+  mutation: 309a310
+  mutation: >     printf '%s\n' "slow: gh run list may take a while" >&2
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_a6_scan_finds_no_unscoped_gh_line_in_the_script_alone
+  ================= 1 failed, 7 passed, 132 deselected in 2.88s ==================
+=== writes_file: the script writes a file in the temporary folder
+  mutation: 309a310
+  mutation: >     : > "${TMPDIR:-/tmp}/build-template-leftover.txt"
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_script_writes_no_file_and_makes_no_folder
+  ================= 1 failed, 7 passed, 132 deselected in 2.86s ==================
+=== git_call: the script makes a git call
+  mutation: 309a310
+  mutation: >     git rev-parse HEAD >/dev/null 2>&1 || true
+  FAILED tests/skills/test_release_testing_build_template.py::test_the_script_has_no_forbidden_gh_word_and_no_git_call
+  ================= 1 failed, 7 passed, 132 deselected in 2.89s ==================
+=== bound_gone: an assignment of a bound is removed
+  mutation: 58d57
+  mutation: < SCAN_BOUND=600
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_bounds_of_the_header_are_assignments_of_the_script
+  ================= 1 failed, 7 passed, 132 deselected in 2.88s ==================
+=== control: the real script, nothing added
+  ====================== 9 passed, 132 deselected in 2.89s =======================
+=== canary: the script prints the GH_TOKEN value
+  mutation: 208a209
+  mutation: >     echo "token=${GH_TOKEN:-}"
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_gh_token_canary_is_in_no_output_and_no_recorded_call
+  ================= 1 failed, 8 passed, 132 deselected in 3.61s ==================
+=== gh_api: the script makes a gh api call
+  mutation: 309a310
+  mutation: >     gh_call api user >/dev/null 2>&1 || true
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_only_the_three_gh_subcommands_are_called_and_none_of_the_forbidden_ones
+  ================= 1 failed, 8 passed, 132 deselected in 3.38s ==================
+=== unscoped: a message names a gh command without --repo
+  mutation: 309a310
+  mutation: >     printf '%s\n' "slow: gh run list may take a while" >&2
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_a6_scan_finds_no_unscoped_gh_line_in_the_script_alone
+  ================= 1 failed, 8 passed, 132 deselected in 2.96s ==================
+=== writes_file: the script writes a file in the temporary folder
+  mutation: 309a310
+  mutation: >     : > "${TMPDIR:-/tmp}/build-template-leftover.txt"
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_script_writes_no_file_and_makes_no_folder
+  ================= 1 failed, 8 passed, 132 deselected in 2.98s ==================
+=== git_call: the script makes a git call
+  mutation: 309a310
+  mutation: >     git rev-parse HEAD >/dev/null 2>&1 || true
+  FAILED tests/skills/test_release_testing_build_template.py::test_the_script_has_no_forbidden_gh_word_and_no_git_call
+  ================= 1 failed, 8 passed, 132 deselected in 3.26s ==================
+=== bound_gone: an assignment of a bound is removed
+  mutation: 58d57
+  mutation: < SCAN_BOUND=600
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_bounds_of_the_header_are_assignments_of_the_script
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_numbers_of_the_skill_text_check_are_read_from_the_script
+  FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_skill_text_states_none_of_the_bound_numbers
+  ================= 3 failed, 6 passed, 132 deselected in 3.03s ==================
