@@ -518,25 +518,8 @@ def _file_asks(
     return asks
 
 
-def _same_exchange(
-    records: list[dict], index: dict, a: AskEvidence, b: AskEvidence
-) -> bool:
-    """True when both asks sit in the records and no person's reply lies between them."""
-    m, n = index.get(a.record_uuid), index.get(b.record_uuid)
-    if m is None or n is None:
-        return False
-    low, high = sorted((m, n))
-    return not any(_is_human_reply(r) for r in records[low + 1 : high])
-
-
 def _norm_path(path: str) -> str:
     return path[2:] if path.startswith("./") else path
-
-
-def _names_file(announcement: AskEvidence, path: str) -> bool:
-    """True when the ask's ``Evidence:`` line names the file's path."""
-    evidence = ask_format.parse(announcement.question)["evidence"]
-    return any(_norm_path(token) == _norm_path(path) for token in evidence)
 
 
 def _dedupe_announcements(
@@ -553,23 +536,34 @@ def _dedupe_announcements(
     A file ask no ask names gets ``unannounced``."""
     drop: set[str] = set()
     kept_files: list[AskEvidence] = []
+    # Each announcement is parsed once and indexed by the file path its Evidence line names, so a file
+    # ask meets only the announcements that name its path, and a person's reply is a binary search.
+    humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
+    by_path: dict[str, list[tuple[AskEvidence, str, bool]]] = {}
+    for answered, group in ((False, asks), (True, answered_dispatch)):
+        for c in group:
+            if c.kind not in ("marker", "dispatch"):
+                continue
+            block = _norm_block(_strip_marker(c.question))
+            named_paths = {
+                _norm_path(token) for token in ask_format.parse(c.question)["evidence"]
+            }
+            for named_path in named_paths:
+                by_path.setdefault(named_path, []).append((c, block, answered))
     for f in files:
         path = f.source_path or ""
         named = False
         removed = False
-        for c in [*asks, *answered_dispatch]:
-            if c.kind not in ("marker", "dispatch") or not _same_exchange(
-                records, index, f, c
-            ):
-                continue
-            if not _names_file(c, path):
+        f_block = _norm_block(_strip_marker(f.question))
+        m = index.get(f.record_uuid)
+        for c, block, answered in by_path.get(_norm_path(path), []):
+            n = index.get(c.record_uuid)
+            if m is None or n is None or _any_between(humans, min(m, n), max(m, n)):
                 continue
             named = True
-            if _norm_block(_strip_marker(c.question)) != _norm_block(
-                _strip_marker(f.question)
-            ):
+            if block != f_block:
                 continue
-            if c in answered_dispatch:
+            if answered:
                 removed = True
             else:
                 drop.add(c.ask_id)

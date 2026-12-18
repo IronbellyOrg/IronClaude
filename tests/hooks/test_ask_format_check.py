@@ -551,6 +551,17 @@ def test_a_field_only_edit_of_an_existing_ask_file_is_checked(tmp_path):
     assert json.loads(done.stub_stdin) == {**edit, "root": str(tmp_path)}
 
 
+def test_a_field_only_edit_is_probed_when_the_working_directory_is_the_filesystem_root(
+    tmp_path,
+):
+    target = tmp_path / "hold.md"
+    target.write_text("---\nask_format: 1\n---\n\n" + FILE_BLOCK)
+    edit = {"file_path": str(target), "old_string": "fact", "new_string": "x"}
+    payload = {**tool_payload("Edit", edit), "cwd": "/"}
+    done = run(tmp_path, "pre-tool", payload, reply=BAD)
+    assert done.calls == ["asks check --stdin --source edit"]
+
+
 def test_a_field_only_edit_outside_the_working_directory_is_not_probed(tmp_path):
     work = tmp_path / "work"
     work.mkdir()

@@ -245,6 +245,7 @@ ask_edit_in_ask_file() {
     [ -n "$path" ] && [ -n "$root" ] || return 1
     real=$(realpath -- "$path" 2>/dev/null) || return 1
     real_root=$(realpath -- "$root" 2>/dev/null) || return 1
+    real_root=${real_root%/} # a root of "/" becomes "", so the pattern below is "/*"
     case $real in
     "$real_root"/*) ;;
     *) return 1 ;;

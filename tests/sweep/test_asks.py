@@ -1406,6 +1406,50 @@ def test_an_equal_announcement_leaves_one_ask_under_the_write_id(tmp_path):
     assert "unannounced" not in ask.quality
 
 
+def test_each_file_ask_is_matched_to_the_announcement_that_names_its_path(tmp_path):
+    other_path = "/work/holds/hold-2.md"
+    other_block = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, other_path)
+    said = _text("assistant", BLOCK_NAMING_THE_FILE + "\n\n" + other_block)
+    records = [
+        said,
+        _write("toolu_A", HOLD_PATH, HOLD_FILE),
+        _result("toolu_A"),
+        _write("toolu_B", other_path, HOLD_FILE.replace(HOLD_PATH, other_path)),
+        _result("toolu_B"),
+    ]
+    asks = _all_asks(tmp_path, records)
+    assert sorted(a.kind for a in asks) == [
+        "file",
+        "file",
+    ]  # both announcements dropped
+    assert all("unannounced" not in a.quality for a in asks)
+
+
+def test_announcement_matching_stays_fast_for_hundreds_of_pairs():
+    import time
+
+    from superclaude.cli.sweep import asks as asks_module
+
+    announcements, files, records = [], [], []
+    for k in range(800):
+        path = f"/work/holds/hold-{k}.md"
+        block = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, path)
+        records += [
+            {"type": "assistant", "uuid": f"m{k}"},
+            {"type": "assistant", "uuid": f"f{k}"},
+        ]
+        announcements.append(AskEvidence(f"m{k}", "marker", block, record_uuid=f"m{k}"))
+        files.append(
+            AskEvidence(f"f{k}", "file", block, record_uuid=f"f{k}", source_path=path)
+        )
+    index = {r["uuid"]: i for i, r in enumerate(records)}
+    started = time.monotonic()
+    kept = asks_module._dedupe_announcements(announcements, files, [], records, index)
+    assert time.monotonic() - started < 5
+    assert len(kept) == 800 and all(a.kind == "file" for a in kept)
+    assert all("unannounced" not in a.quality for a in kept)
+
+
 def test_a_differing_announcement_keeps_both_asks(tmp_path):
     other = BLOCK_NAMING_THE_FILE.replace("Recommend: First", "Recommend: Second")
     said = _text("assistant", "I wrote the hold.\n\n" + other)
