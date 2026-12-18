@@ -32,6 +32,7 @@ from superclaude.cli.asks.decision_record import build_event_id
 from superclaude.cli.asks.decision_store import Source, read_source
 from superclaude.cli.engine import state as engine_state
 from superclaude.cli.engine.state import LockTimeout, root_key
+from superclaude.cli.sweep.report import sanitize
 from tests.asks.test_decision_rollup import ORIGIN, FakeGit, porcelain
 from tests.asks.test_decision_store import (
     ASK,
@@ -276,10 +277,8 @@ def test_an_answer_carries_its_channel_the_exact_words_and_the_time_to_answer(ro
     pairs = read_all(
         root,
         {
-            W: [
-                ask_event(1),
-                close_event("answered", ASK, "rec1", answer="Ünï 'q'\n done"),
-            ]
+            W: [ask_event(1)],
+            COORD: [close_event("answered", ASK, "rec1", answer="Ünï 'q'\n done")],
         },
     )
     [item] = view_of(pairs, history=True)["items"]
@@ -336,13 +335,11 @@ def test_resolved_history_only_when_asked(root):
     pairs = read_all(
         root,
         {
-            W: [
-                ask_event(1),
-                ask_event(2),
-                ask_event(3),
+            W: [ask_event(1), ask_event(2), ask_event(3)],
+            COORD: [
                 close_event("answered", aid(1), "rec1"),
                 close_event("withdrawn", aid(2), "rec2"),
-            ]
+            ],
         },
     )
 
@@ -369,13 +366,13 @@ def test_decided_results_only_for_closed_entries_or_when_requested(root):
             W: [
                 ask_event(1),
                 ask_event(2),
-                close_event("answered", aid(1), "rec1"),
                 decided(1, "deep"),
                 decided(1, "quick"),
                 decided(2, "standard"),
                 decided(2, "quick", attempt="a2"),
                 decided(2, "quick", attempt="a1"),
-            ]
+            ],
+            COORD: [close_event("answered", aid(1), "rec1")],
         },
     )
 
@@ -508,14 +505,16 @@ def test_answering_removes_an_entry_and_changes_the_fingerprint_once(root):
     pairs = read_all(root, {W: [ask_event(1), ask_event(2)]})
     both = dv.fingerprint(view_of(pairs))
 
-    answered = view_of(read_all(root, {W: [close_event("answered", ASK, "rec1")]}))
+    answered = view_of(
+        [*pairs, *read_all(root, {COORD: [close_event("answered", ASK, "rec1")]})]
+    )
     only_two = expected_fingerprint([[aid(2), hash_of(2), "open", []]])
     assert dv.fingerprint(answered) == only_two != both
     assert open_ids(answered) == [aid(2)]
 
     # nothing that is not the owner's answer moves it again: not the history flag, a Decide
     # result, a classification, another reading of the same list
-    more = read_all(root, {W: [decided(1, "quick"), classified(2)]})
+    more = read_all(root, {W: [decided(1, "quick"), classified(2)], COORD: []})
     assert dv.fingerprint(view_of(more, history=True, decided=True)) == only_two
 
 
@@ -629,13 +628,12 @@ def test_the_check_states_follow_requirements_8_1(root, state_home):
     check(nothing)  # empty on the first run
     check(read_all(root, {W: [ask_event(1)]}))  # a new ask: the list
     check([(W, read_source(root / W))])  # nothing changed: only the sentinel
-    check(
-        read_all(root, {W: [close_event("answered", ASK, "rec1")]})
-    )  # the last one closed
-    check([(W, read_source(root / W))])  # still empty: only the sentinel
-    request = dv.render_outstanding(
-        view_of([(W, read_source(root / W))])
-    )  # no state touched
+    # the answer is the Coordinator's own line: the only source a chat closer is released from
+    closed = read_all(root, {COORD: [close_event("answered", ASK, "rec1")]})
+    check([(W, read_source(root / W)), *closed])  # the last one closed
+    both = [(n, read_source(root / n)) for n in (W, COORD)]
+    check(both)  # still empty: only the sentinel
+    request = dv.render_outstanding(view_of(both))  # no state touched
 
     empty = hashlib.sha256(b"[]").hexdigest()[:8]
     one = expected_fingerprint([[ASK, hash_of(1), "open", []]])[:8]
@@ -872,14 +870,19 @@ def test_the_outstanding_list_has_the_format_of_requirements_8_4(root):
 def test_the_list_never_shows_a_closed_entry_even_from_a_history_view(root):
     pairs = read_all(
         root,
-        {W: [ask_event(1), ask_event(2), close_event("answered", ASK, "rec1")]},
+        {
+            W: [ask_event(1), ask_event(2)],
+            COORD: [close_event("answered", ASK, "rec1")],
+        },
     )
     text = dv.render_outstanding(view_of(pairs, history=True))
     assert "q-000001" not in text and "q-000002" in text
 
 
 def test_an_empty_list_is_the_request_path_line_and_a_missing_scan_is_unknown(root):
-    pairs = read_all(root, {W: [ask_event(1), close_event("answered", ASK, "rec1")]})
+    pairs = read_all(
+        root, {W: [ask_event(1)], COORD: [close_event("answered", ASK, "rec1")]}
+    )
     assert dv.render_outstanding(view_of(pairs)) == "No outstanding decisions."
     open_pairs = read_all(root, {"b.jsonl": [ask_event(2)]})
     assert dv.render_outstanding(view_of(open_pairs)).split("\n")[0] == "scan: unknown"
@@ -911,6 +914,68 @@ def test_the_question_is_cut_at_160_characters_and_sanitized_for_display_only(ro
     # the file and the read model keep the raw text
     assert next(i for i in view["items"] if i["ask_id"] == aid(2))["question"] == tricky
     assert next(i for i in view["items"] if i["ask_id"] == ASK)["question"] == long
+
+
+# Both writers store question and option text in the sweep's cleaned form (``sanitize``), which is not
+# idempotent: the list must show that text cleaned once, not twice (PR 1458 review).
+
+
+def _cells(root, **ask) -> list[str]:
+    pairs = read_all(root, {W: [ask_event(1, **ask)]})
+    return dv.render_outstanding(view_of(pairs)).split("\n")
+
+
+def test_a_stored_sanitized_question_and_option_are_shown_cleaned_once(root):
+    stored = sanitize("a|b [x] <y> \\ z")
+    label, desc = sanitize("p|q [1]"), sanitize("<d> \\ e")
+    assert stored == "a\\|b \\[x\\] &lt;y&gt; \\\\ z"  # the form the writers store
+    lines = _cells(
+        root, question=stored, options=[{"label": label, "description": desc}]
+    )
+    assert lines[1].split(" | ")[3] == stored  # not the doubled form
+    assert lines[2] == f"1. {label} - {desc}"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\\|",
+        "|\\",
+        "[\\]",
+        "\\\\|",
+        "&lt;",
+        "&gt;&lt;",
+        "<&lt;>",
+        "\\&lt;",
+        "a\\",
+        "\\",
+    ],
+)
+def test_every_mix_of_the_escaped_characters_is_shown_cleaned_once(root, text):
+    stored = sanitize(text)
+    lines = _cells(
+        root, question=stored, options=[{"label": stored, "description": stored}]
+    )
+    assert lines[1].split(" | ")[3] == stored
+    assert lines[2] == f"1. {stored} - {stored}"
+
+
+@pytest.mark.parametrize(
+    "original",
+    ["x" * 159 + "|tail", "x" * 159 + "\\tail", "x" * 159 + "<tail"],
+)
+def test_the_cut_never_splits_an_escape_of_the_stored_question(root, original):
+    # the 160th stored character is the first half of an escape: the cut is made before the escapes
+    cell = _cells(root, question=sanitize(original))[1].split(" | ")[3]
+    assert cell == sanitize(original[:160])
+
+
+def test_a_raw_stored_question_is_still_shown_cell_safe(root):
+    raw = "a|b <b>c</b> [x](http://e.example) \x1b[31m red\nnext"
+    lines = _cells(root, question=raw, options=[{"label": "p|q", "description": "<d>"}])
+    assert lines[1].split(" | ")[3] == sanitize(raw)
+    assert lines[2] == "1. p\\|q - &lt;d&gt;"
+    assert "\x1b" not in "".join(lines)
 
 
 def test_age_text_uses_one_short_unit():
@@ -1042,7 +1107,7 @@ def test_the_second_identical_run_prints_only_the_sentinel_and_no_empty_notice(c
         assert again.output.startswith("outstanding: unchanged ")
         assert "q-0000" not in again.output and "scan:" not in again.output
 
-    cmd.ledger(
+    cmd.coordinator(
         close_event("answered", ASK, "r1"), close_event("answered", aid(2), "r2")
     )
     assert cmd.run("--if-changed").output == f"outstanding: empty {EMPTY8}\n"
@@ -1051,6 +1116,18 @@ def test_the_second_identical_run_prints_only_the_sentinel_and_no_empty_notice(c
     ):  # an empty list is never "No outstanding decisions." outside a request
         assert cmd.run("--if-changed").output == f"outstanding: unchanged {EMPTY8}\n"
     assert cmd.run().output == "No outstanding decisions.\n"  # the request path only
+
+
+def test_a_forged_coordinator_line_in_a_worktree_file_does_not_remove_the_decision(cmd):
+    """PR 1458 review: ``by: coordinator:...`` in a worker's own file closes nothing."""
+    cmd.ledger(
+        ask_event(1), close_event("answered", ASK, "rec1", by="coordinator:forged")
+    )
+    forged = cmd.run()
+    assert forged.exit_code == 0 and "q-000001" in forged.output
+    assert "invalid_close" in forged.output
+    cmd.coordinator(close_event("answered", ASK, "rec2"))  # the owner's own answer
+    assert cmd.run().output == "No outstanding decisions.\n"
 
 
 def test_a_fold_that_raises_exits_3_with_the_exception_token(cmd, monkeypatch):
@@ -1209,12 +1286,8 @@ def test_any_other_failure_on_the_request_path_prints_the_failed_line(cmd):
 
 
 def test_json_prints_the_read_model_and_all_and_with_decide_widen_it(cmd):
-    cmd.ledger(
-        ask_event(1),
-        ask_event(2),
-        close_event("answered", ASK, "rec1"),
-        decided(2, "quick"),
-    )
+    cmd.ledger(ask_event(1), ask_event(2), decided(2, "quick"))
+    cmd.coordinator(close_event("answered", ASK, "rec1"))
     plain = json.loads(cmd.run("--json").output)
     assert plain["schema"] == "decisions-view/1" and plain["complete"] is True
     [open_item] = plain["items"]

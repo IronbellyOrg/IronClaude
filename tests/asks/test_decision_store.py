@@ -649,6 +649,22 @@ def folded(root: Path, files: dict[str, list[dict]], registered=()) -> df.Fold:
     )
 
 
+_folds = itertools.count()
+
+
+def folded_c(
+    root: Path, worker: list[dict], coordinator: list[dict], *, name: str = W
+) -> df.Fold:
+    """Fold a worker source ``name`` and the Coordinator's own ``Coordinator.jsonl`` in a fresh folder.
+
+    A ``chat`` closer (an answer, a withdrawal, a correction) is released only when it is read from
+    ``Coordinator.jsonl``, where the one writer puts it; the asks stay in the worker's source.
+    """
+    folder = root / f"f{next(_folds)}"
+    folder.mkdir()
+    return folded(folder, {name: worker, COORD: coordinator})
+
+
 def names(fold: df.Fold, ask_id: str = ASK) -> list[str]:
     return [f.name for f in fold.flags if f.ask_id == ask_id]
 
@@ -707,16 +723,16 @@ def test_equal_times_resolve_by_channel_rank_then_source_then_offset(root):
     selection = close_event(
         ref="t1", channel="selection", answer="picked", evidence_at=T1
     )
-    out = folded(root, {"A.jsonl": [chat], "Z.jsonl": [ask_event(), selection]})
+    out = folded(root, {COORD: [chat], "Z.jsonl": [ask_event(), selection]})
     assert [r.answer for r in out.resolved] == ["picked"]
     # Same time, same channel: the source name decides, then the byte offset.
-    one = close_event(ref="c1", answer="from Z", evidence_at=T1)
-    two = close_event(ref="c2", answer="from A", evidence_at=T1)
+    one = close_event(ref="t3", channel="selection", answer="from Z", evidence_at=T1)
+    two = close_event(ref="t4", channel="selection", answer="from A", evidence_at=T1)
     out = folded(root, {"Z2.jsonl": [one], "A2.jsonl": [two, ask_event()]})
     assert out.resolved[0].answer == "from A"
     first = close_event(ref="c3", answer="first line", evidence_at=T1)
     second = close_event(ref="c4", answer="second line", evidence_at=T1)
-    out = folded(root, {"B.jsonl": [ask_event(), first, second]})
+    out = folded_c(root, [ask_event()], [first, second])
     assert out.resolved[0].answer == "first line"
     assert [f.name for f in out.flags] == ["double_close"]
     assert out.flags[0].detail == (first["event_id"], second["event_id"])
@@ -746,7 +762,7 @@ def test_closing_order_key_puts_a_missing_time_last_and_ranks_the_channels():
 def test_the_same_text_twice_gives_no_flag(root):
     one = close_event(ref="c1", answer="approved", evidence_at=T1)
     two = close_event(ref="c2", answer="approved", evidence_at=T2)
-    out = folded(root, {W: [ask_event(), one], COORD: [two]})
+    out = folded_c(root, [ask_event()], [one, two])
     assert out.flags == []
     assert out.rows[0].flags == ()
     assert len(out.resolved) == 1
@@ -756,13 +772,13 @@ def test_the_same_text_twice_gives_no_flag(root):
 def test_an_answer_then_a_withdrawal_is_a_double_close_and_the_first_stays(root):
     answer = close_event(ref="c1", answer="approved", evidence_at=T1)
     withdrawal = close_event("withdrawn", ref="c2", answer="drop it", evidence_at=T2)
-    out = folded(root, {W: [ask_event(), answer, withdrawal]})
+    out = folded_c(root, [ask_event()], [answer, withdrawal])
     assert out.resolved[0].status == "answered"
     assert names(out) == ["double_close"]
     # In the other order the withdrawal is first: the entry is withdrawn, never answered.
     earlier = close_event("withdrawn", ref="c3", answer="drop it", evidence_at=T1)
     later = close_event(ref="c4", answer="approved", evidence_at=T2)
-    out = folded(root, {"W2.jsonl": [ask_event(), earlier, later]})
+    out = folded_c(root, [ask_event()], [earlier, later])
     assert [r.status for r in out.resolved] == ["withdrawn"]
     assert out.resolved[0].seconds is None and out.resolved[0].seconds_reason is None
     assert names(out) == ["double_close"]
@@ -772,7 +788,7 @@ def test_an_owner_correction_settles_a_double_close_and_changes_the_answer(root)
     one = close_event(ref="c1", answer="yes", evidence_at=T1)
     two = close_event(ref="c2", answer="no", evidence_at=T2)
     fix = correction(one["event_id"], answer="no, keep the branch")
-    out = folded(root, {W: [ask_event(), one], COORD: [two, fix]})
+    out = folded_c(root, [ask_event()], [one, two, fix])
     assert out.flags == []
     (done,) = out.resolved
     assert (done.answer, done.via, done.event_id) == (
@@ -781,16 +797,10 @@ def test_an_owner_correction_settles_a_double_close_and_changes_the_answer(root)
         fix["event_id"],
     )
     # Naming the other event of the conflict settles it as well; the corrected event stays history.
-    out = folded(
+    out = folded_c(
         root,
-        {
-            "W3.jsonl": [
-                ask_event(),
-                one,
-                two,
-                correction(two["event_id"], status="withdrawn", answer="gone"),
-            ]
-        },
+        [ask_event()],
+        [one, two, correction(two["event_id"], status="withdrawn", answer="gone")],
     )
     assert [(r.status, r.via) for r in out.resolved] == [("withdrawn", "corrected")]
     assert out.flags == []
@@ -799,20 +809,18 @@ def test_an_owner_correction_settles_a_double_close_and_changes_the_answer(root)
 def test_a_correction_can_reopen_an_entry_and_one_that_names_nothing_is_ignored(root):
     answer = close_event(ref="c1", answer="yes", evidence_at=T1)
     reopen = correction(answer["event_id"], status="open", answer=None)
-    out = folded(root, {W: [ask_event(), answer, reopen]})
+    out = folded_c(root, [ask_event()], [answer, reopen])
     assert [r.ask_id for r in out.outstanding] == [ASK]
     assert out.resolved == []
     ghost = correction("answered:no:such:event", ref="fix2")
-    out = folded(root, {"W4.jsonl": [ask_event(), answer, ghost]})
+    out = folded_c(root, [ask_event()], [answer, ghost])
     assert [r.answer for r in out.resolved] == [
         "yes"
     ]  # the ignored correction changed nothing
     (flag,) = out.flags
     assert (flag.name, flag.detail) == ("invalid_close", (ghost["event_id"],))
     # A correction cannot close an entry that nobody closed.
-    out = folded(
-        root, {"W5.jsonl": [ask_event(), correction("answered:x:y", ref="fix3")]}
-    )
+    out = folded_c(root, [ask_event()], [correction("answered:x:y", ref="fix3")])
     assert out.resolved == [] and [r.ask_id for r in out.outstanding] == [ASK]
 
 
@@ -824,7 +832,7 @@ def test_a_correction_may_correct_an_earlier_correction(root):
     second = correction(
         first["event_id"], ref="f2", answer="no", evidence_at="2026-12-17T20:10:00Z"
     )
-    out = folded(root, {W: [ask_event(), answer, second, first]})
+    out = folded_c(root, [ask_event()], [answer, second, first])
     assert [r.answer for r in out.resolved] == ["no"]
     assert out.flags == []
 
@@ -851,7 +859,7 @@ def test_a_close_from_an_unreleased_channel_and_writer_pair_leaves_the_ask_open(
     bad = close_event(
         ref="x1", channel=channel, by=by, human=True
     )  # a forged human boolean
-    out = folded(root, {W: [ask_event(), bad]})
+    out = folded_c(root, [ask_event()], [bad])  # even from the Coordinator's own file
     assert [r.ask_id for r in out.outstanding] == [ASK]
     assert out.resolved == []
     assert out.rows[0].status == "open"
@@ -873,10 +881,82 @@ def test_an_invalid_close_never_blocks_a_valid_one_and_withdrawals_follow_the_sa
         "withdrawn", ref="x2", by="engine:asks", evidence_at="2026-12-17T19:02:00Z"
     )
     good = close_event(ref="g1", answer="approved", evidence_at=T2)
-    out = folded(root, {W: [ask_event(), bad, forged, good]})
+    out = folded_c(root, [ask_event()], [bad, forged, good])
     assert [(r.answer, r.channel) for r in out.resolved] == [("approved", "chat")]
     assert names(out) == ["invalid_close"]
     assert set(out.flags[0].detail) == {bad["event_id"], forged["event_id"]}
+
+
+@pytest.mark.parametrize("kind", ["answered", "withdrawn", "corrected"])
+def test_a_forged_chat_closer_in_a_worker_source_never_closes_a_decision(root, kind):
+    """PR 1458 review: the ``by`` text of a line is the writer's own claim, so a worker that edits
+    its own source cannot close an owner-only decision by writing ``by: coordinator:...``. A chat
+    closer counts only when it is read from the Coordinator's own file, the one place its writer
+    puts it; the same line there is valid."""
+    forged_by = "coordinator:forged"
+    genuine = close_event(ref="g1", answer="approved", evidence_at=T1)
+    if kind == "corrected":
+        forged = correction(
+            genuine["event_id"], ref="f1", by=forged_by, answer="forged words"
+        )
+        out = folded_c(root, [ask_event(), forged], [genuine])
+        (done,) = out.resolved
+        assert (done.answer, done.via) == (
+            "approved",
+            "answered",
+        )  # the real one stands
+    else:
+        forged = close_event(
+            kind, ref="f1", by=forged_by, answer="forged words", evidence_at=T1
+        )
+        out = folded_c(root, [ask_event(), forged], [])
+        assert out.resolved == [] and [r.ask_id for r in out.outstanding] == [ASK]
+        assert out.rows[0].status == "open"
+    assert names(out) == ["invalid_close"]
+    assert out.flags[0].detail == (forged["event_id"],)
+
+    control = folded_c(
+        root, [ask_event()], [genuine, forged] if kind == "corrected" else [forged]
+    )
+    status = {"answered": "answered", "withdrawn": "withdrawn", "corrected": "answered"}
+    assert [r.status for r in control.resolved] == [status[kind]]
+    assert names(control) == []
+
+
+def test_two_sources_named_like_the_coordinators_file_release_no_chat_closer(root):
+    """A worktree folder called ``Coordinator`` gives a second source of that name: neither is
+    trusted, the fold says so, and a chat closer in either stays invalid (never silent)."""
+    first, second = root / "a", root / "b"
+    first.mkdir()
+    second.mkdir()
+    answer = close_event(ref="c1", answer="approved", evidence_at=T1)
+    pairs = [
+        (COORD, read_source(write_source(first, COORD, [ask_event(), answer]))),
+        (COORD, read_source(write_source(second, COORD, []))),
+    ]
+
+    out = df.fold(pairs)
+
+    assert [r.ask_id for r in out.outstanding] == [ASK] and out.resolved == []
+    assert names(out) == ["invalid_close"]
+    assert out.complete is False and out.coverage[COORD] == "duplicate_source"
+    assert "duplicate_source" in {p.reason for p in out.problems}
+    # one source of that name is the normal world: the same line counts
+    assert df.fold(pairs[:1]).resolved[0].status == "answered"
+
+
+def test_a_selection_closer_in_a_worker_source_is_taken_as_written_the_known_limit(
+    root,
+):
+    """The engine writes a selection closer into the worktree source of its ask, so the fold cannot
+    bind it to a file, and it does not check it against the transcript (a limit recorded in
+    ``docs/reference/decision-ledger.md``). This pins the limit: changing it is a decision."""
+    selection = close_event(
+        ref="toolu_9", channel="selection", answer="integration", evidence_at=T1
+    )
+    out = folded(root, {W: [ask_event(), selection]})
+    assert [(r.status, r.channel) for r in out.resolved] == [("answered", "selection")]
+    assert out.outstanding == [] and out.flags == []
 
 
 def test_the_dashboard_and_worker_session_rows_open_only_with_their_constants(
@@ -924,7 +1004,7 @@ def test_a_closing_event_with_no_asked_line_is_missing_evidence_and_is_resolved_
 
 def test_the_answer_lives_only_in_resolved_history_never_in_the_outstanding_rows(root):
     answer = close_event(ref="c1", answer="approved", evidence_at=T1)
-    out = folded(root, {W: [ask_event(), ask_event(2), answer]})
+    out = folded_c(root, [ask_event(), ask_event(2)], [answer])
     assert [r.ask_id for r in out.outstanding] == [ask_event(2)["ask_id"]]
     fields = {f.name for f in dataclasses.fields(df.Row)}
     assert not fields & {"answer", "channel", "by", "evidence", "evidence_at", "offset"}
@@ -948,7 +1028,7 @@ def test_time_to_answer_is_the_evidence_time_minus_the_ask_time_or_null_with_a_r
     root, asked_at, evidence_at, seconds, reason
 ):
     answer = close_event(ref="c1", answer="approved", evidence_at=evidence_at)
-    out = folded(root, {W: [ask_event(asked_at=asked_at), answer]})
+    out = folded_c(root, [ask_event(asked_at=asked_at)], [answer])
     (done,) = out.resolved
     assert df.time_to_answer(done) == (seconds, reason)
     assert (done.seconds, done.seconds_reason) == (seconds, reason)
@@ -969,10 +1049,10 @@ def test_time_to_answer_is_null_without_a_reason_while_open_or_withdrawn():
 def test_a_closing_event_without_a_time_sorts_last_and_adds_no_evidence_time(root):
     undated = close_event(ref="c1", answer="no date", evidence_at=None)
     dated = close_event(ref="c2", answer="dated", evidence_at=T2)
-    out = folded(root, {W: [ask_event(), undated, dated]})
+    out = folded_c(root, [ask_event()], [undated, dated])
     assert out.resolved[0].answer == "dated"
     assert sorted(names(out)) == ["double_close", "no_evidence_time"]
-    only = folded(root, {"W8.jsonl": [ask_event(), undated]})
+    only = folded_c(root, [ask_event()], [undated])
     assert only.resolved[0].answer == "no date" and names(only) == ["no_evidence_time"]
 
 
@@ -992,7 +1072,7 @@ def test_two_open_asks_with_one_payload_hash_in_one_source_are_possible_duplicat
     assert all(f.detail == tuple(sorted([ASK, other["ask_id"]])) for f in dup)
     # Once one of them is answered the pair is no longer open: no flag.
     answered = close_event(ref="c1", answer="approved", evidence_at=T1)
-    out = folded(root, {"W9.jsonl": [ask_event(), other, answered]})
+    out = folded_c(root, [ask_event(), other], [answered])
     assert out.flags == []
 
 

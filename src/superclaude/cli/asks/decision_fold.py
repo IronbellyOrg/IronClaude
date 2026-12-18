@@ -4,7 +4,13 @@
 of the events it is given: the same sources in any order give a byte-identical ``Fold`` (see
 ``Fold.to_json``). Status is derived only from closing events (``answered``, ``withdrawn``,
 ``corrected``), and a closing event counts only when its ``channel`` and ``by`` pair is a released
-row of the authority table (requirements 7.1). Annotations (``flagged``, ``classified``,
+row of the authority table (requirements 7.1). The ``by`` text of a line is the writer's own claim,
+so it is never the whole proof: a ``chat`` closer (always the owner's answer through ``asks
+answer``) also has to be read from ``Coordinator.jsonl``, the one file its writer appends to. The
+same line in a worktree source or a mirror is an ``invalid_close``; two sources of that name are
+trusted by neither (``duplicate_source``). A ``selection`` closer is written into the worktree
+source of its ask, so it cannot be bound to a file and is taken as written (not verified against
+the transcript: a limit recorded in ``docs/reference/decision-ledger.md``). Annotations (``flagged``, ``classified``,
 ``decided``, ``repaired``, ``source_retired``) and unknown event names never change status, so
 worker completion, ``asks.json`` resolutions, nudges and Decide output cannot close an entry.
 
@@ -23,9 +29,11 @@ from typing import Any
 
 from . import decision_record as record
 from .decision_record import Problem
-from .decision_store import ReadResult, Source
+from .decision_store import COORDINATOR_SOURCE, ReadResult, Source
 
 CLOSING_EVENTS = ("answered", "withdrawn", "corrected")
+# The one source a ``chat`` closer is released from: the Coordinator checkout's own file.
+COORDINATOR_FILE = f"{COORDINATOR_SOURCE}.jsonl"
 # Policy order of the channels when two closing events carry the same time (requirements 5.7).
 # ``worker_session`` is not in the ordering rule; it ranks last and is not released in version 1.
 CHANNEL_RANK = {
@@ -70,12 +78,17 @@ class Located:
         return self.event["event_id"]
 
 
-def _released(event: dict) -> bool:
+def _released(event: dict, source: str = "", coordinator: str | None = None) -> bool:
     """True when the ``channel`` and ``by`` pair of a closing event is a released authority row.
 
     ``selection`` is written by the asks engine module, ``chat`` by a coordinator's
     ``superclaude asks answer``; ``relay`` has no writer in version 1; ``dashboard`` and
     ``worker_session`` are released only by their constants (both False in version 1).
+
+    ``by`` is text any writer of the file can type, so a ``chat`` closer is also released only
+    when ``source`` (the file the line was read from) is ``coordinator``, the trusted name of the
+    Coordinator's own file, or None when that name is not trusted (``fold``). ``asks answer`` is
+    the only writer of a chat closer and appends to that file alone.
     """
     channel, by = event.get("channel"), event.get("by")
     if not isinstance(by, str):
@@ -83,7 +96,12 @@ def _released(event: dict) -> bool:
     if channel == "selection":
         return event["event"] == "answered" and by == "engine:asks"
     if channel == "chat":
-        return by.startswith("coordinator:") and len(by) > len("coordinator:")
+        return (
+            coordinator is not None
+            and source == coordinator
+            and by.startswith("coordinator:")
+            and len(by) > len("coordinator:")
+        )
     if channel == "worker_session":
         return record.WORKER_SESSION_CLOSURE_RELEASED and by == "engine:asks"
     if channel == "dashboard":
@@ -244,13 +262,18 @@ class _Settled:
     flags: list[Flag]
 
 
-def _settle(ask_id: str, items: list[Located], has_asked: bool) -> _Settled:
+def _settle(
+    ask_id: str, items: list[Located], has_asked: bool, coordinator: str | None
+) -> _Settled:
     """Status and computed flags of one ask from its closing events (requirements 5.7, 7.8)."""
     flags: list[Flag] = []
     valid = sorted(
-        (loc for loc in items if _released(loc.event)), key=lambda loc: loc.key
+        (loc for loc in items if _released(loc.event, loc.source, coordinator)),
+        key=lambda loc: loc.key,
     )
-    invalid = [loc for loc in items if not _released(loc.event)]
+    invalid = [
+        loc for loc in items if not _released(loc.event, loc.source, coordinator)
+    ]
     base = [loc for loc in valid if loc.event["event"] != "corrected"]
     # A correction counts only when it names a closing event that stands: a base one, or an
     # earlier correction. Otherwise it is ignored and shown as ``invalid_close``.
@@ -345,10 +368,16 @@ def fold(
     is the "source name" of the closing order. ``registered`` are the registered checkouts: one
     that has no entry in ``sources`` is missing evidence (``missing_source``), never an empty
     ledger. The result does not depend on the order of ``sources``.
+
+    A ``chat`` closer is released only from the source named ``Coordinator.jsonl``. When two
+    sources carry that name (a worktree folder called ``Coordinator``) neither is trusted: the fold
+    is incomplete (coverage and problem ``duplicate_source``) and no chat closer is released.
     """
     named = sorted(
         ((_file_name(name), result) for name, result in sources), key=lambda p: p[0]
     )
+    copies = [name for name, _ in named].count(COORDINATOR_FILE)
+    coordinator = COORDINATOR_FILE if copies == 1 else None
     asked: dict[str, Located] = {}
     closers: dict[str, list[Located]] = defaultdict(list)
     problems: list[Problem] = []
@@ -366,6 +395,9 @@ def fold(
                     asked[event["ask_id"]] = loc
             elif event["event"] in CLOSING_EVENTS:
                 closers[event["ask_id"]].append(loc)
+    if copies > 1:  # two claimants of the trusted name: say so, trust neither
+        coverage[COORDINATOR_FILE] = "duplicate_source"
+        problems.append(Problem(COORDINATOR_FILE, -1, "duplicate_source"))
     for source in registered:
         name = _file_name(source.name)
         if name not in coverage:
@@ -377,7 +409,9 @@ def fold(
     flags: list[Flag] = []
     for ask_id in sorted(asked.keys() | closers.keys()):
         head = asked.get(ask_id)
-        settled = _settle(ask_id, closers.get(ask_id, []), head is not None)
+        settled = _settle(
+            ask_id, closers.get(ask_id, []), head is not None, coordinator
+        )
         asked_at = head.event["asked_at"] if head else None
         if settled.applied is not None and settled.status != "open":
             resolved.append(_resolved(settled.applied, settled.status, asked_at))

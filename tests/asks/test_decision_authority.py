@@ -842,11 +842,25 @@ def root(tmp_path: Path) -> Path:
 
 
 def fold_of(root: Path, events: list[dict], registered=()) -> df.Fold:
-    """Fold ``events`` written into one fresh source file under ``root``."""
-    name = f"s{next(_counter)}.jsonl"
+    """Fold ``events`` written into one fresh ``Coordinator.jsonl`` under ``root``.
+
+    The file is the Coordinator's own: the only source a ``chat`` closer is released from
+    (``decision_fold._released``). A closer in a worker source is tested with ``fold_from``.
+    """
+    folder = root / f"c{next(_counter)}"
+    folder.mkdir()
+    name = "Coordinator.jsonl"
     return df.fold(
-        [(name, read_source(write_source(root, name, events)))], registered=registered
+        [(name, read_source(write_source(folder, name, events)))],
+        registered=registered,
     )
+
+
+def fold_from(root: Path, name: str, events: list[dict]) -> df.Fold:
+    """Fold ``events`` written into one fresh source file called ``name`` (a worker's, say)."""
+    folder = root / f"c{next(_counter)}"
+    folder.mkdir()
+    return df.fold([(name, read_source(write_source(folder, name, events)))])
 
 
 def flag_names(out: df.Fold) -> list[str]:

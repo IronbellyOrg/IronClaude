@@ -490,10 +490,30 @@ def age_text(seconds: int | None) -> str:
     return f"{seconds // 86400}d"
 
 
+_SWEEP_ESCAPES = re.compile(r"\\([\\|\[\]])|&(lt|gt);")
+
+
+def _unescape(text: Any) -> Any:
+    """Undo the six escapes of ``sweep.report.sanitize`` in one left-to-right pass.
+
+    Both ledger writers store question and option text in the sweep's cleaned form (so their payload
+    hashes agree), and ``sanitize`` is not idempotent: running it again doubles every backslash it
+    added. Display undoes the escapes first and cleans once. The result is always passed through
+    ``sanitize`` before it is shown, so text that was never cleaned stays cell-safe (it loses one
+    backslash level where it held a backslash before ``\\ | [ ]``).
+    """
+    if not isinstance(text, str):
+        return text
+    return _SWEEP_ESCAPES.sub(
+        lambda m: m.group(1) or ("<" if m.group(2) == "lt" else ">"), text
+    )
+
+
 def _option_lines(options: list | None) -> list[str]:
     lines = []
     for i, option in enumerate(options or [], 1):  # numbered as in the relay body
-        label, description = option.get("label", ""), option.get("description", "")
+        label = _unescape(option.get("label", ""))
+        description = _unescape(option.get("description", ""))
         lines.append(
             sanitize(f"{i}. {label}" + (f" - {description}" if description else ""))
         )
@@ -528,7 +548,8 @@ def render_outstanding(view: dict) -> str:
                     ", ".join(i["code"] or i["ask_id"] for i in group),
                     sanitize(item["worktree"] or "-"),
                     age_text(item["age_s"]),
-                    sanitize((item["question"] or "-")[:QUESTION_CHARS]),
+                    # undone before the cut, so the cut never lands inside an escape
+                    sanitize(_unescape(item["question"] or "-")[:QUESTION_CHARS]),
                     ",".join(flags) or "-",
                 ]
             )

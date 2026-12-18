@@ -28,8 +28,10 @@ which the caller has proven (requirements 10.3: "only after an adapter proves it
 detector ask id. Never join by question text."). A key without a proof, or a proof naming an ask
 the view does not hold, joins nothing. ``question_line`` applies the 400 character payload cap of
 ``parse._read_payload`` (``ASK_CAP``, the same sanitize, strip and ``...`` cut) to the one-line
-form of the question; the verbatim question stays in ``question`` (requirements 10.3: "the exact
-question").
+form of the question; the question as the ledger stores it stays in ``question`` (requirements
+10.3: "the exact question"). The ledger stores it in the sweep-cleaned form (``sanitize`` of
+``sweep/report.py``: line breaks folded; backslash, pipe, angle and square brackets escaped), not as
+the worker wrote it.
 """
 
 from __future__ import annotations

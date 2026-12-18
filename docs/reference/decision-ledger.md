@@ -4,7 +4,7 @@ This page defines the record format (version 1) of the outstanding-decision ledg
 
 ## Privacy
 
-The sources hold question text and owner answers verbatim: the words are stored exactly as written, with no redaction. They are therefore private. Every source and mirror file is created with mode 0600 and every folder that holds them with mode 0700, and a writer refuses a symbolic link as a source. Display code cleans the text before it is shown; the file never does.
+The sources hold the owner's answers (`answer`, `reason`) and the flag `words` verbatim: those words are stored exactly as written, with no redaction. Question and option text is not verbatim: it is stored in the form the sweep publishes (`sanitize` in `src/superclaude/cli/sweep/report.py`), in which line breaks and tabs become a space, control, escape and bidi characters are dropped, and `\`, `|`, `<`, `>`, `[` and `]` are escaped. Both writers (the forward reader and the scan) store that one form on purpose, so their payload hashes agree and a later scan finds no `payload_conflict`. The exact words of a question cannot be recovered from the file. The files are therefore private. Every source and mirror file is created with mode 0600 and every folder that holds them with mode 0700, and a writer refuses a symbolic link as a source. Display code undoes those escapes and cleans the text once before it is shown; the file never cleans an answer, a reason or flag words.
 
 ## Files
 
@@ -12,6 +12,12 @@ The sources hold question text and owner answers verbatim: the words are stored 
 - The Coordinator source, `<Coordinator root>/.dev/decisions/Coordinator.jsonl`, holds the events written by the coordinator and the events of asks that match no registered worktree.
 - A mirror, `<Coordinator root>/.dev/decisions/<worktree-name>.jsonl`, is a byte copy of a worktree source.
 - `decisions.lock` beside the files serializes the writers of one folder.
+
+## Who may close a decision
+
+The fold decides who closed a decision from where a line was read, never from the line's own `by` text, which anyone who can edit a file can write. A `chat` closer (an `answered`, `withdrawn` or `corrected` line with `channel: chat`) counts only when it is read from `Coordinator.jsonl`, the one file its writer (`superclaude asks answer`, run in the Coordinator checkout) appends to. The same line in a worktree source or in a mirror is kept, shown with the `invalid_close` flag, and closes nothing. When two sources carry the name `Coordinator.jsonl` (a worktree folder called `Coordinator`), neither is trusted: the fold is incomplete (`duplicate_source`), no chat closer counts, and the commands that read the fold fail closed.
+
+A `selection` closer is written by the engine into the worktree source of its ask, so it cannot be bound to a file. The fold accepts `channel: selection` with `by: engine:asks` as written and does not verify it against the transcript, so a worker that can edit its own worktree source can still forge a selection closer for its own asks. The supported trust boundary excludes a hostile process of the same operating-system user; verifying selection closers is not part of version 1.
 
 Files only ever grow: an existing byte is never rewritten. One JSON object is one line, encoded as UTF-8 and ended by LF. Times are UTC, `YYYY-MM-DDTHH:MM:SSZ`. Hash fields hold 64 lowercase hexadecimal characters. A line is at most 262144 bytes without its LF, a source at most 67108864 bytes and a decisions folder at most 268435456 bytes. There is no header block: the `v` key on each line is the whole version marker.
 
@@ -38,7 +44,7 @@ In the tables below "optional" means the key may be absent. Every other listed k
 
 | Event | Fields after the envelope |
 |---|---|
-| `asked` | `code` (string, the short code); `worktree` (string or null); `session` (string); `run` (string or null); `dispatch` (string or null); `kind` (one of `marker`, `selection`, `dispatch`; `file` is reserved); `question` (string, verbatim); `options` (ordered list of objects with `label` and `description`, verbatim); `payload_hash` (string, the hash that `store.payload_hash` gives for the kind, question and options); `asked_at` (string or null, the time of the ask record, never the scan time) |
+| `asked` | `code` (string, the short code); `worktree` (string or null); `session` (string); `run` (string or null); `dispatch` (string or null); `kind` (one of `marker`, `selection`, `dispatch`; `file` is reserved); `question` (string, as the sweep publishes it: cleaned once by `sanitize`, see the top of this page); `options` (ordered list of objects with `label` and `description`, cleaned the same way); `payload_hash` (string, the hash that `store.payload_hash` gives for the kind, the stored question and the stored options); `asked_at` (string or null, the time of the ask record, never the scan time) |
 | `answered` | `answer` (string, the verbatim bound span or the selected labels); `channel` (one of `selection` or `chat`; `worker_session`, `relay` and `dashboard` are reserved and refused in version 1); `evidence_at` (string or null); `match` (one of `tool_result`, `bound_code`, `named_by_cli`, `confirmed`); `payload_hash` (string, equal to the `asked` value); `evidence` (an object with `record_uuid` or `tool_use_id`, plus `transcript`); optional `selected_options` (list of zero-based option indexes); optional `shared_span` (true when one span answered several codes) |
 | `withdrawn` | The `answered` fields, except that `channel` is always `chat` and `match` is never `tool_result`, plus `reason` (string, the owner's verbatim record text) |
 | `corrected` | `corrects` (string, the `event_id` being corrected); `status` (one of `open`, `answered`, `withdrawn`); `answer` (string or null, the owner's verbatim words); `channel` (always `chat`); `match` (one of `bound_code`, `named_by_cli`); `evidence_at`; `payload_hash`; `evidence` |

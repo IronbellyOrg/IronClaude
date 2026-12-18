@@ -81,11 +81,12 @@ def mixed_view(root: Path, **kw) -> dict:
                 ask_event(3),
                 classified(1),
                 flagged(1, "unverified_source", "yes, approve it", "r1"),
-                close_event("answered", aid(2), "rec2", answer="Ünï 'q'\n done"),
                 decided(2, "quick"),
                 decided(2, "deep", answer="master"),
             ],
-            COORD: [],
+            # the owner's answer is the Coordinator's own line: the only source a chat closer is
+            # released from
+            COORD: [close_event("answered", aid(2), "rec2", answer="Ünï 'q'\n done")],
         },
     )
     return view_of(
@@ -186,7 +187,7 @@ def test_the_detail_shows_the_answer_verbatim_with_channel_location_and_time(roo
 
 def test_an_ask_without_an_asked_line_is_shown_as_unavailable_not_empty(root):
     view = view_of(
-        read_all(root, {W: [close_event("answered", ASK, "rec1")]}), history=True
+        read_all(root, {COORD: [close_event("answered", ASK, "rec1")]}), history=True
     )
     [row] = da.dashboard_rows(view)
 

@@ -27,7 +27,7 @@ from superclaude.cli.asks import decision_commands, decision_ingest
 from superclaude.cli.asks import decision_store as ds
 from superclaude.cli.asks import module as ask_module
 from superclaude.cli.asks.commands import asks_group
-from superclaude.cli.asks.decision_fold import fold
+from superclaude.cli.asks.decision_fold import Fold, fold
 from superclaude.cli.asks.decision_record import (
     MAX_EVENT_BYTES,
     build_event_id,
@@ -1220,8 +1220,17 @@ def damaged_items(at: int) -> list[tuple[str, object]]:
     return items
 
 
+def as_coordinator(path: Path) -> Fold:
+    """Fold one file under the Coordinator's own name.
+
+    These tests are about the replay of a damaged file, not about authority; the file holds a chat
+    answer, which counts only when it is read from ``Coordinator.jsonl``.
+    """
+    return fold([("Coordinator.jsonl", read_source(path))])
+
+
 def open_ids(path: Path) -> list[str]:
-    return [r.ask_id for r in fold([(path.name, read_source(path))]).outstanding]
+    return [r.ask_id for r in as_coordinator(path).outstanding]
 
 
 @pytest.fixture
@@ -1246,7 +1255,7 @@ def test_a_damaged_source_is_repaired_to_its_valid_prefix_and_keeps_its_open_ask
     build_ledger(world.src.path, damaged_items(at))
     original = world.src.path.read_bytes()
     prefix = b"".join(original.splitlines(keepends=True)[:at])
-    before = fold([(world.src.path.name, read_source(world.src.path))])
+    before = as_coordinator(world.src.path)
     assert not before.complete  # the damage is visible before the repair
 
     got = ds.repair(world.src.path, original_copy_dir=evidence_dir, now=STAMP_NOW)
@@ -1282,7 +1291,7 @@ def test_a_damaged_source_is_repaired_to_its_valid_prefix_and_keeps_its_open_ask
     assert last["evidence_copy"] == str(got.evidence_copy)
     assert last["valid_bytes"] == len(prefix)
     # the fold lists the same open asks as the same history without the damage
-    after = fold([(world.src.path.name, read_source(world.src.path))])
+    after = as_coordinator(world.src.path)
     assert after.complete
     assert (
         open_ids(world.src.path)
@@ -1714,8 +1723,9 @@ def test_source_retired_is_written_once_per_still_open_ask_and_only_after_the_re
     world,
 ):
     world.grow(0, 1, 2, 3)
-    assert append(world.src.path, answer_for(1), by="coordinator:main").ok
-    # ask 2 is answered by the owner in the Coordinator's own source, not in the worktree's
+    # asks 1 and 2 are answered by the owner in the Coordinator's own source, the only source a chat
+    # answer counts from, not in the worktree's
+    assert append(world.coord.source_path, answer_for(1), by="coordinator:main").ok
     assert append(world.coord.source_path, answer_for(2), by="coordinator:main").ok
     held_before = world.coord.source_path.read_bytes()
 
