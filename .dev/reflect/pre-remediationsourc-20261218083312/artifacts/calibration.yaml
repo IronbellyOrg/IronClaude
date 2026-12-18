@@ -1,0 +1,14 @@
+calibrator: confidence-calibrator (agent), blind: given only reflection-card.yaml and refs/reflection-rubric.md
+calibrator_model_class: agent default      # no reviewer cards exist at Tier 1, so disjointness is vacuous
+calibrator_diversity: degraded             # a single class family; the executor class is unresolved (see audit.log row 0.5b)
+card_self_reported_confidence: 0.88        # not used
+dimensions:
+  citation_grounding: {score: 0.88, reason: "nearly every item has a file and line range; two items lack a checkable anchor (the Grep that found no match, and the script check kept in audit.log)"}
+  coverage_completeness: {score: 0.78, reason: "union coverage 0.8261 is under the 0.90 floor; the four unmapped rows each have a covered_by line"}
+  deviation_classification_clarity: {score: 0.50, reason: "findings carry only a Note grade; no deviation category rationale"}
+  risk_surface_coverage: {score: 0.62, reason: "names the untested-behaviour risk and the line drift; no blast-radius reasoning in the card"}
+  recommendation_actionability: {score: 0.55, reason: "N1 and N2 name no concrete edit, target section or success criterion"}
+calibrated_confidence: 0.67                # arithmetic mean = 0.666; the calibrator printed 0.68
+calibrator_escalation_recommendation: ESCALATE   # not taken: --depth quick pin (tier_decision.yaml)
+largest_weakness: "findings not classified in the rubric's categories and recommendations name no concrete edit; coverage under the floor with only inferred IDs"
+response_to_weakness: "REPORT.md adds the blast-radius check and writes each recommendation with file, change, verifier and priority; the card itself was not edited, so these gains are not re-calibrated"

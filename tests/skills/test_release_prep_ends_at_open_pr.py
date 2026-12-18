@@ -2,8 +2,9 @@
 
 Owner decision (Clay, 17 Dec 2026, 3:50 PM Central): "after a merge we are not going to run release
 prep again". So prep has no Wave 4, no `check --pr` run of its own and prints no command for a
-person; the check of the merged prep pull request moves to the first step of release testing. Every
-case failed on the text before the change. Only tracked files are read.
+person; the check of the merged prep pull request moves to the first step of release testing.
+Every case except the regression pin of the issue 1448 section failed on the text before the
+change. Only tracked files are read.
 """
 
 import re
@@ -81,6 +82,74 @@ def test_the_prep_command_says_prep_is_not_run_after_the_merge():
     ]
     assert "commit sha this command prints" not in row
     assert "checks the merged prep pull request itself" in row
+
+
+# --- release prep: no command relayed from the pull request tool (issue 1448) --------------------
+
+NO_RELAY_BULLET = (
+    "Repeat, in any sentence or in the `next:` field, a command, flag or snippet that "
+    "pr-submit or another skill printed, or build one from its text; say in words what "
+    "the owner does."
+)
+
+
+def _between(path: Path, start: str, end: str | None = None) -> str:
+    """The text of a file from the first `start` marker up to the next `end` marker, flattened."""
+    text = path.read_text(encoding="utf-8")
+    head = text.index(start)
+    stop = text.index(end, head) if end else len(text)
+    return re.sub(r"\s+", " ", text[head:stop]).strip()
+
+
+def test_the_wave_3_of_the_prep_skill_reads_back_three_fields_and_gives_the_held_draft_sentence():
+    # cut at Wave 3: the phrase "Read back only" also sits in the Wave 2 line about the docs update
+    wave3 = _between(PREP_SKILL, "**Wave 3, pull request.**", "## Return contract")
+    for phrase in (
+        "Read back only `status`, `merge_guard` and `merge_guard_live`",
+        "no command, flag or snippet it printed is repeated, copied or rebuilt",
+        "The pull request is still a draft that pr-submit holds",
+        "The pull request may still be a draft",
+        # the held reason comes from `status` only when `status` itself names it (review of PR 1450)
+        "Take <why> from `status` only when `status` itself names it",
+        "`terminal_max_rounds` (the review rounds ran out)",
+        'for any other `status`, <why> is "the reason was not read back"',
+    ):
+        assert phrase in wave3, phrase
+    # `terminal_halted` names no reason, so the line must not offer it as a source of one
+    assert "terminal_halted" not in wave3
+
+
+def test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3():
+    contract = _between(PREP_SKILL, "## Return contract", "## Error handling")
+    for phrase in (
+        "takes its words from this skill, the script's last line and the three fields "
+        "Wave 3 names, never from the rest of the pr-submit report",
+        "a held draft",
+        "the pull request sentence is the one Wave 3 gives, and no command, flag or "
+        "snippet is written",
+    ):
+        assert phrase in contract, phrase
+
+
+def test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command():
+    # each location on its own: the equality test of the two lists passes when both lose the bullet
+    skill_will_not = _between(PREP_SKILL, "## Will Not Do")
+    command_will_not = _between(PREP_COMMAND, "**Will Not:**", "## Activation")
+    assert NO_RELAY_BULLET in skill_will_not
+    assert NO_RELAY_BULLET in command_will_not
+    outputs = _between(PREP_COMMAND, "## Outputs", "## Boundaries")
+    assert (
+        "No sentence repeats a command that pr-submit printed; a held draft is said in "
+        "words."
+    ) in outputs
+
+
+def test_regression_pin_neither_prep_file_holds_a_command_of_the_pull_request_tool():
+    """Regression pin, not a fix check: both files are free of these strings today (issue 1448)."""
+    for path in (PREP_SKILL, PREP_COMMAND):
+        flat = _flat(path)
+        for command in ("pr ready", "--merge-guard", "--resume"):
+            assert command not in flat, (path.name, command)
 
 
 # --- release testing: the moved check ------------------------------------------------------------
