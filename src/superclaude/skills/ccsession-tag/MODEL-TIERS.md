@@ -3,10 +3,13 @@
 One place to see which model sits in which tier, and the evals and prices that put it there.
 
 - **Scores and prices checked:** 2026-12-09, Artificial Analysis Intelligence Index v5.0.2 (Muse Ember 1.1 rows:
-  2026-12-10). v4.3.2 tables: 2026-09-30 (Muse Wonder rows: 2026-10-14).
+  2026-12-10; GPT-6.3 Astra rows: 2026-12-18). v4.3.2 tables: 2026-09-30 (Muse Wonder rows: 2026-10-14).
+- **GPT-6.3 Astra joined Tier 0:** 2026-12-18, in first place, ahead of Claude Fable 5.1 (issue 1444, owner direction).
+  It replaces GPT-6 Astra (`gpt-6-astra`), which is recorded in section 4. The Coder env half is Coder issue 691.
 - **Muse Ember 1.1 joined Tier 4:** 2026-12-10, in second place (issue 523). This change first named Muse Ember 1.0;
   Meta released 1.1 in the week of 2026-12-07 and its use instead was requested on the pull request.
-- **Packaged membership last changed:** 2026-12-10 (issue 523: Muse Ember 1.1 joined Tier 4, see the bullet above).
+- **Packaged membership last changed:** 2026-12-18 (issue 1444: GPT-6.3 Astra replaced GPT-6 Astra and took first place in
+  Tier 0, see the bullet above). Before that 2026-12-10 (issue 523: Muse Ember 1.1 joined Tier 4).
   The change before that was on 2026-11-30 (issue 926): `glm-5.4` replaces `glm-5.3` and
   `qwen4-max` replaces `Qwen3.8-max`, in the same positions. Their v5.0.2 scores and prices are in table 2a
   (read 2026-12-09); on 2026-11-30 they were not known.
@@ -102,7 +105,7 @@ preserves these observations; the earlier 915 pilot sent neither replacement to 
 
 | Tier | Role | Models in failover order (gateway id) | Intelligence (v5.0.2) | Price range | Tier window | ccsession profile |
 |---|---|---|---|---|---|---|
-| **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | Claude Fable 5.1 (`claude-fable-5-1`), GPT-6 Astra (`gpt-6-astra`) | 49-57 | $10.00 / $0.25-1.00 / $50.00 | 850K | none |
+| **Tier 0** | Premium. Top-priced reasoning, used on purpose, never by default. | GPT-6.3 Astra (`gpt-6.3-astra`, first since 2026-12-18, issue 1444), Claude Fable 5.1 (`claude-fable-5-1`) | 49-64 | $8.00-10.00 / $0.25-0.40 / $40.00-50.00 | 850K | none |
 | **Tier 1a** | Claude frontier. | Claude Opus 5.5 (`claude-opus-5-5`), Claude Sonnet 5.5 (`claude-sonnet-5-5`) | 55-59 | $2.00-4.00 / $0.10-0.20 / $10.00-20.00 | 850K | `claude` (Opus) |
 | **Tier 1b** | Frontier mix. Start tier for roles above Member. | Claude Sonnet 5.5 (`claude-sonnet-5-5`), GPT-6.1 Sol (`gpt-6.1-sol`), Muse Wonder Full 1.0 (`muse-wonder-full-1.0`) | 50-55 | $2.00 / $0.10 / $10.00; Muse Wonder Full on subscription | 850K | `gpt` (6.1 Sol), `wonderfull` |
 | **Tier 2** | Start tier for Members; replacements retain predecessor positions by owner direction. | GPT-6.1 Sol (`gpt-6.1-sol`), GLM 5.4 (`glm-5.4`), Grok 4.7 (`grok-4.7`), Qwen 4 Max (`qwen4-max`), Muse Wonder 1.0 (`muse-wonder-1.0`), Muse Spark 1.3 (`muse-spark-1.3`) | 35-55 | $1.25-4.00 / $0.075-0.50 / $4.25-20.00; Muse Wonder on subscription | 500K | `grok`, `qwen`, `glm`, `muse`, `wonder` |
@@ -111,12 +114,23 @@ preserves these observations; the earlier 915 pilot sent neither replacement to 
 | **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.1 (`muse-ember-1.1`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, v5.0.2 score 37, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 28-41 | $0.07-2.00 / $0.002-0.50 / $0.35-6.00 | 500K | none |
 
 **Note on Tier 0 versus Tier 1a.** Tier 0 is a price category, not a capability step: Opus 5.5 (59)
-outscores both Tier 0 models (GPT-6 Astra 57, Claude Fable 5.1 49) on overall intelligence, and Sonnet 5.5 (55)
-outscores Fable 5.1 but not GPT-6 Astra. Tier 0 is kept for the cases where
-its specific strengths (Fable's HLE score, Astra's terminal score) are worth 2.5-5x the price. On v5.0.2 neither
-score is the highest in that comparison: Fable's HLE-Diamond (60.1) is below Opus 5.5 (67.9) and GPT-6 Astra
-(63.8), though above Sonnet 5.5 (53.3), and Astra's Terminal-Bench 4.0 (59.1) is below both Opus 5.5 (59.6) and
-Sonnet 5.5 (63.6). The tier decision is the owner's and is left as written.
+outscores Claude Fable 5.1 (49) on overall intelligence but not GPT-6.3 Astra (64), and Sonnet 5.5 (55)
+outscores Fable 5.1 but not GPT-6.3 Astra. Tier 0 is kept for the cases where
+its specific strengths (Fable's HLE score, Astra's HLE score) are worth 2-5x the price (Tier 0 input $8.00-10.00
+and output $40.00-50.00 against Opus 5.5 at $4.00 / $20.00 and Sonnet 5.5 at $2.00 / $10.00). On v5.0.2 the HLE-Diamond of
+GPT-6.3 Astra (74.6, see footnote [n]) is the highest in that comparison, above Opus 5.5 (67.9), Fable 5.1 (60.1) and
+Sonnet 5.5 (53.3); Fable's own HLE-Diamond is below Opus 5.5 and GPT-6.3 Astra and above Sonnet 5.5. GPT-6.3 Astra
+has no Terminal-Bench 4.0 line on its page (n/a), so its terminal strength is not compared here; Fable's
+Terminal-Bench 4.0 (52.0) is below both Opus 5.5 (59.6) and Sonnet 5.5 (63.6). The tier decision is the owner's
+and is left as written.
+
+**Tier 0 on 2026-12-18 (issue 1444).** By owner direction GPT-6.3 Astra (`gpt-6.3-astra`) replaced GPT-6 Astra
+(`gpt-6-astra`) and now comes first in Tier 0, ahead of Claude Fable 5.1 (second); this is the packaged picker and
+the Coder env slots (`T0Model01`, `T0Model02`, Coder issue 691). The GPT-6.3 Astra row of table 2a was read on
+2026-12-18 (footnote [n]); GPT-6 Astra stays in the tables as a removed row with its old v5.0.2 numbers. The
+gateway model list read on 2026-12-17 held `gpt-6.3-astra`, `gpt-6.2-astra` and `gpt-6-astra`; a listing shows
+presence only. No request was sent to 6.3 and its maximum context is **UNVERIFIED** (the 850K tier window and the
+1M picker setting are configured policy; the model page prints a 1M context window).
 
 **Candidates not yet placed** (scored, would fit, but not served by the company gateway on
 2026-10-14): Xiaomi MiMo-V2.6-Pro (Tier 2 fit on v4.3.2 scores; v5.0.2 score 30, below the Tier 2 range of
@@ -141,17 +155,18 @@ Gateway is the historical 2026-10-14 observation except replacement rows [i], da
 
 ### 2a. Scoreboard, Intelligence Index v5.0.2
 
-Read from the Artificial Analysis model pages on 2026-12-09 (Muse Ember 1.1: 2026-12-10) at the effort named in
-the Model cell (maximum where the page shows one). Every model with a v5.0.2 score is in this table. In this
+Read from the Artificial Analysis model pages on 2026-12-09 (Muse Ember 1.1: 2026-12-10; GPT-6.3 Astra: 2026-12-18) at the
+effort named in the Model cell (maximum where the page shows one). Every model with a v5.0.2 score is in this table. In this
 table Gateway is checked against the gateway model list read on 2026-12-09 (`GET /v1/models`; Muse Ember 1.1:
-read again on 2026-12-10).
+read again on 2026-12-10; GPT-6.3 Astra: the list read on 2026-12-17).
 
 | Model | Provider | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal-Bench 4.0 % | Input | Cached input | Output | AA $/task | Gateway |
 |---|---|---|---|---|---|---|---|---|---|---|
+| GPT-6.3 Astra (Max) [n] | OpenAI | **Tier 0** (first) | 64 | 74.6 | n/a | $8.00 | $0.40 | $40.00 | $6.13 | yes |
 | GPT-6.2 Astra (Max) [l] | OpenAI | Candidate (not placed) | 62 | 72.2 | 64.1 | $8.00 | $0.40 | $40.00 | $4.00 | yes |
 | Claude Opus 5.5 [a] | Anthropic | **Tier 1a** | 59 | 67.9 | 59.6 | $4.00 | $0.20 | $20.00 | $10.04 | yes |
 | GPT-6.2 Sol (Max) [k] | OpenAI | Candidate (not placed) | 57 | 64.0 | 60.1 | $2.00 | $0.10 | $10.00 | $1.01 | yes |
-| GPT-6 Astra | OpenAI | **Tier 0** | 57 | 63.8 | 59.1 | $10.00 | $1.00 | $50.00 | $6.24 | yes |
+| GPT-6 Astra | OpenAI | Removed 2026-12-18 (replaced by GPT-6.3 Astra) | 57 | 63.8 | 59.1 | $10.00 | $1.00 | $50.00 | $6.24 | yes |
 | GPT-6.1 Sol | OpenAI | **Tier 1b, 2** | 55 | 58.8 | 56.1 | $2.00 | $0.10 | $10.00 | $1.27 | yes |
 | Claude Sonnet 5.5 [a] | Anthropic | **Tier 1a, 1b** | 55 | 53.3 | 63.6 | $2.00 | $0.10 | $10.00 | $10.02 | yes |
 | GPT-6.1 Terra | OpenAI | **Tier 2b** | 51 | 47.3 | 55.6 | $1.00 | $0.05 | $5.00 | $0.96 | yes |
@@ -205,9 +220,10 @@ Intelligence Index v5.0.2 (same numbers as table 2a):
 
 | Model | Status | Intelligence (v5.0.2) | HLE-Diamond % | Terminal 4.0 % | Input | Cached | Output | AA $/task |
 |---|---|---|---|---|---|---|---|---|
+| GPT-6.3 Astra (Max) [n] | **Tier 0** (first) | 64 | 74.6 | n/a | $8.00 | $0.40 | $40.00 | $6.13 |
 | GPT-6.2 Astra (Max) [l] | Candidate (not placed) | 62 | 72.2 | 64.1 | $8.00 | $0.40 | $40.00 | $4.00 |
 | GPT-6.2 Sol (Max) [k] | Candidate (not placed) | 57 | 64.0 | 60.1 | $2.00 | $0.10 | $10.00 | $1.01 |
-| GPT-6 Astra | **Tier 0** | 57 | 63.8 | 59.1 | $10.00 | $1.00 | $50.00 | $6.24 |
+| GPT-6 Astra | Removed 2026-12-18 (replaced by GPT-6.3 Astra, **Tier 0**) | 57 | 63.8 | 59.1 | $10.00 | $1.00 | $50.00 | $6.24 |
 | GPT-6.1 Sol | **Tier 1b, 2** | 55 | 58.8 | 56.1 | $2.00 | $0.10 | $10.00 | $1.27 |
 | GPT-6.1 Terra | **Tier 2b** | 51 | 47.3 | 55.6 | $1.00 | $0.05 | $5.00 | $0.96 |
 | GPT-6 Sol | Removed | 44 | 45.2 | 43.9 | $2.00 | n/a | $10.00 | $2.47 |
@@ -273,6 +289,7 @@ The reasons below were decided on v4.3.2 numbers.
 |---|---|---|
 | GLM-5.3 (`glm-5.3`) | Removed from package 2026-11-30 | Owner-directed in-place replacement by `glm-5.4` (issue 926), not a measured score/price comparison. Old measurements stay historical. External Coder slots still require coordination. |
 | Qwen3.8 Max (`Qwen3.8-max`) | Removed from package 2026-11-30 | Owner-directed in-place replacement by `qwen4-max` (issue 926), not a measured score/price comparison. Old measurements stay historical. External Coder slots still require coordination. |
+| GPT-6 Astra (`gpt-6-astra`) | Removed from package 2026-12-18 | Owner-directed in-place replacement by `gpt-6.3-astra`, now first in Tier 0 (issue 1444; Coder issue 691 for the env slots). GPT-6.3 Astra also scores higher (64 against 57 on v5.0.2) and costs less on input ($8.00 against $10.00), cached input ($0.40, derived, against $1.00) and output ($40.00 against $50.00), so placement rule 1 agrees. Old measurements stay historical. External Coder slots still name the old id until Coder issue 691 merges. |
 | GPT-6 Sol | Removed | GPT-6.1 Sol scores higher on every eval at the same input and output price and half the cached-input price ($0.72 vs $1.05 per AA task). |
 | GPT-5.6 Sol | Removed | Beaten by GPT-6.1 Sol on intelligence and terminal score at half the price or less on every token type. |
 | GPT-5.6 Terra | Removed | Lower scores than GPT-6.1 Sol and a higher output price. |
@@ -298,8 +315,9 @@ owner-directed exception below.
    model joins a tier when its score is close enough.
 4. **Check real spend, not only rates.** AA $/task includes reasoning tokens, so a model with lower
    rates can cost more per task (Sonnet 5.5 at $7.62 vs Opus 5.5 at $5.98).
-5. **Tier 0 is a price category.** It holds the $10 / $50 premium models, even where a Tier 1 model
-   scores higher overall.
+5. **Tier 0 is a price category.** It holds the premium models ($8.00-10.00 input and $40.00-50.00 output),
+   even where a Tier 1 model scores higher overall. GPT-6.3 Astra ($8.00 / $40.00, intelligence 64) is placed first
+   there by owner direction (2026-12-18).
 6. **Subscription models.** A model already paid for by a subscription is placed by score alone;
    its token price is ignored.
 7. **Gateway first.** A model goes into a tier only when the company gateway serves it; until then
@@ -398,6 +416,18 @@ Footnotes:
   on its own port was served by `muse-ember-1.1` with HTTP 200 on 2026-12-10 (work package artifact
   `e2e-proof-ember-1.1.md`). The Coder workspace env still names `muse-ember-1.0` in slot `T4Model04` until the Coder defaults change.
   Not checked: whether Meta retires Ember 1.0.
+- **[n]** GPT-6.3 Astra (`gpt-6.3-astra`, first in Tier 0 since 2026-12-18, issue 1444). Artificial Analysis page
+  https://artificialanalysis.ai/models/gpt-6-3-astra, read 2026-12-18 (two separate reads agreed); the other rows keep
+  their own dates. Intelligence 64 (v5.0.2) at Max effort; the page also lists Persistent 63, Xhigh 62, High 61,
+  Medium 57 and Low 43. HLE-Diamond 74.6 is the single HLE-Diamond line the page prints, under its Persistent listing,
+  with no effort named on the entry itself. The Terminal-Bench 4.0 cell is n/a because the page prints no 4.0 value;
+  it lists Terminal-Bench 4.1 = 63.6, also under Persistent, which is another edition and is not put in the 4.0 column
+  (as for [l]). Prices: $8.00 input and $40.00 output. Cached input $0.40 is **derived**: the page prints only a "95%
+  cache discount", and 5% of $8.00 is $0.40. AA $/task $6.13 is printed and goes with Max. The page also prints a blended
+  $5.88 per million tokens and a 1M context window; neither has a column here. The gateway model list read on 2026-12-17
+  contains `gpt-6.3-astra`. A listing shows presence only: no request was sent to it, and its maximum context through the
+  gateway is unverified. The Coder workspace env still names `gpt-6-astra` in `T0Model02` and `CCSESSION_MODEL_ORDER`
+  until Coder issue 691 merges.
 - **Scored since 2026-12-09:** `glm-5.4`, `qwen4-max`, `claude-haiku-5-5` and `gpt-6.1-terra` have v5.0.2 scores and prices in table 2a. Claude Haiku 5.5 sits in
   Tier 4 by the owner's decision of 2026-11-10, confirmed 2026-11-12 (an owner exception to placement rules 1
   and 2, made when it was unscored; see section 5); its placement is unchanged. Claude Haiku 4.5 stays Excluded in section 4.

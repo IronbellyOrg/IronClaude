@@ -1066,6 +1066,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
             {"id": "gpt-5.6-luna"},
             {"id": "gpt-5.6-terra"},
             {"id": "gpt-6-astra"},
+            {"id": "gpt-6.3-astra"},
             {"id": "gpt-6-sol"},
             {"id": "gpt-6-luna"},
             {"id": "gpt-image-2.5"},
@@ -1107,7 +1108,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
     # gateway lists (gpt-6.1-sol and claude-sonnet-5-5 are absent here).
     assert ids == [
         "claude-opus-5-5[1m]",
-        "claude-gw-gpt-6-astra[1m]",
+        "claude-gw-gpt-6.3-astra[1m]",
         "claude-gw-gpt-6-luna[1m]",
         "claude-gw-grok-4.7",
         "claude-gw-muse-wonder-full-1.0[1m]",
@@ -1122,6 +1123,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
         "claude-gw-grok-imagine-image-2.0",
     ]
     for hidden in (
+        "claude-gw-gpt-6-astra[1m]",
         "claude-gw-qwen3.8-max[1m]",
         "claude-gw-glm-5.3[1m]",
         "claude-gw-gpt-6-sol[1m]",
@@ -1147,6 +1149,7 @@ def test_shim_curates_models_and_preserves_wire_aliases() -> None:
         assert hidden not in ids
     # Hidden models keep an alias, so /model or a resumed session still routes.
     assert aliases["claude-gw-gpt-6-astra"] == "gpt-6-astra"
+    assert aliases["claude-gw-gpt-6.3-astra"] == "gpt-6.3-astra"
     assert aliases["claude-gw-gpt-6-sol"] == "gpt-6-sol"
     assert aliases["claude-gw-gpt-6-luna"] == "gpt-6-luna"
     assert aliases["claude-gw-gpt-5.6-sol"] == "gpt-5.6-sol"
@@ -1171,7 +1174,7 @@ def test_shim_uses_custom_port_and_requests_uncompressed_models() -> None:
 
         def do_GET(self) -> None:
             type(self).seen_encoding = self.headers.get("Accept-Encoding")
-            payload = json.dumps({"data": [{"id": "gpt-6-astra"}]}).encode()
+            payload = json.dumps({"data": [{"id": "gpt-6.3-astra"}]}).encode()
             if type(self).seen_encoding != "identity":
                 payload = gzip.compress(payload)
                 self.send_response(200)
@@ -1241,7 +1244,7 @@ def test_shim_uses_custom_port_and_requests_uncompressed_models() -> None:
             "tiers": {},
         }
         assert Upstream.seen_encoding == "identity"
-        assert models[0]["id"] == "claude-gw-gpt-6-astra[1m]"
+        assert models[0]["id"] == "claude-gw-gpt-6.3-astra[1m]"
     finally:
         proxy.terminate()
         proxy.wait(timeout=5)

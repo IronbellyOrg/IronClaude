@@ -15,6 +15,9 @@
     "PONYTAIL_DEFAULT_MODE": "off"
   },
   "modelSettings": {
+    "gpt-6.3-astra": {
+      "effortLevel": "xhigh"
+    },
     "gpt-6-astra": {
       "effortLevel": "xhigh"
     },
