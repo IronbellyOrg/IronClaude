@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-fixIssue1446AGov-20261218-034308
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 1}
+fix_cycles: 2
+reviewed_plan_sha256: 15015035f17e35ecce8009075af0bd9da23e79acc66f2fa83dd85800ff7a3832
+status: success
+slug: TASK-WF-fixIssue1446AGov-20261218-035228
+plan_path: ./TASK-WF-fixIssue1446AGov-20261218-035228.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review 2 of the surgical repair: scope is changed lines plus prior blockers; first review (tier 2, FAIL, 1 blocking) is the report below
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1446/.dev/issues/1446/worker-plan/nested/reflect-1/REPORT.md
+unresolved: []

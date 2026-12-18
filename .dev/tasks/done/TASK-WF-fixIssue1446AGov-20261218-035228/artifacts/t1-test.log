@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1446
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 161 items
+
+tests/hooks/test_launch_level_guard_worker.py .......................... [ 16%]
+........................................................................ [ 60%]
+...............................................................          [100%]
+
+============================= 161 passed in 9.80s ==============================

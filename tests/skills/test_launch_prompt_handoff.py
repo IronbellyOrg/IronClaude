@@ -396,6 +396,66 @@ def test_c9_skill_states_no_script_checks_the_choice():
     assert SKILL_SENTENCE in SKILL.read_text(encoding="utf-8")
 
 
+# --- issue 1446: the completion call of the brief and of the prompt are one text ---
+
+COMPLETION_CALL = re.compile(r"`(orca orchestration send --from [^`\n]*)`")
+CALL_FREE = (
+    "issue-pipeline",
+    "gh issue",
+    "gh label",
+    "gh project",
+    "gh api",
+    "gh pr",
+    "block:",
+    "wait for approval",
+    "stop and ask",
+    "git add",
+    "git commit",
+    "git push",
+    "git merge",
+    "git stash",
+    "tmux",
+    "screen",
+    "ccsession",
+    "install_hooks",
+)
+
+
+def _call_in(text: str) -> str:
+    spans = COMPLETION_CALL.findall(text)
+    assert len(spans) == 1
+    return spans[0]
+
+
+def test_the_prompt_and_the_brief_document_the_same_completion_call():
+    from superclaude.cli.issue_pipeline import brief
+
+    prompt_call = _call_in(_render("full", True))
+    brief_call = _call_in(brief.build(NUMBER, "plan", None, "a" * 32, "full-submit"))
+    assert prompt_call == brief_call
+    assert prompt_call.endswith(f"--report-path .dev/issues/{NUMBER}/result.md")
+    assert set(re.findall(r"<\w+>", prompt_call)) == {
+        "<handle>",
+        "<task_id>",
+        "<dispatch_id>",
+        "<subject>",
+        "<body>",
+    }
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_the_text_added_for_the_completion_call_holds_no_pinned_string(level):
+    text = _render(level, level == "full")
+    start = text.index("when that is the truth.")
+    added = text[start : text.index("The coordinator reads this file")]
+    call = _call_in(added)
+    rest = added.replace(f"`{call}`", "")
+    assert "orca" not in rest
+    for string in CALL_FREE:
+        assert string not in added, string
+    assert "A session without a Dispatch sends nothing" in added
+
+
 def test_c9_brief_carries_the_secrets_line_equal_to_the_contract():
     """The coordinator brief holds the one `Secrets:` line of the contract (issue 790 follow-up)."""
     from superclaude.cli.issue_pipeline import brief

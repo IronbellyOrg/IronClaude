@@ -1,0 +1,11 @@
+ M src/superclaude/cli/issue_pipeline/templates/worker-brief.txt
+ M src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+ M tests/hooks/test_launch_level_guard_worker.py
+ M tests/hooks/test_worker_stop_guard.py
+ M tests/issue_pipeline/test_brief.py
+ M tests/skills/test_issue_protocol.py
+ M tests/skills/test_launch_prompt_handoff.py
+?? .dev/issues/1446/
+?? .dev/tasks/archive/TASK-WF-fixIssue1446AGov-20261218-031325/
+?? .dev/tasks/archive/TASK-WF-fixIssue1446AGov-20261218-034308/
+?? .dev/tasks/to-do/TASK-WF-fixIssue1446AGov-20261218-035228/

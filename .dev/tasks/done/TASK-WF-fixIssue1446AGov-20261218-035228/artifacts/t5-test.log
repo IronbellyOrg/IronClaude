@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1446
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 111 items
+
+tests/hooks/test_worker_stop_guard.py .................................. [ 30%]
+.............                                                            [ 42%]
+tests/hooks/test_worker_stop_guard_cap.py ...........                    [ 52%]
+tests/hooks/test_worker_stop_guard_identity.py ......................... [ 74%]
+........                                                                 [ 81%]
+tests/hooks/test_worker_stop_guard_block.py ................             [ 96%]
+tests/hooks/test_worker_stop_guard_registration.py ....                  [100%]
+
+============================= 111 passed in 15.46s =============================
