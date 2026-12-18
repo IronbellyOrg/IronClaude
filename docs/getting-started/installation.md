@@ -5,7 +5,7 @@
 ### **Transform Claude Code with commands, agents, skills, and MCP integrations**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.4.1-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-6.5.0-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Python-3.10+-green?style=for-the-badge" alt="Python">
   <img src="https://img.shields.io/badge/Platform-Linux%20|%20macOS%20|%20Windows-orange?style=for-the-badge" alt="Platform">
 </p>
@@ -306,7 +306,7 @@ From a source checkout, `superclaude` lives in `.venv`. Prefix it with `uv run`
 ### **Step 1: Check Installation**
 
 ```bash
-# Verify the installed version (prints: SuperClaude, version 6.4.1)
+# Verify the installed version (prints: SuperClaude, version 6.5.0)
 superclaude --version
 
 # List what is installed (read-only)
@@ -372,7 +372,7 @@ registered, and only the verbose output shows that line.
 | Rules | 21 | 21 | 21 |
 | Output styles | 1 | 2 | 2 |
 
-6.4.1 adds one slash command, `/sc:handoff`, and nothing else to this list. 6.4.0 adds the core files `ISSUE-TIERS.md`, `ISSUE-STANDARD.md` and `ISSUE-FULL.md`, the seven commands `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`, seven skills and the output style file `pragmatic-helper.md`. It drops nine agents (see [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships)) and adds six.
+6.5.0 adds two slash commands (`/sc:iteration-plan` and `/sc:iteration-clickup`) and two skills (`sc-iteration-plan-protocol` and `sc-iteration-clickup-protocol`), adds one agent (`iterplan-worker`) and removes two (`issue-judge-t1` and `issue-judge-t3`). From the files in the source at the release-prep commit that gives 44 slash commands, 44 agents and 35 skills for 6.5.0. No install was run on a `v6.5.0` build before the tag, so there is no 6.5.0 column in the table: the counts of core files, hook scripts, templates, rules and output styles for 6.5.0 are UNVERIFIED until release testing's install rows run on that commit. 6.4.1 adds one slash command, `/sc:handoff`, and nothing else to this list. 6.4.0 adds the core files `ISSUE-TIERS.md`, `ISSUE-STANDARD.md` and `ISSUE-FULL.md`, the seven commands `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`, seven skills and the output style file `pragmatic-helper.md`. It drops nine agents (see [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships)) and adds six.
 
 **Conversation retention.** Claude Code deletes a saved conversation whose file
 is older than `cleanupPeriodDays` days (30 by default) and exempts no named
