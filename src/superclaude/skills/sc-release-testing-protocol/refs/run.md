@@ -36,7 +36,7 @@ After a fix pull request merges the staging head moves, and `refs/record.md` say
 
 ## The fix loop and its cap
 
-- Each Blocking failure becomes one bug issue (`/sc:issue --create --mode bug`, never with `--prepare`: it would add the watcher's trigger label); two findings with one cause are one issue. Its fix is authored in its own worktree cut from the staging branch and opened as a pull request into it, with its changelog line placed as `refs/fix.md` says.
+- Each Blocking failure becomes one bug issue (`/sc:issue --create --mode bug`, never with `--prepare`: it would add the watcher's trigger label); two findings with one cause are one issue. Its fix is authored in its own worktree cut from the staging branch and opened as a pull request into it, with its changelog line and its doc edit placed as `refs/fix.md` says.
 - Merge it with `scripts/promote.sh merge --pr <n> ROLES` (as `refs/promote.md` says: in the background, rerun after a timeout); a person approves it. Then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`, never a bare issue close; the issue line of its result is the one that counts.
 - At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a PASS over an open Blocking finding.
 - On `ESCALATE` show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written reason. End the message with a last line `DECISION NEEDED:` and that question.

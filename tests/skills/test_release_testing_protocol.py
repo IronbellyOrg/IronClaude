@@ -89,7 +89,19 @@ NOT_OUTPUT = {
     "FINDING",
     "RESULT",
     "ROLES",
+    # A parameter name and a line of the post-release helper, not of this skill's scripts.
+    "DOCS_DRIFT",
+    "DRIFT_UNKNOWN",
+    # Lines of the repository script scripts/release_prep.py that step 0 of Wave 1 runs.
+    "PREP_PR_MERGED",
+    "PREP_PR_OPEN",
+    "PREP_MERGED",
+    "CHECK_FAILED",
+    "REFUSED",
+    "RELEASE_PREP",
 }
+# The one repository script (not a file of this skill) that Wave 1 step 0 runs.
+REPO_SCRIPTS = {"scripts/release_prep.py"}
 # What a command line of the text may hold between angle brackets.
 PLACEHOLDERS = {
     "<C>",
@@ -568,7 +580,7 @@ def test_every_path_named_in_running_text_is_a_file_of_the_skill() -> None:
         running = set(
             re.findall(r"(?:refs|templates|scripts)/[A-Za-z0-9_.-]+\.\w+", read(path))
         )
-        assert sorted(running - on_disk) == [], rel(path)
+        assert sorted(running - on_disk - REPO_SCRIPTS) == [], rel(path)
 
 
 def expand_ids(cell: str) -> set[str]:
@@ -1474,6 +1486,92 @@ def test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base() ->
     assert "Never pass an Orca link flag (`--issue`, `--pr`)" in fix
     # The changelog rule is said once, in the fix ref.
     assert "[X.Y.Z]" not in read(PROMOTE_MD) and "Unreleased" not in read(PROMOTE_MD)
+
+
+def test_the_fix_ref_holds_the_doc_edit_rule_next_to_the_changelog_rule_and_says_four_rules() -> (
+    None
+):
+    """The rule is text for a fix agent; nothing checks that an agent followed it (issue 1374).
+
+    The drift list of Wave 4 cannot tell a fix that carried its doc edit from one that did not,
+    and the skill says so in the sentence it shows with the list.
+    """
+    text = read(FIX_MD)
+    fix = flat(text)
+    assert (
+        "names the four rules below in plain words" in fix and "three rules" not in fix
+    )
+    for phrase in (
+        "When the fix changes a documented surface (a flag, a command, a default, an install or update step)",
+        "it searches the related references and edits every user or technical doc and install doc that states it, inside the same pull request",
+        "When the fix has no doc effect, it says so in the pull request",
+        "It never runs the docs update command",
+    ):
+        assert phrase in fix, phrase
+    lines = text.splitlines()
+    changelog = next(
+        i for i, ln in enumerate(lines) if ln.startswith("- Its changelog line")
+    )
+    doc = next(
+        i
+        for i, ln in enumerate(lines)
+        if ln.startswith("- When the fix changes a documented surface")
+    )
+    assert abs(doc - changelog) == 1  # next to the changelog-line bullet
+    assert (
+        "with its changelog line and its doc edit placed as `refs/fix.md` says"
+        in flat(read(RUN_MD))
+    )
+
+
+def test_docs_drift_is_a_parameter_outside_the_waves_and_wave_4_runs_it_before_go_or_no_go() -> (
+    None
+):
+    skill = read(SKILL_MD)
+    params = section(skill, "Shared skill parameters")
+    assert skill.index("## Shared skill parameters") < skill.index("## Waves")
+    assert (
+        "`/sc:post-release drift --manifest docs/testing/vX.Y.Z/post-release-manifest.json --head <40-hex>`"
+        in params
+    )
+    assert (
+        "the `head=` and `version=` of the `BUILD` line of `record.sh build`"
+        in flat(params)
+    )
+    assert "DOCS_DRIFT" not in skill.replace(params, "").split("## Waves")[0]
+    assert "/sc:post-release" not in skill.replace(params, "")
+    assert "`DOCS_DRIFT`" in wave_row(skill, 4)
+    wave4 = flat(section(skill, "Waves")[section(skill, "Waves").index("**Wave 4") :])
+    assert (
+        wave4.index("`scripts/record.sh build ROLES`")
+        < wave4.index("`DOCS_DRIFT` once through the Skill tool")
+        < wave4.index("Go or no-go is asked once")
+    )
+    for phrase in (
+        "Files changed since the docs update",
+        "this is a prompt for you, not a gate",
+        "never stops the run, never changes the verdict",
+        "run again only after an `ESCALATE`",
+    ):
+        assert phrase in wave4, phrase
+    assert "`DOCS_DRIFT`" in flat(
+        {r[0]: r[1] for r in table_rows(skill, "Reactions to a script line")}[
+            "`VERDICT`"
+        ]
+    )
+
+
+def test_a_drift_that_cannot_run_is_one_line_and_the_go_is_asked_as_usual() -> None:
+    skill = read(SKILL_MD)
+    rows = table_rows(skill, "Error handling")
+    (row,) = [r for r in rows if r[0].startswith("`DRIFT_UNKNOWN`")]
+    assert "or the drift command cannot run" in row[0]
+    assert "Say so in one line; the go is asked as usual" in row[1]
+    assert row[2] == "No"
+    will_do = flat(skill.split("## Will Do", 1)[1].split("## Will Not Do", 1)[0])
+    will_not = flat(skill.split("## Will Not Do", 1)[1])
+    assert "Run `DOCS_DRIFT` once before go or no-go and show its list" in will_do
+    assert "Run a docs update, or print a command for a person to run one" in will_not
 
 
 DECISION_MARKER = "DECISION NEEDED:"

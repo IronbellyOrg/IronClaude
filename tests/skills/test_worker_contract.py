@@ -5085,6 +5085,11 @@ WRITE_VERB_CLASSIFICATION = {
         '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
     ): ("read-only", _RT_MESSAGE),
     (
+        _RT_SKILL,
+        "gh api",
+        "- When the owner typed `--commit`, take `n` from the merged pull request whose merge commit it is (`gh api repos/<R>/commits/<C>/pulls`, the one merged into `<development>`), so that a merged fix pull request is checked and not only the first prep pull request, and run `release_prep.py propose V --pr <n>` first; with `--commit`, skip the plain `propose V` call.",
+    ): ("read-only", _RT_READ),
+    (
         _RT_RECORD,
         "gh api",
         'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
@@ -5115,6 +5120,18 @@ WRITE_VERB_CLASSIFICATION = {
         _RELEASE_PREP_SKILL,
         "git commit",
         '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    # The docs stage line and the docs commit line (issue 1374): the second commit of prep, made
+    # only in a person's own session after the docs update and its --docs check.
+    (
+        _RELEASE_PREP_SKILL,
+        "git add",
+        "- Stage what the docs update wrote with `git add -- <paths>`, where `<paths>` are the paths of that `-z` listing, except those under `.dev/`",
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- and commit with `git commit -m "docs(release): sync the docs of X.Y.Z" -- <paths>`',
     ): ("never-worker", _RELEASE_PREP_REASON),
     # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
     # writer functions (the one pinned merge, the tag push, the temporary checkout).

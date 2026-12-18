@@ -111,3 +111,24 @@ def test_related_commands_say_release_split_is_not_this_command():
 
 def test_no_em_or_en_dash():
     assert "—" not in TEXT and "–" not in TEXT
+
+
+def test_the_intro_and_the_outputs_paragraph_name_the_docs_update_and_the_state_values():
+    intro = TEXT.split("## Triggers", 1)[0]
+    assert "docs update" in intro and "second commit" in intro
+    outputs = section(TEXT, "Outputs")
+    assert (
+        "field of the `PREP_IN_PROGRESS` line is `committed` (" in outputs
+        and "or `synced` (" in outputs
+    )
+
+
+def test_the_related_commands_say_release_has_no_docs_step_and_post_release_is_the_repair():
+    rows = {
+        ln.split("|")[1].strip(): ln
+        for ln in section(TEXT, "Related Commands").splitlines()
+        if ln.startswith("| `")
+    }
+    assert "It has no docs step" in rows["`/sc:release`"]
+    repair = rows["`/sc:post-release`"]
+    assert "docs update this command runs itself" in repair and "repair" in repair

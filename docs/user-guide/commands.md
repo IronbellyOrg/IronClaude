@@ -88,7 +88,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 |---------|---------|------|----------------|
 | [`/sc:explain`](#scexplain---code-explanation) | Code explanation | `explain.md` | No |
 | [`/sc:document`](#scdocument---documentation-generation) | Generate documentation | `document.md` | Yes |
-| `/sc:post-release` | Sync docs and install surface after release | `post-release.md` | Yes |
+| `/sc:post-release` | Sync docs and install surface; run by release prep, or as an after-tag repair | `post-release.md` | Yes |
 
 ### 7. EXPERT PANELS
 
@@ -109,7 +109,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, settle the worker's Orca task, then release the finished worker's terminal after a done closeout | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task; releases the terminal) |
 | [`/sc:release-testing`](#screlease-testing---test-a-release-candidate) | Put a chosen development commit on the staging branch through a pinned pull request, file and run the release regression tests, loop fixes, then record the owner's go or no-go for `/sc:release` (added after the `v6.1.0` tag) | `release-testing.md` | Yes (opens and merges pull requests, files issues and posts comments on GitHub; writes a private temporary folder) |
-| [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files, commits on the current branch, and opens a pull request through /sc:pr-submit) |
+| [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, run the docs update, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files and commits them on the current branch, runs the docs update and commits it as a second commit, and opens a pull request through /sc:pr-submit) |
 | [`/sc:release`](#screlease---release-a-tested-candidate) | Release a tested candidate: open the release pull request, stop at your hand merge, ask for one go, then tag, publish the GitHub release and settle the merge-back | `release.md` | Yes (merges and tags only after your go; posts to GitHub; opens pull requests through /sc:pr-submit) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
@@ -464,7 +464,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 ### `/sc:release-prep` - Prepare a Release
 
-**When to use:** At the start of a release, before release testing. The command runs the release page's prep items in a fixed order (choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data), runs an early check of the result, opens the prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. Run it again after the merge with the version typed to get the commit to test (with no version it only prints the version and pull request number to check). It is for a person and is never dispatched as a worker.
+**When to use:** At the start of a release, before release testing. The command runs the release page's prep items in a fixed order (choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data), runs an early check of the result and makes one commit, then runs the docs update itself (user docs, technical docs, install and deploy scripts, brought current before the merge and with no tag needed), checks that the update left the five prep files as they were, makes a second commit, opens ONE prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. It never prints a command for you to run for the docs. Run it again after the merge with the version typed to get the commit to test (with no version it only prints the version and pull request number to check). It is for a person and is never dispatched as a worker.
 
 **Syntax:**
 
@@ -481,9 +481,11 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 A bad version, `--pr` without a version, an unknown flag, a flag with no value or a repeated flag prints the usage and stops with no write.
 
-**The last line:** every run ends with one line, `RELEASE_PREP <WORD> ... next: <text>`. The word says where prep stands and the text says what to do next. `PROPOSED`: no version was given or prep has not started. `PREP_IN_PROGRESS`: edits exist in the tree and prep is unfinished. `PREP_PR_OPEN`: the prep pull request is open and waits for your hand merge. `PREP_PR_MERGED`: it has merged and the merge commit is still to be read. `CHECKED_OK`: the early check passed. `PREP_MERGED`: the merge commit passed the check and the line carries the commit to test. `REFUSED`: the run was refused and nothing was written. `CHECK_FAILED`: a check leg failed. The skill prints `STOPPED` when it stops itself, as `RELEASE_PREP STOPPED code=<code> next: <text>` (from 6.4.1 each stop has a code): `E-BAD-ARGS` (bad arguments reached the skill directly), `E-NO-SCRIPT` (the checkout has no `scripts/release_prep.py`), `E-NO-ORIGIN` (`origin` is missing or not GitHub), `E-GH-AUTH` (`gh` is not signed in), `E-NO-LINE` (the script printed no `RELEASE_PREP` line), `E-CHECK` (a check leg still fails after two repairs, or no edit can repair it), `E-COMMIT` (the commit was refused, or a hook changed files) and `E-SUBMIT` (there is no head branch, or pr-submit did not start or ended with no pull request). The check has nine legs; the ninth, `scope`, reads the index before the commit and, after the merge, the paths the merge changed, and fails on any path outside the five prep paths (task files under `.dev/tasks/` pass).
+**The last line:** every run ends with one line, `RELEASE_PREP <WORD> ... next: <text>`. The word says where prep stands and the text says what to do next. `PROPOSED`: no version was given or prep has not started. `PREP_IN_PROGRESS`: edits exist in the tree and prep is unfinished; its `state` field says `committed` once the prep commit exists and `synced` once the docs commit exists too. `PREP_PR_OPEN`: the prep pull request is open and waits for your hand merge; prep ends here and prints no command for you to run. `PREP_PR_MERGED`: it has merged and prep has nothing left to run. `CHECKED_OK`: the early check passed. `PREP_MERGED`: the merge commit passed the check and the line carries the commit to test (release testing runs this check). `REFUSED`: the run was refused and nothing was written. `CHECK_FAILED`: a check leg failed. The skill prints `STOPPED` when it stops itself, as `RELEASE_PREP STOPPED code=<code> next: <text>` (from 6.4.1 each stop has a code): `E-BAD-ARGS` (bad arguments reached the skill directly), `E-NO-SCRIPT` (the checkout has no `scripts/release_prep.py`), `E-NO-ORIGIN` (`origin` is missing or not GitHub), `E-GH-AUTH` (`gh` is not signed in), `E-NO-LINE` (the script printed no `RELEASE_PREP` line), `E-CHECK` (a check leg still fails after two repairs, or no edit can repair it), `E-COMMIT` (the prep commit was refused, or a hook changed files), `E-SYNC` (the docs update did not finish; the stop names its report), `E-PROTECT` (the docs update changed a file prep owns, or its check failed a leg), `E-DOCS-COMMIT` (the docs commit was refused, or a hook changed files) and `E-SUBMIT` (there is no head branch, or pr-submit did not start or ended with no pull request). The check has nine legs; the ninth, `scope`, reads the index before the commit and, after the merge, the paths the merge changed, and fails on any path outside the five prep paths (task files under `.dev/tasks/` pass). Before the docs commit the check runs with `--docs` and the scope leg reads the staged docs paths; after the merge (in release testing's check) it also accepts the paths any commit of the pull request changed, the docs commit or a review fix; a path in a product-code folder never passes.
 
-**What it writes:** only the five prep paths (version files, changelog, release notes and retire data), then one commit on the current branch and the pull request that `/sc:pr-submit` opens. It never pushes by itself, never merges, never tags and never makes a worktree.
+**Where it ends:** prep ends when its one pull request is open, green and clean (the pr-submit monitor has finished). The owner merges it by hand and prep is not run again after the merge. `/sc:release-testing` starts with the check of the merged prep pull request, and its merge commit is the commit to test.
+
+**What it writes:** the five prep paths (version files, changelog, release notes and retire data) and one commit `chore(release): prepare X.Y.Z`; then the docs the update wrote, in a second commit `docs(release): sync the docs of X.Y.Z` that leaves the five prep paths alone, so a prep makes two commits; then the pull request that `/sc:pr-submit` opens. It never pushes by itself, never merges, never tags and never makes a worktree. A release prepped without the docs update is repaired after the tag with `/sc:post-release`.
 
 **Examples:**
 
@@ -520,7 +522,7 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 
 **How a run goes:** the command reads where the last run stopped (`NO_PR`, `PR_OPEN`, `MERGED`, `TAGGED` or `DONE`) from git and GitHub, then checks the record, that the release branch holds nothing the candidate lacks, the release data and the CI checks. It opens the release pull request through `/sc:pr-submit --monitor 3 --frozen-head` and **stops at your hand merge**: the pull request needs an approval or your bypass, so you merge it yourself in GitHub with the Merge commit button and run the same command again. It then asks for one go, `go release X.Y.Z at <sha8>`, and only that reply counts. After the go it tags the merge commit (the script creates, compares, pushes and proves the tag), publishes the GitHub release from the merge commit's notes, opens the merge-back pull request (again your hand merge), posts the evidence on the parent issue and closes it.
 
-**The result block:** one fixed YAML block printed after everything else the run prints, also after a stop; only the one `DECISION NEEDED:` line of an owner hand-off follows it, as the last line of the message. It holds the status (`complete`, `partial`, `stopped` or `checked`), the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and what it points to, the GitHub release, the merge-back and one next step; a finished run ends with `next: /sc:post-release vX.Y.Z`. From 6.4.1 `next` is the post-release line only when the status is `complete`; after a stop or a failed read it holds the reason, and a declined tag leaves the status `partial`, where a separate reply `go merge-back X.Y.Z at <sha8>` alone allows the merge-back merge. When the run needs you, the last line of the message starts with `DECISION NEEDED:` (the go prompt and both `REVIEW` hand-offs, placed after the result block).
+**The result block:** one fixed YAML block printed after everything else the run prints, also after a stop; only the one `DECISION NEEDED:` line of an owner hand-off follows it, as the last line of the message. It holds the status (`complete`, `partial`, `stopped` or `checked`), the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and what it points to, the GitHub release, the merge-back and one next step; a finished run ends with `next: none`. `next` is `none` only when the status is `complete`; after a stop or a failed read it holds the reason, and a declined tag leaves the status `partial`, where a separate reply `go merge-back X.Y.Z at <sha8>` alone allows the merge-back merge. When the run needs you, the last line of the message starts with `DECISION NEEDED:` (the go prompt and both `REVIEW` hand-offs, placed after the result block).
 
 **Stops:** eight codes, `ORIGIN`, `RECORD`, `NOT_ANCESTOR`, `PREP`, `REVIEW`, `CHECKS`, `PR_SELECT` and `MERGE_SHAPE`. `REVIEW` is the normal hand-off to you, not a fault. A `PREP` stop tells you to run `/sc:release-prep X.Y.Z`.
 
@@ -533,7 +535,7 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 /sc:release 6.2.0
 ```
 
-**Related:** `/sc:release-prep`, `/sc:release-testing`, `/sc:post-release`, `/sc:pr-submit`
+**Related:** `/sc:release-prep`, `/sc:release-testing`, `/sc:post-release` (the repair after a tag), `/sc:pr-submit`
 
 **MCP servers:** none
 
@@ -684,26 +686,34 @@ PM Agent:
 
 ### `/sc:post-release` - Post-Release Follow-Through
 
-**When to use:** After the release step tags a version, bring that release's external surface current: user docs, technical docs and install and deploy scripts (checked by real end-to-end runs). It needs an existing release tag.
+**When to use:** Bring a release's external surface current: user docs, technical docs and install and deploy scripts. Because release prep runs this command itself, before the prep pull request opens and with no tag needed, you do not run it as a step of a normal release. Run it yourself only as the repair after a tag, for a release that was prepped without the docs update or for docs that drifted since. The command needs an existing release tag unless `--anchor` is given, and a repair run keeps the anchor that an earlier run stored.
 
 **Syntax:**
 
 ```
 /sc:post-release <version> [options]
+/sc:post-release drift --manifest <path> --head <ref>
 ```
 
 **Options:**
 
 | Flag | Default | What it does |
 |------|---------|--------------|
-| `<version>` | required | An existing release tag, for example `v1.4.1` |
+| `<version>` | required | A release version, for example `v1.4.1`: an existing tag, unless `--anchor` is given |
 | `--output <dir>` | `docs/testing/<version>/` | Where the report and manifest go |
+| `--anchor <commit>` | none | Run before the tag, anchored on this commit; it runs no install and commits nothing |
+| `--since <commit>` | none | Start the delta at this commit instead of the stored anchor or the tag |
+| `--protect <paths>` | none | One comma-separated value; a path ending in `/` is a folder. The run treats the listed paths as read-only |
+| `drift` | none | First word: only print the read-only list of files changed since the docs update; it writes nothing |
+| `--manifest <path>` | with `drift` | The manifest whose docs commit is the base of the list |
+| `--head <ref>` | with `drift` | The commit to compare with |
 
 **Examples:**
 
 ```bash
 /sc:post-release v1.4.1
 /sc:post-release v1.4.1 --output docs/testing/v1.4.1/
+/sc:post-release drift --manifest docs/testing/v1.4.1/post-release-manifest.json --head <sha>
 ```
 
 **Who runs it:** a person, in their own session. It is on the never-as-worker list, so a worker agent never runs it, and it has no `--unattended` mode.
@@ -809,7 +819,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 ### `/sc:release-testing` - Test a Release Candidate
 
-**When to use:** When you decide to test a release candidate. Typing the command is the owner's "promote now". On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, files and runs the release regression tests, loops fixes, then records your go or no-go for `/sc:release`. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run.
+**When to use:** When you decide to test a release candidate. Typing the command is the owner's "promote now". On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, files and runs the release regression tests, loops fixes, then records your go or no-go for `/sc:release`. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run. Its first step is the check of the merged prep pull request: only the allowed release and docs files, and its merge commit is the commit to test (release prep is not run again after the merge).
 
 **Syntax:**
 
@@ -821,7 +831,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 | Argument | Required | What it does |
 |----------|----------|--------------|
-| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the tip of the development branch. A run in progress for another commit is not replaced |
+| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
 | `--team <path>` | no | The team file (or its pointer file) that proposes who each issue is assigned to. Without it, the default team file is used; when it is missing you name the people |
 
 An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--team` whose value starts with a dash or any argument that is not a flag prints the usage and stops with no write.
@@ -832,7 +842,7 @@ An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not
 2. Promote: `scripts/file-tests.sh propose` proposes who each issue is assigned to, and you are asked that one question before anything is filed. `file-tests.sh open` then opens the candidate parent issue, and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command tells you when it is waiting.
 3. File and run: `file-tests.sh rows` opens one issue per catalogue test. The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` and settled with `/sc:closeout`. Rows the fix touches run again. There are at most 2 fix cycles (3 passes) per candidate.
-5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. You are asked for go or no-go in chat, once, and `record.sh post` posts the record. GO is posted only over a PASS verdict; NO-GO is always allowed. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` as `/sc:release X.Y.Z` only after that check passes.
+5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. You are asked for go or no-go in chat, once, with a read-only list of the files changed since the docs update (a prompt for you, not a gate), and `record.sh post` posts the record. GO is posted only over a PASS verdict; NO-GO is always allowed. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` as `/sc:release X.Y.Z` only after that check passes.
 
 **What it writes:** the candidate parent issue, one issue per test, a comment of evidence on each, bug issues and fix pull requests for Blocking failures, the promotion pull request and its merge, and the posted record. Working files live in a private temporary directory outside the checkout. It sets no trigger label, no `Approved` value and no Pipeline on a test issue, so the issue watcher never claims one.
 
@@ -852,7 +862,7 @@ An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not
 /sc:release-testing --team ~/.config/superclaude/iteration-plan.json
 ```
 
-**Related:** [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (settles the bug issue of a fix) and [`/sc:post-release`](#scpost-release---post-release-follow-through) (runs after the release). The skill is `~/.claude/skills/sc-release-testing-protocol/` and the design is `docs/designs/sc-release-testing.md`.
+**Related:** [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (settles the bug issue of a fix) and [`/sc:post-release`](#scpost-release---post-release-follow-through) (its read-only `drift` route runs at the go decision). The skill is `~/.claude/skills/sc-release-testing-protocol/` and the design is `docs/designs/sc-release-testing.md`.
 
 **MCP servers:** none
 

@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-design-20261217-125847
++slug: TASK-WF-design-20261217-125952
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - `./source.md` is the spec: sections 0 to 11 of the design plus a "Revision 1" section at its end that wins where it differs. A reference such as "section 5.2" means a section of that file. Line numbers in it are from `origin/integration` at acc38359b and are re-read in the live file before any edit relies on them.
+-- Edit only tracked repository files: skills, commands, refs, templates and scripts under `src/superclaude/`, `scripts/release_prep.py`, `docs/`, `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`, `README.md`, `CHANGELOG.md`, and tests under `tests/`. Never edit or stage a generated `.claude/` copy: after editing `src/superclaude/` run `make sync-dev`, then `make verify-sync`. Never edit anything under the user's `~/.claude/` folder.
++- Edit only tracked repository files: skills, commands, refs, templates and scripts under `src/superclaude/`, `scripts/release_prep.py`, `docs/`, `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`, `README.md`, `CHANGELOG.md`, and tests under `tests/`. Never edit or stage a generated `.claude/` copy, except Task 1's one retry, restored with `make sync-dev` (finding N3): after editing `src/superclaude/` run `make sync-dev`, then `make verify-sync`. Never edit anything under the user's `~/.claude/` folder.
+ - Installed skill and command text never types a literal branch name (`integration`, `master`, `main`), never names a `src/superclaude/...` path (the prep skill's two pinned paths are the only exception), and prints no command for a person to run post-release. New or edited lines hold no em dash or en dash; untouched lines of the post-release command, skill, refs and templates keep theirs, and the staging guardrail line of the post-release skill is a worker-contract key (`tests/skills/test_worker_contract.py:3869-3871`) kept word for word.
+ - Every test of a new behavior is run first on the unchanged code and seen to fail (save the failing output under `./artifacts/t<N>-red.log`). A case that already passes on today's code (for example a usage error argparse already gives) is a regression guard: it is labelled as one and is not recorded as failing first. A new test reads only files tracked in the pull request, never `.dev/`. No test or text adds a size, line-count or file-count limit.
+ - Read each existing test file named in a task before editing it; a test that pins old wording changes deliberately with the new contract.
+@@ -157,7 +157,7 @@
+ Section 8.2 and B-2 of the Revision 1 section. In a `git clone --local` scratch clone of this worktree under `mktemp -d`, with `origin` set to the fork URL read only (a fetch only, nothing pushed) and this worktree's working-tree `scripts/release_prep.py` copied over the clone's copy, its sha256 recorded in the log (a clone holds committed history only, so without the copy it lacks the uncommitted Task 7 and 8 edits; finding N1), and the copied script committed in the clone as a setup commit before the prep commit, with its id and the script's sha256 logged (finding R1: left modified, the clone's `propose` would refuse as dirty; the `--docs` check reads only staged paths, so the setup commit does not affect it), do what the prep skill's new Wave 2 bullets say, by hand and with the real script: make a prep commit with the version bump, changelog cut and notes page of a scratch version; run `git diff --quiet HEAD -- <the five paths>`; stage one docs edit under `docs/`; run `uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<base> --docs`; make the pathspec docs commit `git commit -m "docs(release): sync the docs of X.Y.Z" -- <paths>`; then run `propose X.Y.Z` and read `state=synced`. Save the full transcript, with every exit code, to `./artifacts/t10-dry-exercise.log`, and append one line with the result to `.dev/issues/1374/progress.md`. A defect found here is fixed in the task that owns the file before the build goes on.
+ 
+ Acceptance criteria:
+-- `./artifacts/t10-dry-exercise.log` records the sha256 of the copied script (finding N1), shows the setup commit made before the prep commit and holding only `scripts/release_prep.py` (finding R1), and shows the byte-diff command exiting 0, the `--docs` check printing `CHECKED_OK`, the docs commit holding only the staged docs path, and `propose` printing `state=synced`; a second `propose` after one more staged docs edit shows the resume rule. The real-git `merge-base` read and the pathspec commit ran against real git, not the fake world.
++- `./artifacts/t10-dry-exercise.log` records the sha256 of the copied script (finding N1), shows the setup commit made before the prep commit and holding only `scripts/release_prep.py` (finding R1), and shows the byte-diff command exiting 0, the `--docs` check printing `CHECKED_OK`, the docs commit holding only the staged docs path, and `propose` printing `state=synced`; a second `propose` after one more staged docs edit prints REFUSED with reason dirty, because the docs commit exists, resume is off and the edit is uncommitted (finding N2). The real-git `merge-base` read and the pathspec commit ran against real git, not the fake world.
+ - Nothing was pushed, the real checkout is unchanged, and no file outside the scratch clone, `./artifacts/` and `.dev/issues/1374/progress.md` was written.
+ - A failed step is recorded with its exact output and fixed in the owning task before Task 11 starts.
+ 

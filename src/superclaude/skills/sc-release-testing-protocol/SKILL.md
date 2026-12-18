@@ -23,7 +23,7 @@ The command (`~/.claude/commands/sc/release-testing.md`) has validated the argum
 | `refs/promote.md` | wave 1 and dropping a candidate: the six refusals of `check`, the run reactions, the drop commands, flow-back |
 | `refs/run.md` | waves 2 to 4: who runs a row, evidence and grading, the fix loop and its cap, waivers, the record, `check` |
 | `refs/helpers.md` | wave 2: how a helper agent is briefed and checked, and how a live Tier C session is started and driven |
-| `refs/fix.md` | wave 3: who authors a fix (an agent in an Orca worktree cut from the staging branch), the fix brief, where the changelog line goes |
+| `refs/fix.md` | wave 3: who authors a fix (an agent in an Orca worktree cut from the staging branch), the fix brief, where the changelog line goes and the doc edit rule |
 | `refs/result.md` | wave 4: one row per key of the result block: the script line its value comes from, its allowed values, its value when nothing is known |
 | `refs/record.md` | wave 4 (wave 3 points at its rerun rule): what a valid result is, the refusals of `result`, which result counts, the rerun rule, waivers, the verdict and when it is `ESCALATE` |
 | `templates/catalogue.md` | data: the rows (ids G01 to G18, C1, B1, U1 to U3, A1 to A6, P1, R1); wave 1 uses its row ids for the assignee table |
@@ -48,6 +48,12 @@ The command (`~/.claude/commands/sc/release-testing.md`) has validated the argum
 - A test row gets no trigger label, no `Approved` value and no Pipeline: the issue watcher must never claim it. Never write to the Coder repo, run a `human` row, or show or post a secret.
 - Plain English, no em or en dashes. Questions to the owner are asked in plain chat, never with the pop-up tool.
 
+## Shared skill parameters
+
+| Name | Default | Meaning |
+|---|---|---|
+| `DOCS_DRIFT` | `/sc:post-release drift --manifest docs/testing/vX.Y.Z/post-release-manifest.json --head <40-hex>` | The read-only command that Wave 4 runs through the Skill tool before the go question. `<40-hex>` and `X.Y.Z` come from the `head=` and `version=` of the `BUILD` line of `record.sh build`. |
+
 ## Waves
 
 Run the waves in order. A wave is over only when its Ends when cell is true. A script named in the Commands column is a file of `scripts/`; the full command lines are in the steps that follow the table.
@@ -55,22 +61,24 @@ Run the waves in order. A wave is over only when its Ends when cell is true. A s
 | Wave | Ref | Commands | Template | Ends when |
 |---|---|---|---|---|
 | 0 | none | `git remote get-url origin`, then `git config -f .github/branch-roles.conf --get roles.<role>` for `development`, `staging` and `release`, then `gh auth status` and `command -v jq`, then `WORK=$(mktemp -d)` | none | the three role values are known and no stop fired; a stop is `no_origin` (no GitHub owner/repo origin), `upstream_origin` (origin is `superclaude-org/superclaude_framework` in any letter case), `E-NO-ROLE`, `E-GH-AUTH` or `E-NO-JQ` |
-| 1 | `refs/promote.md` | `file-tests.sh propose`, `file-tests.sh open`, `promote.sh run` | `templates/catalogue.md`, `templates/parent-body.md`, `templates/assignees.md` | the `PROMOTED` line is shown: the staging branch holds exactly `X` and the parent `<P>` is open |
+| 1 | `refs/promote.md` | `release_prep.py propose` and `check --pr` (step 0), `file-tests.sh propose`, `file-tests.sh open`, `promote.sh run` | `templates/catalogue.md`, `templates/parent-body.md`, `templates/assignees.md` | the `PROMOTED` line is shown: the staging branch holds exactly `X` and the parent `<P>` is open |
 | 2 | `refs/run.md`, `refs/helpers.md` | `file-tests.sh rows`, `record.sh result` | `templates/test-body.md`, `templates/evidence.md`, `templates/waiver.md` | every `agent` and `live` row has a posted result on the live staging head, or an owner waiver, and the open `human` rows are listed |
 | 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is left in `FAIL`, or the loop stopped at `ESCALATE` or at the cap of 2 fix cycles (3 passes); skipped when no row failed |
-| 4 | `refs/result.md`, `refs/record.md` | `record.sh build`, `record.sh post`, `record.sh check` | `templates/record.md`, `templates/result.md` | the owner has been asked go or no-go once, the decision is posted, the `RECORD ok` or `RECORD refuse` line is read and the result block is the last thing shown; while `human` rows are open `status` stays `partial` until they are posted or waived |
+| 4 | `refs/result.md`, `refs/record.md` | `record.sh build`, `DOCS_DRIFT`, `record.sh post`, `record.sh check` | `templates/record.md`, `templates/result.md` | the owner has been asked go or no-go once, the decision is posted, the `RECORD ok` or `RECORD refuse` line is read and the result block is the last thing shown; while `human` rows are open `status` stays `partial` until they are posted or waived |
 
 Steps of each wave:
 
 - **Wave 0, intake.** Run the commands of its row in that order. No `origin`, or a URL that is not a GitHub owner/repo, stops before any `gh` call, and so does the upstream, which is never touched. A missing file or role key, or a role value that is not a plain branch name (only letters, digits, `.`, `_`, `-` and `/`, no leading `-` and no `..`: the rule the scripts apply to `--staging`, and the reason no role value reaches a shell command line, a double-quoted prompt included, with a `$`, a backtick or a quote in it), is STOP `E-NO-ROLE` (say what to add; never guess a branch name), a failing `gh auth status` is STOP `E-GH-AUTH`, a missing `jq` is STOP `E-NO-JQ`. Then make the private working folder with `WORK=$(mktemp -d)` and print its path with `echo "$WORK"`: it is under the system temporary folder, outside the checkout. A shell variable does not last from one command to the next, so write the path that `echo` shows in full wherever a later step says `$WORK`. Every file this session makes during the run (the assignee file, each evidence file, the waiver body, a helper's result file) is made in `$WORK` from its stub in `templates/`, and none is ever made inside the checkout. A STOP or a refusal here does nothing else and ends with the result block, `status: stopped`, with the code or token in `stop`. Only this wave runs the identity-file line; every script command below takes the three values as `ROLES`.
-- **Wave 1, promote.** Load `refs/promote.md`. `C` is the owner's `--commit`, else the full sha of `origin/<development>` after `git fetch --no-tags origin`.
+- **Wave 1, promote.** Load `refs/promote.md`. `C` is the owner's `--commit`, else the `commit=` of the prep check (0).
+   - (0) The prep check, once, before anything else of this wave: the commit to test is the merge commit of the merged prep pull request. Run `git fetch --no-tags origin`, then read `V` from the `version = "..."` line of `pyproject.toml` at the owner's `--commit`, else at `origin/<development>` (`git show <ref>:pyproject.toml`). From the repo root run `uv run --no-project python scripts/release_prep.py propose V`. On `PREP_PR_MERGED` take its `pr=<n>` and run `uv run --no-project python scripts/release_prep.py check V --pr <n>` (with `--commit`, `release_prep.py check V --pr <n>` for the `n` of the next bullet). On `PREP_MERGED` the merged pull request holds only the allowed release and docs files, and its `commit=` is the commit to test; when the owner typed a different `--commit`, say so in one line and keep the owner's. Any other result (`PREP_PR_OPEN`, `REFUSED`, `CHECK_FAILED`, or no `RELEASE_PREP` line) stops the run (error table). Both commands are read-only.
+     - When the owner typed `--commit`, take `n` from the merged pull request whose merge commit it is (`gh api repos/<R>/commits/<C>/pulls`, the one merged into `<development>`), so that a merged fix pull request is checked and not only the first prep pull request, and run `release_prep.py propose V --pr <n>` first; with `--commit`, skip the plain `propose V` call.
    - (a) `scripts/file-tests.sh propose --commit <C> [--team <file>] ROLES`
    - (b) Skip on `ASSIGNEES confirmed`. Otherwise ask the owner the ONE question: a table of group or row, proposed person and why, one line on where the proposals came from, and three answers (Yes: file as shown; Change: the owner names rows and people; Unassigned: a row with no person is filed unassigned and listed). End that message with a last line `DECISION NEEDED:` and the question. Write the confirmed answer to a file in `$WORK`, from `templates/assignees.md`, of lines `parent <login>` and `<row> <login|->`.
    - (c) `scripts/file-tests.sh open [--commit <C>] [--assignees <file>] ROLES`. Pass `--commit` when the owner typed it, or when no `ASSIGNEES confirmed` line appeared; pass `--assignees` only when (b) was asked.
    - (d) `scripts/promote.sh run --parent <P> --commit <X> ROLES`, with `P` and `X` taken only from the last `PARENT <P> X=<X> state=new|open` line of (c).
 - **Wave 2, file and run.** `scripts/file-tests.sh rows --parent <P> --commit <X> ROLES`. Then follow `refs/run.md` and `refs/helpers.md` (a helper agent is briefed, and a live session is driven, as the second says): run every `agent` and `live` row by its step file, make each evidence file in `$WORK` from `templates/evidence.md`, post each result with `scripts/record.sh result --row <id> --file <file> --commit <sha> ROLES` (`<sha>` is the live head of the staging branch, in full (`<40-hex>`), never `X`), and list the open `human` rows in the result block.
 - **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into the staging branch, authored by a fix agent in an Orca worktree cut from `origin/<staging>` (`refs/fix.md`). Merge it with `scripts/promote.sh merge --pr <n> ROLES`, then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`. Rows rerun by the rule of `refs/record.md`; at most 2 fix cycles (3 passes), never a fourth pass.
-- **Wave 4, record.** Load `refs/result.md` and `refs/record.md`. `scripts/record.sh build ROLES` (Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE: read its lines on each of the three). Go or no-go is asked once, on the first `VERDICT`; open `human` rows do not add a second question, and `status` stays `partial` until they are posted or waived. After the owner's answer: `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES` (GO only over `VERDICT PASS`; NO-GO is always allowed). Then follow the rows `POSTED record`, `RECORD ok` and `RECORD refuse` below. Before any drop of the candidate, when fixes were merged into staging, open the pull request from staging into development (flow-back in `refs/promote.md`).
+- **Wave 4, record.** Load `refs/result.md` and `refs/record.md`. `scripts/record.sh build ROLES` (Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE: read its lines on each of the three). Then run `DOCS_DRIFT` once through the Skill tool, with `<40-hex>` and `X.Y.Z` taken from the `head=` and `version=` of the `BUILD` line (`record.sh build` has already fetched the staging branch). It is read-only and writes nothing. Show its lines in the go message under the heading "Files changed since the docs update", grouped as the command printed them, with the plain sentence "this is a prompt for you, not a gate". It never stops the run, never changes the verdict (the verdict comes from the rows only), and is run again only after an `ESCALATE`. When the command is missing, prints `DRIFT_UNKNOWN`, or the head is not local, say so in one line and ask the go as usual. Go or no-go is asked once, on the first `VERDICT`; open `human` rows do not add a second question, and `status` stays `partial` until they are posted or waived. After the owner's answer: `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES` (GO only over `VERDICT PASS`; NO-GO is always allowed). Then follow the rows `POSTED record`, `RECORD ok` and `RECORD refuse` below. Before any drop of the candidate, when fixes were merged into staging, open the pull request from staging into development (flow-back in `refs/promote.md`).
 
 ## Reactions to a script line
 
@@ -93,7 +101,7 @@ Which rule wins: a reaction of `refs/run.md` or `refs/promote.md` for a token wi
 | `ROWS` | When `orphan` or `unset` is not 0, stop as for `UNSET`; otherwise run the rows |
 | `ESCALATE` | Stop the loop and show the open Blocking findings: the owner drops the candidate (`refs/promote.md`) or waives non-safety rows one by one (`refs/run.md`); end with `DECISION NEEDED:` and that question |
 | `QUESTION follow_up:` | Ask the owner once the follow-up question of `refs/run.md`, before go or no-go, ending the message with `DECISION NEEDED:` and the question; ask it on no other line |
-| `VERDICT` | Show the record in plain words, every Blocking, waived and Medium item first; ask the owner for go or no-go in chat once, on the first `VERDICT` (Wave 4), ending the message with `DECISION NEEDED:` and the question |
+| `VERDICT` | Show the record in plain words, every Blocking, waived and Medium item first, then the lines of `DOCS_DRIFT` as Wave 4 says; ask the owner for go or no-go in chat once, on the first `VERDICT` (Wave 4), ending the message with `DECISION NEEDED:` and the question |
 | `POSTED record` | Run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`; `<40-hex>` is the commit that ends that line (on `already_final record`, its `commit=` value) |
 | `RECORD ok` | `record_check` is that line; `next` is `/sc:release X.Y.Z` with its `version=` value |
 | `RECORD refuse` | `next` is `none`; say its `why=` value in plain words |
@@ -111,6 +119,7 @@ A refusal is not a STOP code: it has a token, and the token has its own row belo
 | Identity file or role key missing, or a role value that is not a plain branch name | STOP `E-NO-ROLE` (Wave 0); say what to add or which value to correct; nothing else is done | Yes |
 | `gh auth status` fails | STOP `E-GH-AUTH`; it runs before any other `gh` call (the origin check and the role lookups of Wave 0 come first) | Yes |
 | `jq` missing | STOP `E-NO-JQ` | Yes |
+| The prep check (Wave 1 step 0) does not end with `PREP_MERGED`: `PREP_PR_OPEN`, `REFUSED`, `CHECK_FAILED`, or no `RELEASE_PREP` line | Show the line and its `next:` text in plain words; nothing is promoted; the owner merges the prep pull request, or fixes the leg the line names in a fix pull request into the development branch, then runs this command again with `--commit` set to the merge commit of the fix pull request; `status: stopped`, `stop: none` | Yes |
 | A ref, template or script of the skill cannot be read when its wave needs it | Stop at that wave, name the file, and print the result block with `status: stopped` and `stop` set to `none` (no code names this stop); the owner installs the skill again | Yes |
 | `REFUSE no_origin`: `origin` is missing, or is not a GitHub owner/repo | Ask the owner to point `origin` at their own repository; no `gh` call is made | Yes |
 | `REFUSE upstream_origin`: `origin` is the public upstream project | Nothing is read from or written to the upstream; the owner points `origin` at their own fork | Yes |
@@ -142,6 +151,7 @@ A refusal is not a STOP code: it has a token, and the token has its own row belo
 | `REFUSE tree_differs`: the merged tree is not the tree of the commit | Do not release; the owner decides (`refs/promote.md`) | Yes |
 | A `REFUSE <token>` line with a token no row above names | Show the line; change nothing by hand | Yes |
 | `RECORD refuse why=<token>` | `next` is `none`; the tokens are `none`, `head_moved`, `not_go` and `unreadable` | No: the record is posted |
+| `DRIFT_UNKNOWN`, or the drift command cannot run | Say so in one line; the go is asked as usual | No |
 
 ## Will Do
 
@@ -149,6 +159,7 @@ A refusal is not a STOP code: it has a token, and the token has its own row belo
 - Read GitHub before every write; rerun safely after an interruption.
 - Ask the owner who each issue is assigned to, once, and go or no-go once.
 - Run the `agent` and `live` rows, grade each finding by its consequence, post each result with its commands and exit codes.
+- Run `DOCS_DRIFT` once before go or no-go and show its list.
 - Print the result block last, also after a stop; on a wait, only the `DECISION NEEDED:` line follows it.
 
 ## Will Not Do
@@ -160,4 +171,5 @@ A refusal is not a STOP code: it has a token, and the token has its own row belo
 - Set the watcher's trigger label, `Approved` or Pipeline on a test issue.
 - Edit product source in the owner's checkout: a fix is authored by an agent in its own worktree.
 - Start a fourth pass on one candidate, or write to the Coder repo.
+- Run a docs update, or print a command for a person to run one.
 - Show or post a secret.

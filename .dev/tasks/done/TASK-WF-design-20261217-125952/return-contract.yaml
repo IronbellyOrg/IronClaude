@@ -1,0 +1,25 @@
+contract_version: "1.1"
+supersedes: TASK-WF-design-20261217-125847
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 1}
+regenerations: 1
+medium_pass: used
+review_verdict: PASS
+open_blockers: []
+fix_cycles: 2
+reviewed_plan_sha256: bb54205e8edfc2b8f1e7e4e05636600eee417cfabbcf0d16c8d2c046f569d2ef
+resolved_by_removal: [F1, F2, F3]
+removal_note: "Task 10 removed 17 Dec 9:45 AM Central by the coordinator; no further review round was run."
+status: success
+slug: TASK-WF-design-20261217-125952
+plan_path: ./TASK-WF-design-20261217-125952.md
+source_path: ./source.md
+source_origin: .dev/designs/20261217-prep-runs-post-release/design.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/.dev/reflect/final-review-20261217/REPORT.md
+unresolved:
+  - "The final review (scope: changed lines plus prior blocker R1) found F1 and F2 in the former Task 10; by the coordinator's order of 17 Dec 9:45 AM Central that task was removed and no further review ran, so the 14-task plan was not re-reviewed after the removal."

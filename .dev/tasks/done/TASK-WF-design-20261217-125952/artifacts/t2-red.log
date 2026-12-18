@@ -1,0 +1,114 @@
+# red run of tests/skills/test_post_release_anchor.py on the unchanged resolve.py (Task 2)
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 15 items
+
+tests/skills/test_post_release_anchor.py FFFFFFFFF.FFF..                 [100%]
+
+=================================== FAILURES ===================================
+__ test_anchor_on_an_untagged_commit_that_holds_the_default_branch_tip_passes __
+tests/skills/test_post_release_anchor.py:51: in test_anchor_on_an_untagged_commit_that_holds_the_default_branch_tip_passes
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_______ test_anchor_whose_history_lacks_the_default_branch_tip_is_failed _______
+tests/skills/test_post_release_anchor.py:66: in test_anchor_whose_history_lacks_the_default_branch_tip_is_failed
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+________________ test_anchor_is_unverified_when_the_fetch_fails ________________
+tests/skills/test_post_release_anchor.py:75: in test_anchor_is_unverified_when_the_fetch_fails
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_________________ test_anchor_that_is_not_a_commit_is_bad_ref __________________
+tests/skills/test_post_release_anchor.py:84: in test_anchor_that_is_not_a_commit_is_bad_ref
+    word, fields = _anchor(repos, "v2.0.0", "no-such-ref")
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_____________ test_anchor_holding_another_version_is_wrong_version _____________
+tests/skills/test_post_release_anchor.py:91: in test_anchor_holding_another_version_is_wrong_version
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+___________ test_anchor_with_no_package_metadata_is_version_unknown ____________
+tests/skills/test_post_release_anchor.py:99: in test_anchor_with_no_package_metadata_is_version_unknown
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_ test_anchor_reads_the_version_of_each_packaging_manifest[package.json-{"name": "x", "version": "2.0.0"}] _
+tests/skills/test_post_release_anchor.py:115: in test_anchor_reads_the_version_of_each_packaging_manifest
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_ test_anchor_reads_the_version_of_each_packaging_manifest[Cargo.toml-[package]\nname = "x"\nversion = "2.0.0"\n] _
+tests/skills/test_post_release_anchor.py:115: in test_anchor_reads_the_version_of_each_packaging_manifest
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_ test_anchor_reads_the_version_of_each_packaging_manifest[pyproject.toml-[project]\nname = "x"\nversion = "2.0.0"\n] _
+tests/skills/test_post_release_anchor.py:115: in test_anchor_reads_the_version_of_each_packaging_manifest
+    word, fields = _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+_______________ test_anchor_writes_nothing_but_the_tracking_ref ________________
+tests/skills/test_post_release_anchor.py:145: in test_anchor_writes_nothing_but_the_tracking_ref
+    _anchor(repos, "v2.0.0", commit)
+tests/skills/test_post_release_anchor.py:34: in _anchor
+    sub, word, fields, code = run_resolve(
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: one of: tag, lineage, baseline, stub, finish\n'
+______ test_baseline_prints_the_stored_anchor_and_that_its_object_exists _______
+tests/skills/test_post_release_anchor.py:167: in test_baseline_prints_the_stored_anchor_and_that_its_object_exists
+    assert fields["anchor_commit"] == commit
+E   KeyError: 'anchor_commit'
+_________ test_baseline_says_when_the_stored_anchor_object_is_missing __________
+tests/skills/test_post_release_anchor.py:176: in test_baseline_says_when_the_stored_anchor_object_is_missing
+    assert fields["anchor_commit"] == SHA_A
+E   KeyError: 'anchor_commit'
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_on_an_untagged_commit_that_holds_the_default_branch_tip_passes
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_whose_history_lacks_the_default_branch_tip_is_failed
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_is_unverified_when_the_fetch_fails
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_that_is_not_a_commit_is_bad_ref
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_holding_another_version_is_wrong_version
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_with_no_package_metadata_is_version_unknown
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_reads_the_version_of_each_packaging_manifest[package.json-{"name": "x", "version": "2.0.0"}]
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_reads_the_version_of_each_packaging_manifest[Cargo.toml-[package]\nname = "x"\nversion = "2.0.0"\n]
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_reads_the_version_of_each_packaging_manifest[pyproject.toml-[project]\nname = "x"\nversion = "2.0.0"\n]
+FAILED tests/skills/test_post_release_anchor.py::test_anchor_writes_nothing_but_the_tracking_ref
+FAILED tests/skills/test_post_release_anchor.py::test_baseline_prints_the_stored_anchor_and_that_its_object_exists
+FAILED tests/skills/test_post_release_anchor.py::test_baseline_says_when_the_stored_anchor_object_is_missing
+========================= 12 failed, 3 passed in 2.08s =========================

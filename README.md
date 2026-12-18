@@ -97,7 +97,7 @@ Not sure which command to use? Read [How We Work](docs/user-guide/how-we-work.md
 
 - `/sc:impact` lists the definitions of a symbol (or of the symbols a diff touches) and their production and test dependents from the code graph. See [codegraph](docs/user-guide/codegraph.md).
 - `/sc:graph` shows whether the current checkout's code-graph index is ready; `/sc:graph init` builds it. See [codegraph](docs/user-guide/codegraph.md).
-- `/sc:release-prep`, `/sc:release-testing` and `/sc:release`, followed by `/sc:post-release`, run a release in that order. They are for a person, never a worker. See the [release procedure](docs/developer-guide/release-procedure.md).
+- `/sc:release-prep`, `/sc:release-testing` and `/sc:release` run a release in that order; release prep also runs the docs update before its pull request opens, and `/sc:post-release` stays only as the repair after a tag. They are for a person, never a worker. See the [release procedure](docs/developer-guide/release-procedure.md).
 - Session memory lives in `<project>/.superclaude/memory/` as markdown files that `/sc:pm` and the PM agent read and write. See [Session management](docs/user-guide/session-management.md).
 
 ### Core CLI commands

@@ -1,0 +1,135 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 86 items
+
+tests/docs/test_release_procedure.py ................................... [ 40%]
+.............................................FFFFFF                      [100%]
+
+=================================== FAILURES ===================================
+_ test_step2_says_the_prep_pull_request_carries_the_docs_update_as_a_second_commit _
+tests/docs/test_release_procedure.py:393: in test_step2_says_the_prep_pull_request_carries_the_docs_update_as_a_second_commit
+    assert (
+E   AssertionError: assert 'carries the version bump, the changelog cut, the release notes and the docs update, as a second commit' in '## Step 2: Prepare the release in development Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release ta...esting then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.'
+___________ test_the_page_gives_no_by_hand_line_for_the_docs_update ____________
+tests/docs/test_release_procedure.py:407: in test_the_page_gives_no_by_hand_line_for_the_docs_update
+    assert "The page gives no by-hand line for the docs update" in " ".join(
+E   AssertionError: assert 'The page gives no by-hand line for the docs update' in '## Step 2: Prepare the release in development Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release ta...esting then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.'
+E    +  where '## Step 2: Prepare the release in development Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release ta...esting then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.' = <built-in method join of str object at 0x7f5b8b966270>(['##', 'Step', '2:', 'Prepare', 'the', 'release', ...])
+E    +    where <built-in method join of str object at 0x7f5b8b966270> = ' '.join
+E    +    and   ['##', 'Step', '2:', 'Prepare', 'the', 'release', ...] = <built-in method split of str object at 0x62f9bb46d480>()
+E    +      where <built-in method split of str object at 0x62f9bb46d480> = '## Step 2: Prepare the release in development\n\nRun `/sc:release-prep X.Y.Z`, or follow the items by hand. A release...ting then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.\n'.split
+E    +        where '## Step 2: Prepare the release in development\n\nRun `/sc:release-prep X.Y.Z`, or follow the items by hand. A release...ting then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.\n' = _section('Step 2')
+______ test_the_page_no_longer_says_a_release_is_followed_by_post_release ______
+tests/docs/test_release_procedure.py:413: in test_the_page_no_longer_says_a_release_is_followed_by_post_release
+    assert "followed by `/sc:post-release`" not in _TEXT
+E   AssertionError: assert 'followed by...ost-release`' not in '# Release P...lesets/` |\n'
+E     
+E     'followed by `/sc:post-release`' is contained here:
+E       the fork, followed by `/sc:post-release`.
+E       - `<release>` and `<development>` take pull requests only: the server refuses direct pushes, force pushes and deletion, and release tags (`v*`) cannot be deleted, rewritten or moved (see [Branch Protection](branch-protection.md)). Ordinary PRs target `<development>`. A person promotes a tested batch with a release PR from `<staging>` to `<release>`, merged as a merge commit, and the annotated tag goes on that merge commit. `<release>` is then merged back into `<development>` ...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_prep_stops_here_says_both_commits_and_the_next_release_covers_later_merges _
+tests/docs/test_release_procedure.py:421: in test_prep_stops_here_says_both_commits_and_the_next_release_covers_later_merges
+    assert "carries both commits" in stop
+E   AssertionError: assert 'carries both commits' in 'Prep stops here: the owner merges the prep pull request in GitHub, then runs `/sc:release-prep X.Y.Z` again, which pr...esting then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.'
+____ test_step6_is_the_repair_path_and_a_repair_run_keeps_the_stored_anchor ____
+tests/docs/test_release_procedure.py:427: in test_step6_is_the_repair_path_and_a_repair_run_keeps_the_stored_anchor
+    assert "repair" in step6 and "prepped without the docs update" in step6
+E   AssertionError: assert ('repair' in '## Step 6: Post-release follow-through Once the tag exists and `<release>` is merged back, cut a branch from the deve...s the tag by its exact name. Then start the next cycle: keep adding changes under `## [Unreleased]` in `CHANGELOG.md`.')
+_ test_the_pipeline_drawing_ends_at_release_with_next_none_and_boxes_the_docs_update _
+tests/docs/test_release_procedure.py:439: in test_the_pipeline_drawing_ends_at_release_with_next_none_and_boxes_the_docs_update
+    assert "-> next: none" in drawing
+E   AssertionError: assert '-> next: none' in '\n/sc:release-prep X.Y.Z\n   release data on the development branch (version, changelog, notes, retire data)\n   one ...                      -> next: /sc:post-release vX.Y.Z\n/sc:post-release vX.Y.Z   (separate protocol; scans the tag)\n'
+=========================== short test summary info ============================
+FAILED tests/docs/test_release_procedure.py::test_step2_says_the_prep_pull_request_carries_the_docs_update_as_a_second_commit
+FAILED tests/docs/test_release_procedure.py::test_the_page_gives_no_by_hand_line_for_the_docs_update
+FAILED tests/docs/test_release_procedure.py::test_the_page_no_longer_says_a_release_is_followed_by_post_release
+FAILED tests/docs/test_release_procedure.py::test_prep_stops_here_says_both_commits_and_the_next_release_covers_later_merges
+FAILED tests/docs/test_release_procedure.py::test_step6_is_the_repair_path_and_a_repair_run_keeps_the_stored_anchor
+FAILED tests/docs/test_release_procedure.py::test_the_pipeline_drawing_ends_at_release_with_next_none_and_boxes_the_docs_update
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git fetch --tags]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS   # add --tag]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS --check]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run --no-project python scripts/release_prep.py propose X.Y.Z]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<development>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[command5]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git commit -m "chore(release): prepare X.Y.Z"]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:pr-submit --monitor 3 --head <branch> --base <development>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[--base <development> --head <branch>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr view <p> --repo IronbellyOrg/IronClaude --json reviewDecision,mergeStateStatus]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr merge <p> --repo IronbellyOrg/IronClaude --merge --match-head-commit <prep-head-sha>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[record.sh check --staging <staging> --repo IronbellyOrg/IronClaude --head <head-sha>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:pr-submit --monitor 3 --frozen-head --head <staging> --base <release>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr view <n> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse origin/<release>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr checks <n> --repo IronbellyOrg/IronClaude --watch]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh api repos/IronbellyOrg/IronClaude --jq]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr merge <n> --repo IronbellyOrg/IronClaude --merge --match-head-commit <reviewed-head-sha>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[--json state,baseRefName,headRefName,headRefOid,mergeCommit]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse --verify -q <merge-sha>^2]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse --verify -q <merge-sha>^3]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse <merge-sha>^1 <merge-sha>^2]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse <merge-sha>^{tree} <reviewed-head-sha>^{tree}]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git tag --list vX.Y.Z]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git ls-remote --tags origin vX.Y.Z]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git tag -a vX.Y.Z <merge-sha>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse vX.Y.Z^{commit}]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git push origin vX.Y.Z]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git ls-remote origin 'refs/tags/vX.Y.Z^{}']
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git show <merge-sha>:docs/releases/vX.Y.Z.md > <notes-file>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned"]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh issue close <parent> --repo IronbellyOrg/IronClaude --comment]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git merge-base --is-ancestor <merge-sha> origin/<development>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:pr-submit --monitor 3 --frozen-head --head <release> --base <development>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr view <m> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr checks <m> --repo IronbellyOrg/IronClaude --watch]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git switch -c post-release-vX.Y.Z origin/<development>]
+PASSED tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:post-release vX.Y.Z]
+PASSED tests/docs/test_release_procedure.py::test_merge_steps_read_the_review_state_before_the_merge[Step 2-<p>]
+PASSED tests/docs/test_release_procedure.py::test_merge_steps_read_the_review_state_before_the_merge[Step 4-<n>]
+PASSED tests/docs/test_release_procedure.py::test_merge_steps_read_the_review_state_before_the_merge[Step 5-<m>]
+PASSED tests/docs/test_release_procedure.py::test_step2_has_its_own_commands
+PASSED tests/docs/test_release_procedure.py::test_step3_has_its_own_ancestry_check
+PASSED tests/docs/test_release_procedure.py::test_step4_warns_that_checks_may_not_be_registered_yet
+PASSED tests/docs/test_release_procedure.py::test_verify_tag_on_the_release_line
+PASSED tests/docs/test_release_procedure.py::test_release_notes_come_from_the_merge_commit_in_step4_only
+PASSED tests/docs/test_release_procedure.py::test_the_tag_is_compared_before_it_is_pushed
+PASSED tests/docs/test_release_procedure.py::test_release_and_merge_back_are_opened_with_pr_submit
+PASSED tests/docs/test_release_procedure.py::test_only_the_prep_fallback_uses_gh_pr_create
+PASSED tests/docs/test_release_procedure.py::test_page_has_the_go_wrong_table
+PASSED tests/docs/test_release_procedure.py::test_step5_says_the_merge_back_is_also_done_after_a_declined_tag
+PASSED tests/docs/test_release_procedure.py::test_the_owner_merges_by_hand_and_runs_the_skill_again[Step 4]
+PASSED tests/docs/test_release_procedure.py::test_the_owner_merges_by_hand_and_runs_the_skill_again[Step 5]
+PASSED tests/docs/test_release_procedure.py::test_prep_stops_here_and_names_the_prep_command
+PASSED tests/docs/test_release_procedure.py::test_stage_and_commit_lines_equal_the_prep_skill
+PASSED tests/docs/test_release_procedure.py::test_the_by_hand_record_line_has_the_form_of_the_contract
+PASSED tests/docs/test_release_procedure.py::test_every_gh_line_names_the_fork
+PASSED tests/docs/test_release_procedure.py::test_banned_merge_options
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[--base master --head <branch>]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[--limit 3]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[Every merge to `master` therefore reaches]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[git switch --detach]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[./update.sh]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[update.sh]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[uv build]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[human-run test guides]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[line 74]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[G1-G9]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[go/no-go gate]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[rides along]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[No workflow, script or Makefile]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[every step. No]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[make sync-dev]
+PASSED tests/docs/test_release_procedure.py::test_removed_text_is_gone[.files | length]
+PASSED tests/docs/test_release_procedure.py::test_step6_names_the_command_output_and_not_the_guides
+PASSED tests/docs/test_release_procedure.py::test_the_page_names_the_agent_path
+PASSED tests/docs/test_release_procedure.py::test_contents_links_resolve
+========================= 6 failed, 80 passed in 5.33s =========================

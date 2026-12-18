@@ -1,0 +1,120 @@
+# T5 red run: start text fcc80bf-based command file, new and changed tests only, no command edit
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 30 items
+
+tests/commands/test_post_release_command.py::test_frontmatter_tools_are_unchanged_and_the_options_are_the_documented_ones FAILED [  3%]
+tests/commands/test_post_release_command.py::test_description_and_required_input_say_before_the_tag_or_as_a_repair FAILED [  6%]
+tests/commands/test_post_release_command.py::test_usage_shows_a_before_tag_run_and_a_drift_call FAILED [ 10%]
+tests/commands/test_post_release_command.py::test_stop_rules_come_before_activation_and_name_the_four_cases PASSED [ 13%]
+tests/commands/test_post_release_command.py::test_stop_rules_name_the_drift_and_anchor_cases FAILED [ 16%]
+tests/commands/test_post_release_command.py::test_behavioral_summary_says_the_anchor_route_runs_no_install FAILED [ 20%]
+tests/commands/test_post_release_command.py::test_examples_add_a_before_tag_run_and_a_drift_call FAILED [ 23%]
+tests/commands/test_post_release_command.py::test_activation_names_the_skill_and_is_blocking PASSED [ 26%]
+tests/commands/test_post_release_command.py::test_will_not_agrees_with_the_skill_by_phrase PASSED [ 30%]
+tests/commands/test_post_release_command.py::test_never_a_worker_and_no_unattended_section PASSED [ 33%]
+tests/commands/test_post_release_command.py::test_will_not_forbids_printing_a_command_for_a_person FAILED [ 36%]
+tests/commands/test_post_release_command.py::test_related_commands_name_the_callers_and_the_repair_role_of_release FAILED [ 40%]
+tests/commands/test_post_release_command.py::test_no_source_tree_path_no_write_verb_and_no_base_flag PASSED [ 43%]
+tests/commands/test_post_release_command.py::test_history_and_installer_internals_are_gone_from_the_command PASSED [ 46%]
+tests/skills/test_release_prep_runs_post_release.py::test_post_release_command_options_name_the_new_inputs_and_hold_no_base_flag FAILED [ 50%]
+tests/skills/test_post_release_base_branch.py::test_default_branch_is_read_live_and_the_stale_pointer_is_only_a_fallback PASSED [ 53%]
+tests/skills/test_post_release_base_branch.py::test_tag_is_compared_with_the_remote_ref_never_a_bare_local_branch PASSED [ 56%]
+tests/skills/test_post_release_base_branch.py::test_an_unverified_check_is_reported_as_unverified_never_as_passed PASSED [ 60%]
+tests/skills/test_post_release_base_branch.py::test_skill_text_names_no_literal_branch PASSED [ 63%]
+tests/skills/test_post_release_base_branch.py::test_output_and_exit_lines_say_resolved_with_source PASSED [ 66%]
+tests/skills/test_post_release_base_branch.py::test_warn_line_still_ends_with_the_tag PASSED [ 70%]
+tests/skills/test_post_release_base_branch.py::test_guardrails_name_the_offline_fallback_and_ask_the_user PASSED [ 73%]
+tests/skills/test_post_release_base_branch.py::test_post_release_command_has_no_base_flag PASSED [ 76%]
+tests/docs/test_post_release_docs.py::test_the_tracked_issue_1386_evidence_cites_only_files_that_are_in_its_own_folder PASSED [ 80%]
+tests/docs/test_post_release_docs.py::test_release_prep_heading_does_not_touch_the_list_above_it PASSED [ 83%]
+tests/docs/test_post_release_docs.py::test_unreleased_entry_names_the_change_in_plain_english PASSED [ 86%]
+tests/docs/test_post_release_docs.py::test_user_guide_says_a_person_runs_it_and_it_is_never_a_worker PASSED [ 90%]
+tests/docs/test_post_release_docs.py::test_user_guide_says_what_it_writes_and_how_a_run_is_resumed PASSED [ 93%]
+tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release PASSED [ 96%]
+tests/docs/test_post_release_docs.py::test_orchestrator_page_never_worker_list_names_post_release PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_frontmatter_tools_are_unchanged_and_the_options_are_the_documented_ones _
+tests/commands/test_post_release_command.py:64: in test_frontmatter_tools_are_unchanged_and_the_options_are_the_documented_ones
+    assert _options_first_cells() == OPTION_ROWS
+E   AssertionError: assert ['<version>', '--output'] == ['<version>', '--output', '--anchor <commit>', '--since <commit>', '--protect <paths>', 'drift', '--manifest <path>', '--head <ref>']
+E     
+E     Right contains 6 more items, first extra item: '--anchor <commit>'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E           '<version>',
+E           '--output',
+E     -     '--anchor <commit>',
+E     -     '--since <commit>',
+E     -     '--protect <paths>',
+E     -     'drift',
+E     -     '--manifest <path>',
+E     -     '--head <ref>',
+E       ]
+____ test_description_and_required_input_say_before_the_tag_or_as_a_repair _____
+tests/commands/test_post_release_command.py:70: in test_description_and_required_input_say_before_the_tag_or_as_a_repair
+    assert "Runs before a version is tagged, anchored on a commit" in description
+E   assert 'Runs before a version is tagged, anchored on a commit' in '"Post-release follow-through: synchronize and create a shipped version\'s entire external surface \u2014 user docs, technical docs and install/deploy scripts (validated by real end-to-end runs). Runs AFTER the release step tags a version."'
+______________ test_usage_shows_a_before_tag_run_and_a_drift_call ______________
+tests/commands/test_post_release_command.py:82: in test_usage_shows_a_before_tag_run_and_a_drift_call
+    assert "--anchor <commit>" in usage and "--protect" in usage
+E   AssertionError: assert ('--anchor <commit>' in '\n\n```bash\n# Basic: bring the external surface of a tagged release current\n/sc:post-release v1.4.1\n\n# Send artifacts to an explicit output directory\n/sc:post-release v1.4.1 --output docs/testing/v1.4.1/\n```\n')
+_______________ test_stop_rules_name_the_drift_and_anchor_cases ________________
+tests/commands/test_post_release_command.py:111: in test_stop_rules_name_the_drift_and_anchor_cases
+    assert rule in rules, rule
+E   AssertionError: `drift` without both `--manifest` and `--head`
+E   assert '`drift` without both `--manifest` and `--head`' in '## STOP rules (checked before Activation)\n\nPrint the usage block and stop, with no write, for: no `<version>`; an unknown flag; a repeated flag; a flag with no value (`--output` needs a directory).\n'
+________ test_behavioral_summary_says_the_anchor_route_runs_no_install _________
+tests/commands/test_post_release_command.py:116: in test_behavioral_summary_says_the_anchor_route_runs_no_install
+    assert "or to the `--anchor` commit before the tag" in summary
+E   AssertionError: assert 'or to the `--anchor` commit before the tag' in '\n\nDrives three workstreams over the tagged release, each following **scan \u2192 consolidate \u2192 update \u2192 create \u2192 verify**:\n\n- **A \u2014 User documentation**, **B \u2014 Technical documentation**, **C \u2014 Install & deploy scripts** (proven by a real end-to-end run).\n\nAuto-detects **ground-up vs additive** mode from prior manifests, anchors every scan to the **tagged commit** (not the working tree), classifies the install surface into one of four classes (`vm-e2e`, `local-deploy`, `package`, `no-install-surface`), and writes a manifest that makes the next release additive. Honesty is the whole point: a documented gap or a genuinely-failing install is a correct outcome, never fabricated coverage.\n'
+_____________ test_examples_add_a_before_tag_run_and_a_drift_call ______________
+tests/commands/test_post_release_command.py:122: in test_examples_add_a_before_tag_run_and_a_drift_call
+    assert "### Before-tag run" in examples and "### Drift" in examples
+E   AssertionError: assert ('### Before-tag run' in '\n\n### Ground-up first run\n\n```bash\n/sc:post-release v1.0.0\n```\n\n### Additive follow-up with explicit output dir\n\n```bash\n/sc:post-release v1.4.1 --output docs/testing/v1.4.1/\n```\n')
+____________ test_will_not_forbids_printing_a_command_for_a_person _____________
+tests/commands/test_post_release_command.py:159: in test_will_not_forbids_printing_a_command_for_a_person
+    assert (
+E   assert 'Print a command for a person to run it: its callers start it themselves.' in '\n\n- Contain the three-workstream protocol body, lazy ref-loading instructions, return-contract fields, or the `SC:POST-RELEASE:RUN` / `SC:POST-RELEASE:RESULT` machine-readable headers \u2014 those live only in the protocol skill.\n- Fabricate coverage, expected results, or an e2e pass; mark a workstream "done" without evidence.\n- Write source/docs/scripts before the consolidated-plan gate (the two stub output files are the one named exception), or let a read-only scanner mutate the repo.\n- Commit, push, open a PR, provision a VM, or run installs against a shared/real target without confirmation (or standing authorization).\n- Stage a host repo\'s machine-generated / sync-output directories, retarget a PR at anything other than the repo\'s own `origin`, or write secrets into any artifact.\n- Run as a worker. This command is never a worker command: it is on the never-as-worker list and runs only in a person\'s own session.\n\n## Related Commands\n\n| Command | Integration | Usage |\n|---------|-------------|-------|\n| `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc:post-release` after it |\n| `Skill sc:post-release-protocol` | Activation target | Full Wave 0\u20135 post-release protocol |\n'
+____ test_related_commands_name_the_callers_and_the_repair_role_of_release _____
+tests/commands/test_post_release_command.py:167: in test_related_commands_name_the_callers_and_the_repair_role_of_release
+    assert "Has no docs step. Run this only as a repair after the tag" in related
+E   AssertionError: assert 'Has no docs step. Run this only as a repair after the tag' in '\n\n| Command | Integration | Usage |\n|---------|-------------|-------|\n| `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc:post-release` after it |\n| `Skill sc:post-release-protocol` | Activation target | Full Wave 0\u20135 post-release protocol |\n'
+_ test_post_release_command_options_name_the_new_inputs_and_hold_no_base_flag __
+tests/skills/test_release_prep_runs_post_release.py:29: in test_post_release_command_options_name_the_new_inputs_and_hold_no_base_flag
+    assert flag in table, flag
+E   AssertionError: `--anchor
+E   assert '`--anchor' in '\n\n| Flag | Required | Default | Description |\n|------|----------|---------|-------------|\n| `<version>` | Yes | \u2014 | An existing release tag (e.g. `v1.4.1`) |\n| `--output` | No | `docs/testing/<version>/` | Output directory for report and manifest |\n'
+=========================== short test summary info ============================
+FAILED tests/commands/test_post_release_command.py::test_frontmatter_tools_are_unchanged_and_the_options_are_the_documented_ones - AssertionError: assert ['<version>', '--output'] == ['<version>', '--output', '--anchor <commit>', '--since <commit>', '--protect <paths>', 'drift', '--manifest <path>', '--head <ref>']
+  
+  Right contains 6 more items, first extra item: '--anchor <commit>'
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    [
+        '<version>',
+        '--output',
+  -     '--anchor <commit>',
+  -     '--since <commit>',
+  -     '--protect <paths>',
+  -     'drift',
+  -     '--manifest <path>',
+  -     '--head <ref>',
+    ]
+FAILED tests/commands/test_post_release_command.py::test_description_and_required_input_say_before_the_tag_or_as_a_repair - assert 'Runs before a version is tagged, anchored on a commit' in '"Post-release follow-through: synchronize and create a shipped version\'s entire external surface \u2014 user docs, technical docs and install/deploy scripts (validated by real end-to-end runs). Runs AFTER the release step tags a version."'
+FAILED tests/commands/test_post_release_command.py::test_usage_shows_a_before_tag_run_and_a_drift_call - AssertionError: assert ('--anchor <commit>' in '\n\n```bash\n# Basic: bring the external surface of a tagged release current\n/sc:post-release v1.4.1\n\n# Send artifacts to an explicit output directory\n/sc:post-release v1.4.1 --output docs/testing/v1.4.1/\n```\n')
+FAILED tests/commands/test_post_release_command.py::test_stop_rules_name_the_drift_and_anchor_cases - AssertionError: `drift` without both `--manifest` and `--head`
+assert '`drift` without both `--manifest` and `--head`' in '## STOP rules (checked before Activation)\n\nPrint the usage block and stop, with no write, for: no `<version>`; an unknown flag; a repeated flag; a flag with no value (`--output` needs a directory).\n'
+FAILED tests/commands/test_post_release_command.py::test_behavioral_summary_says_the_anchor_route_runs_no_install - AssertionError: assert 'or to the `--anchor` commit before the tag' in '\n\nDrives three workstreams over the tagged release, each following **scan \u2192 consolidate \u2192 update \u2192 create \u2192 verify**:\n\n- **A \u2014 User documentation**, **B \u2014 Technical documentation**, **C \u2014 Install & deploy scripts** (proven by a real end-to-end run).\n\nAuto-detects **ground-up vs additive** mode from prior manifests, anchors every scan to the **tagged commit** (not the working tree), classifies the install surface into one of four classes (`vm-e2e`, `local-deploy`, `package`, `no-install-surface`), and writes a manifest that makes the next release additive. Honesty is the whole point: a documented gap or a genuinely-failing install is a correct outcome, never fabricated coverage.\n'
+FAILED tests/commands/test_post_release_command.py::test_examples_add_a_before_tag_run_and_a_drift_call - AssertionError: assert ('### Before-tag run' in '\n\n### Ground-up first run\n\n```bash\n/sc:post-release v1.0.0\n```\n\n### Additive follow-up with explicit output dir\n\n```bash\n/sc:post-release v1.4.1 --output docs/testing/v1.4.1/\n```\n')
+FAILED tests/commands/test_post_release_command.py::test_will_not_forbids_printing_a_command_for_a_person - assert 'Print a command for a person to run it: its callers start it themselves.' in '\n\n- Contain the three-workstream protocol body, lazy ref-loading instructions, return-contract fields, or the `SC:POST-RELEASE:RUN` / `SC:POST-RELEASE:RESULT` machine-readable headers \u2014 those live only in the protocol skill.\n- Fabricate coverage, expected results, or an e2e pass; mark a workstream "done" without evidence.\n- Write source/docs/scripts before the consolidated-plan gate (the two stub output files are the one named exception), or let a read-only scanner mutate the repo.\n- Commit, push, open a PR, provision a VM, or run installs against a shared/real target without confirmation (or standing authorization).\n- Stage a host repo\'s machine-generated / sync-output directories, retarget a PR at anything other than the repo\'s own `origin`, or write secrets into any artifact.\n- Run as a worker. This command is never a worker command: it is on the never-as-worker list and runs only in a person\'s own session.\n\n## Related Commands\n\n| Command | Integration | Usage |\n|---------|-------------|-------|\n| `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc:post-release` after it |\n| `Skill sc:post-release-protocol` | Activation target | Full Wave 0\u20135 post-release protocol |\n'
+FAILED tests/commands/test_post_release_command.py::test_related_commands_name_the_callers_and_the_repair_role_of_release - AssertionError: assert 'Has no docs step. Run this only as a repair after the tag' in '\n\n| Command | Integration | Usage |\n|---------|-------------|-------|\n| `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc:post-release` after it |\n| `Skill sc:post-release-protocol` | Activation target | Full Wave 0\u20135 post-release protocol |\n'
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_post_release_command_options_name_the_new_inputs_and_hold_no_base_flag - AssertionError: `--anchor
+assert '`--anchor' in '\n\n| Flag | Required | Default | Description |\n|------|----------|---------|-------------|\n| `<version>` | Yes | \u2014 | An existing release tag (e.g. `v1.4.1`) |\n| `--output` | No | `docs/testing/<version>/` | Output directory for report and manifest |\n'
+========================= 9 failed, 21 passed in 0.22s =========================
