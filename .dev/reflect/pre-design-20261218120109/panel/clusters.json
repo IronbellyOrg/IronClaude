@@ -1,0 +1,317 @@
+{
+  "agreement_clusters": [
+    "C1"
+  ],
+  "blocking_clusters": 2,
+  "calibration_coverage": {
+    "calibrated_findings": 12,
+    "clustered_findings": 12
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C2"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 27,
+    "unresolved": 5
+  },
+  "cluster_agreement": 0.5,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 2's interim cmd_run makes no gh call, yet Task 2 requires tests (timeout hidden still reaches first gh call; sleeping gh counted as failed read) that need one; its acceptance cannot pass.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 53,
+            "line_start": 51,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Task 6 backticks CODER_REPO, CODER_WORKFLOW, CODER_REF but does not add them to NOT_OUTPUT, so the existing line-word test at test_release_testing_protocol.py:1012 fails; the plan's changed-tests list omits this.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.7,
+        0.45,
+        0.75,
+        0.85,
+        0.45,
+        0.3,
+        0.8,
+        0.85,
+        0.85,
+        0.5,
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 68,
+            "line_start": 66,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.45,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 109,
+            "line_start": 109,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 169,
+            "line_start": 165,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 115,
+            "line_start": 111,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.45,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 101,
+            "line_start": 94,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.3,
+          "fp": null,
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 107,
+            "line_start": 107,
+            "path": "docs/developer-guide/release-pipeline.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 117,
+            "line_start": 113,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 169,
+            "line_start": 163,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 99,
+            "line_start": 99,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": "cf4f65355d74b26d9e6784eb55f761436723f10be667c04ad00a730517518a86",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 152,
+            "line_start": 152,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "4d8a4fefed49ef1829ed0b88ab2da0afb0cd177fab228614d29bad0e21fa239d",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 185,
+            "line_start": 178,
+            "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+            "role": "spec",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-designPlanFixes-20261218130337/adversarial/merged-review.md"
+  convergence_score: 0.80           # 12 of 15 diff points agreed; threshold 0.80; CONVERGED exactly at the threshold
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-designPlanFixes-20261218130337/adversarial/adversarial"
+  status: "partial"                 # all five steps ran and the scoring validator passed; partial because one grade (MR-4, diff points C-004, X-001, A-002) was settled by the orchestrator with the rule, not by the advocates, and four MEDIUM invariant items are logged as warnings
+  base_variant: "variant-2-original (reviewer-2 card, haiku:qa)"   # chosen by tiebreaker level 1 (debate points 5 to 4); the combined score favoured variant-1 by 0.0333, inside the 5% band
+  unresolved_conflicts: 3           # C-004, X-001, A-002: one underlying disagreement, the grade of the Task 4 PATH list (Medium or Blocking (Decision)); the merged review grades it Medium
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []        # probe found no HIGH UNADDRESSED item (11 findings: HIGH 0)
