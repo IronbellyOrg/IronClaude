@@ -1576,6 +1576,14 @@ def test_a_repair_links_to_the_latest_of_many_identical_failing_asks(tmp_path):
     assert all(a.repairs is None for a in asks[:-1])
 
 
+def test_a_rewrite_after_a_persons_reply_is_not_linked(tmp_path):
+    first = _text("assistant", BAD_BLOCK)
+    reply = _text("user", "Please try again.", ts="2026-12-02T10:01:30.000Z")
+    fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
+    asks = _all_asks(tmp_path, [first, _refusal(), reply, fixed])
+    assert all(a.repairs is None for a in asks)
+
+
 def test_a_rewrite_prompted_only_by_a_warning_is_not_linked(tmp_path):
     first = _text("assistant", BAD_BLOCK)
     fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")

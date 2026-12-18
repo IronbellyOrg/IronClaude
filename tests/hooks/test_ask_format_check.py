@@ -531,7 +531,8 @@ def test_edit_with_a_unique_old_string_is_checked_as_an_edit(tmp_path):
     }
     done = run(tmp_path, "pre-tool", tool_payload("Edit", edit), reply=BAD)
     assert done.calls == ["asks check --stdin --source edit"]
-    assert json.loads(done.stub_stdin) == edit
+    # no working directory in the payload: the root is empty, so the check opens no file
+    assert json.loads(done.stub_stdin) == {**edit, "root": ""}
     assert "ask-format:" in done.json["hookSpecificOutput"]["additionalContext"]
 
 
@@ -543,9 +544,11 @@ def test_a_field_only_edit_of_an_existing_ask_file_is_checked(tmp_path):
         "old_string": "open-decision",
         "new_string": "invalid",
     }
-    done = run(tmp_path, "pre-tool", tool_payload("Edit", edit), reply=BAD)
+    payload = {**tool_payload("Edit", edit), "cwd": str(tmp_path)}
+    done = run(tmp_path, "pre-tool", payload, reply=BAD)
     assert done.calls == ["asks check --stdin --source edit"]
-    assert json.loads(done.stub_stdin) == edit
+    # the session's working directory goes to the check as the root the target must lie in
+    assert json.loads(done.stub_stdin) == {**edit, "root": str(tmp_path)}
 
 
 def test_an_edit_of_a_file_that_is_not_an_ask_file_is_not_checked(tmp_path):

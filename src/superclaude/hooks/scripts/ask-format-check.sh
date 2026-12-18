@@ -224,7 +224,7 @@ ASK_TEXT=
       | if $t == "Bash" then ($in.command | s)
         elif $t == "AskUserQuestion" then ($in | tojson)
         elif $t == "Write" then ({file_path: $in.file_path, content: $in.content} | tojson)
-        elif $t == "Edit" then ({file_path: $in.file_path, old_string: $in.old_string, new_string: $in.new_string} | tojson)
+        elif $t == "Edit" then ({file_path: $in.file_path, old_string: $in.old_string, new_string: $in.new_string, root: (.cwd | s)} | tojson)
         else "" end)
     ] | map(. + "\u0000") | add end' 2>/dev/null)
 ASK_SID=${ASK_SID:0:128}

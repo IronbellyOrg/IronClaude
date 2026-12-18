@@ -863,6 +863,41 @@ def test_check_of_an_edit_with_a_unique_old_string_checks_the_edited_file(tmp_pa
     assert "PLACEHOLDER" in target.read_text(encoding="utf-8")  # the command only reads
 
 
+def _edit_with_root(target, root) -> str:
+    return json.dumps(
+        {
+            "file_path": str(target),
+            "old_string": "PLACEHOLDER",
+            "new_string": VALID_FACT,
+            "root": root,
+        }
+    )
+
+
+def test_check_of_an_edit_inside_the_given_root_reads_the_file(tmp_path):
+    target = tmp_path / "work" / "hold.md"
+    target.parent.mkdir()
+    target.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    result, out = _run_check("edit", _edit_with_root(target, str(tmp_path / "work")))
+    assert result.exit_code == 0 and out["result"] == "valid"
+
+
+def test_check_of_an_edit_outside_the_given_root_opens_nothing(tmp_path):
+    outside = tmp_path / "secret.md"
+    outside.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    root = tmp_path / "work"
+    root.mkdir()
+    result, out = _run_check("edit", _edit_with_root(outside, str(root)))
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
+def test_check_of_an_edit_with_an_empty_root_opens_nothing(tmp_path):
+    target = tmp_path / "hold.md"
+    target.write_text("Intro line.\nPLACEHOLDER\n", encoding="utf-8")
+    result, out = _run_check("edit", _edit_with_root(target, ""))
+    assert result.exit_code == 0 and out["result"] == "unavailable"
+
+
 def test_check_of_an_edit_with_an_ambiguous_old_string_is_unavailable(tmp_path):
     target = tmp_path / "hold.md"
     target.write_text("same\nsame\n", encoding="utf-8")

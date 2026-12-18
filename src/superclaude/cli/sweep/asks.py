@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import re
+from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
@@ -580,23 +581,29 @@ def _dedupe_announcements(
     return [a for a in asks if a.ask_id not in drop] + kept_files
 
 
+def _is_refusal(r: dict) -> bool:
+    """True when a record is a hook refusal (``ask-format:``)."""
+    if r["type"] != "user":
+        return False
+    if _text_of(r).startswith("Stop hook feedback") and "ask-format:" in _text_of(r):
+        return True
+    return any(
+        b.get("type") == "tool_result"
+        and b.get("is_error")
+        and "ask-format:" in _result_text(b)
+        for b in _blocks(r)
+    )
+
+
 def _refusal_between(records: list[dict], low: int, high: int) -> bool:
     """True when a hook refusal (``ask-format:``) sits between two records."""
-    for r in records[low + 1 : high]:
-        if r["type"] != "user":
-            continue
-        if _text_of(r).startswith("Stop hook feedback") and "ask-format:" in _text_of(
-            r
-        ):
-            return True
-        for b in _blocks(r):
-            if (
-                b.get("type") == "tool_result"
-                and b.get("is_error")
-                and "ask-format:" in _result_text(b)
-            ):
-                return True
-    return False
+    return any(_is_refusal(r) for r in records[low + 1 : high])
+
+
+def _any_between(positions: list[int], low: int, high: int) -> bool:
+    """True when a sorted position lies strictly between ``low`` and ``high``."""
+    i = bisect_right(positions, low)
+    return i < len(positions) and positions[i] < high
 
 
 _REPAIR_LOOKBACK = 20
@@ -629,6 +636,10 @@ def _annotate(
         key=lambda a: (index.get(a.record_uuid, -1), a.ask_id),
     )
     repairs: dict[str, str] = {}
+    # record positions of a person's reply and of a hook refusal, found once, so each candidate pair
+    # is a binary search and not a walk over the records between the two asks
+    humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
+    refusals = [k for k, r in enumerate(records) if _is_refusal(r)]
     # earlier hard-failing asks, by first line
     failed_by_key: dict[str, list[AskEvidence]] = {}
     for later in ordered:
@@ -644,8 +655,8 @@ def _annotate(
                 m is None
                 or n is None
                 or m == n
-                or not _same_exchange(records, index, earlier, later)
-                or not _refusal_between(records, m, n)
+                or _any_between(humans, min(m, n), max(m, n))
+                or not _any_between(refusals, m, n)
             ):
                 continue
             kept = (earlier.fields or {}).get("options") or []

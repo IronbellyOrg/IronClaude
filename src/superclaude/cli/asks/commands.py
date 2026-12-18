@@ -187,7 +187,10 @@ def _text_to_check(source: str, raw: str) -> str | None:
     """The text ``ask_format.check`` reads for this source, or None when the input cannot be used.
 
     ``write`` is the file content; ``edit`` is the target file with the one edit applied, read-only,
-    at most 1 MiB, never through a symlink, and only when ``old_string`` occurs exactly once.
+    at most 1 MiB, never through a symlink, and only when ``old_string`` occurs exactly once. When
+    the input carries a ``root`` key (the hook passes the session's working directory), the target
+    must lie inside it and an empty ``root`` reads nothing: the hook runs before the permission
+    prompt, so a file outside the workspace is never opened and never tells a guess apart.
     """
     if source not in ("write", "edit"):
         return raw
@@ -210,6 +213,14 @@ def _text_to_check(source: str, raw: str) -> str | None:
     ):
         return None
     path = Path(path_text)
+    if "root" in data:
+        root = data["root"]
+        if not isinstance(root, str) or not root:
+            return None
+        try:
+            path.resolve().relative_to(Path(root).resolve())
+        except ValueError:
+            return None
     if path.is_symlink() or not path.is_file() or path.stat().st_size > CHECK_MAX_BYTES:
         return None
     current = path.read_text(encoding="utf-8")
