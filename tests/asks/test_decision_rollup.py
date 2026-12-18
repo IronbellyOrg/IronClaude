@@ -1594,22 +1594,24 @@ def test_a_repair_of_a_damaged_first_line_is_not_mistaken_for_a_reused_worktree_
     ]  # no hash-suffixed second mirror
 
 
-def test_a_repair_of_a_source_whose_only_line_was_damaged_renames_the_old_mirror(
+def test_a_repair_of_a_source_whose_only_line_was_damaged_takes_the_hash_suffixed_mirror(
     world, evidence_dir
 ):
-    """The repaired source holds only the ``repaired`` event; the old mirror holds no readable event."""
+    """The known limit (the ``shortcut:`` note of ``_repaired_from``): the repaired source holds only
+    the ``repaired`` event and the old mirror holds no readable event, so no ask id ties them. By
+    content that is a reused name: the damaged plain mirror stays and nothing is renamed."""
     build_ledger(world.src.path, [("bad", GARBAGE)])
     assert world.copy().status == "copied"
-    old = world.mirror.read_bytes()
-    assert old == GARBAGE
+    assert world.mirror.read_bytes() == GARBAGE
 
     assert ds.repair(world.src.path, original_copy_dir=evidence_dir, now=STAMP_NOW).ok
     copied = world.copy()
 
-    renamed = world.coord.folder / "issue-989.diverged-20261218T101500Z.jsonl"
-    assert (copied.status, copied.renamed, copied.reason) == ("copied", renamed, None)
-    assert renamed.read_bytes() == old
-    assert world.mirror.read_bytes() == world.src.path.read_bytes()
+    suffixed = world.coord.folder / f"issue-989.{digest_of(world.src.path)[:8]}.jsonl"
+    assert (copied.status, copied.renamed, copied.reason) == ("copied", None, None)
+    assert suffixed.read_bytes() == world.src.path.read_bytes()
+    assert world.mirror.read_bytes() == GARBAGE  # the damaged plain mirror is untouched
+    assert not [n for n in world.folder_names() if ".diverged-" in n]
     assert world.copy().status == "current"
 
 
@@ -1634,6 +1636,50 @@ def test_a_reused_name_whose_new_source_was_repaired_keeps_the_hash_suffixed_mir
     suffixed = world.coord.folder / f"issue-989.{digest_of(world.src.path)[:8]}.jsonl"
     assert (got.status, got.mirror, got.renamed) == ("copied", suffixed, None)
     assert world.mirror.read_bytes() == plain
+    assert list(world.coord.folder.glob("*.diverged-*")) == []
+
+
+def test_a_reused_name_sharing_only_a_file_keyed_event_id_keeps_the_hash_suffixed_mirror(
+    world,
+):
+    """PR 1462 review: the torn-tail flag's event id comes from the file name and a byte offset, so two
+    unrelated worktrees of one name can hold the same id. Sharing it is not a shared history."""
+    world.coord.folder.mkdir(parents=True)
+    old_source = world.src.root.parent / "old" / "issue-989.jsonl"
+    for event in (asked(7, question="A retired worktree's question"), flagged_torn(5)):
+        assert append(old_source, event, by=BY).ok
+    world.mirror.write_bytes(old_source.read_bytes())  # the retired worktree's mirror
+    plain = world.mirror.read_bytes()
+    for event in (
+        asked(0),
+        flagged_torn(5),
+        repaired(5),
+    ):  # a new worktree, repaired once
+        assert append(world.src.path, event, by=BY).ok
+
+    got = world.copy()
+
+    suffixed = world.coord.folder / f"issue-989.{digest_of(world.src.path)[:8]}.jsonl"
+    assert (got.status, got.mirror, got.renamed) == ("copied", suffixed, None)
+    assert world.mirror.read_bytes() == plain
+    assert list(world.coord.folder.glob("*.diverged-*")) == []
+
+
+def test_a_reused_name_whose_retired_mirror_is_unreadable_keeps_the_hash_suffixed_mirror(
+    world,
+):
+    """PR 1462 review: a retired worktree's mirror that holds no readable event proves no lineage, so a
+    repaired new worktree of the same name is not taken for its continuation."""
+    world.coord.folder.mkdir(parents=True)
+    world.mirror.write_bytes(GARBAGE)  # the retired worktree's mirror, unreadable
+    for event in (asked(0), repaired(5)):  # a new worktree, repaired once
+        assert append(world.src.path, event, by=BY).ok
+
+    got = world.copy()
+
+    suffixed = world.coord.folder / f"issue-989.{digest_of(world.src.path)[:8]}.jsonl"
+    assert (got.status, got.mirror, got.renamed) == ("copied", suffixed, None)
+    assert world.mirror.read_bytes() == GARBAGE
     assert list(world.coord.folder.glob("*.diverged-*")) == []
 
 

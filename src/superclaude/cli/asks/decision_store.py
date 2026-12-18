@@ -750,31 +750,44 @@ def _repaired_ids(data: bytes) -> set[str]:
     return found
 
 
-def _event_ids(data: bytes) -> set[str]:
-    """The ``event_id`` of every readable line of ``data`` (an unreadable line is skipped)."""
+def _ask_ids(data: bytes) -> set[str]:
+    """The non-empty ``ask_id`` of every readable line of ``data`` (an unreadable line is skipped).
+
+    An ask id carries the transcript session id, so it names one worktree's history. The other event
+    ids do not: a torn-tail flag and a ``repaired`` event are keyed by file name and offset or time,
+    so two unrelated worktrees of one name can hold equal ones (their ``ask_id`` is null).
+    """
     found: set[str] = set()
     for raw in data.split(b"\n"):
         try:
             event = json.loads(raw)
         except (ValueError, RecursionError):  # a damaged line may be anything
             continue
-        if isinstance(event, dict) and isinstance(event.get("event_id"), str):
-            found.add(event["event_id"])
+        if (
+            isinstance(event, dict)
+            and isinstance(event.get("ask_id"), str)
+            and event["ask_id"]
+        ):
+            found.add(event["ask_id"])
     return found
 
 
 def _repaired_from(mirror: Path, data: bytes) -> bool:
     """True when ``data`` is the repaired continuation of ``mirror`` rather than another worktree's.
 
-    The source holds a ``repaired`` event the mirror lacks and shares an ``event_id`` with it (or the
-    mirror holds no readable event at all). A repair replays every later valid line with its id, so
-    a source whose damaged first line was repaired still shares them; a reused worktree name does not.
+    The source holds a ``repaired`` event the mirror lacks and shares an ``ask_id`` with it. A repair
+    replays every later valid line, so a source whose damaged first line was repaired still shares
+    them; a reused worktree name does not.
+
+    shortcut: a source whose only line was damaged, with nothing readable replayed, shares no ask id
+    with its mirror and cannot be told from a reused name by content. It takes the hash-suffixed
+    mirror and the damaged plain mirror stays; upgrade by comparing the repaired event's
+    ``evidence_copy`` bytes with the mirror if that case matters.
     """
     held = mirror.read_bytes()
     if not _repaired_ids(data) - _repaired_ids(held):
         return False
-    old = _event_ids(held)
-    return not old or bool(old & _event_ids(data))
+    return bool(_ask_ids(held) & _ask_ids(data))
 
 
 def _mirror_path(source: Source, coordinator: Checkout, data: bytes) -> Path:
