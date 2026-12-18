@@ -621,7 +621,7 @@ applies to the next launch in any terminal or in Orca, with no new shell.
 ```bash
 ccsession notes                       # default tier (CCSESSION_DEFAULT_TIER)
 ccsession notes --tier tier1a         # a specific tier (tier1a and 1a both work)
-ccsession notes --model gpt-6.3-astra # start on this model; fallback within its tier
+ccsession notes --model gpt-6.3-astra # start on this model; tier fallback once the workspace slots list it
 ```
 
 The defined tiers are Tier 0, 1a, 1b, 2, 2b, 3 and 4. Current packaged review data lists
