@@ -1567,6 +1567,76 @@ def test_a_mirror_that_is_no_longer_a_byte_prefix_after_a_repair_is_renamed_and_
     ]
 
 
+def test_a_repair_of_a_damaged_first_line_is_not_mistaken_for_a_reused_worktree_name(
+    world, evidence_dir
+):
+    """PR 1458 review: repairing a damaged FIRST line changes the first-line hash the mirror name is
+    chosen by, so the repaired source looked like another worktree's reused name and got a hash-
+    suffixed mirror, leaving the damaged mirror to be read as retired history."""
+    build_ledger(world.src.path, damaged_items(0))
+    assert world.copy().status == "copied"  # the damaged bytes reach the mirror
+    old = world.mirror.read_bytes()
+    assert old.startswith(GARBAGE)
+
+    got = ds.repair(world.src.path, original_copy_dir=evidence_dir, now=STAMP_NOW)
+
+    assert got.ok
+    copied = world.copy()
+    renamed = world.coord.folder / "issue-989.diverged-20261218T101500Z.jsonl"
+    assert (copied.status, copied.renamed, copied.reason) == ("copied", renamed, None)
+    assert renamed.read_bytes() == old  # the damaged mirror is kept whole as evidence
+    assert world.mirror.read_bytes() == world.src.path.read_bytes()
+    assert world.copy().status == "current"
+    assert world.folder_names() == [
+        "decisions.lock",
+        "issue-989.diverged-20261218T101500Z.jsonl",
+        "issue-989.jsonl",
+    ]  # no hash-suffixed second mirror
+
+
+def test_a_repair_of_a_source_whose_only_line_was_damaged_renames_the_old_mirror(
+    world, evidence_dir
+):
+    """The repaired source holds only the ``repaired`` event; the old mirror holds no readable event."""
+    build_ledger(world.src.path, [("bad", GARBAGE)])
+    assert world.copy().status == "copied"
+    old = world.mirror.read_bytes()
+    assert old == GARBAGE
+
+    assert ds.repair(world.src.path, original_copy_dir=evidence_dir, now=STAMP_NOW).ok
+    copied = world.copy()
+
+    renamed = world.coord.folder / "issue-989.diverged-20261218T101500Z.jsonl"
+    assert (copied.status, copied.renamed, copied.reason) == ("copied", renamed, None)
+    assert renamed.read_bytes() == old
+    assert world.mirror.read_bytes() == world.src.path.read_bytes()
+    assert world.copy().status == "current"
+
+
+def test_a_reused_name_whose_new_source_was_repaired_keeps_the_hash_suffixed_mirror(
+    world, evidence_dir
+):
+    """A repair is not a reused name, but a reused name is not a repair either: a new worktree of the
+    same name that holds a ``repaired`` event of its own shares no event with the retired worktree's
+    mirror, which must stay untouched and in the read world."""
+    world.coord.folder.mkdir(parents=True)
+    old_source = world.src.root.parent / "old" / "issue-989.jsonl"
+    assert append(
+        old_source, asked(7, question="A retired worktree's question"), by=BY
+    ).ok
+    world.mirror.write_bytes(old_source.read_bytes())  # the retired worktree's mirror
+    plain = world.mirror.read_bytes()
+    build_ledger(world.src.path, damaged_items(2))  # the new worktree of the same name
+    assert ds.repair(world.src.path, original_copy_dir=evidence_dir, now=STAMP_NOW).ok
+
+    got = world.copy()
+
+    suffixed = world.coord.folder / f"issue-989.{digest_of(world.src.path)[:8]}.jsonl"
+    assert (got.status, got.mirror, got.renamed) == ("copied", suffixed, None)
+    assert world.mirror.read_bytes() == plain
+    assert list(world.coord.folder.glob("*.diverged-*")) == []
+
+
 def test_nothing_in_the_module_or_the_tick_calls_the_repair():
     import re
 
