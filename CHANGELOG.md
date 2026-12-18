@@ -10,7 +10,36 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 
 ### Removed: the `issue-judge-t1` and `issue-judge-t3` agents (issue 963)
 
-- The two agents are deleted. The `/sc:issue --create` related-issue check now screens and judges at every depth with the one remaining Bash-free agent, `issue-judge-t2`. `superclaude install --force` removes an installed copy of either deleted agent only when it is byte-identical to the copy shipped in `v6.4.1`, and keeps and explains a copy you changed. The project's changelog rule counts a removed agent as a breaking change; this release is numbered as a minor release.
+- The two agents are deleted. The `/sc:issue --create` related-issue check now screens and judges at every depth with the one remaining Bash-free agent, `issue-judge-t2`. `superclaude install --force` removes an installed copy of either deleted agent only when it is byte-identical to the copy shipped in `v6.4.1`, and keeps and explains a copy you changed. The project's changelog rule counts a removed agent as a breaking change, which normally means a major version; the owner chose 6.5.0 for this release.
+
+### Changed: `/sc:issue --create` reads, screens and judges every issue before it posts (issues 963 and 1050)
+
+- The related-issue check no longer searches with 3, 5 or 8 keywords, reads the bodies of only the first 15, 30 or 45 hits, shortlists by shared words, or judges only 5, 10 or 15 candidates. `fetch_candidates.py` now reads every issue of the repo, open and closed (pull requests skipped), with one paginated read-only call and writes an index of one-line summaries. One Bash-free screen per index part names every issue that could be a Duplicate, Overlap, Related, Blocked by or Blocks (numbers only, so no issue text reaches the orchestrator from a screen). One judge per group of at most six flagged issues reads every body and rules on it, and `merge_related_issues.py` refuses unless every flagged issue has exactly one ruling. Every screen and judge is `issue-judge-t2` at quick, standard and deep.
+- A Related ruling stays in the local `related-issues.md`; the posted issue body, the related comment and the printed output carry only Duplicate (stop), Overlap (asked), Blocked by and Blocks (a GitHub dependency). `scripts/candidate_overlap.py` and its test are removed, along with the search counts, the body-fetch caps and the judging budgets. The `## Unjudged` section and the `unjudged: #<M>` output line are gone because nothing is left unjudged. Three doc pages that still described the removed judges are corrected (issue 1050).
+
+### Added: the outstanding-decision ledger and its commands on `superclaude asks` (issue 989)
+
+- Every question an agent asks the owner is recorded in one append-only file per worktree (`<worktree>/.dev/decisions/<name>.jsonl`), mirrored byte for byte into a Coordinator folder, and shown to the coordinator only when the list changes or the person asks. Only the owner's own answer closes an entry. The format, the exit tokens and examples are in `docs/reference/decision-ledger.md`.
+- New commands: `superclaude asks outstanding [--if-changed]` (the decisions not made yet), `answer` (the owner's chat words, accepted only from the coordinator's own transcript), `decided` (a Decide recommendation as an annotation), `repair` (an explicit repair of a damaged source file) and `retire-copy` (copy a worktree's sources to their mirrors and say whether they are equal). A damaged `asks.json` is renamed to `asks.json.invalid-<time>` and never overwritten.
+- `scripts/worktree_cleanup.py` (`retire --apply` and `prune --apply`) copies the ledger and refuses to remove a worktree while a source and its mirror differ. The change watcher no longer emits decision kinds, so `outstanding --if-changed` is the only change-only decision display. The Pragmatic output style gains the decision-view exception.
+- Not done in this release: the worker contract edits wait for the owner's go, and the dashboard answer path stays refused until the owner releases the flag.
+
+### Added: a plain-language ask block, a checker, sweep fields and a warn-mode hook (issue 1298)
+
+- A question for a person is now written as one ask block: a first line `DECISION NEEDED:` plus `Category`, `Context`, `Options`, `Recommend` and `Evidence` lines. `src/superclaude/cli/sweep/ask_format.py` defines and checks the block, and `superclaude asks check --stdin --source <source>` runs the check from the shell. A document a person decides on starts with an `## In plain words` section (`Background:`, `What each answer does:`, `Risks:`); the Pragmatic output style, six templates, the worker contract and the launch prompt carry the rule.
+- The new hook `ask-format-check.sh` runs before `Bash`, `AskUserQuestion`, `Write` and `Edit` calls and at `Stop` and `SubagentStop`. It ships in `warn` mode, blocks nothing unless the owner switches `enforce` on, and fails open when `jq`, `superclaude` or the check is unavailable.
+- The sweep now reads a whole `--question` (the old reader cut it at an inner quote), finds asks in `Write` and `Edit` records of files that start with `ask_format: 1`, and reports `source_path`, `quality`, `repairs` and `fields` for each ask. One-time effect: a pending dispatch row whose stored question the old reader had cut gets a different payload hash when the sweep first reads it again and is held once as a `conflict`.
+
+### Fixed and changed: release, coordinator and workflow commands
+
+- `/sc:release-prep` says a held draft in words and never repeats a command that pr-submit printed (issue 1448).
+- `/sc:release` removes a finished release's merge-back checkout and asks the go again in its DONE step (issues 1431 and 1433).
+- `/sc:release-testing` passes large values to `jq` through files and fixes gaps in its rehearsal runbook (issue 1423).
+- The coordinator change watcher is seeded when settled workers or removed worktrees leave rows unread (pull request 1445), and the issue pipeline's worker brief documents one `worker_done` call that the launch guard accepts (pull request 1447).
+- `remediate.py route` of `/sc:workflow` stops on a repeated blocker (issue 1414).
+- The `gpt-6-astra` model is replaced by `gpt-6.3-astra`, which is first in Tier 0 of the ccsession model tiers (issue 1444).
+- The `issue-watch` approvers list for the GFxAI repository is added under `.github/issue-watch-approvers/` (pull request 1441).
+- Internal only: old `.dev` folders archived (pull request 1440), reviewer-first pull request template research (issue 961), tests that close the release ledger gaps (issue 1416), and the 6.4.1 post-release docs (pull request 1422).
 
 ### Changed: release testing starts the Coder test template build
 
