@@ -16,7 +16,7 @@
 #   TEMPLATE_BUILD done        the run finished and its log proves the version        exit 0
 #   TEMPLATE_BUILD failed      the run finished with any other conclusion             exit 1
 #   TEMPLATE_BUILD timeout     the run had not finished when the wait bound passed    exit 1
-#   TEMPLATE_BUILD not_started the dispatch was refused; nothing was started          exit 1
+#   TEMPLATE_BUILD not_started GitHub refused the dispatch (an HTTP 4xx answer)       exit 1
 #   TEMPLATE_BUILD uncertain   the state cannot be proven; nothing is guessed         exit 1
 #           The text version= is printed only by resumed and done. usage text goes on stderr
 #           only (exit 2). This script prints no refusal line and adds no refusal token.
@@ -78,14 +78,24 @@ apply_settings() {
 # ---------------------------------------------------------------------------
 
 # gh_call <gh arguments...>: run gh with the login of this session. Each call is bounded by
-# GH_TIMEOUT when timeout is on PATH (the pattern of probe-merge.sh); without timeout the call
-# runs unbounded and only the loops of the caller bound it. A timeout is a failed call (exit
-# 124 from timeout), which the caller counts as a failed read. No input is read from stdin.
+# GH_TIMEOUT: with timeout on PATH by timeout itself, without it by a watchdog that stops the
+# call. A call that was stopped ends with exit 124, which the caller counts as a failed read.
+# No input is read from stdin.
 gh_call() {
     if command -v timeout >/dev/null 2>&1; then
         timeout "$GH_TIMEOUT" gh "$@" </dev/null
     else
-        gh "$@" </dev/null
+        local pid dog rc
+        gh "$@" </dev/null &
+        pid=$!
+        (exec >/dev/null 2>&1 </dev/null; sleep "$GH_TIMEOUT"; kill "$pid") &
+        dog=$!
+        wait "$pid"
+        rc=$?
+        kill "$dog" 2>/dev/null
+        { wait "$dog"; } 2>/dev/null
+        [ "$rc" -lt 128 ] || rc=124
+        return "$rc"
     fi
 }
 
@@ -192,6 +202,7 @@ check_in_flight() {
 
 BASELINE_IDS="[]" # the ids of list (b) before the dispatch
 DISPATCH_OUT=""   # what the dispatch printed
+DISPATCH_UNSURE=0 # 1 when the dispatch call failed without a refusal of GitHub
 RUN_ID=""
 RUN_URL=""
 RUN_CONCLUSION=""
@@ -203,13 +214,22 @@ reached() {
 }
 
 # dispatch_run: start the one run of the workflow for the commit. No input but sha is passed.
+# Only an HTTP 4xx answer of GitHub proves that nothing was started. Any other failure (a
+# timeout, a lost answer, a broken connection) may have come after GitHub took the dispatch, so
+# it is not claimed as a refusal: identify_run reads the list of dispatch runs to find out.
 dispatch_run() {
-    local out
+    local out rc
     BASELINE_IDS=$(jq -c '[.[].databaseId]' <<<"$LIST_DISPATCH")
-    out=$(gh_call workflow run "$CODER_WORKFLOW_ARG" --repo "$CODER_REPO_ARG" --ref "$CODER_REF_ARG" -f "sha=$COMMIT" 2>&1) || {
-        printf 'TEMPLATE_BUILD not_started why=dispatch_refused: %s\n' "$(clip "$out")"
-        exit 1
-    }
+    out=$(gh_call workflow run "$CODER_WORKFLOW_ARG" --repo "$CODER_REPO_ARG" --ref "$CODER_REF_ARG" -f "sha=$COMMIT" 2>&1)
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        if [ "$rc" -ne 124 ] && [[ "$out" =~ HTTP[[:space:]]4[0-9][0-9] ]]; then
+            printf 'TEMPLATE_BUILD not_started why=dispatch_refused: %s\n' "$(clip "$out")"
+            exit 1
+        fi
+        DISPATCH_UNSURE=1
+        out=""
+    fi
     DISPATCH_OUT=$out
 }
 
@@ -244,6 +264,9 @@ identify_run() {
             return 0
         fi
         if reached "$began" "$FIND_BOUND"; then
+            if [ "$DISPATCH_UNSURE" = 1 ]; then
+                uncertain dispatch_unconfirmed "the dispatch call failed and no new run showed up in time; it is not known whether a build started"
+            fi
             uncertain run_not_found "the dispatch was accepted but no new run showed up in time"
         fi
         sleep "$POLL_INTERVAL"

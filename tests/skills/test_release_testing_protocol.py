@@ -255,7 +255,8 @@ def commands_of_text() -> list[tuple[str, str, str]]:
         starts = [
             m.start(1)
             for m in re.finditer(
-                r"`(scripts/(?:promote|file-tests|record|build-template)\.sh \w+[^`\n]*)`", text
+                r"`(scripts/(?:promote|file-tests|record|build-template)\.sh \w+[^`\n]*)`",
+                text,
             )
         ]
         assert loose == starts, rel(path)
@@ -675,7 +676,9 @@ def test_the_coder_ref_row_is_the_one_place_the_skill_names_the_main_branch() ->
 
 
 def test_the_coder_parameter_names_are_table_rows_and_not_script_output() -> None:
-    names = {r[0].strip("`") for r in table_rows(read(SKILL_MD), "Shared skill parameters")}
+    names = {
+        r[0].strip("`") for r in table_rows(read(SKILL_MD), "Shared skill parameters")
+    }
     coder = {"CODER_REPO", "CODER_WORKFLOW", "CODER_REF"}
     assert coder <= names, names
     assert coder <= NOT_OUTPUT
@@ -848,7 +851,9 @@ def command_forms(span: str) -> tuple[str, str, list[str], list[str]]:
     ``[...]`` groups are removed in the minimal form and kept in the expanded one;
     ``A|B`` takes the first alternative; ``ROLES`` stays a word for the caller.
     """
-    m = re.match(r"scripts/(promote|file-tests|record|build-template)\.sh (\w+)\s*(.*)$", span)
+    m = re.match(
+        r"scripts/(promote|file-tests|record|build-template)\.sh (\w+)\s*(.*)$", span
+    )
     assert m, span
     rest = m.group(3)
     minimal = re.sub(r"\[[^\]]*\]", " ", rest).split()
@@ -1301,25 +1306,43 @@ def test_no_text_file_holds_a_gh_workflow_run_or_a_coder_update_span() -> None:
     for path in text_files():
         text = read(path)
         for span in spans(text):
-            assert not span.startswith(("gh workflow run", "coder update")), (rel(path), span)
-        assert not re.search(r"\bgh workflow run\b|\bcoder update\b", without_fences(text)), rel(path)
+            assert not span.startswith(("gh workflow run", "coder update")), (
+                rel(path),
+                span,
+            )
+        assert not re.search(
+            r"\bgh workflow run\b|\bcoder update\b", without_fences(text)
+        ), rel(path)
 
 
 def run_md_merge_row() -> list[str]:
     rows = table_rows(read(RUN_MD), "Reactions of waves 2 to 4")
-    (row,) = [r for r in rows if r[0].startswith("`MERGED pr=<n> commit=<M2> head=<sha>`")]
+    (row,) = [
+        r for r in rows if r[0].startswith("`MERGED pr=<n> commit=<M2> head=<sha>`")
+    ]
     return row
 
 
-def test_the_run_md_merged_row_starts_one_build_per_cycle_for_merge_and_nothing_for_run() -> None:
+def test_the_run_md_merged_row_starts_one_build_per_cycle_for_merge_and_nothing_for_run() -> (
+    None
+):
     row = run_md_merge_row()
     assert "`already_final merge pr=<n> commit=<M2>`" in row[0]
     text = flat(row[1])
     assert text.startswith("Printed by `promote.sh merge` for a fix pull request:")
-    assert "start the build once per fix cycle, for the last `commit=` of the cycle, as Wave 3 of `SKILL.md` says" in text
+    assert (
+        "start the build once per fix cycle, for the last `commit=` of the cycle, as Wave 3 of `SKILL.md` says"
+        in text
+    )
     assert "after an earlier session-started build has ended" in text
-    assert "The same lines printed by `promote.sh run` start nothing: its `PROMOTED` line does." in text
-    assert "except that one dispatch" in text and "is a person's step and is said in words only" in text
+    assert (
+        "The same lines printed by `promote.sh run` start nothing: its `PROMOTED` line does."
+        in text
+    )
+    assert (
+        "except that one dispatch" in text
+        and "is a person's step and is said in words only" in text
+    )
     # the key words of the row are still lines that promote.sh prints
     assert printed_in_code("MERGED") and printed_in_code("already_final", "merge")
 
@@ -1327,21 +1350,40 @@ def test_the_run_md_merged_row_starts_one_build_per_cycle_for_merge_and_nothing_
 def test_skill_md_and_run_md_carry_the_same_once_per_cycle_rule() -> None:
     skill = flat(read(SKILL_MD))
     run = flat(read(RUN_MD))
-    for phrase in ("once per fix cycle", "after an earlier session-started build has ended"):
+    for phrase in (
+        "once per fix cycle",
+        "after an earlier session-started build has ended",
+    ):
         assert phrase in skill and phrase in run, phrase
-    assert "A `live` row waits for the ending line of the build of the head it runs on" in run
+    assert (
+        "A `live` row waits for the ending line of the build of the head it runs on"
+        in run
+    )
 
 
-def test_the_promote_md_build_section_states_no_number_or_bound_and_names_the_states() -> None:
+def test_the_promote_md_build_section_states_no_number_or_bound_and_names_the_states() -> (
+    None
+):
     text = read(PROMOTE_MD)
     body = flat(section(text, "The Coder test template build"))
-    for state in ("done", "resumed", "failed", "timeout", "not_started", "uncertain", "dispatched"):
+    for state in (
+        "done",
+        "resumed",
+        "failed",
+        "timeout",
+        "not_started",
+        "uncertain",
+        "dispatched",
+    ):
         assert f"`TEMPLATE_BUILD {state}`" in body, state
     assert "never delays or changes the promotion" in body
     # the progress line is named only by what triggers it in the script (the run that the call started
     # has been identified): an ending line comes with or without it, and the text lists no call that
     # prints it or not, because uncertain can come before the run is identified and after the line
-    assert "is printed only once the script has identified the run that its own dispatch started" in body
+    assert (
+        "is printed only once the script has identified the run that its own dispatch started"
+        in body
+    )
     assert "can come with or without the progress line before it" in body
     assert "Apart from a usage error" in body
     for old in (
@@ -1352,18 +1394,25 @@ def test_the_promote_md_build_section_states_no_number_or_bound_and_names_the_st
     ):
         assert old not in body, old
     assert "a person with template admin rights makes it the active version" in body
-    assert not re.search(r"\b(?:30|3600|120|600|20)\b|\b(?:second|seconds|minute|minutes|hour|hours)\b", body)
+    assert not re.search(
+        r"\b(?:30|3600|120|600|20)\b|\b(?:second|seconds|minute|minutes|hour|hours)\b",
+        body,
+    )
     assert not re.search(r"`(?:not_started|uncertain|resumed|timeout)`", text)
 
 
-def test_helpers_md_names_template_equals_only_with_a_template_build_full_form() -> None:
+def test_helpers_md_names_template_equals_only_with_a_template_build_full_form() -> (
+    None
+):
     text = read(HELPERS_MD)
     bullets = [ln for ln in text.splitlines() if "template=" in ln]
     assert len(bullets) == 1, bullets
     bullet = flat(bullets[0])
     assert "`TEMPLATE_BUILD done`" in bullet and "`TEMPLATE_BUILD resumed`" in bullet
     assert "`template=<version>`" in bullet
-    assert "stays with the driver's statement (`where=stand-in` or where it ran)" in bullet
+    assert (
+        "stays with the driver's statement (`where=stand-in` or where it ran)" in bullet
+    )
 
 
 def test_the_drop_commands_list_only_open_sub_issues() -> None:
@@ -1846,12 +1895,16 @@ BUILD_STATES = ("done", "resumed", "failed", "timeout", "not_started", "uncertai
 
 
 def step_e() -> str:
-    lines = [ln for ln in read(SKILL_MD).splitlines() if ln.lstrip().startswith("- (e)")]
+    lines = [
+        ln for ln in read(SKILL_MD).splitlines() if ln.lstrip().startswith("- (e)")
+    ]
     assert len(lines) == 1, lines
     return flat(lines[0])
 
 
-def test_step_e_of_wave_1_starts_the_build_only_on_promoted_and_takes_the_commit_not_the_source() -> None:
+def test_step_e_of_wave_1_starts_the_build_only_on_promoted_and_takes_the_commit_not_the_source() -> (
+    None
+):
     step = step_e()
     assert step.startswith("- (e) Only on the `PROMOTED` line:")
     assert (
@@ -1865,10 +1918,16 @@ def test_step_e_of_wave_1_starts_the_build_only_on_promoted_and_takes_the_commit
         assert other in step.split("No other line starts it:")[1], other
     # step (e) sits after step (d) of Wave 1 and before the Wave 2 step
     skill = read(SKILL_MD)
-    assert skill.index("   - (d) ") < skill.index("   - (e) ") < skill.index("- **Wave 2, file and run.**")
+    assert (
+        skill.index("   - (d) ")
+        < skill.index("   - (e) ")
+        < skill.index("- **Wave 2, file and run.**")
+    )
 
 
-def test_the_promoted_row_runs_step_e_then_wave_2_and_wave_1_ends_when_the_build_is_launched() -> None:
+def test_the_promoted_row_runs_step_e_then_wave_2_and_wave_1_ends_when_the_build_is_launched() -> (
+    None
+):
     skill = read(SKILL_MD)
     rows = {r[0]: r[1] for r in table_rows(skill, "Reactions to a script line")}
     assert rows["`PROMOTED`"] == "Run step (e) of Wave 1, then go to Wave 2"
@@ -1877,7 +1936,9 @@ def test_the_promoted_row_runs_step_e_then_wave_2_and_wave_1_ends_when_the_build
     assert "the Coder build of step (e) is launched in the background" in wave1
 
 
-def test_the_reactions_row_names_every_state_the_script_prints_and_claims_no_version_for_the_rest() -> None:
+def test_the_reactions_row_names_every_state_the_script_prints_and_claims_no_version_for_the_rest() -> (
+    None
+):
     skill = read(SKILL_MD)
     rows = {r[0]: r[1] for r in table_rows(skill, "Reactions to a script line")}
     row = flat(rows["`TEMPLATE_BUILD`"])
@@ -1885,7 +1946,10 @@ def test_the_reactions_row_names_every_state_the_script_prints_and_claims_no_ver
         assert f"`TEMPLATE_BUILD {state}`" in row, state
         assert printed_in_code("TEMPLATE_BUILD", state), state  # the script prints it
     assert "`TEMPLATE_BUILD dispatched`: say nothing yet" in row
-    assert "`TEMPLATE_BUILD failed`, `TEMPLATE_BUILD timeout`, `TEMPLATE_BUILD not_started` and `TEMPLATE_BUILD uncertain`" in row
+    assert (
+        "`TEMPLATE_BUILD failed`, `TEMPLATE_BUILD timeout`, `TEMPLATE_BUILD not_started` and `TEMPLATE_BUILD uncertain`"
+        in row
+    )
     assert "that no version is claimed, and that release testing goes on" in row
     assert "makes it the active version and updates the test workspace" in row
     assert "prints no command for it" in row
@@ -1893,7 +1957,9 @@ def test_the_reactions_row_names_every_state_the_script_prints_and_claims_no_ver
     assert not re.search(r"`(not_started|uncertain|resumed|timeout)`", skill)
 
 
-def test_the_error_table_row_for_a_template_build_that_did_not_succeed_says_no() -> None:
+def test_the_error_table_row_for_a_template_build_that_did_not_succeed_says_no() -> (
+    None
+):
     rows = table_rows(read(SKILL_MD), "Error handling")
     (row,) = [r for r in rows if r[0].startswith("`TEMPLATE_BUILD failed`")]
     for state in ("failed", "timeout", "not_started", "uncertain"):
@@ -1902,35 +1968,64 @@ def test_the_error_table_row_for_a_template_build_that_did_not_succeed_says_no()
     assert row[2] == "No"
 
 
-def test_wave_2_reads_the_build_before_the_first_live_row_and_wave_3_starts_one_build_per_cycle() -> None:
+def test_wave_2_reads_the_build_before_the_first_live_row_and_wave_3_starts_one_build_per_cycle() -> (
+    None
+):
     skill = read(SKILL_MD)
     steps = section(skill, "Waves")
     wave2 = flat(steps[steps.index("- **Wave 2") : steps.index("- **Wave 3")])
     wave3 = flat(steps[steps.index("- **Wave 3") : steps.index("- **Wave 4")])
-    assert "Before the first `live` row, read the line that ends the build script" in wave2
+    assert (
+        "Before the first `live` row, read the line that ends the build script" in wave2
+    )
     assert "rows of the other runners do not wait for it" in wave2
     for state in BUILD_STATES:
         assert f"`TEMPLATE_BUILD {state}`" in wave2, state
     assert "Start the build once per fix cycle" in wave3
-    assert "for the `commit=` of the last `MERGED` or `already_final merge` line that the merge step printed" in wave3
+    assert (
+        "for the `commit=` of the last `MERGED` or `already_final merge` line that the merge step printed"
+        in wave3
+    )
     assert "started after an earlier session-started build has ended" in wave3
-    assert "`source=`" not in wave3  # the commit of the build is the merge commit, never a source
+    assert (
+        "`source=`" not in wave3
+    )  # the commit of the build is the merge commit, never a source
 
 
-def test_the_exception_sentence_sits_on_its_own_line_below_the_origin_only_rule() -> None:
+def test_the_exception_sentence_sits_on_its_own_line_below_the_origin_only_rule() -> (
+    None
+):
     lines = read(SKILL_MD).splitlines()
-    rule = next(i for i, ln in enumerate(lines) if ln.startswith("- `<R>` is the owner/repo in the URL of `origin`"))
-    assert "and the upstream is never touched." in lines[rule]  # the rule line itself is unchanged
+    rule = next(
+        i
+        for i, ln in enumerate(lines)
+        if ln.startswith("- `<R>` is the owner/repo in the URL of `origin`")
+    )
+    assert (
+        "and the upstream is never touched." in lines[rule]
+    )  # the rule line itself is unchanged
     sentence = lines[rule + 1]
     assert sentence.startswith("- The one exception is `scripts/build-template.sh`:")
-    assert "`CODER_REPO`" in sentence and "`--repo <coder-repo>` on every call" in sentence
+    assert (
+        "`CODER_REPO`" in sentence and "`--repo <coder-repo>` on every call" in sentence
+    )
     # no audited write verb on that line (the worker-contract audit keys on exact lines)
-    assert not re.search(r"\bgh (?:pr|api)\b|\bgit (?:add|commit|push|merge|stash|update-ref|worktree)\b", sentence)
-    never = next(ln for ln in lines if ln.startswith("- A test row gets no trigger label"))
-    assert "Never write to the Coder repo except through that one dispatch, run a `human` row, or show or post a secret." in never
+    assert not re.search(
+        r"\bgh (?:pr|api)\b|\bgit (?:add|commit|push|merge|stash|update-ref|worktree)\b",
+        sentence,
+    )
+    never = next(
+        ln for ln in lines if ln.startswith("- A test row gets no trigger label")
+    )
+    assert (
+        "Never write to the Coder repo except through that one dispatch, run a `human` row, or show or post a secret."
+        in never
+    )
 
 
-def test_the_build_template_exception_is_in_both_files_and_no_sentence_hides_it() -> None:
+def test_the_build_template_exception_is_in_both_files_and_no_sentence_hides_it() -> (
+    None
+):
     skill = flat(read(SKILL_MD))
     # every sentence of the running text (table rows left out) that says a script takes the role
     # values also names the exception (the dot of a file name such as promote.sh is cut out first,
@@ -1938,18 +2033,27 @@ def test_the_build_template_exception_is_in_both_files_and_no_sentence_hides_it(
     for path, name in ((SKILL_MD, "SKILL.md"), (COMMAND_MD, "release-testing.md")):
         lines = [ln for ln in read(path).splitlines() if not ln.startswith("|")]
         text = re.sub(r"(?<=\w)\.(?:sh|md)\b", "", "\n".join(lines))
-        sentences = re.findall(r"[^.\n]*(?:every script|three role values|three values)[^.\n]*\.", text)
+        sentences = re.findall(
+            r"[^.\n]*(?:every script|three role values|three values)[^.\n]*\.", text
+        )
         assert sentences, name
         for sentence in sentences:
             if re.search(r"role values|ROLES|three values", sentence):
                 assert "build-template" in sentence, (name, sentence)
     # the Will Do bullet and the Will Not bullets name the one exception in both files
     for text in (read(SKILL_MD), read(COMMAND_MD)):
-        assert "pass the three role values to every script except `scripts/build-template.sh`." in flat(text)
-        assert "other than the one dispatch of `scripts/build-template.sh`." in flat(text)
+        assert (
+            "pass the three role values to every script except `scripts/build-template.sh`."
+            in flat(text)
+        )
+        assert "other than the one dispatch of `scripts/build-template.sh`." in flat(
+            text
+        )
     # the opening sentence of the skill still holds the old pin and names the two new options
     assert "`--commit <sha>` and `--team <path>`" in skill
-    assert "`--coder-repo <owner/repo>`" in skill and "`--coder-workflow <file>`" in skill
+    assert (
+        "`--coder-repo <owner/repo>`" in skill and "`--coder-workflow <file>`" in skill
+    )
 
 
 def test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits() -> None:

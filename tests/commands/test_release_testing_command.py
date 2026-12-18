@@ -92,7 +92,9 @@ def test_options_agree_with_the_skill_text():
     skill = SKILL.read_text(encoding="utf-8")
     # the sentence keeps its old pin and names the two new options after it
     assert "`--commit <sha>` and `--team <path>`" in skill
-    assert "`--coder-repo <owner/repo>`" in skill and "`--coder-workflow <file>`" in skill
+    assert (
+        "`--coder-repo <owner/repo>`" in skill and "`--coder-workflow <file>`" in skill
+    )
     text = _text()
     assert "`--commit <sha>`" in text and "`--team <path>`" in text
     usage = text.split("## Usage", 1)[1].split("```", 2)[1]
@@ -243,7 +245,10 @@ def test_the_two_coder_options_name_the_skill_settings_and_type_no_value():
         if ln.startswith("| `")
     }
     assert rows["--coder-repo"][1] == "no" and "`CODER_REPO`" in rows["--coder-repo"][2]
-    assert rows["--coder-workflow"][1] == "no" and "`CODER_WORKFLOW`" in rows["--coder-workflow"][2]
+    assert (
+        rows["--coder-workflow"][1] == "no"
+        and "`CODER_WORKFLOW`" in rows["--coder-workflow"][2]
+    )
     # the defaults live in the skill table only: the command file types none of them
     assert "IronbellyOrg" not in _text() and "coder-staging-template" not in _text()
     assert "CODER_REF" not in _text()  # the branch has no option
@@ -252,7 +257,10 @@ def test_the_two_coder_options_name_the_skill_settings_and_type_no_value():
 def test_the_opening_list_names_the_template_build_after_the_promotes_bullet():
     head = _text().split("The open candidate parent issue", 1)[0]
     bullets = re.findall(r"^- \*\*(.+?)\*\*", head, re.M)
-    assert bullets.index("Builds the Coder test template.") == bullets.index("Promotes.") + 1
+    assert (
+        bullets.index("Builds the Coder test template.")
+        == bullets.index("Promotes.") + 1
+    )
 
 
 def test_the_boundaries_carry_the_template_build_and_its_exceptions():
@@ -279,4 +287,7 @@ def test_the_boundaries_carry_the_template_build_and_its_exceptions():
 def test_the_outputs_say_the_result_block_is_unchanged_and_the_build_is_said_in_plain_words():
     outputs = " ".join(_text().split("## Outputs", 1)[1].split("\n## ", 1)[0].split())
     assert "The result block is unchanged (no new key)" in outputs
-    assert "the Coder test template build is said in plain words where it happens" in outputs
+    assert (
+        "the Coder test template build is said in plain words where it happens"
+        in outputs
+    )
