@@ -709,6 +709,29 @@ def test_a_cleaned_row_against_a_working_baseline_still_reports_its_change():
     ]
 
 
+@pytest.mark.parametrize(
+    ("change", "reported"),
+    [
+        ({"waiting_kind": "a"}, ["waiting_kind"]),
+        ({"policy": "ask coordinator"}, ["policy"]),
+        ({"person_started": True}, ["person_started"]),
+        (
+            {"waiting_kind": "a", "policy": "ask coordinator", "person_started": True},
+            ["waiting_kind", "policy", "person_started"],
+        ),
+    ],
+)
+def test_a_cleaned_row_still_reports_a_change_outside_the_cleanup_fields(
+    change, reported
+):
+    # Only class, rule and result move when the worktree goes; any other difference is a real change.
+    record = fold(None, built(), T0)
+
+    assert (
+        diff_fields(record, built(**AFTER_CLEANUP, **change, cleaned=True)) == reported
+    )
+
+
 def test_cleaned_is_not_a_fingerprint_field_and_a_row_without_it_is_valid():
     assert observation.FINGERPRINT_FIELDS == (
         "class",

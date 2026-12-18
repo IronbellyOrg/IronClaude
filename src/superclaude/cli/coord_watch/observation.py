@@ -70,6 +70,9 @@ FINGERPRINT_FIELDS = (
     "person_started",
     "result",
 )
+# The fields that move when a finished worker's worktree is removed (issue 1443): its row becomes
+# "could not determine", so ``diff_fields`` ignores these three for a ``cleaned`` row and no others.
+CLEANUP_FIELDS = ("class", "rule", "result")
 
 
 @dataclass(frozen=True)
@@ -323,16 +326,24 @@ def observe(
 def diff_fields(record: dict[str, Any], row: Row) -> list[str]:
     """The fingerprint fields where ``row`` differs from a stored ``record``.
 
-    A ``cleaned`` row (issue 1443) against a baseline of ``finished`` differs in nothing: the worker's
-    worktree was removed, which turns it into "could not determine", and that is not a change of the
-    worker. ``changes.detect`` takes the empty answer as "no difference", so it drops a pending candidate,
-    where an unread row is skipped and keeps its candidate frozen; ``changes.py`` is deliberately not
-    edited. A baseline of anything else (a worker that was still ``working``) does change and is reported.
+    A ``cleaned`` row (issue 1443) against a baseline of ``finished`` does not differ in ``class``,
+    ``rule`` or ``result``: the worker's worktree was removed, which turns it into "could not determine",
+    and that is not a change of the worker. The other fields (``waiting_kind``, ``policy``,
+    ``person_started``) are still compared, so a real change on such a row is still reported. When
+    nothing else differs, ``changes.detect`` takes the empty answer as "no difference" and drops a
+    pending candidate, where an unread row is skipped and keeps its candidate frozen; ``changes.py`` is
+    deliberately not edited. A baseline of anything else (a worker that was still ``working``) does
+    change and is reported in full.
     """
-    if row.cleaned and record.get("class") == "finished":
-        return []
+    ignored = (
+        CLEANUP_FIELDS if row.cleaned and record.get("class") == "finished" else ()
+    )
     now = row.fields()
-    return [name for name in FINGERPRINT_FIELDS if record.get(name) != now[name]]
+    return [
+        name
+        for name in FINGERPRINT_FIELDS
+        if name not in ignored and record.get(name) != now[name]
+    ]
 
 
 def fold(previous: dict[str, Any] | None, row: Row, seen_at: str) -> dict[str, Any]:
