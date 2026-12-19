@@ -3347,11 +3347,17 @@ def close_ready(
     """A finished release (state DONE) whose parent issue is 7; the fake gh posts one comment."""
     c, _ = tag_ready(scratch)
     assert run_tag(scratch, c).code == 0
-    scratch.seed_merge("trunk", "prod")
+    back = scratch.seed_merge("trunk", "prod")
+    # An older merge-back (its merge commit lacks this release) and a later one: only 9 is this release's.
+    merged = [
+        {"number": 12, "mergeCommit": {"oid": back}},
+        {"number": 9, "mergeCommit": {"oid": back}},
+        {"number": 4, "mergeCommit": {"oid": c}},
+    ]
     flag = scratch.root / "commented"
     view = f"if [ -f {flag} ]; then printf '%s\\n' '{issue_json(state, True, poster)}'; else printf '%s\\n' '{issue_json(state, False)}'; fi"
     scratch.state["answers"] = [
-        {"match": "--base trunk", "out": [{"number": 9}]},
+        {"match": "--base trunk", "out": merged},
         *scratch.state["answers"],
         {"match": "release view", "out": {"url": "https://example.test/r"}},
         {"match": "issue view", "exec": view, "capture": True},
@@ -3379,6 +3385,7 @@ def test_tag_close_posts_the_evidence_once_reads_it_back_and_closes_rows_then_th
         "status: complete" in body and "version: 1.2.3" in body and "parent: 7" in body
     )
     assert "staging_tip: null" in body
+    assert "merge_back:\n    pr: 9\n" in body
     verbs = [
         c[1] + (" " + c[2] if c[1] == "close" else "")
         for c in scratch.gh_calls()

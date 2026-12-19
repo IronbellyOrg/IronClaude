@@ -5184,7 +5184,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "gh pr",
-        'mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 1 --json number 2>/dev/null |',
+        'mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 30 --json number,mergeCommit 2>/dev/null) ||',
     ): ("read-only", _RELEASE_READ_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",

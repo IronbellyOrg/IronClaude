@@ -853,8 +853,15 @@ cmd_close() {
     find_merged_pr close || MP_NUM=null MP_HEAD=""
     MP_BY_MERGE=""
     url=$(release_url) || fail close why=release_failed
-    mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 1 --json number 2>/dev/null |
-        jq -r '.[0].number // "null"') || fail close why=gh_failed
+    # The merge-back of this release is the oldest merged REL to DEV pull request whose merge commit
+    # holds the release merge; a later release's merge-back also holds it but is never the oldest.
+    mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 30 --json number,mergeCommit 2>/dev/null) ||
+        fail close why=gh_failed
+    mpr=$(printf '%s' "$mpr" | jq -r 'sort_by(.number)[] | "\(.number) \(.mergeCommit.oid // "")"' 2>/dev/null |
+        while read -r n oid; do
+            [ -n "$oid" ] && git merge-base --is-ancestor "$m" "$oid" 2>/dev/null && { echo "$n"; break; }
+        done)
+    mpr=${mpr:-null}
     marker="<!-- sc:release evidence v$VERSION -->"
     block=$(fill_result "$m" <<EOF
 release.status=complete
