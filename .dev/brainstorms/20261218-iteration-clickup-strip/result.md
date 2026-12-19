@@ -82,7 +82,15 @@ The golden file `fixtures/preview/iteration4-items-golden.json` was regenerated 
 
 ## Pull request
 
-None opened, by Clay's change of order. The branch is pushed to `origin` (the fork). The coordinator reviews and then orders `/sc:pr-submit --monitor 3`.
+Pull request 1481 on `IronbellyOrg/IronClaude`, base `integration`, opened by `/sc:pr-submit --monitor 3` (the run log is under `.dev/pr-monitor/pr-1481-*/`, which is not tracked). The body says plainly that the work package is not archived.
+
+What the bots found and what I did (two reviewers: Codex and Augment; the run made five fix cycles, over Clay's rule of 3, and the coordinator capped it at the fifth):
+
+- Round 1 (4 Codex findings), fixed in `f1c4ac8`: a refreshed run renumbered the `s-NN` settle ids so a different old task could be skipped as done (records are now keyed by task and kind); a settle-only line after a create-only line lost the links to the new tasks (restored from the record); a settle that did not read back was recorded done (now `done` only after a good read-back); story titles (untrusted GitHub text) reached a session with broad Edit and Bash (Bash is pinned to the driver by absolute path, titles are labelled untrusted).
+- Round 2 (Codex and Augment), fixed in `916e765` and `fddbdb0`: a standalone old task with no subtasks could never be settled (now a task); Edit is limited to `texts.md` by `Edit(//**/texts.md)`; the dry run is now described as listing every write; two overlapping `apply` calls could both create a task (now an exclusive file lock, `E-CLK-BUSY`). Augment's claim that the trailing `*` in the Bash rule matches shell syntax was answered "not established" from the Claude Code permissions page (compound commands are split), not tested in a session. Augment also repeated the two settle findings of round 1 against the old head; answered "already fixed".
+- Round 3, fixed in `a887750`: the lock is taken before `approval.json` is written (a dry run writes `approval-dry-run.json`); a task that is also a parent waits for its open subtasks.
+- Round 4, fixed in `fe79d74`: settle re-reads the list before closing a parent and skips it when a subtask is open; a fresh create adopts an item of the same name under the same parent that another run made; a test exercises nested settle order.
+- Round 5 (after `fe79d74`): three findings left OPEN by the cap, not fixed and not resolved, each with a reply saying so: (1) Codex P2, `texts --prepare` rerun after a good `texts --check` leaves `texts` marked complete in `state.json`, so `preview` and `apply create` can make tasks with literal `{{FILL}}` markers: the fix is to clear the `texts` and `preview` steps when preparing; (2) Augment medium, a name-and-parent match adopted by a fresh create is not compared by description, so a hand-made task with the same name could be adopted as the planned item; (3) Augment medium, the open-subtask check reuses the list read at the start of settle, so a subtask created while earlier settle actions run is not seen. Finding 1 is a real bug with a small fix and should be done in the next pull request step (or the rerun after the plan folder arrives).
 
 ## Not verified
 
