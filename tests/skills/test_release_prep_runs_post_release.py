@@ -88,22 +88,6 @@ def test_case_2_the_waves_name_the_two_parameters_and_never_the_callee_or_its_in
     assert not forbidden.search(waves), forbidden.search(waves)
 
 
-def test_case_3_the_waves_run_prep_commit_sync_byte_diff_stage_docs_check_docs_commit_then_the_pull_request():
-    lines = _section(_prep_skill(), "Waves").splitlines()
-
-    def at(needle: str, start: int = 0) -> int:
-        return next(i for i, ln in enumerate(lines) if i >= start and needle in ln)
-
-    prep_commit = at('`git commit -m "chore(release): prepare X.Y.Z"`')
-    sync = at("run `DOCS_SYNC` with `DOCS_SYNC_ARGS`", prep_commit)
-    byte_diff = at("`git diff --quiet HEAD -- <the five paths>`", sync)
-    stage = at("`git add -- <paths>`", byte_diff)
-    check = at("check X.Y.Z --base origin/<base> --docs", stage)
-    docs_commit = at('`git commit -m "docs(release): sync the docs of X.Y.Z"', check)
-    pull_request = at("/sc:pr-submit --monitor 3", docs_commit)
-    assert prep_commit < sync < byte_diff < stage < check < docs_commit < pull_request
-
-
 STOP_SENTENCES = {
     "E-SYNC": "the docs update did not finish; read its report at `<report_path>` (or: no report was written), fix what it names, then run `/sc:release-prep X.Y.Z` again: the rerun starts the docs update again over the files it left",
     "E-PROTECT": "the docs update changed what prep protects: `<path or leg>`; its report is at `<report_path>` (or: no report was written); discard that change (restore a changed file from the prep commit, remove a new file), then run `/sc:release-prep X.Y.Z` again",
@@ -154,7 +138,10 @@ def test_case_9_first_half_every_protected_folder_is_printed_on_the_protect_line
         if folder in ("src/", ".dev/", "scripts/"):
             continue  # the skill names src/ paths, .dev/tasks/ and scripts/release_prep.py
         assert folder not in text, folder
-    assert "scripts/" not in text.replace("scripts/release_prep.py", "")
+    named = text.replace("scripts/release_prep.py", "").replace(
+        "scripts/release_prep_write.py", ""
+    )
+    assert "scripts/" not in named
     assert "`protect:`" in text  # the skill reads the list from the script instead
 
 
@@ -259,21 +246,6 @@ def test_case_6_no_installed_text_prints_a_post_release_command_for_a_person():
         assert not re.search(r"next:\s*`?/sc:post-release", text), path.name
 
 
-def test_the_docs_paths_are_data_never_shell_text():
-    """Security review finding on the pull request: a path with shell characters must not run."""
-    waves = _flat(_section(_prep_skill(), "Waves"))
-    rule = (
-        "Paths are data, never shell text: read them in the NUL-separated form "
-        "(`git status --porcelain=v1 -z --untracked-files=all`) and pass each path to the "
-        "stage and the commit as its own single-quoted argument, never by pasting the "
-        "listing into a command line"
-    )
-    assert rule in waves
-    assert "a listing that cannot be quoted safely is STOP `E-PROTECT`" in waves
-    # the rule comes before the stage line
-    assert waves.index(rule) < waves.index("`git add -- <paths>`")
-
-
 # --- the nine minor findings of the final check (stage5-final-check.md) -----------------------------
 
 
@@ -287,19 +259,6 @@ def test_m2_the_overview_never_offers_a_commit_on_the_anchor_route():
         in line
     )
     assert "no commit, pull request or command is offered to the person" in line
-
-
-def test_m3_the_stage_line_reads_the_same_listing_and_says_how_a_rename_is_staged():
-    waves = _flat(_section(_prep_skill(), "Waves"))
-    assert (
-        "where `<paths>` are the paths of that `-z` listing, except those under `.dev/`"
-        in waves
-    )
-    assert "git status --porcelain --untracked-files=all` lists" not in waves
-    assert (
-        "A rename is listed as the new path and then the old path: pass both, so the "
-        "stage and the commit take the new file and the removal of the old one"
-    ) in waves
 
 
 def test_m4_the_prep_command_description_names_the_docs_update_and_the_second_commit():

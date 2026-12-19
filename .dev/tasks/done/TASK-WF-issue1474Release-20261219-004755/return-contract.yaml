@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1474Release-20261219-004755
+plan_path: ./TASK-WF-issue1474Release-20261219-004755.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1474/.dev/tasks/to-do/TASK-WF-issue1474Release-20261219-004755/artifacts/reflect-1/REPORT.md
+unresolved: ["reflect ran as a compact Tier 1 pass: one citation was dropped by the evidence validator and corrected, so reflect_status is partial; calibrated confidence 0.71"]
+finding_counts: {blocking: 0, label_high: 0, medium: 0, note: 2}
+fix_cycles: 0
+reviewed_plan_sha256: 34b05a7f07caeafef3bbf11f05628c4367381d8453e4612f6d6e33fc4e303833
