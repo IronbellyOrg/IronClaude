@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1470Release-20261219-152721
+plan_path: ./TASK-WF-issue1470Release-20261219-152721.md
+source_path: ./source.md
+source_origin: inline prompt
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-issue1470Release-20261219152019/REPORT.md
+handoff_status: none
+handoff_requested: none
+unresolved:
+  - "Medium pass skipped: the review reports carry no findings block, so REM medium-ids read 0 of 6 ids (M1 changelog read failure is not a stop, M2 keep the worktree clause, M3 replay skipped in CI). Carried into the execution note artifacts/plan-note.md."
+supersedes: TASK-WF-issue1470Release-20261219-151707
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 5}
+fix_cycles: 1
+reviewed_plan_sha256: 117e555f028bebf1294cbaed34a4cf5062b450fcdc622151098decfac84eb357
