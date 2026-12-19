@@ -18,7 +18,7 @@ One driver script (`iterclick.py`) with one verb per step; the session runs the 
 | S2 | `derive` | Works out the wanted items (a wanted item already in ClickUp is never made again), the review of the previous iteration and the hand-made tasks. |
 | S3 | `texts` | The session fills a text file (what and why, and the acceptance lines of a task); the driver checks it. |
 | S4 | `preview` | Writes `preview.md` and a plan code, then waits for the approver. |
-| S5 | `apply` | Only on the approver's exact line: creates the items, reads each back, settles old items as approved. `--dry-run` lists the calls and sends none. |
+| S5 | `apply` | Only on the approver's exact line: creates the items, reads each back, settles old items as approved. `--dry-run` lists the writes and sends none. |
 
 `--resume <run id>` says which steps ended and which verb is next. The planning skill's close calls `--plan-run <run dir> --iteration <id>`.
 

@@ -100,6 +100,19 @@ def test_old_items_are_the_tasks_that_link_a_previous_story_and_their_parents():
     }
 
 
+def test_a_root_task_with_no_subtasks_is_a_task_so_it_can_be_settled():
+    rows = [
+        row("S", None, [f"{REPO}#1"]),
+        row("F", links=()),
+        row("T2", "F", [f"{REPO}#2"]),
+    ]
+    items = {
+        i["clickup_id"]: i["kind"]
+        for i in rollover.old_items(rows, [f"{REPO}#1", f"{REPO}#2"])
+    }
+    assert items == {"S": "task", "T2": "task", "F": "feature"}
+
+
 def test_settled_tasks_close_and_the_feature_closes_last_when_all_its_tasks_close():
     github = {
         f"{REPO}#1": issue("closed", "completed"),

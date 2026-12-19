@@ -28,8 +28,9 @@ def listed():
 def test_the_skill_names_itself_and_has_the_three_required_headings():
     assert SKILL.startswith("---\nname: sc:iteration-clickup-protocol\n")
     tools = SKILL.split("\n---\n")[0].split("allowed-tools:")[1].splitlines()[0]
-    # Bash may start only the driver by its absolute path, never any python code
+    # the session reads untrusted story titles: Bash starts only the driver by absolute path, Edit only texts.md
     assert "python *" not in tools and tools.count("iterclick.py") == 2
+    assert "Edit(//**/texts.md)" in tools and "Edit," not in tools
     for heading in ("Error handling", "Will Do", "Will Not Do"):
         assert f"\n## {heading}\n" in SKILL
 

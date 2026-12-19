@@ -9,7 +9,7 @@ The preview ends with the exact lines the approver may send, each `approved <pla
 Run: `apply --run <run folder> --approved "<the approver's line, word for word>" --by <approver person id>`.
 
 - A line that is not exact, or `--by` that is not the team file's approver: `E-CLK-APPROVAL-REFUSED`. A code from an older preview: `E-CLK-APPROVAL-STALE`. Nothing is written in either case.
-- `--dry-run` goes through the same checks, then lists every call it would make (screen and `dry-run.txt`) and sends none.
+- `--dry-run` goes through the same checks, then lists every write it would make (screen and `dry-run.txt`; the reads that check the result are not listed) and sends none.
 
 ## What it does
 
@@ -18,4 +18,4 @@ Run: `apply --run <run folder> --approved "<the approver's line, word for word>"
 3. Settles the old items the line approves, tasks before their parents: it posts the comment (unless a comment with the same `Sync record:` line is already there), then sets the closed status for a `close`, then reads both back.
 4. Prints the result block (`complete`, or `partial` with the findings) and writes `result.md`.
 
-A rerun with the same line finishes what is left and creates nothing twice.
+A rerun with the same line finishes what is left and creates nothing twice. Run one `apply` at a time for a run folder: the record protects a rerun, not two calls at once.

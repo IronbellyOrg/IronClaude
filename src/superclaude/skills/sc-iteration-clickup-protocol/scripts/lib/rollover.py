@@ -123,11 +123,15 @@ def old_items(rows, previous_refs, exclude_ids=()):
     by_id = {r["id"]: r for r in rows}
     skip = {str(i) for i in exclude_ids}
     items = {}
+    parents = {str(r["parent"]) for r in rows if r.get("parent")}
     for row in rows:
         mine = [ref for ref in row.get("links") or [] if ref in wanted]
         if row["id"] in skip or not mine:
             continue
-        kind = "task" if row.get("parent") else "feature"
+        # a root task with no subtasks is standalone work, settled by its own stories like a subtask
+        kind = (
+            "task" if row.get("parent") or str(row["id"]) not in parents else "feature"
+        )
         items[row["id"]] = _item(row, kind, mine)
     for item in list(items.values()):
         parent = by_id.get(by_id[item["clickup_id"]].get("parent") or "")
