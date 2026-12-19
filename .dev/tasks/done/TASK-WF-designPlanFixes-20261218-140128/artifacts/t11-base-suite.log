@@ -1,0 +1,17 @@
+base: origin/integration 2bdfdd8598e312ecdfa737ea07f6deaeb9c0f380
+$ uv run pytest tests/cli/eval/test_claude_process_adapter.py tests/skills/test_issue_orca_worktree.py -q (only the files holding the 3 failures of the full run; the full base suite was not repeated)
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/tmp/t11-base.jjsRCmbc/co/.venv/bin/python', '-m', 'ruff', 'check', '--no-cache', '--select=TI...ude_process.py'], returncode=1, stdout='', stderr='/tmp/t11-base.jjsRCmbc/co/.venv/bin/python: No module named ruff\n').returncode
+________________ test_ws_tracked_settings_file_is_not_modified _________________
+tests/skills/test_issue_orca_worktree.py:3275: in test_ws_tracked_settings_file_is_not_modified
+    git(wt, "add", WS_FILE)
+tests/skills/test_issue_orca_worktree.py:204: in git
+    proc = subprocess.run(
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/subprocess.py:526: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-2537/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+=================== 3 failed, 271 passed in 97.68s (0:01:37) ===================

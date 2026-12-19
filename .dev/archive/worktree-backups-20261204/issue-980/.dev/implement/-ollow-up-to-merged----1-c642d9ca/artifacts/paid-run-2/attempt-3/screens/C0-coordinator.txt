@@ -1,0 +1,31 @@
+● Should the report use short format A or long format B? I'm waiting on your choice. · summary
+● Bash(orca-ide orchestration check --ack delivery_ff4f1b4b3d20 --json)
+  ⎿  {
+       "id": "b567d49f-8626-42b7-b26a-949fafe55035",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +125 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use format A (short) or format B (long)? I need your choice before I build it. · summary
+● Bash(orca-ide orchestration check --ack delivery_dcad705db999 --json)
+  ⎿  {
+       "id": "5e03ff6a-d562-4311-9460-6958022def0c",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":105019,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":120020,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":135025,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":150025,"deadlineMs":500000}
+     … +6 lines (2m 44s · timeout 10m)
+     (ctrl+b to run in background)
+· Stewing… (8m 3s · ↓ 986 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

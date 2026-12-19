@@ -1,0 +1,56 @@
+worker_contract_version: "1"
+worker_status: partial
+command: '/sc:troubleshoot "issue 597 @/home/coder/workspaces/worktrees/IronClaude/issue-597/.dev/issues/597/issue-summary.md" --type bug --depth quick --scope src/superclaude/core --context /home/coder/workspaces/worktrees/IronClaude/issue-597/.dev/issues/597/captured-run/capture-summary.md --unattended --report-dir .dev/issues/597/worker-debug-2'
+report_path: /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/REPORT.md
+artifacts:
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/doc-context.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/wave1_5-branch-A.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/wave1_5-branch-B.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/wave1_5-branch-C.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/diagnosability-context.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/diagnosability-tasklist.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/wave1_6-branch-A.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/wave1_6-branch-B.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/execution-locus.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/producers.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/tier1-observation.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/tier1-hypothesis.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/tier1-calibration.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/REPORT.md.draft
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/evidence-validation.md
+  - /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/handoff/1-troubleshoot.md
+status: partial
+tier_reached: 1
+confidence: 0.67
+escalation_reason: none
+test_is_wrong: false
+behavior_is_documented: false
+root_cause_summary: ''
+solution_summary: ''
+remediation_offered: false
+remediation_route: null
+plan_path: null
+contract_version: '1.2.0'
+execution_locus_card_path: /home/coder/workspaces/worktrees/IronClaude/Issuecleanup/.dev/issues/597/worker-debug-2/execution-locus.md
+verdict_source: 'Current non-CI captured runs, no failing delegated sample; historical cause undetermined'
+diagnosability_verdict: insufficient
+diagnosability_hard_stop: false
+pipeline_hardening_applicable: false
+pipeline_hardening_verdict: not_applicable
+pipeline_hardening_assessment: 'HC0 not run; applicability unassessed, default value is not a proven boundary-scan verdict'
+waiver_status: none
+backtest_status: not_run
+off_path_review_decision: not_required
+known_escapes_caught: []
+analyzed_commit: a7ae3dd30fcf88aaab655c37e94e58e121c2d863
+partial_reason: 'Historical delegated bypass not reproduced by the current two-case direct-research sample; runtime cause remains undetermined and delegate-specific coverage is unobserved.'
+evidence_validation_verdict: PASS
+evidence_verified: 7
+evidence_dropped: 0
+command_citations_passed_through: 1
+completed_at: '2026-11-24T12:07:16Z'
+duration_sec: 1049
+source_changes: false
+behavior_tests_run: false
+additional_captured_research_sessions_run: false
+local_commit_made: false

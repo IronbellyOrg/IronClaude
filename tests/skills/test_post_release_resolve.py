@@ -7,6 +7,7 @@ No network is used. The tests that came first in the history failed with "script
 
 import importlib.util
 import re
+import subprocess
 import sys
 
 import pytest
@@ -14,6 +15,7 @@ import pytest
 from tests.skills.post_release_fixtures import (
     DEFAULT_BRANCH,
     SCRIPT,
+    env,
     git,
     make_repos,
     run_resolve,
@@ -246,6 +248,31 @@ def test_a_tag_off_the_default_branch_fails_and_names_the_branches_that_hold_it(
     assert fields["tag_commit"] == commit
     assert fields["contains"].split(",") == ["origin/rel/x"]
     assert fields["refresh"] == "ok" and fields["truncated"] == "no"
+
+
+def test_lineage_compares_with_the_remote_branch_when_the_local_branch_is_stale(
+    tmp_path,
+):
+    repos = make_repos(tmp_path)
+    repos.commit(repos.seed, "new.txt")
+    repos.push_seed()
+    commit = repos.tag_seed("v1.5.0")
+    # The work clone is never synced: its local branch stays behind and the tag is not local yet.
+    local_tip = git(repos.work, "rev-parse", DEFAULT_BRANCH)
+    assert git(repos.work, "tag", "--list", "v1.5.0") == ""
+    word, fields = _lineage(repos, "v1.5.0")
+    assert word == "PASSED"
+    assert fields["default_branch"] == DEFAULT_BRANCH
+    assert fields["tag_commit"] == commit
+    # The setup was really stale: the resolver never moved the local branch, and that branch
+    # does not hold the tag commit, so only the remote branch can give the pass.
+    assert git(repos.work, "rev-parse", DEFAULT_BRANCH) == local_tip
+    stale = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", commit, DEFAULT_BRANCH],
+        cwd=repos.work,
+        env=env(),
+    )
+    assert stale.returncode == 1
 
 
 def test_a_tag_no_remote_branch_holds_says_so(tmp_path):

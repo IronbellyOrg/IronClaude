@@ -1,0 +1,25 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 48,
+ "tasks": 11,
+ "coverage_pct": null,
+ "coverage_pct_union": 0.75,
+ "unmapped_requirements": [],
+ "unmapped_requirements_union": [
+  "INF-005(D5)",
+  "INF-007(C-1)",
+  "INF-008(C-2)",
+  "INF-009(C-3)",
+  "INF-010(C-4)",
+  "INF-024(T2)",
+  "INF-029(T7)",
+  "INF-031(T9)",
+  "INF-034(T12)",
+  "INF-043(B3)",
+  "INF-044(B4)",
+  "INF-045(B5)"
+ ],
+ "S_dev_density": 0.25,
+ "coverage_degraded": "parsed-sparse",
+ "coverage_undefined": false
+}

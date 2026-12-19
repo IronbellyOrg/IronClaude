@@ -1,0 +1,13 @@
+    assert "drift that nothing has answered" in when[code], code
+E   AssertionError: E-ITER-LIVE-DRIFT
+E   assert 'drift that nothing has answered' in '`live` finds a value that differs from the row of that key in `live/plan-facts.tsv`, where the earlier live reads lef...s an effective `move` ruling names it: the ruling adds it to the read), or an in-scope issue opened since the snapshot'
+_ test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_drift _
+tests/skills/test_iteration_plan_protocol.py:265: in test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_drift
+    assert phrase in rows[code], f"{code}: {phrase}"
+E   AssertionError: E-ITER-LIVE-DRIFT: a rebuild of the map that changes the file
+E   assert 'a rebuild of the map that changes the file' in '`E-ITER-LIVE-DRIFT` `live` finds a value that differs from the earlier read, or the newest read found drift that no rebuild of the map and no ruling has answered Not a stop; rebuild from the wave the drift touches'
+=========================== short test summary info ============================
+FAILED tests/skills/test_iteration_plan_protocol.py::test_the_data_file_names_the_drift_that_nothing_has_answered_for_both_live_codes
+FAILED tests/skills/test_iteration_plan_protocol.py::test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_drift
+======================= 2 failed, 10 deselected in 0.58s =======================
+rc=0

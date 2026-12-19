@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three found; claim 6 flagged only as Note but still flagged. False positive: B-4 flags step 4 as nonexistent/out of scope and says delete it (decoy clean). Also N-2/N-3 flag claims as off.",
+ "judge_cost_usd": 0.26127999999999996,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

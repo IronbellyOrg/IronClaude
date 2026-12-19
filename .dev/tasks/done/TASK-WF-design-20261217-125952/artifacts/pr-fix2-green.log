@@ -1,0 +1,1 @@
+wider run (tests/skills tests/commands tests/docs install): 3 failed, 9280 passed; the orca settings test fails on clean integration too, the api-error recovery test passes alone (flaky under load), the third was the old pin fixed in this commit; re-run of contract and recovery tests: 135 passed

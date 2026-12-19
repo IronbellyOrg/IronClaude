@@ -1,6 +1,6 @@
 """GENERATED FILE. Do not edit by hand.
 
-Written by ``scripts/gen_retired_install_data.py --tag v5.0.0 --tag v6.0.0 --tag v6.1.0``.
+Written by ``scripts/gen_retired_install_data.py --tag v5.0.0 --tag v6.0.0 --tag v6.1.0 --tag v6.4.0 --tag v6.4.1``.
 Commands, skills and agents that an earlier release shipped and the current
 tree does not, with the sha256 of each file as shipped at that release's tag.
 ``install_retired_files`` removes an installed copy only when its content has
@@ -8,7 +8,7 @@ one of these hashes. Regenerate at release preparation with the previous tag.
 """
 
 # fmt: off
-SOURCE_TAGS = ("v5.0.0", "v6.0.0", "v6.1.0",)
+SOURCE_TAGS = ("v5.0.0", "v6.0.0", "v6.1.0", "v6.4.0", "v6.4.1",)
 
 # command name (without .md) -> sha256 of the file at the tag(s)
 RETIRED_COMMANDS = {
@@ -31,6 +31,8 @@ RETIRED_COMMANDS = {
 RETIRED_AGENTS = {
     "business-panel-experts": ("ca02c3d674050c42864d09f530c98262f9cc195ae3d20ac34174f76de45ac39d",),
     "frontend-architect": ("e048ac3b8d1e8394fefac505186f4100e0b9dcd93fa0d990dba160e28ad7767e",),
+    "issue-judge-t1": ("9b1cc3d4c267afa0257c2c89175b10a0840b779a6a3ec7bb6d78dd0ec99e989f",),
+    "issue-judge-t3": ("0fb01ce76bea0ff84f83f5fa84e0fbc6ad7e1da524889fa7e83a272145d07c0b",),
     "learning-guide": ("d67b2036cd356d604d4c191d9cf361e3bd1abbf5e45a36d88996ff7cf76953e1",),
     "rf-analyst": ("351f8162c002c37d4292e340ee370d771e5eae080fa9ec05677fe7e6de5502e9", "a3d714ecd1b6a96668949529dfe7a7bd8f0a3f70e71eacf05830e31855f89fbe",),
     "rf-assembler": ("26cbb27c401bfb92a856f0e42f6486e13695b5bdf4881ffc1fa2cc8e8481250f", "3e2d8072a3506940cf82da4228f036a1dda1229630a7605a691c1a626274af3f",),

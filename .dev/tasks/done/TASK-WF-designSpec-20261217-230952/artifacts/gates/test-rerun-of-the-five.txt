@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1298
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 5 items
+
+tests/cli/eval/test_claude_process_adapter.py FF                         [ 40%]
+tests/skills/test_issue_orca_worktree.py F                               [ 60%]
+tests/skills/test_release_testing_coverage.py ..                         [100%]
+
+=================================== FAILURES ===================================
+__________ test_ruff_flags_synthetic_anthropic_import_under_cli_eval ___________
+tests/cli/eval/test_claude_process_adapter.py:457: in test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+    assert "TID251" in result.stdout, (
+E   AssertionError: Expected TID251 ban-api violation in ruff output; got: ''
+E   assert 'TID251' in ''
+E    +  where '' = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1298/.venv/bin/python', '-m', 'ruff', 'check...1, stdout='', stderr='/home/coder/workspaces/worktrees/IronClaude/issue-1298/.venv/bin/python: No module named ruff\n').stdout
+___________________ test_ruff_passes_on_real_adapter_module ____________________
+tests/cli/eval/test_claude_process_adapter.py:481: in test_ruff_passes_on_real_adapter_module
+    assert result.returncode == 0, (
+E   AssertionError: adapter module trips its own ban rule: '' '/home/coder/workspaces/worktrees/IronClaude/issue-1298/.venv/bin/python: No module named ruff\n'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1298/.venv/bin/python', '-m', 'ruff', 'check...1, stdout='', stderr='/home/coder/workspaces/worktrees/IronClaude/issue-1298/.venv/bin/python: No module named ruff\n').returncode
+________________ test_ws_tracked_settings_file_is_not_modified _________________
+tests/skills/test_issue_orca_worktree.py:3275: in test_ws_tracked_settings_file_is_not_modified
+    git(wt, "add", WS_FILE)
+tests/skills/test_issue_orca_worktree.py:204: in git
+    proc = subprocess.run(
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:571: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-1208/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+========================= 3 failed, 2 passed in 0.73s ==========================

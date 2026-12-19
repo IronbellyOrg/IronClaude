@@ -1,1 +1,0 @@
-docs/designs/spec-panel-ponytail.md

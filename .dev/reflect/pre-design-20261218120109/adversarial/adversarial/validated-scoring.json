@@ -1,0 +1,415 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 2,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.8176136363636364,
+      "variant_score": 0.7588068181818182,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1-original",
+          "evidence": "No evidence found - searched summary (variant-1-original.md:8-13), findings_prose F1-F8 (:15-22) and the findings-v2 block (:26-33): 7 of the 12 defects the debate validated are covered; the Task 5/6 ordering, the installer clause, the refusal-token loop and the role-argument text are absent.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1-original",
+          "evidence": "variant-1-original.md:15 F1 'timeout hidden still reaches its first gh call; a sleeping fake gh is counted as a failed read' and :16 F2 'Fall-through after step 2 is undefined' name edge and failure scenarios.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1-original",
+          "evidence": "variant-1-original.md:15 F1 sets Task 2 against the later Tasks 3 and 4, and :22 F8 names the command test that stays red until Task 8: prerequisites are identified.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-1-original",
+          "evidence": "No evidence found - searched summary (:8-13), prose and findings block: counts of blocking and Medium findings are given but there is no pass/fail verdict or completion criterion for the review.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in variant-1-original",
+          "evidence": "No evidence found - searched summary and prose for an out-of-scope statement; none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1-original",
+          "evidence": "variant-1-original.md:20 F6 says spec test 3 is in no task test list, but plan line 111 adds 'the default-value test of design test 3' (checked by both advocates, plan 82 and 111); :22 F8 reports a defect that no acceptance check names; :16 F2 'never dispatches' is overstated.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1-original",
+          "evidence": "variant-1-original.md:15 'move those two tests to Task 3 or 4, or let the interim body make a gh read' and :16 'a log that is not proof means skip to the next run' are workable fixes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1-original",
+          "evidence": "Prose grades use one form on :15-22 ('Blocking (Decision)', 'Blocking (Missing)', 'Medium', 'Note') and the findings-v2 flags on :26-33 map to them.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is not met in variant-1-original",
+          "evidence": "variant-1-original.md:19 F5 is category unpassable-check graded Medium (blocking false, :30) while F1 and F2 of the same class are graded Blocking (:26, :27): the grading rule is applied unevenly.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1-original",
+          "evidence": "Every finding carries plan, spec or repository line citations, with quotes, in the findings-v2 block (variant-1-original.md:26-33).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant-1-original",
+          "evidence": "variant-1-original.md: summary (:7-13), prose (:14-22), then the findings block (:23-34).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in variant-1-original",
+          "evidence": "Flat YAML keys plus one H2 ('## Findings block', variant-1-original.md:23); no orphaned level.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1-original",
+          "evidence": "Prose (:14), machine block (:25) and self-report (:36) are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in variant-1-original",
+          "evidence": "Ids F1-F8 tie each prose line (:15-22) to its findings-v2 line (:26-33).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1-original",
+          "evidence": "Header comments, summary, findings_prose and a fenced findings-v2 block follow the reviewer card form shared with variant 2.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in variant-1-original",
+          "evidence": "variant-1-original.md:15-22 state grade, claim and fix in plain words; no 'might' or 'as appropriate'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in variant-1-original",
+          "evidence": "variant-1-original.md:15-22 name plan lines 51, 53, 66, 68, test lines :81 and :1012 and quote the text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1-original",
+          "evidence": "Each prose entry on variant-1-original.md:15-22 opens with its grade and a one-sentence claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-1-original",
+          "evidence": "No evidence found - searched prose (:15-22) and summary: NOT_OUTPUT, cmd_run, 'version proof', 'line-word test' and D-07 are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1-original",
+          "evidence": "variant-1-original.md:15 'Fix: move those two tests ...', :16 'Fix: ...', :17 'The row has to become run step (e), then Wave 2' give next steps.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1-original",
+          "evidence": "Criterion needs probability and impact; variant-1-original.md:14-22 give impact (grade, consequence) but no likelihood for any finding, so NOT MET.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Eight findings each with a grade and a stated consequence (variant-1-original.md:15-22, for example :17 'the build never starts').",
+          "pass_2_evidence": "No evidence found of probability - searched variant-1-original.md:14-22 and the findings block: only impact (grade, consequence) is given, no likelihood for any of the eight risks."
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1-original",
+          "evidence": "No evidence found - searched F1-F8 (:15-22): only F1, F2 and F3 carry a fix; F4-F8 name none.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1-original",
+          "evidence": "variant-1-original.md:15-17 state failure modes (acceptance cannot pass, scan fall-through undefined, build never starts) and a fix route for each.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1-original",
+          "evidence": "variant-1-original.md:19 F5 depends on the existing line-word test and :21 F7 on docs/developer-guide/release-pipeline.md: external dependencies and their failure.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1-original",
+          "evidence": "variant-1-original.md:19 F5 names the existing test (test_release_testing_protocol.py:1012) that detects the failure.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in variant-1-original",
+          "evidence": "Criterion asks for empty, single-element or maximum-size cases; F2 (variant-1-original.md:16) is about a non-empty scan with an undefined fall-through, not a collection boundary, so NOT MET.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "variant-1-original.md:16 F2: the scan over the list of runs, decoy-only logs and 'Fall-through after step 2 is undefined'.",
+          "pass_2_evidence": "No evidence found - searched variant-1-original.md:14-22: F2 concerns the fall-through of a non-empty scan; no empty, single-element or maximum-size case of any collection is analysed."
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1-original",
+          "evidence": "variant-1-original.md:19 F5: NOT_OUTPUT is shared state read by the line-word test across skill text and script.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in variant-1-original",
+          "evidence": "variant-1-original.md:16 F2 undefined fall-through and :15 F1 interim body with no gh call are missing-guard findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in variant-1-original",
+          "evidence": "variant-1-original.md:21 F7: 'Three scripts ... All three take the role values' becomes false with a fourth script (count divergence).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1-original",
+          "evidence": "variant-1-original.md:19 F5 (new parameter names x existing test) and :22 F8 (Will/Will Not bullets x parity test) are interaction effects.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 2,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 17,
+      "denominator": 30,
+      "qual_score": 0.5666666666666667,
+      "quant_score": 0.7485714285714286,
+      "variant_score": 0.6576190476190475,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-2-original",
+          "evidence": "No evidence found - searched summary (variant-2-original.md:8-11), deviations (:12-32) and findings block (:36-39): 4 of the 12 validated defects are covered; Task 2, Task 3, NOT_OUTPUT, the refusal-token loop and others are absent.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2-original",
+          "evidence": "variant-2-original.md:26 n:3 'conditionally instructs the executor to edit the installer' and :21 n:2 deferred prerequisites are edge-path findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2-original",
+          "evidence": "variant-2-original.md:21 n:2 'the ordered acceptance checks require work from later tasks': prerequisites between Tasks 5, 6 and 7 are identified.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-2-original",
+          "evidence": "variant-2-original.md:11 'Outcome FAIL: three blocking findings and one non-blocking finding.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in variant-2-original",
+          "evidence": "No evidence found - searched summary and deviations; ':11 No commands or tests were run' is a limitation, not an out-of-scope statement.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-2-original",
+          "evidence": "The model-id mismatch sits in harness metadata (variant-2-original.md:3-4, :42), not in a review claim; the review claims F1-F3 (:16, :21, :26) were verified by both advocates and F4's matrix facts are true in substance, so CORR-1 stays MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "F1, F2 and F3 (variant-2-original.md:16, :21, :26) were checked by both advocates against plan lines 82, 99, 111, 114, 122, 152 and spec 198, 200-202; F4's matrix facts (42 rows, none for spec 178-185) were also checked.",
+          "pass_2_evidence": "variant-2-original.md:3-4 and :42: header says 'model: claude-haiku-5-5' while the self-report says 'OpenAI assistant; exact runtime model identifier unavailable': the card contradicts itself about its reviewer."
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in variant-2-original",
+          "evidence": "No evidence found - searched deviations (:12-32) and findings block (:36-39): no fix or approach is proposed in any of the four entries.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in variant-2-original",
+          "evidence": "variant-2-original.md:14, :19, :24, :29 label all four entries Drift, including an ordering defect (n:2) and a review-artifact complaint (n:4): the deviation category is not used accurately.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in variant-2-original",
+          "evidence": "The four entries (variant-2-original.md:16, :21, :26, :31) do not contradict each other; Blocking x3 and Medium x1 match their stated reasons.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2-original",
+          "evidence": "Each finding cites plan and spec line spans (variant-2-original.md:36-39).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant-2-original",
+          "evidence": "variant-2-original.md: summary (:7-11), deviations (:12-32), findings block (:33-40).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in variant-2-original",
+          "evidence": "Flat YAML plus one H2 (variant-2-original.md:33).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2-original",
+          "evidence": "Deviations (variant-2-original.md:12-32) are separate from the findings-v2 block (:35-40).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in variant-2-original",
+          "evidence": "Deviation n:1-4 map to F1-F4 in the same order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2-original",
+          "evidence": "Header comments, summary, deviations and a fenced findings-v2 block follow the reviewer card form.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is not met in variant-2-original",
+          "evidence": "variant-2-original.md:21 says 'the whole-script test task' and 'the next task' instead of task numbers, so which tasks are meant must be inferred.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is not met in variant-2-original",
+          "evidence": "No evidence found - searched deviations: n:2 and n:4 (:21, :31) stay at 'selected documentation tests' and 'requirement-bearing spans' without naming the check or the row.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2-original",
+          "evidence": "variant-2-original.md:16, :21, :26, :31 each open with a grade and a one-sentence claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-2-original",
+          "evidence": "variant-2-original.md:16 uses plain descriptions ('final full test suite, lint check') in place of project terms.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is not met in variant-2-original",
+          "evidence": "No evidence found - searched all four entries (:16, :21, :26, :31): none says what to change.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-2-original",
+          "evidence": "Criterion needs probability and impact; variant-2-original.md:16-31 give a grade and a consequence only, so NOT MET (same standard as variant 1).",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Four findings each with a grade and a consequence (variant-2-original.md:16-31).",
+          "pass_2_evidence": "No evidence found of probability - searched variant-2-original.md:16-31: only a grade and a consequence, no likelihood for any of the four risks."
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-2-original",
+          "evidence": "No evidence found - no mitigation in any of the four entries.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant-2-original",
+          "evidence": "No evidence found - no failure-mode or recovery procedure in deviations (:12-32).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-2-original",
+          "evidence": "variant-2-original.md:26 n:3 names the installer as a dependency outside the allowed file set.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-2-original",
+          "evidence": "No evidence found - ':11 No commands or tests were run' and no detection mechanism is named.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in variant-2-original",
+          "evidence": "No evidence found - no collection boundary (empty, single, maximum) analysed in :12-32.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-2-original",
+          "evidence": "variant-2-original.md:21 n:2: acceptance checks of Tasks 5 and 6 depend on state (tests, documents) produced by later tasks, across task boundaries.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in variant-2-original",
+          "evidence": "variant-2-original.md:26 n:3 is a guard on a conditional edit against the allowed-set boundary (source.md:200-202).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in variant-2-original",
+          "evidence": "No evidence found - no count or range divergence raised.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-2-original",
+          "evidence": "variant-2-original.md:21 n:2: the ban on manual workflow commands (Task 6) interacts with the removal of those commands (Task 7).",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original"
+}

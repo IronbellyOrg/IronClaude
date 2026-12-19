@@ -1,0 +1,15 @@
+SWEEP refs/superclaude/implement/TASK-WF-buildIncrementC1-20261214-150147/retry/T26/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/apply.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/approve.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/derive.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/handmade.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/import.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/intake.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/preview.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/read.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/rollover.md
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/refs/texts.md
+DONE
+exit=0

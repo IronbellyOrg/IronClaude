@@ -1,0 +1,55 @@
+# Adversarial Debate Transcript: files (A) versus SQLite ledger (B)
+
+## Metadata
+- Depth: standard
+- Rounds completed: 2 (Round 1 parallel, Round 2 sequential) plus Round 2.5 invariant probe
+- Convergence threshold: 80% (the skill default; no --convergence given)
+- Focus areas: All
+- Advocate count: 2 (A = sonnet:analyzer for the file variant, B = sonnet:architect for the SQLite variant)
+- Each advocate was told that an earlier debate converged too quickly and was told not to concede without verifying against text or code.
+- Round 1 and Round 2 statements are condensed by the orchestrator to claims, evidence and verdicts; nothing was added.
+
+## Round 1: Advocate Statements
+
+### Advocate A (sonnet:analyzer): position "files first with the review fixes"
+Checked against code: `record.py:131` `_ENTRY_KEYS` and `:170` (exact key set, so run identity must be a sidecar); `record.py:318` `Store` Protocol (the seam for a later swap already exists); `cycle.py:54` and `record.py:254-268` (a schema-version and chained-migrations mechanism already exists for the JSON store); WORKER-CONTRACT sweep cap "at most once every 5 minutes" (same wake latency for both).
+Steelman B: the defects come from facts in three places with no atomic link; one transaction gives an ordered `action_seq` cursor, CHECKs mirroring `validate()`, per-row undo for M-06 and a consistent snapshot; B leaves agents alone and gives issue 718 a feed.
+Strengths of A: no migration and revert-the-release rollback; reuses `marker_comments`, `CrashingStore`, the flock; small failure scope; B admits at 6 launches a day it buys "queries, CHECK constraints and an ordered cursor, not throughput".
+Weaknesses of B: its smallest first slice (`runs` + `actions` + run-id check) is A's rules 1 and 6; "exactly-once effect" is overstated (a crash after `reserved` is `uncertain`, so at-most-once); the "no SQLite precedent" claim is incomplete: `src/superclaude/cli/review/telemetry.py:11` imports `sqlite3` and `:385` calls `sqlite3.connect` (orchestrator grep confirmed these two lines; no other `sqlite3` use under `src`); `github_writes` cannot tell a person's move from the coordinator's after a lost DB.
+Concessions (verified in A's text): X-001 stands ("zero new moving parts" should read "no new engine"); X-002 stands (A section 10 lists atomic change across two files as unsolved); the rename-versus-overwrite race and the crash resend that depends on `/sc:implement` refusing a second start are only mitigated.
+Verdicts: S-001 tie; S-002 B; C-001 B; C-002 tie; C-003 tie; C-004 A; C-005 tie; C-006 B; C-007 B; C-008 A; C-009 A; C-010 tie; C-011 A narrowly; C-012 tie; X-001 B; X-002 B; X-003 A; X-004 A. Assumptions: A-001 QUALIFY (dashboard 718 or a second coordinator flips it); A-002 ACCEPT (`NETWORK_FS_TYPES` at `cycle.py:50`, applied `:294`); A-005 QUALIFY.
+Flip conditions to B: issue 718 or a second reader needs a change feed or cross-issue queries within a release; the rename race or a missed person move shows up in practice; a second coordinator or more repos; a fixture shows three-place reads cannot be made consistent without a transaction; writing A's run note, resend guard and intents costs more than B's phase-4 slice.
+
+### Advocate B (sonnet:architect): position "build B, with the narrow first slice"
+Steelman A: changes nothing in the store (`SCHEMA_VERSION` 1, `_ENTRY_KEYS` exact); rollback is a revert; closed files readable with `cat`; survives a down coordinator; at 6 launches a day A is enough to ship the review fixes.
+Strengths of B: atomic multi-fact change (C-006, X-002); the owner's goal "status changes drive coordinators" needs an ordered feed (`action_seq`, append-only `events`) and issue 718 needs it too; A offers a directory crawl across checkouts (review note M-12) and "nothing pushes a change"; CHECK constraints, per-row undo, one contract test on both stores; X-001: A is a hand-built database (six file kinds, `coordinator.lock`, epoch, an advance-marker comment per Status move).
+Weaknesses of A: its race is "mitigated by the run line, not eliminated"; resend "idempotent only if `/sc:implement` refuses a second start, which is not guaranteed"; state spread over three places; a missing file looks like "no progress".
+Concessions (verified): X-003 (exactly-once effect overstated; real guarantee is at-most-once with `uncertain`, same as A); X-004 (value rests on the cursor and audit queries, not scale); cost of ~1200 lines, migration framework, two stores, backup tool, a new failure class; the "no SQLite precedent" wording corrected (telemetry.py exists); `NETWORK_FS_TYPES` verified at `cycle.py:50` and `:294`.
+Verdicts: S-001 tie; S-002 B; C-001 B; C-002 tie; C-003 B; C-004 B; C-005 B; C-006 B; C-007 B; C-008 A; C-009 A; C-010 tie; C-011 tie; C-012 tie; X-001 B; X-002 B; X-003 A; X-004 A partly. Assumptions: A-001 QUALIFY; A-002 ACCEPT for the state dir; A-005 REJECT (the owner's goal is bigger than F-02, F-05, M-01, M-02, M-04).
+Flip conditions to A: the owner confirms no dashboard and no second reader for two releases; the narrow slice cannot be cut from the five phases; corruption or SQLITE_BUSY exit 75 appears under concurrent worktrees; the contract suite shows `FileStore` and `SqliteStore` diverging; a cheap flock-guarded append-only JSONL with a sequence number passes the same crash-injection suite, which would remove B's feed advantage.
+
+## Round 1 scoring
+
+Agreed (both advocates name the same winner or both say tie): S-001 (tie), S-002 (B), C-001 (B), C-002 (tie), C-006 (B), C-007 (B), C-008 (A), C-009 (A), C-010 (tie), C-012 (tie), X-001 (B), X-002 (B), X-003 (A), X-004 (A), A-001 (QUALIFY), A-002 (ACCEPT). That is 16 of 21.
+Split: C-003 (A tie, B says B), C-004 (A says A, B says B), C-005 (A tie, B says B), C-011 (A says A narrowly, B tie), A-005 (QUALIFY vs REJECT). Round 1 convergence: 16/21 = 76.2% (threshold 80%: not met).
+Taxonomy: L1 S-001, X-003 wording; L2 S-002, C-001, C-005, C-007..C-009; L3 C-004, C-006, X-002, A-001..A-005 (state, guard, transition terms): all three levels covered.
+
+## Round 2: Rebuttals (sequential: A, then B; condensed by the orchestrator)
+
+### Advocate A (sonnet:analyzer)
+- Re-read the seed brief: the owner asked for a ledger that "records every tracked GitHub issue, its Project Status, each pipeline run and stage, and every coordinator action", whose status changes drive coordinators, and said "Postgres, SQLite or another option". Conceded: plain A covers none of the record-every-action part (A section 10 lists a time-ordered history as unsolved, `log.jsonl` is per run); B's "directory crawl" charge holds against A as written. "Drive" means a poll at a wake (WC-16 cap, 5 minutes), equally fast for A and B; B adds an ordered feed, not faster delivery. A-005 conceded.
+- Third option (reasoned, not tested): one flock-guarded append-only `ledger.jsonl` per state dir (`seq`, `run`, `kind`, `key`, `ts`; seq = last + 1 under the lock). Gives an ordered `next --after <seq>` cursor (same as `action_seq`, usable by issue 718), history of every coordinator action, cross-run queries by scan, resend uniqueness by a key check under the lock. Does not give a consistent multi-fact snapshot (X-002 stays), atomic multi-row change (M-06 becomes a compensating event), CHECKs or immutability triggers; a crash can leave a torn last line. It dominates plain A, not B.
+- Open points: C-003 hold at tie; C-005 concede to B then merge via the JSONL cursor; C-004 hold A on lost state (the GitHub marker survives a lost local state) but concede one extra non-atomic GitHub write per advance; merge: write the intent line locally and keep the marker as the durable witness; C-011 hold narrowly; A-005 concede.
+- Verdict: build A plus the JSONL log now; B behind a named trigger: (1) a crash-injection test or live run shows `dispatch.json` and the log disagreeing in a way the T-8 sweep cannot repair; (2) issue 718 or a second coordinator needs a consistent cross-issue read joining two or more facts.
+
+### Advocate B (sonnet:architect)
+- Torn lines: partly conceded; fix is truncate to the last newline under the lock (about 15 lines), which SQLite gives by default. Two writers: held; if the log shares the 240 s watcher lock a coordinator append can wait up to 240 s (B did not re-check this), if it has its own lock the log and `dispatch.json` can disagree after a crash between the two writes, which is A's trigger 1 built in. Growth and rotation: conceded (about 20k lines a year at 50 events a day). Resend uniqueness: conceded mostly (immutability by trigger vs convention is a small edge). Consistency across a crash: held; the coordinator verb (intent, send, settle, update `dispatch.json`) is `actions` in a file with a hand-built transaction; correctness means the log is authoritative and `dispatch.json` derived, which rewrites the T-1..T-13 flow in `record.py` and is bigger than B's narrow slice; A's "keep both files" makes the log advisory, not an audit.
+- Marker vs `github_writes` (checked `cycle.py` lines 966, 988, 1005 and `github.py` line 1019): the watcher today reads only `CLAIM_MARKER` comments (`<!-- sc:issue:claim -->`) for the claim-after-approval check; no advance marker exists yet, so "reuse" means a new predicate and a new requirement. After a lost state dir the marker is the only surviving witness (the JSONL log is lost with `dispatch.json`). Cost: a timeline entry per Status move (hidden HTML but may notify subscribers, unverified), a second non-atomic GitHub write (a marker can exist when the move failed), negligible rate cost (unverified). Fallback without a marker: an ambiguous move fails closed and needs renewed authorization.
+- Triggers: accepts both of A's; adds trigger 3 (lock contention between a watcher append and a coordinator verb) and trigger 4 (a person's move misread as the coordinator's, or a lost state dir seen in practice). Says write the crash-injection test first.
+- Verdict: B's first slice is not justified now over A plus JSONL; the deciding fact is the crash-injection result. Build A plus JSONL with: each JSONL line shaped as a future `events` or `actions` row so the move to B is a replay; reject the advance marker unless the owner accepts a comment on every Status move; fail-closed re-authorization as the lost-state path. Accepted cost: a hand-built log with torn-line repair and a visible gap between two files until the crash test passes.
+
+## Round 2 scoring
+
+Agreed: C-003 (tie), C-005 (merge: JSONL cursor), C-011 (no winner: both lose one person move or need a renewed authorization; B did not contest), A-005 (REJECT: need is bigger than the review defects) join the 16 agreed in Round 1: 20 of 21.
+Unresolved: C-004 (A keeps the advance marker as a durable witness, B rejects it unless the owner accepts a comment on every Status move): left as an owner decision, not a design disagreement.
+Round 2 convergence: 20/21 = 95.2%. Both advocates moved to the same position (A plus a JSONL log now, B behind triggers), after being warned about easy agreement; the invariant probe below checks it.

@@ -7,7 +7,7 @@ Quick fixes to advanced diagnostics for SuperClaude Framework issues.
 **Installation Verification:**
 
 ```bash
-superclaude --version          # Should print: SuperClaude, version 6.4.0
+superclaude --version          # Should print: SuperClaude, version 6.5.0
 superclaude install --list     # List the framework components
 ```
 
@@ -22,7 +22,7 @@ superclaude install --list     # List the framework components
 
 **Resolution Checklist:**
 
-- [ ] `superclaude --version` prints `SuperClaude, version 6.4.0` (the `v6.4.0` tag prints it)
+- [ ] `superclaude --version` prints `SuperClaude, version 6.5.0` (the `v6.5.0` tag prints it)
 - [ ] `/sc:` commands respond in Claude Code
 - [ ] MCP servers show their install status: `superclaude mcp --list`
 
@@ -62,7 +62,7 @@ superclaude install --force    # Reinstall the framework files, overwriting exis
 **Commands Not Recognized:**
 
 1. Restart Claude Code completely
-2. Verify: `superclaude --version` prints `SuperClaude, version 6.4.0`
+2. Verify: `superclaude --version` prints `SuperClaude, version 6.5.0`
 3. Test: `/sc:brainstorm "test"`
 
 **Agents Not Activating:**

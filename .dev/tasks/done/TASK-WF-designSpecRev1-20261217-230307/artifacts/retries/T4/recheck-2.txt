@@ -1,0 +1,19 @@
+4:``validate_line``, and has its ``payload_hash``, ``code`` and ``event_id`` recomputed. A line
+25:from superclaude.cli.asks.store import payload_hash
+57:    """ask_id -> (code, payload_hash) of the example asks table of the document."""
+81:            ref = ev["refused"]["payload_hash"]
+122:        and "payload_hash" in ev
+123:        and ev["payload_hash"] != row[1]
+127:            f"{label}: payload_hash differs from the hash of its ask in the table"
+135:        if ev["payload_hash"] != payload_hash(body):
+137:                f"{label}: payload_hash is not the hash of kind, question, options"
+213:    event["payload_hash"] = "0" * 64
+215:    assert any("payload_hash" in reason for reason in wrong)
+220:    event["payload_hash"] = "H"
+221:    assert check_line(json.dumps(event)) == ["validate_line: bad_field:payload_hash"]
+228:    assert any("payload_hash" in reason for reason in wrong)
+246:    event["payload_hash"] = "0" * 64  # well formed, so validate_line accepts it
+248:    assert any("payload_hash" in reason for reason in wrong)
+253:    event["refused"]["payload_hash"] = "0" * 64
+256:        "refused body" in reason and "payload_hash" in reason for reason in wrong
+267:            assert ASK_TABLE[ev["ask_id"]] == (ev["code"], ev["payload_hash"])

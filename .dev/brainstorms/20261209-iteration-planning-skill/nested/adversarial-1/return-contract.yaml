@@ -1,0 +1,14 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: "/sc:adversarial --unattended --source .dev/brainstorms/20261209-iteration-planning-skill/seed-brief.md --generate spec --depth standard --convergence 0.75 --output .dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/ (agents: opus:architect, sonnet:analyzer, haiku:backend; resumed 2026-12-10 from existing variants)"
+report_path: "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/merged-output.md"
+artifacts:
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/return-contract.yaml"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/diff-analysis.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/debate-transcript.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/invariant-probe.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/base-selection.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/refactor-plan.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/merge-log.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/merge/rescan.md"
+  - "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/merge/fix-log.md"

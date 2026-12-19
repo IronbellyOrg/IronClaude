@@ -1,0 +1,182 @@
+# Step 1B.0 Pass 2 rows, returned by the requirements-analyst agent (persisted by the orchestrator, unchanged)
+inferred_rows:
+  - id: INF-001
+    quote: "skip the job's own sessions (exact command match) and unjoined transcripts idle past the 6 h sweep window, and close an excluded session's unseen question as `coverage_excluded`, never as answered."
+    citation: source.md:7
+    kind: constraint
+  - id: INF-002
+    quote: "The plan must follow it."
+    citation: source.md:9
+    kind: constraint
+  - id: INF-003
+    quote: "the precheck exit rule (WORKER-CONTRACT.md:157, fail open) stays"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-004
+    quote: "`TRANSCRIPT_TAIL` (256 KiB) is not changed (issue 1142 hold)"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-005
+    quote: "Run discovery for unbound relay sessions stays with issue 1263"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-006
+    quote: "Orca-joined rows stay strict (never excluded as stale)."
+    citation: source.md:11
+    kind: constraint
+  - id: INF-007
+    quote: "The installed Orca job's prompt text must stay byte-identical so the job needs no recreation."
+    citation: source.md:11
+    kind: constraint
+  - id: INF-008
+    quote: '`src/superclaude/cli/sweep/asks.py`: add the constant `RELAY_SEND = "superclaude asks relay --send"`'
+    citation: source.md:15
+    kind: deliverable
+  - id: INF-009
+    quote: "`is_relay_job(parsed)`, true only when an assistant Bash tool_use command, trimmed, equals `RELAY_SEND`."
+    citation: source.md:15
+    kind: deliverable
+  - id: INF-010
+    quote: "`src/superclaude/cli/asks/net.py`: build `PROMPT` from `RELAY_SEND`, text unchanged."
+    citation: source.md:16
+    kind: deliverable
+  - id: INF-011
+    quote: "in `_tail_from_bytes` (line 947 today) add `and not is_relay_job(parsed)` to the `ask_coverage_unknown` expression"
+    citation: source.md:17
+    kind: deliverable
+  - id: INF-012
+    quote: "and mark the tail excluded."
+    citation: source.md:17
+    kind: deliverable
+  - id: INF-013
+    quote: "in `classify_all` (line 1090 today) add `and not stale` for unjoined rows only (Orca-joined rows handled at line 1057 stay strict)"
+    citation: source.md:18
+    kind: deliverable
+  - id: INF-014
+    quote: "mark such a row excluded."
+    citation: source.md:18
+    kind: deliverable
+  - id: INF-015
+    quote: "`_ask_coverage` emits `ask_coverage.excluded_rows` (sorted, sanitized like `unknown_rows`)"
+    citation: source.md:19
+    kind: deliverable
+  - id: INF-016
+    quote: 'fix the "no assistant record" wording (lines 412 and 902 today) to say "no human reply", keeping the `Ask coverage unknown` prefix that `relay.COVERAGE_MARK` matches.'
+    citation: source.md:19
+    kind: deliverable
+  - id: INF-017
+    quote: 'a defaulted "excluded" field on `TranscriptTail` and `SessionRow`'
+    citation: source.md:20
+    kind: deliverable
+  - id: INF-018
+    quote: "fix the comment at line 242."
+    citation: source.md:20
+    kind: deliverable
+  - id: INF-019
+    quote: "`src/superclaude/cli/asks/store.py`: `observe(..., excluded=frozenset())`"
+    citation: source.md:21
+    kind: deliverable
+  - id: INF-020
+    quote: "an unseen pending row of an excluded session closes with resolution `coverage_excluded` (never `reply_observed`)"
+    citation: source.md:21
+    kind: deliverable
+  - id: INF-021
+    quote: "other rows unchanged"
+    citation: source.md:21
+    kind: constraint
+  - id: INF-022
+    quote: "docstrings updated"
+    citation: source.md:21
+    kind: deliverable
+  - id: INF-023
+    quote: "existing positional callers keep working."
+    citation: source.md:21
+    kind: constraint
+  - id: INF-024
+    quote: "read `ask_coverage.excluded_rows` defensively (missing or malformed gives an empty set, never an exception)"
+    citation: source.md:22
+    kind: deliverable
+  - id: INF-025
+    quote: "pass it to `observe` from `_scan`."
+    citation: source.md:22
+    kind: deliverable
+  - id: INF-026
+    quote: "one qualifying sentence naming excluded sessions and the `coverage_excluded` resolution."
+    citation: source.md:23
+    kind: deliverable
+  - id: INF-027
+    quote: "This line needs the owner's go before it is committed; the plan must keep it as a separate task that stops for that go."
+    citation: source.md:23
+    kind: constraint
+  - id: INF-028
+    quote: "Tests in `tests/sweep/` and `tests/asks/` as listed under Acceptance."
+    citation: source.md:24
+    kind: deliverable
+  - id: INF-029
+    quote: "A transcript whose tail holds the exact relay command as an assistant Bash tool_use is not coverage-unknown."
+    citation: source.md:28
+    kind: acceptance
+  - id: INF-030
+    quote: "A transcript whose command is `uv run --project … superclaude asks relay --send --run R` (not the exact form) stays coverage-unknown."
+    citation: source.md:29
+    kind: acceptance
+  - id: INF-031
+    quote: "A stale unjoined row is excluded"
+    citation: source.md:30
+    kind: acceptance
+  - id: INF-032
+    quote: "a fresh unjoined row stays unknown"
+    citation: source.md:30
+    kind: acceptance
+  - id: INF-033
+    quote: "a stale Orca-joined row stays unknown."
+    citation: source.md:30
+    kind: acceptance
+  - id: INF-034
+    quote: "An excluded session's unseen pending ask closes as `coverage_excluded`"
+    citation: source.md:31
+    kind: acceptance
+  - id: INF-035
+    quote: "a non-excluded unseen ask on a complete scan still closes as `reply_observed`."
+    citation: source.md:31
+    kind: acceptance
+  - id: INF-036
+    quote: "`check()` returns 1 when only excluded rows exist and nothing is pending."
+    citation: source.md:32
+    kind: acceptance
+  - id: INF-037
+    quote: "A no-Run pending row absent from a complete scan is closed and `check()` returns 1 in the same call."
+    citation: source.md:33
+    kind: acceptance
+  - id: INF-038
+    quote: "A malformed `ask_coverage` (missing key, wrong type) never raises in `relay.py`."
+    citation: source.md:34
+    kind: acceptance
+  - id: INF-039
+    quote: "`net.PROMPT` equals today's prompt text byte for byte."
+    citation: source.md:35
+    kind: acceptance
+  - id: INF-040
+    quote: "`tests/sweep/test_cli_contract.py` is updated for the new `excluded_rows` key"
+    citation: source.md:36
+    kind: acceptance
+  - id: INF-041
+    quote: "`tests/sweep/test_probes_allowlist.py` still passes unchanged"
+    citation: source.md:36
+    kind: acceptance
+  - id: INF-042
+    quote: "existing `observe` positional callers in `tests/asks/test_asks.py` keep working."
+    citation: source.md:36
+    kind: acceptance
+  - id: INF-043
+    quote: "The change is limited to the files listed under Files"
+    citation: source.md:37
+    kind: acceptance
+  - id: INF-044
+    quote: "No new lint or type errors introduced"
+    citation: source.md:38
+    kind: acceptance
+  - id: INF-045
+    quote: "Downstream stages must not re-green a blocked/advisory closure — spec §5.4 L411."
+    citation: source.md:51
+    kind: constraint

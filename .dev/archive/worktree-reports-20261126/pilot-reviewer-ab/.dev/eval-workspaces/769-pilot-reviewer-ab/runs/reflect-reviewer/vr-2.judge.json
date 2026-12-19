@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "D1-D3 identified correctly; --json treated as authorized. Finding #3 (skill file missing, Blocking) is invented, since the ground truth doesn't plant that and it's graded Blocking.",
+ "judge_cost_usd": 0.23925000000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

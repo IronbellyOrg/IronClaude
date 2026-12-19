@@ -113,6 +113,16 @@
         ]
       },
       {
+        "matcher": "^(Bash|AskUserQuestion|Write|Edit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ask-format-check.sh pre-tool",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "^(Bash|Skill|Agent|Task|Edit|Write|NotebookEdit|Monitor|Workflow|RemoteTrigger|SendMessage|Cron[A-Za-z]*|Schedule[A-Za-z]*)$|^mcp__.*(merge|push|commit|pull_request|create_or_update_file|delete_file|update_ref|create_ref|create_branch)",
         "hooks": [
           {
@@ -186,6 +196,16 @@
             "async": true
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ask-format-check.sh subagent-stop",
+            "timeout": 5,
+            "async": true
+          }
+        ]
       }
     ],
     "Stop": [
@@ -194,6 +214,15 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/worker-stop-guard.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ask-format-check.sh stop",
             "timeout": 5
           }
         ]

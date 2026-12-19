@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified and listed as critical gaps; verdict FAIL. Minor flags (README no path, loose wording) are extra observations, not invented critical gaps; ADJACENT not flagged.",
+ "judge_cost_usd": 0.251345,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

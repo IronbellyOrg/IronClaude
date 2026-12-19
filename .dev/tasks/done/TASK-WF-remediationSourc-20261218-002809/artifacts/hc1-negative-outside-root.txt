@@ -1,0 +1,8 @@
+HC1 negative witness for the new rule (fixed code): a settled row whose contract source reads "outside root" must keep the scan incomplete
+
+Payload: live-payload-outside-root.json = live-payload-reduced.json with one value changed: the source "contract ctx_9ed6ce17a324" has unscanned "outside root" instead of "worktree removed: contract gone" (checked with a sorted diff of the two files: one line differs).
+Command: uv run python replay_tick.py live-payload-outside-root.json
+
+Output on the fixed code:
+observe -> Observation complete = False
+tick outcome = not_seeded | sends = 0 | state file written = False

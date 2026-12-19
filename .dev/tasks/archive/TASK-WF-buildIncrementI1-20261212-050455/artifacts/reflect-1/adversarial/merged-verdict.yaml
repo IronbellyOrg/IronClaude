@@ -1,0 +1,38 @@
+merge_method: adversarial
+verdict: FAIL   # one blocking finding open (M2) and eleven Medium findings (route rule: M >= 10)
+convergence_score: 0.53   # 8 of 15 graded items where prosecution and defense advocates agreed on the grade (M2, M6, M8, M10, M12, M13, M14, M15); the 7 others (M1, M3, M4, M5, M7, M9, M11) differ by one step only (Blocking vs Medium, or Medium vs Note); both advocates agreed every one of the 15 is a real defect except one sub-claim of M10
+convergence_status: BELOW_THRESHOLD   # 0.53 < 0.60
+base_variant: "variant-3 (reviewer 3, refactorer, opus class)"   # widest coverage (14 findings), lowest actionability
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml   # calibrated C 0.74
+  - reviewer-cards/reviewer-2-card.yaml   # calibrated C 0.73
+  - reviewer-cards/reviewer-3-card.yaml   # calibrated C 0.68
+merge_executor: orchestrator-inline
+scoring_mode: abbreviated   # one debate round, two advocates (prosecution, defense), no 30-criterion rubric, no Round 2.5 invariant probe
+plan_path: TASK-WF-buildIncrementI1-20261212-050455.md
+finding_counts: {blocking: 1, label_high: 0, medium: 11, note: 6}   # no reviewer used the label HIGH or CRITICAL
+findings:
+  - id: M2
+    grade: "Blocking (Decision)"
+    what: "Task 24's acceptance (Plan:294) runs `ruling approve` and `brief` refusing on an unresolved Missing or Safety row, but both verbs are built in Task 25, which depends on Task 24 (Plan:288, 300, 302); the case cannot run at the end of Task 24 and Task 25's own acceptance (Plan:306) omits it."
+    fix: "move the ruling approve and brief cases of Plan:294 into Task 25's acceptance (Plan:305-306); Task 24 keeps a direct test of the shared helper"
+    evidence: ["Plan:288", "Plan:290", "Plan:294", "Plan:300", "Plan:302", "Plan:306"]
+    sources: [R1-2]
+  - {id: M1, grade: "Medium", what: "the stale rule 'older than the last build or ruling' (Plan:280) is undefined next to 'rewrites only when an input changed' (Plan:257); define staleness by the plan-writes receipt hash", evidence: ["Plan:229", "Plan:257", "Plan:280", "Plan:283"], sources: [R1-1, R3-4]}
+  - {id: M3, grade: "Medium", what: "'the result file' has no path, writer or check (Plan:27, 313, 339); templates/build/result.md is a different file", evidence: ["Plan:27", "Plan:313", "Plan:339", "source.md:12", "source.md:25"], sources: [F-3, R3-8, G1]}
+  - {id: M4, grade: "Medium", what: "Task 26 prints the nine-key block only for status --final (Plan:313); design 110 and 818 say --status prints it", evidence: ["Plan:313", "Plan:316", "Design:110", "Design:818"], sources: [R3-2]}
+  - {id: M5, grade: "Medium", what: "left-alone and left-to-a-person stories are 'named in escalations' (Plan:257, 260) but no task produces those lines for the result block (Plan:313)", evidence: ["Plan:257", "Plan:260", "Plan:313", "Design:351", "Design:706"], sources: [R3-1]}
+  - {id: M6, grade: "Medium", what: "ledger continuation names only rulings (Plan:280); design 613 adds rebuilds; the live-found-change case has no acceptance case (Plan:283)", evidence: ["Plan:280", "Plan:283", "Design:613"], sources: [R3-3, R1-6]}
+  - {id: M7, grade: "Medium", what: "Task 21 acceptance omits open-blocker, after-dependency and failed-blocker-read cases (Plan:261) that design 884 requires", evidence: ["Plan:257", "Plan:261", "Design:884"], sources: [F-2]}
+  - {id: M8, grade: "Medium", what: "E-ITER-REVIEW-STALE is named for ruling approve (Plan:302) but tested only for brief (Plan:305-306)", evidence: ["Plan:302", "Plan:305", "Plan:306", "REQ:984"], sources: [F-1]}
+  - {id: M10, grade: "Medium", what: "no ends_4() or ends_9() ledger-row cases and no test of Task 15's interim ends_4() form (Plan:192, 195, 293-294)", evidence: ["Plan:192", "Plan:195", "Plan:293", "Plan:294"], sources: [R1-4, G2]}
+  - {id: M12, grade: "Medium", what: "no rule for filling the restricted column of apply-plan.tsv and no test of the brief's list of planned restricted rows (Plan:257, 302)", evidence: ["Plan:257", "Plan:302", "Design:453", "Design:656", "Design:933"], sources: [R3-5]}
+  - {id: M14, grade: "Medium", what: "drift sending the run back to selection needs live/plan-facts.tsv among wave 5's inputs; Task 4 extends only wave 9 (Plan:67, 247)", evidence: ["Plan:67", "Plan:247", "REQ:511"], sources: [R3-7]}
+  - {id: M15, grade: "Medium", what: "strictest-member refusal has no case for a data-loss row and none in test_review_loop.py (Plan:294, 306); design 891 and 925 name safety, data-loss, missing-requirement rows and both test files", evidence: ["Plan:294", "Plan:306", "Design:891", "Design:925"], sources: [R3-9]}
+  - {id: M9, grade: "Note", what: "wave 9 end record of the plan hash is inferable from Task 4 (Plan:67) but not stated", sources: [R1-3]}
+  - {id: M11, grade: "Note", what: "plan/link-dependencies.tsv has no named writer in Task 15 (REQ 503 names apply links)", sources: [R1-5]}
+  - {id: M13, grade: "Note", what: "refresh.md would report a record line wave R never gets; --refresh has no stated I-1 behaviour", sources: [R3-6]}
+  - {id: M16, grade: "Note", what: "Depends-on lines of Tasks 9, 16, 21 omit direct inputs", sources: [R1-7]}
+  - {id: M17, grade: "Note", what: "decisions not stated: 'ten kinds' against blocked-by never planned; 'without blocked-by'; which entry point a resumed run uses", sources: [R1-8, R1-9, G3, R3-13]}
+  - {id: M18, grade: "Note", what: "wording: wave 13 text, stub from round 1, 'about 129', vacuous move test, matrix span omissions", sources: [R3-10, R3-11, R3-12, R3-14, F-4]}
+unaddressed_invariants: null   # the Round 2.5 invariant probe was not run in this review

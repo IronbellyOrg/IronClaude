@@ -16,6 +16,7 @@ loaded texts; they do not prove that a live model follows them, recognises a coo
 role or resists an injected report.
 """
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -35,7 +36,8 @@ _FORBIDDEN_ADVICE = re.compile(
     r"\b(?:stop|retry|release|merge|removal)\b", re.IGNORECASE
 )
 _PROJECT_COPY = re.compile(r"(?<!~/)\.claude/skills/sc-sweep-protocol/SKILL\.md")
-_QUALIFIER = "Except for the sweep chat-summary exception above,"
+_QUALIFIER = "Except for the chat-presentation exceptions above,"
+_OLD_QUALIFIER = "Except for the sweep chat-summary exception above,"
 
 _STYLE_RULE_START = "- EVERY response includes a DONE / NEXT table."
 _STYLE_RULE_END = "\n- When no decision genuinely belongs to the user"
@@ -44,6 +46,16 @@ _STYLE_LEADS = {
     "establishes": "  - What establishes the assignment. ",
     "ordinary": "  - What stays ordinary. ",
     "scope": "  - Scope. ",
+    "decision": "  - Decision-view exception. ",
+}
+# SHA-256 of each of the four sweep sub-bullets as they stood before the decision-view
+# exception was added (the whole line, two-space indent included, no trailing LF). The
+# sweep exception's text must not change (issue 989, requirements section 9.3).
+_SWEEP_SUBBULLET_SHA256 = {
+    "exception": "c7caeb3a4a2512297cf709dc125fc0bd7fb130f2578217342bb562db8b63d468",
+    "establishes": "419a64ceb580d66e9faa78122a0391efe043cf50a64cf5eb874ebccb037603e3",
+    "ordinary": "549affa9559b4f52ca327c69a921d7c255494ad076cf9045e149d119e9bcca45",
+    "scope": "870a19944cb0065bf13c20e51a2987783be3106164c2e32d173dcf3dd6adf098",
 }
 _SKILL_LEADS = {
     "exception": "**Exempt reply.**",
@@ -70,7 +82,7 @@ def _section(text: str, heading: str) -> str:
 
 
 def _style_rule() -> str:
-    """The primary mandatory-table bullet and its four sub-bullets (style lines 22 to 26)."""
+    """The primary mandatory-table bullet and its five sub-bullets (style lines 41 to 46)."""
     tail = _text(_STYLE).split(_STYLE_RULE_START, 1)[1]
     return _STYLE_RULE_START + tail.split(_STYLE_RULE_END, 1)[0]
 
@@ -549,22 +561,91 @@ def test_sweep_exempt_reply_keeps_the_phase1_mark_on_the_counts():
 # --------------------------------------------------------------------------------------
 
 
-def test_style_rule_is_one_bullet_with_four_sub_bullets():
+def test_style_rule_is_one_bullet_with_five_sub_bullets():
     lines = _style_rule().splitlines()
-    assert len(lines) == 5
-    assert [ln[:4] for ln in lines] == ["- EV", "  - ", "  - ", "  - ", "  - "]
+    assert len(lines) == 6
+    assert [ln[:4] for ln in lines] == ["- EV", "  - ", "  - ", "  - ", "  - ", "  - "]
     assert set(_style_parts()) == set(_STYLE_LEADS)
+    assert [ln.split(". ", 1)[0] for ln in lines[1:]] == [
+        "  - Sweep chat-summary exception",
+        "  - What establishes the assignment",
+        "  - What stays ordinary",
+        "  - Scope",
+        "  - Decision-view exception",
+    ]
 
 
-def test_style_primary_rule_names_the_only_exception_and_keeps_placement():
+def test_style_primary_rule_names_the_two_exceptions_and_keeps_placement():
     primary = _style_rule().splitlines()[0]
     assert (
-        "The only exception is the sweep chat-summary exception defined in the four "
-        "sub-bullets below." in primary
+        "The only exceptions are the sweep chat-summary exception defined in the four "
+        "sub-bullets below and the decision-view exception in the fifth." in primary
     )
+    assert "The only exception is the sweep chat-summary exception" not in primary
     assert (
         "In a wrap-up or a multi-point reply it leads the response; in any other "
         "response it closes the response." in primary
+    )
+
+
+@pytest.mark.parametrize("part", sorted(_SWEEP_SUBBULLET_SHA256))
+def test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989(part):
+    bullet = _style_parts()[part].rstrip("\n")
+    digest = hashlib.sha256(bullet.encode("utf-8")).hexdigest()
+    assert digest == _SWEEP_SUBBULLET_SHA256[part]
+
+
+def test_style_sweep_sentence_without_general_exemption_is_still_present():
+    assert (
+        "There is no general exemption for coordinators, for other skills or for "
+        "file output." in _style_parts()["ordinary"]
+    )
+
+
+def test_style_fifth_sub_bullet_is_the_decision_view_exception():
+    decision = _style_parts()["decision"]
+    assert decision.startswith("  - Decision-view exception. ")
+    assert decision.count("\n") == 0
+    for phrase in (
+        "superclaude asks outstanding --if-changed",
+        "outstanding: unchanged ",
+        "outstanding: empty ",
+        "there is still no general exemption for coordinators",
+    ):
+        assert phrase in decision
+    # The sweep exception does not carry the decision-view command or sentinel words.
+    for key in ("exception", "establishes", "ordinary", "scope"):
+        assert "asks outstanding" not in _style_parts()[key]
+
+
+def test_style_decision_view_exception_applies_only_to_an_automated_clean_check():
+    decision = _style_parts()["decision"]
+    # All three conditions hold together, and the table stays for every other turn.
+    assert "omitted only when ALL of these hold:" in decision
+    assert (
+        "(1) the session has a coordinator assignment as defined in "
+        '"What establishes the assignment" above;'
+    ) in decision
+    assert (
+        "(2) the turn's only trigger is an automated check moment (a wake message, a "
+        "wait timeout or a scheduled check), not a message the person typed and not an "
+        "`[ASK-RELAY]` message;"
+    ) in decision
+    assert (
+        "(3) in this turn the session ran `superclaude asks outstanding --if-changed`, "
+        "it exited 0 and wrote nothing to stderr."
+    ) in decision
+    assert "stdout is exactly one line that starts with" in decision
+    assert (
+        "Any other exit code, any error, a reply to the person's own message and a "
+        "person's request to see decisions use ordinary formatting."
+    ) in decision
+    assert (
+        "it does not authorize creating or batching new decision requests"
+    ) in decision
+    assert (
+        '"What stays ordinary" and "Scope" apply to it as written for the sweep '
+        "exception." in decision
     )
 
 
@@ -576,12 +657,12 @@ def test_style_old_unqualified_table_sentence_is_gone():
 
 _SIX_QUALIFIED_SITES = [
     pytest.param(
-        "- CRITICAL: Except for the sweep chat-summary exception above, lead every "
+        "- CRITICAL: Except for the chat-presentation exceptions above, lead every "
         "wrap-up with a plain-language DONE / NEXT summary (scannable table)",
         id="status-and-wrap-ups-bullet",
     ),
     pytest.param(
-        "Except for the sweep chat-summary exception above, every template includes the "
+        "Except for the chat-presentation exceptions above, every template includes the "
         "DONE / NEXT table: two columns headed Status and Result, one row per DONE item, "
         'one row per NEXT item, and a NEXT row of "None" when nothing remains. The '
         "templates and examples below are for non-exempt replies.",
@@ -589,25 +670,25 @@ _SIX_QUALIFIED_SITES = [
     ),
     pytest.param(
         "**Simple answer** (a factual question; non-exempt example): Except for the "
-        "sweep chat-summary exception above, the answer only, 1-3 sentences, then the "
+        "chat-presentation exceptions above, the answer only, 1-3 sentences, then the "
         "DONE / NEXT table.",
         id="simple-answer-template",
     ),
     pytest.param(
         "**Normal answer** (a finding, problem, or result; non-exempt example): Except "
-        "for the sweep chat-summary exception above, WHAT, WHY, RECOMMENDED ACTION, each "
+        "for the chat-presentation exceptions above, WHAT, WHY, RECOMMENDED ACTION, each "
         "1-2 sentences, then the DONE / NEXT table.",
         id="normal-answer-template",
     ),
     pytest.param(
         "**Wrap-up** (completed work; non-exempt example): governed solely by the "
-        "`#### Status and wrap-ups` section above. Except for the sweep chat-summary "
-        "exception above, the DONE / NEXT table LEADS the response;",
+        "`#### Status and wrap-ups` section above. Except for the chat-presentation "
+        "exceptions above, the DONE / NEXT table LEADS the response;",
         id="wrap-up-template",
     ),
     pytest.param(
         "**Multi-point reply** (the user raises two or more separate points or questions "
-        "in one message; non-exempt example): Except for the sweep chat-summary exception "
+        "in one message; non-exempt example): Except for the chat-presentation exceptions "
         "above, the DONE / NEXT table leads.",
         id="multi-point-reply-template",
     ),
@@ -622,6 +703,7 @@ def test_style_restatement_is_qualified_by_the_exception(site):
 def test_style_qualifier_appears_exactly_six_times_and_never_in_the_primary_rule():
     assert _text(_STYLE).count(_QUALIFIER) == 6
     assert _QUALIFIER not in _style_rule()
+    assert _OLD_QUALIFIER not in _text(_STYLE)
 
 
 def test_style_non_exempt_defaults_examples_and_none_row_are_kept():

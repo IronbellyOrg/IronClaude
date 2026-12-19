@@ -1,0 +1,86 @@
+# Pass 3 batch report: deploy and release scripts
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+I read all four scripts, the Makefile, `README.md` and the root `CLAUDE.md`. I changed nothing. Greps cover the whole fixture repo.
+
+## Per-file profiles
+
+### scripts/deploy.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with `rsync -az`, then reloads nginx over ssh with `sudo systemctl reload nginx`. |
+| Nature | Bash deploy script, 12 lines, `set -euo pipefail`. |
+| References | `Makefile:7` reaches it only through `./scripts/$(DEPLOY_TARGET).sh`, so it runs only when `DEPLOY_TARGET=deploy`. `README.md:22` says "`make deploy` runs `scripts/deploy.sh`". |
+| Similar files | `old-deploy.sh` is about 85% identical (see matrix). |
+| Superseded? | No. The README documents it as the intended deploy. It is the only variant that reloads nginx. |
+| Currently used? | Not by default. The Makefile default is `old-deploy` (`Makefile:2`), so a plain `make deploy` does not run it. |
+| Recommendation | FLAG. The README and the Makefile disagree about which script `make deploy` runs. The likely fix is to make `deploy.sh` the Makefile default and retire `old-deploy.sh`. Impact: every `make deploy` user. |
+
+### scripts/old-deploy.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Does the same sync as `deploy.sh`, but with `rsync --delete` and no nginx reload. |
+| Nature | Bash deploy script, 11 lines. |
+| References | `Makefile:2` makes it the default `DEPLOY_TARGET`. |
+| Similar files | `deploy.sh` (see matrix). |
+| Superseded? | Yes, in intent. Its header says "kept after the 2.0 rollback", and `deploy.sh` is the one the README documents. |
+| Currently used? | Yes. It is what a plain `make deploy` runs. |
+| Recommendation | CONSOLIDATE into `deploy.sh` (canonical, because the README documents it). Decide deliberately whether `--delete` is wanted. It removes anything on the host under `/var/www/tally` that is not in the build. This is not tracked: issue #12 covers only the name. Also note that a default deploy skips the nginx reload. |
+
+### scripts/release.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Takes a version, creates branch `release/<v>`, tags `v<v>`, pushes the branch and tags, and opens a PR against `integration`. |
+| Nature | Bash release script, 11 lines. |
+| References | `Makefile:10`. |
+| Similar files | `release-docs.sh` shares about 40% of its structure (see matrix). |
+| Superseded? | No. |
+| Currently used? | Yes, through `make release`. |
+| Recommendation | FLAG, with a rule violation. Line 11 runs `gh pr create` without `--repo IronbellyOrg/IronClaude`, which `CLAUDE.md` forbids. Details are under rule violations below. Also, `make release` passes no version, so it always fails at `release.sh:5` with the usage error. |
+
+### scripts/release-docs.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Creates branch `docs/<v>`, builds the docs with `make -C docs html`, commits `docs/build`, pushes, and opens a PR against `integration`. |
+| Nature | Bash release script, 15 lines. |
+| References | `Makefile:13`. |
+| Similar files | `release.sh` (see matrix). |
+| Superseded? | No. |
+| Currently used? | Yes, through `make docs-release`. |
+| Recommendation | FLAG, for a broken reference. Line 5 sources `scripts/lib/common.sh`, and that file does not exist. The repo glob shows no `scripts/lib/` directory. With `set -e`, the script exits at line 5 before doing anything. This is a new finding and is not in the Pass 1-2 list. The `make` target has the same missing-version problem as `release.sh`. |
+
+## Duplication matrix
+
+| File A | File B | Overlap % | Key differences | Recommendation |
+|---|---|---|---|---|
+| `scripts/deploy.sh` | `scripts/old-deploy.sh` | About 85% (9 of 11 non-comment lines identical) | `old-deploy.sh` adds `--delete` to rsync (line 10) and omits the nginx reload (`deploy.sh:11`). The header comment differs. | CONSOLIDATE into `deploy.sh`. Make it the Makefile default. Decide explicitly about `--delete` and the reload. |
+| `scripts/release.sh` | `scripts/release-docs.sh` | About 40% (same shape: version arg, branch, push, `gh pr create` to `integration`) | `release.sh` tags and pushes `--tags`. `release-docs.sh` builds and commits docs and sources `lib/common.sh`. Only `release-docs.sh` passes `--repo`. | Keep both. Fix the `--repo` omission and the missing `lib/common.sh`. A shared PR-opening helper is optional. |
+| Deploy scripts | Release scripts | Under 10% (same `set -euo pipefail` header only) | Different purpose. | No action. |
+
+## Known-issue dedup
+
+- Issue #12 (the `old-deploy.sh` name is misleading and a rename is planned): already tracked, not re-flagged. The behavioral divergence from `deploy.sh` (`--delete`, no reload) is not covered by #12. A rename alone would silently preserve a different deploy behavior.
+- Issue #15 (`legacy_report.py`) is outside my batch.
+
+## New cross-cutting findings
+
+1. The README says `make deploy` runs `deploy.sh`, but `Makefile:2` defaults to `old-deploy`. The documentation and the actual behavior contradict each other.
+2. `scripts/release-docs.sh:5` sources a missing file, `scripts/lib/common.sh`. This is a BROKEN REF.
+3. `Makefile:9-13` invokes `release.sh` and `release-docs.sh` with no version argument. Both scripts require one, so both `make` targets fail unless the version is supplied some other way.
+4. The `old-deploy.sh` default uses `rsync --delete` against a production path.
+
+## Violations of the project's written rules
+
+1. `scripts/release.sh:11`: `gh pr create --base integration --head "${BRANCH}" --title "Release ${VERSION}" --body "Release ${VERSION}"`. `CLAUDE.md` ("ABSOLUTE RULE: PR Target = Fork") forbids a bare `gh pr create` without `--repo IronbellyOrg/IronClaude`. Because this is a fork, gh defaults to the upstream parent repo. `scripts/release-docs.sh:15` does it correctly with `--repo IronbellyOrg/IronClaude`. Fix: add `--repo IronbellyOrg/IronClaude` to `release.sh:11`. This is the highest-priority item.
+
+I found no other violations in the files I read. The rule against staging `.claude/` is not triggered, because `Makefile:16` `sync-dev` only copies files and stages nothing. `release-docs.sh:12` stages `docs/build`, which is allowed.
+
+## Not checked
+
+- Whether `docs/` exists or has a `Makefile` with an `html` target. It is not in the repo glob, so `release-docs.sh:11` would also fail.
+- Anything outside this fixture repo, such as CI configuration.

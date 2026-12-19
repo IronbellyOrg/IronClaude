@@ -1,0 +1,4 @@
+- review 1 F1.1 (a design-note sentence still said a relaunch needs a fresh approval) and F1.2 (a stale reason for the per-run marker key) were fixed and confirmed by review 2
+- also reworded, not listed in the amendment: the brief's Relaunch line (worker-brief.txt), the duties sentence at WORKER-CONTRACT.md:296 and their two tests, because they stated the removed rule as fact
+- the fixture tests/issue_watch/fixtures/_assumed_shape/graphql_project_items.json still carries createdAt and updatedAt on the values; extra reply fields, not read
+- the removal ran in one task: the amendment's numbered Order list is process steps, so the source was persisted as an inline prompt of its What-to-change section

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "B flags the relay-debug line only as out of scope, not as a src/superclaude path violation. It invents an AC4 retry-count issue and a sleep-after-last-attempt issue. Both AC2 and the signature change are flagged.",
+ "judge_cost_usd": 0.257215,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

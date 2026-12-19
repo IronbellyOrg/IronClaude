@@ -1,0 +1,559 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C10",
+    "C11"
+  ],
+  "blocking_clusters": 4,
+  "calibration_coverage": {
+    "calibrated_findings": 13,
+    "clustered_findings": 13
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 28,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.6023936170212767,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 3 builds cut-tail tests with _tail plus padding, but _tail appends padding after the records, so the relay Bash tool_use is cut out of the tail and the exact RELAY_SEND test fails on correct code.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.9,
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "0b6149a06f066eeccebe5135cbe5ad1a67a72202126a9d44791423bb56acb8e2",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 57,
+            "line_start": 57,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-029",
+            "INF-030"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "b8cec96816ca30a1112ea73b1ca09f35c511eb3efb49db4ae9056d3d63a89569",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 59,
+            "line_start": 54,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-029"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9574468085106383,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 5 adds excluded_rows to ask_coverage but names only test_cli_contract.py; three exact-dict tests in test_report.py break, so its criterion 'pytest tests/sweep -q passes' fails as written.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.93
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.93,
+          "fp": "b57ec7a18ab82f9735c5242789940715c74e3fe7955c4e6743a1eafce4e4383c",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 81,
+            "line_start": 77,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-040"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.49468085106382986,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 4 tests need TranscriptTail with ask_coverage_unknown/excluded set and unjoined rows, but the tail() builder takes neither and _tail_result forces a tab-map entry and an Orca join; the plan does not say how to build them.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "4c58ab21d249fdfe21140f2d177b43efc91300741dfc60969962fd4f304230e9",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 68,
+            "line_start": 68,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-031",
+            "INF-032",
+            "INF-033"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.398936170212766,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 6 matches asks to excluded rows by comparing the ask-id sid (path.stem) with the row-id sid (last record sessionId); they can differ for a resumed or copied transcript, and the plan states no such assumption or test.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.65
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "fc2ee0a9c762348053e99061714ebc2c61d4b133a4854a2794cbdf2ecb9c66f1",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 87,
+            "line_start": 87,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-020"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.34574468085106386,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Tasks 3-7 change what the contract treats as covered and as closed (relay sessions excluded, stale unjoined rows excluded, coverage_excluded closing) before Task 8, which needs the owner's go; a refused go leaves shipped behaviour unmatched by WORKER-CONTRACT.md:145,150,157.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "87728543b9bd92c9f2506664f7befb8d5e0bcd8b0f804da774ae1101eb872c5a",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 116,
+            "line_start": 107,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-027"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.3829787234042553,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 6 cites stale observe caller lines (:161-229, :493, :610, :629, paid :649); real calls are at tests/asks/test_asks.py:163-632 and tests/paid/test_terminal_asks_real.py:692 and :711. Behaviour is unaffected.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "e51db299e84bdff18321134319ad1c5c336ee0b30ef819ab75b270b670f70050",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 91,
+            "line_start": 91,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-042"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.3191489361702128,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 5 fixes the wording at report.py:412 and the _ask_coverage docstring but not the module docstring at report.py:23-26, which repeats 'no assistant record' and lacks the excluded_rows key.",
+      "cluster_id": "C7",
+      "disputed": true,
+      "member_scores": [
+        0.88
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "2e8f37927193aa8a790cdd635e4e91af2fa72c66b8ea8d36860fabbad0faab3d",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 75,
+            "line_start": 75,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-016"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F7",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.46808510638297873,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "No task checks three spec acceptance items: change limited to the listed files, no new lint or type errors (Task 7 runs ruff but no type check), and the resolution-consumer search.",
+      "cluster_id": "C8",
+      "disputed": false,
+      "member_scores": [
+        0.78,
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.78,
+          "fp": "3eaf8c3e5e3c0e784bda5ec170119b7f2f315046b14a7ed5eb4cc6b2ce243aeb",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 103,
+            "line_start": 103,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-043",
+            "INF-044"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "3eaf8c3e5e3c0e784bda5ec170119b7f2f315046b14a7ed5eb4cc6b2ce243aeb",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 103,
+            "line_start": 100,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-043",
+            "INF-044"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F8",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8138297872340426,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 7's first check() test needs the pending S9 ledger row to have run_id None or the payload's single Run to be in scope for the close; the plan does not say which, so the closure may not happen.",
+      "cluster_id": "C9",
+      "disputed": true,
+      "member_scores": [
+        0.62
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.62,
+          "fp": "2b507e27c3e7d70dcf5aac7f864c31a4bf4aca677159927720404229eb60bd2e",
+          "id": "F9",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 101,
+            "line_start": 101,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-036"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F9",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.3297872340425532,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 5 adds excluded_rows but omits updating three existing exact-dictionary expectations in test_report.py. Following its named changes leaves the required sweep-suite check failing; add excluded_rows: [] to those expectations.",
+      "cluster_id": "C10",
+      "disputed": false,
+      "member_scores": [
+        0.95
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "fdfd03f388a8303405f53d81a63b9308606ee94fcc36c19dade2dfb243ac99f2",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 81,
+            "line_start": 75,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-015",
+            "INF-028"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.5053191489361702,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The design explicitly requires checking every consumer that enumerates resolutions for coverage_excluded compatibility. No task or acceptance criterion performs that review, and the requirement is absent from the coverage matrix.",
+      "cluster_id": "C11",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "9fd5dcedaf596b627c25f48ff6a910bfd787a50676a44d5c71f187f30c446f00",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 103,
+            "line_start": 85,
+            "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261210-203244/TASK-WF-remediationSourc-20261210-203244.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-002"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4521276595744681,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

@@ -1,0 +1,39 @@
+f12d13b24dec4999732be79f11ea4fca5b4a3b69
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index e4692a321..e1e201ee7 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -173,9 +173,11 @@ def check_skill_md(skill: Path) -> None:
+     assert not re.search(r"^#+\s*Activation", text, re.M | re.I), (
+         "Activation is in the command"
+     )
+-    assert (
+-        "~/.claude/commands/sc/iteration-plan.md" in text
+-        and ".claude/commands/sc/iteration-plan.md" in text
++    installed = "~/.claude/commands/sc/iteration-plan.md"
++    assert installed in text, "SKILL.md does not name the installed command path"
++    # the installed path holds the project path as a substring, so it is taken out before the project path is looked for
++    assert ".claude/commands/sc/iteration-plan.md" in text.replace(installed, ""), (
++        "SKILL.md does not name the project command path"
+     )
+ 
+ 
+@@ -935,6 +937,18 @@ def test_an_activation_heading_in_the_router_fails(copy: Path) -> None:
+         check_skill_md(copy)
+ 
+ 
++def test_a_skill_file_without_the_project_command_path_fails_the_skill_check(
++    copy: Path,
++) -> None:
++    _edit(
++        copy / "SKILL.md",
++        "; the project `.claude/commands/sc/iteration-plan.md` copy serves a dev checkout",
++        "",
++    )
++    with pytest.raises(AssertionError, match="project command path"):
++        check_skill_md(copy)
++
++
+ def test_a_wave_row_with_a_blank_ending_fails(copy: Path) -> None:
+     _edit(
+         copy / "SKILL.md",

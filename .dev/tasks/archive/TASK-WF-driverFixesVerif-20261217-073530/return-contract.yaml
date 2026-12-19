@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-driverFixesVerif-20261217-073530
+plan_path: ./TASK-WF-driverFixesVerif-20261217-073530.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-driverFixesVerif-20261217-074054: do not run /sc:implement on this package."
+superseded_by: TASK-WF-driverFixesVerif-20261217-074054

@@ -1,0 +1,1 @@
+{"file": "agent-ad9f76b79f72da9fb.jsonl", "n_tools": 62, "tools_json_chars": 139835, "artifact_tools_present": ["Artifact", "ArtifactComments", "ArtifactData"], "artifact_json_chars": 45808, "artifact_by_tool": {"Artifact": 24842, "ArtifactComments": 8381, "ArtifactData": 12585}, "skills_listing_chars_upper_bound": 30070, "system_chars": 3158, "total_text_chars": 93915}

@@ -1,0 +1,20 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.867
+base_variant: "opus:analyzer (reviewer-1)"
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130204644/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130204644/reviewer-cards/reviewer-2-card.md
+calibrated_cards:
+  - {card: reviewer-1, calibrated_c: 0.82}
+  - {card: reviewer-2, calibrated_c: 0.80}
+judge_identity: unknown
+judge_class_collision: unknown
+debate_skipped_similar: false
+degradation: "debate, scoring and merge run inline by the orchestrator (no advocate or merge-executor agents); 30-criterion rubric and dual-pass bias check not run; see adversarial/base-selection.md"
+unresolved_points: [A-001, A-002]
+merged_findings_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130204644/adversarial/merged-reviewer-findings.md
+finding_counts: {blocking: 2, label_high: 6, medium: 11, note: 7}
+blocking:
+  - {id: MF-01, task: 7, summary: "startup capture taken after a finished turn cannot show D1 startup text"}
+  - {id: MF-02, task: 2, summary: "git diff cannot verify that no file outside the repository was edited"}

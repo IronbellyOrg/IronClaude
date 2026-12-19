@@ -1,0 +1,142 @@
+2404522b881b78988b17eb097cf61648c85cc2cb
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+new file mode 100644
+index 000000000..1839ba709
+--- /dev/null
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -0,0 +1,18 @@
++Status: incomplete
++
++# Drift sweep of the iteration planning skill refs against their code (I-2c)
++
++Method: each ref is read sentence by sentence and cell by cell against the code it names. A claim about a condition, number, file name, order, error code, flag or default is checked at the code line that decides it. Every disagreement is fixed in the ref, never in the code. A row marked `req` = yes is a difference between the requirements file and the code that is recorded in the design (DV15), because the code is what runs.
++
++Row columns: ref and line | code read | what the ref said | what the code does (file:line) | what was changed | req.
++
++## Section map.md rows 13, 23, 25, 26 (Task 4)
++
++Code read: `scripts/lib/mapcheck.py` (`map_13` 270 to 285, `map_23` 483 to 504, `map_25` 517 to 579, `map_26` 581 to 616), `scripts/lib/assignment.py` (`is_candidate`, 103 to 117), `scripts/lib/rulings.py` (`APPROVER_ONLY`, `RE_QUOTE`).
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| map.md MAP-13 (row 38) | `mapcheck.py:270-285`, `assignment.py:103-117` | owner is active, has write access, has every capability | `map_13` calls `assignment.is_candidate`, which also requires that a person on a light load fits the light profile (`mapcheck.py:279`, `assignment.py:117`) | row names the light-profile condition and the shared candidate test | no |
++| map.md MAP-23 (row 48) | `mapcheck.py:483-504` | known kind, reason, source, known author; approver-only kinds carry quoted words | an approver-only kind must be recorded by the approver and the quoted words must be found in the ruling's source (`r["by"] != approver`, `RE_QUOTE.search(r["source"])`, `mapcheck.py:497-499`) | row says it is recorded by the approver and its source carries the approver's quoted words | no |
++| map.md MAP-25 (row 50) | `mapcheck.py:517-579` | ids unique, merged task named by one host and not also a task, each person and feature has a task or host, every story in its own person's task, merge matches the host's list and has a ruling | also raised: a task whose person has no story of their own (`:538`), a task id that is not `<feature>-<person>` (`:540`), a merge across people (`:542-544`), the stories of the tasks differing from the stories of the plan or a story whose task is not a live task (`:545-547`) | row names those four conditions, including the live-task condition | no |
++| map.md MAP-26 (row 51) | `mapcheck.py:581-616` | each theme once, configured feature or other, closed reasons, listed theme stays unless a ruling moved it, `none` only in other, story feature equals theme feature | also raised: a listed theme not moved by a ruling must carry the reason `listed`, and a theme in `other` must have the reason `none` or `approver-choice` (`:596-606`) | row names both conditions | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+index c896442f5..a3f1fd3b6 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+@@ -35,7 +35,7 @@ A failed check prints one line per problem, each starting with its check id (`MA
+ | `MAP-10` | A recommended answer to an open question never decides a gate and never says to start now against the story's start line. |
+ | `MAP-11` | A between-people start check names the real owner of the story it waits for. |
+ | `MAP-12` | Every planned `assignee-remove` has an approved `assignee-remove` ruling; the owner of each story is assigned or planned to be; every other assigned login stays only with a ruled removal or a start check. |
+-| `MAP-13` | The owner of each story is active, has write access to its repository and has every capability the card needs. |
++| `MAP-13` | The owner of each story is active, has write access to its repository, has every capability the card needs and, for a person on a light load, the story fits the light profile (the owner must pass the same candidate test as `assign`). |
+ | `MAP-14` | A story given to someone other than its area owner got there by a person ruling or by picked-up work, or the area owner is not a candidate. |
+ | `MAP-15` | `apply links` is repeat-safe: a second run changes no file (skipped when the check has no run folder). |
+ | `MAP-16` | Each overview's story count, lane counts (and how many start now), size counts and table rows match the map, and every owner has an overview. |
+@@ -45,10 +45,10 @@ A failed check prints one line per problem, each starting with its check id (`MA
+ | `MAP-20` | Every time in the texts is followed by its zone label, and the label is the configured zone. |
+ | `MAP-21` | No duration (minutes, hours, days, weeks or months) is used as a reason (selection, assignment, rulings, cards, answers). |
+ | `MAP-22` | No branch name appears in a story's text; the generated branch-role lines are the one allowed place. |
+-| `MAP-23` | Every ruling has a known kind, a reason, a source and a known person (or the session) as author; a ruling kind only the approver may record carries the approver's quoted words. |
++| `MAP-23` | Every ruling has a known kind, a reason, a source and a known person (or the session) as author; a ruling kind only the approver may record is recorded by the approver and its source carries the approver's quoted words. |
+ | `MAP-24` | Each lane holds stories of its one owner. |
+-| `MAP-25` | The tasks are consistent: ids are unique, a merged task is named by one host and is not also a task, each person and feature with stories has a task or a host that merged it, every story sits in its own person's task, each merge in the record matches the host's list and has a task-merge ruling. |
+-| `MAP-26` | The themes are consistent: each theme appears once, in a configured feature or in other, with a reason from the closed list; a theme listed in the config stays in its feature unless a feature ruling moved it; the reason none belongs to other only; every story's feature is its theme's feature. |
++| `MAP-25` | The tasks are consistent: ids are unique and each id is `<feature id>-<person id>`; each task's person has a story in the plan; a merged task is named by one host, is not also a task and ends with its host's person (no merge across people); each person and feature with stories has a task or a host that merged it; every story sits in its own person's task or in the host that merged it, and the stories of the tasks are the stories of the plan, with every story's task one of the plan's tasks; each merge in the record matches the host's list and has a task-merge ruling. |
++| `MAP-26` | The themes are consistent: each theme appears once, in a configured feature or in `other`, with a reason from the closed list; a theme listed in the config stays in its listed feature with the reason `listed`, unless a `feature` ruling moved it; a theme in `other` has the reason `none` or `approver-choice`, and the reason `none` belongs to `other` only; every story's feature is its theme's feature. |
+ 
+ ## Rulings that change it
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index 0dc148c58..d0bb1c343 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -354,6 +354,48 @@ def check_select_rules(skill: Path) -> None:
+     )
+ 
+ 
++# One key phrase per condition the code of that check enforces. A row that drops a condition fails the map check, because the
++# id comparison below cannot see a changed condition that keeps its id.
++MAP_CONDITIONS = {
++    "MAP-13": [
++        "is active",
++        "has write access to its repository",
++        "has every capability the card needs",
++        "the story fits the light profile",
++    ],
++    "MAP-23": [
++        "a known kind",
++        "a reason, a source",
++        "a known person (or the session) as author",
++        "is recorded by the approver",
++        "its source carries the approver's quoted words",
++    ],
++    "MAP-25": [
++        "ids are unique",
++        "each id is `<feature id>-<person id>`",
++        "each task's person has a story in the plan",
++        "is named by one host",
++        "is not also a task",
++        "no merge across people",
++        "has a task or a host that merged it",
++        "every story sits in its own person's task",
++        "the stories of the tasks are the stories of the plan",
++        "every story's task one of the plan's tasks",
++        "matches the host's list",
++        "has a task-merge ruling",
++    ],
++    "MAP-26": [
++        "each theme appears once",
++        "in a configured feature or in `other`",
++        "with the reason `listed`",
++        "unless a `feature` ruling moved it",
++        "has the reason `none` or `approver-choice`",
++        "the reason `none` belongs to `other` only",
++        "every story's feature is its theme's feature",
++    ],
++}
++
++
+ def check_map_table(skill: Path) -> None:
+     ref = (skill / "refs" / "map.md").read_text(encoding="utf-8")
+     rows = _table_rows(_section(ref, "## The 26 checks"))
+@@ -363,6 +405,10 @@ def check_map_table(skill: Path) -> None:
+         assert len(cells) == 2 and all(cells), f"a malformed map row: {cells}"
+         ids.append(cells[0].strip("`"))
+     assert len(ids) == len(set(ids)), "a map check is listed twice"
++    said = {cells[0].strip("`"): cells[1] for cells in rows[1:]}
++    for cid, phrases in MAP_CONDITIONS.items():
++        for phrase in phrases:
++            assert phrase in said[cid], f"{cid}: the row no longer states `{phrase}`"
+     code = (skill / "scripts" / "lib" / "mapcheck.py").read_text(encoding="utf-8")
+     defined = {f"MAP-{n}" for n in re.findall(r"^def map_(\d+)\(", code, re.M)}
+     bound = re.search(r"range\(1, (\d+)\)", code)
+@@ -1239,6 +1285,25 @@ def test_a_changed_check_range_in_the_code_fails_the_map_check(copy: Path) -> No
+         check_map_table(copy)
+ 
+ 
++@pytest.mark.parametrize(
++    "cid,phrase",
++    [(c, p) for c, ps in MAP_CONDITIONS.items() for p in ps],
++)
++def test_a_condition_dropped_from_a_map_row_fails_the_map_check(
++    copy: Path, cid: str, phrase: str
++) -> None:
++    ref = copy / "refs" / "map.md"
++    rows = [
++        ln
++        for ln in ref.read_text(encoding="utf-8").splitlines()
++        if ln.startswith(f"| `{cid}` |")
++    ]
++    assert len(rows) == 1 and phrase in rows[0], (cid, phrase)
++    _edit(ref, rows[0], rows[0].replace(phrase, "", 1))
++    with pytest.raises(AssertionError, match=f"{cid}: the row no longer states"):
++        check_map_table(copy)
++
++
+ def test_a_renamed_assign_slug_fails_the_assign_check(copy: Path) -> None:
+     _edit(copy / "refs" / "assign.md", "| 7 | `light-rule` |", "| 7 | `light-rules` |")
+     with pytest.raises(AssertionError, match="assign_rules"):

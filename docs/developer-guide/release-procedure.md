@@ -1,6 +1,6 @@
 # Release Procedure
 
-This is how a maintainer cuts an IronClaude release: the version bump, the release notes, the record of a tested candidate, the checks before the merge, the tag, the GitHub release and the post-release follow-through. The agent path is `/sc:release-prep X.Y.Z` for Step 2, then release testing, then `/sc:release X.Y.Z` for Steps 3 to 5; every by-hand line below stays usable without the skill. The CI workflows run on pushes and pull requests to the release and development branches, never on tags (`.github/workflows/test.yml:3-7`).
+This is how a maintainer cuts an IronClaude release: the version bump, the release notes, the record of a tested candidate, the checks before the merge, the tag, the GitHub release and the docs update that release prep runs before its pull request opens; `/sc:post-release` stays only as the repair after the tag. The agent path is `/sc:release-prep X.Y.Z` for Step 2, then release testing, then `/sc:release X.Y.Z` for Steps 3 to 5; every by-hand line below stays usable without the skill. The CI workflows run on pushes and pull requests to the release and development branches, never on tags (`.github/workflows/test.yml:3-7`).
 
 The procedure generalizes the one used for v5.0.0 (`.dev/releases/current/v5.0.0/DECISIONS.md`, decisions 7.1 to 7.7 and T1). Its old numbered gate was replaced by the reads in Step 3 and by the record that release testing writes. The changelog rules it relies on are in `src/superclaude/rules/core/changelog_maintenance.md` (installed as a rule file).
 
@@ -20,7 +20,7 @@ In the commands below, replace `X.Y.Z` with the version you are releasing, for e
 ## What a release is here
 
 - IronClaude is not published to PyPI. Users install from git with `pipx install git+https://github.com/IronbellyOrg/IronClaude`, then `superclaude install` (`scripts/README.md:3-9`).
-- An unpinned `pipx install git+https://github.com/IronbellyOrg/IronClaude` follows the default branch; a tagged install uses `@vX.Y.Z`. A release is a version number, a changelog section, a release-notes file, an annotated tag and a GitHub release on the fork, followed by `/sc:post-release`.
+- An unpinned `pipx install git+https://github.com/IronbellyOrg/IronClaude` follows the default branch; a tagged install uses `@vX.Y.Z`. A release is a version number, a changelog section, a release-notes file, the docs update of that version, an annotated tag and a GitHub release on the fork.
 - `<release>` and `<development>` take pull requests only: the server refuses direct pushes, force pushes and deletion, and release tags (`v*`) cannot be deleted, rewritten or moved (see [Branch Protection](branch-protection.md)). Ordinary PRs target `<development>`. A person promotes a tested batch with a release PR from `<staging>` to `<release>`, merged as a merge commit, and the annotated tag goes on that merge commit. `<release>` is then merged back into `<development>` by pull request. Creating a new tag stays open: Step 4 creates it, on the merge commit of the release PR.
 - Every pull request into `<release>`, `<staging>` or `<development>` also needs one approving review before it can merge (code-owner review where it changes `.github/issue-watch-approvers/` or `.github/CODEOWNERS`), and a push to the pull request voids earlier approvals. The author cannot approve their own pull request, so each of the three pull requests of a release (release-prep, release, merge-back) needs a second reviewer, or the release owner's hand merge in GitHub with the bypass of the review rule, which is the normal path (Step 4). The command-line `--admin` merge is the release owner's alone and the procedure never types it. See [Branch Protection](branch-protection.md).
 - Every `gh` command carries `--repo IronbellyOrg/IronClaude`. This repository is a fork, and without `--repo` the GitHub CLI targets the upstream parent.
@@ -39,7 +39,7 @@ A removed command, flag, core file or MCP server is a breaking change. That is w
 
 ## Step 2: Prepare the release in development
 
-Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three PRs. The release-prep PR goes into `<development>` and carries the version bump, the changelog cut and the release notes. The release PR goes from `<staging>` to `<release>` and carries nothing new: it only promotes what `<staging>` already holds, the commit that release testing recorded a go for. The merge-back PR goes from `<release>` into `<development>`. Items 2 to 5 are done on a branch cut from `origin/<development>`.
+Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three PRs. The release-prep PR goes into `<development>` and carries the version bump, the changelog cut, the release notes and the docs update, as a second commit. The release PR goes from `<staging>` to `<release>` and carries nothing new: it only promotes what `<staging>` already holds, the commit that release testing recorded a go for. The merge-back PR goes from `<release>` into `<development>`. Items 2 to 5 are done on a branch cut from `origin/<development>`.
 
 1. **Precondition: the previous release is merged back.** `<release>` must already be an ancestor of `<development>`:
 
@@ -64,7 +64,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    ```
 
    The script writes `src/superclaude/cli/install_retired_data.py` (`scripts/gen_retired_install_data.py:1-23`). It reads names and file hashes with `git ls-tree` and `git cat-file` against each tag and compares them with the working tree. A workspace that skips a release only keeps retiring older names if every older tag is passed too.
-6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository.
+6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository. Before the docs commit the check runs with `--docs`, and the scope leg then reads the staged docs paths; after the merge it also accepts the paths any commit of the pull request changed (the docs commit or a review fix); a path in a product-code folder never passes.
 
    ```bash
    uv run --no-project python scripts/release_prep.py propose X.Y.Z
@@ -79,6 +79,8 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    ```
 
    The skill runs the check once more after the stage line, so that the scope leg reads what is staged. When task files are staged, the commit line above would take them into the prep commit (it commits the whole index). By hand, run `git diff --cached --name-only` first: when it lists anything besides the five prep paths, commit with the same message and the five paths named after a double dash, `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`, which leaves the task files staged and out of the commit. The skill does the same.
+
+   **The docs update.** After the prep commit the skill runs the docs update itself, through its `DOCS_SYNC` setting. It then checks that the five prep files are byte for byte unchanged, stages what the update wrote, runs `check X.Y.Z --base origin/<development> --docs`, and makes a second commit, `docs(release): sync the docs of X.Y.Z`. The page gives no by-hand line for the docs update: it is the skill's step, and a release prepped without it is the case Step 6 repairs after the tag.
 7. **Open the release-prep PR** with `/sc:pr-submit --monitor 3 --head <branch> --base <development> --title "chore(release): prepare X.Y.Z"` in Claude Code. Fallback when that command cannot run:
 
    ```bash
@@ -94,7 +96,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
 
    `reviewDecision` must be `APPROVED`; `REVIEW_REQUIRED` means get the approval first (a second reviewer, or the release owner's hand merge in GitHub). The prep PR is merged by the person, not by the monitor.
 
-Prep stops here: the owner merges the prep pull request in GitHub, then runs `/sc:release-prep X.Y.Z` again, which prints the next command, `/sc:release-testing --commit <sha>`. Release testing then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.
+Prep stops here: the pull request carries both commits. Changes merged into `<development>` after the prep merge are not in the docs update; the next release's update, which starts from the stored anchor, covers them. Prep ends when its one pull request is open, green and clean. The owner merges it in GitHub; prep is not run again after the merge and prints no command to run. Release testing starts with the check of the merged prep pull request (it holds only the allowed release and docs files, and its merge commit is the commit to test) and then records a go for that exact commit. Anything that merges into `<staging>` after the go needs a new record.
 
 ## Step 3: Check the candidate before the merge
 
@@ -244,7 +246,7 @@ Stop at the first failure, with one exception: `gh pr checks` exits with a nonze
 
 ## Step 6: Post-release follow-through
 
-Once the tag exists and `<release>` is merged back, cut a branch from the development role:
+This step is the repair path, not part of a normal release: release prep makes the docs update in Step 2, before its pull request opens. Use this step for a release that was prepped without the docs update, or for docs that drifted after it. Once the tag exists and `<release>` is merged back, cut a branch from the development role:
 
 ```bash
 git fetch origin
@@ -257,7 +259,7 @@ A branch cut before the release-prep PR merged carries the old version metadata,
 /sc:post-release vX.Y.Z
 ```
 
-The command takes an existing release tag (for example `v5.0.0`) and brings the release's external surface up to date: user docs, technical docs, and install and deploy scripts checked by real end-to-end runs. By default it writes its report and manifest to `docs/testing/vX.Y.Z/`. It runs only after the tag exists and matches the tag by its exact name.
+The command takes an existing release tag (for example `v5.0.0`) and brings the release's external surface up to date: user docs, technical docs, and install and deploy scripts checked by real end-to-end runs. By default it writes its report and manifest to `docs/testing/vX.Y.Z/`. It matches the tag by its exact name. A repair run keeps the anchor an earlier run stored: when the manifest of this version already holds an anchor, the repair run writes it into its own manifest unchanged, so the next release's update still starts from that anchor and not from the tag.
 
 Then start the next cycle: keep adding changes under `## [Unreleased]` in `CHANGELOG.md`.
 
@@ -266,7 +268,7 @@ Then start the next cycle: keep adding changes under `## [Unreleased]` in `CHANG
 | Claim | Source |
 |---|---|
 | The numbered gate this page replaced, and its commands | `.dev/releases/current/v5.0.0/RELEASE-READINESS.md`, section 6.3 (history) |
-| Decisions: any failure goes back to the owner; tag on green, then `/sc:post-release` | `.dev/releases/current/v5.0.0/DECISIONS.md`, decisions 7.7 and T1 |
+| Decisions: any failure goes back to the owner; tag on green, then `/sc:post-release` (the decision of v5.0.0, replaced since: release prep now runs the docs update before the merge) | `.dev/releases/current/v5.0.0/DECISIONS.md`, decisions 7.7 and T1 |
 | Release notes at `docs/releases/vX.Y.Z.md`, used as the notes file | `DECISIONS.md` decision 7.3; `src/superclaude/rules/core/changelog_maintenance.md:104-109` |
 | Semantic-versioning rule | `changelog_maintenance.md:161-167` |
 | Annotated tag; the GitHub release command always names the fork | `changelog_maintenance.md:126-144`; the `v5.0.0` tag is annotated (`git cat-file -t v5.0.0` prints `tag`) |
@@ -275,5 +277,5 @@ Then start the next cycle: keep adding changes under `## [Unreleased]` in `CHANG
 | The agent path: the checks, the merge, the tag and the stop codes | the `/sc:release` command and its skill `sc-release-protocol` (its `scripts/release.sh`) |
 | The record call and its output | the `sc-release-testing-protocol` skill, `scripts/record.sh` (usage line at the top of the script) |
 | The prep items and the early check | the `/sc:release-prep` command and `scripts/release_prep.py` |
-| `/sc:post-release` input and output | the `/sc:post-release` command text (`post-release.md`), its input, its tag match and its `--output` default |
+| `/sc:post-release` input and output | the `/sc:post-release` command text (`post-release.md`): its input, its options `--anchor`, `--since`, `--protect`, `--manifest` and `--head`, its `drift` route, its tag match and its `--output` default |
 | Branch rules, tag rules and merge method | `docs/developer-guide/branch-protection.md` and `.github/rulesets/` |

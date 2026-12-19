@@ -1,0 +1,119 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 2397 items
+
+tests/skills/iteration_clickup/test_api_facts.py ....................... [  0%]
+.............                                                            [  1%]
+tests/skills/iteration_clickup/test_approvals.py ....................... [  2%]
+                                                                         [  2%]
+tests/skills/iteration_clickup/test_clickup_api.py ..................... [  3%]
+........................................................................ [  6%]
+.....................................                                    [  7%]
+tests/skills/iteration_clickup/test_config.py .......................... [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+...                                                                      [ 18%]
+tests/skills/iteration_clickup/test_data_files.py ...................... [ 19%]
+.................                                                        [ 19%]
+tests/skills/iteration_clickup/test_driver.py .......................... [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+..................................                                       [ 28%]
+tests/skills/iteration_clickup/test_gh_read.py ......................... [ 29%]
+.......................................................................  [ 32%]
+tests/skills/iteration_clickup/test_guard.py ................            [ 32%]
+tests/skills/iteration_clickup/test_handmade.py ........................ [ 33%]
+.............                                                            [ 34%]
+tests/skills/iteration_clickup/test_import_receipt.py .................. [ 35%]
+.............................................                            [ 37%]
+tests/skills/iteration_clickup/test_import_verb.py ..................... [ 37%]
+..                                                                       [ 38%]
+tests/skills/iteration_clickup/test_inputs_contract.py ................. [ 38%]
+..................................................................       [ 41%]
+tests/skills/iteration_clickup/test_intake.py .......................... [ 42%]
+................................                                         [ 43%]
+tests/skills/iteration_clickup/test_item_templates.py .................. [ 44%]
+........................                                                 [ 45%]
+tests/skills/iteration_clickup/test_lib_isolation.py ......              [ 45%]
+tests/skills/iteration_clickup/test_live_smoke.py s...........           [ 46%]
+tests/skills/iteration_clickup/test_mapping_journal.py ................. [ 47%]
+........................................................................ [ 50%]
+........................                                                 [ 51%]
+tests/skills/iteration_clickup/test_probe_read.py ...................... [ 52%]
+.........................................                                [ 53%]
+tests/skills/iteration_clickup/test_reconcile_read_side.py ............. [ 54%]
+......................                                                   [ 55%]
+tests/skills/iteration_clickup/test_request_parity.py .................  [ 55%]
+tests/skills/iteration_clickup/test_rollover_rules.py .................. [ 56%]
+................................................                         [ 58%]
+tests/skills/iteration_clickup/test_state_root.py ...................... [ 59%]
+............................................                             [ 61%]
+tests/skills/iteration_clickup/test_texts.py ........................... [ 62%]
+........................................................................ [ 65%]
+....                                                                     [ 65%]
+tests/skills/iteration_plan/test_assign.py ............................. [ 66%]
+...............                                                          [ 67%]
+tests/skills/iteration_plan/test_blocked_by_read.py .........            [ 67%]
+tests/skills/iteration_plan/test_board_rows.py ......                    [ 68%]
+tests/skills/iteration_plan/test_branches.py ........                    [ 68%]
+tests/skills/iteration_plan/test_brief.py .............................. [ 69%]
+..                                                                       [ 69%]
+tests/skills/iteration_plan/test_checks_cards_buckets_links.py ......... [ 70%]
+........................................................................ [ 73%]
+...............                                                          [ 73%]
+tests/skills/iteration_plan/test_config.py .......................       [ 74%]
+tests/skills/iteration_plan/test_driver.py .............                 [ 75%]
+tests/skills/iteration_plan/test_external_blockers.py ...........        [ 75%]
+tests/skills/iteration_plan/test_gh.py ............                      [ 76%]
+tests/skills/iteration_plan/test_intake.py ............................. [ 77%]
+....                                                                     [ 77%]
+tests/skills/iteration_plan/test_keys.py .....                           [ 77%]
+tests/skills/iteration_plan/test_live_smoke.py s                         [ 77%]
+tests/skills/iteration_plan/test_map.py ................................ [ 79%]
+............................................                             [ 81%]
+tests/skills/iteration_plan/test_names_match_watcher.py ................ [ 81%]
+......                                                                   [ 82%]
+tests/skills/iteration_plan/test_never_overwrite.py .................... [ 82%]
+...................................                                      [ 84%]
+tests/skills/iteration_plan/test_ongoing_live.py ......................  [ 85%]
+tests/skills/iteration_plan/test_pull_and_refresh.py ..........          [ 85%]
+tests/skills/iteration_plan/test_release_order.py ...................... [ 86%]
+..........................                                               [ 87%]
+tests/skills/iteration_plan/test_render.py ...............               [ 88%]
+tests/skills/iteration_plan/test_render_status.py ............           [ 88%]
+tests/skills/iteration_plan/test_replay_fixture.py F                     [ 88%]
+tests/skills/iteration_plan/test_review_loop.py ........................ [ 89%]
+...............................                                          [ 91%]
+tests/skills/iteration_plan/test_rulings.py ............................ [ 92%]
+......................                                                   [ 93%]
+tests/skills/iteration_plan/test_select.py ............................. [ 94%]
+............                                                             [ 94%]
+tests/skills/iteration_plan/test_shared_code_import.py ..                [ 95%]
+tests/skills/iteration_plan/test_state.py ...........................    [ 96%]
+tests/skills/iteration_plan/test_tables.py ......                        [ 96%]
+tests/skills/iteration_plan/test_untrusted_names.py ...................  [ 97%]
+tests/skills/iteration_plan/test_untrusted_sites.py .................... [ 98%]
+.....                                                                    [ 98%]
+tests/skills/iteration_plan/test_worker_preflight.py ................... [ 99%]
+.......................                                                  [100%]
+
+=================================== FAILURES ===================================
+______________ test_the_replay_reaches_the_approval_brief_offline ______________
+tests/skills/iteration_plan/test_replay_fixture.py:223: in test_the_replay_reaches_the_approval_brief_offline
+    assert " intake ok " in rp.intake()
+tests/skills/iteration_plan/test_replay_fixture.py:111: in intake
+    line, _ = self.drive("intake", "--config", str(self.team))
+tests/skills/iteration_plan/test_replay_fixture.py:105: in drive
+    assert got == code, (
+E   AssertionError: intake --config /tmp/pytest-of-coder/pytest-176/test_the_replay_reaches_the_ap0/team.json exited 2, wanted 0: ITERPLAN intake error code=E-ITER-NO-ITERATION message="no iteration on the board starts after today"
+E     
+E   assert 2 == 0
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline
+============= 1 failed, 2394 passed, 2 skipped in 60.41s (0:01:00) =============
+rc=1

@@ -1,0 +1,73 @@
+{
+ "schema": "review-ledger/1",
+ "doc": ".dev/research/review-panel-unify/rp-4-unification-plan.md",
+ "cap_reviews": 3,
+ "rounds": [
+  {
+   "n": 1,
+   "doc_sha256": "889457702b9e6d4e7d435f1669883c2ba833b416a7e0e5b785bf2598137c6ce9",
+   "reviewers": [
+    {
+     "reviewer_id": "t5a-1",
+     "model": "claude-sonnet-5-5",
+     "report": "/tmp/rp4/loop/report-t5a-1.md",
+     "report_sha256": "79a848500df4bea6dfb704eab64d786364a3b13e3039580a154e06375aea14ac",
+     "block_ok": true
+    },
+    {
+     "reviewer_id": "t5b-1",
+     "model": "claude-haiku-5-5",
+     "report": "/tmp/rp4/loop/report-t5b-1.md",
+     "report_sha256": "551ba834204f9cd814a6c906b15e23630e312187694aef7444dfa21e8949230e",
+     "block_ok": true
+    },
+    {
+     "reviewer_id": "t5c-1",
+     "model": "claude-haiku-5-5",
+     "report": "/tmp/rp4/loop/report-t5c-1.md",
+     "report_sha256": "be34c3d9c1ae58e31ed904fa78107f1669697629e26e07b952084a40e6da8714",
+     "block_ok": true
+    }
+   ],
+   "verdict": "PASS",
+   "decision": "PASS",
+   "brief_ids": []
+  }
+ ],
+ "rows": [
+  {
+   "lid": "L1",
+   "fp": "0f6ee4e87a3851ce",
+   "blocking": false,
+   "severity_max": "MAJOR",
+   "category": "missing-requirement",
+   "confidence": "single",
+   "status": "open",
+   "anchor": "Silence changes nothing: RP-5 may follow C1 to C3 or record why not.",
+   "anchor2": null,
+   "span": [
+    241,
+    242
+   ],
+   "span2": null,
+   "refs": [
+    "RP-5"
+   ],
+   "claim": "The approval checkpoint for adopting the optional fields is unclear, allowing an implementer to read the proposal as available before the owner answers.",
+   "members": [
+    {
+     "round": 1,
+     "reviewer_id": "t5b-1",
+     "fid": "F1",
+     "blocking": false
+    }
+   ],
+   "history": [
+    {
+     "round": 1,
+     "event": "opened"
+    }
+   ]
+  }
+ ]
+}

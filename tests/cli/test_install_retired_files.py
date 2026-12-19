@@ -178,6 +178,8 @@ _REMOVED_IN_6_1_0_AGENTS = (
     "rf-task-researcher",
     "rf-team-lead",
 )
+# Shipped at v6.4.0 and deleted by PR 1034 (issue 963).
+_REMOVED_AFTER_6_4_0_AGENTS = ("issue-judge-t1", "issue-judge-t3")
 
 
 @requires_tag
@@ -188,7 +190,9 @@ def test_retired_names_are_what_the_releases_removed():
     assert sorted(data.RETIRED_SKILLS) == sorted(
         _REMOVED_IN_6_0_0_SKILLS + _REMOVED_IN_6_1_0_SKILLS
     )
-    assert sorted(data.RETIRED_AGENTS) == sorted(_REMOVED_IN_6_1_0_AGENTS)
+    assert sorted(data.RETIRED_AGENTS) == sorted(
+        _REMOVED_IN_6_1_0_AGENTS + _REMOVED_AFTER_6_4_0_AGENTS
+    )
 
 
 # ---- the generator, on a throwaway git repository (no dependency on the tag) -----

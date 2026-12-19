@@ -1,0 +1,9 @@
+# Description given to /sc:issue --create
+
+Make every `settle.sh` step refuse a pull request that is not merged, so a hand-run of `settle.sh audit` (or any other step) on an open pull request cannot print a result as if it had merged (follow-up of pull request 1029, issue 790; owner asked for this issue on 2026-12-01 in chat).
+
+Context. Pull request 1029 (https://github.com/IronbellyOrg/IronClaude/pull/1029) added `settle.sh audit` to the closeout skill (src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh). The Augment review of that pull request found that `audit` does not read `mergedAt`, so a hand-run on an open pull request can print `AUDIT flagged`. The 790 session checked: no `settle.sh` step reads `mergedAt` (`cmd_issue`, `do_close`, entry, task and the rest also do not), because wave 1 of the skill runs `branch-landed.sh`, which proves the merge before any step runs. The audit only prints a line and writes nothing, so pull request 1029 recorded the point as report-only and left Augment's thread open.
+
+What to do. Decide where the merge guard belongs and build it once: the shared `load_pr` helper in settle.sh already reads `mergedAt` in its `gh pr view` call, so it can refuse a null `mergedAt` for every step with a closed `why` token (for example `not_merged`), print the matching escalation sentence through the existing tables in refs/settle.md and refs/result.md, and keep wave 1 `branch-landed.sh` as it is. Pin it with tests in tests/skills/test_closeout_protocol.py (an open pull request is refused by every step; a merged one passes), and keep `test_settle_script_source_scan`, the write-verb classification and the Will and Will Not bullet tests green. Edit src/superclaude/, then make sync-dev; never stage .claude.
+
+Related: issue 790 and pull request 1029 (where the finding came up).

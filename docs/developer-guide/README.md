@@ -56,7 +56,7 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Session Memory](session-memory.md): the file-based `.superclaude/memory/` store behind `/sc:pm` and the PM agent
 - [Review Severity Rule](review-severity-rule.md): blocking vs minor findings and the three-fix-cycle limit (four reviews)
 - [Release Procedure](release-procedure.md): the checks before the merge, release notes, tag and GitHub release
-- [Branch Roles and the Release Pipeline](release-pipeline.md): the three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing`, `/sc:release` and `/sc:post-release` (the model behind the procedure above)
+- [Branch Roles and the Release Pipeline](release-pipeline.md): the three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing` and `/sc:release` (the model behind the procedure above)
 - [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md): how `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form
 - [Test Suite Layout and CI](test-suite-and-ci.md): how `tests/` is laid out, which tests pin text byte for byte and what CI runs
 - [The Plugin Mirror](plugin-mirror.md): what `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes
@@ -71,6 +71,7 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Sweep Engine Runbook](sweep-engine-runbook.md): the host steps, the X-006 send check, the cutover order and the dated results of the 2026-12-14 and 2026-12-15 runs
 - [Paid Real-Model Tests](paid-tests.md): the `tests/paid` suite, its two switches and its cost caps (added after tag `v6.1.0`; in tag `v6.4.0`)
 - [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Coordinator Standing Session: Interface for the Coder Script](coordinator-standing-interface.md): what `superclaude coordinator-standing` answers after a restart, its call line, output, reason codes and exit codes (interface version 1; added in 6.4.1)
 - [Private Repository Protection: Decision Record](private-repo-protection-decision.md): the issue 839 decision on how private repositories get protection (revision 2: option C, accept no protection, chosen 2026-12-14; not yet posted or confirmed on the issue)
 - [Git Standards and Repository Protocols](git-standards-protocols.md): imported from another project and not IronClaude's process; do not follow it (see the [Documentation Index](documentation-index.md))
 

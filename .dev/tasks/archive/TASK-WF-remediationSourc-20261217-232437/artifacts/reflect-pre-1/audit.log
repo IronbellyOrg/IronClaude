@@ -1,0 +1,16 @@
+header: {skill: sc-reflect-protocol, mode: pre, depth: standard, tier_requested: auto, output: .dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1, started: 2026-12-17T23:28:56Z, caller: sc-workflow-protocol Wave 4, unattended: false}
+# note: only the 'started' value and wave 0 steps 1 and 2 carry the time they ran; every later row up to wave 1 step 1B.2b carries the single time this file was written in a batch (2026-12-17T23:31:06Z), not the time each step ran
+{wave: 0, step: 1, timestamp: 2026-12-17T23:28:56Z, outcome: ok, evidence_ref: null}   # flags parsed; --mode pre given, rule 1 of 3.2
+{wave: 0, step: 2, timestamp: 2026-12-17T23:28:56Z, outcome: ok, evidence_ref: source.md}   # spec and tasklist read
+{wave: 0, step: 3, timestamp: 2026-12-17T23:31:06Z, outcome: ok, evidence_ref: null}   # sc-adversarial-protocol is in the skill list; real probe runs at Wave 5 step 5.0
+{wave: 0, step: 4, timestamp: 2026-12-17T23:31:06Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # input_tree_sha256 b2882c4d... 19 files; output root pinned to this folder (no overlap with any input)
+{wave: 0, step: 5, timestamp: 2026-12-17T23:31:06Z, outcome: warn, evidence_ref: null}   # ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL all set; whether they name 3 distinct models was not inspected (values not printed); assumed full diversity for routing, recorded as unverified
+{wave: 0, step: 6, timestamp: 2026-12-17T23:31:06Z, outcome: warn, evidence_ref: null}   # vendor check: all aliases resolve through the one gateway; t2_vendor_diversity: single (warn-only)
+{wave: 0, step: 7, timestamp: 2026-12-17T23:31:06Z, outcome: skip, evidence_ref: null}   # memory hydrate: docs/memory/reflect file not read; miss is not an error
+{wave: 0, step: 8, timestamp: 2026-12-17T23:31:06Z, outcome: ok, evidence_ref: audit.log}
+{wave: 0, step: 0.5b, timestamp: 2026-12-17T23:31:06Z, outcome: warn, evidence_ref: null}   # executor_class_source: unknown (no --executor-model, no EXECUTOR_MODEL_CLASS); executor_class_resolved: false; anti-self-confirmation guarantee weakened
+{wave: 0, step: 0.9, timestamp: 2026-12-17T23:31:06Z, outcome: skip, evidence_ref: null}   # --budget-remaining not given: budget_check_skipped: true
+{wave: 1, step: 1A, timestamp: 2026-12-17T23:31:06Z, outcome: ok, evidence_ref: null}   # grounding by Read and Grep: observation.py 125-310, changes.py 255-330, report.py 874-899, test_watch_contract.py 28-91; codegraph index fresh (see ../codegraph-grounding.md)
+{wave: 1, step: 1B.0, timestamp: 2026-12-17T23:31:06Z, outcome: ok, evidence_ref: artifacts/coverage-matrix.md}   # parsed 5, inferred 12
+{wave: 1, step: 1B.1, timestamp: 2026-12-17T23:31:06Z, outcome: ok, evidence_ref: null}   # total_tasks 7, no zero-task stop
+{wave: 1, step: 1B.2b, timestamp: 2026-12-17T23:31:06Z, outcome: warn, evidence_ref: artifacts/coverage-matrix.md}   # inferred 12 > parsed 5: coverage_degraded parsed-sparse; Tier 1 stop forbidden

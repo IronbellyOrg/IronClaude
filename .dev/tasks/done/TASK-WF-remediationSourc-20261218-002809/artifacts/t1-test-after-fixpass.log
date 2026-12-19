@@ -1,0 +1,7 @@
+FAILED tests/coord_watch/test_observation.py::test_a_settled_row_with_the_contract_note_and_the_gone_source_is_read
+FAILED tests/coord_watch/test_observation.py::test_a_settled_row_with_only_the_exit_note_is_read
+FAILED tests/coord_watch/test_observation.py::test_a_settled_row_with_both_notes_and_the_gone_source_is_read
+FAILED tests/coord_watch/test_observation.py::test_a_settled_terminal_ask_row_with_the_exit_note_is_read_and_is_not_a_decision
+FAILED tests/coord_watch/test_observation.py::test_a_live_shaped_payload_is_complete_with_no_unread_row
+FAILED tests/coord_watch/test_observation.py::test_the_local_gone_reason_equals_the_sweeps_constant
+======================== 6 failed, 100 passed in 0.60s =========================

@@ -1,0 +1,13 @@
+
+=================================== FAILURES ===================================
+_ test_a_person_ruling_for_a_light_person_on_a_story_outside_the_light_profile_is_refused _
+tests/skills/iteration_plan/test_rulings.py:686: in test_a_person_ruling_for_a_light_person_on_a_story_outside_the_light_profile_is_refused
+    _refused_for_the_candidates(
+tests/skills/iteration_plan/test_rulings.py:635: in _refused_for_the_candidates
+    assert code == 2 and "E-ITER-RULING-INVALID" in lines[0], lines
+E   AssertionError: ['ITERPLAN ruling add ok id=R1 kind=person key=WEB-12 by=session plan_hash=32f0bb756a77 run=iteration-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2095/test_a_person_ruling_for_a_lig0/runs/iteration-4-20261212-0600']
+E   assert (0 == 2)
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_rulings.py::test_a_person_ruling_for_a_light_person_on_a_story_outside_the_light_profile_is_refused
+================== 1 failed, 1 passed, 58 deselected in 1.11s ==================
+rc=0

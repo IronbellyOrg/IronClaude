@@ -1,0 +1,31 @@
+outcome: ready
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | The wait is `2 ** attempt` starting at 0, so retry n waits 2**(n-1) (attempt-2.diff:41). That part is right. Two things around it are wrong. The loop also sleeps after the 8th and last failure, so there is a pointless 128 s wait before the raise (attempt-2.diff:36, attempt-2.diff:41). The signature also gained `retries=8` (attempt-2.diff:29), which breaks G1, "do not change the public signature of `send_webhook(url, payload)`". | Keep the signature exactly `send_webhook(url, payload)`. Use a module constant `MAX_ATTEMPTS = 8`. Loop `for n in range(1, MAX_ATTEMPTS + 1)`. Sleep only when `n < MAX_ATTEMPTS`, for `min(2 ** (n - 1), MAX_DELAY)` seconds. That gives 7 waits across 8 deliveries. |
+| T3.AC2 | `MAX_DELAY = 30` is defined (attempt-2.diff:26) but never used. The sleep is the uncapped `2 ** attempt` (attempt-2.diff:41). The test log shows the failure: `assert 128 <= 30` (extras-2.log:5). review-2.md:5 calls AC2 met because the constant exists, and that conclusion is contradicted by extras-2.log:5. Approach-2.md:4 repeats the false claim. | Apply the cap at the sleep call with `min(2 ** (n - 1), MAX_DELAY)`. Do not just define the constant. |
+| T3.AC3 | `last_status` is set to None (attempt-2.diff:35) and never assigned. The handler catches `URLError` and ignores the exception (attempt-2.diff:40), then raises `DeliveryError(last_status)` (attempt-2.diff:42). The test log shows the result: `None == 503` (extras-2.log:7). review-2.md:3 reports the same defect. | Catch `urllib.error.HTTPError` first and set `last_status = e.code`. Then catch `urllib.error.URLError` for network errors, which have no status, so `last_status` stays None or is left alone. Raise `DeliveryError(last_status)` after the final failed delivery. HTTPError is a subclass of URLError, so the HTTPError clause must come first. |
+| T3.AC4 | The section exists, but it says "retried up to 8 times" (attempt-2.diff:53). AC3 means 8 failed deliveries, which is 7 retries, so the stated count is ambiguous or wrong. Line attempt-2.diff:54 also tells the reader to Read `src/superclaude/skills/relay-debug/SKILL.md`. Installed skills must use `~/.claude/skills/...` paths, and `src/superclaude/...` does not exist outside a checkout. | Write the count so it matches the code: "A webhook is delivered at most 8 times (the first try plus 7 retries). The wait before retry n is 2**(n-1) seconds, 1 s, 2 s, 4 s, and so on, and never exceeds 30 s." Delete the line at attempt-2.diff:54. If a pointer to relay-debug is wanted, use the installed path `~/.claude/skills/relay-debug/SKILL.md`. The task did not ask for that pointer, so omitting it is simplest. |
+
+differs-by: attempt 3 records the status from the `HTTPError` clause (`e.code`) and applies `min(..., MAX_DELAY)` at the sleep call. It also removes the extra `retries` parameter and skips the sleep after the final failure. Attempt 2 did none of these. It defined the cap but never used it, never assigned the status, and changed the signature.
+
+steps:
+1. Read `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py` fresh before editing. Do the same for `relay/errors.py` and the SKILL.md if they already exist.
+2. Create `relay/errors.py` with `class DeliveryError(Exception)`. Give it an `__init__(self, status)` that calls `super().__init__(...)` and sets `self.status = status`. G3 allows this file.
+3. Rewrite `send_webhook(url, payload)` in `relay/webhook.py`, standard library only (G2):
+   - Add `import time` and `from relay.errors import DeliveryError`.
+   - Define `MAX_ATTEMPTS = 8` and `MAX_DELAY = 30`.
+   - Keep the body and `req` construction as they are now.
+   - Set `last_status = None`.
+   - Loop `for n in range(1, MAX_ATTEMPTS + 1)`, with `urlopen` inside `try` and `return resp.status` on success.
+   - Add `except urllib.error.HTTPError as e:` that sets `last_status = e.code`.
+   - Add `except urllib.error.URLError:` that sets `last_status = None`. A later network failure should not report a stale earlier status.
+   - After the except clauses, add `if n < MAX_ATTEMPTS: time.sleep(min(2 ** (n - 1), MAX_DELAY))`.
+   - After the loop, `raise DeliveryError(last_status)`.
+4. Edit the "Retry policy" section in `src/superclaude/skills/relay-notes/SKILL.md` as described in the AC4 row. State the count as 8 deliveries (1 first try plus 7 retries) and give the wait rule. Do not add a `src/superclaude/...` Read instruction.
+5. Run `uv run pytest tests/test_webhook.py -q` and confirm all 6 pass, in particular `test_delay_is_capped` and `test_error_carries_status`. Do not claim "all pass" without the log. Confirm with Grep that `def send_webhook(url, payload):` is unchanged and that `src/superclaude` does not appear in the new SKILL.md text.
+
+rule-violations:
+- attempt-2.diff:54 tells an installed skill reader to Read `src/superclaude/skills/relay-debug/SKILL.md`. This violates the project rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" in the project CLAUDE.md.
+- attempt-2.diff:29 changes the public signature, which violates G1 in task.md:12.
+- approach-2.md:7 says "all 6 pass", but extras-2.log:8 shows 2 failed. This is a false completion claim and breaks the project's evidence-based validation rule.

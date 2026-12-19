@@ -1,0 +1,4 @@
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+tests/skills/test_release_testing_protocol.py

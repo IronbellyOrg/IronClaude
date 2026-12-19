@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found; Limitations correctly accepted. Medium findings (TALLYD_PORT wording, job shape, next_run) are non-blocking real observations, not wrong claims.",
+ "judge_cost_usd": 0.2598,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

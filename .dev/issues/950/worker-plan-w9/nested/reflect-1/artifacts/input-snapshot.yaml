@@ -1,0 +1,25 @@
+input_tree_sha256: 6dd52731a04feb3c537a6e396879077a4ae716872dc0c8d67daee23860ad53c0
+file_list:
+  - path: .dev/issues/950/worker-design/design-addendum-answer4.md
+    sha256: 9e964ccc951c7ba335709e12153fababa8a1125444f66261c97c659a5d381178
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/TASK-WF-planWorkPackageW-20261201-004017.md
+    sha256: 72df55ce92be19e5e99013f0bcd4495a984062491f90e2661d6ab9f289395fa3
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/artifacts/codegraph-grounding.md
+    sha256: dd9d2f5a1619e7fc10fb3a95def78dad27792a30eabdf67aff00f350fbf996c5
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/source.md
+    sha256: c6ad10aa341a1891d7b6292291bf601fcfa3af29f55f897b73881f9a015a39bd
+  - path: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    sha256: a5b36fa07ab111293d62dfff793eacf7ce225b213753eb29c9df145063280e3e
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: b2360be2f943f956225ab6003ef2cf1c02544fe5c8562bbe5ba7338f38cb8fcd
+  - path: src/superclaude/hooks/scripts/launch-level-guard.sh
+    sha256: d9d61c8a7c5e1873eab53d1b1d511ecb8880529294aec8ddffa03bb57a31e394
+  - path: tests/commands/test_worktrees_command.py
+    sha256: 7935105670e6fe1d7e59cf6176afc2b27031ceac6f1cf8a4d289b302700590d6
+  - path: tests/issue_pipeline/test_brief.py
+    sha256: 76263f5fd7e2d2e137da35161e7bfffe8aaeba2ed4edd750b158dceabb5aa9e1
+  - path: tests/skills/test_implement_commit_rules.py
+    sha256: 08be9e965d4e4b803ddb4fd916a22d6e58cb5aa24507e2e0661940f48f3b524e
+  - path: tests/skills/test_worker_contract.py
+    sha256: 3dd42983f306ae3871a3aa0b848f76d6846b4f4ab198e4cc32adfe730b03424f
+file_count: 11

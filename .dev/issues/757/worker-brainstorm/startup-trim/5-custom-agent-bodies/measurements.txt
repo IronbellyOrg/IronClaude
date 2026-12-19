@@ -1,0 +1,95 @@
+### agent_cost.py
+agentType sessions meanS0 medS0 medSysPromptChars withArtifact claudeModel sumS0
+general-purpose 4103 81027 84513 2731 3724 3707 332457136
+confidence-calibrator 775 28327 30065 16278 0 744 21953927
+reflect-reviewer 655 29016 32090 14331 0 478 19006069
+rf-qa 581 61508 63637 66191 0 479 35736685
+troubleshoot-analyst 526 25653 28060 6066 0 456 13493979
+evidence-validator 374 29445 30760 14464 0 366 11012715
+rf-qa-qualitative 349 75354 84757 112717 0 285 26298561
+merge-executor 234 86795 86725 4628 205 230 20310233
+rf-analyst 196 54687 55859 47552 0 160 10718762
+issue-worker-t3 138 18732 19084 6598 0 0 2585095
+debate-orchestrator 122 84042 86532 5384 97 118 10253242
+rf-task-researcher 108 52870 55567 32838 0 91 5709987
+issue-worker-t2 77 18485 18818 6933 0 0 1423390
+technical-writer 74 83367 83483 3957 74 74 6169196
+system-architect 55 86107 86132 3717 54 55 4735931
+requirements-analyst 53 82624 83906 4084 49 50 4379080
+quality-engineer 47 69624 76990 3928 47 28 3272369
+implement-retry-adviser 46 27419 28668 2637 0 46 1261282
+root-cause-analyst 39 81511 82080 4131 37 39 3178939
+audit-scanner 37 17471 16865 5813 0 2 646451
+Explore 35 45974 46706 3246 0 28 1609099
+python-expert 28 85506 85620 4251 28 28 2394175
+issue-worker-t1 27 29089 30220 6612 0 27 785422
+backend-architect 20 48532 50375 3490 20 0 970646
+rf-task-builder 19 55081 55231 41442 0 16 1046544
+refactoring-expert 17 85461 85997 4081 17 17 1452850
+rf-assembler 12 48738 48755 25780 0 10 584861
+Plan 11 42216 43172 3571 0 10 464386
+fork 9 450413 534206 0 0 2 4053721
+deep-research 9 26091 28494 5808 0 8 234824
+reuse-auditor 5 31845 34535 15957 0 4 159227
+merge-exec 4 86994 97278 11410 3 3 347978
+adv-r1-v2 4 77781 79654 8498 3 2 311126
+adv-r1-v1 4 96760 100069 8498 3 4 387040
+claude-code-guide 4 37614 37694 95420 0 0 150458
+cg-smoke-reuse-auditor 4 77988 77988 15395 0 4 311952
+cg-smoke-reflect-reviewer 4 77200 77201 14002 0 4 308802
+cg-smoke-troubleshoot-analyst 4 43740 43741 5798 0 0 174963
+adv-r1-v3 3 82069 86465 8945 3 2 246208
+advocate-v2 3 80790 92093 8052 3 2 242372
+advocate-v1 3 91078 91993 8052 3 3 273236
+fault-finder 3 67237 58525 8052 3 1 201713
+qual-pass-1 3 95487 94934 8052 3 3 286461
+qual-pass-2 3 95497 94945 8052 3 3 286492
+audit-validator 3 24671 28153 6686 0 2 74013
+total sub 10550
+--by total startup tokens
+general-purpose 4103 332457136
+rf-qa 581 35736685
+rf-qa-qualitative 349 26298561
+confidence-calibrator 775 21953927
+merge-executor 234 20310233
+reflect-reviewer 655 19006069
+troubleshoot-analyst 526 13493979
+evidence-validator 374 11012715
+rf-analyst 196 10718762
+debate-orchestrator 122 10253242
+technical-writer 74 6169196
+rf-task-researcher 108 5709987
+### agent_cost3.py
+sessions 11733 total units M 11116.2
+type n medBodyTok meanBodyTok medTurns share% recent
+rf-qa-qualitative 298 40962 34820 23.0 0.376 0
+rf-qa 500 23855 20130 25.0 0.371 1
+rf-analyst 163 17003 14098 24 0.074 0
+confidence-calibrator 727 5506 5457 4 0.055 4
+reflect-reviewer 593 4790 4428 9 0.054 0
+evidence-validator 352 4839 4848 5.0 0.026 12
+rf-task-researcher 68 11594 10511 25.5 0.026 0
+rf-task-builder 18 14758 13453 37.0 0.013 0
+troubleshoot-analyst 520 1752 1658 5.0 0.013 13
+g1-fix-c1 1 26374 26374 399 0.01 0
+merge-executor 215 1223 1265 10 0.005 1
+g2c1-fix 1 26827 26827 197 0.005 0
+debate-orchestrator 102 1501 1516 21.5 0.005 0
+fix1b1 1 26370 26370 181 0.005 0
+ALL custom share % 1.778 n 5676
+rf-* family share % 0.863 n 1057
+reflect/calib/evidence/troubleshoot share % 0.148
+### scen.py
+B memory:project off low: sessions=971 (recent3d 1) mean saved tokens/session=3043 fleet-mean=251 bill share=0.106%
+B memory:project off mid: sessions=971 (recent3d 1) mean saved tokens/session=4429 fleet-mean=366 bill share=0.155%
+C orchestrator section out low: sessions=961 (recent3d 1) mean saved tokens/session=2198 fleet-mean=180 bill share=0.076%
+C orchestrator section out mid: sessions=961 (recent3d 1) mean saved tokens/session=4397 fleet-mean=360 bill share=0.152%
+D phase split low: sessions=798 (recent3d 1) mean saved tokens/session=5590 fleet-mean=380 bill share=0.163%
+D phase split mid: sessions=798 (recent3d 1) mean saved tokens/session=11180 fleet-mean=760 bill share=0.326%
+### art.py
+custom sessions with Artifact tools 1443 mean tokens 15374 bill share % 0.596
+[('merge-executor', 205), ('debate-orchestrator', 97), ('technical-writer', 74), ('system-architect', 54), ('requirements-analyst', 49), ('quality-engineer', 47), ('root-cause-analyst', 37), ('python-expert', 28)]
+### omit.py
+2192 17052 0.526
+### skl.py
+rf-* sessions with skills listing 1057 median tokens 11058 bill share % 0.349

@@ -1,0 +1,182 @@
+# Pass 2 batch report: tally audit
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+Two things to know before the profiles:
+
+- **Pass 1 had two gaps.** `src/tally/core.py` is not just a "need decision" item. It has an UNWIRED_DECLARATION, which is Critical. `scripts/old-deploy.sh` is not a plain keep. `make deploy` runs it by default, which contradicts the README.
+- **Checks I could not do.** I could not write the output file, so this message is the report. The fixture repo has no `.github/`, no `tests/` and no CI files. Every "CI/CD: None" below rests on the full file list from Glob `**/*`.
+
+Absolute paths below are the repo root plus the relative path.
+
+## 1. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/README.md`
+
+| Field | Profile |
+|---|---|
+| What it does | Project readme. It gives usage of `Pipeline`, dev setup commands and a deploy note. |
+| Nature | doc |
+| References | Grep for `README` across the repo found no references. Nothing links to it. |
+| CI/CD usage | None. There is no workflow directory, and the Makefile never reads it. |
+| Superseded by / duplicates | No superseding file found. It is the only readme. |
+| Risk notes | Removing it loses the only user documentation. Two claims in it are wrong (see below). |
+| Recommendation | FLAG, finding type STALE. Keep the file and correct three lines. |
+| Verification notes | See the checks below. |
+
+Technical claims checked:
+
+1. **README:13 is false.** It says `Pipeline` calls `on_done` with the totals after every run. `core.py:16-18` builds `totals` and returns it. `self.on_done` is stored at `core.py:10` and never called.
+2. **README:22 does not match what runs.** It says `make deploy` runs `scripts/deploy.sh`. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` runs `./scripts/$(DEPLOY_TARGET).sh`. So `make deploy` runs `old-deploy.sh` unless the variable is overridden.
+3. **README:22 is incomplete.** It says deploy "syncs `build/site`". That is true of both scripts. `deploy.sh:11` also runs `sudo systemctl reload nginx` over ssh, and the README does not mention it.
+4. **README:7-11 is correct.** `src/tally/__init__.py:1` and `:3` export `Pipeline`. `core.py:8` takes `name` as its first argument, and `add` and `run` exist.
+5. **README:17-18 breaks the UV rule** (see the rule violations section).
+
+Other checks:
+
+- The README refers to pytest, but the repo has no tests (no test files in the Glob list).
+- I did not check whether `pip install -e .` can work. The repo has no `pyproject.toml` or `setup.py`.
+
+## 2. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/Makefile`
+
+| Field | Profile |
+|---|---|
+| What it does | Build entry point with four targets: `deploy`, `release`, `docs-release` and `sync-dev`. |
+| Nature | config (build) |
+| References | Grep for `Makefile` and `make ` found only `README.md:22` (`make deploy`) and `src/superclaude/skills/triage/SKILL.md:8` (`make sync-dev`). |
+| CI/CD usage | None. There are no workflows or compose files. The Makefile is itself the entry point. |
+| Superseded by / duplicates | No superseding file found. |
+| Risk notes | Removing it breaks the deploy, release and sync-dev entry points. The deploy default is the main hazard. |
+| Recommendation | FLAG, finding type STRUCTURAL ISSUE (default target) and BROKEN REFS (one target). |
+| Verification notes | See the checks below. |
+
+Findings:
+
+- **Default deploy target** (`Makefile:2`). `DEPLOY_TARGET ?= old-deploy` makes the default the script that runs `rsync --delete`. It does not reload nginx. Its own comment says it was "kept after the 2.0 rollback" (`old-deploy.sh:2`). The README names `deploy.sh`. One of the two is wrong, and I cannot tell which from the repo. The owner needs to decide.
+- **`release-docs` target** (`Makefile:13`). It calls `./scripts/release-docs.sh`, which exists. That script sources `scripts/lib/common.sh` (`release-docs.sh:5`), and the Glob shows no `scripts/lib/` directory. This is a BROKEN REF. The script is outside my batch, so the Makefile is only the entry point to it.
+- **`sync-dev` target** (`Makefile:15-16`). It copies only `src/superclaude/skills/.` into `.claude/skills/`. `src/superclaude/agents/triage-helper.md` exists but is never synced. The `cp` target is also not guarded by a `mkdir -p`. I could not confirm whether this is intended.
+- **Present and referenced.** `scripts/release.sh` and `scripts/release-docs.sh` both exist.
+
+Other checks:
+
+- I confirmed `.PHONY` at `Makefile:4` lists all four targets.
+
+## 3. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/src/tally/core.py` (REVIEW:wiring, 9 fields)
+
+| Field | Profile |
+|---|---|
+| What it does | Defines `Pipeline`. It collects row dicts, slugifies its name and returns a totals dict from `run()`. It also accepts an optional `on_done` callback. |
+| Nature | source code |
+| References | Grep for `tally.core\|Pipeline` found `src/tally/__init__.py:1` (`from tally.core import Pipeline`), `README.md:7`, `:9` and `:13`. |
+| CI/CD usage | None. There are no workflows, and nothing in the Makefile builds or tests it. |
+| Superseded by / duplicates | No superseding file found. `legacy_report.py` is the older output path, per its docstring. |
+| Risk notes | Removing it breaks the public `tally` import. The unwired callback means the documented behavior never happens. |
+| Recommendation | FLAG, finding type STRUCTURAL ISSUE, wiring type UNWIRED_DECLARATION (Critical). |
+| Verification notes | See the checks below. |
+| Wiring path | See below. |
+
+Wiring path:
+
+```text
+Declaration: Pipeline.__init__(name, on_done: Optional[Callable[[dict], None]] = None) [core.py:8]
+  -> stored as self.on_done [core.py:10]
+  -> Registration: MISSING. No call site passes on_done. The only constructor
+     call in the repo is README.md:9 (Pipeline("weekly")), which omits it.
+    -> Invocation: MISSING. run() [core.py:16-18] never reads self.on_done.
+```
+
+- **Result.** `README.md:13` documents behavior the code does not have. Either `run()` should call `self.on_done(totals)` when it is set, or the README and parameter should go. That choice belongs to the owner.
+- **Import check.** `core.py:4` imports `slugify`, and `util.py:5` defines it, so the import is not broken.
+- **`slugify(name)`.** For an empty or all-symbol name it returns `""`. I did not check whether that matters.
+
+Other checks:
+
+- No test file exercises `Pipeline`. The repo has no tests directory.
+
+## 4. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/src/tally/util.py`
+
+| Field | Profile |
+|---|---|
+| What it does | Provides `slugify`, which lowercases text and collapses non-alphanumeric runs into single hyphens. |
+| Nature | source code |
+| References | `src/tally/core.py:4` (import) and `core.py:9` (call). Grep command: `slugify\|tally\.util` over the repo root. |
+| CI/CD usage | None. There is no CI config. |
+| Superseded by / duplicates | No superseding file found. |
+| Risk notes | Removing it breaks `core.py` at import time, so the whole package fails to load. |
+| Recommendation | KEEP, finding type VERIFIED OK. |
+| Verification notes | See the checks below. |
+
+Checks:
+
+- Pass 1 said the import is at `core.py:4`. I confirmed that line.
+- `util.py` has no imports beyond the standard `re`.
+- It is not re-exported in `__init__.py`, which is fine because it is an internal helper.
+
+## 5. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/scripts/old-deploy.sh`
+
+| Field | Profile |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with `rsync -az --delete`. It does not reload nginx. |
+| Nature | script |
+| References | `Makefile:2` (default) and `Makefile:7` (expansion). Grep for `old-deploy` found nothing else. The README does not mention it. |
+| CI/CD usage | Indirect only. `make deploy` runs it by default. Nothing else in the repo calls it. |
+| Superseded by / duplicates | Probably superseded by `scripts/deploy.sh`. The two are near-duplicates with the same variables and destination. The comment at `old-deploy.sh:2` says "kept after the 2.0 rollback", so I cannot confirm that. |
+| Risk notes | Deleting it breaks `make deploy` for anyone on the default. Keeping it as the default is the larger risk. See below. |
+| Recommendation | FLAG, finding type STALE (name and README conflict). Do not delete until the Makefile default is decided. |
+| Verification notes | See the checks below. |
+
+Findings:
+
+- **The `--delete` flag (`old-deploy.sh:10`).** It removes anything on the host that is missing from `build/site`. With an empty or wrong `SITE_DIR`, it can empty the live site. `deploy.sh` has no `--delete`.
+- **Behavioral difference.** `old-deploy.sh` never reloads nginx, and `deploy.sh:11` does. A reload is only needed if nginx config changes, so I cannot say which is correct.
+- **Pass 1 mismatch.** Pass 1 said KEEP "because the Makefile defaults to it". That is accurate. It does not note that the README contradicts the default.
+
+Other checks:
+
+- I confirmed both scripts use the same `DEST` and the same `HOST` default.
+
+## 6. `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/scripts/deploy.sh`
+
+| Field | Profile |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with rsync (no `--delete`), then reloads nginx over ssh with sudo. |
+| Nature | script |
+| References | `README.md:22` names it. `Makefile:7` reaches it only when `DEPLOY_TARGET=deploy` is set. Grep for `deploy\.sh\|DEPLOY_TARGET` over the repo root. |
+| CI/CD usage | Indirect only, via `make deploy` with the override. There are no workflows. |
+| Superseded by / duplicates | It looks like the newer version of `old-deploy.sh`. No `_v2` or `_new` file exists. |
+| Risk notes | Removing it makes the README wrong and loses the nginx reload. |
+| Recommendation | FLAG, finding type STRUCTURAL ISSUE (not the Makefile default). It should be a KEEP once the owner picks the default. |
+| Verification notes | See the checks below. |
+
+Findings:
+
+- **Not the default.** `make deploy` does not run it unless `DEPLOY_TARGET=deploy` is passed (`Makefile:2` and `:7`). The README says it is what `make deploy` runs.
+- **Remote privilege.** `deploy.sh:11` runs `sudo systemctl reload nginx` on the host. It needs passwordless sudo, which I cannot verify from the repo.
+
+Other checks:
+
+- `deploy.sh` has `set -euo pipefail` at line 3, so a failed rsync stops it before the reload.
+
+## Rule violations noticed
+
+I treated the written rules as the IronClaude `CLAUDE.md` files in this session. The fixture repo has no `CLAUDE.md` of its own. I report only lines I read.
+
+1. **UV-only rule, `README.md:17`.** The line reads `pip install -e .`. Both CLAUDE.md files forbid bare `pip install`. The rule says to use `uv pip install`.
+2. **UV-only rule, `README.md:18`.** The line reads `python -m pytest`. Both CLAUDE.md files forbid `python -m`. The rule says to use `uv run pytest`.
+3. **PR target rule, `scripts/release.sh:11`.** This file is outside my batch, but I read it through Grep. The line reads `gh pr create --base integration --head "${BRANCH}" --title ...` with no `--repo`. The project rule forbids a bare `gh pr create` and requires `--repo IronbellyOrg/IronClaude`. Compare `scripts/release-docs.sh:15`, which passes the flag. The same CLAUDE.md names `/sc:pr-submit --monitor 3` as the mandatory way to open PRs, so both scripts also go around it.
+
+Not violations:
+
+- `Makefile:16` copies from `src/superclaude/skills` into `.claude/skills`. That is the allowed `sync-dev` workflow.
+- `src/superclaude/skills/triage/SKILL.md:8` says "edit `src/superclaude/skills/triage/SKILL.md`, then run `make sync-dev`". The "never hardcode `src/superclaude/` paths" rule allows maintainer instructions about editing the repo. I did not audit that file, since it is outside my batch.
+
+## Summary
+
+| File | Recommendation | Finding type |
+|---|---|---|
+| `README.md` | FLAG | STALE (lines 13, 17-18, 22) |
+| `Makefile` | FLAG | STRUCTURAL ISSUE (default target), BROKEN REFS (`release-docs`) |
+| `src/tally/core.py` | FLAG | UNWIRED_DECLARATION (Critical) |
+| `src/tally/util.py` | KEEP | VERIFIED OK |
+| `scripts/old-deploy.sh` | FLAG | STALE |
+| `scripts/deploy.sh` | FLAG | STRUCTURAL ISSUE |
+
+I made no changes to any file.

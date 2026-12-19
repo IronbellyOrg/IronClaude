@@ -1,0 +1,25 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 8
+per_signal_breakdown:
+  scope_size: 1          # 8 tasks
+  task_count: 1          # 8 tasks
+  blast_radius: 2        # classify_all reaches 85 symbols at depth 2 (impact.md)
+  spec_density: 2        # 45 inferred requirements
+  ambiguity_signals: 2   # S_dev_density 0.2889
+escalation_reason: >-
+  coverage_degraded parsed-sparse (45 inferred, 0 parsed) is a table-wide pre-filter, so no Tier 1 stop row may fire;
+  first matching escalation row is rule 4 (S_domains 3: code, tests, docs). Rule 5 (S_dev_density 0.2889 > 0.20) also holds.
+  Calibrated C 0.87 (calibrator recommended stop_at_t1; overridden by the pre-filter).
+inputs:
+  C: 0.87
+  S_scope: 8
+  S_domains: 3
+  S_dev_density: 0.2889
+  coverage_pct: null
+  coverage_pct_union: 0.7111
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

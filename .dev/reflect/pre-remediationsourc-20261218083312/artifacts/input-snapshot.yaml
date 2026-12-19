@@ -1,0 +1,29 @@
+input_tree_sha256: e2d43313dfee6b9e26fda905ce82fdfa3087e6e9bac55dee93f30cb617bce33d
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-082959/TASK-WF-remediationSourc-20261218-082959.md
+    sha256: da8fd6720612e6910774b66f07f916126adb385fc1cf49e37ced38e6dd58fd80
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-082959/source.md
+    sha256: 09e2c03056e3ed27c7ab9c425fe05677bf4d794f92399860fa933eb18b17845d
+  - path: scripts/release_prep.py
+    sha256: c3001beea92d4f4ff2d3805c731653d17b52488ab58aef36ff1453525a20cbb8
+  - path: src/superclaude/commands/release-prep.md
+    sha256: 0000c9d55ce97d8f9a93b4d70bc846d2cddf3403670645ed5d459f67ca71970c
+  - path: src/superclaude/skills/sc-release-prep-protocol/SKILL.md
+    sha256: c02d55d72e64d384bb1c983024d9a789b8bb9aa7fcbc5065714719f1ba0ad6ec
+  - path: tests/commands/test_release_prep_command.py
+    sha256: 97dd54f64202a2e6d4a9401161ef1eb56b002cfa52e3c977ad1ead03b5d25e8b
+  - path: tests/docs/test_release_procedure.py
+    sha256: 7cbe4e5db0b446a002d141dbbb480bb49157ce0de7cb6ee2b67e046a5e9901de
+  - path: tests/release_prep/test_parity.py
+    sha256: edc024aa80bd63576eda03fb1c6713934a0a90ef015951a7ae7df6b34365b625
+  - path: tests/skills/test_release_prep_ends_at_open_pr.py
+    sha256: 35c05e91cb45da2e2a4bba0a5296c4e065043b43dad70a2678e4a049370a4eaa
+  - path: tests/skills/test_release_prep_protocol.py
+    sha256: 2710ce3f8ae9179d21d367ed660dd7b8e1803fde8e07c29e7d214ac2f50722df
+  - path: tests/skills/test_release_prep_recovery.py
+    sha256: 460dd8bba3270030eb4da14eeeb9f719d1ba0c3ab3ea63746fee751f395fd0f7
+  - path: tests/skills/test_release_prep_runs_post_release.py
+    sha256: b642ee6c254953e340bef0216851241525cc329a9a91fab515c255e606b95629
+  - path: tests/skills/test_worker_contract.py
+    sha256: 07f25681fef4817a2ebb0ca80ddd6605c348944604f5b5c97f4d12a5a45505bc
+file_count: 13

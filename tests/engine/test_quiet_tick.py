@@ -289,28 +289,29 @@ def test_a_class_change_is_confirmed_across_quiet_ticks_and_sends_one_wake_after
     ).exists()  # the stand-in published no pair, and none was needed
 
 
-def test_a_first_scan_with_an_outstanding_decision_sends_one_capped_bootstrap_of_it(
-    lab,
-):
-    lab.tick(ASKING, t=0)
+def test_a_first_scan_with_an_outstanding_decision_sends_no_bootstrap(lab):
+    """Issue 989 (FR-027): the decision bootstrap is muted; `asks outstanding` shows the decision."""
+    lab.tick(ASKING, t=0, mode="refuse")
     lab.tick(ASKING, t=300)
 
+    assert lab.sent() == [] and lab.calls() == []
+
+
+def test_a_seeded_decision_stays_silent_and_a_later_non_decision_row_is_still_announced(
+    lab,
+):
+    later = [*ASKING, ["orca:d3", "working", None]]
+    lab.tick(ASKING, t=0)
+    lab.tick(ASKING, t=300)
+    assert lab.sent() == []  # the seed rows were in the baseline from the start
+
+    lab.tick(later, t=600)
+
     [event] = lab.sent()
-    [change] = event["payload"]["changes"]
-    assert change["kind"] == "bootstrap" and change["full_state"] is False
-    assert [r["row_id"] for r in change["rows"]] == ["orca:d2"]  # the decision only
+    assert [(c["kind"], c["row_id"]) for c in event["payload"]["changes"]] == [
+        ("new_row", "orca:d3")
+    ]
     assert event["body"].splitlines()[0] == f"{HEADER}{event['payload']['event_id']}"
-
-
-def test_a_refused_first_bootstrap_is_resent_as_the_same_bootstrap_not_as_new_rows(lab):
-    lab.tick(ASKING, t=0, mode="refuse")
-    lab.tick(ASKING, t=300, mode="accept")
-    lab.tick(ASKING, t=600, mode="accept")
-
-    first, second = lab.sent()
-    assert first["payload"]["event_id"] == second["payload"]["event_id"]
-    assert [c["kind"] for c in second["payload"]["changes"]] == ["bootstrap"]
-    assert len(lab.sent()) == 2  # the seed rows were in the baseline from the start
 
 
 def test_a_host_whose_scans_never_complete_shows_not_seeded_and_never_looks_healthy(

@@ -1,0 +1,18 @@
+== pre: rulesets
+[]== pre: selftest branch
+== POST protect-release-tags
+{"bypass_actors":[],"enforcement":"active","id":28081842,"name":"protect-release-tags","target":"tag"}
+== POST protect-integration
+{"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"enforcement":"active","id":28081844,"name":"protect-integration","target":"branch"}
+== POST protect-master
+{"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"enforcement":"active","id":28081845,"name":"protect-master","target":"branch"}
+== list
+28081844	protect-integration	active	branch
+28081845	protect-master	active	branch
+28081842	protect-release-tags	active	tag
+== rules/branches/master
+deletion non_fast_forward pull_request
+== rules/branches/integration
+deletion non_fast_forward pull_request
+== rules/tags (v6.1.0)
+0

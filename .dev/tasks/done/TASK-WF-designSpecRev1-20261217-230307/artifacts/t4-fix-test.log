@@ -1,0 +1,58 @@
+=== T4 fix pass (F1.2): hash recompute for closing lines ===
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 40 items
+
+tests/asks/test_spec_examples.py::test_document_holds_examples PASSED    [  2%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line109] PASSED [  5%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line110] PASSED [  7%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line111] PASSED [ 10%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line112] PASSED [ 12%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line113] PASSED [ 15%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line114] PASSED [ 17%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line115] PASSED [ 20%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line116] PASSED [ 22%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line117] PASSED [ 25%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line118] PASSED [ 27%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line119] PASSED [ 30%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line125] PASSED [ 32%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line126] PASSED [ 35%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line127] PASSED [ 37%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line128] PASSED [ 40%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line129] PASSED [ 42%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line130] PASSED [ 45%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line131] PASSED [ 47%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line132] PASSED [ 50%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line133] PASSED [ 52%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line134] PASSED [ 55%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line135] PASSED [ 57%]
+tests/asks/test_spec_examples.py::test_every_event_name_has_an_example PASSED [ 60%]
+tests/asks/test_spec_examples.py::test_every_written_flag_reason_has_an_example PASSED [ 62%]
+tests/asks/test_spec_examples.py::test_document_states_the_privacy_rule PASSED [ 65%]
+tests/asks/test_spec_examples.py::test_a_clean_example_passes_the_check PASSED [ 67%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[...] PASSED     [ 70%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[\u2026] PASSED  [ 72%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_fails PASSED         [ 75%]
+tests/asks/test_spec_examples.py::test_a_placeholder_hash_fails PASSED   [ 77%]
+tests/asks/test_spec_examples.py::test_an_edited_question_fails PASSED   [ 80%]
+tests/asks/test_spec_examples.py::test_a_wrong_code_fails PASSED         [ 82%]
+tests/asks/test_spec_examples.py::test_a_wrong_event_id_fails PASSED     [ 85%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_on_a_closing_line_fails[answered] PASSED [ 87%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_on_a_closing_line_fails[withdrawn] PASSED [ 90%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_on_a_closing_line_fails[corrected] PASSED [ 92%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_in_an_event_conflict_body_fails PASSED [ 95%]
+tests/asks/test_spec_examples.py::test_the_ask_table_is_true PASSED      [ 97%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_in_a_refused_body_fails PASSED [100%]
+
+============================== 40 passed in 1.32s ==============================
+rc=0
+--- ruff check
+All checks passed!
+--- ruff format --check
+1 file already formatted

@@ -2,21 +2,44 @@
 """Git and manifest helper of the sc-post-release-protocol skill (Python standard library only).
 
 Every call prints exactly one line, `RESOLVE <subcommand> <WORD> key=value ...`, and exits 0 for
-any decided outcome (2 for a usage error). The run reads the word and acts on it; it never
-re-derives by hand what this script decided.
+any decided outcome (2 for a usage error); the one exception is `drift`, which prints that summary
+line and then one `RESOLVE drift PATH <A|M|D|R> <group> <path>` line per changed path. The run
+reads the word and acts on it; it never re-derives by hand what this script decided.
 
   tag <version>        read-only: is the tag the published tag (local and origin, by commit)?
   lineage <version> [--refresh]
                        default branch (read live), fetch, and is the tag on that branch?
+  anchor <version> --commit <ref>
+                       is the commit a real commit, does it hold this version, and does it
+                       contain the default branch tip (ANCHOR_OK, ANCHOR_BAD_REF,
+                       ANCHOR_WRONG_VERSION, ANCHOR_VERSION_UNKNOWN); it fetches that one branch,
+                       see Writes below
   baseline <version> [--output <dir>] [--also <dir>]... [--default-branch <name>]
-                       the highest earlier release whose manifest is a usable baseline
-  stub <version> --dir <output-dir> --templates <skill base>/templates
-                       the two output files, `incomplete`, before any scanning starts
+                       the highest earlier release whose manifest is a usable baseline; a FOUND
+                       line also carries `anchor_commit=` and `anchor_check=` when that manifest
+                       stores a 40-hex anchor commit
+  stub <version> --dir <output-dir> --templates <skill base>/templates [--anchor <sha>] [--since <sha>]
+                       the two output files, `incomplete`, before any scanning starts; `--anchor`
+                       makes an anchored (before-tag) run, `--since` records where the delta starts;
+                       a tag-route stub beside a finished same-version manifest carries its anchor
+  drift --manifest <path> --head <ref>
+                       read-only: the paths that changed between the docs commit (the commit that
+                       added the manifest) and the head, grouped record, workflows, install, docs
+                       or code (DRIFT_OK with one PATH line each, or DRIFT_UNKNOWN with a reason)
+  outdir <version> --dir <output-dir>
+                       read-only, run before `audit.log` is opened: is the output folder, or the
+                       `audit.log` in it, reached through a symlink (OK, or REFUSED output-symlink)
   finish <version> --dir <output-dir> --lineage <passed|failed|unverified>
-                       mark the pair `complete`; a rerun's `.new` pair replaces the old pair
+                       mark the pair `complete`; a rerun's `.new` pair replaces the old pair; a pair
+                       that dropped or changed the stored anchor on the tag route, or an anchored
+                       pair whose anchor is not 40 hex, is refused (manifest-anchor-dropped,
+                       manifest-anchor-invalid)
 
-Writes: `tag` and `baseline` write nothing. `lineage` writes only remote-tracking refs and, when
+Writes: `tag`, `baseline`, `outdir` and `drift` write nothing (`drift` only reads, with `git rev-parse`,
+`show`, `log`, `diff` and `merge-base`). `lineage` writes only remote-tracking refs and, when
 the tag is not local yet, that one tag (fetched without force, so a tag is never moved or deleted).
+`anchor` writes what its one fetch of the default branch brings in, as the first fetch of `lineage`
+does: that branch's remote-tracking ref and any origin tag git follows automatically with it.
 `stub` and `finish` write only the two output files (and their `.new` pair) in `--dir`, each through
 a new randomly named temporary file, and refuse (`output-symlink`) a `--dir` reached through a
 symlink or an output file that is one; a finished manifest is never overwritten, and nothing is
@@ -25,8 +48,10 @@ deleted.
 Git is always called with an argument list, never through a shell, and with prompts off.
 """
 
+import copy
 import json
 import os
+import posixpath
 import re
 import shlex
 import subprocess
@@ -274,6 +299,105 @@ def cmd_lineage(args):
     emit("lineage", result, **out)
 
 
+# --- anchor ------------------------------------------------------------------------------------
+
+_ANCHOR_USAGE = "anchor <version> --commit <ref>"
+_TOML_TABLES = ("project", "package", "tool.poetry")
+
+
+def _toml_version(text):
+    """The `version = "..."` of the first package table (project, package, tool.poetry), or None."""
+    table = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            table = stripped.strip("[]").strip()
+        elif table in _TOML_TABLES:
+            match = re.match(r"""^version\s*=\s*["']([^"']+)["']""", stripped)
+            if match:
+                return match.group(1)
+    return None
+
+
+def _version_at(commit):
+    """The version the package metadata holds at `commit` (read with `git show`), or None."""
+    for name in ("pyproject.toml", "package.json", "Cargo.toml"):
+        code, text, _ = git("show", f"{commit}:{name}")
+        if code != 0:
+            continue
+        if name == "package.json":
+            try:
+                data = json.loads(text)
+            except ValueError:
+                continue
+            found = data.get("version") if isinstance(data, dict) else None
+            found = found if isinstance(found, str) and found.strip() else None
+        else:
+            found = _toml_version(text)
+        if found:
+            return found
+    return None
+
+
+def cmd_anchor(args):
+    version, opts = _parse(args, ("--commit",), _ANCHOR_USAGE)
+    ref = opts["--commit"]
+    # a value that starts with `-` would be read by git as an option, never as a ref
+    commit = None if ref.startswith("-") else _local_commit(ref)
+    if not commit:
+        emit("anchor", "ANCHOR_BAD_REF", ref=ref)
+        return
+    found = _version_at(commit)
+    wanted = version[1:] if version.startswith("v") else version
+    if found is not None and found != wanted:
+        emit("anchor", "ANCHOR_WRONG_VERSION", commit=commit, found=found)
+        return
+    branch, source = _default_branch()
+    fetch_ok, fetch_error = bool(branch), "-"
+    if branch:
+        code, _, err = git(
+            "fetch", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
+        )
+        if code != 0:
+            fetch_ok, fetch_error = False, _first_line(err)
+    reason = None
+    if not branch:
+        reason = "no-default-branch"
+    elif not fetch_ok:
+        reason = "fetch-failed"
+    elif source != "live":
+        reason = "fallback-default-branch"
+    code = 128
+    if branch:
+        # "the anchor contains the default branch tip": the last release is in its history
+        code, _, _ = git(
+            "merge-base", "--is-ancestor", f"refs/remotes/origin/{branch}", commit
+        )
+    if reason is None and code == 0:
+        lineage = "passed"
+    elif reason is None and code == 1:
+        lineage = "failed"
+    else:
+        lineage = "unverified"
+        reason = reason or "ancestry-check-failed"
+    out = {
+        "commit": commit,
+        "version": found or "-",
+        "lineage": lineage,
+        "default_branch": branch or "-",
+        "source": source,
+    }
+    if reason:
+        out["reason"] = reason
+    if fetch_error != "-":
+        out["fetch_error"] = fetch_error
+    emit(
+        "anchor",
+        "ANCHOR_OK" if found else "ANCHOR_VERSION_UNKNOWN",
+        **out,
+    )
+
+
 # --- baseline ----------------------------------------------------------------------------------
 
 MANIFEST_NAME = "post-release-manifest.json"
@@ -448,6 +572,17 @@ def cmd_baseline(args):
         if check == "TAG_DIFFERS"
         else {}
     )
+    # A manifest written by an anchored run stores the commit it scanned: say whether that object is
+    # still here (a hand rebase or a squash can orphan it). A manifest without a 40-hex one prints
+    # neither key and the diff base stays the tag.
+    stored = (_read_manifest(path) or {}).get("anchor_commit")
+    anchor = {}
+    if isinstance(stored, str) and re.fullmatch(r"[0-9a-f]{40}", stored):
+        present = git("cat-file", "-e", f"{stored}^{{commit}}")[0] == 0
+        anchor = {
+            "anchor_commit": stored,
+            "anchor_check": "OBJECT_OK" if present else "OBJECT_MISSING",
+        }
     emit(
         "baseline",
         "FOUND",
@@ -456,6 +591,7 @@ def cmd_baseline(args):
         ties=len(group),
         tag_check=check,
         **commits,
+        **anchor,
         **report,
     )
 
@@ -463,11 +599,44 @@ def cmd_baseline(args):
 # --- stub and finish ---------------------------------------------------------------------------
 
 REPORT_NAME = "post-release-report.md"
+AUDIT_NAME = "audit.log"
 LINEAGE_VALUES = ("passed", "failed", "unverified")
-_STUB_USAGE = "stub <version> --dir <output-dir> --templates <skill base>/templates"
+_STUB_USAGE = (
+    "stub <version> --dir <output-dir> --templates <skill base>/templates"
+    " [--anchor <sha>] [--since <sha>]"
+)
 _FINISH_USAGE = (
     "finish <version> --dir <output-dir> --lineage <passed|failed|unverified>"
 )
+_SHA = re.compile(r"[0-9a-f]{40}")
+_E2E_NOTE = (
+    "install proof owned by release testing, rows U1 to U3 and A1 to A4, "
+    "on the commit that holds these edits"
+)
+
+
+def _optional(args, names, usage_text):
+    """(args without the optional `--flag value` pairs, {flag: value}).
+
+    A repeat, a missing value, an empty value or a value that is itself a flag is a usage error. The
+    strict `_parse` that follows still refuses every flag it does not list.
+    """
+    rest, values, i = [], {}, 0
+    while i < len(args):
+        if args[i] in names:
+            if (
+                i + 1 >= len(args)
+                or args[i] in values
+                or not args[i + 1]
+                or args[i + 1].startswith("--")
+            ):
+                usage(usage_text)
+            values[args[i]] = args[i + 1]
+            i += 2
+        else:
+            rest.append(args[i])
+            i += 1
+    return rest, values
 
 
 def _parse(args, flags, usage_text):
@@ -523,7 +692,13 @@ def _symlinked(out):
     absolute = Path(os.path.abspath(out))
     if os.path.realpath(absolute) != str(absolute):
         return True
-    names = (MANIFEST_NAME, REPORT_NAME, MANIFEST_NAME + ".new", REPORT_NAME + ".new")
+    names = (
+        MANIFEST_NAME,
+        REPORT_NAME,
+        MANIFEST_NAME + ".new",
+        REPORT_NAME + ".new",
+        AUDIT_NAME,
+    )
     return any((absolute / name).is_symlink() for name in names)
 
 
@@ -543,7 +718,9 @@ def _with_status(text, status):
 
 
 def cmd_stub(args):
+    args, optional = _optional(args, ("--anchor", "--since"), _STUB_USAGE)
     version, opts = _parse(args, ("--dir", "--templates"), _STUB_USAGE)
+    anchor, since = optional.get("--anchor"), optional.get("--since")
     out, templates = Path(opts["--dir"]), Path(opts["--templates"])
     manifest_template = templates / MANIFEST_NAME
     report_template = templates / REPORT_NAME
@@ -557,7 +734,7 @@ def cmd_stub(args):
     if _symlinked(out):
         emit("stub", "REFUSED", reason="output-symlink")
         return
-    mode, final = "fresh", out / MANIFEST_NAME
+    mode, final, existing = "fresh", out / MANIFEST_NAME, None
     if final.exists():
         existing = _read_manifest(final)
         if existing is None or existing.get("version") != version:
@@ -569,11 +746,24 @@ def cmd_stub(args):
             emit("stub", "REFUSED", reason="existing-manifest-not-replaceable")
             return
     suffix = ".new" if mode == "beside" else ""
-    manifest = dict(template, version=version, tag=version)
-    manifest.update(status="incomplete", lineage="unverified")
+    manifest = copy.deepcopy(template)
+    manifest.update(version=version, tag=version, status="incomplete")
+    manifest.update(lineage="unverified")
+    # The carry rule: a tag-route run beside a finished same-version manifest keeps its stored anchor,
+    # so a repair run after the tag never destroys it (`finish` refuses a pair that dropped it).
+    carried = (existing or {}).get("anchor_commit") if mode == "beside" else None
+    carried = carried if isinstance(carried, str) and carried else None
+    stored = anchor or carried
+    manifest.update(
+        anchor_kind="commit" if anchor else "tag", anchor_commit=stored, since=since
+    )
+    if anchor:
+        e2e = manifest["workstreams"]["C_install_deploy"]["e2e"]
+        e2e.update(ran=False, result="not-applicable", note=_E2E_NOTE)
     report = report_template.read_text(encoding="utf-8")
-    for placeholder in ("`<version>`", "`<tag>`"):
-        report = report.replace(placeholder, f"`{version}`")
+    report = report.replace("`<anchor_commit>`", f"`{stored or 'none (tag route)'}`")
+    report = report.replace("`<tag>`", f"`{'untagged' if anchor else version}`")
+    report = report.replace("`<version>`", f"`{version}`")
     out.mkdir(parents=True, exist_ok=True)
     manifest_path, report_path = (
         out / (MANIFEST_NAME + suffix),
@@ -622,6 +812,20 @@ def cmd_finish(args):
     if tag != version:
         emit("finish", "REFUSED", reason="manifest-other-tag")
         return
+    anchor = data.get("anchor_commit")
+    if data.get("anchor_kind") == "commit" and not (
+        isinstance(anchor, str) and _SHA.fullmatch(anchor)
+    ):
+        emit("finish", "REFUSED", reason="manifest-anchor-invalid")
+        return
+    if beside and data.get("anchor_kind") != "commit":
+        # A tag-route rerun carries the anchor of the finished manifest beside it unchanged: a pair
+        # that lost it, or holds another value, would make the next release diff from somewhere else.
+        old = _read_manifest(out / MANIFEST_NAME)
+        stored = old.get("anchor_commit") if old and _is_complete(old) else None
+        if stored and anchor != stored:
+            emit("finish", "REFUSED", reason="manifest-anchor-dropped")
+            return
     if not report_path.is_file():
         emit("finish", "REFUSED", reason="report-missing")
         return
@@ -646,12 +850,185 @@ def cmd_finish(args):
     )
 
 
+# --- drift -------------------------------------------------------------------------------------
+
+_DRIFT_USAGE = "drift --manifest <path> --head <ref>"
+_RECORD_FILES = ("post-release-report.md", "post-release-manifest.json", "audit.log")
+_INSTALL_NAMES = (
+    "Makefile",
+    "pyproject.toml",
+    "package.json",
+    "Cargo.toml",
+    "go.mod",
+    "setup.py",
+    "setup.cfg",
+)
+_INSTALL_PREFIXES = ("install", "setup", "Dockerfile", "docker-compose")
+_INSTALL_FOLDERS = (
+    "deploy/",
+    "migrations/",
+    "configs/",
+    "systemd/",
+    "charts/",
+    "helm/",
+    "db/",
+)
+
+
+def _drift_group(path, record_folder):
+    """record, workflows, install, docs, code: tested in this order, so a script under `docs/`
+    is `install` and is never hidden among the docs. A classification, not a limit."""
+    folder, _, name = path.rpartition("/")
+    if folder == record_folder and name.removesuffix(".new") in _RECORD_FILES:
+        return "record"
+    if path.startswith(".github/workflows/"):
+        return "workflows"
+    if (
+        name.endswith((".sh", ".sql"))
+        or name in _INSTALL_NAMES
+        or name.startswith(_INSTALL_PREFIXES)
+        or path.startswith(_INSTALL_FOLDERS)
+    ):
+        return "install"
+    if name.endswith(".md") or path.startswith("docs/"):
+        return "docs"
+    return "code"
+
+
+def _repo_relative(value, root):
+    """The path as a repo-relative POSIX path, or None when it points outside the repository."""
+    path = Path(value)
+    if path.is_absolute():
+        try:
+            path = path.resolve().relative_to(root)
+        except ValueError:
+            return None
+    text = posixpath.normpath(path.as_posix())
+    return None if text in (".", "..") or text.startswith("../") else text
+
+
+def _name_status(docs, head):
+    """[(kind, [paths])] of `git diff --name-status -M <docs> <head>`, or None when git fails."""
+    code, out, _ = git("diff", "--name-status", "-M", "-z", docs, head)
+    if code != 0:
+        return None
+    tokens, entries, i = out.split("\0"), [], 0
+    while i < len(tokens) and tokens[i]:
+        kind = tokens[i][0]
+        width = 2 if kind in "RC" else 1
+        entries.append(("M" if kind == "T" else kind, tokens[i + 1 : i + 1 + width]))
+        i += 1 + width
+    return entries
+
+
+def cmd_drift(args):
+    values, i = {}, 0
+    while i < len(args):
+        flag = args[i]
+        if (
+            flag not in ("--manifest", "--head")
+            or flag in values
+            or i + 1 >= len(args)
+            or not args[i + 1]
+            or args[i + 1].startswith("--")
+        ):
+            usage(_DRIFT_USAGE)
+        values[flag] = args[i + 1]
+        i += 2
+    if set(values) != {"--manifest", "--head"}:
+        usage(_DRIFT_USAGE)
+
+    def unknown(manifest, reason):
+        emit("drift", "DRIFT_UNKNOWN", manifest=manifest, reason=reason)
+
+    ref, manifest = values["--head"], _repo_relative(values["--manifest"], _repo_root())
+    head = None if ref.startswith("-") else _local_commit(ref)
+    if not head:
+        return unknown("missing", "head-unreadable")
+    code, text, _ = git("show", f"{head}:{manifest}") if manifest else (1, "", "")
+    if code != 0:
+        return unknown("missing", "manifest-missing")
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        return unknown("invalid", "manifest-invalid")
+    anchor = data.get("anchor_commit")
+    if not (isinstance(anchor, str) and _SHA.fullmatch(anchor)):
+        return unknown("invalid", "no-anchor")
+    # The base is the docs commit, not the anchor: the sync's own edits are children of the anchor.
+    code, out, _ = git(
+        "log",
+        "--no-merges",
+        "--diff-filter=A",
+        "--format=%H",
+        "-1",
+        head,
+        "--",
+        manifest,
+    )
+    docs = out.strip() if code == 0 else ""
+    if not docs:
+        return unknown("missing", "no-docs-commit")
+    if git("merge-base", "--is-ancestor", anchor, head)[0] != 0:
+        return unknown("invalid", "unrelated-history")
+    entries = _name_status(docs, head)
+    if entries is None:
+        return unknown("missing", "head-unreadable")
+    before = git("show", f"{docs}:{manifest}")[1]
+    record_folder = posixpath.dirname(manifest)
+    rows = [
+        (kind, _drift_group(paths[-1], record_folder), paths) for kind, paths in entries
+    ]
+    counts = {g: sum(1 for _, group, _ in rows if group == g) for g in _GROUPS}
+    emit(
+        "drift",
+        "DRIFT_OK",
+        manifest="present" if before == text else "changed",
+        anchor=anchor,
+        docs_commit=docs,
+        head=head,
+        changed=len(rows),
+        renamed=sum(1 for kind, _, _ in rows if kind == "R"),
+        deleted=sum(1 for kind, _, _ in rows if kind == "D"),
+        **counts,
+    )
+    for (
+        kind,
+        group,
+        paths,
+    ) in rows:  # never truncated; a rename prints both of its paths
+        print(f"RESOLVE drift PATH {kind} {group} {' '.join(map(shlex.quote, paths))}")
+
+
+_GROUPS = ("code", "install", "workflows", "docs", "record")
+
+_OUTDIR_USAGE = "outdir <version> --dir <output-dir>"
+
+
+def cmd_outdir(args):
+    """Read-only: is the output folder, and the `audit.log` in it, free of symlinks?
+
+    The run opens `audit.log` in append mode in Wave 0, before `stub` runs, so this check comes
+    first; it writes nothing and creates nothing.
+    """
+    _version, opts = _parse(args, ("--dir",), _OUTDIR_USAGE)
+    if _symlinked(Path(opts["--dir"])):
+        emit("outdir", "REFUSED", reason="output-symlink")
+        return
+    emit("outdir", "OK")
+
+
 COMMANDS = {
     "tag": cmd_tag,
     "lineage": cmd_lineage,
+    "anchor": cmd_anchor,
     "baseline": cmd_baseline,
     "stub": cmd_stub,
     "finish": cmd_finish,
+    "drift": cmd_drift,
+    "outdir": cmd_outdir,
 }
 
 

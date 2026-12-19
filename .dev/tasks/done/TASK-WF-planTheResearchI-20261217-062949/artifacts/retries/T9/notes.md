@@ -1,0 +1,5 @@
+c7b0a5ea5ad580e4c914f04fd3d3f59e6192e92c
+A1 r1-1 F1.1 minor ./artifacts/measurements.md:19 ac=T9.AC1 n,n,n,n Medium follow-up candidate: rule 2.4 takes the last line marked with a verification fact as the answer line, so for large-variant-b the repeated Testing Methods text after the verification matrix raises the lookup count (20, against about 11 for a reader who stops at the matrix); variant C still has the lowest count, so the ranking does not change.
+A1 r1-1 F1.2 note ./artifacts/measurements.md:73 ac=scope n,n,n,n Judgment 6.4 cites the unnecessary-text columns as evidence of repeated verification facts, but those columns count only lines without a fact mark, so the repetition is not shown by them.
+A1 r1-1 F1.3 note ./artifacts/measurements.md:59 ac=scope n,n,n,n Rows 4.1 to 4.3, 4.5, 5.1, 5.3 and 5.6 are tagged SOURCE but cite a script, a row or a README without a path and line.
+A1 r1-1 F1.4 note ./artifacts/measurements.md:52 ac=T9.AC3 n,n,n,n Row 4.4 is tagged MEASURED but records no saved shell output, only that the two outputs were compared by eye, and count.py hardcodes its root folder.

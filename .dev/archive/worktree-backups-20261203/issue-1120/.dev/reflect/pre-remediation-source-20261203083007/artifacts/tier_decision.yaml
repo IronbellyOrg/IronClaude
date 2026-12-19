@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 6               # C 0.68 < 0.85 on the Tier 1 card; also rule 4 (S_domains 3) and rule 5 (S_dev_density 6/21 = 0.286 > 0.20), mechanical
+coverage_degraded: parsed-sparse   # Step 1B.2b: parsed_count 0, inferred_count 21; table-wide pre-filter forbids any T1 STOP row
+surface_unreached: null
+composite_score: 6                 # recording only
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 2
+escalation_reason: "coverage_degraded parsed-sparse (no requirement IDs in the spec); calibrated C 0.68 below 0.85; S_dev_density 0.286"
+t2_engine_requested: null          # --t2-engine not passed (default legacy)
+t2_engine_effective: legacy
+panel_fallback_reason: null

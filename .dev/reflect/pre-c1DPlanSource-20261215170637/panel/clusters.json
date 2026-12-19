@@ -1,0 +1,280 @@
+{
+  "agreement_clusters": [
+    "C2"
+  ],
+  "blocking_clusters": 2,
+  "calibration_coverage": {
+    "calibrated_findings": 8,
+    "clustered_findings": 8
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C1"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 19,
+    "unresolved": 0
+  },
+  "cluster_agreement": 0.9166666666666666,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Task 7 fixes 'after its retries' only at page lines 499 and 843, but page line 1062 (copy 1064) has the same sentence, so the rg-prints-nothing checks of Tasks 7 and 8 cannot pass as worded.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.9,
+        0.7,
+        0.9,
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "23bd1555de0184581f9fd3767757bc6ad8488a63f264dd002d54ae9553710a90",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 118,
+            "line_start": 113,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-3"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "02fe2a49a84b2935a53ec479364ae14496a4341b2544e333acb6376b55ad0c00",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 113,
+            "line_start": 113,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-3",
+            "R-4"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "23bd1555de0184581f9fd3767757bc6ad8488a63f264dd002d54ae9553710a90",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 119,
+            "line_start": 112,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-3"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "8df89914fe0ce924619f7d6207822b0600faf11eab750a1d821146ff0e4d10da",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 91,
+            "line_start": 86,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-4"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 2 compares only the first joined folder name. A new planning-run file under the existing handoff folder leaves the allowed pair unchanged, so the scan can pass without documenting the new use, contrary to R-2.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.8,
+        0.15,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "c2026a90cb4adcdebd6b929c251c6e8a733202a9505ded55e4a629fbbc224b24",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 55,
+            "line_start": 55,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-2"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.15,
+          "fp": "c2026a90cb4adcdebd6b929c251c6e8a733202a9505ded55e4a629fbbc224b24",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 55,
+            "line_start": 54,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-2"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "c2026a90cb4adcdebd6b929c251c6e8a733202a9505ded55e4a629fbbc224b24",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 59,
+            "line_start": 52,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-2"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9166666666666666,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 7 acceptance names 'the two uses at lines 125 and 127', but the page has one line (125) with three router words and no line 127; 127 is the copy's counterpart.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "cbdc7fa35f0bdb1bb9e52ba339dcd154b58e6ea44524231da6bcad77b7c172a7",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 118,
+            "line_start": 118,
+            "path": ".dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-5"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4722222222222222,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

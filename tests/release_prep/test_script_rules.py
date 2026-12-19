@@ -24,7 +24,7 @@ WORDS = {
 SHAPE = re.compile(
     r"^RELEASE_PREP (?P<word>[A-Z_]+)"
     r"(?: version=[0-9]+\.[0-9]+\.[0-9]+)?(?: base=\S+)?(?: pr=[0-9]+)?(?: commit=[0-9a-f]{40})?"
-    r"(?: state=committed)?(?: (?:token|leg)=[a-z_]+)? next: \S.*$"
+    r"(?: state=(?:committed|synced))?(?: (?:token|leg)=[a-z_]+)? next: \S.*$"
 )
 
 
@@ -100,6 +100,7 @@ def test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word(
 def test_the_shape_accepts_the_state_field_and_rejects_an_unknown_field():
     head = "RELEASE_PREP PREP_IN_PROGRESS version=6.2.0 base=dev"
     assert SHAPE.match(f"{head} state=committed next: go")
+    assert SHAPE.match(f"{head} state=synced next: go")
     assert not SHAPE.match(f"{head} state=other next: go")
     assert not SHAPE.match(f"{head} extra=1 next: go")
     assert not SHAPE.match(

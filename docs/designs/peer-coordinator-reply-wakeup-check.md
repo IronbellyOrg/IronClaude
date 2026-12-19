@@ -83,7 +83,7 @@ Retrospective search (S4), the numbers of the run:
 | Removed by path: this plan package and its superseded originals (`TASK-WF-designSpec-20261211-*` under `.dev/tasks/to-do/`, `.dev/tasks/done/` and `.dev/tasks/archive/`) | 18 hits in 12 files |
 | Removed by path: `.dev/issues/1091/` | 0 hits |
 | Remaining | 7 hits in 5 files |
-| Remaining, a file that records another session's turns | 3 hits in 1 file (`.dev/experiments/346-validation/phase1/scratch/p1_txt.tsv`): counted, never cited or read further |
+| Remaining, a file that records another session's turns | 3 hits in 1 file (`.dev/experiments/346-validation/phase1/scratch/p1_txt.tsv`, now inside `.dev/experiments/346-validation.tgz`): counted, never cited or read further |
 | Remaining, documentation summaries of an earlier research task | 4 hits in 4 files (under `.dev/tasks/to-do/TASK-RESEARCH-sub-orchestrator-mode-20261108-181115/`): they quote the page of S3 or its URL and show no message arriving; counted, not cited |
 
 Event table (send, queue, arrival, turn start, processing, with competing triggers such as timers, human input and unrelated tool rounds): no event of an incoming message to a waiting receiver is entered, because no retrospective hit is citable. No retrospective observation found.

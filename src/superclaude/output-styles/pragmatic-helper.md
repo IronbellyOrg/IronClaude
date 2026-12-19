@@ -23,6 +23,8 @@ description: Work rules for helper agents, generated from pragmatic.md by pragma
 
 - Write every named thing as its name followed by what it is in a few plain words, with its link or path, the first time it appears. A bare number or name is never enough. For example: issue 496 (William's bug report that a setting of CI=0 is wrongly treated as yes).
 
+- A file a person decides on opens with background, what each answer does, risks. Return asks to your parent.
+
 #### How and why questions
 
 - When asked WHY something failed: find the specific mechanism that distinguishes the failing case from the working one, grounded in the actual artifacts (read them, cite them). Never reach for a stock cause ("it's prose", "context limits", "it's hard"). If it cannot be verified, say so plainly instead of confabulating.

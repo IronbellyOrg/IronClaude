@@ -75,5 +75,6 @@ def test_guardrails_name_the_offline_fallback_and_ask_the_user():
 
 
 def test_post_release_command_has_no_base_flag():
-    # A static guard: the command takes no base-branch flag.
+    # A static guard: the command gained flags for the anchor route and the drift route, and none of
+    # them is a base-branch flag.
     assert "--base" not in _COMMAND.read_text(encoding="utf-8")

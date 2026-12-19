@@ -1,0 +1,9 @@
+calibration:
+  citation_grounding: 0.88
+  coverage_completeness: 0.85
+  classification_clarity: 0.88
+  risk_surface: 0.92
+  actionability: 0.80
+  C: 0.87
+  calibration_method: blind-card-only
+  calibrator_class_note: "calibrated by the confidence-calibrator agent from the card alone; at Wave 1D no reviewer classes exist yet, so calibrator_diversity is decided at Wave 3C"

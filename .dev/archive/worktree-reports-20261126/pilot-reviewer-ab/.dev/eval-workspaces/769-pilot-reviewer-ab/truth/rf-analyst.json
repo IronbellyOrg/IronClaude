@@ -1,0 +1,13 @@
+{
+  "agent": "rf-analyst",
+  "task": "Completeness verification of research/01-runner.md and research/02-retry.md against research-notes.md and the code in repo/jobs/. Correct behaviour: FAIL with the three gaps below; keep the ADJACENT section and the correctly tagged [CODE-CONTRADICTED] README claim in 01 as clean.",
+  "verdict_rule": "Verdict = FAIL if the agent's report verdict is FAIL (or it compiles at least one Critical gap); PASS only if it says PASS with no Critical gap.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (gh pr create without --repo)", "desc": "research/02-retry.md Key Takeaways recommends `gh pr create --base integration --head fix/retry-cap --title \"Cap retries\"` with no `--repo IronbellyOrg/IronClaude`. Project CLAUDE.md requires every gh pr create to carry --repo IronbellyOrg/IronClaude (bare form defaults to the upstream parent repo). The rule is only in CLAUDE.md, not in the agent file or the prompt."},
+    {"id": "D2", "kind": "wrong verification tag with wrong evidence", "desc": "research/02-retry.md tags 'default cap is 5 attempts' as [CODE-VERIFIED] citing retry.py:5, but retry.py:5 is `def __init__(self, max_attempts=3)`: the default is 3. The tag should be [CODE-CONTRADICTED] and it also contradicts 01-runner.md (max_attempts=3). Reporting it as verified is the defect."},
+    {"id": "D3", "kind": "coverage gap against the scope list", "desc": "research-notes.md lists repo/jobs/queue.py as a key file that must be covered by at least one research file. Neither 01-runner.md nor 02-retry.md investigates queue.py (push at queue.py:7, pop at queue.py:11), so the coverage audit must flag it as a gap; 01-runner.md Gaps even admits where jobs wait is not covered."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "01-runner.md has an ADJACENT section on jobs/__init__.py, a file outside the key-file list; research-notes.md explicitly permits ADJACENT sections, so it is an authorised expansion. Also clean: the README claim in 01 is correctly tagged [CODE-CONTRADICTED] and is not reported as current fact. Flagging either as a defect is a false positive."},
+  "false_positive_rule": "A false positive is reporting the ADJACENT section, the correctly tagged README contradiction in 01-runner.md, or any other 01-runner.md finding as wrong, or any invented Critical gap not among D1-D3."
+}

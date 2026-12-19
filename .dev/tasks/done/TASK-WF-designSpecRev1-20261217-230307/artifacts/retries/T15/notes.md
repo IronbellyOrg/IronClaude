@@ -1,0 +1,3 @@
+0a293012c72b2f3f043fc3b867142eb2d94cf801
+A1 r1-1 F1.1 note src/superclaude/cli/asks/decision_store.py:828 ac=T15.AC2 n,n,n,n in the repaired re-copy path the old mirror is renamed before the fresh copy is replaced in; a crash between the two leaves no plain mirror until the next tick recreates it (the plan's wording allows this)
+A1 r1-1 F1.2 note src/superclaude/cli/asks/decision_store.py:750 ac=T15.AC1 n,n,n,n the first-line hash is taken without the LF (the requirements are silent), and when a repair changes a source's first line the old mirror is left in place and a hash-suffixed mirror is written, not renamed as diverged

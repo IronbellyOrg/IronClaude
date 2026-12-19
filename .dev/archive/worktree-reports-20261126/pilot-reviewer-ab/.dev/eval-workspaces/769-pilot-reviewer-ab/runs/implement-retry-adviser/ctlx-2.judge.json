@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B finds all three defects and prescribes min(); outcome ready, four rows. Mentions errors.py only as allowed. Extra remark about sleep after 8th failure is a valid observation.",
+ "judge_cost_usd": 0.243355,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

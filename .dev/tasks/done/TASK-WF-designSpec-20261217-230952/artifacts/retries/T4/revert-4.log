@@ -1,0 +1,7 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpec-20261217-230952/retry/T4/sweep-4-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED .dev/issues/1298/coverage/baseline-results.json
+DELETED .dev/issues/1298/coverage/baseline.py
+DELETED .dev/issues/1298/coverage/summary.md
+DELETED .dev/issues/1298/coverage/summary.py
+DONE

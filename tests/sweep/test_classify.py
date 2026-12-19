@@ -741,6 +741,32 @@ def test_rule1_gate_policy_none_declines_and_a_wait_reaches_rule_4(now):
     assert declined.class_name != WAITING and N_ASK in declined.notes
 
 
+@pytest.mark.parametrize(
+    ("outcome", "lifecycle"),
+    [
+        ("succeeded", "settled"),
+        ("partial", "settled"),
+        ("failed", "settled"),
+        (None, "unknown"),
+        ("in_progress", "running"),
+    ],
+)
+def test_the_lifecycle_the_change_watcher_reads_leaves_to_json_with_its_row(
+    now, outcome, lifecycle
+):
+    """Issue 1443: the change watcher reads a row as settled only when ``detail.dimensions.lifecycle``
+    is exactly "settled", so the real producer is pinned here: the row and its JSON agree."""
+    ctx = make_ctx(now)
+    result = run(sweep_input(now, orca_rows=[orca(outcome=outcome)]), ctx)
+
+    data = report_module.to_json(result, ctx, "")
+
+    assert by_id(result)["orca:D1"].row.lifecycle == lifecycle
+    assert [
+        (r["row_id"], r["detail"]["dimensions"]["lifecycle"]) for r in data["rows"]
+    ] == [("orca:D1", lifecycle)]
+
+
 def test_rule1_without_orca_row_declines_unless_ruling_halt(now):
     plain = classify(row(contract=contract("blocked", reason="q")), make_ctx(now))
     assert (plain.class_name, plain.notes) == (UNKNOWN, (N_NOT_OBSERVED,))

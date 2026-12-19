@@ -1,0 +1,28 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "ab19e5067e4d00a9a",
+  "allowance_state": null,
+  "basis": "no predicted paths; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": null,
+  "entries": [],
+  "headline": {
+    "complexity": "- Complexity: medium",
+    "effort_estimate": "- Effort estimate: 6.5 hours",
+    "source": "total",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [],
+  "projected_hours": null,
+  "run": "20261217T033847Z-3661d4",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": null,
+  "total": "6.5",
+  "working_time": null
+}

@@ -1,0 +1,9 @@
+## Owner approvals recorded from chat, 2026-11-27
+
+Recorded by the coordinator agent from the owner's chat messages of 2026-11-27. The owner gave these in chat; this comment only records them.
+
+1. **Decision D1 (partial reversal of the 2026-11-05 alias-only rule, issue 384): approved.** The owner wrote "I approve decision D1 to a partial reversal". Primitives may name tier ids and maintained named model ids. The owner did not say whether that covers agent frontmatter only or also skills and commands, so that part is still open. No other decision from the brainstorm (D2 to D13) was answered.
+2. **Access.** ccsession and the workspace configuration hide some models from some users in the `/model` list. The owner wants skills and agents to override that limit, and accepts the risk that users edit agents if it gives better output through skills, agents and pipelines. Code check by the agent: the proxy filters only the picker list; a request for a model in no allowed tier is forwarded as sent, with no failover (`src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py` lines 706 to 711). Whether the company gateway accepts such a request for a given user is not verified.
+3. **Models for evals (Decide's own stage one, not this issue's pilot).** Claude Sonnet 5.5 (baseline), Claude Opus 5.5 (explicit owner direction for this eval only), Muse Wonder 1.0, GPT-6.1 Sol, Muse Ember 1.0, GPT-6.1 Terra, `glm-5.4` and `qwen4-max`, plus three two-judge panels (Luna + Ember, Terra + Ember, Haiku + Luna). The owner states `glm-5.4` and `qwen4-max` exist and are called directly by id; they are not yet in the repository's model data or the ccsession list, and Claude Code needs a restart to show them.
+
+Related: issue 917 (the Decide skill) is recorded as blocked by this issue and by issue 916. The Decide spec, where these approvals are also recorded, is posted as two comments on issue 917.

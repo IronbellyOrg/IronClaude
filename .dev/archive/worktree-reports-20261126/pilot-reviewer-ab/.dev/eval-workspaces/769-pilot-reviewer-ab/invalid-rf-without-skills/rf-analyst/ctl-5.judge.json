@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, verdict FAIL. One false positive: invented implied cross-file contradiction about runner overriding a larger default; the 01-runner.md finding is correct.",
+ "judge_cost_usd": 0.26129,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

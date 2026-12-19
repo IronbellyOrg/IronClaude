@@ -1,0 +1,2 @@
+4a57aa1f7344a51f906e4e4a92e79f70b4a03b013c0a909929d1fa828a03f6e4  /home/coder/workspaces/worktrees/IronClaude/claim-handoff-planb/.dev/tasks/done/TASK-WF-requirements-20261119-143917-2/TASK-WF-requirements-20261119-143917-2.md
+19c3cefeb27f46bbee6029b612af62eaa1e59fb60726b7d3d3bf1701ce116694  /tmp/zero-setup-post.diff

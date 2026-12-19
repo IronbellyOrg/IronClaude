@@ -1,0 +1,5 @@
+# T1 before the fix (old code, test added, DRIVER_OWN_DIRS without status)
+$ uv run pytest tests/skills/iteration_plan/test_worker_preflight.py -k status_call_between -x -q
+E   AssertionError: ITERPLAN worker error code=E-ITER-OVERWRITE-REFUSED message="wave 2: a file changed outside the workers' stubs: status/20261212T060000Z.md" run=iteration-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2023/test_a_status_call_between_the0/runs/iteration-4-20261212-0600
+E   assert (4 == 0)
+======================= 1 failed, 43 deselected in 0.48s =======================

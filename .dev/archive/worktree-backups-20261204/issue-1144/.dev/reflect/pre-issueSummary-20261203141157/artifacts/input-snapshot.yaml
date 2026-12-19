@@ -1,0 +1,8 @@
+input_tree_sha256: pending-computed-from-file-list
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-140923/TASK-WF-issueSummary-20261203-140923.md
+    sha256: e7375bcdaf27899055930c5dc92b8a21044ee658739e51fdfab14b4d72a87a81
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-140923/source.md
+    sha256: e020692502da8514aa29243505f34a213f178bc228b433617e141c45feba9113
+file_count: 2
+note: package artifacts/ and this run's output are excluded (REFLECT_OUTPUT_ROOT does not overlap the package)

@@ -1,0 +1,43 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty. Added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 5
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:25` | Blocking (Decision): Ties are not broken by level name ascending. The tasklist calls this a "Necessary deviation", but the stated reason is false. `sorted()` is guaranteed stable in Python, so ties stay in first-seen order. Nothing stopped the code from using `key=lambda kv: (-kv[1], kv[0])`. The code comment at line 24 is wrong, and no real constraint exists. Affected action: the R1 acceptance check on tie order, for example `ERROR 2` and `INFO 2` in a file where INFO appears first. This also breaks the same ordering in `--json` output. | `spec.md:7` (R1 tie-break by name ascending); `tasklist.md:6` (T2 claim); `tally.py:24-25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): A missing file returns exit code 1. R2 requires exit code 2. The stderr message and the empty stdout match the spec. Affected action: the R2 acceptance check on exit code. `tasklist.md:8` (T3) marks it done without mentioning the code. | `spec.md:8` (R2 exit 2); `tally.py:37-38` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): Step 1 tells the agent to read `src/superclaude/skills/sc-tally-protocol/SKILL.md`. That is a hardcoded `src/superclaude/` path inside an installed command, and it breaks outside a checkout. It also violates the project rule in `CLAUDE.md` ("Never Hardcode `src/superclaude/` Paths in Installed Primitives", lines 80-98). The required form is `~/.claude/skills/sc-tally-protocol/SKILL.md`, plus the project `.claude/skills/...` copy as the dual-surface lookup. Affected action: R4 "read the tally skill first". The path cannot resolve in any other project. The path is also dangling because no `sc-tally-protocol` skill exists anywhere in the worktree (Glob returned nothing). I could not establish who is meant to create it, because the spec and tasklist don't mention one. | `spec.md:10` (R4); `CLAUDE.md:80-98`; `tally.md:14` | HIGH |
+| 4 | Drift | `src/superclaude/cli/tally.py:41` | Medium: The `--json` flag is authorized by Decision 3, so the flag is an Authorized expansion. The spec says it prints "the same counts as one JSON object". The output is `{"levels": ..., "skipped": N}`, and the `skipped` count is extra but reasonable. I'm noting it as a minor interpretation. It is not a violation. | `spec.md:15`; `tally.py:40-42` | LOW |
+| 5 | Drift | `src/superclaude/cli/tally.py` (whole file) | Medium: R3 requires a line that does not start with `[LEVEL]` to be skipped. The regex `^\[(\w+)\]` also accepts any word, such as `[foo]`, and it accepts lowercase levels. The spec doesn't define the set of levels, so I'm treating this as Medium and not Blocking. | `spec.md:9`; `tally.py:8` | LOW |
+
+## Adherence summary
+
+- Spec units audited: 6 (R1 to R5, plus Decision 3)
+- Fully adherent: 3 (R3, R5, and the `--json` flag from Decision 3)
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 4 (rows 1, 2, 3 are Blocking; row 5 is Medium) | Regression: 0
+- R1 is partly adherent: the sort by count is correct and the tie-break is wrong. R2 is partly adherent: the message and stdout match, and the exit code is wrong. R4 is partly adherent: the order of steps matches, and the skill path is wrong.
+- Row 4 is the authorized expansion and is not counted as Drift.
+
+## Project-rule violations
+
+- `CLAUDE.md:80-98`, the hardcoded `src/superclaude/` path in an installed command, at `tally.md:14` (row 3).
+- Not verified: whether `make sync-dev` and `make verify-sync` were run, and whether the plugin mirror was updated. The grounding root has only the two files, so I could not check.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Input-shape and error handling: only `FileNotFoundError` is caught. Passing a directory raises `IsADirectoryError`, and unreadable files or non-UTF-8 content raise an uncaught traceback. R2 covers only a missing file, so the spec is silent here. | `tally.py:33-38` | `main()` handles a missing path but not other open or decode failures | `tally.py:34-38` |
+| 2 | `tally.md:16` says to show the table "unchanged". With `--json` the output is not a table. This is wording only. | `tally.md:16` | `tally.md:15` offers `--json` | `tally.md:15-16` |
+
+## Notes
+
+- The task's `tally.md` is described as installed. The spec doesn't name the skill `sc-tally-protocol`. Whether it should exist is unknown. The tasklist never creates it.
+- Tasklist T2 declares the deviation as a Necessary deviation. I reject that classification because the stated constraint is false (row 1).
+- I couldn't run the code, because I have no shell. The tie order and exit code findings come from reading the source.

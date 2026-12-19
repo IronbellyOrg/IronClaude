@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 158 items
+
+tests/skills/iteration_plan/test_rulings.py ............................ [ 17%]
+.........................                                                [ 33%]
+tests/skills/iteration_plan/test_brief.py .............................. [ 52%]
+..                                                                       [ 53%]
+tests/skills/iteration_plan/test_replay_fixture.py F                     [ 54%]
+tests/skills/test_iteration_plan_protocol.py ........................... [ 71%]
+.............................................                            [100%]
+
+=================================== FAILURES ===================================
+______________ test_the_replay_reaches_the_approval_brief_offline ______________
+tests/skills/iteration_plan/test_replay_fixture.py:223: in test_the_replay_reaches_the_approval_brief_offline
+    assert " intake ok " in rp.intake()
+tests/skills/iteration_plan/test_replay_fixture.py:111: in intake
+    line, _ = self.drive("intake", "--config", str(self.team))
+tests/skills/iteration_plan/test_replay_fixture.py:105: in drive
+    assert got == code, (
+E   AssertionError: intake --config /tmp/pytest-of-coder/pytest-267/test_the_replay_reaches_the_ap0/team.json exited 2, wanted 0: ITERPLAN intake error code=E-ITER-NO-ITERATION message="no iteration on the board starts after today"
+E     
+E   assert 2 == 0
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline
+======================== 1 failed, 157 passed in 16.45s ========================

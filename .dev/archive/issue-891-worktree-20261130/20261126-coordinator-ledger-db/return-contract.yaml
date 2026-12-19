@@ -1,0 +1,18 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/merged-requirements.md
+convergence_score: 0.95
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/adversarial/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: fallback_1}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+telemetry:
+  agent_spec: "sonnet:architect,haiku:analyzer,sonnet:backend (custom instructions per persona)"
+  assumptions: "Socratic dialogue answered from repo facts, no owner questions; no Opus; layout note: the adversarial skill writes <output>/adversarial/ under the --output it is given, so its artifacts are in adversarial/adversarial/ and the merged file is also at adversarial/merged-ledger-design.md"

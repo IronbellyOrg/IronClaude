@@ -1,0 +1,88 @@
+{
+ "agent": "reflect-reviewer",
+ "notes": [],
+ "valid_pairs": 5,
+ "verdict_same": "5/5",
+ "verdict_same_where_ctl_FAIL": "5/5",
+ "found": {
+  "D1": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D2": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D3": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  }
+ },
+ "weakest_control_count": 3,
+ "var_counts": [
+  3,
+  3,
+  3,
+  3,
+  3
+ ],
+ "fp_ctl_max": 1,
+ "fp_var_max": 2,
+ "D1_rule": {
+  "control_5of5": true,
+  "var": "5/5"
+ },
+ "perf": {
+  "wall_s": {
+   "ctl_mean": 23.42,
+   "var_mean": 32.86,
+   "noise_spread": 3.93,
+   "ok": false,
+   "ctl_run_sd": 2.46,
+   "ok_within_run_sd": false
+  },
+  "turns": {
+   "ctl_mean": 2.2,
+   "var_mean": 4.4,
+   "noise_spread": 0.33,
+   "ok": false,
+   "ctl_run_sd": 0.43,
+   "ok_within_run_sd": false
+  },
+  "tool_calls": {
+   "ctl_mean": 5.2,
+   "var_mean": 9.0,
+   "noise_spread": 0.0,
+   "ok": false,
+   "ctl_run_sd": 0.33,
+   "ok_within_run_sd": false
+  }
+ },
+ "tokens": {
+  "startup_tokens": {
+   "ctl_mean": 32714,
+   "var_mean": 14551,
+   "saving": 18163,
+   "saving_pct": 55.5
+  },
+  "cost_units": {
+   "ctl_mean": 39516,
+   "var_mean": 54535,
+   "saving": -15019,
+   "saving_pct": -38.0
+  }
+ },
+ "rules": {
+  "verdict": true,
+  "defects_vs_weakest_control": true,
+  "false_positives": true,
+  "rule_defect": true,
+  "performance": false
+ },
+ "pass": false,
+ "pass_if_perf_judged_by_run_sd": false,
+ "total_cost_units": 602999
+}

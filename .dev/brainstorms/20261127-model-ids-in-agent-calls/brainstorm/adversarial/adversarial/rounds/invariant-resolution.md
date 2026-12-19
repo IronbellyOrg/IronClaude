@@ -1,0 +1,16 @@
+# Invariant gate resolution (orchestrator, after Round 2.5)
+
+Convergence arithmetic after Round 2 (S + C + X + A points = 9 + 34 + 16 + 20 = 79). Points still disputed after reading all Round 2 rebuttals (section 7 of `round2-advocate-3.md`), counted conservatively: C-024, A-005, A-006 (byte-range join), X-002, C-010 (runtime id mapping), A-013, C-031 (outside-ccsession breakage), X-008 (916 batch default), C-001 (reviewer-profile proof) = 9. Agreed = 79 - 9 = 70. Convergence = 70 / 79 = 0.886 (threshold 0.75). Round 3 is not needed on score.
+
+Taxonomy coverage: L1, L2 and L3 points were all debated (L3 examples: the proxy park and failure counts, the byte-range join, the policy-test invariants). No forced round.
+
+Invariant gate: `invariant-probe.md` lists 4 HIGH + UNADDRESSED items (INV-001, INV-014, INV-026, INV-027), which block convergence under the gate until they are addressed or accepted as risk. The orchestrator resolves them as mandatory requirements that the refactor plan and the merged spec MUST carry (so they become ADDRESSED in the merged output). The resolutions follow the fault-finder's own reading and the code it cites; none of them reverses a settled Round 2 point.
+
+| ID | Resolution carried into the merge | Type |
+|---|---|---|
+| INV-001 | Before reading the log size after a call, wait until the proxy health reply (`/__ccsession_shim`) shows `active` = 0 (proxy lines 620-629, 651); treat a missing log file as size 0. A call whose range has no `served model=` line after the settle is UNKNOWN, never SUBSTITUTED. | new requirement |
+| INV-014 | The maintained id list is the existing `src/superclaude/cli/review/data/review-tiers.default.json` (it is CI-visible and already allow-listed), not a new file. The runtime check is the live picker list plus the smoke call. State plainly that tier membership by model name is not in `ccsession-models.json` and that `muse-ember-1.0` sits there only as review seat tier5c: a drift test can compare the repo's own two files, and the runtime source of truth is the workspace env, which CI does not have. Whether Ember has a real proxy tier is an owner and Coder question (UNVERIFIED here). | new requirement + open question |
+| INV-026 | The four-model pilot is named STAGE ONE, not "all models in Tiers 1 to 4". The expansion rule: add a model only after it passes the smoke call at its real effort; GLM-5.3 (effort rejection), Grok 4.7 (500K window) and text-only cases are the first widening cells; Opus appears only as an explicit owner-named cell. The merged spec says plainly that 13 models cannot be reached by stage one. | wording + requirement |
+| INV-027 | Eval-chosen ids are not a production guarantee: a named id is never a pin, so after 916 an agent with a named id can be answered by a sibling model with no record. 916 batches therefore wait for owner decision D4 (what production does on substitution) or ship with a served-model check; until D4 is decided, migrated agents keep alias behavior where failover must not change the model. | gate on 916 |
+
+Result: the four HIGH items are acknowledged and converted into requirements. They stay marked UNVERIFIED where they depend on a live run that was not made.

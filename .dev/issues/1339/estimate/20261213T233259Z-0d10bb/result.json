@@ -1,0 +1,46 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "abf536bb8c79218ed",
+  "allowance_state": {
+    "added_hours": null,
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "no adopted reference class: worker breakdown total; no records for class Feature, not-complex; allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": {
+    "complexity": "not-complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "workflow-and-implementation"
+  ],
+  "headline": {
+    "complexity": "- Complexity: simple",
+    "effort_estimate": "- Effort estimate: 3 hours",
+    "source": "total",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+    "src/superclaude/templates/workflow/00_mdtm_template_simple_task.md",
+    "tests/skills/test_workflow_launch_context.py"
+  ],
+  "projected_hours": null,
+  "run": "20261213T233259Z-0d10bb",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": true,
+  "total": "3",
+  "working_time": null
+}

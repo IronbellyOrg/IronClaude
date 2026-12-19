@@ -1,0 +1,61 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/audit.log
+confidence_calibrated: 0.82
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.7419
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-007, INF-012, INF-014, INF-015, INF-016, INF-022, INF-025, INF-026]
+best_practice_grade: 4
+input_sha256:
+  tasklist: a5733c83d278c4f6a5d5fffc8b5c5274f0fd15da6408484d87b50abb38850647
+  spec: 0e47e561e474d936a524acb70054e42bba3fca46fa66ccc5ba8721f9495b8452
+input_tree_sha256: e681c46383c6f64351dbabb42f6269c2c970168c825e4d23edd97f2ad54a796e
+input_tree_file_count: 22
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 11
+citations_revalidated: 11
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards: [/home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/reviewer-cards/reviewer-1-card.md, /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/reviewer-cards/reviewer-2-card.md]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/adversarial/
+adversarial_convergence_score: 0.882
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 3, medium: 9, note: 6}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+promotion_action: not-applicable
+degraded_components: [three-way-role-partition, adversarial-inline-merge, vendor-diversity-unverified]
+review_verdict: FAIL

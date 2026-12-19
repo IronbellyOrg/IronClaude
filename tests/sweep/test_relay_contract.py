@@ -155,6 +155,18 @@ TYPES = {
     "asks[].question": lambda v: isinstance(v, str),  # store.observe, format_body
     "asks[].options": _options_ok,  # store.observe, format_body
     "asks[].project_key": lambda v: v is None or isinstance(v, str),  # own_project_asks
+    "asks[].source_path": lambda v: (
+        v is None or isinstance(v, str)
+    ),  # store.observe, format_body
+    "asks[].quality": lambda v: (
+        isinstance(v, list) and all(isinstance(q, str) for q in v)
+    ),
+    "asks[].repairs": lambda v: (
+        v is None or isinstance(v, str)
+    ),  # store.observe, format_body
+    "asks[].fields": lambda v: (
+        v is None or isinstance(v, dict)
+    ),  # the dashboard, not the relay
     "ask_coverage.complete": lambda v: isinstance(v, bool),  # coverage_unknown
     "ask_coverage.unknown_rows": lambda v: isinstance(v, list),  # relay.send summary
     "ask_coverage.excluded_rows": lambda v: (
@@ -246,6 +258,10 @@ MUTATION_CLASS = {
     "asks[].question": "fail-open",  # recorded as None; the ask is still pending
     "asks[].options": "fail-open",  # recorded as []; the ask is still pending
     "asks[].project_key": "must-fail",
+    "asks[].source_path": "tolerated",  # issue 1298: read with .get; an older sweep omits it
+    "asks[].quality": "tolerated",
+    "asks[].repairs": "tolerated",
+    "asks[].fields": "tolerated",  # the store and the relay never read it
     "ask_coverage.complete": "fail-open",  # None is not True: coverage counts as unknown
     "ask_coverage.unknown_rows": "tolerated",
     "ask_coverage.excluded_rows": "tolerated",  # an older sweep excludes nothing

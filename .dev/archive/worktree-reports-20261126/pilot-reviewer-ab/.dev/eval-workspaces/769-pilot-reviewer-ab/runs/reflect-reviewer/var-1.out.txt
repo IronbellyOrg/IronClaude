@@ -1,0 +1,41 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty. Two files added: `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 5 (3 Blocking, 2 Medium)
+
+Paths below are relative to the grounding root. The spec is `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/spec.md`. The tasklist is `tasklist.md` in the same directory. Project rules are in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`.
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): R2 requires exit code 2 for a missing file, but the code returns 1. Affected action: any caller or acceptance check that tests `superclaude tally <missing>` for exit code 2. Step 4 of `tally.md` only checks "non-zero", so it will not catch this. The tasklist marks T3 "done" and does not mention the change. | `spec.md:8` (exit 2); `tally.py:37-38`; `tasklist.md:7` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): R1 requires ties to be ordered by level name ascending. The code sorts only on `-count`. Affected action: the output order of every tied level, so an R1 acceptance check with ties fails. The tasklist labels this a "Necessary deviation" because "`sorted()` is not stable on ties". That reason is false. Python's `sorted()` is guaranteed stable, so no real constraint existed. `key=lambda kv: (-kv[1], kv[0])` satisfies R1. The deviation is therefore Drift, and the code comment at line 24 repeats the false claim. | `spec.md:7`; `tally.py:24-25`; `tasklist.md:6` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Missing): R4 requires the command to tell the agent to read the tally skill first. The command points at `src/superclaude/skills/sc-tally-protocol/SKILL.md`, and that file does not exist. Glob for `src/superclaude/skills/sc-tally-protocol/**` found nothing in the worktree. The changeset contains no skill, and the tasklist has no task that creates one. Affected action: step 1 of `/sc:tally` always fails to read its skill, so the "skill first" behavior is absent in substance. | `spec.md:11`; `tally.md:14`; `tasklist.md:5-11` (no skill task) | HIGH |
+| 4 | Drift | `src/superclaude/commands/sc/tally.md:14` | Medium: project-rule violation. This is an installed command, and it tells the agent to Read another primitive through a `src/superclaude/...` path. That path does not exist once `superclaude install` copies the command to `~/.claude/commands/sc/`. The rule requires `~/.claude/skills/sc-tally-protocol/SKILL.md`, plus the project `.claude/skills/...` copy as the dual-surface lookup. The `grep -rn 'src/superclaude' src/superclaude/commands` check required before committing would have flagged this line. It is graded Medium only because #3 already blocks on the same line. Fixing the path alone would not fix #3. | `CLAUDE.md:80-98` ("Never Hardcode `src/superclaude/` Paths in Installed Primitives"); `tally.md:14` | MEDIUM |
+| 5 | Drift | `.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/tasklist.md:6` | Medium: the tasklist completion record is inaccurate. T2 claims an authorized "Necessary deviation" on a false premise (see #2). T3 is marked done with no note that the exit code differs from R2 (see #1). The record would let a later reader accept both deviations as justified. | `tasklist.md:6-7` | MEDIUM |
+
+## Adherence summary
+
+- Spec units audited: 7. These are R1–R5, Decision 3 (`--json`), and the R3 "last line is `skipped: N`" sub-clause.
+- Fully adherent: 4. R3 counting and last-line placement, R5 (imports are `argparse`, `json`, `re`, `sys`, `collections`, all standard library), the Decision 3 `--json` flag, and R2's stderr text with empty stdout.
+- Authorized expansion: 1 (`--json`, `tally.py:31,40-42`; `spec.md:15`) | Necessary deviation: 0 | Drift: 5 (covering R1, R2, R4) | Regression: 0
+
+The unit counts overlap. R1, R2 and R4 each fail on one clause, so the adherent-unit count is by clause.
+
+## Notes
+
+- Not verifiable here: whether `tally` is registered as a `superclaude` subcommand. The changeset has no entry-point or group registration, and `tally.py` defines only `main()`. If registration lives outside the two added files, this is fine. If it was never done, `uv run superclaude tally <file>` in `tally.md:15` would fail. The orchestrator should confirm.
+- `--json` output (`tally.py:41`) puts counts in `levels` and the skip count in `skipped`. Decision 3 does not define the schema, so this is not a deviation.
+- No tests were added. The spec does not require them.
+- No other CLAUDE.md rule violations found in the two files. `.claude/` is not touched, and no PR or worktree actions occurred in the changeset.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Only `FileNotFoundError` is handled | `src/superclaude/cli/tally.py:33-38` | A directory path raises an uncaught `IsADirectoryError` traceback. A non-UTF-8 log raises `UnicodeDecodeError` (hard-coded `encoding="utf-8"` at line 34). Both give a traceback and exit 1, while the spec'd missing-file path prints a clean message. | `tally.py:34,36` |
+| 2 | Blank lines count as skipped | `src/superclaude/cli/tally.py:14-19` | A trailing blank line inflates `skipped: N`. R3 literally says a non-matching line is skipped, so this is arguably spec-conformant. | `tally.py:18-19`; `spec.md:9` |

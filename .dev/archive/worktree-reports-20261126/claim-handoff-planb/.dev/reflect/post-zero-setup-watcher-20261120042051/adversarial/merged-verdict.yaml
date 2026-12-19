@@ -1,0 +1,7 @@
+merge_method: adversarial
+verdict: fail_blocking_findings
+convergence_score: 0.895
+base_variant: variant-3 (reviewer 3, refactorer)
+source_cards: [reviewer-1-card.md, reviewer-2-card.md, reviewer-3-card.md]
+merged_document: merged-verdict.md
+debate: {depth: quick, rounds: 1, advocates: 3, invariant_probe: skipped (depth quick), taxonomy_levels_covered: [L1, L2, L3], status: CONVERGED}

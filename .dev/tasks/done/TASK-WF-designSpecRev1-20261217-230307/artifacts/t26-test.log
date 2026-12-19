@@ -1,0 +1,107 @@
+## 1. uv run pytest tests/observe/test_decision_adapter.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 31 items
+
+tests/observe/test_decision_adapter.py::test_shared_rows_equal_the_view_items PASSED [  3%]
+tests/observe/test_decision_adapter.py::test_a_row_shows_the_fields_of_requirements_10_3 PASSED [  6%]
+tests/observe/test_decision_adapter.py::test_the_detail_shows_the_answer_verbatim_with_channel_location_and_time PASSED [  9%]
+tests/observe/test_decision_adapter.py::test_an_ask_without_an_asked_line_is_shown_as_unavailable_not_empty PASSED [ 12%]
+tests/observe/test_decision_adapter.py::test_source_freshness_is_unavailable_when_the_view_has_no_scan_time PASSED [ 16%]
+tests/observe/test_decision_adapter.py::test_the_coverage_labels_and_completeness_pass_through PASSED [ 19%]
+tests/observe/test_decision_adapter.py::test_a_view_of_another_schema_is_refused PASSED [ 22%]
+tests/observe/test_decision_adapter.py::test_a_source_alias_maps_only_through_a_proven_mapping PASSED [ 25%]
+tests/observe/test_decision_adapter.py::test_two_proven_keys_for_one_ask_are_both_listed_in_a_stable_order PASSED [ 29%]
+tests/observe/test_decision_adapter.py::test_missing_measurements_show_as_unavailable_and_never_as_zero PASSED [ 32%]
+tests/observe/test_decision_adapter.py::test_results_that_are_present_are_copied_and_kept_per_pipeline PASSED [ 35%]
+tests/observe/test_decision_adapter.py::test_decide_results_hidden_by_the_view_show_as_unavailable PASSED [ 38%]
+tests/observe/test_decision_adapter.py::test_no_orca_call_is_made PASSED [ 41%]
+tests/observe/test_decision_adapter.py::test_the_adapter_module_imports_nothing_that_can_call_orca_or_write PASSED [ 45%]
+tests/observe/test_decision_adapter.py::test_the_ledger_answer_shape_and_result_values_are_specified PASSED [ 48%]
+tests/observe/test_decision_adapter.py::test_validate_answer_accepts_the_shape_and_names_what_is_wrong PASSED [ 51%]
+tests/observe/test_decision_adapter.py::test_a_gated_answer_is_refused_and_writes_nothing_while_the_flag_is_false PASSED [ 54%]
+tests/observe/test_decision_adapter.py::test_the_flag_is_read_at_call_time_and_the_later_validation_path_is_specified PASSED [ 58%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[short?] PASSED [ 61%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[text1] PASSED [ 64%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[text2] PASSED [ 67%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[text3] PASSED [ 70%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[text4] PASSED [ 74%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[  padded  ] PASSED [ 77%]
+tests/observe/test_decision_adapter.py::test_the_question_line_is_cut_exactly_as_the_observer_cuts_a_payload_question[text6] PASSED [ 80%]
+tests/observe/test_decision_adapter.py::test_the_cap_is_400_characters_and_a_cut_text_ends_in_dots PASSED [ 83%]
+tests/observe/test_decision_adapter.py::test_no_displayable_text_is_unavailable_like_an_unreadable_payload[None] PASSED [ 87%]
+tests/observe/test_decision_adapter.py::test_no_displayable_text_is_unavailable_like_an_unreadable_payload[] PASSED [ 90%]
+tests/observe/test_decision_adapter.py::test_no_displayable_text_is_unavailable_like_an_unreadable_payload[   ] PASSED [ 93%]
+tests/observe/test_decision_adapter.py::test_no_displayable_text_is_unavailable_like_an_unreadable_payload[\x1b[0m] PASSED [ 96%]
+tests/observe/test_decision_adapter.py::test_no_displayable_text_is_unavailable_like_an_unreadable_payload[5] PASSED [100%]
+
+============================== 31 passed in 3.90s ==============================
+rc=0
+## 2. uv run pytest tests/observe -q
+tests/observe/test_sweep_group_render.py ............................... [ 82%]
+...........................                                              [ 83%]
+tests/observe/test_sweep_items.py ...............                        [ 84%]
+tests/observe/test_sweep_join.py ....................................... [ 86%]
+.....                                                                    [ 87%]
+tests/observe/test_sweep_labels.py ...............................       [ 89%]
+tests/observe/test_sweepfile.py ........................................ [ 91%]
+.............................                                            [ 92%]
+tests/observe/test_terminal.py ......................................... [ 95%]
+......                                                                   [ 95%]
+tests/observe/test_theme.py ...........                                  [ 96%]
+tests/observe/test_view.py ............................................. [ 98%]
+....................                                                     [100%]
+
+============================ 1753 passed in 38.91s =============================
+rc=0
+## 3. uv run pytest tests/engine/test_import_boundaries.py -q
+collected 18 items
+
+tests/engine/test_import_boundaries.py ..................                [100%]
+
+============================== 18 passed in 0.20s ==============================
+rc=0
+## 4. uv run ruff check src/superclaude/cli/observe/decision_adapter.py tests/observe/test_decision_adapter.py
+All checks passed!
+rc=0
+## 5. uv run ruff format --check src/superclaude/cli/observe/decision_adapter.py tests/observe/test_decision_adapter.py
+2 files already formatted
+rc=0
+## 6. make lint-architecture (named by the task for the observe import boundary; not make lint)
+  ✅ [Check 9]: sc:release-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-split-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-testing-protocol ends in -protocol
+  ✅ [Check 9]: sc-spec-panel-stoprule-protocol ends in -protocol
+  ✅ [Check 9]: sc:swarm-wizard-protocol ends in -protocol
+  ✅ [Check 9]: sc:sweep-protocol ends in -protocol
+  ✅ [Check 9]: sc:task-protocol ends in -protocol
+  ✅ [Check 9]: sc:troubleshoot-protocol ends in -protocol
+  ✅ [Check 9]: sc:validate-tests-protocol ends in -protocol
+  ✅ [Check 9]: sc:workflow-protocol ends in -protocol
+
+=== Check 10: Workspace Suffix Blocklist ===
+  ✅ [Check 10]: no *-workspace directories under .claude/skills/
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+rc=0
+## 7. uv run pytest tests/asks tests/engine -q (regression; last line)
+...................                                                      [100%]
+
+======================= 1405 passed in 83.54s (0:01:23) ========================
+rc=0

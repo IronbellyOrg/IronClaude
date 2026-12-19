@@ -3024,6 +3024,177 @@ def test_post_go_writes_one_record_comment_on_the_parent(
     assert "{{" not in body and body.count("```") == 2
 
 
+# -- a catalogue whose row bodies together are larger than one argument can carry -------
+
+# Linux refuses one command-line argument above 131072 bytes (32 pages of 4 KiB), so a jq
+# call that is given all the row issue bodies as one --argjson stops with "Argument list too
+# long". The first live rehearsal hit this with 47 rows and 156408 bytes of bodies.
+ARG_LIMIT = 131072
+
+
+def padded_subs(per_body: int = 30_000) -> list[dict]:
+    """The six fixture rows as sub-issues whose bodies are long: each stays well below the
+    limit of one argument, together they are above it."""
+    padded = []
+    for row, number in ROW_NUMS.items():
+        s = sub(number, row)
+        s["body"] += "x" * per_body + "\n"
+        padded.append(s)
+    return padded
+
+
+def test_the_padded_bodies_are_each_below_and_together_above_one_argument(
+    repo: ScratchRepo, world: World
+) -> None:
+    sizes = [len(s["body"].encode("utf-8")) for s in padded_subs()]
+    assert max(sizes) < ARG_LIMIT
+    assert sum(sizes) > ARG_LIMIT
+
+
+def test_build_accepts_row_bodies_larger_than_one_argument_can_carry(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head), subs=padded_subs())
+    res = run_build(repo, world)
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+    assert "VERDICT PASS" in res.lines
+    lines, pairs = record_of(res)  # the fenced record block, parsed
+    assert list(pairs) == template_keys()
+    assert pairs["verdict"] == "PASS" and pairs["commit"] == head
+    assert len(lines) > 4
+    assert "jq failed while matching the rows to their issues" not in res.stdout
+
+
+def test_post_accepts_row_bodies_larger_than_one_argument_can_carry(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head), subs=padded_subs())
+    res = run_post(repo, world, "GO")
+    assert res.code == 0, (
+        res.stdout[-600:],
+        res.stderr[-600:],
+        f"comment calls: {comment_calls(repo)}",
+    )
+    assert res.stdout == f"POSTED record #{PARENT_N} GO {head}\n"
+    calls = comment_calls(repo)
+    assert len(calls) == 1
+    assert calls[0][:5] == ["issue", "comment", str(PARENT_N), "--repo", REPO_SLUG]
+
+
+def jq_fails_on_slurpfile(repo: ScratchRepo, name: str) -> None:
+    """A jq wrapper in the harness bin folder (first on PATH) that fails only the call that
+    binds ``--slurpfile <name>``; every other jq call runs the real jq."""
+    wrapper = repo.bin_dir / "jq"
+    wrapper.write_text(
+        '#!/bin/bash\nprev=""\nfor a in "$@"; do\n'
+        f'  [ "$prev" = --slurpfile ] && [ "$a" = {name} ] && exit 3\n'
+        "  prev=$a\ndone\n"
+        f'exec "{JQ}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+
+
+def test_a_jq_failure_matching_the_rows_to_their_issues_is_still_refused(
+    repo: ScratchRepo, world: World
+) -> None:
+    # A non-JSON sub-issue list cannot reach this line: read_subs refuses it first with
+    # "the sub-issue list of #P is not JSON". Only a failing jq call gets here.
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    jq_fails_on_slurpfile(repo, "subs")
+    res = run_build(repo, world)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.lines == [
+        "REFUSE gh_failed: jq failed while matching the rows to their issues"
+    ]
+    assert comment_calls(repo) == []
+
+
+# -- parsed results, carry decisions and waivers larger than one argument can carry -------
+
+
+def noisy_results(head: str, findings_per_row: int = 80) -> dict[str, list[dict]]:
+    """One PASS result per fixture row, each with many long Note findings: one comment stays
+    below the 65536 characters GitHub allows, the parsed results of all rows together are
+    above one argument."""
+    notes = [
+        f"FINDING Note - {'r' * 190}: {'t' * 190}" for _ in range(findings_per_row)
+    ]
+    return {row: [rcomment(row, head, "PASS", *notes)] for row in ROW_NUMS}
+
+
+def many_waivers(head: str, count: int = 400) -> list[dict]:
+    """``count`` waivers of U1 (a row that passes, so they change no status) and, last, the
+    one waiver of G01C that the build has to find among them."""
+    words, reason = f'"{"w" * 190}"', "r" * 190
+    decoys = [waive("U1", head, words, reason) for _ in range(count - 1)]
+    return decoys + [waive("G01C", head, '"the last of many"', "the host is down")]
+
+
+def test_the_noisy_results_and_the_many_waivers_are_each_below_and_together_above_one_argument(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    bodies = [c["body"] for cs in noisy_results(head).values() for c in cs]
+    assert max(len(b.encode("utf-8")) for b in bodies) < 65536
+    assert sum(len(b.encode("utf-8")) for b in bodies) > ARG_LIMIT
+    waivers = [c["body"] for c in many_waivers(head)]
+    assert max(len(b.encode("utf-8")) for b in waivers) < ARG_LIMIT
+    assert sum(len(b.encode("utf-8")) for b in waivers) > ARG_LIMIT
+
+
+def test_build_accepts_parsed_results_larger_than_one_argument_can_carry(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, noisy_results(head))
+    res = run_build(repo, world)
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+    assert "jq failed while computing the statuses" not in res.stdout
+    assert statuses(res) == {row: "PASS" for row in ROW_NUMS}
+    assert "FINDINGS blocking_open=0 medium=0 note=480" in res.lines
+    assert "VERDICT PASS" in res.lines
+    _, pairs = record_of(res)
+    assert list(pairs) == template_keys() and pairs["verdict"] == "PASS"
+
+
+def test_build_accepts_waivers_larger_than_one_argument_can_carry(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    results = all_pass(head)
+    del results["G01C"]
+    arm_build(repo, world, head, results, on_parent=many_waivers(head))
+    res = run_build(repo, world)
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+    assert "jq failed while computing the statuses" not in res.stdout
+    assert statuses(res)["G01C"] == "WAIVED"
+    assert any(
+        line.startswith("WAIVER rows=G01C ") and 'words="the last of many"' in line
+        for line in res.lines
+    ), res.lines
+    assert "VERDICT PASS" in res.lines
+    _, pairs = record_of(res)
+    assert json.loads(pairs["waivers"])[0]["rows"] == ["G01C"]
+
+
+def test_a_jq_failure_computing_the_statuses_is_still_refused(
+    repo: ScratchRepo, world: World
+) -> None:
+    # The computation is the one jq call that is given the rows (--slurpfile rows); the earlier
+    # calls bind subs and res, so only this one fails.
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    jq_fails_on_slurpfile(repo, "rows")
+    res = run_build(repo, world)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.lines == ["REFUSE gh_failed: jq failed while computing the statuses"]
+    assert comment_calls(repo) == []
+
+
 def test_post_runs_the_same_computation_as_build(
     repo: ScratchRepo, world: World
 ) -> None:
@@ -3618,3 +3789,79 @@ def test_the_handoff_block_in_run_md_names_the_command_the_line_and_the_exit_cod
     assert "none|head_moved|not_go|unreadable" in text
     assert re.search(r"Exit 0:\s+RECORD ok commit=", text)
     assert re.search(r"Exit 1:\s+RECORD refuse why=", text)
+
+
+# -- no growing value is given to jq as one command-line argument -------------------------
+
+GROWING = "SUBS|ROWSR|ROWSX|CARRY_JSON|WAIVERS|ROWS_JSON|rows|humans|crit|COMMENTS|CAND"
+SEP = r"(?:\s|\\\n)+"  # blanks, also a backslash at the end of a line
+ARG_OPTION = re.compile(rf'--arg(?:json)?{SEP}\w+{SEP}("(?:[^"\\]|\\.)*"|[^\s\\]\S*)')
+GROWING_VAR = re.compile(rf"\$(?:\{{)?(?:{GROWING})\b")
+SCRIPT_FILES = ("common.sh", "file-tests.sh", "promote.sh", "record.sh")
+
+
+def growing_arguments(text: str) -> list[str]:
+    """The values of ``--arg`` and ``--argjson`` in a script text that name a variable which
+    grows with the catalogue, the comments or the issues (one value is limited to 131072
+    bytes on Linux; such a value goes to jq through a file or standard input)."""
+    return [
+        m[1] for m in ARG_OPTION.finditer(text) if GROWING_VAR.search(m[1]) is not None
+    ]
+
+
+def test_no_growing_value_is_given_to_jq_as_an_argument() -> None:
+    for name in SCRIPT_FILES:
+        text = (SCRIPTS_DIR / name).read_text(encoding="utf-8")
+        assert growing_arguments(text) == [], name
+
+
+@pytest.mark.parametrize(
+    ("name", "old", "new", "found"),
+    [
+        (
+            "record.sh",
+            '--slurpfile subs "$WORK/subs.json"',
+            '--argjson subs "$SUBS"',
+            '"$SUBS"',
+        ),
+        (
+            "record.sh",
+            '--slurpfile rows "$WORK/rows.json"',
+            '--argjson rows "$ROWSR"',
+            '"$ROWSR"',
+        ),
+        (
+            "common.sh",
+            "--rawfile crit <(printf '%s' \"$crit\")",
+            '--arg crit "$crit"',
+            '"$crit"',
+        ),
+        (
+            "file-tests.sh",
+            "--slurpfile humans <(printf '%s' \"$humans\")",
+            '--argjson humans "$humans"',
+            '"$humans"',
+        ),
+    ],
+)
+def test_putting_a_growing_argument_back_is_caught(
+    name: str, old: str, new: str, found: str
+) -> None:
+    # The check run on a copy of the script text with the old defect put back (the real
+    # script is never edited).
+    text = (SCRIPTS_DIR / name).read_text(encoding="utf-8")
+    assert old in text, (name, old)
+    assert growing_arguments(text.replace(old, new)) == [found]
+
+
+def test_short_values_and_files_are_not_growing_arguments() -> None:
+    text = (
+        'jq --arg id "$id" --argjson n "$num" --arg me "$ME" --slurpfile s "$F" x\n'
+        'jq --rawfile crit <(printf "%s" "$crit") --arg cap "$CAP_SENTENCE" x\n'
+    )
+    assert growing_arguments(text) == []
+
+
+def test_a_growing_argument_after_a_line_continuation_is_caught() -> None:
+    text = 'jq -n --argjson subs \\\n    "$SUBS" --arg x \\\n  "$ROWSR" y\n'
+    assert growing_arguments(text) == ['"$SUBS"', '"$ROWSR"']

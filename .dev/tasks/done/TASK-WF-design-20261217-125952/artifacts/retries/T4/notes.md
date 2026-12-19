@@ -1,0 +1,5 @@
+fcc80bf31bd95b134be612cd82a92e2b7f6c6019
+A1 r1-1 F1.2 note src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:857 ac=scope n,n,n,n The install group copies some playbook folders but not config/ and schema/; a changed file there is listed as code, still listed.
+A1 r1-1 F1.3 minor src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:951 ac=scope n,n,n,n git log reads the manifest path relative to the caller's folder while git show reads it from the repository root; run from a subfolder it can print no-docs-commit. Every test and the normal caller run from the root.
+A2 r2-1 F2.1 note src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:963 ac=scope n,n,n,n no-docs-commit prints manifest=missing and unrelated-history prints manifest=invalid although the manifest is present; the spec allows only missing or invalid on an unknown line.
+A2 r2-1 F2.2 note src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:857 ac=scope n,n,n,n same as F1.2.

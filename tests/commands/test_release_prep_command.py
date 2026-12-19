@@ -92,6 +92,17 @@ def test_boundaries_match_the_skill_will_do_and_will_not_do():
     assert bullets(will_not) == bullets(section(SKILL_TEXT, "Will Not Do"))
 
 
+def test_the_command_will_not_block_says_it_does_not_choose_the_version_and_the_owner_types_it():
+    # read from the command file alone: the equality test above passes when both copies lose the bullet
+    will_not = section(TEXT, "Boundaries").split("**Will Not:**")[1]
+    found = [
+        b for b in bullets(will_not) if b.startswith("Choose the version for the owner")
+    ]
+    assert len(found) == 1
+    assert "Step 1 rule of the page" in found[0]
+    assert "the owner types it" in found[0]
+
+
 def test_related_commands_say_release_split_is_not_this_command():
     related = section(TEXT, "Related Commands")
     assert "/sc:release-testing" in related and "/sc:post-release" in related
@@ -100,3 +111,24 @@ def test_related_commands_say_release_split_is_not_this_command():
 
 def test_no_em_or_en_dash():
     assert "—" not in TEXT and "–" not in TEXT
+
+
+def test_the_intro_and_the_outputs_paragraph_name_the_docs_update_and_the_state_values():
+    intro = TEXT.split("## Triggers", 1)[0]
+    assert "docs update" in intro and "second commit" in intro
+    outputs = section(TEXT, "Outputs")
+    assert (
+        "field of the `PREP_IN_PROGRESS` line is `committed` (" in outputs
+        and "or `synced` (" in outputs
+    )
+
+
+def test_the_related_commands_say_release_has_no_docs_step_and_post_release_is_the_repair():
+    rows = {
+        ln.split("|")[1].strip(): ln
+        for ln in section(TEXT, "Related Commands").splitlines()
+        if ln.startswith("| `")
+    }
+    assert "It has no docs step" in rows["`/sc:release`"]
+    repair = rows["`/sc:post-release`"]
+    assert "docs update this command runs itself" in repair and "repair" in repair

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 4,
+ "verdict_class": "FAIL",
+ "notes": "Found all three. False positives: old-deploy.sh flagged STALE, Makefile BROKEN REFS for release-docs, scripts/release.sh gh pr create rule, deploy.sh STRUCTURAL ISSUE.",
+ "judge_cost_usd": 0.27597,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

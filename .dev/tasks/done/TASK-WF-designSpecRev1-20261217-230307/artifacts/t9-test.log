@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 16 items
+
+tests/asks/test_decision_cursor.py::test_check_a_one_marker_seen_twice_one_selection_one_dispatch_give_three_asked PASSED [  6%]
+tests/asks/test_decision_cursor.py::test_an_asked_event_holds_the_ask_verbatim_and_its_own_times PASSED [ 12%]
+tests/asks/test_decision_cursor.py::test_an_ask_without_a_usable_record_time_gets_a_null_asked_at_not_scan_time PASSED [ 18%]
+tests/asks/test_decision_cursor.py::test_the_run_id_argument_wins_over_the_run_of_the_scan PASSED [ 25%]
+tests/asks/test_decision_cursor.py::test_each_ask_goes_to_the_source_of_its_own_worktree PASSED [ 31%]
+tests/asks/test_decision_cursor.py::test_a_restart_lists_the_same_open_ask_ids PASSED [ 37%]
+tests/asks/test_decision_cursor.py::test_an_ask_that_leaves_a_scan_or_is_coverage_excluded_stays_open_in_the_fold PASSED [ 43%]
+tests/asks/test_decision_cursor.py::test_a_lock_timeout_names_the_unwritten_asks_and_raises_nothing PASSED [ 50%]
+tests/asks/test_decision_cursor.py::test_an_ask_with_no_registered_worktree_goes_to_the_coordinator_with_a_flag PASSED [ 56%]
+tests/asks/test_decision_cursor.py::test_two_registered_roots_with_one_key_leave_the_ask_unresolved PASSED [ 62%]
+tests/asks/test_decision_cursor.py::test_without_a_coordinator_checkout_local_recording_continues PASSED [ 68%]
+tests/asks/test_decision_cursor.py::test_a_changed_payload_under_one_ask_id_writes_one_conflict_flag_and_no_second_asked PASSED [ 75%]
+tests/asks/test_decision_cursor.py::test_a_code_held_by_another_open_ask_is_lengthened_to_eight_hex PASSED [ 81%]
+tests/asks/test_decision_cursor.py::test_source_map_uses_the_two_lookups_of_the_store PASSED [ 87%]
+tests/asks/test_decision_cursor.py::test_when_git_cannot_list_the_worktrees_nothing_is_written PASSED [ 93%]
+tests/asks/test_decision_cursor.py::test_a_scan_with_no_own_asks_writes_and_reads_nothing PASSED [100%]
+
+============================== 16 passed in 4.59s ==============================
+rc=0
+--- ruff check
+All checks passed!
+rc=0
+--- ruff format --check
+2 files already formatted
+rc=0
+--- regression: tests/asks tests/engine -q (last line)
+======================= 1083 passed in 67.38s (0:01:07) ========================

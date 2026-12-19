@@ -31,7 +31,7 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 
 ### 🚢 [Release Procedure](release-procedure.md)
 
-**Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the record and the checks before the merge, tag, GitHub release and post-release follow-through  
+**Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the record and the checks before the merge, tag, GitHub release and the docs update that release prep runs before its pull request\
 **Target Audience**: Maintainers cutting a release; go here for every release or tagging question
 
 ### 🔒 [Branch Protection](branch-protection.md)
@@ -115,9 +115,9 @@ For IronClaude, the branch model has three roles named in `.github/branch-roles.
 
 - [codegraph Integration](codegraph-integration.md) - How install sets up and registers codegraph and retires the old Serena and codebase-memory-mcp registrations
 - [File-Based Session Memory](session-memory.md) - The markdown memory store under `<project>/.superclaude/memory/` and which commands and agents read and write it (6.0.0 removed the fallback to the old Serena folder)
-- [Review Severity and the 3-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 3 fix cycles (4 reviews); the `/sc:workflow` plan review keeps its own 2-cycle blocker repair
+- [Review Severity and the 3-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 3 fix cycles (4 reviews); the `/sc:workflow` plan review follows the same 3-cycle cap since 6.4.1 (it had its own 2-cycle blocker repair in 6.4.0)
 - [Release Procedure](release-procedure.md) - The steps and the checks before the merge for cutting a release
-- [Branch Roles and the Release Pipeline](release-pipeline.md) - The three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing`, `/sc:release` and `/sc:post-release` (added in 6.4.0)
+- [Branch Roles and the Release Pipeline](release-pipeline.md) - The three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing` and `/sc:release` (added in 6.4.0)
 - [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md) - How `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form (added in 6.4.0)
 - [Test Suite Layout and CI](test-suite-and-ci.md) - How `tests/` is laid out, which tests pin text byte for byte and what CI runs (added in 6.4.0)
 - [The Plugin Mirror](plugin-mirror.md) - What `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes (added in 6.4.0)
@@ -129,6 +129,7 @@ For IronClaude, the branch model has three roles named in `.github/branch-roles.
 - [Sweep Engine Runbook](sweep-engine-runbook.md) - The host steps (X-006 send check, cron cutover, rollback, state recovery) and the dated results of the 2026-12-14 and 2026-12-15 runs
 - [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (added after tag `v6.1.0`; in tag `v6.4.0`)
 - [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Coordinator Standing Session: Interface for the Coder Script](coordinator-standing-interface.md) - What `superclaude coordinator-standing` answers after a restart, its call line, output, reason codes and exit codes (interface version 1; added in 6.4.1)
 
 **Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading IronClaude](../getting-started/upgrading.md).
 

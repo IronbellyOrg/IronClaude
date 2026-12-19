@@ -1,0 +1,32 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1        # 7 tasks, 1 source file, 3 test files edited plus 8 consumer test files run, 2 skill docs, the core contract
+  task_count: 1
+  blast_radius: 1      # finish() runs on every claim and coordinator worktree step; the contract file is read by every coordinator
+  spec_density: 1      # spec with 31 inferred requirement rows, no IDs
+  ambiguity_signals: 2 # coverage_degraded parsed-sparse; S_dev_density 0.2581; 8 mechanical misses of which 6 are real coverage
+escalation_reason: "rule 4: S_domains = 3 (code: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py; tests: tests/skills/*; docs: SKILL.md, claim.md, WORKER-CONTRACT.md) so a single reviewer card cannot be relied on. Rule 5 also fires (S_dev_density 0.2581 > 0.20), and the Step 1B.2b parse-density guard (inferred 31 > parsed 0) forbids a Tier 1 stop table-wide. Rules 1 and 2 fail on S_domains. The calibrated C of the Tier 1 card does not change the outcome (recorded in t1-calibration.md)."
+structural_signals:
+  S_scope: 7
+  S_domains: 3
+  S_dev_density: 0.2581
+  coverage_pct: null
+  coverage_pct_union: 0.7419
+  coverage_undefined: false
+  best_practice_grade: 4
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null
+reviewer_pool:
+  resolved_aliases: {opus: "claude-gw-tier1a[1m]", sonnet: "claude-gw-tier1b[1m]", haiku: "claude-gw-tier2[1m]"}
+  executor_class_excluded: sonnet   # the orchestrator that wrote the plan runs as claude-gw-tier1b (the sonnet slot)
+  reviewers: [{n: 1, persona: analyzer, alias: opus, model: "claude-gw-tier1a[1m]"}, {n: 2, persona: qa, alias: haiku, model: "claude-gw-tier2[1m]"}]
+  reviewer_count: 2   # N=2 floor met after executor exclusion
+  calibrator_class: sonnet   # the only class disjoint from the reviewers; equals the executor class, so the three-way partition degrades
+  calibrator_diversity: full   # disjoint from the reviewers
+  three_way_partition: degraded   # calibrator class equals executor class
+owner_model_note: "The opus slot here is the owner's configured alias ANTHROPIC_DEFAULT_OPUS_MODEL (claude-gw-tier1a[1m]), chosen by the protocol's alias routing, not a default pick of Anthropic Opus. Served models are reported by each card's reviewer_model_self_report."

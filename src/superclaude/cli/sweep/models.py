@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -213,11 +213,15 @@ class ContractRecord:
 class AskEvidence:
     """One open ask found in a transcript tail (issue 980, WORKER-CONTRACT.md WC-20, S14).
 
-    ``kind`` is ``marker`` (a ``DECISION NEEDED:`` line) or ``selection`` (an
-    ``AskUserQuestion`` tool use with no result yet). ``ask_id`` is built only from
+    ``kind`` is ``marker`` (a ``DECISION NEEDED:`` line), ``selection`` (an
+    ``AskUserQuestion`` tool use with no result yet), ``dispatch`` (a Bash ``ask`` call) or
+    ``file`` (an ask block written into a file). ``ask_id`` is built only from
     transcript fields, so both channels and every scan give the same id. ``options`` holds
     ``(label, description)`` pairs in the order the record shows them. ``moved_on`` is True
     when a later assistant record exists, so the worker kept working without an answer.
+    ``source_path``, ``quality``, ``repairs`` and ``fields`` are the issue 1298 additions: the
+    file a file ask was written to, the ids of the checks it failed, the id of the earlier ask
+    it repairs, and its parsed fields (left out of equality and hashing).
     """
 
     ask_id: str
@@ -230,6 +234,10 @@ class AskEvidence:
     moved_on: bool = False
     multi_select: bool = False
     alias: str | None = None
+    source_path: str | None = None
+    quality: tuple[str, ...] = ()
+    repairs: str | None = None
+    fields: dict | None = field(default=None, compare=False, hash=False)
 
 
 @dataclass(frozen=True)

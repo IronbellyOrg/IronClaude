@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/issues/816/worker-spec/nested/adversarial-1/merged-output.md"
+  convergence_score: 1.00          # debated points only (72 of 72 agreed, 2-of-3 rule); coverage 0.90; gate BLOCKED_BY_INVARIANTS
+  artifacts_dir: ".dev/issues/816/worker-spec/nested/adversarial-1/adversarial/"
+  status: "partial"                # invariant probe gate blocked convergence: 2 HIGH UNADDRESSED items
+  base_variant: "variant-1 (architect persona)"   # blind label A; chosen by the debate-points tiebreaker (B scored 0.018 higher, inside the 0.05 band)
+  unresolved_conflicts: 5          # dissent points C-012, X-013, C-015, C-016, X-006 (see convergence.yaml)
+  unresolved_conflict_ids: [C-012, X-013, C-015, C-016, X-006]
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "the alert is level-triggered, not latched: three bad cycles then one good cycle clears it, and a slow poller never sees it", severity: HIGH}
+    - {id: INV-025, category: sufficiency_challenge, assumption: "zero-setup run-all makes one state_dir and config per repository but status reads one default config", severity: HIGH}
+  note: "Both HIGH items were written into the merged spec as numbered requirements and owner questions; the debate itself never resolved them."

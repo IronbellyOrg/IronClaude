@@ -1,0 +1,4 @@
+Dependents of the changed symbols (grep, confirmed by the parent):
+- settle_records (decision_ingest.py:535, now a thin wrapper over _settle at :569): called by tests/asks/test_decision_matching.py:693 and tests/asks/test_decision_authority.py:633. ForwardReader (decision_ingest.py:902) has no production caller yet; Task 12 hooks it into the module.
+- tests/engine/test_import_boundaries.py: the allowed-imports list gained superclaude.cli.sweep.report (line 41). The test at about lines 101-112 used sweep.report as its forbidden example; check that it still tests a real forbidden import and that nothing else in that file or in tests/sweep/test_classify.py:2406 now contradicts it.
+- Task evidence: the implementer's log is .dev/tasks/to-do/TASK-WF-designSpecRev1-20261217-230307/artifacts/t11-test.log (48 passed in tests/asks/test_decision_cursor.py; 1162 passed in tests/asks plus tests/engine).

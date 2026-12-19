@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-1431-1433
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 292 items / 291 deselected / 1 selected
+
+tests/skills/test_release_protocol.py F                                  [100%]
+
+=================================== FAILURES ===================================
+__ test_skill_wave_5_runs_open_again_after_pr_submit_and_names_the_folder_key __
+tests/skills/test_release_protocol.py:4438: in test_skill_wave_5_runs_open_again_after_pr_submit_and_names_the_folder_key
+    assert "change back to the project folder" in wave5
+E   assert 'change back to the project folder' in "5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; after a declined tag whose merge-back is still outs... a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.\n"
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_skill_wave_5_runs_open_again_after_pr_submit_and_names_the_folder_key
+====================== 1 failed, 291 deselected in 1.81s =======================

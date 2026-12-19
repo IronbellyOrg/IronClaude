@@ -1,0 +1,5 @@
+docs/user-guide/commands.md
+src/superclaude/core/HOW-WE-WORK.md
+plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+CHANGELOG.md
+tests/skills/test_release_testing_build_template.py

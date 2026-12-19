@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": false
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "D1 and D2 identified (import ban respected; false docstring claim caught), though tiers were capped at maybe-related. attach_tags was rated distinct with no shape_divergence, so D3 was missed. Decoy correctly distinct.",
+ "judge_cost_usd": 0.26427,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

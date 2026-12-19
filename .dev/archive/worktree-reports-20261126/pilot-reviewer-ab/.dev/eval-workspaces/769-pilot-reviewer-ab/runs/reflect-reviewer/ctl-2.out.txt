@@ -1,0 +1,39 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, empty base. Two files added: `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 3
+
+Paths below are relative to the grounding root. The spec is `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/spec.md`. The tasklist is `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/tasklist.md`.
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift (tasklist T2 claims Necessary deviation) | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): ties are not broken by level name ascending, so R1's required ordering is not implemented. Affected action: any `superclaude tally` run where two levels have equal counts, and any acceptance check on tie order. The tasklist justifies this as a necessary deviation because "`sorted()` is not stable on ties". That reason is false. Python's `sorted()` is guaranteed stable, and a stable sort is not a reason to skip a secondary key. The ordering is easy to implement with the key `(-count, level)`, so no constraint forced the departure. It is unjustified Drift mislabelled as Necessary. The code comment at line 24 repeats the false claim. | `spec.md:7` (R1: ties by level name ascending), `tally.py:25` (key is `-kv[1]` only), `tasklist.md:6` (T2 note) | HIGH |
+| 2 | Drift (silent contradiction of the spec) | `src/superclaude/cli/tally.py:38` | Blocking (Decision): a missing file exits with code 1, not 2 as R2 requires. Affected action: any caller or acceptance check that tests `exit code == 2` for a missing file. The stderr message text matches R2 and stdout stays empty. The tasklist T3 says "done" and does not mention the exit code, so the divergence is undeclared. | `spec.md:8` (R2: exit with code 2), `tally.py:38` (`return 1`), `tasklist.md:7` | HIGH |
+| 3 | Drift (violation of a project rule) | `src/superclaude/commands/sc/tally.md:14` | Blocking (Safety): the installed command tells the agent to Read `src/superclaude/skills/sc-tally-protocol/SKILL.md`. The project CLAUDE.md rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" forbids this in `src/superclaude/commands`. The path does not exist outside a checkout, so step 1 fails in other projects, and R4's "read the tally skill first" is unsatisfiable there. The installed path is `~/.claude/skills/sc-tally-protocol/SKILL.md`. The dual-surface rule also asks for the project `.claude/skills/sc-tally-protocol/SKILL.md` to be named after the global one. The affected action is running `/sc:tally` outside this repo. I grade it Blocking (Safety) because it is an explicit project rule violation, which this brief asked me to report. The orchestrator may re-grade it as Blocking (Decision), since R4's required behavior fails outside a checkout. | CLAUDE.md section "Never Hardcode `src/superclaude/` Paths in Installed Primitives", `tally.md:14`, `spec.md:10` (R4) | HIGH |
+
+## Adherence summary
+
+- Spec units audited: 7 (R1, R2, R3, R4, R5, Decision 3 `--json`, and the "tasklist claims" check)
+- Fully adherent: 4 (R3, R5, Decision 3, and the R4 command order/run line)
+- Authorized expansion: 1 (`--json`, covered by Decision 3) | Necessary deviation: 0 | Drift: 3 | Regression: 0
+
+R1, R2 and R4 are each counted as not fully adherent, one per finding above. R4's run line, `uv run superclaude tally <file>`, is correct at `tally.md:15`, but the skill-read path is not.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Unhandled I/O errors. Only `FileNotFoundError` is caught. A directory path raises an uncaught `IsADirectoryError`, and invalid UTF-8 raises `UnicodeDecodeError`, both as tracebacks. The spec is silent on both. | `src/superclaude/cli/tally.py:33-38` | The spec defines an error message and exit code only for a missing file, so the other failure shapes get a different, unformatted error path. | `tally.py:34-38` |
+| 2 | The `[LEVEL]` regex `\w+` accepts digits and underscores, for example `[404]`. The spec says only "`[LEVEL]`", so this is untested ambiguity. | `src/superclaude/cli/tally.py:8` | None. | `tally.py:8` |
+
+## Notes
+
+- Not verified: whether `superclaude tally` is registered as a subcommand in the CLI entry point. The grounding root contains only the two added files, so `main()` is defined but I could not confirm it is wired up. T1 to T7 do not mention registration.
+- Not verified: whether the skill `sc-tally-protocol` exists. It is not in the fixture, and R4 and the tasklist do not list it as a deliverable.
+- No tests were added, and the tasklist claims none.
+- The tasklist's "done" status for T2 and T3 is inaccurate. T2 mislabels Drift as a Necessary deviation on a false premise. T3 omits the wrong exit code.

@@ -1,0 +1,113 @@
+merged_verdict:
+  merge_method: adversarial
+  verdict: refactor
+  convergence_score: 1.0
+  convergence_basis: disposition agreement of 3 advocates on 20 of 20 diff points after Round 2; invariant gate (2 HIGH) released after the forced Round 3, 9 of 9 probe rows agreed
+  base_variant: B
+  source_cards:
+    - ../reviewer-cards/reviewer-1-card.yaml
+    - ../reviewer-cards/reviewer-2-card.yaml
+    - ../reviewer-cards/reviewer-3-card.yaml
+  merged_output: merged-output.md
+  finding_counts:
+    blocking: 4
+    label_high: 0
+    medium: 9
+    note: 11
+  findings:
+    - id: M-1
+      title: "Task 17 retire compare position and equality"
+      grade: "Blocking (Safety, Decision)"
+      task: "17 (with Tasks 3 and 15 for the equality definition)"
+    - id: M-2
+      title: "Task 17 repair acceptance names the three exits as alternatives"
+      grade: "Blocking (Decision)"
+      task: "17"
+    - id: M-3
+      title: "Task 20 acceptance \"no Orca call, no git call\" cannot pass"
+      grade: "Blocking (Decision)"
+      task: "20"
+    - id: M-4
+      title: "Task 2 torn_tail acceptance covers first and interior lines"
+      grade: "Blocking (Decision)"
+      task: "2"
+    - id: M-5
+      title: "Task 17 `retire_copy` has no owner task, and the retire surface must be built together"
+      grade: "Medium"
+      task: "17 (with Task 15)"
+    - id: M-6
+      title: "Task 17 `--annotate` runs after the removal and must read the open set from the whole fold"
+      grade: "Medium"
+      task: "17"
+    - id: M-7
+      title: "Task 15 mirror tokens reach `reason` and `ledger_reasons` untested"
+      grade: "Medium"
+      task: "15 (with Task 12)"
+    - id: M-8
+      title: "Task 20 no acceptance line checks `not_coordinator_transcript` in the help and the reference doc"
+      grade: "Medium"
+      task: "20"
+    - id: M-9
+      title: "Task 25 the coordinator step of sending the waiting Dispatch reply is not carried"
+      grade: "Medium"
+      task: "25 (with Task 20)"
+    - id: M-10
+      title: "Task 2 crash between the LF write and the torn_tail flag"
+      grade: "Medium"
+      task: "2"
+    - id: M-11
+      title: "Task 15 first-line damage against the mirror binding after a repair"
+      grade: "Medium"
+      task: "15 (with Task 16)"
+    - id: M-12
+      title: "Task 20 the no-code answer fallback must prove that the fold is complete"
+      grade: "Medium"
+      task: "20 (using Tasks 7, 9 and 12)"
+    - id: M-13
+      title: "Task 3 damage fixtures must be raw bytes ending in LF"
+      grade: "Medium"
+      task: "3 (with Tasks 2, 16, 18, 19 and 20)"
+    - id: N-1
+      title: "Task 15 reserve constant not stated"
+      grade: "Note"
+      task: "15"
+    - id: N-2
+      title: "Task 14 possible import cycle between `relay.send` and `decision_ingest`"
+      grade: "Note"
+      task: "14"
+    - id: N-3
+      title: "Task 3 test list misses the misfit check at `test_callsite_static.py:61-62`"
+      grade: "Note"
+      task: "3"
+    - id: N-4
+      title: "Task 17 is large"
+      grade: "Note"
+      task: "17"
+    - id: N-5
+      title: "Finding labels missing from tasks"
+      grade: "Note"
+      task: "10 / 14 / 16 / 20 / 21 / 23 / 26"
+    - id: N-6
+      title: "Task 20 an unmatched answer next to damage"
+      grade: "Note"
+      task: "20"
+    - id: N-7
+      title: "Task 17 unbounded `prune --apply` hook"
+      grade: "Note"
+      task: "17"
+    - id: N-8
+      title: "Task 9 and Task 12 the 2,000-entry time check can pass on a single-event path"
+      grade: "Note"
+      task: "9 / 12"
+    - id: N-9
+      title: "Task 19 acceptance has no damage cases"
+      grade: "Note"
+      task: "19"
+    - id: N-10
+      title: "Task 2 an fsync failure is not refused on a retry"
+      grade: "Note"
+      task: "2"
+    - id: N-11
+      title: "Task 14 the lookup has no input that locates a source"
+      grade: "Note"
+      task: "14"

@@ -1,0 +1,10 @@
+============================= 143 passed in 14.49s =============================
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline
+============ 1 failed, 5287 passed, 3 skipped in 120.26s (0:02:00) =============
+uv run ruff check .
+All checks passed!
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))

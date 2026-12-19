@@ -1,0 +1,120 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "ae0585800effc7789",
+  "allowance_state": {
+    "added_hours": {
+      "total": 0
+    },
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "reference class Feature, complex (n=3, p50 6.74, range 4.05-6.74 h, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": "Total 31.5 hours is outside the class range 4.05-6.74 h (p25 to p75 of active hours at 900 s)",
+  "class_key": {
+    "complexity": "complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "framework-core-docs",
+    "installer-and-cli",
+    "issue-claims",
+    "observe-and-sweep",
+    "reflect-audit",
+    "session-hooks",
+    "skill-and-command-library",
+    "troubleshooting",
+    "workflow-and-implementation"
+  ],
+  "headline": {
+    "complexity": "- Complexity: complex",
+    "effort_estimate": "- Effort estimate: 6.74 hours",
+    "source": "class_p50",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": "exact",
+  "modes": [],
+  "overhead": {
+    "downtime": {
+      "hours": {
+        "n": 3,
+        "p50": 0.091944
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.013648
+      }
+    },
+    "human_wait": {
+      "hours": {
+        "n": 3,
+        "p50": 0.103056
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.006621
+      }
+    },
+    "interruption": {
+      "hours": {
+        "n": 3,
+        "p50": 11.870556
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.762603
+      }
+    }
+  },
+  "phase": 3,
+  "predicted_paths": [
+    "src/superclaude/cli/asks/policy.py",
+    "src/superclaude/cli/asks/relay.py",
+    "src/superclaude/cli/asks/store.py",
+    "src/superclaude/cli/sweep/asks.py",
+    "src/superclaude/cli/sweep/models.py",
+    "src/superclaude/core/ISSUE-BACKLOG.md",
+    "src/superclaude/core/ISSUE-FULL.md",
+    "src/superclaude/core/ISSUE-HANDOFF.md",
+    "src/superclaude/core/ISSUE-STANDARD.md",
+    "src/superclaude/core/WORKER-CONTRACT.md",
+    "src/superclaude/hooks/hooks.json",
+    "src/superclaude/hooks/scripts/plain-language-ask-check.js",
+    "src/superclaude/output-styles/pragmatic-helper.md",
+    "src/superclaude/output-styles/pragmatic.md",
+    "src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md",
+    "src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md",
+    "src/superclaude/skills/sc-reflect-protocol/refs/report-template.md",
+    "src/superclaude/skills/sc-sweep-protocol/SKILL.md",
+    "src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/phase-templates.md",
+    "tests/asks/test_asks.py",
+    "tests/cli/test_pragmatic_helper.py",
+    "tests/commands/test_plain_language_templates.py",
+    "tests/commands/test_pragmatic_plain_english.py",
+    "tests/hooks/test_plain_language_ask_check.py",
+    "tests/sweep/fixtures/ask-format-coverage.jsonl",
+    "tests/sweep/test_asks.py",
+    "tests/sweep/test_terminal_ask.py"
+  ],
+  "projected_hours": 6.736667,
+  "run": "20261217T183945Z-3bb207",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": false,
+  "total": "31.5",
+  "working_time": {
+    "active_hours": {
+      "idle_s": 900,
+      "n": 3,
+      "p50": 6.736667
+    },
+    "elapsed_hours": {
+      "clock_end": "merge",
+      "n": 16,
+      "p50": 15.300556
+    }
+  }
+}

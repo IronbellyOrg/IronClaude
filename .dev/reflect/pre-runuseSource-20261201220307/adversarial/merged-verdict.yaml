@@ -1,0 +1,18 @@
+merge_method: adversarial
+verdict: FAIL                       # one open Blocking finding (M-B1); no conditional pass
+convergence_score: 1.0              # Round 2: 17 of 17 diff points agreed (Round 1: 0.8235); two grade splits and the two HIGH invariant items were decided by the judge, not by the advocates
+base_variant: "variant 1 (reviewer 1, analyzer, opus class)"
+source_cards:
+  - .dev/reflect/pre-runuseSource-20261201220307/reviewer-cards/reviewer-1.md
+  - .dev/reflect/pre-runuseSource-20261201220307/reviewer-cards/reviewer-2.md
+judge_identity: "orchestrator, sonnet class (claude-gw-tier1b); debaters: advocate 1 opus class, advocate 2 haiku class"
+merged_output_path: .dev/reflect/pre-runuseSource-20261201220307/adversarial/merged-output.md
+merged_findings:
+  blocking: [M-B1]
+  medium: [M-M1, M-M2, M-M3, M-M4, M-M5]
+  note: [N1, N2, N3, N4, N5, N6, N7, N8, N9]
+unresolved_conflicts: 0
+judge_resolved_items:
+  - "variant 1 F2 grade split (Medium chosen)"
+  - "plan-level exclusions gap grade split (Note chosen)"
+  - "invariant items INV-002 and INV-003 (HIGH, UNADDRESSED at debate end) resolved by repair conditions M-M1 and M-B1"

@@ -1,0 +1,150 @@
+# Merged verdict of the three Tier 2 reviewer cards (sc:adversarial Mode A, depth standard).
+# Plan lines are lines of the tasklist
+# /home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/tasks/to-do/TASK-WF-designReport-20261201-114648/TASK-WF-designReport-20261201-114648.md
+# spec lines are lines of source.md in the same folder.
+merge_method: adversarial
+verdict: FAIL   # three Blocking findings; card 3's PASS was withdrawn by its own advocate in round 2. FAIL holds without B-3 (B-1 and B-2 are settled).
+convergence_score: 0.71   # 12 of 17 debated points with all three advocates agreeing on the superior card and grade
+base_variant: "card 2 (qa, haiku class; identity_mismatch_suspected, every claim re-checked)"
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/issues/816/worker-plan/nested/reflect-1/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/issues/816/worker-plan/nested/reflect-1/reviewer-cards/reviewer-2-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/issues/816/worker-plan/nested/reflect-1/reviewer-cards/reviewer-3-card.md
+status: success   # merge complete; convergence under the 0.80 default, no round 3 at depth standard
+unresolved_conflicts: 5   # diff points X-002, C-001, C-009, C-019, U-006; one issue (grade of B-3), decided by the grading rule
+merged_findings:
+  - id: B-1
+    grade: Blocking
+    task: "Task 7"
+    plan_line: "124 (acceptance 129)"
+    summary: "The W6 snippet is not required to derive `complete` from the audit tail or pass it to shadow_acceptance."
+    consequence: "A snippet that takes the default complete=True passes every Task 7 bullet and disables the truncated_coverage guard Task 5 builds, so W6 can report pass over cut evidence."
+    evidence: "plan 97 (default complete=True, snippet is the only cron-log reader); plan 101 (reducer tested only with complete=False passed in); plan 124, 127-131 (no mention of complete); source.md:221 (caller derives not tail.exhausted and tail.read_error is None per source)"
+    source_cards: [card 2 F2, card 1 F2 (graded Medium)]
+    debate_position: "settled Blocking; A1 88, A2 85, A3 85; card 1 conceded under-grading, card 3 conceded"
+  - id: B-2
+    grade: Blocking
+    task: "Task 2"
+    plan_line: "51 against 58 (test bullet 54)"
+    summary: "The acceptance bullet says last_bad_reason is always a key of audit.REASONS, while the task text and spec require the fixed token unknown_reason for an unknown reason."
+    consequence: "A correct build fails the acceptance check as written; no test covers a bad line with an unknown reason."
+    evidence: "plan 51; plan 58; plan 54; src/superclaude/cli/issue_watch/audit.py:112 (REASONS = frozenset(REASON_TABLE)); unknown_reason absent from every module under issue_watch/; source.md:203"
+    source_cards: [card 2 F1]
+    debate_position: "settled Blocking; A1 72, A2 70, A3 65 (weakest Blocking item: plan 51 names the token, so only the acceptance-check arm carries it)"
+  - id: B-3
+    grade: Blocking
+    task: "Task 1"
+    plan_line: "36-43 (bullets 36 and 38)"
+    summary: "No acceptance bullet checks that the byte budget is counted across both handles; bullet 36 uses one 10 MiB file and bullet 38 tests only when .1 opens."
+    consequence: "A reader that gives .1 a fresh budget passes every Task 1 bullet, breaking the STATUS_TAIL_BYTES bound across both files that the plan states (plan 33, 36)."
+    evidence: "plan 33, 36, 38; source.md:135 (total bytes bounded across both files); source.md:349 (reader test row lists 'budget counted across both handles')"
+    source_cards: [card 2 F3, card 1 F1 (budget part)]
+    debate_position: "contested: A1 75 and A2 70 Blocking, A3 50 Medium; orchestrator decides Blocking by the 'required deliverable absent in substance' arm, confidence 70% (see refactor-plan.md)"
+  - id: M-1
+    grade: Medium
+    task: "Task 1 and Task 2"
+    plan_line: "56 (33, 36-43, 82-89)"
+    summary: "No Task 1 bullet asserts the reader's exhausted value or a rotation between the two opens, and plan 56 says rows E6, E7, E15, E21, E23 are covered by Tasks 1 and 4."
+    consequence: "exhausted picks limited against short and a wrong reader passes unseen; the E15 claim in plan 56 is false. Rotation is residual under the owner default, so no decision changes."
+    evidence: "plan 56; plan 33, 51, 57 (only places 'exhausted' appears); source.md:133, 148"
+    source_cards: [card 1 F1]
+    debate_position: "Medium for all three advocates (A1 75, A2 78, A3 55 on the point)"
+  - id: M-2
+    grade: Medium
+    task: "Task 7"
+    plan_line: "124"
+    summary: "The runbook 10.1 'What to do' list keeps the old exit 1 diagnosis; plan 124 does not edit line 332."
+    consequence: "An operator who sees exit 1 with healthy: yes gets wrong advice after Task 4."
+    evidence: "docs/designs/issue-watcher-setup.md:332; plan 124; source.md:298"
+    source_cards: [card 3 F1]
+    debate_position: "Medium, accepted by all advocates"
+  - id: M-3
+    grade: Medium
+    task: "Task 7 (Task 6 adds the row to the design document only)"
+    plan_line: "124 against 112"
+    summary: "The runbook's status --json field table gets no cycle_streak row."
+    consequence: "The runbook table that introduces 'prints these fields' stays incomplete."
+    evidence: "docs/designs/issue-watcher-setup.md:434-446; plan 112; plan 124"
+    source_cards: [card 3 F2]
+    debate_position: "Medium, accepted by all advocates"
+  - id: M-4
+    grade: Medium
+    task: "Task 6"
+    plan_line: "112 (acceptance 117)"
+    summary: "The required 10.3 sentence says the SLO helper's input comes from the shared reader AuditLog.read_tail, which contradicts docs/designs/issue-watcher.md:752 and a two-file reader."
+    consequence: "A present-tense claim that is not true today (slo_numbers has no production caller, the reader never opens .2 to .4); plan 117 makes it an acceptance item."
+    evidence: "docs/designs/issue-watcher.md:752; plan 33; plan 112; plan 117; source.md:132, 336"
+    source_cards: [card 3 F4]
+    debate_position: "Medium, accepted by all advocates; card 3's verdict sentence 'nothing the plan names rests on any of them' overreaches (X-007)"
+  - id: N-1
+    grade: Note
+    task: "Task 6"
+    plan_line: "26 (112)"
+    summary: "docs/designs/issue-watcher.md:367 ('so status need not read the audit tail') is a stale rationale; line 406 is 'no change' by requirement; plan 26 says lines 364 and 406."
+    consequence: "None for any named check; still true for the healthy rule."
+    evidence: "docs/designs/issue-watcher.md:367; plan 26; merged-requirements.md:441"
+    source_cards: [card 1 F4, card 3 F3 (graded Medium)]
+    debate_position: "Note after debate (C-004, C-013, X-004)"
+  - id: N-2
+    grade: Note
+    task: "Task 3 and Task 4"
+    plan_line: "67, 70-74, 80"
+    summary: "Task 3 names no test file for its real-AuditLog test (spec: test_cycle.py); the FR-021 test needs its unconditional no-audit-file assert made conditional."
+    consequence: "Executor guesswork only."
+    evidence: "plan 67, 70-74, 80; source.md:350; tests/issue_watch/test_cli.py:1140-1149 (as read by the cards)"
+    source_cards: [card 1 F3 (second half false), card 3 F7]
+    debate_position: "Note"
+  - id: N-3
+    grade: Note
+    task: "Tasks 2, 4, 7"
+    plan_line: "21, 22, 56, 86"
+    summary: "The plan cites the untracked .dev/issues/816/worker-spec/merged-requirements.md."
+    consequence: "Unreadable from another checkout; readable here."
+    evidence: "git status '?? .dev/issues/816/'; plan 21, 22"
+    source_cards: [card 1 F5]
+    debate_position: "Note"
+  - id: N-4
+    grade: Note
+    task: "Task 1"
+    plan_line: "33"
+    summary: "Spec step 1 and Task 1 word the current-file OSError differently."
+    consequence: "None; the result is the same."
+    evidence: "plan 33; source.md:125"
+    source_cards: [card 1 F6]
+    debate_position: "Note"
+  - id: N-5
+    grade: Note
+    task: "none (reviewer input)"
+    plan_line: "n/a"
+    summary: "The coverage matrix omits requirement-bearing spans (reader, exhausted, caller complete)."
+    consequence: "Explains why B-1 and B-3 were missed upstream; nothing in the plan rests on the matrix."
+    evidence: "reviewer-2 card F4; diff-analysis.md C-010"
+    source_cards: [card 2 F4 (graded Medium)]
+    debate_position: "Note; card 2's advocate accepted"
+  - id: N-6
+    grade: Note
+    task: "Task 5"
+    plan_line: "95 (97)"
+    summary: "Task 5 depends only on Task 1 although it edits cycle.py beside Tasks 2 and 3."
+    consequence: "Only a parallel executor could clash; add 'Depends on: Task 3' if so."
+    evidence: "plan 95, 97, 51, 67"
+    source_cards: [card 3 F5 (graded Medium)]
+    debate_position: "Note; card 3's advocate accepted"
+  - id: N-7
+    grade: Note
+    task: "Task 3"
+    plan_line: "67"
+    summary: "The 'nothing else' sentence in the status_report docstring (and design 733, runbook 434) is already false because of launch-prompts.json."
+    consequence: "The rewrite should name launch-prompts.json."
+    evidence: "src/superclaude/cli/issue_watch/cycle.py:1578-1580, 1594"
+    source_cards: [card 3 F6]
+    debate_position: "Note"
+  - id: N-8
+    grade: Note
+    task: "Task 7"
+    plan_line: "124 (127)"
+    summary: "Deleting only the phrase 'that rule is not built' could leave half a sentence."
+    consequence: "A false statement could pass the Grep check at plan 127."
+    evidence: "docs/designs/issue-watcher-setup.md:558; plan 124, 127"
+    source_cards: [card 3 F8]
+    debate_position: "Note"

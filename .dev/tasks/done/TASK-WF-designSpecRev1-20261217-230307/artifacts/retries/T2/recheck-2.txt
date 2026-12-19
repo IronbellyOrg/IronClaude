@@ -1,0 +1,7 @@
+52:    """``appended``, ``duplicate`` (zero lines written) or ``refused`` (with a ``reason``).
+57:    duplicate, the original) and ``offset`` its byte offset.
+68:        return self.status in ("appended", "duplicate")
+220:        _fsync(fd)
+254:    _fsync(fd)
+280:                _fsync(fd)
+281:                return AppendResult("duplicate", event=original, offset=offset)

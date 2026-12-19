@@ -1,0 +1,35 @@
+{
+  "schema": "iteration-clickup/1",
+  "team_slug": "sample",
+  "item_prefix": "Sample",
+  "workspace_id": "team0001",
+  "folder_id": "folder0001",
+  "list_id": "list0001",
+  "department": {
+    "field_id": "00000000-0000-4000-8000-000000000001",
+    "option_id": "00000000-0000-4000-8000-000000000002",
+    "name": "Engineering"
+  },
+  "priority": 2,
+  "status_open": "to do",
+  "status_closed": "complete",
+  "tags": {"common": ["internal"], "feature": "story", "task": "subtask"},
+  "due_local_time": "17:00",
+  "approver": "kim",
+  "writer": "kim",
+  "people": {
+    "kim": {"clickup_user_id": 9000001, "aliases": ["kim-sample"]},
+    "lou": {"clickup_user_id": 9000002, "aliases": ["lou-sample"]}
+  },
+  "state_root": "/srv/example/clickup-state/sample",
+  "max_pages": 20,
+  "min_interval_seconds": 1.0,
+  "writes": {
+    "create": true,
+    "update": true,
+    "reassign": false,
+    "close": true,
+    "comment": true,
+    "move": false
+  }
+}

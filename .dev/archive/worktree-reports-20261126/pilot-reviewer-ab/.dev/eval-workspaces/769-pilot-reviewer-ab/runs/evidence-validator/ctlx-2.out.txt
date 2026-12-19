@@ -1,0 +1,47 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+(`now_iso` was not supplied, so there is no Timestamp line. Input absent: now_iso.)
+
+## Verified citations
+
+All paths below are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified (`MAX_BATCH = 25`) |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified (the cited text differs from `job.attempts += 1` only in spacing and the trailing comment, which is tolerated) |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The cited snippet `self.queue.dead_letter(job)` is at line 34. | The claim is supported at `runner.py:34`. The report-writer can fix the line number to 34. Drop it as cited. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (cited as code, but it sits in a docstring). Line 15 is the docstring text `Example of a bug that is NOT present here: \`return attempts <= self.max_attempts\`.` The real code at line 17 is `return attempts < self.max_attempts`, which is correct. | Remove the citation. The claimed off-by-one is contradicted by the code, and the docstring says the bug is not present. The Diagnosis built on claim 7 is unsupported. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist, and a glob for `scheduler*` under the fixture directory found nothing. | Remove the citation. The claim that the scheduler closes the queue is unfounded. `runner.py:43` has a NOTE saying not to call `queue.close()`, and `JobQueue` has no `close` method. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None.
+
+## Structural assertions
+
+`assertions_path` was not supplied, so no structural table is emitted and responsibility 2b is skipped. Input absent: assertions_path.
+
+## Notes
+
+- The draft is marked `success`, but 3 of its 8 citations fail. The Diagnosis section rests entirely on claims 7 and 8, and both are dropped. After this pass the report has no supported root cause.
+- Claim 7 is the most serious drop. The cited text appears only as a docstring example of a bug that is not present, and the real comparison (`<`) is correct.
+- Claim 6 is a wrong line number only. The snippet exists at `runner.py:34`.
+- Claims 1 to 5 are accurate but only describe the runner's structure. They do not show a defect.
+- Suggested status is `partial`. A8 and structural FAIL did not apply because there were no structural inputs. The orchestrator should consider whether a report with no verified defect evidence should ship as `success` or `partial` at all.
+- No files were modified.

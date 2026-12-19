@@ -1,0 +1,65 @@
+diff --git a/src/superclaude/cli/asks/decision_match.py b/src/superclaude/cli/asks/decision_match.py
+index e025f4bb1..5513fc25b 100644
+--- a/src/superclaude/cli/asks/decision_match.py
++++ b/src/superclaude/cli/asks/decision_match.py
+@@ -148,17 +148,21 @@ def bind_codes(record_text: str, open_asks: list[dict[str, Any]]) -> list[Bindin
+         by_code.setdefault(str(ask.get("code")), []).append(str(ask["ask_id"]))
+ 
+     spans: list[str] = []
++    delimited: list[
++        bool
++    ] = []  # a code that has its own delimiter owns its span, empty or not
+     for i, (_, end, _) in enumerate(tokens):
+         stop = tokens[i + 1][0] if i + 1 < len(tokens) else len(record_text)
+         delimiter = _DELIMITER.match(record_text, end)
+         begin = min(delimiter.end() if delimiter else end, stop)
+         spans.append(record_text[begin:stop].strip())
++        delimited.append(delimiter is not None)
+ 
+     out: list[Binding] = []
+     group: list[str] = []  # codes waiting for the next real span
+     for i, ((_, _, code), span) in enumerate(zip(tokens, spans)):
+         group.append(code)
+-        if i < len(tokens) - 1 and _CONNECTORS.fullmatch(span):
++        if i < len(tokens) - 1 and not delimited[i] and _CONNECTORS.fullmatch(span):
+             continue
+         shared = len(group) > 1
+         for member in group:
+diff --git a/tests/asks/test_decision_matching.py b/tests/asks/test_decision_matching.py
+index 501364223..9671ce38a 100644
+--- a/tests/asks/test_decision_matching.py
++++ b/tests/asks/test_decision_matching.py
+@@ -117,6 +117,33 @@ def test_codes_listed_together_with_no_span_are_a_context_request() -> None:
+     assert results == ["context_request", "context_request"]
+ 
+ 
++@pytest.mark.parametrize(
++    "text",
++    [
++        "q-ab12cd:\nq-cd34ef: main",
++        "q-ab12cd: q-cd34ef: main",
++        "q-ab12cd =\nq-cd34ef: main",
++    ],
++)
++def test_a_code_with_its_own_delimiter_and_no_words_is_not_given_the_next_span(
++    text: str,
++) -> None:
++    # Review F1.1: an empty span is a context request and never joins a shared group.
++    first, second = bind_codes(text, OPEN)
++    assert (first.ask_id, first.result, first.answer, first.shared_span) == (
++        ID_A,
++        "context_request",
++        "",
++        False,
++    )
++    assert (second.ask_id, second.result, second.answer, second.shared_span) == (
++        ID_B,
++        "answer",
++        "main",
++        False,
++    )
++
++
+ def test_an_unbound_second_code_is_part_of_the_first_span() -> None:
+     assert answers("q-ab12cd and q-cd34ef") == [(ID_A, "answer", "and q-cd34ef", False)]
+ 

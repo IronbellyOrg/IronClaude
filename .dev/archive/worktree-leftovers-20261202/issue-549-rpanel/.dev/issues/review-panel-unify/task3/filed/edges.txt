@@ -1,0 +1,8 @@
+posted: 1043 is a blocker
+1043 blocked by: 1002
+posted: 1040 is a blocker
+1040 blocked by: 1009
+posted: 1042 is a blocker
+1042 blocked by: 1009
+posted: 1041 is a blocker
+1041 blocked by: 1002

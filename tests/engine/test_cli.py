@@ -518,6 +518,67 @@ def test_asks_relay_check_starts_no_worker_lock_or_state(where, monkeypatch):
     assert not (where.xdg / "superclaude" / "engine").exists()
 
 
+def test_asks_outstanding_is_listed_by_the_real_group_and_keeps_the_engine_untouched(
+    where, monkeypatch
+):
+    """Issue 989: ``superclaude asks outstanding`` is a command run at existing moments, not a tick
+    module: it starts no worker, takes no tick lock and writes no engine state; its only state is the
+    last-shown file under ``decisions-view``. (This file has no list of the asks commands; the two
+    command-list pins are in ``tests/asks/test_asks.py``.)"""
+    from superclaude.cli.asks import decision_store
+
+    coord = where.root.parent / "Coordinator"
+    (coord / ".dev" / "decisions").mkdir(parents=True)
+    (coord / ".dev" / "decisions" / "Coordinator.jsonl").touch()
+    for writable in (coord, where.xdg, where.ledger):
+        assert (
+            where.root.parent.resolve() in writable.resolve().parents
+        )  # under tmp_path
+    listing = "\n\n".join(
+        f"worktree {path}\nHEAD {'0' * 40}\nbranch refs/heads/{branch}"
+        for path, branch in ((where.root, "master"), (coord, "Coordinator"))
+    )
+
+    def git(argv):
+        if argv[2:] == ["worktree", "list", "--porcelain"]:
+            return 0, listing + "\n"
+        return 0, "https://github.com/IronbellyOrg/IronClaude.git\n"
+
+    monkeypatch.setattr(decision_store, "default_git_runner", git)
+    monkeypatch.chdir(where.root)
+    calls: list[str] = []
+
+    def record(name):
+        def inner(*args, **kw):
+            calls.append(name)
+            raise AssertionError(name)
+
+        return inner
+
+    monkeypatch.setattr(subprocess, "Popen", record("worker"))
+    monkeypatch.setattr(schedule, "tick_lock", record("lock"))
+    monkeypatch.setattr(worker, "run_tick", record("tick"))
+    monkeypatch.setattr(state, "write_module_state", record("state write"))
+
+    checks = [
+        CliRunner().invoke(main, ["asks", "outstanding", "--if-changed"])
+        for _ in range(2)
+    ]
+    request = CliRunner().invoke(main, ["asks", "outstanding"])
+
+    assert [(c.exit_code, c.output.split()[:2]) for c in checks] == [
+        (0, ["outstanding:", "empty"]),
+        (0, ["outstanding:", "unchanged"]),
+    ]
+    assert (request.exit_code, request.output) == (0, "No outstanding decisions.\n")
+    assert calls == []
+    assert not (where.xdg / "superclaude" / "engine").exists()
+    assert (where.xdg / "superclaude" / "decisions-view").is_dir()
+    assert (
+        where.ledger.read_bytes() == LEDGER_BYTES
+    )  # a read command never writes the Run ledger
+
+
 def test_a_module_that_always_degrades_gets_at_most_two_attempts_per_cycle(where):
     spec = fake_modules.spec_for("degraded")
     key = state.root_key(where.root)

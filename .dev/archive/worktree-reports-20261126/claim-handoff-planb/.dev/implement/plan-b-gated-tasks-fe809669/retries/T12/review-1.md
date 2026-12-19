@@ -1,0 +1,4 @@
+3759dffe10745a13b4159eaf774d30d3e3b84c5f 3f4ebd5e27b507cd6e65b31b2b495d70c6efae57
+T12.AC1: unmet (reviewer marked met; parent Read-back of F1.1 false-claim anchor confirmed) src/superclaude/commands/issue.md:82
+T12.AC2: met src/superclaude/skills/sc-issue-protocol/SKILL.md:138 (382 passed; verify-sync clean)
+F1.1 sev=blocking trigger=B2 ac=T12.AC1 at=src/superclaude/commands/issue.md:82 anchor=src/superclaude/cli/issue_pipeline/approval_record.py:240-242 chk=n,y,n,n family=handoff-recovery fix=reword the recovery sentence: a reserved row is never started again; read worker-list, mark started, else leave for a person first=A1 origin=new: the handoff text says the coordinator finds a reserved row, reuses the worktree and then runs worker-start; adopt_create refuses a reserved row with uncertain-launch (never start again)

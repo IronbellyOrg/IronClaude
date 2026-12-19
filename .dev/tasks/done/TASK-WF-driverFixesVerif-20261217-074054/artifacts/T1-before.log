@@ -1,0 +1,13 @@
+collected 9 items / 8 deselected / 1 selected
+
+tests/skills/iteration_plan/test_tables.py F                             [100%]
+
+=================================== FAILURES ===================================
+_____ test_lacked_names_the_added_columns_that_the_header_of_a_file_lacks ______
+tests/skills/iteration_plan/test_tables.py:130: in test_lacked_names_the_added_columns_that_the_header_of_a_file_lacks
+    assert tables.lacked(p) == want, drop
+E   AttributeError: module 'lib.tables' has no attribute 'lacked'
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_tables.py::test_lacked_names_the_added_columns_that_the_header_of_a_file_lacks
+======================= 1 failed, 8 deselected in 2.56s ========================
+rc=0

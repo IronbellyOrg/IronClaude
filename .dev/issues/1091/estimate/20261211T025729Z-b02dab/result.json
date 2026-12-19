@@ -1,0 +1,46 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "a25bdfb38453a2bcb",
+  "allowance_state": {
+    "added_hours": null,
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "no adopted reference class: worker breakdown total; no records for class Feature, not-complex; allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": {
+    "complexity": "not-complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "documentation"
+  ],
+  "headline": {
+    "complexity": "- Complexity: medium",
+    "effort_estimate": "- Effort estimate: 6.5 hours",
+    "source": "total",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [
+    "docs/designs/peer-coordinator-checks.md",
+    "docs/designs/peer-coordinator-discovery-check.md",
+    "docs/designs/peer-coordinator-hook-feasibility-check.md",
+    "docs/designs/peer-coordinator-permission-modes-check.md",
+    "docs/designs/peer-coordinator-real-prompt-check.md",
+    "docs/designs/peer-coordinator-reply-wakeup-check.md"
+  ],
+  "projected_hours": null,
+  "run": "20261211T025729Z-b02dab",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": true,
+  "total": "6.5",
+  "working_time": null
+}

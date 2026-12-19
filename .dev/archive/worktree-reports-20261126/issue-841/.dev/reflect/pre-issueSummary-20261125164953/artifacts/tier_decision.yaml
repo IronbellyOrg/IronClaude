@@ -1,0 +1,15 @@
+selected_tier: 1
+fired_rule_number: 6
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 1
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 0
+  blast_radius: 0
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: "Rubric asked for Tier 2 (coverage_degraded pre-filter, calibrated confidence 0.56 below 0.85). Tier 2 needs 2 reviewer classes other than the executor class (sonnet slot, this session's model); opus is not auto-selected by owner rule, leaving haiku only, so the run degraded to Tier 1 with executor_exclusion_degraded: true."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

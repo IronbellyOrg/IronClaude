@@ -53,9 +53,13 @@ def test_the_asks_spec_values():
         *ask_module.ASK_READ_ORCA.templates,
         *ask_module.ASK_SEND.templates,
     )
-    assert spec.allowlist.git == (
-        *ask_module.ASK_READ_GIT.templates,
-        *ask_module.ASK_ROOT_GIT.templates,
+    assert (
+        spec.allowlist.git
+        == (
+            *ask_module.ASK_READ_GIT.templates,
+            *ask_module.ASK_ROOT_GIT.templates,
+            *ask_module.ASK_WORKTREE_GIT.templates,  # the decision ledger's one added read (issue 989)
+        )
     )
 
 

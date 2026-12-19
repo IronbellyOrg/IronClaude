@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positive: claims make deploy README/Makefile mismatch and missing-version Makefile failure as invented problems; #12 properly deduped.",
+ "judge_cost_usd": 0.24832,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

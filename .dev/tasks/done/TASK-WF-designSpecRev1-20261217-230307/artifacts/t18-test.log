@@ -1,0 +1,63 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 41 items
+
+tests/asks/test_decision_view.py::test_the_view_has_the_fields_of_requirements_10_2 PASSED [  2%]
+tests/asks/test_decision_view.py::test_each_item_carries_what_the_dashboard_and_decide_need PASSED [  4%]
+tests/asks/test_decision_view.py::test_an_answer_carries_its_channel_the_exact_words_and_the_time_to_answer PASSED [  7%]
+tests/asks/test_decision_view.py::test_problems_skipped_newer_and_source_status_come_from_the_fold PASSED [  9%]
+tests/asks/test_decision_view.py::test_a_retired_source_is_labelled_retired PASSED [ 12%]
+tests/asks/test_decision_view.py::test_resolved_history_only_when_asked PASSED [ 14%]
+tests/asks/test_decision_view.py::test_decided_results_only_for_closed_entries_or_when_requested PASSED [ 17%]
+tests/asks/test_decision_view.py::test_a_mirror_repeating_a_source_line_does_not_double_a_flag_word_or_a_result PASSED [ 19%]
+tests/asks/test_decision_view.py::test_build_view_is_pure_and_opens_no_file PASSED [ 21%]
+tests/asks/test_decision_view.py::test_the_fingerprint_is_the_hash_of_the_canonical_open_entries PASSED [ 24%]
+tests/asks/test_decision_view.py::test_a_new_ask_changes_the_fingerprint PASSED [ 26%]
+tests/asks/test_decision_view.py::test_a_second_candidate_of_an_existing_flag_kind_does_not_change_it PASSED [ 29%]
+tests/asks/test_decision_view.py::test_an_invalid_close_adds_one_flag_kind_however_many_repeat PASSED [ 31%]
+tests/asks/test_decision_view.py::test_answering_removes_an_entry_and_changes_the_fingerprint_once PASSED [ 34%]
+tests/asks/test_decision_view.py::test_what_the_requirements_exclude_does_not_change_it PASSED [ 36%]
+tests/asks/test_decision_view.py::test_a_damaged_source_never_advances_the_stored_fingerprint PASSED [ 39%]
+tests/asks/test_decision_view.py::test_failure_reason_names_each_unreadable_state_and_no_label_is_one PASSED [ 41%]
+tests/asks/test_decision_view.py::test_the_sentinel_lines_have_the_exact_formats PASSED [ 43%]
+tests/asks/test_decision_view.py::test_the_check_states_follow_requirements_8_1 PASSED [ 46%]
+tests/asks/test_decision_view.py::test_change_state_without_a_stored_value_never_says_unchanged PASSED [ 48%]
+tests/asks/test_decision_view.py::test_the_state_file_is_one_per_root_and_beside_its_lock PASSED [ 51%]
+tests/asks/test_decision_view.py::test_the_default_state_folder_is_the_xdg_state_home PASSED [ 53%]
+tests/asks/test_decision_view.py::test_the_state_content_and_modes_follow_requirements_8_3 PASSED [ 56%]
+tests/asks/test_decision_view.py::test_a_missing_state_is_a_first_run_and_creates_nothing PASSED [ 58%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[not_utf8] PASSED [ 60%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[not_json] PASSED [ 63%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[not_object] PASSED [ 65%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[wrong_version] PASSED [ 68%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[no_version] PASSED [ 70%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[bad_fingerprint] PASSED [ 73%]
+tests/asks/test_decision_view.py::test_an_unusable_state_file_is_renamed_and_treated_as_a_first_run[other_root] PASSED [ 75%]
+tests/asks/test_decision_view.py::test_a_state_file_holding_the_current_fingerprint_but_the_wrong_version_is_not_unchanged PASSED [ 78%]
+tests/asks/test_decision_view.py::test_an_invalid_file_is_never_overwritten_by_the_next_rename PASSED [ 80%]
+tests/asks/test_decision_view.py::test_a_valid_state_is_left_alone PASSED [ 82%]
+tests/asks/test_decision_view.py::test_the_lock_is_decisions_view_lock_and_times_out PASSED [ 85%]
+tests/asks/test_decision_view.py::test_store_writes_the_fingerprint_of_a_complete_view PASSED [ 87%]
+tests/asks/test_decision_view.py::test_the_outstanding_list_has_the_format_of_requirements_8_4 PASSED [ 90%]
+tests/asks/test_decision_view.py::test_the_list_never_shows_a_closed_entry_even_from_a_history_view PASSED [ 92%]
+tests/asks/test_decision_view.py::test_an_empty_list_is_the_request_path_line_and_a_missing_scan_is_unknown PASSED [ 95%]
+tests/asks/test_decision_view.py::test_the_question_is_cut_at_160_characters_and_sanitized_for_display_only PASSED [ 97%]
+tests/asks/test_decision_view.py::test_age_text_uses_one_short_unit PASSED [100%]
+
+============================== 41 passed in 1.01s ==============================
+rc=0
++ uv run ruff check src/superclaude/cli/asks/decision_view.py tests/asks/test_decision_view.py
+All checks passed!
+rc=0
++ uv run ruff format --check src/superclaude/cli/asks/decision_view.py tests/asks/test_decision_view.py
+2 files already formatted
+rc=0
++ uv run pytest tests/asks tests/engine -q
+======================= 1291 passed in 82.22s (0:01:22) ========================
+rc=0

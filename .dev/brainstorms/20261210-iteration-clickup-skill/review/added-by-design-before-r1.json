@@ -1,0 +1,14 @@
+{
+  "note": "Names design-spec.md uses beyond brainstorm/merged-requirements.md on purpose. test_files holds (a) existing repository tests the design cites or edits, (b) tests of the unbuilt planning skill that the design cites (PLAN-DESIGN), (c) test_intake, a new test file of this skill added by part D. lib_modules holds gh (the planning skill's lib/gh.py, cited as the model of lib/gh_read.py). Keys are the check labels.",
+  "codes": [],
+  "lib_modules": ["gh"],
+  "test_files": [
+    "test_agent_frontmatter_policy", "test_clickup_claim", "test_coordinator_command", "test_coordinator_protocol",
+    "test_estimate_agent_guard", "test_frontmatter_delimiters", "test_install_hooks", "test_model_alias_policy",
+    "test_turn_end_marker", "test_verify_sync_hooks",
+    "test_iteration_plan_protocol", "test_iteration_plan_return_contract", "test_iterplan_worker_guard", "test_worker_preflight",
+    "test_intake"
+  ],
+  "data_files": [],
+  "flags": []
+}

@@ -1,0 +1,508 @@
+1	Initial commit with IRonbelly Improvements	2026-01-27
+3	Claude/review steam localization 9iy2 k	2026-02-01
+4	Feature/v1.05 memory opt	2026-02-13
+5	Feature/1.7 adversarialdebate	2026-02-21
+6	Feature/v2.02 roadmap v3	2026-03-03
+7	V2.05 sprint cli specifications	2026-03-06
+8	Archive historical releases and land v2.13 pipeline   unification with expanded test coverage	2026-03-06
+9	Fix/v2.16 unified audit gating v2	2026-03-07
+10	Fix/cli roadmap	2026-03-08
+11	Fix/v2.20 workflow evolution	2026-03-09
+12	V2.22 roadmap remediate	2026-03-10
+13	V.24 cli portify cli v4	2026-03-13
+14	 feat(cli): complete v2.24.1 roadmap cli-portify v5 workflow	2026-03-14
+15	V2.25.7 phase8	2026-03-16
+16	 feat(v2.25): complete cli-portify pipeline phases 4-11 with prefligh…	2026-03-16
+17	V3.0 audit gates	2026-03-19
+18	V3.0 v3.2 fidelity	2026-03-23
+19	V3.7 turn ledger wiring	2026-03-24
+20	V3.8 cli patch	2026-03-29
+21	Feat/3.7 task unified v2	2026-04-02
+23	Feat/recommend v2	2026-04-16
+24	Feat/v3.67 prd skill portify	2026-04-22
+25	Feat/tdd spec merge with compression	2026-04-21
+26	fixed the roadmap tests, fixed spec source frontmatter plural issue i…	2026-04-21
+27	Feat/install auggiemcp	2026-04-30
+28	Feat/3.7 task unified v2	2026-04-30
+30	Add Re-scrutiny phase 4 and promote RF agents/skills to src/	2026-05-12
+31	Enhance RF agents, skills, and CLI integration with TDD/PRD support	2026-05-12
+32	feat(freshness-system): ship v1 context freshness hooks	2026-05-13
+33	fix(roadmap): harden spec-fidelity convergence gate (S1+S2+S5)	2026-05-15
+34	Feat/task builder convergence	2026-05-16
+35	chore(release): close out freshness-hook-fix + auggie-first	2026-05-17
+36	feat(skills): add sc-crash-recovery skill	2026-05-17
+37	fix(lint): ruff --fix sweep — F401 unused imports + I001 import order	2026-05-17
+38	style(lint): ruff format --check now passes	2026-05-17
+39	fix(lint): rename ambiguous identifiers (E741) and naming-convention violations (N806/N811/F811/F841)	2026-05-17
+40	fix(tests): repair tests/audit/ fixtures + xfail genuinely-broken cases	2026-05-17
+41	docs(ci): add CONTRIBUTING.md CI Hygiene + fix pull-sync push target	2026-05-17
+42	feat(roadmap): T4b/T5 deviation classifier suppression	2026-05-17
+43	test(roadmap,sprint): T1b/T2c/T3/T4b regression coverage	2026-05-17
+44	fix(roadmap): obligation_scanner meta-context Layer 3 fixes (6 tests)	2026-05-17
+45	feat(spawn,adversarial): branch-trace + sufficiency-challenge mitigations	2026-05-17
+46	chore(task-merge): consolidate docs/docs-product/tech/task-merge → release roadmap subdir	2026-05-17
+47	fix(hooks): widen auggie-flag-clear matcher to include mcp__auggie-mcp__*	2026-05-17
+48	chore(tasks): triage and archive 22 completed task tracks to done/	2026-05-17
+49	feat(hooks): widen auggie-flag-clear matcher and add verify-sync hook coverage	2026-05-18
+51	docs(hook-sync): release artifacts + NFR-CONV-2 reference + matcher regression tests + freshness registration	2026-05-18
+52	chore(tests): add defensive .gitignore guards for repo-pollution sources	2026-05-18
+53	feat(sprint): C1-C4 deterministic runner fixes	2026-05-18
+54	test(audit): NFR-CONV invariant suite + task-builder-merge test fixes	2026-05-18
+55	docs(task-builder): task-builder-merge evidence batch 1 (D-0053..D-0063) + phase-5 output	2026-05-18
+56	docs(task-builder): task-builder-merge evidence batch 2 (D-0068..D-0100) + phase-6/7 outputs	2026-05-18
+57	chore(releases): refresh task-builder-merge execution log + phase-4 output	2026-05-18
+58	fix(prd-cli): default --output to .dev/eval-workspaces/ (FU-003)	2026-05-19
+59	fix(reflexion): eliminate test pollution via REFLEXION_OUTPUT_DIR env var (FU-002)	2026-05-19
+61	fix(sprint): migrate .sprint-exitcode to non-tracked transient state_dir (FU-001)	2026-05-19
+62	fix(prd): align gates.py research-notes schema with upstream prompt	2026-05-20
+63	fix(prd): anchor CLI path resolution to .claude/; migrate templates SoT into src/	2026-05-20
+64	feat(skills): add sc-auggie-review-protocol — Auggie-powered code review	2026-05-21
+65	chore(sc-auggie-review-protocol): markdownlint fixes + PR #64 artifact archive	2026-05-21
+66	feat(cliEval): cliEval CLI module + 4-phase task track + supporting infra	2026-05-21
+67	chore: archive working-tree backlog — releases, eval workspaces, completed task folders	2026-05-21
+68	fix(cliEval): PR #66 review remediation — NameError in eval_run + scratch-root allowlist tautology	2026-05-21
+69	fix(prd): resolve build-task-file gate against on-disk TASK-PRD-*.md	2026-05-21
+70	feat: sc:troubleshoot v2 — tiered protocol + 2 custom agents + dispatch wiring	2026-05-21
+71	fix(prd): unblock PRD CLI pipeline end-to-end on greenfield repos	2026-05-22
+72	feat(sc:troubleshoot): add test_is_wrong + test_file_path output contract fields	2026-05-21
+73	feat(sc:troubleshoot): add Wave 1.5 documentation grounding	2026-05-22
+74	chore: markdownlint MD022/MD031/MD032/MD034 auto-format sweep	2026-05-22
+75	feat(cliEval): exit_codes module + H1-H5/M1-M6/CC1-CC3/T1-T9 remediation	2026-05-22
+76	chore(tasks): graduate 7 completed tasks from to-do/ to done/	2026-05-22
+77	Feat/hook sync and matcher fix	2026-05-22
+78	feat(confidence-check): codify verify-before-recommend trigger surface	2026-05-22
+79	fix(roadmap): repair u2014 template corruption + add cosmetic-failure auto-remediation lane	2026-05-25
+82	feat(agents): Tavily-first web search precedence across 9 RF agents + legacy .claude/ untrack	2026-05-25
+83	fix(lint): resolve Issue #60 — eliminate pre-existing ruff debt (441 → 0)	2026-05-25
+84	fix(rf-team-lead): Tavily-first refactor + snapshot-fixture audit-pin (OQ3 Path C)	2026-05-25
+85	Add multi-agent brainstorm workflow	2026-05-25
+86	fix(roadmap): mechanism-signature refactor for anti-instinct integration_contracts	2026-05-26
+87	chore(repo): consolidate post-merge cleanup — release graduations + carryover	2026-05-26
+88	chore(roadmap): exclude 5 prose/DSL keywords from anti-instinct fingerprint extraction	2026-05-27
+89	feat(troubleshoot): hypothesis-card schema slots for calibration v1.5 (Change B)	2026-05-27
+90	fix(roadmap): add C12 (H2 parenthetical strip) + C13 (gap-driven H3 repair) to cosmetic remediator	2026-05-27
+91	feat(troubleshoot): apply gated-minimum formula rubric update (Change A)	2026-05-27
+92	fix(roadmap): canonicalize requirement IDs to demote zero-pad drift to MEDIUM	2026-05-27
+93	feat(troubleshoot): wire claim_class/evidence_class/verdict_direction scoring into confidence-calibrator (Change C)	2026-05-27
+94	chore(tasks): graduate Change A + Change C task folders to done/	2026-05-27
+95	feat(sc-reflect): rebuild /sc:reflect on tiered protocol skill	2026-05-27
+96	feat(troubleshoot): insert Tier 2 calibration completeness gate into Wave 3 (Change F)	2026-05-27
+97	docs(confidence-check): scope-correct Test Results metric (Change D)	2026-05-27
+98	docs(calibrator-eval-cases): close Change E cosmetic punch list	2026-05-27
+99	fix(ci): restore master CI — dep baseline + mirror sync + path drift	2026-05-27
+100	feat(sc-brainstorm): targeted remediation restoring iteration-2 baseline strengths	2026-05-28
+101	chore(.claude): untrack mirror paths	2026-05-28
+102	chore(releases): graduate TavilyAgents from current/ to complete/	2026-05-27
+104	chore(tasks): graduate 5 completed RF tasks + converge sprint	2026-05-28
+105	feat(cli): add ic launcher script for model alias selection	2026-05-30
+106	chore(dev): archive accumulated .dev/ workspace artifacts and planning doc, refactor: replace haiku defaults with sonnet across codebase	2026-05-30
+107	feat(sc-troubleshoot-protocol): add Wave 1.6  Diagnosability Audit	2026-05-30
+108	chore(format): apply ruff format to 126 Python files (scripts/ and src/)	2026-05-30
+109	feat(sc:cleanup-audit): bake hidden + BMAD scope exclusions into defaults	2026-05-30
+110	feat(roadmap/scanner): Layer 5 H3 subsection-context detector	2026-05-30
+111	fix(roadmap): honor M{n}-D{nn} milestone-prefixed IDs in tokenizer + canonicalizer	2026-06-02
+112	Roadmap pipeline brittleness-elimination (R0 bridge + R1 substrate rewrite)	2026-06-04
+113	docs(reflect-v3): Serena feature-adoption research matrices	2026-06-03
+114	feat(ovm): import sc:reflect verification-gap-closure planning cycle (docs-only)	2026-06-02
+115	feat(brv-mg): import sc:pr-bot-validate planning cycle (docs-only)	2026-06-02
+116	feat(sprint): v4.3.0 — granular per-task rerun (sprint rerun-tasks)	2026-06-02
+117	fix: complete invoke_haiku->invoke_sonnet rename (PR #106) — unblock repo-wide CI	2026-06-02
+118	test(sprint): fix 13 stale fake-Popen / narrative-leak test failures (no prod change)	2026-06-03
+119	fix(tests/sprint): add stdin=None to fake Popen doubles (process.py:141 drift)	2026-06-03
+120	feat(sprint-cli): wire dead per-task execution path + typed handoff + bounded parallelism (Stages 0-3 + RC)	2026-06-04
+121	fix(sprint): recover per-task error_max_turns false-negative phase failure	2026-06-03
+122	feat(sc-reflect-protocol): 8 low-complexity Serena adoptions (FR-RV3-LOW.1-8) + audit remediation	2026-06-03
+123	feat(skills): add ccsession-tag session manager skill	2026-06-03
+124	feat(sprint): v4.3.5 auto-resume default for run/rerun-tasks + UC-2 reflection remediation	2026-06-04
+125	docs(mastra-beads): hybrid orchestration architecture technical reference + consolidated evidence	2026-06-04
+126	fix(sprint): recover per-task error_max_turns overrun on tail completion verdict	2026-06-03
+127	feat(sc:recommend): lookup-cache layer (Haiku hot/cold dispatch + --eval pipeline + plugin eval gate)	2026-06-03
+128	feat(cli): add superclaude init-lite --context-optimized	2026-06-04
+129	chore(roadmap): exclude HTML/WILL/UNADDRESSED from anti-instinct fingerprint	2026-06-04
+130	docs(dev): MultiModelSwarm run artifacts + sprint/task backlog brainstorms + PR123 brief	2026-06-04
+131	feat(skills): add sc-bare-review skill (T2 bare-reviewer adjunct)	2026-06-04
+132	fix(roadmap): resume spec_hash identity guard (close sidecar stale-state hole)	2026-06-04
+133	docs(sc-reflect): align command + user-guide docs with v2.0.0 tiered protocol surface	2026-06-04
+134	fix(sprint): PR #120 Medium findings — M1 leak, M2 unbounded watchdog, M3 corrupt-handoff crash, M4 scheduler tests	2026-06-04
+135	docs(sc-reflect): remediate PR #133 critiques — tasklist wording, --task-log, headlined flags, duplicate-copy sync	2026-06-04
+136	fix(ci): hermetic canonical fixtures + brainstorm skill-availability test	2026-06-04
+137	fix(sprint): validate pass-recovered resume seam	2026-06-04
+138	feat(reflect): wire /sc:reflect PRE+POST gates into task-builder & sc:tasklist pipelines	2026-06-04
+139	fix(sprint): treat PASS_RECOVERED as rerun and handoff success	2026-06-06
+140	feat(prd): add --spec FILE for deterministic spec ingestion (Phase 1 + 1.5)	2026-06-08
+141	chore(reflect): archive pass-recovered audit artifacts	2026-06-08
+142	fix(reflect): F3a/F3b guard hygiene + Stage 10.5/post-reflect e2e evidence	2026-06-08
+144	feat(task-builder): converge rigorflow task-builder, rf agents, and MDTM templates (incl. #138 sc:reflect)	2026-06-08
+145	fix(sprint): rerun-tasks verify-checkpoints option mismatch (drop --phase/--quiet, add OUTPUT_DIR positional)	2026-06-08
+146	feat(reuse-audit): reuse-auditor agent + sc-reflect/tdd integration	2026-06-08
+147	fix(prd): pin canonical output paths + harden recovery for document-capture gate failure	2026-06-08
+148	feat(swarm): MultiModelSwarm orchestrator (M1-M8) + 7-HALT remediation [WIP draft]	2026-06-08
+149	fix(prd): harden artifact-read crash paths (F2/F4/F5) + halt-on-hard-failure plumbing	2026-06-08
+150	fix(sprint): recovery deliverable-stranding + checkpoint robustness (incl. path-doubling)	2026-06-09
+151	fix(prd): deliver specs/refs inline instead of cloud-only --file flag	2026-06-09
+152	feat(swarm): per-worker model differentiation + MultiModelSwarm docs & E2E tests	2026-06-09
+153	fix(task-builder): base POST-reflect --diff on merge-base working-tree, not start_commit	2026-06-10
+154	fix(prd): exempt sequential completion phase from parallel-instructions gate	2026-06-10
+155	fix(prd): make parallel-instructions gate advisory (warn, don't halt)	2026-06-10
+156	fix(pipeline): robust large-prompt stdin delivery (chunked write + size guard) + cli_portify --add-dir anchor	2026-06-10
+158	fix(prd): honor advisory checks in the executor's _evaluate_gate (live PRD path)	2026-06-10
+159	feat(reflect): audit-only wrapper → bounded auto-fix engine (contract 1.4.0)	2026-06-10
+160	docs(reflect): document superclaude reflect run CLI auto-fix engine	2026-06-10
+161	fix(roadmap): flat-frontmatter directive + floor-meeting clean-pass reports	2026-06-11
+162	feat(sc:pr-submit): PR review auto-remediation monitor (V1.0)	2026-06-12
+164	feat(reflect): D13 coverage hardening - inference-assisted extraction + parse-density guard (contract 1.5.0)	2026-06-12
+165	feat(reflect): O1/O2 POST-gate wiring + §6.1.1 verification marker-leak fix	2026-06-12
+166	docs(reflect): §3.2 verification-subprocess marker carve-out to wrapper contract	2026-06-12
+167	fix(prd): tolerate decorated verdict lines in _check_verdict_field	2026-06-15
+168	feat: /sc:cli-eval suite-lifecycle skill + troubleshoot E1-E5 backtest harness	2026-06-12
+169	fix(prd): two brittle-gate false-negatives that halt the heavyweight pipeline (verdict regex + assembly content-source)	2026-06-12
+170	docs(reflect): superclaude reflect run CLI tools guide + doc⇄CLI parity guard	2026-06-12
+171	chore(reflect): archive pass-recovered audit artifacts (TASK-RF-20260604-102137)	2026-06-12
+172	chore(dev): triage in-flight dev artifacts into tracking	2026-06-12
+173	feat(troubleshoot): Pipeline Hardening Closure mode (H0-H5 + waiver/no-re-greening latch)	2026-06-12
+174	feat(pr-submit): PR-review auto-remediation monitor + V1.1 re-trigger/fallback	2026-06-15
+175	Harden A.10.7 PRE reflect gate: make the reflect run mandatory (prevent skip)	2026-06-15
+176	fix(pr-submit): de-hardcode to run on any repo + post-reflect hardening	2026-06-16
+177	feat(pr-submit): default monitor to L1	2026-06-17
+178	feat(sc-bare-review): complete M8/M9 migration (thin caller + CLI-vs-golden parity + legacy retirement + OPS docs)	2026-06-17
+179	fix(swarm): thread per-worker status into normalize_wave2 (FR-028 salvage promotion)	2026-06-17
+180	feat(tfep): migrate TFEP off /sc:forensic onto /sc:troubleshoot (adapter + backend-neutral)	2026-06-17
+181	feat(sprint): faulthandler + Rich Live redirect-disable to diagnose Thread-1 render crash	2026-06-18
+182	fix(sprint): gate Live redirect-disable + guard faulthandler (follow-up to #181)	2026-06-18
+183	feat(sprint): Sprint Run 429 / account-exhaustion recovery (P1-P6)	2026-06-18
+184	fix(sprint): release-level run-lock to prevent concurrent-run phase-boundary SIGSEGV	2026-06-18
+185	chore(dev): archive crash-recovery cleanup artifacts	2026-06-18
+186	chore(repo): worktree-location rule, archive Reflect releases, add git-standards doc	2026-06-19
+187	fix(sprint): per-phase turn-budget model — fresh ledger per phase (R-1..R-10, TM-0..TM-14)	2026-06-19
+188	feat(swarm): wire --tui dashboard (FR-1..FR-7) + FR-1 regression fix	2026-06-19
+189	fix(auggie-review): default model to prism-b	2026-06-19
+190	fix(pr-submit): detect Augment oversized declines	2026-06-19
+191	feat(swarm): add /sc:swarm-wizard guided command + skill + user guide	2026-06-19
+192	fix(pr-submit): default monitor to local remediation	2026-06-19
+193	feat(tasklist): add RFMerger P1–P5 enhancements to the sc:tasklist generator	2026-06-25
+194	chore(tasks): archive MULTIMODELSWARM audit-remediation task to done/	2026-06-20
+195	feat(recommend): add --minstar popularity floor to /sc:recommend --plugin	2026-06-20
+197	feat(rf-harness): sync RF skills + agents + reflect enforcement (contract 1.5.1)	2026-07-06
+198	chore(tasks): archive 22 completed tasklists + session dev artifacts	2026-06-20
+199	feat(reflect): FR-RH2 headless Tier-2 swarm dispatch + UC-2 runtime-surface reachability eval suite	2026-06-25
+200	chore(dev): reflect-hardening dev artifacts (tasks, reflect runs, analysis)	2026-06-25
+202	feat(mcp): pin Tavily to tavily-mcp@0.2.20 + adopt 0.2.x map/crawl across 8 clusters	2026-06-25
+203	feat(reflect): harden reviewer isolation	2026-06-25
+204	fix(mcp): make install_mcp_server version-aware (re-register on pin drift)	2026-06-25
+205	feat(reflect): FR-RH1 contracted-sink reachability gate (additive contract 1.7.0)	2026-06-26
+206	chore: archive shipped v3.8 RFMerger package + close swarm-tui-wiring + FR-DRS addendum	2026-06-28
+207	chore: track accumulated .dev/ work artifacts	2026-07-06
+208	fix: normalize Tavily MCP tool names	2026-07-01
+209	feat(pr-submit): locked detection-contract setup flow + reflect contract-status readiness surface	2026-07-06
+210	chore(dev): RF task record for detection-contract setup flow	2026-07-06
+211	docs(analysis): QA + Reflect blindspot post-mortem (PR #209 findings)	2026-07-06
+212	fix(sprint): harden 429 provider-failure detector for Shape-2 transcripts	2026-07-06
+213	fix(reflect): close POST-gate false-GREEN via honest ensemble contract + DEGRADE triggers + promote/preflight guards	2026-07-06
+214	feat(qa-reflect): additively harden RF QA + /sc:reflect vs the PR #209 correctness-bug class (FX1/FX2/FX3/FX5/FX7)	2026-07-06
+215	docs(qa-reflect): MDTM process trail for the RF-QA/reflect hardening (companion to #214)	2026-07-06
+216	fix(ci): unblock master CI baseline (ruff pin + format sweep + dep allow-list + lint)	2026-07-05
+217	feat(reflect): behavioral-reachability controls C2/C7/C8	2026-07-06
+218	feat(post-release): /sc:post-release command-backed refactor + sc-post-release-protocol skill	2026-07-06
+219	fix(swarm): forward workers.temperature + omit temperature for Kimi models	2026-07-07
+220	feat(reflect): Tier-2 fallback model ladder (additive, verdict-gate-preserving)	2026-07-07
+221	docs(reflect): MDTM process trail for the T2 fallback ladder (companion to #220)	2026-07-07
+222	fix(reflect): config-error observability + base-unresolved robustness + crash durability	2026-07-07
+223	docs(reflect): land #222 round-2 review nits (docstring/comment/test accuracy)	2026-07-07
+224	fix(tests): stop prd executor gate tests leaking logs into repo eval workspace	2026-09-11
+225	feat(ccsession): add LiteLLM model shim and profiles	2026-09-11
+226	fix(mcp): pin supported server launchers	2026-09-11
+227	fix(ccsession): restore complete model list on profile launch	2026-09-15
+228	fix(ccsession): preserve cache after warm-up failure	2026-09-15
+229	fix(ccsession): reduce Sol profile window to 850K	2026-09-20
+230	feat: install global Bash inspection batching policy	2026-09-18
+231	feat(troubleshoot): generalize /sc:troubleshoot (R-01..R-19)	2026-09-20
+232	fix(pr-submit): drop detection-contract lock gate so any project can arm	2026-09-21
+233	test: remove explicitly retired baseline-failing cases	2026-09-21
+234	chore: archive curated records for completed task work	2026-09-21
+235	feat(ccsession): refresh models and add Muse profile	2026-09-24
+236	feat: install and update ccsession natively	2026-09-24
+237	feat(pr-submit): wait on CI checks after Augment clean	2026-09-25
+238	feat(implement): middleweight spec executor with per-task spec QA	2026-09-24
+240	ci: move artifacts to Artifact Keeper	2026-09-25
+241	fix(pr-submit): attended CI poll loop + gh --json capability gate	2026-09-25
+242	docs(pr-submit): surface CI-wait preflight STOP in command file	2026-09-26
+243	feat(pr-submit): handle silent Augment review	2026-09-25
+244	feat(ccsession): local-only profile add-ons and Coder gateway secrets	2026-09-27
+245	feat(install): ship shared Claude Code user setup	2026-09-27
+247	feat(workflow): split /sc:workflow into command + skill + refs	2026-09-30
+248	chore: drop unused commands and sequential/magic/chrome-devtools MCPs	2026-09-30
+249	feat(ccsession): refresh profiles and model list on every launch	2026-10-01
+250	feat(workflow): render plans from template 00 with new frontmatter	2026-09-30
+251	docs(ccsession): --help shows the cached model list	2026-10-01
+252	fix: remove remaining Sequential MCP references	2026-10-01
+253	feat(ccsession): tier models with automatic failover (Coder)	2026-10-02
+254	fix(tiers): swarm, reflect and sprint for the Coder tier env change	2026-10-02
+255	fix(ccsession): an exhausted tier reports a too-small model, whatever the order	2026-10-02
+256	feat(workflow): portable task packages with verified archiving	2026-10-03
+257	chore: drop remaining Sequential MCP references	2026-10-03
+258	feat(ccsession): each tier keeps its own context window after /model	2026-10-04
+259	fix(tests): drop doc checks for eval docs removed in #257	2026-10-04
+261	fix(ccsession): pass the gateway key as a bearer token through the shim (fixes /model in new workspaces)	2026-10-06
+262	feat(workflow): run sc:reflect --mode pre as final step after plan generation	2026-10-10
+264	chore(pre-commit): add ruff-format hook matching the CI format gate	2026-10-12
+265	feat(routing): one HOW-WE-WORK guide for which tool to use when	2026-10-16
+266	feat(ccsession): add Muse Wonder models, tier slots and a model tiers page	2026-10-16
+267	feat: default remediation to sc:workflow/sc:implement; task-builder//task only with --depth deep	2026-10-17
+268	docs(eval): document the workflow_vs_task_builder suite in the suites guide	2026-10-17
+269	fix(workflow): bundle task template with protocol skill	2026-10-17
+270	feat(pr-submit): support Cosmos review lifecycle	2026-10-17
+271	feat(eval): add the workflow_vs_task_builder suite, companion harness and frozen corpus	2026-10-18
+272	fix(pr-submit): accept pending reviews without submission timestamps	2026-10-18
+273	feat(auggie-review): add --revagent to select the internal reviewer-agent model	2026-10-20
+274	refactor(cleanup): behavior-preserving cleanup debt reduction (C01-C10)	2026-10-20
+275	feat(mcp): default Codebase Memory MCP install and native lifecycle	2026-10-22
+276	fix(implement): record scoped session acceptance automatically	2026-10-22
+277	feat(implement): add escalating QA retry ladder	2026-10-22
+278	fix(primitives): use global ~/.claude paths for installed-primitive reads	2026-10-22
+279	docs(implement): make the retry adviser effort note version-neutral	2026-10-22
+280	ci: simplify GitHub Actions workflows	2026-10-22
+281	ci: follow up PR 280 (sync PR flow, advisory boundary guard, Codecov token, docs)	2026-10-23
+282	fix(troubleshoot): restrict native diagnostic workers	2026-10-23
+284	fix(pragmatic): include multi-question response rules	2026-10-23
+285	feat(pr-submit): default to --monitor 3 and route every PR instruction through it	2026-10-23
+286	fix(ccsession): launch with --allowedTools=Grep so Grep and Glob are present	2026-10-23
+287	fix(pr-submit): origin-first target, add --pr, drop dead hook refs and --yes	2026-10-23
+288	docs: .dev/tasks is always staged; stop ignoring package evidence	2026-10-23
+291	Retire framework sync, Codecov upload and unsafe legacy uninstall	2026-10-24
+292	docs: qualify automatic-gateway Mindbase/Airis claims in CLAUDE.md	2026-10-24
+293	docs: align memory docs with the live ReflexionPattern contract	2026-10-24
+294	chore: remove superseded, never-executed spec plan	2026-10-24
+295	feat(recommend): workflow-first routing refresh for sc:recommend	2026-10-24
+296	refactor(auggie-review): one remediation chain for every depth, drop task-builder and /task route	2026-10-25
+297	feat(implement): severity model, parent-computed verdict and convergence for /sc:implement QA	2026-10-25
+298	fix(implement-retry): count cited lines with awk and define the Read phantom-line rule	2026-10-25
+299	chore(serena): record sc:implement severity-plan reflect deviation patterns	2026-10-25
+300	fix(auggie-review): resume legacy remediation state at the right phase, pin the single chain with a test	2026-10-25
+301	feat(ccsession): route Orca's Claude launches through ccsession with a name question	2026-10-26
+303	docs(onboarding): add the onboarding deck, built from the routing guide	2026-11-05
+306	cleanup Past releases	2026-10-27
+307	Revert "cleanup Past releases"	2026-10-27
+308	Clean up	2026-10-27
+309	fix(ccsession): keep sessions listed in Orca Web and on phones	2026-10-27
+310	feat(ccsession): per-user start tier and tier list (CCSESSION_ACCESS)	2026-10-27
+312	test(audit): stop reading old task-builder-merge release files	2026-10-27
+314	feat(ccsession): session names belong to the repo, not the folder	2026-10-27
+316	BrainstormBudget	2026-10-28
+317	chore(tasks): archive review-loops research, track design packages, record T5 ruling	2026-10-28
+318	feat(ccsession): tiers by Coder role, letter tier names, new tier layout	2026-10-28
+319	docs(research): preserve recovered SC and BMAD command evaluation	2026-10-30
+321	fix(ccsession): a model picked by name takes its tier slot's window	2026-10-28
+327	feat(mcp): add opt-in litellm gateway entry to the MCP installer	2026-10-30
+328	feat(ccsession): one session name for ccsession, Claude Code and Orca (#325)	2026-10-30
+329	feat: replace codebase-memory and Serena with codegraph (#323)	2026-10-30
+334	chore(tasks): archive the Phase 1 package and record the monitor task (#323)	2026-10-31
+335	docs(plan): codegraph release monitor plan (#323)	2026-10-31
+336	feat(codegraph): adopt codegraph in primitives; add /sc:impact and /sc:graph (#323)	2026-10-31
+337	feat(pr-submit): handle Codex review threads like Augment	2026-10-31
+338	fix(implement): stop minor findings blocking QA via late promotion and line drift	2026-10-31
+340	fix(gitignore): keep tests/ in scope for case-insensitive matchers	2026-11-02
+342	fix(ccsession): keep the shared shim alive when its launching terminal closes	2026-11-02
+343	fix(qa): minor findings never fail a review; cap review loops at 2 rounds	2026-11-02
+344	feat(core): add GitHub issue body files and a CLAUDE.md rule line	2026-11-02
+348	chore(lint): exclude the issue body files from markdownlint	2026-11-02
+349	chore(release): 5.0.0	2026-11-02
+350	fix(ccsession): the session list follows the worktree (#347)	2026-11-02
+351	chore(release): include #347 in 5.0.0	2026-11-02
+353	docs(post-release): v5.0.0 follow-through (docs, install proof, test guides)	2026-11-03
+355	fix(ccsession): a relaunched Orca tab reopens its own session (Coder #433)	2026-11-03
+356	refactor(worktrees): Orca default worktree paths, self-cleaning eval_runner, no upstream interaction	2026-11-04
+358	feat(install): install the Ponytail plugin on every workspace (#330)	2026-11-04
+359	feat(hooks): block bare python/python3/pip/pip3 in Bash calls (#357)	2026-11-04
+360	fix(install): pin Ponytail to v5.3.3 through an IronClaude marketplace (#330)	2026-11-04
+367	docs(dev): record open follow-ups from merged PRs #359 and #360	2026-11-04
+368	docs(orca): P0 live worker checks pass; spec 7.2 step 5 reads the session file	2026-11-04
+369	fix(install): harden the pinned-plugin install (#360 follow-ups)	2026-11-04
+373	feat(issue): /sc:issue command to claim and create GitHub issues (#302)	2026-11-04
+374	docs(ccsession): roles above Member now start on Tier 1b (Coder #445)	2026-11-04
+377	docs(testing): v5.0.0 impact validation instructions for William and Leandro (#354)	2026-11-04
+378	feat(pr-submit): merge conflict resolution (#305)	2026-11-05
+380	fix(issue): limit the create-mode slug to a-z, 0-9 and - (#302)	2026-11-05
+383	fix(orca): drop the IronClaude-origin exemption; classify /sc:issue hits so master Tests pass	2026-11-05
+385	feat(models): primitives use ccsession model aliases with a plain-name fallback (#384)	2026-11-05
+386	fix(ccsession): agents no longer get stuck at the session name prompt (#315)	2026-11-05
+388	docs(issue): document /sc:issue flags, ClickUp settings and contributor use (#302)	2026-11-05
+391	feat(models): ccsession maps opus, sonnet and haiku to its tiers in tier mode (#384)	2026-11-05
+396	fix(ccsession): use the workspace default model (ANTHROPIC_MODEL) when it is in an allowed tier	2026-11-05
+397	feat(implement): tolerate blank-line drift in saved reviewer prompts; Orca worker-contract work and developer guide	2026-11-05
+398	fix(onboarding): deck resume card follows the guide's /rename instruction	2026-11-05
+399	fix(ccsession): print [ccsession] status lines on standard error (#389)	2026-11-05
+400	fix(implement): refuse a symlinked superseded-prompts folder and never overwrite on the recovery move	2026-11-05
+402	ci: parallel Python 3.10 tests and shorter timeout tests	2026-11-05
+403	feat(ccsession): CCSESSION_PERMISSIONS=default starts Claude without the permission bypass (#390)	2026-11-05
+406	fix(ccsession): a shim never forwards to another shim	2026-11-06
+410	fix(tests): keep HOME setup performance reports out of tracked evidence	2026-11-06
+411	feat(orca): P1 unattended worker contract for 16 commands, plus the brainstorm nested-analyze fix	2026-11-06
+413	fix(worker-contract): state the ignored-path artifacts rule once in WC-4; tie init-lite status to exit code	2026-11-07
+414	feat(hooks): retain originating session identity for governed Bash jobs	2026-11-07
+415	fix(orca): launch Claude CLI sessions and refresh stale guides	2026-11-07
+416	fix(ccsession): preserve tier windows and deduplicate model picker	2026-11-07
+417	docs(orca): record the P1 closeout and keep the review evidence plans cite	2026-11-07
+418	docs(pr-submit): document merge-conflict handling in the command and user guides (#305)	2026-11-07
+419	fix(install): name the kept core files that differ from this version's copy	2026-11-07
+420	docs(dev): close the PR #360 follow-ups and record what #369 left open	2026-11-07
+422	feat(orca): convert the 15 P2 commands to --unattended with report directories	2026-11-07
+424	feat(pr-submit): re-sync a conflict that appears during the CI wait (#361)	2026-11-07
+425	feat(issue): add --pipeline and --submit to /sc:issue --claim	2026-11-07
+426	chore(dev): finish the leftover implement packages and plan the B-CTX observation run	2026-11-07
+427	feat(spec-panel): add a Review Loop contract so re-reviews converge (refs #346)	2026-11-07
+428	feat(pr-submit): hold the PR as a draft while review fixes run (#375)	2026-11-07
+430	fix(dev): apply review findings M-02 to M-04 to the B-CTX observation plan	2026-11-07
+432	feat(hooks): launch-level guard for claim-launched agents (#394)	2026-11-08
+433	test(roadmap): make the parallel thread test wait on a barrier	2026-11-08
+434	docs(orca): add the v1 worker-liveness rules to the worker contract	2026-11-08
+436	fix(orca): close the P2 review follow-ups and archive the P2 static package	2026-11-08
+437	fix(dev): apply review findings M-05 to M-17 to the B-CTX observation plan	2026-11-08
+445	chore(dev): run the B-CTX observation plan and archive its evidence	2026-11-08
+447	feat(cli): add issue-watch poller for issue #331	2026-11-08
+448	fix(cli): close the approvers-file race and re-read the deadline per Orca probe (follow-up to #447)	2026-11-08
+449	feat(orca): require an agent on every worktree create	2026-11-08
+451	docs(dev): record the issue-watcher brainstorm, task outcome and reflect patterns (#331)	2026-11-08
+453	fix(tests): pick ccsession shim ports clear of the stand-in gateway's shim window (#443)	2026-11-08
+455	fix(issue): accept the ccsession session name in the tab title as the shim check	2026-11-08
+457	test(hooks): assert the launch-level guard speed limit on every run, including xdist workers (#440)	2026-11-08
+458	fix(mcp): accept the LiteLLM proxy tool names alongside the direct names (#454)	2026-11-08
+459	docs(designs): describe the tab-title shim check in the claim pipeline design	2026-11-08
+469	feat: add tested L2 pre-push protection with refusal activation gated (#441)	2026-11-10
+471	Exp346 p1 logs	2026-11-10
+474	346GPT- Bound document review contracts and expose kept-style drift	2026-11-09
+475	fix(cli): correct update help and install-skill examples	2026-11-09
+477	346Claude-P1: remove prompts that override the review-loop contract	2026-11-10
+478	346Claude-P2: grade review findings by consequence and add a Medium warning tier	2026-11-10
+479	346Claude-P4: extend the spec-panel Review Loop with provenance, fail-closed and coverage clauses	2026-11-10
+480	346Claude-P3: name kept installer files that differ and save them before a forced overwrite	2026-11-10
+481	fix(ccsession): retry server errors then switch, including named models (#392)	2026-11-10
+482	346Claude-P1b: remove the remaining finding quotas from producer-skill QA prompts	2026-11-10
+484	346Claude-P7: move review prompts to one rules file, add evidence block and first-review grading check	2026-11-10
+485	docs(issue-watch): design drift fixes and owner rollout checklist (refs #450)	2026-11-10
+486	feat(issue): set issue types and Complexity fields on create	2026-11-10
+490	feat(review): live 7-reviewer panel (@live7) and tier2b placeholder (refs #346)	2026-11-11
+491	fix(review): address #490 review findings (refs #346)	2026-11-11
+492	feat(review): define tier2b models (Terra, GLM 5.3, Qwen 3.8 Max, Muse Wonder 1.0) (refs #346)	2026-11-11
+493	feat(ccsession): Tier 2b, two-model Tier 3, three-model Tier 4 (issue 488) — DO NOT MERGE until Coder 20261110-1 is installed	2026-11-11
+494	docs(testing): fix the Part 4 upgrade-survey check in leandro.md (#354)	2026-11-11
+498	Merge 346Claude-integration into master (#346 review loop, @live7 panel, ccsession Tier 2b) — DO NOT MERGE until Coder 20261110-1 is on every workspace	2026-11-11
+499	fix(pr-submit): name an Augment review whose status marker is unreadable instead of polling silently (#382, #456)	2026-11-11
+500	346 claude ab experiment artifacts	2026-11-11
+503	feat(observe): release 1 of the Orca terminal observer, superclaude observe (#409)	2026-11-11
+508	docs(worker-contract): make --unattended the positive per-step default for coordinators (#507)	2026-11-11
+509	feat(issue): move issue-worker-t1 to tier1b with a tier-2 fallback	2026-11-11
+511	feat: use codegraph in /sc:analyze, /sc:design, /sc:implement, /sc:workflow and the general-purpose agents (#504)	2026-11-11
+513	docs(codegraph): tighten nine ambiguities in the analyze and design instructions	2026-11-12
+514	feat(observe): release 2, coordinator questions for one named Run (live read off) (#409)	2026-11-12
+515	feat(mcp): add the reviewed MCP servers and tool grants to nine skills and commands (#512)	2026-11-12
+516	fix(issue): give issue-worker-t3 effort: low so tier 3 stops answering HTTP 400	2026-11-12
+518	feat(ccsession): apply the 2026-11-12 owner decisions for tiers (issue #488)	2026-11-12
+519	feat(reflect): Stage 0-2 of the Tier 2 review panel (measurement, dormant kernel, shadow mode)	2026-11-12
+532	docs(architecture): supervised orchestration technical reference and task records	2026-11-12
+539	feat(sweep): read-only superclaude sweep and /sc:sweep (Phase 1 of orchestrator mode, #339)	2026-11-14
+541	test(core): pin the worktree-rule bullet to its current wording	2026-11-14
+548	docs(issue-watch): record the owner's option 3 claim-level decision (refs #450)	2026-11-14
+570	fix(ccsession): head lists with the repo name, keep named sessions for a year	2026-11-16
+577	feat(observe): enable the live questions read, apply the 11 cuts, record the owner's direction decision (#409)	2026-11-17
+579	fix(sweep): restore the working class with the real Orca names	2026-11-17
+581	feat(review): safety-scan command and print-only follow-up paragraph (issue 552 stage 0 and 1)	2026-11-17
+582	feat(review): consequence-based review rule, fixcheck command and rf-qa rewrites (issue 552 stage 3)	2026-11-17
+583	fix(issue): remove the plain approved route from every worktree-level claim	2026-11-17
+584	feat(issue-pipeline): approval core for the issue-watcher claim handoff (Plan A) and the first live-test record	2026-11-17
+585	docs(orchestration): narrow the D2 amendment wording to a Ruling	2026-11-17
+586	docs(observe): record the live questions test and the synthetic load test (#409)	2026-11-17
+587	docs(dev): record the orchestrator, observer and issue-watcher alignment decisions (#339)	2026-11-17
+588	docs(dev): fix three review findings on the alignment decision records (#339)	2026-11-17
+589	docs(dev): record the owner-run questions-read observation under Q30 (#339)	2026-11-17
+591	feat(issue-pipeline): coordinator handoff for the issue watcher (Plan B)	2026-11-17
+592	feat(observe): question text, dispatch link and Decision Desk behind QUESTION-LINK (#409)	2026-11-17
+598	docs(observe): record the owner's decision to keep question text on screen only (#409)	2026-11-17
+605	feat(review): the reflect reviewer carries the review severity rule (issue 552 stage 3b)	2026-11-17
+608	docs(style): define plain English and give the wrap-up a fixed five-part body	2026-11-18
+613	fix: stop recommending /sc:task; it no longer releases a bound worker	2026-11-17
+614	docs(plans): wonsol default-panel plan v2 and the surgical-remediation design	2026-11-17
+615	refactor(cli): remove the cleanup-audit headless runner (6.0.0)	2026-11-17
+616	refactor(cli): remove the prd command-line pipeline (6.0.0)	2026-11-17
+617	refactor(commands): remove /sc:spawn (6.0.0)	2026-11-17
+619	docs(how-we-work): drop built-in and local review steps from the shipping flow	2026-11-18
+620	refactor(commands): remove /sc:save and /sc:load (6.0.0)	2026-11-17
+621	refactor(commands): remove /sc:review-translation, moved to the snapshot fork (6.0.0)	2026-11-17
+622	refactor(commands): remove /sc:build (6.0.0)	2026-11-17
+623	feat(review): wonsol becomes the provisional default review panel	2026-11-18
+625	fix(ic): launcher alias, preset and help fixes (6.0.0)	2026-11-17
+626	fix(help): correct help text and messages (6.0.0)	2026-11-17
+627	refactor(commands): remove /sc:improve (6.0.0)	2026-11-17
+628	perf(ccsession): build the saved-session list without a process per saved name (#607, stage 1)	2026-11-18
+629	refactor(cli): remove cli-portify (6.0.0)	2026-11-18
+630	perf(ccsession): find every transcript and start folder of the worktree list in one process (#607, stage 2)	2026-11-18
+631	refactor(commands): remove /sc:index and /sc:index-repo (6.0.0)	2026-11-18
+632	refactor(cli): remove the roadmap, tasklist and sprint family (6.0.0)	2026-11-18
+633	feat(install): retire commands and skills that 6.0.0 no longer ships (6.0.0)	2026-11-18
+634	chore(release): 6.0.0 version, changelog and release notes	2026-11-18
+636	feat(issue): pick the default --claim pipeline level from the issue	2026-11-18
+637	docs(review): say the tier5 gateway aliases are labels, not ccsession tiers	2026-11-18
+639	chore(release): merge master into integration for 6.0.0 (resolve the routing-guide conflict)	2026-11-18
+640	release: 6.0.0 (removals, retire step, eight fixes)	2026-11-18
+641	feat(ccsession): tell human-saved sessions from agent-saved ones and keep them for different times	2026-11-18
+646	fix(install): stop filecmp from returning a stale "identical" answer	2026-11-18
+649	docs: post-release sync and install runs for 6.0.0	2026-11-18
+650	refactor(skills): remove the prd, tdd, tech-research, tech-reference, operational-guide and readme skills and /sc:tdd (6.1.0)	2026-11-18
+653	refactor(routes): re-point every task-file route to /sc:workflow then /sc:implement (6.1.0)	2026-11-18
+656	refactor(skills): remove the task, task-builder and roadmap skills and level 4 of the routing guide (6.1.0)	2026-11-18
+657	chore(release): 6.1.0 version, changelog, release notes and upgrade guide	2026-11-18
+658	release: 6.1.0 (task and documentation bundle removed, ccsession agent sessions)	2026-11-18
+659	docs(install): say the installer raises cleanupPeriodDays to 90, not 365	2026-11-18
+660	refactor(review): name the wonsol seat labels so they cannot pass for gateway aliases	2026-11-19
+661	feat(sc-issue): require Priority, Fix approach and Test plan in every issue template	2026-11-19
+662	Revert squash merge of release 6.1.0 (#658)	2026-11-19
+664	release: 6.1.0 (task and documentation bundle removed, ccsession agent sessions)	2026-11-19
+666	feat(ccsession): ask for a typed confirmation before --prune --apply deletes	2026-11-19
+667	docs: post-release sync and install runs for 6.1.0	2026-11-19
+670	feat(scripts): opt-in daily log of merged pull requests per person (#669)	2026-11-19
+671	docs(reflect): keep the review reports of the claim pipeline level work	2026-11-19
+673	feat(observe): observer visual parity at 160, 116 and 80 columns (#606)	2026-11-19
+677	docs(dev): record the issue #442 launch-level observation run and its runbook fixes	2026-11-19
+681	docs(design): approved orchestrator design for issue 655 (docs only)	2026-11-20
+682	refactor: retire the old plan-approval gate (issue 655, PR D)	2026-11-20
+683	feat(closeout): add /sc:closeout and the sc-closeout-protocol skill (issue 668)	2026-11-20
+684	feat(agent-work-report): move the report skill into IronClaude and add the living report (issue 655, PR C)	2026-11-20
+685	docs(dev): add the issue #442 launch-level observation runbook, scripts and results	2026-11-20
+688	feat(reflect): grade a spec behaviour the plan lets slip as Blocking (issue 552, stage 3c)	2026-11-20
+693	feat(issue): save the claim launch result as launch-result.json (issue 691, Part A)	2026-11-20
+694	docs(blocker-classification): keep the review reports and stage 4 route debate the ledger cites (issue 552)	2026-11-20
+696	feat(workflow): surgical remediation of a reviewed workflow package (issue 624)	2026-11-20
+700	revert: roll back the issue 655 orchestrator build (PRs 681, 682, 684), keep /sc:closeout	2026-11-20
+701	docs(worker-contract): restore the no --to duty and bind check-approval to the issue (follows #700, #697)	2026-11-20
+705	fix(workflow): pin the --revise reviser to a read-and-edit-only agent (issue 624, review finding on #696)	2026-11-20
+707	feat(issue-watch): zero-setup watcher, per-status launch levels, Approved field, guard v2 (R1-R37)	2026-11-20
+708	docs(observe): user guides for the observer dashboard and orchestrator mode (#409)	2026-11-20
+709	feat(dev): the issue 442 observation scripts read the claim's launch-result.json (issue 691, Part B)	2026-11-20
+711	feat(worktrees): remove finished git worktrees with /sc:worktrees and scripts/worktree_cleanup.py (issue 687)	2026-11-22
+724	docs(worker-contract): owner records given in chat; bound the Full Submit push go (X06)	2026-11-23
+728	docs(dev): keep the raw logs of the issue 691 live OB-H2 rerun	2026-11-23
+729	docs(issue-watcher): record R38, the merged watcher is the design; comparison with issue 655	2026-11-23
+730	docs(observe): keep the research package, redesign spec and review records for #409 and #606	2026-11-23
+732	docs(issue-watcher): comparison file says PRs 686 and 690 were closed, not drafts	2026-11-23
+735	docs(worker-contract): one coordinator per project, not per host	2026-11-23
+736	docs(worker-contract): a coordinator need not be person-opened	2026-11-23
+738	fix(ccsession): fail over to the next model when a text-only model rejects an image	2026-11-23
+739	fix(swarm): preserve accepted context across resume	2026-11-23
+740	fix(swarm): retain dashboard workers across incremental polls	2026-11-23
+741	fix(swarm): retain raw artifacts and saved output policy	2026-11-23
+742	fix(swarm): refresh legacy resume next-command inputs (slice 3/12)	2026-11-23
+743	fix(swarm): restore provider inputs and worker policy (slice 4/12)	2026-11-23
+744	fix(swarm): preserve resumed normalization provenance (slice 5/12)	2026-11-23
+745	fix(swarm): reject unsafe and duplicate resume artifacts (slice 6/12)	2026-11-23
+746	fix(swarm): discover saved custom output layouts (slice 7/12)	2026-11-23
+747	fix(swarm): reject contradictory completed final evidence (slice 8/12)	2026-11-23
+748	fix(swarm): clear unavailable successful output paths (slice 9/12)	2026-11-23
+749	test(swarm): cover accepted empty-prompt resume parity (slice 10/12)	2026-11-23
+750	docs(swarm): clarify retained artifacts and resume checks (slice 12/12)	2026-11-23
+752	docs(architecture): Coordinator glossary entry no longer says the person opened it	2026-11-23
+754	docs: drop person-opened from the remaining coordinator descriptions	2026-11-23
+756	fix(swarm): consolidate resume and artifact reconciliation	2026-11-24
+759	fix(issue-watch): retry first-run setup for a config left disabled by a failed first run (#751)	2026-11-24
+760	fix(swarm): repair refactor-find comparison handoff (issue 501)	2026-11-24
+763	fix(swarm): correct custom prompt directory help	2026-11-24
+768	fix(install): point the Playwright plugin at Playwright's Chromium on Linux (#764)	2026-11-24
+778	fix(install): turn the Playwright plugin off by default (#764)	2026-11-24

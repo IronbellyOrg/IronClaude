@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261216-190119
+plan_path: ./TASK-WF-designSpec-20261216-190119.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/issue-1414-same-blocker/regen1/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # scope of the last review: the re-review PASS of changed lines plus prior blockers; the full Tier 2 review of the plan before the repair was partial (3 citations corrected)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1414/.dev/reflect/pre-TASK-WF-designSpec-20261216-175846-20261216180245/REPORT.md
+unresolved:
+  - "follow-up candidates of the first review stay open by design (Medium D-03 to D-06, Note D-07 to D-20 in reflect_report_path); only blocking findings are repaired"
+  - "D-06: Task 3 asks the owner a question in chat, which /sc:implement cannot do inside its run; record the owner's answer in ./artifacts/owner-confirmation.md (reading: strict) before /sc:implement starts, otherwise Task 3 stays open"
+  - "invariant INV-003 (HIGH) of the adversarial merge was closed by the orchestrator's replacement rule in D-01, which the advocates did not argue; the re-review passed the repaired text"
+remediation_route: surgical
+supersedes: TASK-WF-designSpec-20261216-175846
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 4, "note": 14}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 9aba04de075328ac6f83a8961512d2595de3186c405eb8feb3c254c58f6adfb4

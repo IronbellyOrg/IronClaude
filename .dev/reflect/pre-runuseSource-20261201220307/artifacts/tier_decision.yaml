@@ -1,0 +1,21 @@
+selected_tier: 2
+fired_rule_number: null          # hard override §5.1: --tier 2 (rubric rows were also met: row 5 S_dev_density 0.2258 > 0.20, row 6 C 0.60 < 0.85)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "--tier 2 pinned by the owner's request for the full panel; independently the rubric escalates (C=0.60 blind calibration of the Tier 1 card, S_dev_density 0.2258, coverage_degraded parsed-sparse)"
+t2_engine_requested: null        # --t2-engine not passed; legacy engine
+t2_engine_effective: legacy
+panel_fallback_reason: null
+t1_calibration:
+  calibrator_agent: confidence-calibrator
+  calibrator_class: sonnet
+  scores: {citation_grounding: 0.80, coverage_completeness: 0.72, deviation_classification_clarity: 0.40, risk_surface_coverage: 0.65, recommendation_actionability: 0.45}
+  C: 0.60
+  note: "composite_score and its breakdown are orchestrator estimates, recording only"

@@ -6,9 +6,9 @@
 
 > This file serves two purposes: quick navigation for Claude Code and learning resource for humans.
 
-**Last Updated**: 2026-12-15, checked against tag `v6.4.0` (commit `f06c16c61`).
+**Last Updated**: 2026-12-18, release `v6.5.0` (checked against the release-prep commit `52558486a`, before the tag exists). The per-command sections below were last checked against tag `v6.4.0` (commit `f06c16c61`) except where a line says 6.4.1 or 6.5.0; between `v6.4.0` and `v6.4.1` the changed command files are `handoff` (new), `pr-submit`, `release`, `release-prep`, `release-testing` and `workflow`; between `v6.4.1` and `v6.5.0` the new command files are `iteration-plan` and `iteration-clickup`, and the changed ones are `issue`, `post-release`, `release`, `release-prep` and `release-testing`.
 
-**Command count**: `v6.4.0` ships 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0.
+**Command count**: `v6.5.0` ships 44 commands: the 42 of `v6.4.1` plus `/sc:iteration-plan` and `/sc:iteration-clickup` (counted from the command files in the source at the release-prep commit, 45 files less the `README.md`; no install run was made before the tag, so the install count is UNVERIFIED until release testing's install rows run). `v6.4.1` shipped 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` and `/sc:iteration-clickup` are new in 6.5.0, so a machine installed from the `v6.4.1` tag does not have them.
 
 ---
 
@@ -42,6 +42,9 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:workflow`](#scworkflow---implementation-plan-generator) | Checked implementation plan (level 3, the default for planned work) | `workflow.md` | Only with `--handoff implement` |
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
+| [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new in 6.5.0) | `iteration-clickup.md` | Writes only its run folder, the iteration records under `state_root` and one return contract file; nothing is written to ClickUp or GitHub in this version |
+| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (new in 6.5.0) | `iteration-plan.md` | Writes its run folder (and, during a worker wave, pointer files under `~/.local/state/superclaude/iteration-plan/pointers`); after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
+| [`/sc:handoff`](#schandoff---session-log-to-handoff-document-temporary-v0) | Turn one session log into a handoff document for the agent that resumes the work (temporary v0, new in 6.4.1) | `handoff.md` | Writes one handoff document |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
 
 ### 2. DISCOVERY
@@ -85,7 +88,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 |---------|---------|------|----------------|
 | [`/sc:explain`](#scexplain---code-explanation) | Code explanation | `explain.md` | No |
 | [`/sc:document`](#scdocument---documentation-generation) | Generate documentation | `document.md` | Yes |
-| `/sc:post-release` | Sync docs and install surface after release | `post-release.md` | Yes |
+| `/sc:post-release` | Sync docs and install surface; run by release prep, or as an after-tag repair | `post-release.md` | Yes |
 
 ### 7. EXPERT PANELS
 
@@ -105,8 +108,8 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:graph`](#scgraph---code-graph-index-status) | Code-graph index status; builds the index only on `init` | `graph.md` | Only with `init` |
 | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, settle the worker's Orca task, then release the finished worker's terminal after a done closeout | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task; releases the terminal) |
-| [`/sc:release-testing`](#screlease-testing---test-a-release-candidate) | Put a chosen development commit on the staging branch through a pinned pull request, file and run the release regression tests, loop fixes, then record the owner's go or no-go for `/sc:release` (added after the `v6.1.0` tag) | `release-testing.md` | Yes (opens and merges pull requests, files issues and posts comments on GitHub; writes a private temporary folder) |
-| [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files, commits on the current branch, and opens a pull request through /sc:pr-submit) |
+| [`/sc:release-testing`](#screlease-testing---test-a-release-candidate) | Put a chosen development commit on the staging branch through a pinned pull request, file and run the release regression tests, loop fixes, then record the owner's go or no-go for `/sc:release` (new in 6.4.0) | `release-testing.md` | Yes (opens and merges pull requests, files issues and posts comments on GitHub; writes a private temporary folder) |
+| [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, run the docs update, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files and commits them on the current branch, runs the docs update and commits it as a second commit, and opens a pull request through /sc:pr-submit) |
 | [`/sc:release`](#screlease---release-a-tested-candidate) | Release a tested candidate: open the release pull request, stop at your hand merge, ask for one go, then tag, publish the GitHub release and settle the merge-back | `release.md` | Yes (merges and tags only after your go; posts to GitHub; opens pull requests through /sc:pr-submit) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
@@ -249,6 +252,27 @@ It never rebuilds an existing index, never runs `init` while another init or ind
 
 ---
 
+### `/sc:handoff` - Session Log to Handoff Document (temporary v0)
+
+**When to use:** The coordinator restarts an agent in a worktree and gives the new agent a handoff document made from the prior agent's session log. This command is the small first version of that step; the full command (several logs, scoring, an unattended mode) is a separate issue and is not part of this file. New in 6.4.1, so a machine installed from the `v6.4.0` tag does not have it. Source: `src/superclaude/commands/handoff.md` at tag `v6.4.1`.
+
+**Syntax:**
+
+```
+/sc:handoff <session-log-path> [--output <file>]
+```
+
+- `<session-log-path>` is one session log: a Claude transcript (`.jsonl`) or any text log. The command reads the whole log, not a summary of it.
+- `--output <file>` is where the document is written. Without it the document goes to `.dev/handoffs/<log file name>.md` under the current directory. The command prints the path it wrote, as an absolute path.
+
+**What it writes:** one document for the agent that resumes the work, in order of importance: the goal and current status, the decisions made and why, the files and branches touched, the commands and tests run with their results, the open problems and the exact next steps. It states only what the log shows and never copies a token, password, key or credential into the document.
+
+**It does not:** change the log, the code, git or any file other than the handoff document; merge several logs, score a log or pick the most relevant one (the caller picks one log first); or write a document when the log cannot be read or holds nothing about the work (it says so and writes nothing).
+
+**MCP servers:** none
+
+---
+
 ### `/sc:help` - Installed Commands and Process Levels
 
 **When to use:** List the SuperClaude commands and skills installed here, show the process-level table (three levels in the routing guide), and point to the routing guide. The command's own text still says "six process levels" in four places (`help.md` at tag `v6.4.0`); the table it prints has three rows, and the three-level table is the correct one. It is read-only and does not recommend a workflow; for that, see [How We Work](how-we-work.md).
@@ -374,7 +398,7 @@ No level merges anything: people review and merge. The coordinator starts the ag
 /sc:issue --claim 302 --prepare
 ```
 
-It posts directly to GitHub, without showing the comment or the issue body for approval first. The one exception is `--create`: it first checks the repository's existing issues (a script runs several searches and fetches the candidates' bodies, and a judging agent that has no shell tool reads them, because other people wrote that text), and it asks one question only when the drafted issue contradicts what you said (your description, an instruction or a flag you passed), when an existing issue already asks for the same outcome (a Duplicate: nothing is posted, and you can have your details added as a comment on that issue instead) or when one already covers part of the work (an Overlap: it recommends posting with the overlap stated or commenting instead, and you can overrule it). It keeps and lists everything else it added, links related issues, and records Blocked by and Blocks relationships through GitHub's issue dependencies. It never creates labels, issue types or issue fields: a mode label that the repository does not have, and an issue type or Complexity field it cannot set, are skipped and listed in the final output. On claim it also assigns the matching ClickUp task, only when `CLICKUP_API_TOKEN` and `CLICKUP_WORKSPACE_ID` are set; `--create` never touches ClickUp. The claim itself never runs a step of `.dev/issues/<N>/next-steps.md`: the coordinator-started agent does, at the level you chose (with `--pipeline none` there is no worktree and you run them yourself from this checkout). A re-claim reuses the existing worktree and starts no second agent, also when you re-claim from inside the worktree: an earlier handoff of the issue that is not yet settled makes the new one `blocked`, and only the coordinator starts an agent. Worktree or handoff problems are warnings: the issue stays assigned and the comments stay posted.
+It posts directly to GitHub, without showing the comment or the issue body for approval first. The one exception is `--create`: it first checks every existing issue of the repository (a script reads them all, agents that have no shell tool screen a one-line summary of every issue and then read the whole body of every issue they flag, because other people wrote that text; no limit is set on how many issues are read or judged), and it asks one question only when the drafted issue contradicts what you said (your description, an instruction or a flag you passed), when an existing issue already asks for the same outcome (a Duplicate: nothing is posted, and you can have your details added as a comment on that issue instead) when one already covers part of the work (an Overlap: it recommends posting with the overlap stated or commenting instead, and you can overrule it), or when the new issue would block an existing one or be blocked by it (for each pair you choose "record the dependency", which writes it through GitHub's issue dependencies, or "name it in the body only"; with nobody to answer, every pair is named in the body only and listed as not confirmed). All of these go in that one question. It keeps and lists everything else it added. An existing issue that is only in the same area (Related) is never linked or listed, so loose links are not posted. It never creates labels, issue types or issue fields: a mode label that the repository does not have, and an issue type or Complexity field it cannot set, are skipped and listed in the final output. On claim it also assigns the matching ClickUp task, only when `CLICKUP_API_TOKEN` and `CLICKUP_WORKSPACE_ID` are set; `--create` never touches ClickUp. The claim itself never runs a step of `.dev/issues/<N>/next-steps.md`: the coordinator-started agent does, at the level you chose (with `--pipeline none` there is no worktree and you run them yourself from this checkout). A re-claim reuses the existing worktree and starts no second agent, also when you re-claim from inside the worktree: an earlier handoff of the issue that is not yet settled makes the new one `blocked`, and only the coordinator starts an agent. Worktree or handoff problems are warnings: the issue stays assigned and the comments stay posted.
 
 **ClickUp settings (claim only, environment variables):**
 
@@ -440,7 +464,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 ### `/sc:release-prep` - Prepare a Release
 
-**When to use:** At the start of a release, before release testing. The command runs the release page's prep items in a fixed order (choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data), runs an early check of the result, opens the prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. Run it again after the merge with the version typed to get the commit to test (with no version it only prints the version and pull request number to check). It is for a person and is never dispatched as a worker.
+**When to use:** At the start of a release, before release testing. The command runs the release page's prep items in a fixed order (choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data), runs an early check of the result and makes one commit, then runs the docs update itself (user docs, technical docs, install and deploy scripts, brought current before the merge and with no tag needed), checks that the update left the five prep files as they were, makes a second commit, opens ONE prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. It never prints a command for you to run for the docs. Run it again after the merge with the version typed to get the commit to test (with no version it only prints the version and pull request number to check). It is for a person and is never dispatched as a worker.
 
 **Syntax:**
 
@@ -457,9 +481,11 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 A bad version, `--pr` without a version, an unknown flag, a flag with no value or a repeated flag prints the usage and stops with no write.
 
-**The last line:** every run ends with one line, `RELEASE_PREP <WORD> ... next: <text>`. The word says where prep stands and the text says what to do next. `PROPOSED`: no version was given or prep has not started. `PREP_IN_PROGRESS`: edits exist in the tree and prep is unfinished. `PREP_PR_OPEN`: the prep pull request is open and waits for your hand merge. `PREP_PR_MERGED`: it has merged and the merge commit is still to be read. `CHECKED_OK`: the early check passed. `PREP_MERGED`: the merge commit passed the check and the line carries the commit to test. `REFUSED`: the run was refused and nothing was written. `CHECK_FAILED`: a check leg failed. The skill prints `STOPPED` when it stops itself.
+**The last line:** every run ends with one line, `RELEASE_PREP <WORD> ... next: <text>`. The word says where prep stands and the text says what to do next. `PROPOSED`: no version was given or prep has not started. `PREP_IN_PROGRESS`: edits exist in the tree and prep is unfinished; its `state` field says `committed` once the prep commit exists and `synced` once the docs commit exists too. `PREP_PR_OPEN`: the prep pull request is open and waits for your hand merge; prep ends here and prints no command for you to run. `PREP_PR_MERGED`: it has merged and prep has nothing left to run. `CHECKED_OK`: the early check passed. `PREP_MERGED`: the merge commit passed the check and the line carries the commit to test (release testing runs this check). `REFUSED`: the run was refused and nothing was written. `CHECK_FAILED`: a check leg failed. The skill prints `STOPPED` when it stops itself, as `RELEASE_PREP STOPPED code=<code> next: <text>` (from 6.4.1 each stop has a code): `E-BAD-ARGS` (bad arguments reached the skill directly), `E-NO-SCRIPT` (the checkout has no `scripts/release_prep.py`), `E-NO-ORIGIN` (`origin` is missing or not GitHub), `E-GH-AUTH` (`gh` is not signed in), `E-NO-LINE` (the script printed no `RELEASE_PREP` line), `E-CHECK` (a check leg still fails after two repairs, or no edit can repair it), `E-COMMIT` (the prep commit was refused, or a hook changed files), `E-SYNC` (the docs update did not finish; the stop names its report), `E-PROTECT` (the docs update changed a file prep owns, or its check failed a leg), `E-DOCS-COMMIT` (the docs commit was refused, or a hook changed files) and `E-SUBMIT` (there is no head branch, or pr-submit did not start or ended with no pull request). The check has nine legs; the ninth, `scope`, reads the index before the commit and, after the merge, the paths the merge changed, and fails on any path outside the five prep paths (task files under `.dev/tasks/` pass). Before the docs commit the check runs with `--docs` and the scope leg reads the staged docs paths; after the merge (in release testing's check) it also accepts the paths any commit of the pull request changed, the docs commit or a review fix; a path in a product-code folder never passes.
 
-**What it writes:** only the five prep paths (version files, changelog, release notes and retire data), then one commit on the current branch and the pull request that `/sc:pr-submit` opens. It never pushes by itself, never merges, never tags and never makes a worktree.
+**Where it ends:** prep ends when its one pull request is open, green and clean (the pr-submit monitor has finished). The owner merges it by hand and prep is not run again after the merge. `/sc:release-testing` starts with the check of the merged prep pull request, and its merge commit is the commit to test.
+
+**What it writes:** the five prep paths (version files, changelog, release notes and retire data) and one commit `chore(release): prepare X.Y.Z`; then the docs the update wrote, in a second commit `docs(release): sync the docs of X.Y.Z` that leaves the five prep paths alone, so a prep makes two commits; then the pull request that `/sc:pr-submit` opens. It never pushes by itself, never merges, never tags and never makes a worktree. A release prepped without the docs update is repaired after the tag with `/sc:post-release`.
 
 **Examples:**
 
@@ -496,7 +522,7 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 
 **How a run goes:** the command reads where the last run stopped (`NO_PR`, `PR_OPEN`, `MERGED`, `TAGGED` or `DONE`) from git and GitHub, then checks the record, that the release branch holds nothing the candidate lacks, the release data and the CI checks. It opens the release pull request through `/sc:pr-submit --monitor 3 --frozen-head` and **stops at your hand merge**: the pull request needs an approval or your bypass, so you merge it yourself in GitHub with the Merge commit button and run the same command again. It then asks for one go, `go release X.Y.Z at <sha8>`, and only that reply counts. After the go it tags the merge commit (the script creates, compares, pushes and proves the tag), publishes the GitHub release from the merge commit's notes, opens the merge-back pull request (again your hand merge), posts the evidence on the parent issue and closes it.
 
-**The result block:** one fixed YAML block printed last, also after a stop. It holds the status (`complete`, `partial`, `stopped` or `checked`), the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and what it points to, the GitHub release, the merge-back and one next step; a finished run ends with `next: /sc:post-release vX.Y.Z`.
+**The result block:** one fixed YAML block printed after everything else the run prints, also after a stop; only the one `DECISION NEEDED:` line of an owner hand-off follows it, as the last line of the message. It holds the status (`complete`, `partial`, `stopped` or `checked`), the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and what it points to, the GitHub release, the merge-back and one next step; a finished run ends with `next: none`. `next` is `none` only when the status is `complete`; after a stop or a failed read it holds the reason, and a declined tag leaves the status `partial`, where a separate reply `go merge-back X.Y.Z at <sha8>` alone allows the merge-back merge. When the run needs you, the last line of the message starts with `DECISION NEEDED:` (the go prompt and both `REVIEW` hand-offs, placed after the result block).
 
 **Stops:** eight codes, `ORIGIN`, `RECORD`, `NOT_ANCESTOR`, `PREP`, `REVIEW`, `CHECKS`, `PR_SELECT` and `MERGE_SHAPE`. `REVIEW` is the normal hand-off to you, not a fault. A `PREP` stop tells you to run `/sc:release-prep X.Y.Z`.
 
@@ -509,7 +535,7 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 /sc:release 6.2.0
 ```
 
-**Related:** `/sc:release-prep`, `/sc:release-testing`, `/sc:post-release`, `/sc:pr-submit`
+**Related:** `/sc:release-prep`, `/sc:release-testing`, `/sc:post-release` (the repair after a tag), `/sc:pr-submit`
 
 **MCP servers:** none
 
@@ -534,6 +560,82 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 **Rules it holds (from the command file):** it never stores or paraphrases the Orca guide in a file; `~/.claude/WORKER-CONTRACT.md` and the approved plan win over any broader permission in the guide; it never tags or publishes a release, never interrupts a worker or answers its permission prompts, never reads or relays the sessions of another project, and does not restart work that was handed back without a new approval. It shows the merge-gate output and waits for the person's typed go, except on the owner's own pull requests under standing order O5.
 
 **Related:** [`/sc:issue`](#scissue---github-issue-claim-and-create) (the claim writes the handoff the coordinator reads), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (wave 8 calls it), [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) (a read-only snapshot), and the [Orchestrator mode guide](orchestrator-mode.md).
+
+**MCP servers:** none
+
+---
+
+### `/sc:iteration-plan` - Plan the Next Iteration
+
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is new in 6.5.0, so a machine installed from the `v6.4.1` tag or an older one does not have it. This is the second increment: it plans up to an approval brief and, after the approver's exact line, writes the approved board and issue rows with read-back (`apply --approved`, then `ready-check`).
+
+**When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
+
+**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per open issue of an in-scope repository, group the issues into themes and features and report the links between issues, and a fresh reviewer checks those links against live GitHub. The session then selects and assigns the stories, builds a work map, re-reads GitHub, plans the board writes, has the reviewer check the plan and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`, which may be followed by `without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,...]`, in that order. After the approval the driver writes the approved rows in order and reads each back, and `ready-check` asks whether the watcher would start each approved story.
+
+**Syntax:**
+
+```
+/sc:iteration-plan [--config <path>] [--iteration "<title>"]
+/sc:iteration-plan --resume <run-id> [--take-over] [--amend-config] [--refresh]
+/sc:iteration-plan --status <run-id>
+```
+
+Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--take-over` or `--amend-config` without `--resume` prints the usage block and stops with nothing written. `--refresh` is not built in this version.
+
+**Options:**
+
+| Flag | Takes | Default | What it does |
+|------|-------|---------|--------------|
+| `--config` | a path | the install default team file | Names the team file, in the start form only. |
+| `--iteration` | a title in quotes | the first iteration that starts after today | Names the target iteration by its exact title, in the start form only. |
+| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave, never with `--config`; a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over. |
+| `--take-over` | nothing | off | Moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote, with `--resume`. |
+| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume` (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused. |
+| `--refresh` | nothing | off | Is not built in this version, and goes with `--resume`. |
+| `--status` | a run id | none | Writes a status report of the run and prints its result block. |
+
+**Examples:**
+
+```bash
+/sc:iteration-plan
+/sc:iteration-plan --iteration "<title>"
+/sc:iteration-plan --config <path> --iteration "<title>"
+/sc:iteration-plan --resume <run-id>
+/sc:iteration-plan --resume <run-id> --take-over
+/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --status <run-id>
+```
+
+**Output:** a run folder with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last (not after a usage stop, a start as a worker or a wait). A wait ends with one `DECISION NEEDED:` line.
+
+**Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over), [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) (reads the plan this command makes).
+
+**MCP servers:** none
+
+---
+
+### `/sc:iteration-clickup` - Preview the ClickUp Items of an Iteration
+
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is new in 6.5.0, so a machine installed from the `v6.4.1` tag or an older one does not have it. This version is read only: it sends no write to ClickUp and none to GitHub, and it stops at a preview. The steps that create items, close old ones and change hand-made tasks are not built yet, and an approval line is answered with "not built in this version".
+
+**When to use:** You have an approved iteration plan made by `/sc:iteration-plan` and want to see, before anything is written, which ClickUp items would be created, what happens to each story of the previous iteration (done, cancelled, carried over, carried over to another person, or left alone) and which hand-made tasks in the list the skill can see. You need a team file (`~/.config/superclaude/iteration-clickup.json` by default, which may be a one-line pointer to the real file) that names the workspace, the folder, the list, the people and a `state_root` folder that every session writing for the team can reach, and a ClickUp personal token in the environment (the skill never asks for it in chat and never prints it).
+
+**What it does:** a driver script does every step that can be counted or checked: the team file, the token, the planning run, live ClickUp and GitHub, the wanted items, the rollover review and the preview files. One guarded worker writes two short fields per item, and scripts check them. The run ends with a preview and a result block, and on a `--plan-run` start the return contract file is written in the planning run folder. Until the planning skill's worker verb takes the request this skill makes, setup stops at the start with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`).
+
+**Syntax:**
+
+```
+/sc:iteration-clickup --plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir>|--previous none] [--config <path>]
+/sc:iteration-clickup --resume <run id> [--config <path>] [--refresh] [--take-over --source "<quoted words>" --by <person id> --channel chat|relay [--relayed-by <name>] --at <time>]
+/sc:iteration-clickup --status <run id> [--config <path>]
+```
+
+Give exactly one of the three. Any other flag, no start form or two of them, `--plan-run` without `--iteration`, `--refresh` or `--take-over` without `--resume`, or a relative path prints the usage block and stops with nothing written. A run id with no run folder stops with `E-CLK-RUN-NOT-FOUND`.
+
+**Output:** a run folder under the team's `state_root` (the run record, the live reads, the wanted items, `preview.md`, `rollover.md`, `handmade.md` and the status files; the journal and the iteration keys sit beside it in the same state folder), one return contract file in the planning run folder on a `--plan-run` start, and one result block with ten keys printed last. A wait ends with one `DECISION NEEDED:` line.
+
+**Related:** [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) (makes the plan this command reads; it does not call this command in this version), [`/sc:issue`](#scissue---github-issue-claim-and-create) (its `--claim` adds an assignee in ClickUp, which this command treats as drift). The design is `docs/designs/sc-iteration-clickup.md`.
 
 **MCP servers:** none
 
@@ -584,26 +686,34 @@ PM Agent:
 
 ### `/sc:post-release` - Post-Release Follow-Through
 
-**When to use:** After the release step tags a version, bring that release's external surface current: user docs, technical docs and install and deploy scripts (checked by real end-to-end runs). It needs an existing release tag.
+**When to use:** Bring a release's external surface current: user docs, technical docs and install and deploy scripts. Because release prep runs this command itself, before the prep pull request opens and with no tag needed, you do not run it as a step of a normal release. Run it yourself only as the repair after a tag, for a release that was prepped without the docs update or for docs that drifted since. The command needs an existing release tag unless `--anchor` is given, and a repair run keeps the anchor that an earlier run stored.
 
 **Syntax:**
 
 ```
 /sc:post-release <version> [options]
+/sc:post-release drift --manifest <path> --head <ref>
 ```
 
 **Options:**
 
 | Flag | Default | What it does |
 |------|---------|--------------|
-| `<version>` | required | An existing release tag, for example `v1.4.1` |
+| `<version>` | required | A release version, for example `v1.4.1`: an existing tag, unless `--anchor` is given |
 | `--output <dir>` | `docs/testing/<version>/` | Where the report and manifest go |
+| `--anchor <commit>` | none | Run before the tag, anchored on this commit; it runs no install and commits nothing |
+| `--since <commit>` | none | Start the delta at this commit instead of the stored anchor or the tag |
+| `--protect <paths>` | none | One comma-separated value; a path ending in `/` is a folder. The run treats the listed paths as read-only |
+| `drift` | none | First word: only print the read-only list of files changed since the docs update; it writes nothing |
+| `--manifest <path>` | with `drift` | The manifest whose docs commit is the base of the list |
+| `--head <ref>` | with `drift` | The commit to compare with |
 
 **Examples:**
 
 ```bash
 /sc:post-release v1.4.1
 /sc:post-release v1.4.1 --output docs/testing/v1.4.1/
+/sc:post-release drift --manifest docs/testing/v1.4.1/post-release-manifest.json --head <sha>
 ```
 
 **Who runs it:** a person, in their own session. It is on the never-as-worker list, so a worker agent never runs it, and it has no `--unattended` mode.
@@ -709,36 +819,40 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 
 ### `/sc:release-testing` - Test a Release Candidate
 
-**When to use:** When you decide to test a release candidate. Typing the command is the owner's "promote now". On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, files and runs the release regression tests, loops fixes, then records your go or no-go for `/sc:release`. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run.
+**When to use:** When you decide to test a release candidate. Typing the command is the owner's "promote now". On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, files and runs the release regression tests, loops fixes, then records your go or no-go for `/sc:release`. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run. Its first step is the check of the merged prep pull request: only the allowed release and docs files, and its merge commit is the commit to test (release prep is not run again after the merge).
 
 **Syntax:**
 
 ```
-/sc:release-testing [--commit <sha>] [--team <path>]
+/sc:release-testing [--commit <sha>] [--team <path>] [--coder-repo <owner/repo>] [--coder-workflow <file>]
 ```
 
 **Options:**
 
 | Argument | Required | What it does |
 |----------|----------|--------------|
-| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the tip of the development branch. A run in progress for another commit is not replaced |
+| `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
 | `--team <path>` | no | The team file (or its pointer file) that proposes who each issue is assigned to. Without it, the default team file is used; when it is missing you name the people |
+| `--coder-repo <owner/repo>` | no | The Coder repository that holds the staging template workflow. Without it, the skill setting `CODER_REPO` is used |
+| `--coder-workflow <file>` | no | The workflow file of that repository that builds the Coder test template. Without it, the skill setting `CODER_WORKFLOW` is used. The branch the workflow runs from is the skill setting `CODER_REF` |
 
-An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--team` whose value starts with a dash or any argument that is not a flag prints the usage and stops with no write.
+An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--team` whose value starts with a dash, a `--coder-repo` that is not `owner/repo` or names the public upstream project, a `--coder-workflow` that is not a `.yml` or `.yaml` file name or any argument that is not a flag prints the usage and stops with no write.
 
 **What it does:**
 
 1. Intake: it reads the three branch roles (development, staging, release) and checks that `gh` is signed in and `jq` is installed. A missing role or tool stops the run with nothing written.
-2. Promote: `scripts/file-tests.sh propose` proposes who each issue is assigned to, and you are asked that one question before anything is filed. `file-tests.sh open` then opens the candidate parent issue, and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command tells you when it is waiting.
+2. Promote: `scripts/file-tests.sh propose` proposes who each issue is assigned to, and you are asked that one question before anything is filed. `file-tests.sh open` then opens the candidate parent issue, and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command tells you when it is waiting. Once the commit is on the staging branch, the command starts the Coder test template build for that commit (`scripts/build-template.sh run`): one dispatch of the staging template workflow, the run read back, and the new template version reported. A failed build is reported and the tests go on; the schedule of that workflow stays as a backstop.
 3. File and run: `file-tests.sh rows` opens one issue per catalogue test. The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` and settled with `/sc:closeout`. Rows the fix touches run again. There are at most 2 fix cycles (3 passes) per candidate.
-5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. You are asked for go or no-go in chat, once, and `record.sh post` posts the record. GO is posted only over a PASS verdict; NO-GO is always allowed. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` as `/sc:release X.Y.Z` only after that check passes.
+5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. You are asked for go or no-go in chat, once, with a read-only list of the files changed since the docs update (a prompt for you, not a gate), and `record.sh post` posts the record. GO is posted only over a PASS verdict; NO-GO is always allowed. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` as `/sc:release X.Y.Z` only after that check passes.
 
-**What it writes:** the candidate parent issue, one issue per test, a comment of evidence on each, bug issues and fix pull requests for Blocking failures, the promotion pull request and its merge, and the posted record. Working files live in a private temporary directory outside the checkout. It sets no trigger label, no `Approved` value and no Pipeline on a test issue, so the issue watcher never claims one.
+**What it writes:** the candidate parent issue, one issue per test, a comment of evidence on each, bug issues and fix pull requests for Blocking failures, the promotion pull request and its merge, one dispatch of the Coder staging template workflow, and the posted record. Working files live in a private temporary directory outside the checkout. It sets no trigger label, no `Approved` value and no Pipeline on a test issue, so the issue watcher never claims one.
+
+**Waiting on you (6.4.1):** each time the session waits on the owner (the assignee question, a pull request approval, an escalation, the follow-up question, go or no-go) its message ends with a last line that starts exactly `DECISION NEEDED:` and holds the question; on a wait, that line is the only text after the result block. The command never edits product source in your checkout: a fix is written by an agent in its own worktree.
 
 **The result:** one fixed block, printed last and also after a stop (a usage stop prints only the usage). It names the candidate, the parent issue, the promotion pull request, the passes, the rows, the verdict, your decision, the line of the record check, the open `human` rows, any escalation, the stop code and `next`.
 
-**What it will not do:** merge anything by hand, approve a pull request, bypass a rule or push anywhere but `origin`; type a branch name; run a `human` row, waive a `safety` row or waive any row without your own quoted words; record a PASS over an open Blocking finding; type the verdict, edit a posted record or post GO over a FAIL verdict; start a fourth pass on one candidate; write to the Coder repo; or show or post a secret. It does not build the identity file that holds the branch roles, the staging branch or the Coder test template: those are separate items.
+**What it will not do:** merge anything by hand, approve a pull request, bypass a rule or push anywhere but `origin`; type a branch name; run a `human` row, waive a `safety` row or waive any row without your own quoted words; record a PASS over an open Blocking finding; type the verdict, edit a posted record or post GO over a FAIL verdict; start a fourth pass on one candidate; write to the Coder repo except the one dispatch of the staging template workflow; or show or post a secret. It does not build the identity file that holds the branch roles or the staging branch: those are separate items.
 
 **Who may run it:** a person or the orchestrator. It is never dispatched as a worker, because it opens issues, merges pull requests and asks the owner.
 
@@ -750,7 +864,7 @@ An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not
 /sc:release-testing --team ~/.config/superclaude/iteration-plan.json
 ```
 
-**Related:** [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (settles the bug issue of a fix) and [`/sc:post-release`](#scpost-release---post-release-follow-through) (runs after the release). The skill is `~/.claude/skills/sc-release-testing-protocol/` and the design is `docs/designs/sc-release-testing.md`.
+**Related:** [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (settles the bug issue of a fix) and [`/sc:post-release`](#scpost-release---post-release-follow-through) (its read-only `drift` route runs at the go decision). The skill is `~/.claude/skills/sc-release-testing-protocol/` and the design is `docs/designs/sc-release-testing.md`.
 
 **MCP servers:** none
 
@@ -962,7 +1076,7 @@ A failure at any step keeps the worktree and shows the cause.
 | `--remediate none\|surgical\|regenerate` | the route the routing rule picks, run after Wave 4 | After the advisory review of the plan, the command routes the review's findings. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route (the forced route is printed, not stored in any contract field). A forced route that the rules do not allow is printed as not forced: `regenerate` after a plan's first review is dropped, and `surgical` with no blocking finding gives the Medium pass or nothing |
 | `--revise <package-dir>` with `--review <REPORT.md>` | off | Given together: run the same route for a package that was reviewed outside `/sc:workflow`, using that review report. No source is needed; Waves 0 to 4 are skipped and the run goes straight to the repair step (Wave 4R) with the package, which must already exist under `.dev/tasks/to-do/` with a plan, `source.md` and a contract (else `E-BAD-FLAG`) |
 
-**How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 2 fix cycles; a regeneration counts as one). Once no blocking finding is open, Medium findings get one Medium-only pass and one final review, and Note findings are never repaired. The regenerate route builds one replacement package, and a plan is regenerated only after its first review; every later review is repaired surgically, whatever the counts. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`), and the repairs are done by the `workflow-reviser` agent.
+**How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 3 fix cycles since 6.4.1, 2 in 6.4.0 and earlier, so a plan review is at most 4 reviews; it stops earlier when the same blocker returns twice; a regeneration counts as one). Once no blocking finding is open, Medium findings get one Medium-only pass and one final review, and Note findings are never repaired. The regenerate route builds one replacement package, and a plan is regenerated only after its first review; every later review is repaired surgically, whatever the counts. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`), and the repairs are done by the `workflow-reviser` agent.
 
 `--depth shallow|normal`, `--parallel`, `--validate` and the retired `--output` are `E-LEGACY` (use `quick|standard`, omit `--parallel`; every plan goes to a new `.dev/tasks/to-do/<id>/` package, there is no destination override). The command also has a worker mode (`--unattended --report-dir <dir>`) that the coordinator uses; it writes a `return-contract.yaml` in the report directory.
 

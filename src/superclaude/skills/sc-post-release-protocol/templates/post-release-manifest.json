@@ -2,10 +2,13 @@
   "schema_version": 2,
   "status": "incomplete",
   "lineage": "unverified",
-  "_comment": "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete.",
+  "_comment": "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete. anchor_kind is commit for a run anchored to a commit before any tag exists and tag for a run anchored to the release tag; anchor_commit is the 40-hex commit scanned (the next run's diff base, or null when none is stored); since is the commit a run was told to start its delta from, or null. These three only add: schema_version stays 2, and a manifest without them is read as no stored anchor, so its tag is the diff base.",
   "repo": "<repo-name>",
   "version": "<version, e.g. v1.4.1>",
   "tag": "<git tag>",
+  "anchor_kind": "<commit | tag>",
+  "anchor_commit": null,
+  "since": null,
   "previous_version": null,
   "previous_tag": null,
   "run_mode": "ground-up",
@@ -53,7 +56,8 @@
         "result": "not-applicable",
         "target": "<vm coords (no secrets) | clean-container | fresh-venv | none>",
         "transcript": "<path or null>",
-        "carried_forward_from": null
+        "carried_forward_from": null,
+        "note": null
       }
     }
   }

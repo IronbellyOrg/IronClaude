@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-fixRound1Source-20261216-222839
+plan_path: ./TASK-WF-fixRound1Source-20261216-222839.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/fix-round-1-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/reflect/pre-fixRound1Source-20261216222839/REPORT.md
+unresolved:
+  - "Medium pass skipped: the plan review report (.dev/reflect/pre-fixRound1Source-20261216222839/REPORT.md) has no findings-v1 or findings-v2 block, so `remediate.py medium-ids` read 0 of its 3 Medium findings (F1 to F3); they are handled by the executor as notes (task notes files), the plan is not edited in place"
+reviewed_plan_sha256: d64dd67789bd36052bb3a1f7f5420ded0ff3664bd3431ba9ba9547358d64c35d

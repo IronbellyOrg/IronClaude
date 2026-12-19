@@ -1,0 +1,48 @@
+diff --git a/src/superclaude/cli/asks/decision_commands.py b/src/superclaude/cli/asks/decision_commands.py
+index 324449af0..74eda76f5 100644
+--- a/src/superclaude/cli/asks/decision_commands.py
++++ b/src/superclaude/cli/asks/decision_commands.py
+@@ -672,11 +672,13 @@ def _answer(
+             raise _Stop(2, dm.CONTEXT_REQUEST)
+         # No code in the record: only the one open entry of the whole fold may be named (7.5). A
+         # correction names its entry by the event id it corrects, and a retry of a recorded line
+-        # is a no-op; neither needs the entry to be open.
++        # is a no-op; neither needs the entry to be open. Anything but "the named ask is the only
++        # open entry" is exit 2 ``ambiguous`` and writes nothing (7.5), also when none or one other
++        # entry is open: the coordinator then asks the owner which question is meant.
+         if mode != "correct" and not again:
+             only = [r.ask_id for r in ledger.outstanding]
+             if only != [row.ask_id]:
+-                raise _Stop(2, "ambiguous" if len(only) > 1 else "unmatched")
++                raise _Stop(2, "ambiguous")
+             if line_damage:  # damage could hide a second open entry
+                 raise _Stop(3, line_damage)
+ 
+diff --git a/tests/asks/test_decision_matching.py b/tests/asks/test_decision_matching.py
+index 096cdd9da..2e4931c67 100644
+--- a/tests/asks/test_decision_matching.py
++++ b/tests/asks/test_decision_matching.py
+@@ -1260,7 +1260,21 @@ def test_the_same_record_again_is_a_duplicate_and_adds_no_line(world):
+     retry = world.say("q-000002", "approved by me", "rec-2")
+     assert (retry[0], retry[1]["status"]) == (0, "duplicate")
+     assert world.coord_source.read_bytes() == held
+-    # a different no-code record for the closed entry is refused: nothing is open to name
++    # a different no-code record for the closed entry is refused: nothing is open, so the named
++    # entry is not the only open entry (requirements 7.5: ``ambiguous``, never ``unmatched``)
+     late = world.say("q-000002", "no, the other one", "rec-3")
+-    assert (late[0], late[1]["reason"]) == (2, "unmatched")
++    assert (late[0], late[1]["reason"]) == (2, "ambiguous")
++    assert world.coord_source.read_bytes() == held
++
++
++def test_a_no_code_record_naming_a_closed_ask_while_another_is_open_is_ambiguous(world):
++    world.write_asks(real_ask(1), real_ask(2))
++    assert (
++        world.say("q-000001", "q-000001: approved", "rec-1")[0] == 0
++    )  # ask 1 is closed
++    held = world.coord_source.read_bytes()
++    # ask 2 is still open and the record names no code: the named (closed) ask is not the only
++    # open entry, so the command refuses with ``ambiguous`` and writes nothing
++    code, out = world.say("q-000001", "no code in this one", "rec-2")
++    assert (code, out["reason"]) == (2, "ambiguous")
+     assert world.coord_source.read_bytes() == held

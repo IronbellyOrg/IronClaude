@@ -1,0 +1,43 @@
+{
+  "agent_copy": "user",
+  "agent_run_id": "ae2a9a99450ad3757",
+  "allowance_state": {
+    "added_hours": null,
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "no adopted reference class: worker breakdown total; thin evidence (class Bug, not-complex, n=1, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: user-level",
+  "check": null,
+  "class_key": {
+    "complexity": "not-complex",
+    "issue_type": "Bug"
+  },
+  "entries": [
+    "skill-and-command-library"
+  ],
+  "headline": {
+    "complexity": "- Complexity: simple",
+    "effort_estimate": "- Effort estimate: 1.75 hours",
+    "source": "total",
+    "type": "- Type: bug"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [
+    "src/superclaude/commands/release-prep.md",
+    "src/superclaude/skills/sc-release-prep-protocol/SKILL.md",
+    "tests/skills/test_release_prep_ends_at_open_pr.py"
+  ],
+  "projected_hours": null,
+  "run": "20261218T074027Z-2937f3",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": true,
+  "total": "1.75",
+  "working_time": null
+}

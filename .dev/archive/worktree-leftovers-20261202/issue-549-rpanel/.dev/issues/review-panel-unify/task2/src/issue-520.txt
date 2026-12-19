@@ -1,0 +1,157 @@
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+Ensure work on orchestrator mode aligns with this
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Status review 2026-11-17
+**Status:** ACTIVE. The unification is being carried on the tracking issue #549; #520 itself has had no change since 2026-11-13.
+
+**Findings:**
+- The body still says PR #519 is "open, not merged". That is stale: #519 merged on 2026-11-12 (Stage 0-2: measurement, dormant kernel, shadow mode). The #549 progress note of 2026-11-14 already flagged this and left #520 unedited.
+- Acceptance criteria on reflect should now read as "the shadow engine exists and legacy stays the default". The shadow-mode experiment (5 model combinations, 15 runs) arrived in #581 under `.dev/eval-workspaces/shadow-model-combos/`. Its FINDINGS show all 15 runs reached `published`, and no blind quality scoring was done, so it does not yet say which panel makes better reviews.
+- Since the issue was written, #582 changed the severity rule (blocking only for Decision, Missing, Safety) and added `superclaude review fixcheck`. Any shared panel interface must carry that grading.
+- The 2026-11-13 comment asks that orchestrator-mode work align with this panel; no alignment record was found this week (UNVERIFIED beyond the comment).
+
+**Experiments / evidence:** shadow-model-combos (15 runs, #581): dispatch collapse seen in one run, class-only model records. No pass/fail verdict on the panel.
+
+**Next steps:**
+1. Owner or the issue author edits the body so #519 reads as merged, and adds #581 and #582.
+2. Finish the unification plan under #549 (run 1 vs run 2 comparison is done; plan not written), then cut the acceptance criteria into per-caller sub-tasks.
+3. Decide the caller order (spec-panel, workflow via reflect, reflect) in that plan.
+
+**Related:** #549 (tracks the programme and worktree transition), #519 (merged shadow stages), #581 (shadow combos data), #582 (consequence rule), #531 (Shadow Run Module), #346 (origin of the panel).
+
+Posted by Claude Code during the 2026-11-17 open-issue review.
+
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Backlog review, 2026-11-24
+
+Read-only review of this issue against the current source and its history (automated analysis plus an independent evidence review).
+
+- **State:** in-progress
+- **Complexity / size:** Complex / L
+- **Priority:** P2
+
+#### Concrete next steps
+1. Have the coordinator propose corrections to the issue after the owner's go: mark #519 merged; keep the #581 pointer and describe it as both the #552 safety-scan change and the commit that landed the 15 unscored shadow runs; update the contract baseline to 1.9.0; remove cli-portify from current adoption requirements; distinguish advisory Wave 4 from Wave 4R remediation. No GitHub changes were made by this worker.
+2. Finish the unification plan tracked by #549, capturing #550's proven-design inventory and an explicit orchestrator-mode alignment record. Define one common finding model and small caller-specific adapters; retain the existing panel core and lifecycle helpers.
+3. Prove the reflect rollout gates and caller compatibility before enabling authoritative panel execution. Preserve current caller result fields and make engine selection explicit; do not treat shadow completion as a default change.
+4. Add cross-caller integration evidence: spec-panel review, revision, re-review and third-review escalation; deterministic panel resolution; rejection of zero valid finding blocks; telemetry validation; workflow's `reflect_*` fields and separate remediation rules. Tests already present should be reused rather than duplicated.
+5. Document the actual entry point and caller map, including cli-eval's indirect use and cli-portify's retirement. Close #520 only once the remaining adoption and integration criteria are demonstrated.
+#### Dependencies
+- **Needs #549**, Review-Panel Merged Efforts (OPEN): programme sequencing and the unification plan. This is a body-described dependency, not a GitHub blocked-by edge.
+- **Needs coordination with #550**, proven tasklist experiment capture and re-test (OPEN): incorporate validated designs without losing their evidence; the precise implementation order belongs in #549's plan.
+- **Enables #550's incorporation/re-test portion** once the unified panel exists. Inventory can proceed independently, so this is not a blanket circular hard block.
+- **Related, not established hard prerequisites:** #531 (general shadow-run module), #487 (reusable evaluation framework), #489 (panel tier/alias follow-up). No source requires all of these broad features to finish before #520.
+- GitHub issue view returned zero `blockedBy` and zero `blocking` edges for #520. No other formal dependency or downstream blocker was verified.
+#### Related issues
+- #549 (OPEN): Review-Panel Merged Efforts, the programme tracker.
+- #550 (OPEN): record, fold in and re-test proven tasklist experiment designs.
+- #346 (CLOSED): original document-loop convergence problem; closure is not proof of #520's caller adoption.
+- #531 (OPEN): general Shadow Run Module, broader than reflect's existing shadow route.
+- #487 (OPEN): reusable Spec-Task Eval Framework, broader measurement/automation work.
+- #489 (OPEN): follow-up for panel tiers and live alias mapping.
+- #488 (CLOSED): ccsession tier reorganization, historical prerequisite for the original panel integration.
+- #552: consequence-grading programme, linked by verified merged PRs #581/#582; this review did not fetch its full issue, so its current issue state is UNVERIFIED.
+
+Only the relationships above were verified from issue bodies/comments and PR contents. No duplicate issue was established.
+#### Related PRs
+All PR numbers below are on `IronbellyOrg/IronClaude`; states and merge commit ids were read directly using `gh pr view` or bounded `gh pr list`.
+
+| PR | Verified state and significance | Merge commit |
+|---|---|---|
+| #482 | MERGED: removes finding quotas from producer QA; not caller adoption. | `b681ace43bd4c59f4e61c4e1afbc0430441a8379` |
+| #484 | MERGED: shared document-review prompts and hard gate for spec-panel. | `ae9fcedfebe9651dd624942a3ab8c3e3c5fe9a21` |
+| #490 | MERGED: live seven-reviewer template and existing panel/merge/ledger core. | `3b1f1eb109b9f7360fe8812a5825c0ea4fd9902e` |
+| #498 | MERGED: promotes original review-loop/panel/tier integration to master. | `9163bd1c7d11091fd39c687a7b6935b58484fd4d` |
+| #500 | MERGED: original A/B experiment artifacts; its mostly empty PR body does not establish a quality result. | `ec259f1b718ccdb9f08bba0237bfa47b2b7601a2` |
+| #519 | MERGED: reflect Stage 0-2, default legacy, dormant/shadow only; outstanding exit gates stated in its body. | `d2d8a2d166c945f556d921b31530a3673f00df89` |
+| #581 | MERGED: #552 safety-scan and print-only follow-up; the same merge commit also added the 15-run shadow-combination workspace. Those runs are published but not blind-scored, so they are not a quality verdict. | `fc4b2240225080cbfc5e7bbc1a1f4f71cd24084d` |
+| #582 | MERGED: consequence-based grading and fixcheck. | `64e8eacf2b3ff40be07ae9c9959071684c3765a0` |
+| #623 | MERGED: provisional wonsol default panel. | `7f93c0d9f7b72938976127d59a2bf523c06d5e03` |
+| #629 | MERGED: removes cli-portify, invalidating that current-caller part of #520. | `956f4964264d5efcfbe741ab3dd090fd97f1acb9` |
+| #696 | MERGED: workflow surgical remediation for #624, explaining the separate Wave 4R. | `f2904292eed1f6710ebc5dca2eb48394fd1775f6` |
+
+Issue #520 has no closing PR in `closedByPullRequestsReferences`. Searches for `520`, `review panel`, `unification` and `shadow-model` found no verified PR completing the remaining cross-caller adoption; this is bounded search evidence, not proof that no unpublished or differently worded implementation exists.
+
+_Limits: the full GitHub event timeline could not be read in this review and is unverified. Nothing was changed on this issue other than this comment and its field values._
+
+--
+author:	ironbelly
+association:	member
+edited:	true
+status:	none
+--
+The full findings file for this issue is at https://github.com/IronbellyOrg/IronClaude/blob/05ef7aac089e545ac78c7bf098df05bef6f5c8ed/.dev/issuecleanup/g2/520/findings.md. It is part of PR 861.
+--
+author:	ironbelly
+association:	member
+edited:	false
+status:	none
+--
+## Code and PR check against this issue, 2026-12-01
+
+Read-only check of the issue against `origin/integration` (2eba2d81f) and every PR updated since 2026-11-24. Nothing was changed on the issue body. Full report: `.dev/issues/review-panel-unify/issue-520-pr-impact.md` (kept in a working checkout, not yet pushed).
+
+### Where the code stands (per acceptance criterion)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Shared kernel in `src/superclaude/cli/review/` | DONE | 20 modules; subcommands registered in `src/superclaude/cli/review/__init__.py:19-38`, group registered at `src/superclaude/cli/main.py:590` |
+| AC1 entry point and call paths documented | PARTIAL | `docs/reference/review-panel-live7.md` covers panel templates only; no document maps the spec-panel, workflow and reflect call paths |
+| AC1 one shared finding model | PARTIAL | spec-panel loop: `findings-v1` + `review-ledger/1` (`findings.py`, `ledger.py:17`); reflect shadow: `findings-v2` + `review-panel/1` (`findings_v2.py`, `panel.py:25`); reflect's legacy ensemble uses neither; nothing under `src/superclaude/cli/reflect/` imports `superclaude.cli.review` |
+| AC2 spec-panel through the shared component | DONE, by instruction text | `commands/spec-panel.md:266-268` hard-gates `rules/prompts/document_review_loop_prompts.md`, whose `### Review panel` (line 68) runs `superclaude review panel resolve`, `merge`, `ledger revise` |
+| AC2 escalation at the third review | DONE | `commands/spec-panel.md:261`; `tests/review/test_review_ledger.py:277,476`; `tests/skills/test_spec_panel_review_loop.py:117` |
+| AC2 full lifecycle shown end to end | PARTIAL | unit tests only; no end-to-end run of the loop through the CLI helpers |
+| AC3 reflect panel path | PARTIAL (shadow only) | `skills/sc-reflect-protocol/SKILL.md:87` (`--t2-engine legacy|shadow`, default `legacy`, `panel` rejected until Stage 3); shadow steps at lines 338-349 add telemetry and change no verdict; contract is **1.9.0** (`cli/reflect/panel_lint.py:187-189`), not 1.8.0 as the body says |
+| AC4 workflow reaches the shared panel via reflect | NOT BUILT | `skills/sc-workflow-protocol/SKILL.md:91` calls reflect with defaults, so the engine is `legacy`; reflect calls the panel only with `--t2-engine shadow` at Tier 2 (`sc-reflect-protocol/SKILL.md:325-328`) |
+| AC4 records `reflect_status`/`reflect_report_path`, stays advisory | DONE | `sc-workflow-protocol/SKILL.md:91,95` |
+| AC5 four named test behaviours | DONE | `tests/review/test_review_panel.py:294`; `test_review_ledger.py:153,277,345`; `test_review_telemetry.py:111` (merge refusal at `src/superclaude/cli/review/ledger.py:150-157`) |
+| AC5 caller integration checks | PARTIAL | text-pin tests only |
+| AC6 cli-eval | DONE in behaviour, not documented | `skills/sc-cli-eval-protocol/SKILL.md:85` runs `/sc:spec-panel`; indirect caller |
+| AC6 cli-portify | OBSOLETE | removed by #629 |
+
+### PRs since 2026-11-24 that matter
+
+- [#940](https://github.com/IronbellyOrg/IronClaude/pull/940) (merged 2026-11-30): owner-approved outcomes for the five spec-panel variants: stoprule keep-and-commit, diffgate fold, ledger/ponytail/armb retire. It records open conflict C520-1: stoprule's report and ledger do not map to `review-ledger/1`. This cuts across AC1 ("one shared model").
+- [#889](https://github.com/IronbellyOrg/IronClaude/pull/889) (merged 2026-11-26): reflect contract stays 1.9.0; `--remediate --depth deep` stays review-only.
+- [#903](https://github.com/IronbellyOrg/IronClaude/pull/903) (merged 2026-11-26): Wave 4R repairs on a copy; supports keeping Wave 4 advisory (AC4).
+- [#886](https://github.com/IronbellyOrg/IronClaude/pull/886) (merged 2026-11-26): evidence for default panel `wonsol`; its confirm test missed its bar, owner kept it anyway.
+- [#873](https://github.com/IronbellyOrg/IronClaude/pull/873) (merged 2026-11-26): Recipe Ledger hold-out not adopted.
+- [#947](https://github.com/IronbellyOrg/IronClaude/pull/947), [#941](https://github.com/IronbellyOrg/IronClaude/pull/941), [#935](https://github.com/IronbellyOrg/IronClaude/pull/935) (merged 2026-11-29/30): review tier data now names `glm-5.4` and `qwen4-max`; docs and golden files refreshed; no behaviour change to the panel.
+- [#824](https://github.com/IronbellyOrg/IronClaude/pull/824) (merged 2026-11-24): `integration` is the base branch.
+- Open: [#969](https://github.com/IronbellyOrg/IronClaude/pull/969) (workflow passes `--depth quick` to reflect at quick depth, so the panel is never called there), [#953](https://github.com/IronbellyOrg/IronClaude/pull/953) (test-only isolation of reflect shadow tests), [#951](https://github.com/IronbellyOrg/IronClaude/pull/951) (adversarial scoring validator, peripheral), [#979](https://github.com/IronbellyOrg/IronClaude/pull/979) (agent `model: inherit`, peripheral).
+
+No PR since 2026-11-24 changes how reflect or workflow call the shared panel.
+
+### Suggested edits to the body (not applied)
+
+1. Reword: contract "1.8.0" to "1.9.0"; Components: `data/review-panel.default.json` to `data/review-default.json` + `review-panel.wonsol.json`/`classic.json`; add `findings_v2.py`, `manifest.py`, `cluster.py`, `verify_cmd.py`, `fixcheck.py` and `rules/prompts/document_review_loop_prompts.md:68`; "fetched `origin/master`" to `origin/integration`.
+2. Split AC1 into (a) document the entry point and the three call paths, and (b) name the one shared finding model and which callers keep their own.
+3. AC3: say the shadow engine exists, legacy is the default, the `panel` engine does not exist yet; keep "accounts for #519".
+4. AC4 cannot be met as written (workflow uses defaults, quick depth never reaches the panel). Reword to the decision it needs: whether Wave 4 passes `--t2-engine shadow` or reflect's default changes. Keep Wave 4 (advisory) and Wave 4R (remediation) separate.
+5. Tick: AC2 third-review escalation; the four AC5 test behaviours. Keep "caller integration checks" open.
+6. Drop: AC6 cli-portify clause and the cli-portify entries in Components (removed by #629).
+7. Add: related PRs #581, #582, #623, #629, #696, #889, #903, #940, #947; related issues #549, #550, #552, #877; a requirement that the shared interface carries consequence-based grading and `review fixcheck`; the C520-1 decision (which model wins before stoprule is promoted).
+
+### Open questions
+
+Which finding model is "the shared model" (C520-1); who owns the decision to change reflect's default engine; whether Wave 4 should opt in to the shadow engine; who owns the orchestrator-mode alignment asked for on 2026-11-13 (no record found).
+
+### Not verified
+
+No tests were run. The 2026-11-26 findings file (PR 861, closed) was not read. Orchestrator-mode alignment was not searched beyond this issue's comments.
+
+--

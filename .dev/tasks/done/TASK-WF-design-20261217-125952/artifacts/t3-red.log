@@ -1,0 +1,262 @@
+# T3 red run: start code d6077307, new tests only, no source or template edit
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 108 items
+
+tests/skills/test_post_release_anchor.py::test_anchor_on_an_untagged_commit_that_holds_the_default_branch_tip_passes PASSED [  0%]
+tests/skills/test_post_release_anchor.py::test_anchor_whose_history_lacks_the_default_branch_tip_is_failed PASSED [  1%]
+tests/skills/test_post_release_anchor.py::test_anchor_is_unverified_when_the_fetch_fails PASSED [  2%]
+tests/skills/test_post_release_anchor.py::test_anchor_that_is_not_a_commit_is_bad_ref PASSED [  3%]
+tests/skills/test_post_release_anchor.py::test_anchor_holding_another_version_is_wrong_version PASSED [  4%]
+tests/skills/test_post_release_anchor.py::test_anchor_with_no_package_metadata_is_version_unknown PASSED [  5%]
+tests/skills/test_post_release_anchor.py::test_anchor_reads_the_version_of_each_packaging_manifest[package.json-{"name": "x", "version": "2.0.0"}] PASSED [  6%]
+tests/skills/test_post_release_anchor.py::test_anchor_reads_the_version_of_each_packaging_manifest[Cargo.toml-[package]\nname = "x"\nversion = "2.0.0"\n] PASSED [  7%]
+tests/skills/test_post_release_anchor.py::test_anchor_reads_the_version_of_each_packaging_manifest[pyproject.toml-[project]\nname = "x"\nversion = "2.0.0"\n] PASSED [  8%]
+tests/skills/test_post_release_anchor.py::test_anchor_without_arguments_is_a_usage_error PASSED [  9%]
+tests/skills/test_post_release_anchor.py::test_anchor_writes_nothing_but_the_tracking_ref PASSED [ 10%]
+tests/skills/test_post_release_anchor.py::test_baseline_prints_the_stored_anchor_and_that_its_object_exists PASSED [ 11%]
+tests/skills/test_post_release_anchor.py::test_baseline_says_when_the_stored_anchor_object_is_missing PASSED [ 12%]
+tests/skills/test_post_release_anchor.py::test_baseline_of_a_manifest_without_an_anchor_prints_neither_key PASSED [ 12%]
+tests/skills/test_post_release_anchor.py::test_baseline_ignores_a_stored_anchor_that_is_not_40_hex PASSED [ 13%]
+tests/skills/test_post_release_anchor.py::test_stub_with_an_anchor_writes_the_three_keys_before_any_tag_exists FAILED [ 14%]
+tests/skills/test_post_release_anchor.py::test_stub_without_an_anchor_is_the_tag_route FAILED [ 15%]
+tests/skills/test_post_release_anchor.py::test_stub_takes_a_starting_commit_without_an_anchor FAILED [ 16%]
+tests/skills/test_post_release_anchor.py::test_the_tag_route_stub_beside_a_finished_manifest_carries_its_anchor FAILED [ 17%]
+tests/skills/test_post_release_anchor.py::test_the_anchor_report_names_the_exact_commit_and_what_needs_the_tag FAILED [ 18%]
+tests/skills/test_post_release_anchor.py::test_stub_still_refuses_an_unknown_flag_a_missing_value_or_a_repeat[extra0] PASSED [ 19%]
+tests/skills/test_post_release_anchor.py::test_stub_still_refuses_an_unknown_flag_a_missing_value_or_a_repeat[extra1] PASSED [ 20%]
+tests/skills/test_post_release_anchor.py::test_stub_still_refuses_an_unknown_flag_a_missing_value_or_a_repeat[extra2] PASSED [ 21%]
+tests/skills/test_post_release_anchor.py::test_stub_still_refuses_an_unknown_flag_a_missing_value_or_a_repeat[extra3] PASSED [ 22%]
+tests/skills/test_post_release_anchor.py::test_finish_refuses_a_tag_route_pair_that_dropped_the_stored_anchor FAILED [ 23%]
+tests/skills/test_post_release_anchor.py::test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor FAILED [ 24%]
+tests/skills/test_post_release_anchor.py::test_an_anchored_rerun_may_replace_the_stored_anchor_with_its_own FAILED [ 25%]
+tests/skills/test_post_release_anchor.py::test_finish_keeps_the_carried_anchor_of_a_repair_run FAILED [ 25%]
+tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[abc123] FAILED [ 26%]
+tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ] FAILED [ 27%]
+tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] FAILED [ 28%]
+tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] FAILED [ 29%]
+tests/skills/test_post_release_anchor.py::test_an_anchor_route_manifest_with_tag_equal_to_the_version_finishes FAILED [ 30%]
+tests/skills/test_post_release_manifest.py::test_manifest_template_is_schema_two_and_starts_incomplete PASSED [ 31%]
+tests/skills/test_post_release_manifest.py::test_manifest_template_comment_names_the_allowed_values PASSED [ 32%]
+tests/skills/test_post_release_manifest.py::test_manifest_template_workstreams_are_still_only_a_b_c PASSED [ 33%]
+tests/skills/test_post_release_manifest.py::test_manifest_template_holds_the_anchor_keys_and_stays_schema_two FAILED [ 34%]
+tests/skills/test_post_release_manifest.py::test_report_template_names_the_anchor_the_tag_need_and_the_install_owner FAILED [ 35%]
+tests/skills/test_post_release_manifest.py::test_report_template_first_line_is_the_run_status PASSED [ 36%]
+tests/skills/test_post_release_manifest.py::test_report_template_keeps_the_never_assume_an_owner_line PASSED [ 37%]
+tests/skills/test_post_release_manifest.py::test_incomplete_manifest_is_refused_as_a_baseline PASSED [ 37%]
+tests/skills/test_post_release_manifest.py::test_complete_manifest_with_red_install_and_open_gaps_is_accepted PASSED [ 38%]
+tests/skills/test_post_release_manifest.py::test_baseline_names_the_state_of_the_baseline_tag[published-and-local] PASSED [ 39%]
+tests/skills/test_post_release_manifest.py::test_baseline_names_the_state_of_the_baseline_tag[origin-only] PASSED [ 40%]
+tests/skills/test_post_release_manifest.py::test_baseline_names_the_state_of_the_baseline_tag[local-moved] PASSED [ 41%]
+tests/skills/test_post_release_manifest.py::test_baseline_names_the_state_of_the_baseline_tag[local-only] PASSED [ 42%]
+tests/skills/test_post_release_manifest.py::test_baseline_names_the_state_of_the_baseline_tag[origin-unreachable] PASSED [ 43%]
+tests/skills/test_post_release_manifest.py::test_baseline_names_the_state_of_the_baseline_tag[nowhere] PASSED [ 44%]
+tests/skills/test_post_release_manifest.py::test_baseline_gives_both_commits_when_the_local_baseline_tag_differs PASSED [ 45%]
+tests/skills/test_post_release_manifest.py::test_lineage_of_the_baseline_tag_makes_an_origin_only_tag_local PASSED [ 46%]
+tests/skills/test_post_release_manifest.py::test_a_baseline_tag_that_exists_nowhere_cannot_be_fetched PASSED [ 47%]
+tests/skills/test_post_release_manifest.py::test_baseline_with_no_manifest_prints_no_tag_check PASSED [ 48%]
+tests/skills/test_post_release_manifest.py::test_schema_one_manifest_with_no_status_is_accepted PASSED [ 49%]
+tests/skills/test_post_release_manifest.py::test_manifest_without_status_and_not_schema_one_is_not_a_baseline PASSED [ 50%]
+tests/skills/test_post_release_manifest.py::test_two_manifests_with_one_tag_pick_the_later_generated_at PASSED [ 50%]
+tests/skills/test_post_release_manifest.py::test_same_tag_and_same_time_falls_back_to_the_path_in_text_order PASSED [ 51%]
+tests/skills/test_post_release_manifest.py::test_generated_at_is_compared_as_a_point_in_time_not_as_text PASSED [ 52%]
+tests/skills/test_post_release_manifest.py::test_one_instant_written_in_two_zones_is_a_tie_and_path_order_decides PASSED [ 53%]
+tests/skills/test_post_release_manifest.py::test_a_time_that_cannot_be_read_loses_to_one_that_can PASSED [ 54%]
+tests/skills/test_post_release_manifest.py::test_prerelease_sorts_below_its_release_and_above_the_release_before PASSED [ 55%]
+tests/skills/test_post_release_manifest.py::test_a_release_is_not_a_baseline_for_its_own_prerelease PASSED [ 56%]
+tests/skills/test_post_release_manifest.py::test_tags_are_ordered_as_numbers_not_as_text PASSED [ 57%]
+tests/skills/test_post_release_manifest.py::test_manifest_only_in_a_custom_output_directory_is_found PASSED [ 58%]
+tests/skills/test_post_release_manifest.py::test_no_tag_and_broken_json_are_skipped_and_counted PASSED [ 59%]
+tests/skills/test_post_release_manifest.py::test_a_version_equal_to_a_manifest_tag_is_not_a_baseline_for_itself PASSED [ 60%]
+tests/skills/test_post_release_manifest.py::test_nothing_found_says_so_with_a_reason PASSED [ 61%]
+tests/skills/test_post_release_manifest.py::test_a_version_that_is_not_a_version_number_is_reported PASSED [ 62%]
+tests/skills/test_post_release_manifest.py::test_behind_counts_origin_commits_the_checkout_lacks PASSED [ 62%]
+tests/skills/test_post_release_manifest.py::test_baseline_writes_nothing PASSED [ 63%]
+tests/skills/test_post_release_manifest.py::test_behind_is_unknown_without_a_default_branch_or_a_tracking_ref PASSED [ 64%]
+tests/skills/test_post_release_manifest.py::test_baseline_with_a_wrong_argument_list_is_a_usage_error[args0] PASSED [ 65%]
+tests/skills/test_post_release_manifest.py::test_baseline_with_a_wrong_argument_list_is_a_usage_error[args1] PASSED [ 66%]
+tests/skills/test_post_release_manifest.py::test_baseline_with_a_wrong_argument_list_is_a_usage_error[args2] PASSED [ 67%]
+tests/skills/test_post_release_manifest.py::test_stub_writes_an_incomplete_pair_with_version_and_tag_filled_in PASSED [ 68%]
+tests/skills/test_post_release_manifest.py::test_a_stub_left_by_an_aborted_run_is_not_a_baseline PASSED [ 69%]
+tests/skills/test_post_release_manifest.py::test_finish_turns_the_stub_into_the_baseline_of_the_next_version PASSED [ 70%]
+tests/skills/test_post_release_manifest.py::test_a_rerun_of_a_finished_version_keeps_the_finished_manifest_until_finish PASSED [ 71%]
+tests/skills/test_post_release_manifest.py::test_stub_leaves_an_earlier_incomplete_stub_replaceable PASSED [ 72%]
+tests/skills/test_post_release_manifest.py::test_finish_writes_the_report_before_the_manifest_becomes_complete[inplace] PASSED [ 73%]
+tests/skills/test_post_release_manifest.py::test_finish_writes_the_report_before_the_manifest_becomes_complete[beside] PASSED [ 74%]
+tests/skills/test_post_release_manifest.py::test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for[{ broken] PASSED [ 75%]
+tests/skills/test_post_release_manifest.py::test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for[{"version": "v1.0.0", "tag": "v1.0.0", "status": "complete"}] PASSED [ 75%]
+tests/skills/test_post_release_manifest.py::test_stub_refuses_when_a_template_is_missing PASSED [ 76%]
+tests/skills/test_post_release_manifest.py::test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken PASSED [ 77%]
+tests/skills/test_post_release_manifest.py::test_finish_refuses_a_manifest_whose_tag_differs_from_the_version PASSED [ 78%]
+tests/skills/test_post_release_manifest.py::test_a_planted_symlink_at_the_old_temp_name_is_never_written_through[post-release-manifest.json-existing] PASSED [ 79%]
+tests/skills/test_post_release_manifest.py::test_a_planted_symlink_at_the_old_temp_name_is_never_written_through[post-release-manifest.json-dangling] PASSED [ 80%]
+tests/skills/test_post_release_manifest.py::test_a_planted_symlink_at_the_old_temp_name_is_never_written_through[post-release-report.md-existing] PASSED [ 81%]
+tests/skills/test_post_release_manifest.py::test_a_planted_symlink_at_the_old_temp_name_is_never_written_through[post-release-report.md-dangling] PASSED [ 82%]
+tests/skills/test_post_release_manifest.py::test_stub_and_finish_refuse_an_output_folder_reached_through_a_symlink PASSED [ 83%]
+tests/skills/test_post_release_manifest.py::test_stub_refuses_a_manifest_or_report_that_is_itself_a_symlink PASSED [ 84%]
+tests/skills/test_post_release_manifest.py::test_an_output_folder_outside_the_repository_is_refused_through_a_linked_ancestor PASSED [ 85%]
+tests/skills/test_post_release_manifest.py::test_a_folder_with_spaces_round_trips_through_stub_finish_and_baseline PASSED [ 86%]
+tests/skills/test_post_release_manifest.py::test_a_free_text_value_still_shows_its_spaces_as_underscores PASSED [ 87%]
+tests/skills/test_post_release_manifest.py::test_finish_with_an_unknown_lineage_is_a_usage_error PASSED [ 87%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[tag-ok] PASSED [ 88%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[tag-bad-name] PASSED [ 89%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[lineage-passed] PASSED [ 90%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[lineage-missing] PASSED [ 91%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[anchor-bad-ref-regression-guard] PASSED [ 92%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[anchor-version-unknown-regression-guard] PASSED [ 93%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[baseline-none] PASSED [ 94%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[baseline-found] PASSED [ 95%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[stub-created] PASSED [ 96%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[stub-created-anchor] FAILED [ 97%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[stub-refused] PASSED [ 98%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[finish-done] PASSED [ 99%]
+tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[finish-refused] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____ test_stub_with_an_anchor_writes_the_three_keys_before_any_tag_exists _____
+tests/skills/test_post_release_anchor.py:230: in test_stub_with_an_anchor_writes_the_three_keys_before_any_tag_exists
+    word, fields = _stub(repos, "v2.0.0", "out", "--anchor", SHA_A, "--since", SHA_B)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_________________ test_stub_without_an_anchor_is_the_tag_route _________________
+tests/skills/test_post_release_anchor.py:247: in test_stub_without_an_anchor_is_the_tag_route
+    assert data["anchor_kind"] == "tag"
+E   KeyError: 'anchor_kind'
+_____________ test_stub_takes_a_starting_commit_without_an_anchor ______________
+tests/skills/test_post_release_anchor.py:254: in test_stub_takes_a_starting_commit_without_an_anchor
+    _stub(repos, "v2.0.0", "out", "--since", SHA_B)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+____ test_the_tag_route_stub_beside_a_finished_manifest_carries_its_anchor _____
+tests/skills/test_post_release_anchor.py:268: in test_the_tag_route_stub_beside_a_finished_manifest_carries_its_anchor
+    assert _load(repos, rel, MANIFEST + ".new")["anchor_commit"] == SHA_A
+E   KeyError: 'anchor_commit'
+_____ test_the_anchor_report_names_the_exact_commit_and_what_needs_the_tag _____
+tests/skills/test_post_release_anchor.py:275: in test_the_anchor_report_names_the_exact_commit_and_what_needs_the_tag
+    _stub(repos, "v2.0.0", "out", "--anchor", SHA_A)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_____ test_finish_refuses_a_tag_route_pair_that_dropped_the_stored_anchor ______
+tests/skills/test_post_release_anchor.py:336: in test_finish_refuses_a_tag_route_pair_that_dropped_the_stored_anchor
+    assert word == "REFUSED" and fields["reason"] == "manifest-anchor-dropped"
+E   AssertionError: assert ('DONE' == 'REFUSED'
+E     
+E     - REFUSED
+E     + DONE)
+_____ test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor _____
+tests/skills/test_post_release_anchor.py:359: in test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor
+    assert word == "REFUSED" and fields["reason"] == "manifest-anchor-dropped"
+E   AssertionError: assert ('DONE' == 'REFUSED'
+E     
+E     - REFUSED
+E     + DONE)
+______ test_an_anchored_rerun_may_replace_the_stored_anchor_with_its_own _______
+tests/skills/test_post_release_anchor.py:371: in test_an_anchored_rerun_may_replace_the_stored_anchor_with_its_own
+    _stub(repos, "v2.0.0", rel, "--anchor", SHA_B)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_____________ test_finish_keeps_the_carried_anchor_of_a_repair_run _____________
+tests/skills/test_post_release_anchor.py:388: in test_finish_keeps_the_carried_anchor_of_a_repair_run
+    assert data["status"] == "complete" and data["anchor_commit"] == SHA_A
+E   KeyError: 'anchor_commit'
+____ test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[abc123] _____
+tests/skills/test_post_release_anchor.py:394: in test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex
+    _stub(repos, "v2.0.0", "out", "--anchor", bad)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_ test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ] _
+tests/skills/test_post_release_anchor.py:394: in test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex
+    _stub(repos, "v2.0.0", "out", "--anchor", bad)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_ test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] _
+tests/skills/test_post_release_anchor.py:394: in test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex
+    _stub(repos, "v2.0.0", "out", "--anchor", bad)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_ test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] _
+tests/skills/test_post_release_anchor.py:394: in test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex
+    _stub(repos, "v2.0.0", "out", "--anchor", bad)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+_____ test_an_anchor_route_manifest_with_tag_equal_to_the_version_finishes _____
+tests/skills/test_post_release_anchor.py:404: in test_an_anchor_route_manifest_with_tag_equal_to_the_version_finishes
+    _stub(repos, "v2.0.0", "out", "--anchor", SHA_A)
+tests/skills/test_post_release_anchor.py:211: in _stub
+    sub, word, fields, code = run_resolve(repos.work, *args)
+tests/skills/post_release_fixtures.py:119: in run_resolve
+    assert len(lines) == 1, (
+E   AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+______ test_manifest_template_holds_the_anchor_keys_and_stays_schema_two _______
+tests/skills/test_post_release_manifest.py:72: in test_manifest_template_holds_the_anchor_keys_and_stays_schema_two
+    assert key in data, key
+E   AssertionError: anchor_kind
+E   assert 'anchor_kind' in {'schema_version': 2, 'status': 'incomplete', 'lineage': 'unverified', '_comment': "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete.", 'repo': '<repo-name>', 'version': '<version, e.g. v1.4.1>', 'tag': '<git tag>', 'previous_version': None, 'previous_tag': None, 'run_mode': 'ground-up', 'generated_at': '<ISO-8601 timestamp>', 'install_surface_class': '<vm-e2e | local-deploy | package | no-install-surface>', 'feature_inventory': [{'id': '<slug>', 'name': '<capability name>', 'audience': ['user'], 'source': '<file:line or command>', 'added_in': '<version>', 'status': 'current'}], 'coverage_checklist': [{'capability': '<slug>', 'user_doc': 'present-and-current', 'tech_doc': 'n/a', 'install': 'n/a'}], 'workstreams': {'A_user_docs': {'scanned': [], 'updated': [], 'created': [], 'gaps': []}, 'B_tech_docs': {'scanned': [], 'updated': [], 'created': [], 'gaps': []}, 'C_install_deploy': {'class': '<vm-e2e | local-deploy | package | no-install-surface>', 'scanned': [], 'updated': [], 'created': [], 'gaps': [], 'e2e': {'ran': False, 'result': 'not-applicable', 'target': '<vm coords (no secrets) | clean-container | fresh-venv | none>', 'transcript': '<path or null>', 'carried_forward_from': None}}}}
+___ test_report_template_names_the_anchor_the_tag_need_and_the_install_owner ___
+tests/skills/test_post_release_manifest.py:82: in test_report_template_names_the_anchor_the_tag_need_and_the_install_owner
+    assert "**Version / anchor:**" in text
+E   assert '**Version / anchor:**' in 'Status: incomplete\n\n<!--\nTemplate: post-release-report.md\nFill every section from real evidence. Gaps and red results are correct outcomes \u2014 report them, don\'t hide them (see refs/golden-rule-evidence.md).\nReplace <bracketed> placeholders. Delete these comment blocks in the final file.\nThe first line is the run status. The run writes this file as a stub when the RUN header is emitted, and `scripts/resolve.py finish` replaces the line with `Status: complete` at the end of Wave 5. The SC:POST-RELEASE:RESULT header stays the first HTML-comment block of the finished report.\n-->\n\n# Post-Release Report \u2014 `<version>`\n\n- **Version / tag:** `<version>` (`<tag>`)\n- **Baseline (last post-released tag):** `<prev_tag>` (or `none, ground-up run`)\n- **Run mode:** `<ground-up | additive>` \u2014 evidence: `<manifest path found, or "no prior manifest \u2192 ground-up">`\n- **Install-surface class:** `<vm-e2e | local-deploy | package | no-install-surface>`\n- **Date:** `<YYYY-MM-DD>`\n- **Branch:** `<feature-branch>`\n\n## Summary\n\n<2\u20134 sentences: what shipped in this version\'s surface work, the headline coverage number, and the honest bottom line (e.g. "all user docs current; 1 install issue found and reported").>\n\n## Coverage matrix (headline)\n\n| Capability | User doc (A) | Tech doc (B) | Install (C) |\n|---|---|---|---|\n| `<capability>` | \u2705/\u26a0\ufe0f/\u274c | \u2705/\u26a0\ufe0f/\u274c | \u2705/\u26a0\ufe0f/\u274c/n-a |\n\n<\u2705 present-and-current \xb7 \u26a0\ufe0f present-but-stale (updated this run) \xb7 \u274c missing (created / gap) \xb7 n-a not applicable>\n\n---\n\n## Workstream A \u2014 User documentation\n\n- **Scanned:** `<files/dirs>`\n- **Updated:** `<files + one-line reason each>`\n- **Gaps found:** `<capability \u2192 missing doc, with evidence>`\n- **Created:** `<new files>`\n- **Verification:** `<reflection/verification gate result / acceptance check>`\n\n## Workstream B \u2014 Technical documentation\n\n- **Scanned:** `<files/dirs>`\n- **Stale claims reconciled:** `<[CODE-CONTRADICTED] \u2192 fix>`\n- **Updated:** `<files>`\n- **Gaps found:** `<missing ADR/runbook/reference, with evidence>`\n- **Created:** `<new files>`\n- **Verification:** `<result>`\n\n## Workstream C \u2014 Install & deploy (e2e-validated)\n\n- **Surface class:** `<class>` \u2014 evidence: `<what was found>`\n- **E2E target:** `<VM coordinates (no secrets) / clean container / fresh venv / n-a>`\n- **Result:** `<GREEN | RED | carried-forward | n-a>`\n- **Transcript:** `<path to saved transcript (secrets scrubbed)>`\n- **Updated/created scripts:** `<files + re-validation note>`\n\n<!-- If RED: state exactly where it failed, the error, and the suspected cause. Do NOT mark C complete. -->\n<!-- If carried-forward (additive): "install surface unchanged since <prev_tag>; prior green carried forward, not re-run." -->\n\n### E2E transcript\n\n```text\n<paste the real transcript, or link the saved file. Secrets scrubbed.>\n```\n\n---\n\n## Honest gap list (all workstreams)\n\n| # | Workstream | Gap | Evidence | Proposed remedy |\n|---|---|---|---|---|\n| 1 | `<A-C>` | `<what\'s missing/broken>` | `<file:line / transcript>` | `<what to do>` |\n\n## Artifacts\n\n- Report: `<path>`\n- Manifest: `<path>`\n- E2E transcript(s): `<path(s)>`\n\n## Suggested next step\n\n<Paste-ready commit/PR command, or "review the gap list before committing." Follow the skill\'s guardrails for THIS repo: feature branch off the auto-detected default branch; PR to the repo\'s own origin (resolve from `git remote -v`, never assume an owner/name); respect the host repo\'s own staging conventions for generated/vendored dirs; commit only when asked.>\n'
+___ test_every_output_line_has_the_one_documented_shape[stub-created-anchor] ___
+tests/skills/test_post_release_manifest.py:846: in test_every_output_line_has_the_one_documented_shape
+    assert result.returncode == 0, result.stderr
+E   AssertionError: usage error: stub <version> --dir <output-dir> --templates <skill base>/templates
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/.venv/bin/python', '/home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py', 'stub', 'v1.1.0', '--dir', 'o', '--templates', '/home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/src/superclaude/skills/sc-post-release-protocol/templates', '--anchor', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '--since', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], returncode=2, stdout='', stderr='usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n').returncode
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_anchor.py::test_stub_with_an_anchor_writes_the_three_keys_before_any_tag_exists - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_stub_without_an_anchor_is_the_tag_route - KeyError: 'anchor_kind'
+FAILED tests/skills/test_post_release_anchor.py::test_stub_takes_a_starting_commit_without_an_anchor - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_the_tag_route_stub_beside_a_finished_manifest_carries_its_anchor - KeyError: 'anchor_commit'
+FAILED tests/skills/test_post_release_anchor.py::test_the_anchor_report_names_the_exact_commit_and_what_needs_the_tag - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_a_tag_route_pair_that_dropped_the_stored_anchor - AssertionError: assert ('DONE' == 'REFUSED'
+  
+  - REFUSED
+  + DONE)
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor - AssertionError: assert ('DONE' == 'REFUSED'
+  
+  - REFUSED
+  + DONE)
+FAILED tests/skills/test_post_release_anchor.py::test_an_anchored_rerun_may_replace_the_stored_anchor_with_its_own - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_finish_keeps_the_carried_anchor_of_a_repair_run - KeyError: 'anchor_commit'
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[abc123] - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ] - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_an_anchor_route_anchor_that_is_not_40_hex[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_anchor.py::test_an_anchor_route_manifest_with_tag_equal_to_the_version_finishes - AssertionError: expected one result line, got '' / 'usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n'
+FAILED tests/skills/test_post_release_manifest.py::test_manifest_template_holds_the_anchor_keys_and_stays_schema_two - AssertionError: anchor_kind
+assert 'anchor_kind' in {'schema_version': 2, 'status': 'incomplete', 'lineage': 'unverified', '_comment': "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete.", 'repo': '<repo-name>', 'version': '<version, e.g. v1.4.1>', 'tag': '<git tag>', 'previous_version': None, 'previous_tag': None, 'run_mode': 'ground-up', 'generated_at': '<ISO-8601 timestamp>', 'install_surface_class': '<vm-e2e | local-deploy | package | no-install-surface>', 'feature_inventory': [{'id': '<slug>', 'name': '<capability name>', 'audience': ['user'], 'source': '<file:line or command>', 'added_in': '<version>', 'status': 'current'}], 'coverage_checklist': [{'capability': '<slug>', 'user_doc': 'present-and-current', 'tech_doc': 'n/a', 'install': 'n/a'}], 'workstreams': {'A_user_docs': {'scanned': [], 'updated': [], 'created': [], 'gaps': []}, 'B_tech_docs': {'scanned': [], 'updated': [], 'created': [], 'gaps': []}, 'C_install_deploy': {'class': '<vm-e2e | local-deploy | package | no-install-surface>', 'scanned': [], 'updated': [], 'created': [], 'gaps': [], 'e2e': {'ran': False, 'result': 'not-applicable', 'target': '<vm coords (no secrets) | clean-container | fresh-venv | none>', 'transcript': '<path or null>', 'carried_forward_from': None}}}}
+FAILED tests/skills/test_post_release_manifest.py::test_report_template_names_the_anchor_the_tag_need_and_the_install_owner - assert '**Version / anchor:**' in 'Status: incomplete\n\n<!--\nTemplate: post-release-report.md\nFill every section from real evidence. Gaps and red results are correct outcomes \u2014 report them, don\'t hide them (see refs/golden-rule-evidence.md).\nReplace <bracketed> placeholders. Delete these comment blocks in the final file.\nThe first line is the run status. The run writes this file as a stub when the RUN header is emitted, and `scripts/resolve.py finish` replaces the line with `Status: complete` at the end of Wave 5. The SC:POST-RELEASE:RESULT header stays the first HTML-comment block of the finished report.\n-->\n\n# Post-Release Report \u2014 `<version>`\n\n- **Version / tag:** `<version>` (`<tag>`)\n- **Baseline (last post-released tag):** `<prev_tag>` (or `none, ground-up run`)\n- **Run mode:** `<ground-up | additive>` \u2014 evidence: `<manifest path found, or "no prior manifest \u2192 ground-up">`\n- **Install-surface class:** `<vm-e2e | local-deploy | package | no-install-surface>`\n- **Date:** `<YYYY-MM-DD>`\n- **Branch:** `<feature-branch>`\n\n## Summary\n\n<2\u20134 sentences: what shipped in this version\'s surface work, the headline coverage number, and the honest bottom line (e.g. "all user docs current; 1 install issue found and reported").>\n\n## Coverage matrix (headline)\n\n| Capability | User doc (A) | Tech doc (B) | Install (C) |\n|---|---|---|---|\n| `<capability>` | \u2705/\u26a0\ufe0f/\u274c | \u2705/\u26a0\ufe0f/\u274c | \u2705/\u26a0\ufe0f/\u274c/n-a |\n\n<\u2705 present-and-current \xb7 \u26a0\ufe0f present-but-stale (updated this run) \xb7 \u274c missing (created / gap) \xb7 n-a not applicable>\n\n---\n\n## Workstream A \u2014 User documentation\n\n- **Scanned:** `<files/dirs>`\n- **Updated:** `<files + one-line reason each>`\n- **Gaps found:** `<capability \u2192 missing doc, with evidence>`\n- **Created:** `<new files>`\n- **Verification:** `<reflection/verification gate result / acceptance check>`\n\n## Workstream B \u2014 Technical documentation\n\n- **Scanned:** `<files/dirs>`\n- **Stale claims reconciled:** `<[CODE-CONTRADICTED] \u2192 fix>`\n- **Updated:** `<files>`\n- **Gaps found:** `<missing ADR/runbook/reference, with evidence>`\n- **Created:** `<new files>`\n- **Verification:** `<result>`\n\n## Workstream C \u2014 Install & deploy (e2e-validated)\n\n- **Surface class:** `<class>` \u2014 evidence: `<what was found>`\n- **E2E target:** `<VM coordinates (no secrets) / clean container / fresh venv / n-a>`\n- **Result:** `<GREEN | RED | carried-forward | n-a>`\n- **Transcript:** `<path to saved transcript (secrets scrubbed)>`\n- **Updated/created scripts:** `<files + re-validation note>`\n\n<!-- If RED: state exactly where it failed, the error, and the suspected cause. Do NOT mark C complete. -->\n<!-- If carried-forward (additive): "install surface unchanged since <prev_tag>; prior green carried forward, not re-run." -->\n\n### E2E transcript\n\n```text\n<paste the real transcript, or link the saved file. Secrets scrubbed.>\n```\n\n---\n\n## Honest gap list (all workstreams)\n\n| # | Workstream | Gap | Evidence | Proposed remedy |\n|---|---|---|---|---|\n| 1 | `<A-C>` | `<what\'s missing/broken>` | `<file:line / transcript>` | `<what to do>` |\n\n## Artifacts\n\n- Report: `<path>`\n- Manifest: `<path>`\n- E2E transcript(s): `<path(s)>`\n\n## Suggested next step\n\n<Paste-ready commit/PR command, or "review the gap list before committing." Follow the skill\'s guardrails for THIS repo: feature branch off the auto-detected default branch; PR to the repo\'s own origin (resolve from `git remote -v`, never assume an owner/name); respect the host repo\'s own staging conventions for generated/vendored dirs; commit only when asked.>\n'
+FAILED tests/skills/test_post_release_manifest.py::test_every_output_line_has_the_one_documented_shape[stub-created-anchor] - AssertionError: usage error: stub <version> --dir <output-dir> --templates <skill base>/templates
+  
+assert 2 == 0
+ +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/.venv/bin/python', '/home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py', 'stub', 'v1.1.0', '--dir', 'o', '--templates', '/home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/src/superclaude/skills/sc-post-release-protocol/templates', '--anchor', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '--since', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], returncode=2, stdout='', stderr='usage error: stub <version> --dir <output-dir> --templates <skill base>/templates\n').returncode
+======================== 17 failed, 91 passed in 16.37s ========================

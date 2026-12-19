@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 35 items
+
+tests/asks/test_decision_append.py::test_first_append_creates_one_valid_line PASSED [  2%]
+tests/asks/test_decision_append.py::test_a_duplicate_adds_zero_lines_and_returns_the_original PASSED [  5%]
+tests/asks/test_decision_append.py::test_a_repeated_observation_of_one_ask_writes_one_line PASSED [  8%]
+tests/asks/test_decision_append.py::test_event_conflict_is_refused_and_recorded_once PASSED [ 11%]
+tests/asks/test_decision_append.py::test_a_changed_asked_payload_is_a_payload_conflict PASSED [ 14%]
+tests/asks/test_decision_append.py::test_exact_unicode_and_newlines_round_trip PASSED [ 17%]
+tests/asks/test_decision_append.py::test_an_invalid_event_is_refused_before_anything_is_created PASSED [ 20%]
+tests/asks/test_decision_append.py::test_a_source_holding_a_newer_version_is_refused_byte_identical PASSED [ 22%]
+tests/asks/test_decision_append.py::test_a_torn_tail_gets_lf_then_a_flag_naming_its_offset_then_the_event PASSED [ 25%]
+tests/asks/test_decision_append.py::test_a_one_line_file_without_lf_is_a_torn_tail_at_offset_zero PASSED [ 28%]
+tests/asks/test_decision_append.py::test_a_malformed_terminated_line_gets_no_flag_and_appends_still_work PASSED [ 31%]
+tests/asks/test_decision_append.py::test_a_short_write_is_completed PASSED [ 34%]
+tests/asks/test_decision_append.py::test_an_fsync_failure_is_not_acknowledged PASSED [ 37%]
+tests/asks/test_decision_append.py::test_a_lock_held_past_the_wait_returns_lock_timeout_unacknowledged PASSED [ 40%]
+tests/asks/test_decision_append.py::test_two_processes_appending_at_once_lose_no_line PASSED [ 42%]
+tests/asks/test_decision_append.py::test_a_source_on_a_network_filesystem_is_refused PASSED [ 45%]
+tests/asks/test_decision_append.py::test_local_and_unreadable_mountinfo_both_count_as_local PASSED [ 48%]
+tests/asks/test_decision_append.py::test_the_flag_lines_are_valid_json_of_one_line_each PASSED [ 51%]
+tests/asks/test_decision_limits.py::test_event_limit_is_exact_for_ascii_and_unicode[-1-False] PASSED [ 54%]
+tests/asks/test_decision_limits.py::test_event_limit_is_exact_for_ascii_and_unicode[-1-True] PASSED [ 57%]
+tests/asks/test_decision_limits.py::test_event_limit_is_exact_for_ascii_and_unicode[0-False] PASSED [ 60%]
+tests/asks/test_decision_limits.py::test_event_limit_is_exact_for_ascii_and_unicode[0-True] PASSED [ 62%]
+tests/asks/test_decision_limits.py::test_event_limit_is_exact_for_ascii_and_unicode[1-False] PASSED [ 65%]
+tests/asks/test_decision_limits.py::test_event_limit_is_exact_for_ascii_and_unicode[1-True] PASSED [ 68%]
+tests/asks/test_decision_limits.py::test_a_refused_event_leaves_an_existing_file_byte_identical PASSED [ 71%]
+tests/asks/test_decision_limits.py::test_source_limit_is_exact[-1] PASSED [ 74%]
+tests/asks/test_decision_limits.py::test_source_limit_is_exact[0] PASSED [ 77%]
+tests/asks/test_decision_limits.py::test_source_limit_is_exact[1] PASSED [ 80%]
+tests/asks/test_decision_limits.py::test_a_torn_tail_that_pushes_the_source_over_the_cap_writes_nothing PASSED [ 82%]
+tests/asks/test_decision_limits.py::test_files_are_0600_and_new_folders_0700 PASSED [ 85%]
+tests/asks/test_decision_limits.py::test_a_folder_created_under_umask_0022_is_0700_and_the_umask_is_restored PASSED [ 88%]
+tests/asks/test_decision_limits.py::test_the_umask_is_restored_when_the_append_is_refused PASSED [ 91%]
+tests/asks/test_decision_limits.py::test_a_symlink_source_is_refused_and_its_target_untouched PASSED [ 94%]
+tests/asks/test_decision_limits.py::test_a_dangling_symlink_source_is_refused_without_creating_its_target PASSED [ 97%]
+tests/asks/test_decision_limits.py::test_a_symlink_folder_is_refused PASSED [100%]
+
+============================== 35 passed in 2.89s ==============================
+rc=0
+--- ruff check
+All checks passed!
+--- ruff format --check
+3 files already formatted
+--- regression: pytest tests/asks tests/engine -q
+======================== 751 passed in 61.75s (0:01:01) ========================

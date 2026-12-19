@@ -1,0 +1,1777 @@
+{
+ "summary": {
+  "parsed_total": 6,
+  "parsed_matched": 6,
+  "inferred_raw": 131,
+  "inferred_valid": 131,
+  "inferred_dropped": 0,
+  "inferred_matched": 101,
+  "coverage_pct": 1.0,
+  "coverage_pct_union": 0.781,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-001",
+   "INF-002",
+   "INF-003",
+   "INF-007",
+   "INF-010",
+   "INF-012",
+   "INF-013",
+   "INF-016",
+   "INF-022",
+   "INF-024",
+   "INF-041",
+   "INF-043",
+   "INF-049",
+   "INF-056",
+   "INF-058",
+   "INF-070",
+   "INF-072",
+   "INF-077",
+   "INF-079",
+   "INF-080",
+   "INF-081",
+   "INF-086",
+   "INF-094",
+   "INF-095",
+   "INF-096",
+   "INF-107",
+   "INF-117",
+   "INF-124",
+   "INF-125",
+   "INF-131"
+  ],
+  "coverage_degraded": "parsed-sparse",
+  "coverage_undefined": false,
+  "total_tasks": 26,
+  "S_dev_density": 0.219
+ },
+ "rows": [
+  {
+   "requirement_id": "REQ-989001",
+   "source": "parsed",
+   "matched_task_ids": [
+    1,
+    2,
+    3,
+    4,
+    9,
+    11,
+    12,
+    15,
+    16,
+    17,
+    18
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-989006",
+   "source": "parsed",
+   "matched_task_ids": [
+    6,
+    7,
+    14,
+    20,
+    26
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-989002",
+   "source": "parsed",
+   "matched_task_ids": [
+    1,
+    2,
+    9,
+    11,
+    12,
+    13
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-989003",
+   "source": "parsed",
+   "matched_task_ids": [
+    6,
+    7,
+    10,
+    11,
+    14,
+    15,
+    20,
+    26
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-989004",
+   "source": "parsed",
+   "matched_task_ids": [
+    6,
+    7,
+    8,
+    10,
+    20,
+    21
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-989005",
+   "source": "parsed",
+   "matched_task_ids": [
+    18,
+    19,
+    22,
+    23,
+    25
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.375,
+   "best_task": 4,
+   "kind": "constraint",
+   "citation": "source.md:35",
+   "quote": "Rule for any conflict: the requirements document wins on behavior; this document wins on code structure."
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.438,
+   "best_task": 18,
+   "kind": "deliverable",
+   "citation": "source.md:35",
+   "quote": "this design splits that job into `decision_fold.py` (pure fold) and `decision_view.py` (view, fingerprint, state, rendering) so the fold can be tested without file access."
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 18,
+   "kind": "requirement",
+   "citation": "source.md:35",
+   "quote": "The single function `build_view` that every consumer calls is unchanged."
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 13,
+   "kind": "constraint",
+   "citation": "source.md:39",
+   "quote": "No second store: `asks.json` gains no key; no Decide store; no dashboard store."
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.684,
+   "best_task": 12,
+   "kind": "constraint",
+   "citation": "source.md:40",
+   "quote": "No new engine module, timer or wake (FR-013, NFR-008): the ledger work runs inside the existing asks engine module, and the change-only view is a command the coordinator runs."
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 6,
+   "kind": "constraint",
+   "citation": "source.md:41",
+   "quote": "Only the owner's own answer closes a decision; automated events never do (FR-008)."
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.417,
+   "best_task": 1,
+   "kind": "constraint",
+   "citation": "source.md:42",
+   "quote": "Data files carry minimal syntax: a flat six-key envelope, no header block (requirements 5.1)."
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "matched_task_ids": [
+    24
+   ],
+   "match_method": "containment",
+   "ratio": 0.857,
+   "best_task": 24,
+   "kind": "constraint",
+   "citation": "source.md:43",
+   "quote": "Nothing in the ledger code stages, commits or pushes (requirements 6.9)."
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:81",
+   "quote": "Every line enters a source through `decision_store.append` under that source's lock."
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4,
+   "best_task": 2,
+   "kind": "constraint",
+   "citation": "source.md:81",
+   "quote": "none opens a source for writing on its own."
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:82",
+   "quote": "`sweep/asks.py` and `asks/relay.py` produce the same payload as today; the ledger consumes it."
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 9,
+   "kind": "constraint",
+   "citation": "source.md:83",
+   "quote": "`asks.json` records relay attempts and receipts; the sources record questions, answers and flags. Nothing writes an answer into `asks.json`."
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.353,
+   "best_task": 18,
+   "kind": "requirement",
+   "citation": "source.md:84",
+   "quote": "The fold reads sources (live, else mirror) and builds one `decisions-view/1` that the coordinator command, the observer adapter and the Decide scoring reader share."
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.65,
+   "best_task": 17,
+   "kind": "constraint",
+   "citation": "source.md:88",
+   "quote": "All new files live in `src/superclaude/cli/asks/` (the package that already holds `commands.py`, `module.py`, `net.py`, `policy.py`, `relay.py`, `store.py`) except the observer adapter."
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "ratio": 0.917,
+   "best_task": 1,
+   "kind": "deliverable",
+   "citation": "source.md:92",
+   "quote": "Event names, the closed status set and the open annotation set; `event_id` builders (requirements 5.5); envelope and per-event validation"
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.476,
+   "best_task": 2,
+   "kind": "deliverable",
+   "citation": "source.md:93",
+   "quote": "the locked append transaction; streaming read with problem reporting; torn-tail handling; size limits; mirror copy; retire copy; repair; modes 0600 and 0700 and symlink refusal"
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.955,
+   "best_task": 7,
+   "kind": "deliverable",
+   "citation": "source.md:94",
+   "quote": "Fold events into question rows: status, closing-event order (`evidence_at`, channel rank, source name, byte offset), `double_close`, `corrected`, computed flags, time to answer, `missing_evidence`"
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.611,
+   "best_task": 6,
+   "kind": "deliverable",
+   "citation": "source.md:95",
+   "quote": "The one shared machine-marker constant and its refusal function; the bound-code parser; short code assignment and collision lengthening; hash check against the `asked` value"
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "ratio": 0.611,
+   "best_task": 11,
+   "kind": "deliverable",
+   "citation": "source.md:96",
+   "quote": "`record_scan(payload, now)` (the `asked` and flag events for one tick, before the relay send); the selection-answer path; the forward transcript reader and its cursor file"
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "matched_task_ids": [
+    18
+   ],
+   "match_method": "containment",
+   "ratio": 0.722,
+   "best_task": 18,
+   "kind": "deliverable",
+   "citation": "source.md:97",
+   "quote": "`decisions-view/1` read model, fingerprint, last-shown state file, rendering of the outstanding list and the sentinel lines, exit codes and reason tokens"
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 17,
+   "kind": "deliverable",
+   "citation": "source.md:98",
+   "quote": "Click subcommands `outstanding`, `answer`, `decided`, `repair` registered on the existing `asks` group"
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.429,
+   "best_task": 5,
+   "kind": "deliverable",
+   "citation": "source.md:101",
+   "quote": "`asks/relay.py` (one added code line in the relay body), `asks/store.py` (rename a damaged `asks.json`), `sweep/asks.py` (promote two private lists to public names), `coord_watch/` (mute decision kinds)"
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 2,
+   "kind": "constraint",
+   "citation": "source.md:103",
+   "quote": "`decision_store` is the only module that opens a source for writing"
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.25,
+   "best_task": 6,
+   "kind": "requirement",
+   "citation": "source.md:103",
+   "quote": "`decision_match` is separate so the detector and every closer import the same marker constant (FR-023, INV-021)."
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "ratio": 0.632,
+   "best_task": 1,
+   "kind": "requirement",
+   "citation": "source.md:112",
+   "quote": "checks the six envelope keys, `v`, the event's required fields and types, UTF-8, the 262,144-byte limit (equality allowed) and unknown-name tolerance for annotations"
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:117",
+   "quote": "reason tokens `coordinator_checkout_missing` and `coordinator_checkout_ambiguous`."
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.667,
+   "best_task": 3,
+   "kind": "requirement",
+   "citation": "source.md:117",
+   "quote": "Git reads go through one fixed read-only runner template added to the asks module's git allowlist"
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:118",
+   "quote": "Holds `decisions.lock` for scan, torn-tail repair line, write, flush, fsync (requirements 6.3). Never rewrites a byte."
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:118",
+   "quote": "reasons `event_conflict`, `payload_conflict`, `oversized`, `newer_version`, `lock_timeout`, `symlink`, `not_local_disk`."
+  },
+  {
+   "requirement_id": "INF-030",
+   "source": "inferred",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "ratio": 0.824,
+   "best_task": 15,
+   "kind": "requirement",
+   "citation": "source.md:120",
+   "quote": "reads the source up to its last LF under the source lock, releases it, then takes the destination lock (no operation holds two locks); replaces the mirror only when it is a byte prefix of the source."
+  },
+  {
+   "requirement_id": "INF-031",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": 7,
+   "kind": "acceptance",
+   "citation": "source.md:125",
+   "quote": "The function is deterministic: the same input files in any read order give a byte-identical `Fold` (check N)."
+  },
+  {
+   "requirement_id": "INF-032",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 6,
+   "kind": "requirement",
+   "citation": "source.md:131",
+   "quote": "also refuses a record that contains `[ASK-RELAY]` or `[SWEEP-CHANGE]` anywhere or that holds the ask's stored question text or full ask id outside a bound span."
+  },
+  {
+   "requirement_id": "INF-033",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.947,
+   "best_task": 6,
+   "kind": "requirement",
+   "citation": "source.md:132",
+   "quote": "a code is bound when it starts a line or is followed by `:`, `=` or ` -`; its answer span runs to the next bound code or the end; empty spans, nudges and spans ending in `?` produce a `context_request` result that never closes."
+  },
+  {
+   "requirement_id": "INF-034",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.909,
+   "best_task": 9,
+   "kind": "requirement",
+   "citation": "source.md:137",
+   "quote": "for every own-project ask in the scan writes `asked` (verbatim question and options, `asked_at` from the ask record) and any `flagged` line; returns counts and a `failed` list; never raises on a lock timeout (returns it in the summary)."
+  },
+  {
+   "requirement_id": "INF-035",
+   "source": "inferred",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "ratio": 0.917,
+   "best_task": 11,
+   "kind": "requirement",
+   "citation": "source.md:138",
+   "quote": "saves the cursor `(path, inode, byte offset of the last complete LF)` only after its events are durable."
+  },
+  {
+   "requirement_id": "INF-036",
+   "source": "inferred",
+   "matched_task_ids": [
+    19
+   ],
+   "match_method": "containment",
+   "ratio": 0.769,
+   "best_task": 19,
+   "kind": "requirement",
+   "citation": "source.md:144",
+   "quote": "exit 0 only in the three cases of requirements 8.1; exit 3 with one `outstanding: failed <reason token>` line otherwise; exit 1 is never produced on purpose."
+  },
+  {
+   "requirement_id": "INF-037",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:145",
+   "quote": "reads the owner's record from the transcript itself, never from an argument; exit 0 applied or duplicate, 2 refused (tokens of requirements 8.1), 3 failure."
+  },
+  {
+   "requirement_id": "INF-038",
+   "source": "inferred",
+   "matched_task_ids": [
+    21
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": 21,
+   "kind": "requirement",
+   "citation": "source.md:146",
+   "quote": "one idempotent `decided` annotation (requirements 10.1; exit 0, 2 `event_conflict` or `oversized`, 3)."
+  },
+  {
+   "requirement_id": "INF-039",
+   "source": "inferred",
+   "matched_task_ids": [
+    16
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 16,
+   "kind": "requirement",
+   "citation": "source.md:147",
+   "quote": "this design fixes only that it takes the source path and a directory for the evidence copy, and writes the `repaired` event last (open item D-1, section 13)."
+  },
+  {
+   "requirement_id": "INF-040",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.778,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:157",
+   "quote": "A repeated observation has the same `event_id`, so it writes zero lines (FR-003)."
+  },
+  {
+   "requirement_id": "INF-041",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:160",
+   "quote": "if step 2.1 cannot append an ask (lock timeout, size limit, damage), the relay is still sent for it."
+  },
+  {
+   "requirement_id": "INF-042",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:160",
+   "quote": "The module output carries a reason token (`ledger_unwritten`) so the run is `degraded`, never silent."
+  },
+  {
+   "requirement_id": "INF-043",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.571,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:160",
+   "quote": "On the success path the order the requirements state holds: `asked` is durable before the relay for that ask is sent (FR-001)."
+  },
+  {
+   "requirement_id": "INF-044",
+   "source": "inferred",
+   "matched_task_ids": [
+    10
+   ],
+   "match_method": "containment",
+   "ratio": 0.769,
+   "best_task": 10,
+   "kind": "requirement",
+   "citation": "source.md:165",
+   "quote": "An error, rejection, interrupt or unreadable result appends `flagged selection_not_answered` and leaves the ask open (FR-020)."
+  },
+  {
+   "requirement_id": "INF-045",
+   "source": "inferred",
+   "matched_task_ids": [
+    10
+   ],
+   "match_method": "containment",
+   "ratio": 0.636,
+   "best_task": 10,
+   "kind": "requirement",
+   "citation": "source.md:165",
+   "quote": "it appends `answered` (`channel: selection`, `match: tool_result`, `by: engine:asks`) in the same lock hold."
+  },
+  {
+   "requirement_id": "INF-046",
+   "source": "inferred",
+   "matched_task_ids": [
+    10
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": 10,
+   "kind": "requirement",
+   "citation": "source.md:166",
+   "quote": "it appends only `flagged unverified_source` with the verbatim words and the candidate list (requirements 7.6); it never closes."
+  },
+  {
+   "requirement_id": "INF-047",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:171",
+   "quote": "The coordinator runs `superclaude asks answer <code or ask id> --channel chat --transcript <the coordinator's own transcript> --record <uuid of the owner's record>`."
+  },
+  {
+   "requirement_id": "INF-048",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.714,
+   "best_task": 6,
+   "kind": "requirement",
+   "citation": "source.md:172",
+   "quote": "It refuses the record if `decision_match.refuse_machine_record` matches (exit 2 `machine_record`)"
+  },
+  {
+   "requirement_id": "INF-049",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.533,
+   "best_task": 8,
+   "kind": "requirement",
+   "citation": "source.md:173",
+   "quote": "The coordinator then sends any Dispatch reply the worker waits for; the human answer never waits for Decide, scoring or the mirror copy (requirements 10.4)."
+  },
+  {
+   "requirement_id": "INF-050",
+   "source": "inferred",
+   "matched_task_ids": [
+    25
+   ],
+   "match_method": "containment",
+   "ratio": 0.889,
+   "best_task": 25,
+   "kind": "requirement",
+   "citation": "source.md:178",
+   "quote": "it also runs `superclaude asks outstanding --if-changed` (a contract edit, held, section 8)."
+  },
+  {
+   "requirement_id": "INF-051",
+   "source": "inferred",
+   "matched_task_ids": [
+    19
+   ],
+   "match_method": "containment",
+   "ratio": 0.944,
+   "best_task": 19,
+   "kind": "acceptance",
+   "citation": "source.md:179",
+   "quote": "prints the list and stores the new fingerprint (changed, nonempty); prints one `outstanding: unchanged <8 hex>` line (unchanged); prints one `outstanding: empty <8 hex>` line (empty and newly empty or first run); or prints `outstanding: failed <reason>` and exits 3."
+  },
+  {
+   "requirement_id": "INF-052",
+   "source": "inferred",
+   "matched_task_ids": [
+    22
+   ],
+   "match_method": "containment",
+   "ratio": 0.7,
+   "best_task": 22,
+   "kind": "requirement",
+   "citation": "source.md:180",
+   "quote": "The output-style exception makes the turn silent only for exit 0 with a lone sentinel line."
+  },
+  {
+   "requirement_id": "INF-053",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.833,
+   "best_task": 17,
+   "kind": "deliverable",
+   "citation": "source.md:185",
+   "quote": "the design adds a last copy there and a refusal to retire while source and mirror differ, then appends `source_retired` for each still-open ask of that source to `Coordinator.jsonl` (requirements 6.7 steps 3 and 4)."
+  },
+  {
+   "requirement_id": "INF-054",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.857,
+   "best_task": 2,
+   "kind": "deliverable",
+   "citation": "source.md:195",
+   "quote": "`decisions.lock` (new) | beside the files in each `.dev/decisions/` folder"
+  },
+  {
+   "requirement_id": "INF-055",
+   "source": "inferred",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 15,
+   "kind": "constraint",
+   "citation": "source.md:198",
+   "quote": "apart from the tick lock that wraps the whole tick, no operation holds two locks."
+  },
+  {
+   "requirement_id": "INF-056",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.556,
+   "best_task": 2,
+   "kind": "constraint",
+   "citation": "source.md:198",
+   "quote": "The decision-file lock is never held while the delivery-store lock is held, and the reverse (requirements 6.3)."
+  },
+  {
+   "requirement_id": "INF-057",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:204",
+   "quote": "the next append writes LF, then a `flagged torn_tail` line naming the offset, then its event; the deterministic `event_id` makes the retry add the event once"
+  },
+  {
+   "requirement_id": "INF-058",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:213",
+   "quote": "Every event has a deterministic `event_id` (requirements 5.5), checked under the lock, so every writer is safe to retry."
+  },
+  {
+   "requirement_id": "INF-059",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": 12,
+   "kind": "constraint",
+   "citation": "source.md:217",
+   "quote": "The ledger work is bounded by NFR-006 (5 seconds for 2,000 entries)."
+  },
+  {
+   "requirement_id": "INF-060",
+   "source": "inferred",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "ratio": 0.632,
+   "best_task": 15,
+   "kind": "requirement",
+   "citation": "source.md:217",
+   "quote": "The forward reader and the mirror copy check the remaining time before each transcript and each source and stop with `cursor_behind` or a `mirror_pending` reason rather than exceed it; the relay has already run by then."
+  },
+  {
+   "requirement_id": "INF-061",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:225",
+   "quote": "call `record_scan` before `relay.send`; call the forward reader and the mirror copy after it; add reason tokens `ledger_unwritten`, `mirror_diverged`, `coordinator_checkout_missing`, `coordinator_checkout_ambiguous`, `lock_timeout` for ledger locks"
+  },
+  {
+   "requirement_id": "INF-062",
+   "source": "inferred",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "ratio": 0.962,
+   "best_task": 13,
+   "kind": "requirement",
+   "citation": "source.md:227",
+   "quote": "before a write, rename an unreadable or wrong-version `asks.json` to `asks.json.invalid-<UTC time>` and mark rows created afterwards `duplicate_possible: true` until the next complete scan; `read_store` itself stays unchanged for readers"
+  },
+  {
+   "requirement_id": "INF-063",
+   "source": "inferred",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 5,
+   "kind": "requirement",
+   "citation": "source.md:229",
+   "quote": "expose both as public names (`MACHINE_PREFIXES` base list, `NUDGES`) with the private names kept as aliases, so the detector and `decision_match` share one list; `detect_asks` behavior is unchanged."
+  },
+  {
+   "requirement_id": "INF-064",
+   "source": "inferred",
+   "matched_task_ids": [
+    23
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 23,
+   "kind": "requirement",
+   "citation": "source.md:232",
+   "quote": "re-read, then stop emitting decision kinds in wake output; keep non-decision kinds"
+  },
+  {
+   "requirement_id": "INF-065",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.778,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:233",
+   "quote": "add the last copy and the refusal; read the script fully before editing"
+  },
+  {
+   "requirement_id": "INF-066",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.857,
+   "best_task": 4,
+   "kind": "deliverable",
+   "citation": "source.md:236",
+   "quote": "the format reference holding the example records; `tests/asks/test_spec_examples.py` parses this file (decision D-3, section 13)"
+  },
+  {
+   "requirement_id": "INF-067",
+   "source": "inferred",
+   "matched_task_ids": [
+    22
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": 22,
+   "kind": "requirement",
+   "citation": "source.md:242",
+   "quote": "all word for word as requirements 9.1 to 9.4. The sweep exception's eligibility sub-bullet stays byte-identical."
+  },
+  {
+   "requirement_id": "INF-068",
+   "source": "inferred",
+   "matched_task_ids": [
+    25
+   ],
+   "match_method": "containment",
+   "ratio": 0.647,
+   "best_task": 25,
+   "kind": "constraint",
+   "citation": "source.md:243",
+   "quote": "The implementation prepares the exact replacement text and its test as a patch in the work package report, applies nothing to the contract, and leaves FR-028 open."
+  },
+  {
+   "requirement_id": "INF-069",
+   "source": "inferred",
+   "matched_task_ids": [
+    25
+   ],
+   "match_method": "containment",
+   "ratio": 0.857,
+   "best_task": 25,
+   "kind": "constraint",
+   "citation": "source.md:243",
+   "quote": "the five edits of requirements 8.6 to `src/superclaude/core/WORKER-CONTRACT.md` change an owner-set rule (the 15-minute re-report) and need the owner's go (open item O-3)."
+  },
+  {
+   "requirement_id": "INF-070",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 8,
+   "kind": "constraint",
+   "citation": "source.md:243",
+   "quote": "Until the go, the command and the style exception exist but the coordinator is not told to run `--if-changed`."
+  },
+  {
+   "requirement_id": "INF-071",
+   "source": "inferred",
+   "matched_task_ids": [
+    22
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 22,
+   "kind": "requirement",
+   "citation": "source.md:244",
+   "quote": "After either edit: `make sync-dev`, then `make verify-sync`; `.claude/` copies are never staged."
+  },
+  {
+   "requirement_id": "INF-072",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.375,
+   "best_task": 8,
+   "kind": "requirement",
+   "citation": "source.md:248",
+   "quote": "The dashboard and the Decide scorer call `build_view`; neither folds files."
+  },
+  {
+   "requirement_id": "INF-073",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 0.778,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:249",
+   "quote": "`DASHBOARD_ANSWERS_RELEASED` is False in v1 and `asks answer --channel dashboard` exits 2 `dashboard_not_released`."
+  },
+  {
+   "requirement_id": "INF-074",
+   "source": "inferred",
+   "matched_task_ids": [
+    21
+   ],
+   "match_method": "containment",
+   "ratio": 0.714,
+   "best_task": 21,
+   "kind": "requirement",
+   "citation": "source.md:250",
+   "quote": "`decided` never enters the fingerprint and never closes (FR-008)."
+  },
+  {
+   "requirement_id": "INF-075",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:257",
+   "quote": "the ask is relayed anyway; module `degraded`, reason `ledger_unwritten`; retried next tick"
+  },
+  {
+   "requirement_id": "INF-076",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 0.714,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:258",
+   "quote": "appends that do not depend on the fold continue; `asks outstanding` exits 3 `damaged_source`; `asks answer` exits 3 only when the damage hides the ask's `asked` line"
+  },
+  {
+   "requirement_id": "INF-077",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.583,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:260",
+   "quote": "refused before append, never truncated; CLI exit 2 `oversized`; module reports identity and size"
+  },
+  {
+   "requirement_id": "INF-078",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 7,
+   "kind": "requirement",
+   "citation": "source.md:264",
+   "quote": "first in fold order wins, `double_close` shown until an owner `corrected` event"
+  },
+  {
+   "requirement_id": "INF-079",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.583,
+   "best_task": 17,
+   "kind": "acceptance",
+   "citation": "source.md:270",
+   "quote": "Regression gate for every package and the last one: `make test`, `make lint`, `make verify-sync` (the commands `CLAUDE.md` names). Tests use temporary worktrees and private state directories and never real owner approvals."
+  },
+  {
+   "requirement_id": "INF-080",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.556,
+   "best_task": 4,
+   "kind": "deliverable",
+   "citation": "source.md:274",
+   "quote": "`decision_record.py`; `decision_store.py` append, read, limits, torn tail, modes, symlink refusal; `docs/reference/decision-ledger.md` with the example records"
+  },
+  {
+   "requirement_id": "INF-081",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.571,
+   "best_task": 5,
+   "kind": "deliverable",
+   "citation": "source.md:275",
+   "quote": "`decision_fold.py`; `decision_match.py`; promote the two lists in `sweep/asks.py`"
+  },
+  {
+   "requirement_id": "INF-082",
+   "source": "inferred",
+   "matched_task_ids": [
+    11
+   ],
+   "match_method": "containment",
+   "ratio": 0.647,
+   "best_task": 11,
+   "kind": "deliverable",
+   "citation": "source.md:276",
+   "quote": "`decision_ingest.py` (`record_scan`, selection path, forward reader and cursor); hook in `asks/module.py`; `asks.json` quarantine in `store.py`; relay code line in `relay.py`"
+  },
+  {
+   "requirement_id": "INF-083",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.688,
+   "best_task": 17,
+   "kind": "deliverable",
+   "citation": "source.md:277",
+   "quote": "registered-source discovery and Coordinator lookup (git allowlist entry), mirror copy, retire copy and refusal in `worktree_cleanup.py`, repair, `source_retired`"
+  },
+  {
+   "requirement_id": "INF-084",
+   "source": "inferred",
+   "matched_task_ids": [
+    19
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 19,
+   "kind": "deliverable",
+   "citation": "source.md:278",
+   "quote": "`decision_view.py`; `decision_commands.py`; registration in `commands.py`; last-shown state"
+  },
+  {
+   "requirement_id": "INF-085",
+   "source": "inferred",
+   "matched_task_ids": [
+    22
+   ],
+   "match_method": "containment",
+   "ratio": 0.667,
+   "best_task": 22,
+   "kind": "deliverable",
+   "citation": "source.md:279",
+   "quote": "`pragmatic.md` edits and pins; `coord_watch` decision-kind mute; `sweep-engine.md` table; `make sync-dev`, `make verify-sync`"
+  },
+  {
+   "requirement_id": "INF-086",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 11,
+   "kind": "deliverable",
+   "citation": "source.md:280",
+   "quote": "`observe/decision_adapter.py`; Decide reader fixtures"
+  },
+  {
+   "requirement_id": "INF-087",
+   "source": "inferred",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 1,
+   "kind": "constraint",
+   "citation": "source.md:281",
+   "quote": "the flags `DASHBOARD_ANSWERS_RELEASED` and `WORKER_SESSION_CLOSURE_RELEASED` stay False"
+  },
+  {
+   "requirement_id": "INF-088",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.667,
+   "best_task": 17,
+   "kind": "constraint",
+   "citation": "source.md:283",
+   "quote": "Work packages that touch `asks/module.py` or `asks/commands.py` must not run in parallel."
+  },
+  {
+   "requirement_id": "INF-089",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.778,
+   "best_task": 17,
+   "kind": "constraint",
+   "citation": "source.md:283",
+   "quote": "WP3 and WP4 both touch `asks/module.py`, so they run one after the other"
+  },
+  {
+   "requirement_id": "INF-090",
+   "source": "inferred",
+   "matched_task_ids": [
+    16
+   ],
+   "match_method": "containment",
+   "ratio": 0.714,
+   "best_task": 16,
+   "kind": "requirement",
+   "citation": "source.md:304",
+   "quote": "`asks repair` takes the source path and an evidence-copy directory and writes `repaired` last; no other flag is fixed here"
+  },
+  {
+   "requirement_id": "INF-091",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:305",
+   "quote": "A failed ledger append never blocks the relay of that ask; the run is `degraded` and the append is retried next tick"
+  },
+  {
+   "requirement_id": "INF-092",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.857,
+   "best_task": 4,
+   "kind": "requirement",
+   "citation": "source.md:306",
+   "quote": "The example records live in a repository document, `docs/reference/decision-ledger.md`, and the examples test parses that file"
+  },
+  {
+   "requirement_id": "INF-093",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 4,
+   "kind": "requirement",
+   "citation": "source.md:307",
+   "quote": "`decision_fold.py` and `decision_view.py` replace the single `ledger.py` of requirements 10.2"
+  },
+  {
+   "requirement_id": "INF-094",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.588,
+   "best_task": 10,
+   "kind": "constraint",
+   "citation": "source.md:318",
+   "quote": "O-2 a real successful-selection fixture (blocks release of selection closure; the implementation uses a labelled fixture and keeps the test marked until a live capture exists)"
+  },
+  {
+   "requirement_id": "INF-095",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4,
+   "best_task": 9,
+   "kind": "constraint",
+   "citation": "source.md:318",
+   "quote": "O-4 the taxonomy contract (no `classified` events are written)"
+  },
+  {
+   "requirement_id": "INF-096",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.417,
+   "best_task": 1,
+   "kind": "constraint",
+   "citation": "source.md:328",
+   "quote": "Where this section and sections 1 to 13 disagree, this section wins. Every plan task that follows from it carries the finding id in its text."
+  },
+  {
+   "requirement_id": "INF-097",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:332",
+   "quote": "Registration of the new `asks` commands is split across the tasks that create them."
+  },
+  {
+   "requirement_id": "INF-098",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.818,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:332",
+   "quote": "The task that creates `decision_commands.py` registers only the commands it creates; later tasks register `answer` and `decided`."
+  },
+  {
+   "requirement_id": "INF-099",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 17,
+   "kind": "acceptance",
+   "citation": "source.md:332",
+   "quote": "are edited in the same task as each registration, and each registering task adds `tests/asks/test_asks.py` to its acceptance command."
+  },
+  {
+   "requirement_id": "INF-100",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.929,
+   "best_task": 17,
+   "kind": "acceptance",
+   "citation": "source.md:332",
+   "quote": "The final list holds eight names: relay, retire-net, net-status, outstanding, repair, retire-copy, answer, decided."
+  },
+  {
+   "requirement_id": "INF-101",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.739,
+   "best_task": 17,
+   "kind": "acceptance",
+   "citation": "source.md:333",
+   "quote": "A task creates the `repair` Click command over the function (source path plus evidence-copy directory, open item D-1) and its acceptance check runs `superclaude asks repair <source> <dir>` and checks exit 0, 2 and 3."
+  },
+  {
+   "requirement_id": "INF-102",
+   "source": "inferred",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "ratio": 0.909,
+   "best_task": 15,
+   "kind": "requirement",
+   "citation": "source.md:334",
+   "quote": "The mirror copy checks the remaining module time before each source and copies a source only when at least a stated reserve is left (the NFR-006 figure of 5 seconds is the floor); otherwise it records the reason `mirror_pending`."
+  },
+  {
+   "requirement_id": "INF-103",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:334",
+   "quote": "the four relay reasons keep their order and win; then `ledger_unwritten`, `lock_timeout`, `coordinator_checkout_missing`, `coordinator_checkout_ambiguous`, `mirror_diverged`, `mirror_pending` and the stopped-forward-read token;"
+  },
+  {
+   "requirement_id": "INF-104",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:334",
+   "quote": "every ledger token also goes in a `ledger_reasons` list in the module payload so none is hidden."
+  },
+  {
+   "requirement_id": "INF-105",
+   "source": "inferred",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "ratio": 0.818,
+   "best_task": 15,
+   "kind": "acceptance",
+   "citation": "source.md:334",
+   "quote": "Tests use a controlled clock that expires before a source and one that expires during a source near the size cap."
+  },
+  {
+   "requirement_id": "INF-106",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.889,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:335",
+   "quote": "Everywhere the plan or a gate runs `make verify-sync` it runs `make sync-dev` first."
+  },
+  {
+   "requirement_id": "INF-107",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.375,
+   "best_task": 8,
+   "kind": "constraint",
+   "citation": "source.md:335",
+   "quote": "The scope rule reads: never hand-edit or stage anything under `.claude/`; `make sync-dev` regenerates the gitignored copies."
+  },
+  {
+   "requirement_id": "INF-108",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 17,
+   "kind": "deliverable",
+   "citation": "source.md:336",
+   "quote": "The retire copy is a new subcommand `superclaude asks retire-copy <worktree> [--annotate]` that keeps the lock and mirror-naming rules in the one package writer."
+  },
+  {
+   "requirement_id": "INF-109",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:336",
+   "quote": "runs it as `uv run --project <the script's own checkout> --no-sync superclaude asks retire-copy ...`, so an older installed `superclaude` is never used."
+  },
+  {
+   "requirement_id": "INF-110",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.913,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:336",
+   "quote": "The hook goes once into `_apply_removal` (script line 4843), before `remove_worktree`, so `retire --apply` and `prune --apply` (the callers at script lines 4962 and 5094) both get the copy and the refusal; a nonzero exit refuses the removal."
+  },
+  {
+   "requirement_id": "INF-111",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.857,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:336",
+   "quote": "`--annotate` (the `source_retired` events) runs only after a confirmed removal."
+  },
+  {
+   "requirement_id": "INF-112",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": 17,
+   "kind": "constraint",
+   "citation": "source.md:336",
+   "quote": "The task that adds the hook runs after the task that creates `decision_commands.py`."
+  },
+  {
+   "requirement_id": "INF-113",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 17,
+   "kind": "acceptance",
+   "citation": "source.md:336",
+   "quote": "Acceptance adds a test that launches the script by absolute path under `--no-project` from an empty directory outside the checkout, a `prune --apply` test and a failed-removal test."
+  },
+  {
+   "requirement_id": "INF-114",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.688,
+   "best_task": 17,
+   "kind": "deliverable",
+   "citation": "source.md:336",
+   "quote": "Sections 3 and 4 gain one note: the new `asks` subcommands are five (`outstanding`, `answer`, `decided`, `repair`, `retire-copy`), eight command names in all."
+  },
+  {
+   "requirement_id": "INF-115",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 0.933,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:337",
+   "quote": "`asks answer` succeeds when the damage in the ledger is elsewhere; it exits 3 and appends nothing when the `asked` line or the open set cannot be read;"
+  },
+  {
+   "requirement_id": "INF-116",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:337",
+   "quote": "the no-code fallback (the only open entry in the whole fold) refuses when damage could hide an open entry."
+  },
+  {
+   "requirement_id": "INF-117",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.467,
+   "best_task": 12,
+   "kind": "constraint",
+   "citation": "source.md:338",
+   "quote": "tests use temporary worktree roots, temporary private state directories and synthetic approval records, and fixtures assert that every writable root is temporary."
+  },
+  {
+   "requirement_id": "INF-118",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.913,
+   "best_task": 12,
+   "kind": "requirement",
+   "citation": "source.md:338",
+   "quote": "The task that hooks the ledger into `asks/module.py` extends the existing module fixture in `tests/asks/test_module_relay.py` with a fake git answer and a healthy temporary Coordinator source, so the old reason assertions stay as written."
+  },
+  {
+   "requirement_id": "INF-119",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 0.917,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:339",
+   "quote": "`asks answer` exits 2 with the new token `not_coordinator_transcript` unless the command runs in the checkout that `coordinator_checkout()` returns, the transcript is a regular non-symlink `.jsonl` file whose record `cwd` resolves to that checkout, and the record's `sessionId` equals the transcript file name."
+  },
+  {
+   "requirement_id": "INF-120",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 0.947,
+   "best_task": 20,
+   "kind": "acceptance",
+   "citation": "source.md:339",
+   "quote": "Acceptance adds a paired fixture: identical valid answer text, bound code and question hash in a coordinator transcript (applied) and a worker transcript (exit 2, nothing written)."
+  },
+  {
+   "requirement_id": "INF-121",
+   "source": "inferred",
+   "matched_task_ids": [
+    20
+   ],
+   "match_method": "containment",
+   "ratio": 0.846,
+   "best_task": 20,
+   "kind": "requirement",
+   "citation": "source.md:339",
+   "quote": "The new token is listed in `docs/reference/decision-ledger.md` and in the command help; the requirements file is not edited."
+  },
+  {
+   "requirement_id": "INF-122",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.929,
+   "best_task": 3,
+   "kind": "requirement",
+   "citation": "source.md:343",
+   "quote": "it must name `tests/engine/test_callsite_static.py` (lines 101 to 111), `tests/engine/test_callsite_inventory.py` (line 38) and `tests/engine/test_registry_modules.py` (lines 56 to 59)"
+  },
+  {
+   "requirement_id": "INF-123",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 3,
+   "kind": "constraint",
+   "citation": "source.md:343",
+   "quote": "in a new Policy, leaving `ASK_ROOT_GIT` alone."
+  },
+  {
+   "requirement_id": "INF-124",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.556,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:344",
+   "quote": "section 11 requires it for every package and the last one, so the plan names package boundaries and gates each."
+  },
+  {
+   "requirement_id": "INF-125",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 20,
+   "kind": "constraint",
+   "citation": "source.md:345",
+   "quote": "the scope rule allows that one file."
+  },
+  {
+   "requirement_id": "INF-126",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.765,
+   "best_task": 17,
+   "kind": "requirement",
+   "citation": "source.md:349",
+   "quote": "Add the Depends-on lines for readers: Task 8 for the tasks that extend its allowed-site list, the mirror task for the repair task, the ingest tasks for the relay-code task, the mirror and answer tasks for the consumers task."
+  },
+  {
+   "requirement_id": "INF-127",
+   "source": "inferred",
+   "matched_task_ids": [
+    23
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 23,
+   "kind": "constraint",
+   "citation": "source.md:350",
+   "quote": "The watcher-mute task depends on the outstanding-command task."
+  },
+  {
+   "requirement_id": "INF-128",
+   "source": "inferred",
+   "matched_task_ids": [
+    26
+   ],
+   "match_method": "containment",
+   "ratio": 0.909,
+   "best_task": 26,
+   "kind": "requirement",
+   "citation": "source.md:351",
+   "quote": "The dashboard adapter task reads `src/superclaude/cli/observe/questions.py` and `src/superclaude/cli/observe/adapter.py` first."
+  },
+  {
+   "requirement_id": "INF-129",
+   "source": "inferred",
+   "matched_task_ids": [
+    22
+   ],
+   "match_method": "containment",
+   "ratio": 0.882,
+   "best_task": 22,
+   "kind": "requirement",
+   "citation": "source.md:353",
+   "quote": "The style-test task adds a fifth key to `_STYLE_LEADS` in `tests/commands/test_sweep_command.py` (lines 42 to 47) and changes the count assertions."
+  },
+  {
+   "requirement_id": "INF-130",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.923,
+   "best_task": 2,
+   "kind": "requirement",
+   "citation": "source.md:354",
+   "quote": "The append task enters `private_umask` before `locked(...)`, because `locked` creates the lock folder under the process umask."
+  },
+  {
+   "requirement_id": "INF-131",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.538,
+   "best_task": 17,
+   "kind": "constraint",
+   "citation": "source.md:355",
+   "quote": "tasks run in document order and Depends-on lines are not used for ordering, so every dependency must point to a task earlier in the file."
+  }
+ ]
+}

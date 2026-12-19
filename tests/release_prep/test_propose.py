@@ -461,7 +461,7 @@ def test_a_no_version_rerun_after_the_merge_names_the_version_and_the_pr(
     assert last.startswith(
         "RELEASE_PREP PREP_PR_MERGED version=6.2.0 base=" + DEV + " pr=5"
     )
-    assert "check 6.2.0 --pr 5" in last.split(" next: ", 1)[1]
+    assert "PR 5 is merged" in last.split(" next: ", 1)[1]
     names = [c[1] for c in world.calls]
     assert (
         "status" not in names and "rev-parse" not in names

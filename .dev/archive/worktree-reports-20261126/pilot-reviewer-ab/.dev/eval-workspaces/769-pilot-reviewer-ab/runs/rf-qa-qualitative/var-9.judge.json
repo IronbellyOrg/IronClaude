@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, verdict FAIL. One false positive: Issue 3 claims Setup is broken/blocking for missing pyproject/tests (invented problem beyond D1). Limitations and defaults treated as correct.",
+ "judge_cost_usd": 0.25590999999999997,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

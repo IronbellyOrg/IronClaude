@@ -1,0 +1,61 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 14 items
+
+tests/docs/test_post_release_docs.py .......FFFFF.F                      [100%]
+
+=================================== FAILURES ===================================
+_ test_user_guide_post_release_section_names_the_new_inputs_and_the_repair_role _
+tests/docs/test_post_release_docs.py:135: in test_user_guide_post_release_section_names_the_new_inputs_and_the_repair_role
+    assert flag in section, flag
+E   AssertionError: `--anchor
+E   assert '`--anchor' in '### `/sc:post-release` - Post-Release Follow-Through\n\n**When to use:** After the release step tags a version, bring...aced, and a finished version gets a `.new` pair that replaces the old pair only at the end.\n\n**MCP servers:** none\n'
+_ test_user_guide_release_prep_section_says_prep_runs_the_docs_update_in_two_commits _
+tests/docs/test_post_release_docs.py:144: in test_user_guide_release_prep_section_says_prep_runs_the_docs_update_in_two_commits
+    assert "runs the docs update" in section and "two commits" in section
+E   AssertionError: assert ('runs the docs update' in '### `/sc:release-prep` - Prepare a Release **When to use:** At the start of a release, before release testing. The co...e-prep 6.2.0 --pr 1400 ``` **Related:** `/sc:release-testing`, `/sc:release`, `/sc:post-release` **MCP servers:** none')
+______ test_user_guide_release_section_says_a_finished_run_ends_next_none ______
+tests/docs/test_post_release_docs.py:153: in test_user_guide_release_section_says_a_finished_run_ends_next_none
+    assert "a finished run ends with `next: none`" in section
+E   AssertionError: assert 'a finished run ends with `next: none`' in '### `/sc:release` - Release a Tested Candidate\n\n**When to use:** After `/sc:release-prep` merged the release data a...**Related:** `/sc:release-prep`, `/sc:release-testing`, `/sc:post-release`, `/sc:pr-submit`\n\n**MCP servers:** none\n'
+_____ test_no_page_sends_a_person_to_post_release_as_the_normal_next_step ______
+tests/docs/test_post_release_docs.py:161: in test_no_page_sends_a_person_to_post_release_as_the_normal_next_step
+    assert "followed by `/sc:post-release`" not in readme
+E   AssertionError: assert 'followed by...ost-release`' not in '# IronClaud...nse\n\nMIT\n'
+E     
+E     'followed by `/sc:post-release`' is contained here:
+E     ?           ^^^^^^^^
+E       release`, followed by `/sc:post-release`, run a release in that order. They are for a person, never a worker. See the [release procedure](docs/developer-guide/release-procedure.md).
+E     ?           ^^^^^^^^^^^^^^^^^^^^^^       ++++++++++++++++
+E       - Session memory lives in `<project>/.superclaude/memory/` as markdown files that `/sc:pm` and the PM agent read and write. See [Session management](docs/user-guide/session-management.md).
+E       ...
+E     
+E     ...Full output truncated, use '-vv' to show
+_______ test_the_changelog_entry_for_the_docs_update_is_under_unreleased _______
+tests/docs/test_post_release_docs.py:187: in test_the_changelog_entry_for_the_docs_update_is_under_unreleased
+    start = section.index("### Changed: release prep runs the docs update")
+E   ValueError: substring not found
+_______ test_g06_bare_command_step_names_the_before_tag_and_drift_forms ________
+tests/docs/test_post_release_docs.py:219: in test_g06_bare_command_step_names_the_before_tag_and_drift_forms
+    assert "`--anchor`" in step and "`drift`" in step
+E   AssertionError: assert ('`--anchor`' in 'cmd: post-release\n\n**Do:** in the live session, type the bare command:\n\n```text\n/sc:post-release\n```\n\n**Expec...s given; nothing is scanned or written, and `git status` prints nothing.\n\n**Result:** (the runner fills this in)\n\n')
+=========================== short test summary info ============================
+FAILED tests/docs/test_post_release_docs.py::test_user_guide_post_release_section_names_the_new_inputs_and_the_repair_role
+FAILED tests/docs/test_post_release_docs.py::test_user_guide_release_prep_section_says_prep_runs_the_docs_update_in_two_commits
+FAILED tests/docs/test_post_release_docs.py::test_user_guide_release_section_says_a_finished_run_ends_next_none
+FAILED tests/docs/test_post_release_docs.py::test_no_page_sends_a_person_to_post_release_as_the_normal_next_step
+FAILED tests/docs/test_post_release_docs.py::test_the_changelog_entry_for_the_docs_update_is_under_unreleased
+FAILED tests/docs/test_post_release_docs.py::test_g06_bare_command_step_names_the_before_tag_and_drift_forms
+PASSED tests/docs/test_post_release_docs.py::test_the_tracked_issue_1386_evidence_cites_only_files_that_are_in_its_own_folder
+PASSED tests/docs/test_post_release_docs.py::test_release_prep_heading_does_not_touch_the_list_above_it
+PASSED tests/docs/test_post_release_docs.py::test_unreleased_entry_names_the_change_in_plain_english
+PASSED tests/docs/test_post_release_docs.py::test_user_guide_says_a_person_runs_it_and_it_is_never_a_worker
+PASSED tests/docs/test_post_release_docs.py::test_user_guide_says_what_it_writes_and_how_a_run_is_resumed
+PASSED tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release
+PASSED tests/docs/test_post_release_docs.py::test_orchestrator_page_never_worker_list_names_post_release
+PASSED tests/docs/test_post_release_docs.py::test_g06_still_expects_two_skill_matches_in_the_post_release_command_file
+========================= 6 failed, 8 passed in 0.13s ==========================

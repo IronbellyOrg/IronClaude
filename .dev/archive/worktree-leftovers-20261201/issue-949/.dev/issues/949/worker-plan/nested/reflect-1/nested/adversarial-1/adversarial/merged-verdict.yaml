@@ -1,0 +1,142 @@
+merge_method: adversarial
+verdict: FAIL
+verdict_basis: 7 Blocking findings (any Blocking finding fails a review)
+convergence_score: 0.9032
+convergence_basis: 28 of 31 diff points agreed by at least 2 of 3 advocates (18 content, 7 contradiction, 3 shared-assumption); 3 structural points adjudicated by the judge as form-only
+base_variant: V3 (reviewer-3 refactorer card; sonnet-class advocate)
+combined_scores:
+  V1: 0.7677
+  V2: 0.8667
+  V3: 0.8667
+tiebreaker: 'level 1, debate performance: points won V3 11, V2 6, V1 4'
+source_cards:
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/reviewer-cards/reviewer-1-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/reviewer-cards/reviewer-2-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/reviewer-cards/reviewer-3-card.md
+card_calibrated_confidence:
+  reviewer-1: 0.71
+  reviewer-2: 0.78
+  reviewer-3: 0.78
+judge_identity: unknown
+judge_class_collision: unknown
+invariant_adjudication: 'judge-only: 5 HIGH unaddressed probe items were adjudicated by the orchestrator against read plan and source lines, with no advocate round'
+finding_counts_merged:
+  blocking: 7
+  medium: 8
+  note: 5
+  not-a-defect: 1
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/merged-review-card.md
+findings:
+- id: M-F1
+  claim: The H2 recheck (each `inputs` hash equals the file now on disk, replacing the `stale_prompt` check that only `launch` ran) has no code and no acceptance check; Task 15 reduces it to "validate"
+  evidence: src:144; plan:205, 208-211, 85
+  grade: Blocking (Missing)
+  class: blocking
+- id: M-F2
+  claim: 'Task 7''s check `build(9,"implement",None,nonce,"full")` returns a brief cannot pass: the governed brief reads `sections["launch"]`, which the template only gets in Task 8 (which depends on Task
+    7)'
+  evidence: plan:115, 121, 123; brief.py:76-78
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F3
+  claim: Task 2's acceptance check sets a record to `settled` "through the Task 3 mark path", but Task 2 depends only on Task 1; reaching `settled` also needs Task 4
+  evidence: plan:42, 50, 58, 71
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F4
+  claim: 'Task 2 gives two results for an identical retry: `already` (plan:48) and `blocked` (plan:49); the stated check order (plan:44) puts `blocked` first'
+  evidence: plan:44, 48, 49, 89
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F5
+  claim: '`start-reserved` requires a recorded `cleanup.claim` (plan:63) but Task 3 allows a same-state write only for `error_code` (plan:58); H3 writes `approval_event_id` and H5 writes `cleanup.*` while
+    the record is `handed-off`, and the plan neve'
+  evidence: plan:58, 63; src:113, 145, 147
+  grade: Blocking (Decision) (the `cleanup.*` precondition; `approval_event_id` can ride the `start-reserved` call)
+  class: blocking
+- id: M-F6
+  claim: 'No task tests the required lifecycle scenarios: AC-12 (simulated claim to `worker-start` argv to Dispatch result), AC-7 (zero `pending` or `worker-start` for failed handoffs), foreign-agent versus
+    plain-tab counting, disagreeing identity so'
+  evidence: src:213-229, 275, 280; plan:104, 239-244
+  grade: Blocking (Missing)
+  class: blocking
+- id: M-F7
+  claim: The closing gates named by the design (`uv run pytest`, `make lint`, `make verify-sync`) are not scheduled; the plan runs a focused test only and names `make sync-dev` as a precondition
+  evidence: src:278; plan:21, 137
+  grade: Blocking (Missing)
+  class: blocking
+- id: M-F8
+  claim: The suite is red between Task 7 and Task 9 (`test_the_brief_has_no_level_slot` pins four parameters); the plan states it
+  evidence: plan:115, 117; test_brief.py:228-239
+  grade: Medium
+  class: medium
+- id: M-F9
+  claim: Task 14 edits `docs/user-guide/commands.md` and the architecture reference, which the scope constraint (edit only `src/superclaude/`, `tests/`, `docs/designs/`) excludes
+  evidence: plan:21, 191, 194
+  grade: Medium
+  class: medium
+- id: M-F10
+  claim: 'No transition from `handed-off` to `settled`: a `failed` or `blocked` handoff stays open and rule L then blocks every later `handoff-create` for the issue until a record is edited by hand'
+  evidence: plan:44, 51, 58; src:109-116
+  grade: Medium (most consequential Medium)
+  class: medium
+- id: M-F11
+  claim: 'Task 4 has `mark(start-reserved)` create the start intent and refuse an existing one; source H7 has the coordinator create it, then mark; Task 15''s copied wording ("`pending` once plus the start
+    intent") does not say who creates it, and no '
+  evidence: plan:71, 205; src:149
+  grade: Medium
+  class: medium
+- id: M-F12
+  claim: The plan does not require every refusal in `mark` to run before the intent is created; only the `submit-not-authorized` refusal is ordered so (plan:252); a refusal after creation burns the one
+    start
+  evidence: plan:63, 71, 77, 252
+  grade: Medium
+  class: medium
+- id: M-F13
+  claim: 'Task 1 validates absolute `worktree_path`, `worktree_key`, `branch` on every record, but a Wave 7 failure that writes `outcome: failed` may have none of them'
+  evidence: src:81, 84; plan:32, 51
+  grade: Medium
+  class: medium
+- id: M-F14
+  claim: 'The gates H2, H3 and H6 are contract text only; `mark(start-reserved)` checks nothing but `cleanup.claim`, so a record with `outcome: failed` can be marked'
+  evidence: plan:58, 205; src:144-148
+  grade: Medium
+  class: medium
+- id: M-F15
+  claim: H4 says the only agent allowed is the claim session, counted in the new worktree, but the claim runs in the Coordinator worktree
+  evidence: src:68, 146, 176
+  grade: Medium
+  class: medium
+- id: M-F16
+  claim: A crash between `pending` and `mark(start-reserved)` leaves an unbound nonce; this fails safe (the adoption row blocks a retry) but the plan does not say so
+  evidence: src:239, 148; plan:71
+  grade: Note
+  class: note
+- id: M-F17
+  claim: '`_run_record` catches only `ApprovalError`; Task 5 maps `HandoffError`'
+  evidence: cli.py:41-46; plan:85
+  grade: Note
+  class: note
+- id: M-F18
+  claim: Head-line wording versus the report place (`worker-{STAGE}` versus `result.md`); constraint line 26 names the wrong location for the open facts; Task 19 could fold into Task 4
+  evidence: plan:26, 123, 191, 217, 252
+  grade: Note
+  class: note
+- id: M-F19
+  claim: Coverage-matrix mapping corrections proposed (INF-003 and INF-008 marked unmapped but covered by Tasks 3, 12, 15 and 10; INF-036, INF-053, INF-004, INF-055 mis-mapped); not verified against the
+    matrix by any advocate
+  evidence: '`artifacts/coverage-matrix.yaml`'
+  grade: Note
+  class: note
+- id: M-F20
+  claim: 'Design-level notes from the probe: H9 "newer than the intent" has no timestamp in the record (INV-007); absent `handoff/` folder and the `--dir`/`--issue` CLI shape (INV-009); a claim run outside
+    the Coordinator worktree is never scanned (I'
+  evidence: src:151, 132, 143, 154, 287; plan:26
+  grade: Note
+  class: note
+- id: (not a defect)
+  claim: 'The H3 text refusal of `full-submit` precedes H6 `adopt-create` (src:145 before 148) and is carried by Task 15 (plan:205); Task 19 is a backstop (C-002, X-004). A second governed start for the
+    same issue and stage is refused by design (src:'
+  evidence: src:145, 148, 189; plan:205, 252
+  grade: Not-a-defect
+  class: not-a-defect

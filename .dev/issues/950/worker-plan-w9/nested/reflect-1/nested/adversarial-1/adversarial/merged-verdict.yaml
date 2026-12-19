@@ -1,0 +1,21 @@
+merged_verdict:
+  base_variant: variant-1
+  finding_counts:
+    blocking: 0
+    medium: 3
+    note: 1
+  findings:
+    - id: M1
+      grade: medium
+      location: plan lines 40, 55
+    - id: M2
+      grade: medium
+      location: plan lines 100, 111, 124
+    - id: M3
+      grade: medium
+      location: plan line 121
+    - id: N1
+      grade: note
+      location: plan line 23
+  convergence_blocking_question: 1.0
+  convergence_exact_grade: 0.4

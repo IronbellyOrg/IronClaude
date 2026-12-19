@@ -1,0 +1,70 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-record-sh-rehearsal-gaps
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 229 items / 225 deselected / 4 selected
+
+tests/skills/test_release_testing_file_tests.py FFFF                     [100%]
+
+=================================== FAILURES ===================================
+_ test_propose_prints_the_same_assign_lines_for_rows_larger_than_one_argument __
+tests/skills/test_release_testing_file_tests.py:3208: in test_propose_prints_the_same_assign_lines_for_rows_larger_than_one_argument
+    assert any(line.startswith("TEAM ok ") for line in big.lines), big.lines
+E   AssertionError: ['CHECK_OK commit=3c98939a84bdedba3ba4e4faf7b72b6af99defa3 version=6.2.0 tree=5a4d3dc60e03a4346c47c1aa783b45d466c9f2d7', 'TEAM invalid the team file could not be read for the proposal', 'COLLAB pushy']
+E   assert False
+E    +  where False = any(<generator object test_propose_prints_the_same_assign_lines_for_rows_larger_than_one_argument.<locals>.<genexpr> at 0x7cdec4942ab0>)
+______ test_rows_files_a_row_whose_criteria_are_larger_than_one_argument _______
+tests/skills/test_release_testing_file_tests.py:3238: in test_rows_files_a_row_whose_criteria_are_larger_than_one_argument
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+E   AssertionError: ('REFUSE gh_failed: jq failed while expanding the catalogue
+E     ', '/tmp/pytest-of-coder/pytest-1936/test_rows_files_a_row_whose_cr0/skill-copy/scripts/common.sh: line 382: /usr/bin/jq: Argument list too long
+E     ')
+E   assert 1 == 0
+E    +  where 1 = Result(stdout='REFUSE gh_failed: jq failed while expanding the catalogue\n', stderr='/tmp/pytest-of-coder/pytest-1936/test_rows_files_a_row_whose_cr0/skill-copy/scripts/common.sh: line 382: /usr/bin/jq: Argument list too long\n', code=1).code
+________ test_rows_a_jq_failure_reading_the_criteria_is_still_a_refusal ________
+tests/skills/test_release_testing_file_tests.py:3259: in test_rows_a_jq_failure_reading_the_criteria_is_still_a_refusal
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('FILED G01 #101
+E     FILED G01C #102
+E     FILED G02 #103
+E     FILED C1 #104
+E     FILED U1 #105
+E     SET G01 #101 ok
+E     SET G01C #102 ok
+E     SET G02 #103 ok
+E     SET C1 #104 ok
+E     SET U1 #105 ok
+E     ROWS filed=5 exists=0 orphan=0 unset=0
+E     ', '')
+E   assert 0 == 1
+E    +  where 0 = Result(stdout='FILED G01 #101\nFILED G01C #102\nFILED G02 #103\nFILED C1 #104\nFILED U1 #105\nSET G01 #101 ok\nSET G01C #102 ok\nSET G02 #103 ok\nSET C1 #104 ok\nSET U1 #105 ok\nROWS filed=5 exists=0 orphan=0 unset=0\n', stderr='', code=0).code
+_ test_the_human_row_list_cannot_reach_one_argument_so_its_transport_is_pinned _
+tests/skills/test_release_testing_file_tests.py:3270: in test_the_human_row_list_cannot_reach_one_argument_so_its_transport_is_pinned
+    assert "--argjson rows" not in text and "--argjson humans" not in text
+E   assert ('--argjson rows' not in '#!/bin/bash...h "$@"\nfi\n'
+E     
+E     '--argjson rows' is contained here:
+E     ?           ---------
+E       EAM_PATH" --argjson rows "$rows" --argjson humans "$humans" --arg key "$key" "$PROPOSE_JQ" 2>/dev/null) || {
+E     ?                     +++++++++++++++++++++++
+E                   TEAM_STATE=invalid
+E                   TEAM_WHY="the team file could not be read for the proposal"...
+E     
+E     ...Full output truncated, use '-vv' to show)
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_file_tests.py::test_propose_prints_the_same_assign_lines_for_rows_larger_than_one_argument
+FAILED tests/skills/test_release_testing_file_tests.py::test_rows_files_a_row_whose_criteria_are_larger_than_one_argument
+FAILED tests/skills/test_release_testing_file_tests.py::test_rows_a_jq_failure_reading_the_criteria_is_still_a_refusal
+FAILED tests/skills/test_release_testing_file_tests.py::test_the_human_row_list_cannot_reach_one_argument_so_its_transport_is_pinned
+====================== 4 failed, 225 deselected in 8.31s =======================
+
+Note (Task 4): the first test fails before the change because the proposal jq call is given
+$rows as one --argjson (about 240 KB) and stops, so propose prints "TEAM invalid the team file
+could not be read for the proposal" instead of "TEAM ok" and the ASSIGN lines (the script hides
+jq's own stderr there). The second fails at common.sh line 382 with "jq: Argument list too long"
+(about 150 KB of criteria). The third (the refusal stays reachable, jq wrapper failing on
+--rawfile) fails before because the old call has no --rawfile. The last test pins the transport
+of $humans by reading the script text: that list holds only ids of rows whose step file is all
+[PERSON] steps, so no real catalogue makes it larger than one argument.

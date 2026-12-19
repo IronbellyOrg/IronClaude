@@ -1,0 +1,29 @@
+== date 2026-11-25T14:55:49Z
+== clone master
+origin tip before: f8bda78484257c3aaa797554a99abed887958c5b
+local commit: 7fd2fe180c3568f118fef1fa65cbf9024cb0e031
+== direct push to refs/heads/master (plain, no force)
+remote: error: GH013: Repository rule violations found for refs/heads/master.        
+remote: Review all repository rules at https://github.com/IronbellyOrg/IronClaude/rules?ref=refs%2Fheads%2Fmaster        
+remote: 
+remote: - Changes must be made through a pull request.        
+remote: 
+To https://github.com/IronbellyOrg/IronClaude.git
+ ! [remote rejected]   HEAD -> master (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/IronbellyOrg/IronClaude.git'
+exit=1
+origin tip after: f8bda78484257c3aaa797554a99abed887958c5b	refs/heads/master
+== clone integration
+origin tip before: d3a1059f02c540b5e6eb11bce9764c5bb0982f47
+local commit: 177dd0ca3454e97ef33b78f3974b5e0dc49ef55c
+== direct push to refs/heads/integration (plain, no force)
+remote: error: GH013: Repository rule violations found for refs/heads/integration.        
+remote: Review all repository rules at https://github.com/IronbellyOrg/IronClaude/rules?ref=refs%2Fheads%2Fintegration        
+remote: 
+remote: - Changes must be made through a pull request.        
+remote: 
+To https://github.com/IronbellyOrg/IronClaude.git
+ ! [remote rejected]   HEAD -> integration (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/IronbellyOrg/IronClaude.git'
+exit=1
+origin tip after: d3a1059f02c540b5e6eb11bce9764c5bb0982f47	refs/heads/integration

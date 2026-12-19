@@ -1,0 +1,327 @@
+diff --git a/tests/asks/conftest.py b/tests/asks/conftest.py
+new file mode 100644
+index 000000000..11d69d7cd
+--- /dev/null
++++ b/tests/asks/conftest.py
+@@ -0,0 +1,20 @@
++"""Marker and flag for the stand-in result fixtures of the decision ledger tests (issue 989)."""
++
++from __future__ import annotations
++
++import pytest
++
++
++def pytest_configure(config):
++    config.addinivalue_line(
++        "markers",
++        "stand_in: builds a successful AskUserQuestion or Dispatch result whose real shape is "
++        "unverified (requirements open item O-2); stays marked until a live capture exists",
++    )
++
++
++@pytest.fixture(autouse=True)
++def _stand_in_flag(request, monkeypatch):
++    """Tell the result builders whether the running test carries ``@pytest.mark.stand_in``."""
++    marked = request.node.get_closest_marker("stand_in") is not None
++    monkeypatch.setenv("ASKS_TEST_STAND_IN", "1" if marked else "0")
+diff --git a/tests/asks/test_decision_authority.py b/tests/asks/test_decision_authority.py
+index cc6403b17..443a4439c 100644
+--- a/tests/asks/test_decision_authority.py
++++ b/tests/asks/test_decision_authority.py
+@@ -37,6 +37,7 @@ from superclaude.cli.asks.decision_record import Problem, build_event_id, valida
+ from superclaude.cli.asks.decision_store import ReadResult, Source, append, read_source
+ from superclaude.cli.asks.relay import format_body
+ from superclaude.cli.asks.store import payload_hash
++from tests.asks.test_decision_matching import block, require_stand_in
+ from tests.asks.test_decision_store import (
+     ASK,
+     RECORD_EVIDENCE,
+@@ -472,6 +473,8 @@ def user_text(text: str) -> dict:
+ 
+ 
+ def tool_result(tool_use_id: str, text: str, is_error: bool = False) -> dict:
++    # A result that is not an error is a stand-in: only a test marked stand_in may build one.
++    require_stand_in(is_error)
+     return {
+         "kind": "tool_result",
+         "tool_use_id": tool_use_id,
+@@ -650,6 +653,7 @@ def passed_off_as_a_person(events: list[dict], asks: list[dict]) -> list[dict]:
+ 
+ 
+ @pytest.mark.parametrize("fixture", sorted(FIXTURES))
++@pytest.mark.stand_in
+ def test_random_automated_transcripts_produce_zero_closing_events(fixture: str) -> None:
+     asks = FIXTURES[fixture]
+     count = machine_flags = 0
+@@ -678,7 +682,10 @@ def test_every_machine_marker_alone_closes_nothing(fixture: str) -> None:
+ 
+ 
+ @pytest.mark.parametrize("fixture", sorted(FIXTURES))
+-def test_a_worker_session_reply_even_a_person_s_is_never_a_close(fixture: str) -> None:
++@pytest.mark.stand_in
++def test_a_stand_in_worker_session_reply_even_a_person_s_is_never_a_close(
++    fixture: str,
++) -> None:
+     """Version 1: the harness sees a close when there is one, and a person's words are none."""
+     asks = FIXTURES[fixture]
+     ask = asks[0]
+@@ -706,6 +713,7 @@ def test_a_worker_session_reply_even_a_person_s_is_never_a_close(fixture: str) -
+         )
+ 
+ 
++@pytest.mark.stand_in
+ def test_the_property_test_fails_when_the_machine_marker_check_is_removed(
+     monkeypatch: pytest.MonkeyPatch,
+ ) -> None:
+@@ -719,6 +727,7 @@ def test_the_property_test_fails_when_the_machine_marker_check_is_removed(
+     assert leaked > 20
+ 
+ 
++@pytest.mark.stand_in
+ def test_the_fold_of_a_tick_that_closed_nothing_leaves_every_ask_open(
+     tmp_path: Path,
+ ) -> None:
+@@ -749,7 +758,8 @@ def test_the_fold_of_a_tick_that_closed_nothing_leaves_every_ask_open(
+         assert out.resolved == []
+ 
+ 
+-def test_a_dispatch_tool_result_closes_nothing_even_when_it_reads_like_an_answer(
++@pytest.mark.stand_in
++def test_a_stand_in_dispatch_tool_result_closes_nothing_even_when_it_reads_like_an_answer(
+     tmp_path: Path,
+ ) -> None:
+     """Requirements 7.7: a Dispatch ask's tool result carries the coordinator's reply, never the
+@@ -762,15 +772,10 @@ def test_a_dispatch_tool_result_closes_nothing_even_when_it_reads_like_an_answer
+         "options": OPTIONS,
+     }  # even a Dispatch ask that lists options
+     for text in ("approved", "integration", "q-" + "0" * 6 + ": yes", ""):
+-        block = {
+-            "type": "tool_result",
+-            "tool_use_id": "toolu_dsp1",
+-            "content": text,
+-            "is_error": False,
+-        }
++        result = block(text, "toolu_dsp1", is_error=False)
+         for ask in (dispatch, labelled):
+             assert (
+-                di.selection_answer(block, ask, transcript=TRANSCRIPT_PATH, at=STAMP)
++                di.selection_answer(result, ask, transcript=TRANSCRIPT_PATH, at=STAMP)
+                 is None
+             )
+         events = tick("worker", [tool_result("toolu_dsp1", text)])
+diff --git a/tests/asks/test_decision_matching.py b/tests/asks/test_decision_matching.py
+index 4619e3c48..a55b033d3 100644
+--- a/tests/asks/test_decision_matching.py
++++ b/tests/asks/test_decision_matching.py
+@@ -2,12 +2,14 @@
+ 
+ Acceptance check L of the requirements (section 14.3) and the machine-record half of check K.
+ The end of the file holds Task 10: the selection-answer path (check M, on a STAND-IN result
+-shape, see the note there) and the worker-session flags (check C).
++shape: the tests marked ``@pytest.mark.stand_in``, see the note there) and the worker-session
++flags (check C).
+ """
+ 
+ from __future__ import annotations
+ 
+ import hashlib
++import os
+ from pathlib import Path
+ 
+ import pytest
+@@ -307,10 +309,15 @@ def test_a_hash_check_leaves_a_context_request_alone() -> None:
+ # has not been captured from a live transcript: the repository holds none (the only selection
+ # result in the tests is the stub ``"content": "ok"`` of tests/sweep/test_asks.py:65, and the paid
+ # test tests/paid/test_terminal_asks_real.py never reads one). ``STAND_IN_RESULT`` is the wording
+-# the host is believed to use, written from memory. Every test below that reads a successful
+-# result builds it through ``STAND_IN_RESULT`` (directly or through ``pairs()``, or a bare label
+-# for a single-question ask), so ``grep -n "STAND_IN_RESULT\|pairs(" `` lists all of them; they
+-# stay stand-ins until a live capture replaces that one constant and the bare-label cases.
++# the host is believed to use, written from memory. A successful result below is built in one of
++# two stand-in ways: through ``STAND_IN_RESULT`` (directly or through ``pairs()``), or as a bare
++# label such as "master" or "Yes".
++#
++# What the code enforces: a result whose ``is_error`` is not ``True`` can be built only through
++# ``block()`` here or ``tool_result()`` in test_decision_authority.py. Both refuse unless the test
++# carries ``@pytest.mark.stand_in``, which tests/asks/conftest.py registers.
++# ``uv run pytest tests/asks -m stand_in --collect-only -q`` lists those tests. They stay
++# stand-ins until a live capture replaces ``STAND_IN_RESULT`` and the bare labels.
+ 
+ STAND_IN_RESULT = (
+     "User has answered your questions: {pairs}. "
+@@ -354,7 +361,17 @@ def pairs(*chosen: tuple[str, str]) -> str:
+     )
+ 
+ 
++def require_stand_in(is_error) -> None:
++    """Refuse to build a result that is not an error outside a test marked ``stand_in``."""
++    if is_error is not True:
++        assert os.environ.get("ASKS_TEST_STAND_IN") == "1", (
++            "this test builds a successful result, a stand-in for an unverified shape: "
++            "mark it @pytest.mark.stand_in"
++        )
++
++
+ def block(content, tool_use_id: str = "toolu_sel", **extra) -> dict:
++    require_stand_in(extra.get("is_error"))
+     return {
+         "type": "tool_result",
+         "tool_use_id": tool_use_id,
+@@ -404,6 +421,7 @@ def stays_open_after(tmp_path: Path, asks: list[dict], events: list[dict]):
+     return fold([("issue-989.jsonl", read_source(path))])
+ 
+ 
++@pytest.mark.stand_in
+ def test_a_stand_in_result_naming_a_listed_label_answers_with_only_that_label(
+     tmp_path: Path,
+ ) -> None:
+@@ -430,12 +448,14 @@ def test_a_stand_in_result_naming_a_listed_label_answers_with_only_that_label(
+     assert [f.name for f in out.flags] == []
+ 
+ 
++@pytest.mark.stand_in
+ def test_a_stand_in_second_label_gives_its_own_index() -> None:
+     event = answer_of(read(SELECTION, pairs((Q_BRANCH, "master"))))
+     assert (event["answer"], event["selected_options"]) == ("master", [1])
+ 
+ 
+-def test_a_bare_label_closes_a_single_question_ask() -> None:
++@pytest.mark.stand_in
++def test_a_stand_in_bare_label_closes_a_single_question_ask() -> None:
+     assert answer_of(read(SELECTION, "master"))["answer"] == "master"
+     assert answer_of(read(SELECTION, "  master\n"))["answer"] == "master"
+ 
+@@ -444,7 +464,9 @@ def test_a_bare_label_closes_a_single_question_ask() -> None:
+     "extra",
+     [
+         {"is_error": True},
+-        {"is_error": "true"},
++        pytest.param(
++            {"is_error": "true"}, marks=pytest.mark.stand_in
++        ),  # not a true error
+     ],
+ )
+ def test_an_is_error_result_stays_open_and_flagged_even_when_it_names_a_label(
+@@ -466,12 +488,16 @@ def test_an_is_error_result_stays_open_and_flagged_even_when_it_names_a_label(
+     [
+         ("The user doesn't want to proceed with this tool use.", {"is_error": True}),
+         ("[Request interrupted by user for tool use]", {"is_error": True}),
+-        ("The user dismissed the question", {}),
+-        ("", {}),
+-        (None, {}),
+-        ([], {}),
+-        ([{"type": "image"}], {}),
+-        ([{"type": "text", "text": "integration and master"}], {}),
++        pytest.param("The user dismissed the question", {}, marks=pytest.mark.stand_in),
++        pytest.param("", {}, marks=pytest.mark.stand_in),
++        pytest.param(None, {}, marks=pytest.mark.stand_in),
++        pytest.param([], {}, marks=pytest.mark.stand_in),
++        pytest.param([{"type": "image"}], {}, marks=pytest.mark.stand_in),
++        pytest.param(
++            [{"type": "text", "text": "integration and master"}],
++            {},
++            marks=pytest.mark.stand_in,
++        ),
+     ],
+ )
+ def test_a_rejection_interrupt_or_unreadable_result_flags_and_closes_nothing(
+@@ -481,6 +507,7 @@ def test_a_rejection_interrupt_or_unreadable_result_flags_and_closes_nothing(
+     assert (event["reason"], event["ask_id"]) == ("selection_not_answered", SEL_ID)
+ 
+ 
++@pytest.mark.stand_in
+ def test_a_list_result_with_a_listed_label_is_read_like_text() -> None:
+     parts = [{"type": "text", "text": pairs((Q_BRANCH, "integration"))}]
+     assert answer_of(read(SELECTION, parts))["answer"] == "integration"
+@@ -501,6 +528,7 @@ def test_a_list_result_with_a_listed_label_is_read_like_text() -> None:
+         "I think integration is best",  # a label inside a sentence
+     ],
+ )
++@pytest.mark.stand_in
+ def test_a_successful_stand_in_result_naming_no_listed_label_stays_open_and_flagged(
+     tmp_path: Path, text: str
+ ) -> None:
+@@ -531,6 +559,7 @@ TWO_QUESTIONS = make_ask(
+ )
+ 
+ 
++@pytest.mark.stand_in
+ def test_two_questions_both_offering_yes_are_not_closed_by_an_unbound_yes(
+     tmp_path: Path,
+ ) -> None:
+@@ -541,6 +570,7 @@ def test_two_questions_both_offering_yes_are_not_closed_by_an_unbound_yes(
+     assert [r.ask_id for r in out.outstanding] == [SEL_ID] and out.resolved == []
+ 
+ 
++@pytest.mark.stand_in
+ def test_two_questions_each_bound_to_its_label_give_one_answer_with_both_labels() -> (
+     None
+ ):
+@@ -554,6 +584,7 @@ def test_two_questions_each_bound_to_its_label_give_one_answer_with_both_labels(
+     assert event["event_id"] == f"answered:{SEL_ID}:tu:toolu_sel"
+ 
+ 
++@pytest.mark.stand_in
+ def test_a_question_list_that_does_not_match_the_asked_options_is_not_read() -> None:
+     wrong = {**TWO_QUESTIONS, "options": YES_NO}
+     event = flag_of(read(wrong, pairs((Q_ONE, "Yes"), (Q_TWO, "Maybe"))))
+@@ -573,12 +604,14 @@ def test_a_question_list_that_does_not_match_the_asked_options_is_not_read() ->
+     )  # one text, two questions
+ 
+ 
++@pytest.mark.stand_in
+ def test_a_multi_select_result_is_not_read_in_version_one() -> None:
+     multi = {**SELECTION, "multi_select": True}
+     assert isinstance(read(multi, pairs((Q_BRANCH, "integration"))), di.Flag)
+ 
+ 
+-def test_a_label_listed_twice_in_one_question_is_ambiguous() -> None:
++@pytest.mark.stand_in
++def test_a_stand_in_label_listed_twice_in_one_question_is_ambiguous() -> None:
+     twin = make_ask(SEL_ID, "selection", "Pick?", YES_NO + YES_NO[:1])
+     assert isinstance(read(twin, pairs(("Pick?", "Yes"))), di.Flag)
+     assert isinstance(read(twin, "Yes"), di.Flag)
+@@ -589,6 +622,7 @@ def test_a_label_listed_twice_in_one_question_is_ambiguous() -> None:
+     "case",
+     ["other tool use", "not a result", "marker ask", "dispatch ask", "file ask"],
+ )
++@pytest.mark.stand_in
+ def test_a_block_that_is_not_the_asks_own_selection_result_is_ignored(
+     case: str,
+ ) -> None:
+@@ -821,6 +855,7 @@ def test_an_ask_older_than_the_records_read_is_a_candidate_until_a_person_speaks
+     ]
+ 
+ 
++@pytest.mark.stand_in
+ def test_a_selection_result_in_a_session_pass_closes_with_the_record_time_only_when_valid(
+     tmp_path: Path,
+ ) -> None:
+@@ -843,7 +878,8 @@ def test_a_selection_result_in_a_session_pass_closes_with_the_record_time_only_w
+     ]
+ 
+ 
+-def test_a_dispatch_or_marker_ask_ignores_a_tool_result_even_with_a_listed_label() -> (
++@pytest.mark.stand_in
++def test_a_stand_in_dispatch_or_marker_ask_ignores_a_tool_result_with_a_listed_label() -> (
+     None
+ ):
+     made = uses(
+@@ -857,3 +893,17 @@ def test_a_dispatch_or_marker_ask_ignores_a_tool_result_even_with_a_listed_label
+     reply = returns("u1", "toolu_dsp", "integration", 2)
+     assert settle([made, reply], [dispatch]) == []
+     assert settle([MADE_1, returns("u2", "toolu_x", "approved", 2)], [ASK_1]) == []
++
++
++# ------------------------------------------- the stand-in guard itself (it can fail and can pass)
++
++
++def test_an_unmarked_test_cannot_build_a_successful_result() -> None:
++    with pytest.raises(AssertionError, match="stand_in"):
++        block("integration")
++    assert block("boom", is_error=True)["is_error"] is True  # an error needs no mark
++
++
++@pytest.mark.stand_in
++def test_a_marked_test_can_build_a_successful_result() -> None:
++    assert block("integration")["content"] == "integration"

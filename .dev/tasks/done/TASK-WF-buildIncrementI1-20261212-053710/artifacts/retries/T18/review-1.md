@@ -1,0 +1,4 @@
+84cfae32198394a925cc31c4890abd0ed491fd39 tree=4ea2ba1fb0e07cd7a97294f5fcd7ed7fa8a24999
+AC marks (reviewer): T18.AC1 met (test_map.py); T18.AC2 met (test_map.py); T18.AC3 met (test_map.py).
+F1.1 sev=blocking trigger=B1 ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:263 anchor="the sort key list of `[REQ 5.5]` with the DV9 wording" chk=n,n,n,y family=order-key first=start origin=new: story order inside task themes has no prerequisite-first term
+F2.1 sev=blocking trigger=B1 ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:415 anchor="per-owner topological lanes over `hard`, `partial`, `planned-order` and `merge-scope` edges" chk=n,n,n,y family=lane-edges first=start origin=new: same-owner pairs feed lanes and a cross-owner merge-scope pair makes both stories wait on each other

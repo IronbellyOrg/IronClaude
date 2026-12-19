@@ -1,0 +1,21 @@
+return_contract:
+  merged_output_path: ".dev/issues/755/run-policy-debate/merged-recommendation.md"
+  convergence_score: 0.83
+  artifacts_dir: ".dev/issues/755/run-policy-debate/adversarial/"
+  status: "partial"
+  base_variant: "sonnet:architect"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "one Run alone prevents the failure; a stopped wait still leaves questions unread", severity: HIGH}
+    - {id: INV-003, category: sufficiency_challenge, assumption: "coordinator bound to no Run after restart; obedience to run-current first is untested", severity: HIGH}
+    - {id: INV-007, category: state_variables, assumption: "run-use after restart loses no queued messages", severity: HIGH}
+    - {id: INV-008, category: state_variables, assumption: "rollover leaves the old Run's workers writing to an unwatched inbox", severity: HIGH}
+    - {id: INV-022, category: collection_boundaries, assumption: "a question waiting for the person may hold the rest of its batch", severity: HIGH}
+    - {id: INV-030, category: interaction_effects, assumption: "the rule binds every actor who can run run-create", severity: HIGH}
+  notes:
+    - "Status partial: convergence 15 of 18 points (83 percent) met the threshold but the invariant gate blocked it (6 HIGH UNADDRESSED); unresolved points S-002, C-005, X-002."
+    - "Scoring was done by the orchestrator in one context; the position-bias pass was not independent."
+    - "Both advocates, the fault-finder and the merge executor ran as sonnet agents; the two advocates share a model class, so the heterogeneity guard is weak."

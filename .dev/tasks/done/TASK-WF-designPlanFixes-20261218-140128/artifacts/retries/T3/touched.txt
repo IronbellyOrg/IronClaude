@@ -1,0 +1,5 @@
+src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+tests/skills/test_release_testing_build_template.py
+tests/skills/test_release_testing_e2e_install.py

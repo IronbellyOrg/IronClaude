@@ -1,0 +1,17 @@
+calibrator_model_class: opus          # reviewers are sonnet and haiku; executor class unknown (see audit.log step 0.6)
+calibrator_diversity: full
+calibrated_confidence: 0.61           # mean of the five dimensions below
+self_reported_confidence: 0.78
+dimensions:
+  citation_grounding: 0.75
+  coverage_completeness: 0.70
+  deviation_classification_clarity: 0.45
+  risk_surface_coverage: 0.75
+  recommendation_actionability: 0.40
+citations_checked: {re_read: 34, did_not_match: 2}
+mismatch_detail: "The two did-not-match items are the card's references to artifacts/inferred-rows.json and artifacts/coverage-matrix.json: the files exist at <output>/artifacts/ (this folder), but the calibrator looked in the package's own artifacts/ folder and in reflect-pre/. A path-naming slip in the card, not a missing file."
+calibrator_remarks_carried_to_report:
+  - "REQ-1298001's own check (grep for 'plain-language' in the output style) already matches on the unedited file (pragmatic.md:123), so it cannot show that the change was made; the plan relies on the Task 8 tests for that."
+  - "Task 30 (plan:410) does not carry the issue's condition that the pull request opens after the owner's typed go (source.md:397); this run's launch prompt authorizes the submit step."
+  - "The card has no recommendation lines and uses no rubric deviation categories."
+escalation_recommendation: escalate  # 0.61 is below 0.85; S_domains 4; coverage_degraded parsed-sparse; one blocking finding

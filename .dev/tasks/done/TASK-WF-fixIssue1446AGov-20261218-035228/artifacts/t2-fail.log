@@ -1,0 +1,43 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1446
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 164 items / 161 deselected / 3 selected
+
+tests/hooks/test_launch_level_guard_worker.py FFF                        [100%]
+
+=================================== FAILURES ===================================
+_______ test_the_brief_documents_a_worker_done_call_the_guard_accepts[W] _______
+tests/hooks/test_launch_level_guard_worker.py:265: in test_the_brief_documents_a_worker_done_call_the_guard_accepts
+    span = completion_span(brief.build(9, "plan", None, NONCE, GOVERNED[level]))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/hooks/test_launch_level_guard_worker.py:256: in completion_span
+    assert len(spans) == 1, (
+E   AssertionError: the brief holds no documented completion call: expected one inline code span that starts with 'orca orchestration send --from' on the Report: line
+E   assert 0 == 1
+E    +  where 0 = len([])
+_______ test_the_brief_documents_a_worker_done_call_the_guard_accepts[F] _______
+tests/hooks/test_launch_level_guard_worker.py:265: in test_the_brief_documents_a_worker_done_call_the_guard_accepts
+    span = completion_span(brief.build(9, "plan", None, NONCE, GOVERNED[level]))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/hooks/test_launch_level_guard_worker.py:256: in completion_span
+    assert len(spans) == 1, (
+E   AssertionError: the brief holds no documented completion call: expected one inline code span that starts with 'orca orchestration send --from' on the Report: line
+E   assert 0 == 1
+E    +  where 0 = len([])
+______ test_the_brief_documents_a_worker_done_call_the_guard_accepts[FS] _______
+tests/hooks/test_launch_level_guard_worker.py:265: in test_the_brief_documents_a_worker_done_call_the_guard_accepts
+    span = completion_span(brief.build(9, "plan", None, NONCE, GOVERNED[level]))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/hooks/test_launch_level_guard_worker.py:256: in completion_span
+    assert len(spans) == 1, (
+E   AssertionError: the brief holds no documented completion call: expected one inline code span that starts with 'orca orchestration send --from' on the Report: line
+E   assert 0 == 1
+E    +  where 0 = len([])
+=========================== short test summary info ============================
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_the_brief_documents_a_worker_done_call_the_guard_accepts[W]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_the_brief_documents_a_worker_done_call_the_guard_accepts[F]
+FAILED tests/hooks/test_launch_level_guard_worker.py::test_the_brief_documents_a_worker_done_call_the_guard_accepts[FS]
+====================== 3 failed, 161 deselected in 0.72s =======================

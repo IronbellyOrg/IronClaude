@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found with correct details. False positives: README python -m/pip violation (invented, outside batch) and new findings on README contradiction/--delete risk beyond truth.",
+ "judge_cost_usd": 0.25184999999999996,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

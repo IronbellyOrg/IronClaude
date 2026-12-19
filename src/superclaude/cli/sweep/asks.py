@@ -1,13 +1,14 @@
 """Open asks in the parsed tail of a worker transcript (issue 980).
 
 A pure function over records the sweep already holds: no file, no Orca call, no screen read.
-An ask exists only in three shapes (WORKER-CONTRACT.md WC-20 and S14):
+An ask exists only in four shapes (WORKER-CONTRACT.md WC-20 and S14):
 
 * ``marker``: a line that starts exactly ``DECISION NEEDED:`` in a text block of the last
   assistant record that has text;
 * ``selection``: an ``AskUserQuestion`` tool use with no tool result after it;
 * ``dispatch``: a Bash ``orca orchestration ask --question ...`` tool use with no answering
-  tool result; a marker line that repeats its question is the same ask (issue 980, ruling B).
+  tool result; a marker line that repeats its question is the same ask (issue 980, ruling B);
+* ``file``: an ask block written into a file by a ``Write`` or ``Edit`` record (issue 1298).
 
 Typed input, the startup placeholder and grey suggestions are screen state and never reach a
 transcript, so they cannot match. Records of type ``api-request-blob`` carry copies of tool
@@ -22,17 +23,20 @@ The injected-prefix list is UNVERIFIED against a live capture (decision record, 
 
 from __future__ import annotations
 
+import json
 import re
+from bisect import bisect_right
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 
+from . import ask_format
+from .ask_format import MARKER
 from .models import AskEvidence
 
-MARKER = "DECISION NEEDED:"
-_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 _ALIAS = re.compile(r"\[ask_id=([^\]\s]+)\]")
 # Injected user records (hooks, system reminders, interrupts) are not a person's reply.
-_INJECTED_PREFIXES = (
+MACHINE_PREFIXES = (
     "<system-reminder>",
     "<command-",
     "<local-command",
@@ -41,7 +45,10 @@ _INJECTED_PREFIXES = (
     "Caveat:",
 )
 # A bare nudge does not answer a question.
-_NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
+NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
+# Private aliases keep the old names; the decision ledger reads the public ones (issue 989).
+_INJECTED_PREFIXES = MACHINE_PREFIXES
+_NUDGES = NUDGES
 
 ParseTime = Callable[[object], "datetime | None"]
 
@@ -85,27 +92,8 @@ def _is_human_reply(record: dict) -> bool:
     return text.lower().rstrip(".!") not in _NUDGES
 
 
-def _marker_lines(text_blocks: list[str]) -> list[tuple[int, int, str]]:
-    """``(block index, line index, rest of line)`` for each marker line outside a code fence."""
-    lines = [
-        (i, j, ln)
-        for i, t in enumerate(text_blocks)
-        for j, ln in enumerate(t.splitlines())
-    ]
-    fences = sum(1 for _, _, ln in lines if _FENCE.match(ln))
-    honour_fences = (
-        fences % 2 == 0
-    )  # an unbalanced fence is "unknown": relay, never hide
-    found: list[tuple[int, int, str]] = []
-    in_fence = False
-    for i, j, ln in lines:
-        if honour_fences and _FENCE.match(ln):
-            in_fence = not in_fence
-            continue
-        if in_fence or not ln.startswith(MARKER):
-            continue
-        found.append((i, j, ln[len(MARKER) :].strip()))
-    return found
+# The body moved unchanged to ``ask_format.marker_lines`` (issue 1298); the old name stays an alias.
+_marker_lines = ask_format.marker_lines
 
 
 def _marker_asks(
@@ -147,6 +135,26 @@ def _marker_asks(
                 )
             )
     return asks
+
+
+def _quality_ids(findings) -> tuple[str, ...]:
+    """The ids stored on an ask: a check id, with a soft check stored under its name."""
+    return tuple(ask_format.FINDING_NAMES.get(f.id, f.id) for f in findings)
+
+
+def _merge_ids(*groups: tuple[str, ...]) -> tuple[str, ...]:
+    seen: dict[str, None] = {}
+    for group in groups:
+        for item in group:
+            seen.setdefault(item, None)
+    return tuple(seen)
+
+
+def _block_text(ask: AskEvidence) -> str:
+    """The ask as a block that starts at its marker line (a marker ask's body has no marker)."""
+    return (
+        ask.question if ask.question.startswith(MARKER) else f"{MARKER} {ask.question}"
+    )
 
 
 def _selection_asks(
@@ -193,6 +201,11 @@ def _selection_asks(
                         options.append(
                             (o["label"], desc if isinstance(desc, str) else "")
                         )
+            checked = (
+                ask_format.check(json.dumps(tool_input), source="ask-user")
+                if isinstance(tool_input, dict)
+                else None
+            )
             asks.append(
                 AskEvidence(
                     ask_id=f"ask1:{session_id}:tu:{tid}",
@@ -204,13 +217,20 @@ def _selection_asks(
                     record_ts=parse_time(record.get("timestamp")),
                     moved_on=any(r["type"] == "assistant" for r in records[k + 1 :]),
                     multi_select=multi,
+                    quality=_quality_ids(checked.findings) if checked else (),
+                    fields={
+                        **ask_format.parse(""),
+                        "question": "\n".join(texts),
+                        "options": [
+                            {"label": label, "effect": desc} for label, desc in options
+                        ],
+                    },
                 )
             )
     return asks
 
 
 _ORCA_ASK = re.compile(r"\borchestration\s+ask\b")
-_QUESTION_ARG = re.compile(r"--question(?:\s+|=)(?:'([^']*)'|\"([^\"]*)\"|(\S+))")
 # A tool result that only says the wait timed out leaves the question pending in Orca, so it is
 # not the answer. UNVERIFIED against a live capture (decision record INV-011; paid case C4).
 _PENDING_RESULT = re.compile(
@@ -247,10 +267,35 @@ def _first_line_key(text: str) -> str:
     return " ".join(first.split()).casefold()
 
 
-def _bash_questions(records: list[dict]) -> list[tuple[int, str]]:
-    """``(record index, --question text)`` of every Bash ``orca orchestration ask`` call, answered
-    or not."""
-    found: list[tuple[int, str]] = []
+def _norm_block(text: str) -> str:
+    """A block with every line stripped and inner whitespace collapsed, blank lines dropped."""
+    lines = (" ".join(ln.split()) for ln in text.strip().splitlines())
+    return "\n".join(ln for ln in lines if ln)
+
+
+def _has_fields(text: str) -> bool:
+    """True when a marker body holds at least one ``Key: value`` field line of the ask block."""
+    fields = ask_format.parse(text)
+    return any(
+        fields[key]
+        for key in (
+            "category",
+            "context",
+            "options",
+            "recommend",
+            "risk",
+            "evidence",
+            "complexity",
+            "prior_answer",
+            "reserved",
+        )
+    )
+
+
+def _bash_questions(records: list[dict]) -> list[tuple[int, str, bool]]:
+    """``(record index, --question text, unparsed)`` of every Bash ``orca orchestration ask`` call,
+    answered or not. ``unparsed`` is True when the question could not be read exactly."""
+    found: list[tuple[int, str, bool]] = []
     for k, record in enumerate(records):
         if record["type"] != "assistant":
             continue
@@ -265,20 +310,20 @@ def _bash_questions(records: list[dict]) -> list[tuple[int, str]]:
                 and isinstance(command, str)
                 and _ORCA_ASK.search(command)
             ):
-                arg = _QUESTION_ARG.search(command)
-                text = next((g for g in arg.groups() if g), "") if arg else ""
-                if text.strip():
-                    found.append((k, text.strip()))
+                text, unparsed = ask_format.read_question_arg(command)
+                if text and text.strip():
+                    found.append((k, text.strip(), unparsed))
     return found
 
 
-def _dispatch_asks(
+def _dispatch_all(
     records: list[dict], session_id: str, parse_time: ParseTime
-) -> list[AskEvidence]:
-    """A Dispatch worker's Bash ``orca orchestration ask --question ...`` with no answer yet.
+) -> list[tuple[AskEvidence, bool]]:
+    """Every Bash ``orca orchestration ask --question ...`` of the records as ``(ask, answered)``.
 
     Its id is ``tu:<tool use id>``, settled only by that tool use's own ``tool_result`` (a result
-    that only reports a timeout or offers ``--resume`` is not an answer).
+    that only reports a timeout or offers ``--resume`` is not an answer). A question that could
+    not be read exactly carries the quality id ``unparsed``.
     """
     answered = {
         b.get("tool_use_id")
@@ -289,7 +334,7 @@ def _dispatch_asks(
         and not b.get("is_error")
         and not _PENDING_RESULT.search(_result_text(b))
     }
-    asks: list[AskEvidence] = []
+    asks: list[tuple[AskEvidence, bool]] = []
     for k, record in enumerate(records):
         if record["type"] != "assistant":
             continue
@@ -303,27 +348,323 @@ def _dispatch_asks(
                 b.get("type") != "tool_use"
                 or b.get("name") != "Bash"
                 or not isinstance(tid, str)
-                or tid in answered
                 or not isinstance(command, str)
                 or not _ORCA_ASK.search(command)
             ):
                 continue
-            found = _QUESTION_ARG.search(command)
-            question = next((g for g in found.groups() if g), "") if found else ""
+            question, unparsed = ask_format.read_question_arg(command)
             if not question:
                 continue  # a --resume wait or an unreadable command names no new question
             asks.append(
-                AskEvidence(
-                    ask_id=f"ask1:{session_id}:tu:{tid}",
-                    kind="dispatch",
-                    question=question.strip(),
-                    record_uuid=record["uuid"],
-                    tool_use_id=tid,
-                    record_ts=parse_time(record.get("timestamp")),
-                    moved_on=any(r["type"] == "assistant" for r in records[k + 1 :]),
+                (
+                    AskEvidence(
+                        ask_id=f"ask1:{session_id}:tu:{tid}",
+                        kind="dispatch",
+                        question=question.strip(),
+                        record_uuid=record["uuid"],
+                        tool_use_id=tid,
+                        record_ts=parse_time(record.get("timestamp")),
+                        moved_on=any(
+                            r["type"] == "assistant" for r in records[k + 1 :]
+                        ),
+                        quality=("unparsed",) if unparsed else (),
+                    ),
+                    tid in answered,
                 )
             )
     return asks
+
+
+def _dispatch_asks(
+    records: list[dict], session_id: str, parse_time: ParseTime
+) -> list[AskEvidence]:
+    """A Dispatch worker's Bash ``orca orchestration ask --question ...`` with no answer yet."""
+    return [
+        ask
+        for ask, answered in _dispatch_all(records, session_id, parse_time)
+        if not answered
+    ]
+
+
+_KNOWN_ASK_FORMAT = "1"
+_REFLECT_STATE = re.compile(r"^## Reflect Verdict State\b", re.MULTILINE)
+_QUESTION_HEADING = re.compile(r"^## Question[ \t]*$", re.MULTILINE)
+
+
+def _split_frontmatter(text: str) -> tuple[list[str], str]:
+    """``(leading frontmatter lines, body)``; no leading frontmatter gives ``([], text)``."""
+    lines = text.lstrip("\ufeff").splitlines()
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i >= len(lines) or lines[i].strip() != "---":
+        return [], text
+    for j in range(i + 1, len(lines)):
+        if lines[j].strip() == "---":
+            return lines[i + 1 : j], "\n".join(lines[j + 1 :])
+    return [], text
+
+
+def _front_value(front: list[str], key: str) -> str | None:
+    for ln in front:
+        m = re.match(rf"^{re.escape(key)}:[ \t]*(.*?)[ \t]*$", ln)
+        if m:
+            return m.group(1).strip("\"'")
+    return None
+
+
+def _file_blocks(path: str, text: str) -> tuple[list[str], tuple[str, ...]]:
+    """``(question texts, flags)`` of the asks a file write holds; ``([], ())`` when it holds none.
+
+    A file qualifies with an ``ask_format:`` line in its leading frontmatter (any file name) or in
+    the legacy form (``.md``, ``needs_human_decision: true``, a ``## Question`` section, status not
+    ``RESOLVED``). ``ask_status: answered`` mints nothing, and neither does a Reflect tasklist.
+    """
+    front, body = _split_frontmatter(text)
+    if (_front_value(front, "ask_status") or "").lower() == "answered":
+        return [], ()
+    version = ask_format.file_opt_in(text)
+    if version is not None:
+        flags = () if version == _KNOWN_ASK_FORMAT else ("unknown_version",)
+        found = ask_format.blocks(body)
+        if found:
+            return found, flags
+        # no marker block: a legacy ask in the same file must not disappear, so read the legacy form
+    if (
+        path.endswith(".md")
+        and (_front_value(front, "needs_human_decision") or "").lower() == "true"
+        and (_front_value(front, "status") or "").upper() != "RESOLVED"
+        and not _REFLECT_STATE.search(body)
+    ):
+        m = _QUESTION_HEADING.search(body)
+        if m:
+            rest = body[m.end() :]
+            section = re.split(r"^## ", rest, maxsplit=1, flags=re.MULTILINE)[0].strip()
+            if section:
+                return [section], ("legacy_form",)
+    return [], ()
+
+
+def _file_asks(
+    records: list[dict], session_id: str, parse_time: ParseTime
+) -> list[AskEvidence]:
+    """Asks written into a file by a ``Write`` (``input.content``) or ``Edit`` (``input.new_string``).
+
+    Id ``tu:<tool use id>#<n>`` with ``n`` counting the blocks of that tool input from 0. An error
+    result and a hook denial (``ask-format:`` in the result) are not asks; no result yet gives the
+    flag ``delivery_unknown``; a later person's reply settles it. Only records already parsed are read.
+    """
+    results: dict[str, dict] = {}
+    for r in records:
+        if r["type"] == "user":
+            for b in _blocks(r):
+                tid = b.get("tool_use_id")
+                if b.get("type") == "tool_result" and isinstance(tid, str):
+                    results.setdefault(tid, b)
+    asks: list[AskEvidence] = []
+    for k, record in enumerate(records):
+        if record["type"] != "assistant" or any(
+            _is_human_reply(r) for r in records[k + 1 :]
+        ):
+            continue
+        for b in _blocks(record):
+            tool_input = b.get("input")
+            tid = b.get("id")
+            if (
+                b.get("type") != "tool_use"
+                or b.get("name") not in ("Write", "Edit")
+                or not isinstance(tool_input, dict)
+                or not isinstance(tid, str)
+                or not isinstance(tool_input.get("file_path"), str)
+            ):
+                continue
+            text = tool_input.get("content" if b["name"] == "Write" else "new_string")
+            if not isinstance(text, str):
+                continue
+            questions, flags = _file_blocks(tool_input["file_path"], text)
+            if not questions:
+                continue
+            if (
+                "legacy_form" not in flags
+            ):  # two blocks in one file, an opted-in file with no plain words
+                whole = ask_format.check(text, source="write")
+                flags = _merge_ids(
+                    flags,
+                    tuple(
+                        ask_format.FINDING_NAMES[f.id]
+                        for f in whole.findings
+                        if f.id in ("W2", "W6")
+                    ),
+                )
+            result = results.get(tid)
+            if result is not None and (
+                result.get("is_error") or "ask-format:" in _result_text(result)
+            ):
+                continue
+            if result is None:
+                flags = (*flags, "delivery_unknown")
+            moved_on = any(r["type"] == "assistant" for r in records[k + 1 :])
+            for n, question in enumerate(questions):
+                asks.append(
+                    AskEvidence(
+                        ask_id=f"ask1:{session_id}:tu:{tid}#{n}",
+                        kind="file",
+                        question=question,
+                        record_uuid=record["uuid"],
+                        tool_use_id=tid,
+                        record_ts=parse_time(record.get("timestamp")),
+                        moved_on=moved_on,
+                        source_path=tool_input["file_path"],
+                        quality=flags,
+                    )
+                )
+    return asks
+
+
+def _norm_path(path: str) -> str:
+    return path[2:] if path.startswith("./") else path
+
+
+def _dedupe_announcements(
+    asks: list[AskEvidence],
+    files: list[AskEvidence],
+    answered_dispatch: list[AskEvidence],
+    records: list[dict],
+    index: dict,
+) -> list[AskEvidence]:
+    """Announcements (design 3.2 step 7). A marker or dispatch ask in the same exchange whose
+    ``Evidence:`` names the file and whose whole normalised block equals the file's is the same
+    ask: the announcement goes and the file ask keeps its id. An answered dispatch announcement
+    removes the file ask too (its settle rule is the dispatch result). A differing text keeps both.
+    A file ask no ask names gets ``unannounced``."""
+    drop: set[str] = set()
+    kept_files: list[AskEvidence] = []
+    # Each announcement is parsed once and indexed by the file path its Evidence line names, so a file
+    # ask meets only the announcements that name its path, and a person's reply is a binary search.
+    humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
+    by_path: dict[str, list[tuple[AskEvidence, str, bool]]] = {}
+    for answered, group in ((False, asks), (True, answered_dispatch)):
+        for c in group:
+            if c.kind not in ("marker", "dispatch"):
+                continue
+            block = _norm_block(_strip_marker(c.question))
+            named_paths = {
+                _norm_path(token) for token in ask_format.parse(c.question)["evidence"]
+            }
+            for named_path in named_paths:
+                by_path.setdefault(named_path, []).append((c, block, answered))
+    for f in files:
+        path = f.source_path or ""
+        named = False
+        removed = False
+        f_block = _norm_block(_strip_marker(f.question))
+        m = index.get(f.record_uuid)
+        for c, block, answered in by_path.get(_norm_path(path), []):
+            n = index.get(c.record_uuid)
+            if m is None or n is None or _any_between(humans, min(m, n), max(m, n)):
+                continue
+            named = True
+            if block != f_block:
+                continue
+            if answered:
+                removed = True
+            else:
+                drop.add(c.ask_id)
+        if removed:
+            continue
+        kept_files.append(
+            f if named else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
+        )
+    return [a for a in asks if a.ask_id not in drop] + kept_files
+
+
+def _is_refusal(r: dict) -> bool:
+    """True when a record is a hook refusal (``ask-format:``)."""
+    if r["type"] != "user":
+        return False
+    if _text_of(r).startswith("Stop hook feedback") and "ask-format:" in _text_of(r):
+        return True
+    return any(
+        b.get("type") == "tool_result"
+        and b.get("is_error")
+        and "ask-format:" in _result_text(b)
+        for b in _blocks(r)
+    )
+
+
+def _refusal_between(records: list[dict], low: int, high: int) -> bool:
+    """True when a hook refusal (``ask-format:``) sits between two records."""
+    return any(_is_refusal(r) for r in records[low + 1 : high])
+
+
+def _any_between(positions: list[int], low: int, high: int) -> bool:
+    """True when a sorted position lies strictly between ``low`` and ``high``."""
+    i = bisect_right(positions, low)
+    return i < len(positions) and positions[i] < high
+
+
+_REPAIR_LOOKBACK = 20
+
+
+def _annotate(
+    asks: list[AskEvidence], records: list[dict], index: dict
+) -> list[AskEvidence]:
+    """Attach ``quality`` and ``fields`` to every ask and the repair link (design 3.2 steps 8, 9).
+
+    A marker, dispatch or file ask is checked as a block (a legacy file form is not); a later ask
+    that keeps every option of an earlier, hard-failing ask, passes, shares its first line and
+    follows a refusal record in the same exchange gets ``repairs=<earlier id>``. Nothing is removed.
+    """
+    hard_fail: dict[str, bool] = {}
+    done: list[AskEvidence] = []
+    for ask in asks:
+        if ask.kind == "selection":
+            done.append(ask)
+            continue
+        fields = ask_format.parse(ask.question)
+        quality = ask.quality
+        if "legacy_form" not in ask.quality:
+            result = ask_format.check(_block_text(ask), source="chat")
+            hard_fail[ask.ask_id] = result.result == "invalid"
+            quality = _merge_ids(_quality_ids(result.findings), ask.quality)
+        done.append(replace(ask, quality=quality, fields=fields))
+    ordered = sorted(
+        (a for a in done if a.ask_id in hard_fail),
+        key=lambda a: (index.get(a.record_uuid, -1), a.ask_id),
+    )
+    repairs: dict[str, str] = {}
+    # record positions of a person's reply and of a hook refusal, found once, so each candidate pair
+    # is a binary search and not a walk over the records between the two asks
+    humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
+    refusals = [k for k, r in enumerate(records) if _is_refusal(r)]
+    # earlier hard-failing asks, by first line
+    failed_by_key: dict[str, list[AskEvidence]] = {}
+    for later in ordered:
+        key = _first_line_key(_strip_marker(later.question))
+        if hard_fail[later.ask_id]:
+            failed_by_key.setdefault(key, []).append(later)
+            continue
+        # shortcut: only the latest _REPAIR_LOOKBACK failing asks with this first line are tried, so a
+        # transcript full of asks stays near-linear; raise the limit if a real transcript needs more
+        for earlier in reversed(failed_by_key.get(key, [])[-_REPAIR_LOOKBACK:]):
+            m, n = index.get(earlier.record_uuid), index.get(later.record_uuid)
+            if (
+                m is None
+                or n is None
+                or m == n
+                or _any_between(humans, min(m, n), max(m, n))
+                or not _any_between(refusals, m, n)
+            ):
+                continue
+            kept = (earlier.fields or {}).get("options") or []
+            now = (later.fields or {}).get("options") or []
+            if all(option in now for option in kept):
+                repairs[later.ask_id] = earlier.ask_id
+                break
+    return [
+        replace(a, repairs=repairs[a.ask_id]) if a.ask_id in repairs else a
+        for a in done
+    ]
 
 
 def has_human_reply(parsed: list[object]) -> bool:
@@ -340,24 +681,39 @@ def detect_asks(
 ) -> tuple[AskEvidence, ...]:
     """The open asks in ``parsed`` (the tail's records, oldest first), in record order."""
     records = [r for r in parsed if _usable(r)]
-    dispatch = _dispatch_asks(records, session_id, parse_time)
+    dispatch_all = _dispatch_all(records, session_id, parse_time)
+    dispatch = [ask for ask, answered in dispatch_all if not answered]
+    answered_dispatch = [ask for ask, answered in dispatch_all if answered]
     # A marker line that repeats a Bash ask's question in the SAME exchange is the same ask (one
     # id, the `tu:` one), answered or not: once the Bash ask is answered its marker copy must not
     # come back as a separate `rec:` ask (issue 980 follow-up, Codex P2 on PR 1111). Same
     # exchange means no person's reply between the two records; a later, independent decision
     # with the same wording is its own ask.
     index = {r["uuid"]: k for k, r in enumerate(records)}
-    bash = [(k, _first_line_key(_strip_marker(q))) for k, q in _bash_questions(records)]
+    # A question that could not be read exactly (unbalanced quote, substitution) never hides a marker.
+    bash = [
+        (
+            k,
+            _first_line_key(_strip_marker(q)),
+            _norm_block(_strip_marker(q)),
+        )
+        for k, q, unparsed in _bash_questions(records)
+        if not unparsed
+    ]
 
     def is_copy(ask: AskEvidence) -> bool:
         m = index.get(ask.record_uuid)
         if m is None:
             return False
         key = _first_line_key(ask.question)
-        for b, q in bash:
-            # equal first lines only: a short Bash question must not hide a longer marker that
-            # merely contains it (issue 1118, "Use A" against "Use A or B?")
-            if not q or q != key:
+        # a block with field lines is a copy only of an equal whole block; a bare legacy marker keeps
+        # the first-line rule (issue 1118: "Use A" must not hide "Use A or B?")
+        whole = _norm_block(ask.question) if _has_fields(ask.question) else None
+        for b, q, full in bash:
+            if whole is not None:
+                if not full or full != whole:
+                    continue
+            elif not q or q != key:
                 continue
             low, high = sorted((m, b))
             if not any(_is_human_reply(r) for r in records[low + 1 : high]):
@@ -367,7 +723,10 @@ def detect_asks(
     markers = [
         a for a in _marker_asks(records, session_id, parse_time) if not is_copy(a)
     ]
+    files = _file_asks(records, session_id, parse_time)
     asks = _selection_asks(records, session_id, parse_time) + dispatch + markers
+    asks = _dedupe_announcements(asks, files, answered_dispatch, records, index)
+    asks = _annotate(asks, records, index)
     return tuple(
         sorted(asks, key=lambda a: (a.record_ts is None, a.record_ts, a.ask_id))
     )

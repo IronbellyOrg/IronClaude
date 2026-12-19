@@ -1,0 +1,88 @@
+{
+ "agent": "audit-analyzer",
+ "notes": [],
+ "valid_pairs": 5,
+ "verdict_same": "5/5",
+ "verdict_same_where_ctl_FAIL": "5/5",
+ "found": {
+  "D1": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 1
+  },
+  "D2": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D3": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  }
+ },
+ "weakest_control_count": 3,
+ "var_counts": [
+  3,
+  2,
+  2,
+  2,
+  2
+ ],
+ "fp_ctl_max": 4,
+ "fp_var_max": 3,
+ "D1_rule": {
+  "control_5of5": true,
+  "var": "1/5"
+ },
+ "perf": {
+  "wall_s": {
+   "ctl_mean": 54.22,
+   "var_mean": 47.96,
+   "noise_spread": 4.3,
+   "ok": true,
+   "ctl_run_sd": 3.08,
+   "ok_within_run_sd": true
+  },
+  "turns": {
+   "ctl_mean": 3.0,
+   "var_mean": 3.2,
+   "noise_spread": 0.0,
+   "ok": false,
+   "ctl_run_sd": 0.0,
+   "ok_within_run_sd": false
+  },
+  "tool_calls": {
+   "ctl_mean": 12.2,
+   "var_mean": 12.8,
+   "noise_spread": 0.67,
+   "ok": true,
+   "ctl_run_sd": 0.7,
+   "ok_within_run_sd": true
+  }
+ },
+ "tokens": {
+  "startup_tokens": {
+   "ctl_mean": 28272,
+   "var_mean": 10107,
+   "saving": 18165,
+   "saving_pct": 64.3
+  },
+  "cost_units": {
+   "ctl_mean": 73230,
+   "var_mean": 55705,
+   "saving": 17525,
+   "saving_pct": 23.9
+  }
+ },
+ "rules": {
+  "verdict": true,
+  "defects_vs_weakest_control": false,
+  "false_positives": true,
+  "rule_defect": false,
+  "performance": false
+ },
+ "pass": false,
+ "pass_if_perf_judged_by_run_sd": false,
+ "total_cost_units": 826367
+}

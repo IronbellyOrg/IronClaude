@@ -1,0 +1,378 @@
+=== package gate re-run; started 2026-12-18T13:20:57Z ===
+=== make test (XDG_CONFIG_HOME = empty folder) ===
+tests/worktree_cleanup/test_verbs.py::test_retire_as_without_apply_prints_the_table_and_runs_no_write_command_and_no_fetch PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_removes_the_worktree_and_saves_everything_through_main PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[issue] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[process] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[nested] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[secret] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_the_prune_spy_reads_a_positional_reason PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree PASSED [100%]
+
+=================================== FAILURES ===================================
+________________________ test_V1_clean_tree_exits_zero _________________________
+tests/cli/test_verify_sync_hooks.py:141: in test_V1_clean_tree_exits_zero
+    assert result.returncode == 0, result.stdout + result.stderr
+E   AssertionError: make[1]: Entering directory '/home/coder/workspaces/worktrees/IronClaude/issue-989'
+E     🔍 Verifying src/superclaude/ ↔ .claude/ sync...
+E     
+E     === Skills ===
+E       ✅ ccsession-tag
+E       ✅ confidence-check
+E       ✅ sc-adversarial-protocol
+E       ✅ sc-auggie-review-protocol
+E       ✅ sc-bare-review
+E       ✅ sc-brainstorm-protocol
+E       ✅ sc-cleanup-audit-protocol
+E       ✅ sc-cli-eval-protocol
+E       ⚠️  DIFFERS: sc-closeout-protocol
+E           Files src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md and .claude/skills/sc-closeout-protocol/templates/closing-note.md differ
+E           Files src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md and .claude/skills/sc-closeout-protocol/templates/not-done-note.md differ
+E       ✅ sc-coordinator-protocol
+E       ✅ sc-crash-recovery
+E       ✅ sc-git-protocol
+E       ✅ sc-graph-protocol
+E       ✅ sc-impact-protocol
+E       ✅ sc-implement-protocol
+E       ✅ sc-init-lite-protocol
+E       ⚠️  DIFFERS: sc-issue-protocol
+E           Files src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md and .claude/skills/sc-issue-protocol/templates/flags-decision.md differ
+E           Files src/superclaude/skills/sc-issue-protocol/templates/issue-summary.md and .claude/skills/sc-issue-protocol/templates/issue-summary.md differ
+E           Files src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md and .claude/skills/sc-issue-protocol/templates/launch-prompt.md differ
+E       ✅ sc-iteration-clickup-protocol
+E       ✅ sc-iteration-plan-protocol
+E       ✅ sc-pm-protocol
+E       ✅ sc-post-release-protocol
+E       ✅ sc-pr-submit-protocol
+E       ✅ sc-recommend
+E       ⚠️  DIFFERS: sc-reflect-protocol
+E           Files src/superclaude/skills/sc-reflect-protocol/refs/report-template.md and .claude/skills/sc-reflect-protocol/refs/report-template.md differ
+E       ✅ sc-release-prep-protocol
+E       ✅ sc-release-protocol
+E       ✅ sc-release-split-protocol
+E       ⚠️  DIFFERS: sc-release-testing-protocol
+E           Files src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md and .claude/skills/sc-release-testing-protocol/templates/catalogue.md differ
+E       ✅ sc-spec-panel-stoprule-protocol
+E       ✅ sc-swarm-wizard-protocol
+E       ✅ sc-sweep-protocol
+E       ✅ sc-task-protocol
+E       ⚠️  DIFFERS: sc-troubleshoot-protocol
+E           Files src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md and .claude/skills/sc-troubleshoot-protocol/refs/report-template.md differ
+E       ✅ sc-validate-tests-protocol
+E       ✅ sc-workflow-protocol
+E     
+E     === Agents ===
+E       ✅ audit-analyzer.md
+E       ✅ audit-comparator.md
+E       ✅ audit-consolidator.md
+E       ✅ audit-scanner.md
+E       ✅ audit-validator.md
+E       ✅ auggie-reviewer.md
+E       ✅ backend-architect.md
+E       ✅ confidence-calibrator.md
+E       ✅ debate-orchestrator.md
+E       ✅ deep-research-agent.md
+E       ✅ deep-research.md
+E       ✅ devops-architect.md
+E       ✅ eval-docs-loader.md
+E       ✅ eval-run-reporter.md
+E       ✅ eval-suite-author.md
+E       ✅ evidence-validator.md
+E       ✅ finding-grader.md
+E       ✅ implement-retry-adviser.md
+E       ✅ issue-estimator.md
+E       ✅ issue-judge-t1.md
+E       ✅ issue-judge-t2.md
+E       ✅ issue-judge-t3.md
+E       ✅ issue-worker-t1.md
+E       ✅ issue-worker-t2.md
+E       ✅ issue-worker-t3.md
+E       ✅ iterplan-worker.md
+E       ✅ merge-executor.md
+E       ✅ performance-engineer.md
+E       ✅ pm-agent.md
+E       ✅ python-expert.md
+E       ✅ quality-engineer.md
+E       ✅ refactoring-expert.md
+E       ✅ reflect-reviewer.md
+E       ✅ repo-index.md
+E       ✅ requirements-analyst.md
+E       ✅ reuse-auditor.md
+E       ✅ rf-qa-qualitative.md
+E       ✅ rf-qa.md
+E       ✅ root-cause-analyst.md
+E       ✅ security-engineer.md
+E       ✅ self-review.md
+E       ✅ socratic-mentor.md
+E       ✅ system-architect.md
+E       ✅ technical-writer.md
+E       ✅ troubleshoot-analyst.md
+E       ✅ workflow-reviser.md
+E     
+E     === Commands ===
+E       ✅ adversarial.md
+E       ✅ agent.md
+E       ✅ analyze.md
+E       ✅ auggie-review.md
+E       ✅ brainstorm.md
+E       ✅ business-panel.md
+E       ✅ cleanup-audit.md
+E       ✅ cleanup.md
+E       ✅ cli-eval.md
+E       ✅ closeout.md
+E       ✅ coordinator.md
+E       ✅ design.md
+E       ✅ document.md
+E       ✅ explain.md
+E       ✅ git.md
+E       ✅ graph.md
+E       ✅ handoff.md
+E       ✅ help.md
+E       ✅ impact.md
+E       ✅ implement.md
+E       ✅ init-lite.md
+E       ✅ issue.md
+E       ✅ iteration-clickup.md
+E       ✅ iteration-plan.md
+E       ✅ pm.md
+E       ✅ post-release.md
+E       ✅ pr-submit.md
+E       ✅ recommend.md
+E       ✅ reflect.md
+E       ✅ release-prep.md
+E       ✅ release-split.md
+E       ✅ release-testing.md
+E       ✅ release.md
+E       ✅ research.md
+E       ✅ spec-panel-stoprule.md
+E       ✅ spec-panel.md
+E       ✅ swarm-wizard.md
+E       ✅ sweep.md
+E       ✅ task.md
+E       ✅ test.md
+E       ✅ troubleshoot.md
+E       ✅ validate-tests.md
+E       ✅ workflow.md
+E       ✅ worktrees.md
+E     
+E     === Hooks ===
+E       ❌ MISSING in .claude/hooks/: ask-format-check.sh (run 'make sync-dev')
+E       ✅ auggie-flag-clear.sh
+E       ✅ block-bare-python.sh
+E       ✅ codegraph-session-start.sh
+E       ✅ estimate-agent-guard.sh
+E       ✅ freshness-file-changed.sh
+E       ✅ freshness-post-read.sh
+E       ✅ freshness-pre-edit.sh
+E       ✅ freshness-session-start.sh
+E       ✅ freshness-subagent-start.sh
+E       ✅ freshness-subagent-stop.sh
+E       ✅ freshness-user-prompt.sh
+E       ✅ iterplan-worker-guard.sh
+E       ✅ launch-job-identity.sh
+E       ✅ launch-level-guard.sh
+E       ✅ launch-level-pre-push.sh
+E       ✅ reject-workspace-writes.sh
+E       ✅ require-orca-worktree-agent.sh
+E       ✅ run-ledger-record.sh
+E       ✅ sc-recommend-phase0.sh
+E       ✅ worker-stop-guard.sh
+E       ✅ pragmatic-subagent.js
+E     
+E     === Templates ===
+E       ✅ workflow/05_prd_template.md
+E       ✅ workflow/03_project_plan_template.md
+E       ✅ workflow/03_component_authoring_template.md
+E       ✅ workflow/00_mdtm_template_simple_task.md
+E       ✅ workflow/01_mdtm_template_generic_task__gfdoc.md
+E       ✅ workflow/06_architecture_proposal_template.md
+E       ✅ workflow/02_mdtm_template_complex_task.md
+E       ✅ workflow/04_feature_brief_template.md
+E       ✅ workflow/changelog_template.md
+E       ✅ workflow/01_mdtm_template_generic_task.md
+E       ✅ workflow/99_mdtm_template_generic_task_old.md
+E       ✅ documents/prd_template.md
+E       ✅ documents/operational_guide_template.md
+E       ✅ documents/GFxAI_Master_Documentation_Template.md
+E       ✅ documents/tdd_template.md
+E       ✅ documents/agent_template_analysis.md
+E       ✅ documents/supplemental-doc-creation-checklist.md
+E       ✅ documents/agent_template_qa.md
+E       ✅ documents/skill_template.md
+E       ✅ documents/roadmap_template.md
+E       ✅ documents/agent_template_worker.md
+E       ✅ documents/release-spec-template.md
+E       ✅ documents/supplemental_doc_template.md
+E       ✅ documents/technical_reference_template.md
+E       ✅ documents/readme_template.md
+E       ✅ modularization-template-review/qa-fix-summary_template.md
+E       ✅ modularization-template-review/qa-task-research-alignment_report_template.md
+E       ✅ modularization-template-review/analyst-synthesis-review_report_template.md
+E       ✅ modularization-template-review/research-notes_template.md
+E       ✅ modularization-template-review/synthetic-dnsp-finding.contract
+E       ✅ modularization-template-review/INDEX.md
+E       ✅ modularization-template-review/qa-task-validation-structure_report_template.md
+E       ✅ modularization-template-review/qa-cross-source-contradictions_template.md
+E       ✅ modularization-template-review/track-scope-map_template.md
+E       ✅ modularization-template-review/claim-evidence-matrix_template.md
+E       ✅ modularization-template-review/qa-inventory_report_template.md
+E       ✅ modularization-template-review/analyst-coverage-matrix_template.md
+E       ✅ modularization-template-review/codebase-research_template.md
+E       ✅ modularization-template-review/analyst-completeness_report_template.md
+E       ✅ modularization-template-review/analyst-gap-analysis_template.md
+E       ✅ modularization-template-review/qa-lens_report_template.md
+E       ✅ modularization-template-review/qa-consolidated-findings_template.md
+E       ✅ modularization-template-review/qa-task-validation-b2_report_template.md
+E       ✅ modularization-template-review/qa-research-gap_report_template.md
+E       ✅ modularization-template-review/qa-research-evidence_report_template.md
+E       ✅ modularization-template-review/qa-qualitative-operational_report_template.md
+E       ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md
+E       ✅ modularization-template-review/analyst-cross-validation_report_template.md
+E       ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md
+E       ✅ modularization-template-review/pipeline-complete_report_template.md
+E       ✅ modularization-template-review/qa-source-fidelity_template.md
+E       ✅ modularization-template-review/qa-research-depth_report_template.md
+E       ✅ modularization-template-review/web-research_template.md
+E     
+E     === Output styles ===
+E       ⚠️  DIFFERS: pragmatic-helper.md
+E       ⚠️  DIFFERS: pragmatic.md
+E     
+E     === Installer Registration ===
+E       ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+E     
+E     === Hooks Cross-Consistency ===
+E       ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+E     
+E     ❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+E     make[1]: Leaving directory '/home/coder/workspaces/worktrees/IronClaude/issue-989'
+E     make[1]: *** [Makefile:178: verify-sync] Error 1
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['make', 'verify-sync'], returncode=2, stdout="make[1]: Entering directory '/home/coder/workspaces/worktrees/IronClaude/issue-989'\n🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ✅ ccsession-tag\n  ✅ confidence-check\n  ✅ sc-adversarial-protocol\n  ✅ sc-auggie-review-protocol\n  ✅ sc-bare-review\n  ✅ sc-brainstorm-protocol\n  ✅ sc-cleanup-audit-protocol\n  ✅ sc-cli-eval-protocol\n  ⚠️  DIFFERS: sc-closeout-protocol\n      Files src/superclaude/skills/sc-closeout-protocol/templates/closing-note.md and .claude/skills/sc-closeout-protocol/templates/closing-note.md differ\n      Files src/superclaude/skills/sc-closeout-protocol/templates/not-done-note.md and .claude/skills/sc-closeout-protocol/templates/not-done-note.md differ\n  ✅ sc-coordinator-protocol\n  ✅ sc-crash-recovery\n  ✅ sc-git-protocol\n  ✅ sc-graph-protocol\n  ✅ sc-impact-protocol\n  ✅ sc-implement-protocol\n  ✅ sc-init-lite-protocol\n  ⚠️  DIFFERS: sc-issue-protocol\n      Files src/superclaude/skills/sc-issue-protocol/templates/flags-decision.md and .claude/skills/sc-issue-protocol/templates/flags-decision.md differ\n      Files src/superclaude/skills/sc-issue-protocol/templ...ate-review/qa-research-evidence_report_template.md\n  ✅ modularization-template-review/qa-qualitative-operational_report_template.md\n  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md\n  ✅ modularization-template-review/analyst-cross-validation_report_template.md\n  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md\n  ✅ modularization-template-review/pipeline-complete_report_template.md\n  ✅ modularization-template-review/qa-source-fidelity_template.md\n  ✅ modularization-template-review/qa-research-depth_report_template.md\n  ✅ modularization-template-review/web-research_template.md\n\n=== Output styles ===\n  ⚠️  DIFFERS: pragmatic-helper.md\n  ⚠️  DIFFERS: pragmatic.md\n\n=== Installer Registration ===\n  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js\n\n=== Hooks Cross-Consistency ===\n  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\nmake[1]: Leaving directory '/home/coder/workspaces/worktrees/IronClaude/issue-989'\n", stderr='make[1]: *** [Makefile:178: verify-sync] Error 1\n').returncode
+=============================== warnings summary ===============================
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant3_PersistentArtifact::test_canonical_subdirs_all_present
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'observed_subdirs' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant4_ZeroTrustQA::test_pass_bullet_byte_identical
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'rf_qa_text' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_runs_without_tasklist
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:90: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_does_not_launch_reflect_audit_machinery
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:109: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_does_not_write_lock_by_default
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:133: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_output_is_metadata_only
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:157: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_output_redacts_raw_payload_body
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:259: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_wrong_operand_state_mutation_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_loaded_start_index' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_sentinel_ambiguity_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_replayed_event_offset' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero - A...
+= 1 failed, 45765 passed, 100 skipped, 8 xfailed, 9 warnings in 2984.86s (0:49:44) =
+make: *** [Makefile:15: test] Error 1
+make test rc=2
+=== make lint ===
+  ✅ [Check 9]: sc:reflect-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-prep-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-split-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-testing-protocol ends in -protocol
+  ✅ [Check 9]: sc-spec-panel-stoprule-protocol ends in -protocol
+  ✅ [Check 9]: sc:swarm-wizard-protocol ends in -protocol
+  ✅ [Check 9]: sc:sweep-protocol ends in -protocol
+  ✅ [Check 9]: sc:task-protocol ends in -protocol
+  ✅ [Check 9]: sc:troubleshoot-protocol ends in -protocol
+  ✅ [Check 9]: sc:validate-tests-protocol ends in -protocol
+  ✅ [Check 9]: sc:workflow-protocol ends in -protocol
+
+=== Check 10: Workspace Suffix Blocklist ===
+  ✅ [Check 10]: no *-workspace directories under .claude/skills/
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+make lint rc=0
+=== make sync-dev ===
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:   35 directories
+   Agents:    46 files
+   Commands:  44 files
+   Hooks:     22 files
+   Templates: 52 files
+   Output styles: 2 files
+make sync-dev rc=0
+=== make verify-sync ===
+  ✅ modularization-template-review/qa-inventory_report_template.md
+  ✅ modularization-template-review/analyst-coverage-matrix_template.md
+  ✅ modularization-template-review/codebase-research_template.md
+  ✅ modularization-template-review/analyst-completeness_report_template.md
+  ✅ modularization-template-review/analyst-gap-analysis_template.md
+  ✅ modularization-template-review/qa-lens_report_template.md
+  ✅ modularization-template-review/qa-consolidated-findings_template.md
+  ✅ modularization-template-review/qa-task-validation-b2_report_template.md
+  ✅ modularization-template-review/qa-research-gap_report_template.md
+  ✅ modularization-template-review/qa-research-evidence_report_template.md
+  ✅ modularization-template-review/qa-qualitative-operational_report_template.md
+  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md
+  ✅ modularization-template-review/analyst-cross-validation_report_template.md
+  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md
+  ✅ modularization-template-review/pipeline-complete_report_template.md
+  ✅ modularization-template-review/qa-source-fidelity_template.md
+  ✅ modularization-template-review/qa-research-depth_report_template.md
+  ✅ modularization-template-review/web-research_template.md
+
+=== Output styles ===
+  ✅ pragmatic-helper.md
+  ✅ pragmatic.md
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+make verify-sync rc=0
+=== finished 2026-12-18T14:10:56Z ===

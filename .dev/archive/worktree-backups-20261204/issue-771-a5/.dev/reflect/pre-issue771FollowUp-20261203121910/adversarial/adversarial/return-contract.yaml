@@ -1,0 +1,14 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issue771FollowUp-20261203121910/adversarial/merged-output.md"
+  convergence_score: 0.94
+  artifacts_dir: ".dev/reflect/pre-issue771FollowUp-20261203121910/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "Blocking git add -f blocks staging ignored files; ignore rules are not tamper-protected (.gitignore, .git/info/exclude edits)", severity: HIGH}
+    - {id: INV-002, category: sufficiency_challenge, assumption: "Other ways to stage ignored files are denied; git apply --index, checkout <commit> -- path, read-tree, restore --staged --source stay allowed", severity: HIGH}
+  notes: "status partial: the invariant gate was BLOCKED_BY_INVARIANTS and the two HIGH items were accepted as named residual limits (source.md:12 puts a staged-path allowlist out of scope); one grade (C-007/X-001) was decided by ruling, not by agreement."

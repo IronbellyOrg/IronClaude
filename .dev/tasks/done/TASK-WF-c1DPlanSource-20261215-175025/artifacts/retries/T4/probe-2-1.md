@@ -1,0 +1,13 @@
+d849b0c199616381fcc9702d2e6054240d3848e8
+family audit-coverage
+- defect form: the "To change" list of the audit does not name a sentence the table marks "none" or "stays", and puts an E-CLK-READ meaning (stays) and its told sentence (reworded) in one bullet
+- search: grep -n -F -e E-CLK-DRIFT -e 'SKILL.md:106' -e 'SKILL.md:111' -e 'status.md:3' -e 'row 817' -- .dev/brainstorms/20261210-iteration-clickup-skill/c1d-told-audit.md
+- before: 12 (E-CLK-PAGE-CAP row, SKILL.md:111), 13, 15 (row 817), 16 (E-CLK-DRIFT), 24 (SKILL.md:106), 25 (SKILL.md:111), 26 (status.md:3); lines 33 to 44 (the "To change" section) name none of E-CLK-DRIFT, SKILL.md:106, SKILL.md:111, status.md:3 or row 817
+- coupled sites: audit lines 33 to 44 (the list), line 42 (the "Sentences that stay" paragraph, which also names the E-CLK-READ sentence among those that stay while line 35 rewords it)
+family audit-false-claim
+- defect form: a row says "no verb raises it" or "not built in this version" for a code that a built verb can raise
+- search: grep -n -F -e E-CLK-APPROVAL-STALE -e E-CLK-NOT-APPROVED -e E-CLK-DELETE-REFUSED -e E-CLK-WRITE-UNKNOWN -e E-CLK-WRITE-FAILED -e E-CLK-DRIFT -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/approvals.py src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/state.py src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/gh_read.py
+- before: only lib/approvals.py:35 (STALE = "E-CLK-APPROVAL-STALE"), :46 and :70 (docstrings); lib/approvals.py raises it at :59 (_strip_bytes) and :125 (digest), and iterclick.py:2856 (approvals.digest) and :2871 (check_codes_only_in_block, through strip_block) reach them from the built preview verb after :2847 and :2852 wrote preview.json and the owner files; no other code of the search is in any of the five driver files
+- coupled sites: audit row 18 (the STALE row, the false sentence), audit line 3 (the method paragraph, "the C-0 probe" wording, note F2.3), audit rows 19 to 23 (the other "not built in this version" rows, which the search shows are true: no driver file names those codes)
+after (family audit-coverage): lines 13,15,16,24,25,26 (table) and 41 to 53 (the list now names E-CLK-DRIFT, SKILL.md:106, SKILL.md:111, status.md:3, row 817 and separates the E-CLK-READ meaning from its told sentence)
+after (family audit-false-claim): row 18 now names approvals.py:59 and :125, iterclick.py:2856 and :2871 and :2847 and :2852; the other not-built rows (19 to 23) unchanged

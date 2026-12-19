@@ -1,0 +1,67 @@
+{
+  "schema": "iteration-clickup-vocabulary/1",
+  "about": "Every closed word list of the skill. Scripts and tests both read this file; a word outside its list is refused. Each list is non-empty and holds no word twice.",
+  "story_outcomes": [
+    "done",
+    "cancelled",
+    "rolled-over-unchanged",
+    "rolled-over-reassigned",
+    "newly-planned",
+    "dropped",
+    "handled-elsewhere"
+  ],
+  "unresolved_states": ["unclear", "unknown"],
+  "how_words": ["duplicate", "replaced", "merged-into", "split-into", "moved"],
+  "old_item_actions": ["close", "comment", "reassign", "leave", "close-duplicate"],
+  "journal_events": [
+    "intent",
+    "created",
+    "verified",
+    "already-correct",
+    "drift",
+    "failed",
+    "unknown",
+    "missing",
+    "inaccessible",
+    "adopted",
+    "imported",
+    "released",
+    "duplicate",
+    "deleted-probe"
+  ],
+  "item_states": [
+    "intent",
+    "created",
+    "verified",
+    "unknown",
+    "missing",
+    "inaccessible",
+    "closed",
+    "deleted-probe"
+  ],
+  "item_kinds": ["feature", "task", "legacy-parent", "legacy-task", "probe"],
+  "op_words": ["create", "close", "comment", "reassign", "update-text", "delete"],
+  "approval_kinds": ["push", "rollover", "handmade", "probe-delete"],
+  "ruling_kinds": ["adopt", "handled", "decided", "recreate", "reassign"],
+  "channels": ["chat", "relay"],
+  "channels_not_yet_allowed": ["dashboard"],
+  "outcomes": ["awaiting-approval", "complete", "partial", "skipped", "stopped"],
+  "waits": [
+    "preview approval",
+    "push approval",
+    "rollover approval",
+    "hand-made approval",
+    "iteration-key ruling"
+  ],
+  "write_kinds": ["create", "update", "reassign", "close", "comment", "move"],
+  "priority_words": {
+    "1": {"word": "urgent", "status": "UNVERIFIED"},
+    "2": {
+      "word": "high",
+      "status": "verified",
+      "evidence": "design section 15: the Iteration 4 items as pushed carry priority high"
+    },
+    "3": {"word": "normal", "status": "UNVERIFIED"},
+    "4": {"word": "low", "status": "UNVERIFIED"}
+  }
+}

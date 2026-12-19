@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/issues/816/worker-plan/nested/reflect-1/adversarial/merged-verdict.yaml"   # human form: <artifacts_dir>/merged-reflection.md
+  convergence_score: 0.71        # 12 of 17 debated points; under the 0.80 default, which gates only a round 3 at depth deep
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-816/.dev/issues/816/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/"
+  status: "success"              # merge complete; one grade dispute (B-3) decided by the grading rule
+  base_variant: "card 2 (qa, haiku class)"   # identity_mismatch_suspected; claims re-checked
+  unresolved_conflicts: 5        # X-002, C-001, C-009, C-019, U-006: one issue, the grade of the combined byte-budget test
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []     # no HIGH-severity UNADDRESSED item; I6 (read-access time) is LOW

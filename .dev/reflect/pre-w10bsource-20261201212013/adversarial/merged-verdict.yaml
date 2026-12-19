@@ -1,0 +1,10 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.93
+base_variant: "reviewer-2 (qa, opus-class alias)"
+source_cards: [reviewer-cards/reviewer-1-card.md, reviewer-cards/reviewer-2-card.md]
+merged_findings_path: adversarial/merged-verdict.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+fallback_mode: true
+independence_caveat: "Rounds 1, 2, 2.5 and the merge ran inline in one orchestrator agent; the two advocate sub-agents never returned. Agreement is therefore less independent than a real debate. Copied from the adversarial return contract; nothing invented here."
+counts: {blocking: 4, medium: 5, note: 3}

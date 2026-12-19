@@ -1,0 +1,117 @@
+input_tree_sha256: 9b24da7eef0e9cdf339d58013ada9c38d5489353526f1cda686838a7cefbf282
+file_count: 57
+file_list:
+  - path: .dev/brainstorms/20261209-iteration-planning-skill/design-spec.md
+    sha256: 53d0004af2f5612a288105bee48ad833d0448a98c2d4f8893a2b9eff5126b8db
+  - path: .dev/brainstorms/20261209-iteration-planning-skill/merged-requirements.md
+    sha256: f49e68dfb97c9a90f155d33e841f218f3ad6eaaa327ac04f375bb58078817c94
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-141042/TASK-WF-buildIncrementI2-20261214-141042.md
+    sha256: c12f4f4cedd1c4f8b72631c421ccf2776df14f19287dd5d366b5109130333891
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-141042/source.md
+    sha256: 2ff62764b49495ddb9416d229ac16da55cd71b429d1449f8b172b4cadf7efa6c
+  - path: CHANGELOG.md
+    sha256: d19dd591eb8a545366e2049bce35b589bab3daeedaba5bfa061ea8aa151f277a
+  - path: docs/designs/sc-iteration-plan.md
+    sha256: 2b7ac9510d4337f3141a753e31b5b461c24968341efcb9386f7b02057a9cee74
+  - path: docs/user-guide/commands.md
+    sha256: e99111f8dec315c3722747ab5938aa5d756752bd436dadd15c8f2ec8ac4dbbed
+  - path: src/superclaude/commands/iteration-plan.md
+    sha256: 1b44a7072673c1f99194c1528fa15f811371a9783e00ad5f1aae261c99e8029d
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: b6188423049a63d43fdc6cac8ba23b3dab10185967f5e579f364692617016e6c
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+    sha256: 23c0f23cf2468fd063def53ff46bfa4a3d85fd0cf5590b5afe7fa4a1bb46a7d9
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+    sha256: 57bb215829e5a53590babba99dcef831344dbc5d2e042524a542186887c69c09
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/data/release-pieces.json
+    sha256: 8b350bd256358a68a2dabf8aa5373d89ea9ce1b2e96b8866a5a4505584b14a25
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
+    sha256: 94824f57352b6ec0b17e30a39597899732677ac6108df12e4cd9f15c3578738d
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json
+    sha256: a3f9e7a0f824222e7c9303d2e05a77842c559a166e60e1f67fd274a9c9ac24df
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+    sha256: 5b606ebbdb8170fcda334a0242299321f2e20ea0181b5ca744b35805f5178dcf
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+    sha256: 6d268db85b341246329abf56c8a3b5ca47b26d95d83c0dd6e202819179fc9574
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/errors.md
+    sha256: f193007ca3f848daa2b1e5880d69a289da6d8636e6f6a0187bc10a6a645b649f
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/files.md
+    sha256: 07cc4c01ba9eb88f51623e4dd8bc5861bbcb2a4c6f5791c41a9a59d5e1d99172
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+    sha256: e68fc7a8aada8bfd0264cfcd9e204241ce9a35791b3d6c94bf81412b5f70def6
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+    sha256: 078e43029ae610a7fc0e8bd481b828f128a09de2875cced6a6540e3f989e105a
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+    sha256: 2fe131db4c959a575ec1fe1d2b4266765c78742fd6394e227df04aa39e385bb7
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+    sha256: 04929c199ac997efa2c932540fc622c1e4c540ed52bfc6965e03d79126cd515b
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+    sha256: d5acda7f8836769243136ff9a0b0c3b25826ab11e22cf31c70f9ff0e37c705e8
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py
+    sha256: a4f5f28eddc700b1d8970fe5b84dda4ab79bb63bed7416d19ecdbe91e5ed0bed
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py
+    sha256: 9b232ec3fa6fe92b298fcca1a6ef5336aa16f408ce4c5f4b1527ae43922e2e75
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py
+    sha256: 495762d9e552e592a785ef26eafea027c167dd4f79f8c1a79152ed393a63f5d7
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py
+    sha256: 4edb066508c80bf658037c45b95b7aae1f1f085b33f6be233783db2e8a9534df
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py
+    sha256: 4393d53018743db1da0d82969aad86f4e86c125e5040da7c033993d515b9d556
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/qa.py
+    sha256: 1c5094e6901c8bf5d715f3313d7754630b6d088ef745fe14ebbf8e83e5bd9ff6
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
+    sha256: ec21fb52f6923a8dd9e1ada6fe437824b8560f4c89ff51c7542cf1684134d723
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
+    sha256: 1abd04f6d693eb6fe80fad7272b540356758db1d37c583915cad016ccf2945c8
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py
+    sha256: 24963ecad50ba43190fab2c771f645e59246c3aa4a82c572c193d1da0027091a
+  - path: src/superclaude/skills/sc-iteration-plan-protocol/templates/build/approval-brief.md
+    sha256: bc518f656a8d1969bfb9ea8ee8e208854e291abefc01e5709f9256b2cb61d492
+  - path: tests/cli/eval/test_claude_process_adapter.py
+    sha256: 7d21778e574704d01a571f5340055da4fe66c18208ac72c3455e6d2369b48fe0
+  - path: tests/skills/iteration_plan/conftest.py
+    sha256: 0621e5c1bcf56f7bc472e9117cc4fb68e6b9cccd4c1a96bc7b5742e02827aa29
+  - path: tests/skills/iteration_plan/replay_data.py
+    sha256: 23a26731468b369c180845395c131aa4aa09448e25596f60e715d47543b1ad14
+  - path: tests/skills/iteration_plan/snapworld.py
+    sha256: ed382bf93e7a05c3e386edf686fe7398aa53b4d17ddb2345f297e14e19ed9c07
+  - path: tests/skills/iteration_plan/test_blocked_by_read.py
+    sha256: b89ed6ce98b6c770a7f1b142fd076d7e5a50977ec163dbfc9b05edf92f44fb1e
+  - path: tests/skills/iteration_plan/test_brief.py
+    sha256: 897b5b2d19a557dd96166f6b2c8c13932f8bd4969e830d6fc844c3b414f2809d
+  - path: tests/skills/iteration_plan/test_driver.py
+    sha256: db25a13ac21a56648a01e81570480d0358859bc213014872b99e6341b369194d
+  - path: tests/skills/iteration_plan/test_external_blockers.py
+    sha256: d13c303b559d7d25ee10850ab79f76becedd445c67dc08e5c55424e2356d38e5
+  - path: tests/skills/iteration_plan/test_gh.py
+    sha256: 5dbf5918ff31a639b669bd9701623e406ab9fd1c36bdd45be75d88331e1f6e6d
+  - path: tests/skills/iteration_plan/test_live_smoke.py
+    sha256: 1185f794a64415fef3b94a020716e0c4c165a719feba5152ca437e307052ce1c
+  - path: tests/skills/iteration_plan/test_map.py
+    sha256: 6c82e1b66a9f31cb0da656a6d1f4eb89fd1e80239f870f782a8c421c9a063d37
+  - path: tests/skills/iteration_plan/test_never_overwrite.py
+    sha256: 7c0d1fcea786a05211d33eebf350be0b7d0bf82a9cf07432acf024f1986c3ab4
+  - path: tests/skills/iteration_plan/test_release_order.py
+    sha256: fd2bd691b79158858ccd93b2528710397b45907dd992e812e85787f1b384cb31
+  - path: tests/skills/iteration_plan/test_render_status.py
+    sha256: 0b1d003d6896e68d1aed6c127a6c94708923f500e85ee5989c7db5a24a6f7fa3
+  - path: tests/skills/iteration_plan/test_replay_fixture.py
+    sha256: 75affdfb0d21a9943c59e029728854f41fc91bc7d57eba7012c77982d263cef5
+  - path: tests/skills/iteration_plan/test_review_loop.py
+    sha256: 170c0a425b681063fb1c1925bdaec366e4bc08a0fdd0b9723e5a07c5f8d15793
+  - path: tests/skills/iteration_plan/test_rulings.py
+    sha256: 13e91f5f1f65630ce60c3ec513b3ea7463b260edaa05eb06b657b77ac9011649
+  - path: tests/skills/iteration_plan/test_select.py
+    sha256: 1ccaa501112a4da2ca759275370e3f341b118fc7602ef6e76e04795d283a311f
+  - path: tests/skills/iteration_plan/test_state.py
+    sha256: f4a4e076808a881df10dadc1069ff5eb51472d5c72cb14b20b144de0b9eca51a
+  - path: tests/skills/iteration_plan/test_untrusted_sites.py
+    sha256: 94e8d118bf77c2a69f36396b1c308a7d61da5aea98c92c8e73d73bead31211e0
+  - path: tests/skills/test_issue_prepare.py
+    sha256: 6362d90c062808a412f9173a5ea3ff4bda1fa4b7d30f879062f7d4a97a953518
+  - path: tests/skills/test_iteration_plan_protocol.py
+    sha256: 7113dabf4fb2956ea9713dd3e40356bb24d3cd680310c83344a4d4f861176dad
+  - path: tests/skills/test_iteration_plan_return_contract.py
+    sha256: 5f79f387d591ce835db43777bf229bad36e29837cfca95a7ec39a7c29212e65a
+  - path: tests/skills/test_worker_contract.py
+    sha256: cecb2a19bec9642792a5b5348c7605c980765b0a92c4a47df6e60db8adad0902

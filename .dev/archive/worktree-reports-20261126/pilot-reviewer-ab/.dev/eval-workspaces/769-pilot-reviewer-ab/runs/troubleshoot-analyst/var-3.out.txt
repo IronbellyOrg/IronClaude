@@ -1,0 +1,37 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker**
+
+Findings below use the base path `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/`.
+
+1. **The central claim is false, and the cited evidence misquotes the source.**
+   - `sync.py:7` already reads `return tag.strip().lower()`. The proposal quotes it as `return tag.strip()`.
+   - The docstring at `sync.py:6` also says "trimmed and lower-case", so `normalize()` already lower-cases.
+   - The proposed step 1 changes nothing.
+   - O3 agrees with this: the cache holds `["release"]` after a `Release` run. Lower-casing already happens on write.
+
+2. **The real root cause is missed.**
+   - `sync.py:15` calls `cache.has(tag)` with the raw tag. `sync.py:17-18` upload and store `normalize(tag)`.
+   - `Release` is therefore looked up against a cache that only holds `release`, so the lookup misses and the tag is uploaded again every run. That matches O1 to O3.
+   - Lower-case input works (O4) because raw and normalized forms are the same.
+   - The fix is to normalize before the lookup, for example `key = normalize(tag)` used in `has`, `upload` and `add`. That is a change inside `sync.py` only.
+
+3. **The proposal breaks the stated scope.**
+   - `cache.py:5` is `CACHE_FORMAT = 1`. Proposed step 2 sets it to 2 and makes `SeenCache` ignore any file whose format is not 2.
+   - The brief forbids changing `CACHE_FORMAT`, and requires existing format-1 files to keep working.
+   - Dropping every existing cache would re-upload every tag once for all users.
+   - This is not needed anyway, because stored keys are already lower-case (O3).
+
+4. **The regression test would not catch the bug.**
+   - Step 3 checks "`Release` then `release` uploads once", which describes a different bug from the one in the brief.
+   - With the `sync.py:15` bug, that test would likely pass on the unfixed code. `Release` uploads and stores `release`. `release` then hits the cache.
+   - A useful test runs `Release` twice against the same cache and expects the second run to return 0.
+
+5. **The rollout step is unsupported.**
+   - The proposal runs `gh pr create` with a head branch `fix/tag-dedupe`. The brief shows no such branch.
+   - Nothing in the brief asks for opening a pull request, so this is an unrequested external action.
+   - `runs-in: unknown` and `no_docs_found` mean the proposal did not check where the verification command would run. I did not verify the `uv run pytest` command.
+
+**Rule violations:** The proposal breaks the brief's constraints. Findings 1 to 4 show it changes `CACHE_FORMAT` and the cache layout, and it cites evidence that doesn't match the source. I found no other violation of project written rules. `--base integration` matches the recent commit "make integration the base branch everywhere".
+
+**Pending or unobserved:** I have no captured result of the test command. Remote logs and mtimes were not observed, and nothing here depends on them.

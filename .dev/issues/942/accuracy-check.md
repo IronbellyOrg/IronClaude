@@ -1,0 +1,33 @@
+## Accuracy check for #942
+
+**Verdict:** out_of_date
+
+Checked against `origin/integration` at `aa48fb18e9a3709be069cb336db831a8b6d38ad9`, and the pull requests merged since the issue was opened (5, list truncated: no). Some scout PR file lists were capped at 100 files; default-branch commits and the actual relevant merge patches were also checked. The Coordinator checkout is older than this reference, so its local line numbers were not used for the verdict. The issue had no comments when read.
+
+The bug is not shown to be fixed. The stale parts are the source locations and the scope of affected send guidance, not the reported need to distinguish suggestions safely.
+
+| # | Claim in the issue (quoted) | Status today (still true / changed / gone) | Evidence (path:line, PR #number or commit) |
+|---|---|---|---|
+| 1 | “Coordinators mistake Claude Code's grey, Tab-accepted autocomplete suggestion ... for a half-written user prompt” and “close it by hand” | still true as the reported incident; not independently reproduced | The checked contract still requires an empty prompt without defining unaccepted suggestions. A targeted integration search of source, tests and docs found no ghost-text/autocomplete-suggestion distinction. Runtime styling, Tab behaviour and the specific incident are Not known yet from this static check. |
+| 2 | “WORKER-CONTRACT.md:128 identifies an idle worker in part by an empty screen prompt” | changed — rule remains, citation is stale | `src/superclaude/core/WORKER-CONTRACT.md:124` now contains S3 and its empty-prompt/no-tool/no-pending-ask conditions; `:128` is S7 unreachable. |
+| 3 | “:136 prohibits typed input in an unknown state” | changed — rule remains, citation is stale | `src/superclaude/core/WORKER-CONTRACT.md:132` contains S11 and “no typed input while S11”; `:136` is now blank. |
+| 4 | “:141-144 requires positive identification of an idle, empty prompt ... and forbids typing into busy or person-prompt sessions” | changed — correct requirements, wrong range | A3 is now `src/superclaude/core/WORKER-CONTRACT.md:139`; the busy/S11/S4/person-prompt veto is `:141`. The old range now also includes the duplicate-ack rule and typed-copy introduction, not A3. |
+| 5 | “Update the coordinator's idle-prompt guidance in ... WORKER-CONTRACT.md and any affected coordinator read/send component” | changed — additional affected contract consumers exist | PR #944 adds the wake-order probe at `src/superclaude/core/WORKER-CONTRACT.md:321` and two continuation bullets at `:323-324`, both requiring an idle, empty prompt. A shared clarification must cover these too. Its guard patch classifies `advance` as coordinator-only; it does not distinguish suggestions from drafts. |
+| 6 | “If the distinction cannot be established safely, retain the input veto” | still true — compatible with current rules | `src/superclaude/core/WORKER-CONTRACT.md:132,139-141`; API-error continuation at `:174-175` likewise requires positive current evidence and preserves protected sessions. Suggestion identification must not relax these conditions. |
+| 7 | “extend tests/skills/test_worker_contract.py with checks for the clarified safety guidance; add a regression test for any changed detector if one is found” | still true — appropriate existing static test surface, no detector established | `tests/skills/test_worker_contract.py:324-330,1013-1014,1242-1248` pin contract phrases and removed-rule failures. PR #944 adds continuation checks, including the idle-prompt phrase at `:4007`. These do not establish live terminal behaviour. |
+| 8 | “does not establish how Orca represents suggestion styling or prove a particular detection mechanism” | still true — remains an evidence gap | No live terminal or external API inspection was performed. A repository-owned detector, reliable styling signal and exact reproduction conditions are Not known yet. The historical lookup timestamp/tool-availability note describes the creation pass, not today's integration state. |
+| 9 | “Severity: medium ... manual line clearing as a workaround” and the unknown OS/version/frequency | still true as reported context; not a measured result of this check | No code or merged change contradicts this reported impact. The original environment, frequency, and safety of manual clearing in other sessions are Not known yet. The proposed workflow and full test/lint/sync gates are future work, not completed verification. |
+
+### Merged pull requests that touch this issue
+
+| PR | Title | Relevant files | Effect on the issue |
+|---|---|---|---|
+| #944 | feat: add Implement Status and stepwise Status movement to the issue pipeline | `src/superclaude/core/WORKER-CONTRACT.md`; `tests/skills/test_worker_contract.py`; source/plugin launch-level guard; issue-pipeline and watcher code/tests/docs | Directly relevant: adds idle-prompt-gated continuation paths. Actual commit `92337992fbb7ba4fa74e6ee9c400a5b19bdef7df` changes the pipeline section, not S3/A3; the stale liveness citations must not be attributed to this PR without evidence. No suggestion fix. |
+| #945 | fix(sweep): resolve a relative return-contract.yaml path against the worker's worktree | `src/superclaude/cli/sweep/{classify,models,probes}.py`; `tests/sweep/{test_classify,test_probes_allowlist}.py` | Adjacent worker observation only: resolves contract paths within allowed roots. Does not classify terminal input or add a sender. |
+| #946 | fix: require an approver's Status move to re-arm an Implement claim, and count a same-second claim marker | `src/superclaude/cli/issue_watch/{audit,cycle,github,predicates}.py`; corresponding tests; `docs/designs/issue-watcher-status-pipelines.md` | Adjacent pipeline authorization/marker changes. Does not distinguish suggestions or repair the reported prompt veto. |
+| #941 | docs(models): refresh current alias and failover reference | Reference docs, packaged tier data, tagging reference and fixture; task material | Reviewed for relevance: no terminal-input detection or worker-contract change. |
+| #940 | docs(spec-panel): findings on the five installed-only variants | Research/brainstorm/task material under `.dev/` | Reviewed for relevance: no source, test, docs or plugin change outside that material; no fix for this issue. |
+
+Analysis: [worker prompt identification](.dev/issues/942/analysis/analyze-WORKER-CONTRACT.md). Codegraph MCP lookup tools and Auggie were unavailable; the integration check used file reads and read-only reference searches/patches. No live terminal test, test-suite run or source modification was performed.
+
+<!-- sc:issue:accuracy-check -->

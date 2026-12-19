@@ -1,0 +1,9 @@
+Assumes D1-a is approved before implementation and PR 1325 supplies the baseline. Hours exclude waiting for approval. The authoritative FR-012 source path is not supplied; its revision is included below without inventing a path. No scheduler changes are included.
+- p1 | design | 1 hours |  | Trace checkout-dependent module calls, select a trusted working directory outside the checkout, define explicit root propagation, and revise FR-012 in its authoritative source once located
+- p2 | code | 2 hours | src/superclaude/cli/engine/worker.py, src/superclaude/cli/engine/cli.py | Launch every module from the trusted directory and pass an explicit absolute checkout root; retain existing environment cleaning unless tests prove a particular safeguard unnecessary
+- p3 | code | 0.75 hours | src/superclaude/cli/sweep/module.py | Make the sweep module use the explicit checkout root for checkout-dependent operations, assuming changes can stay within its module adapter
+- p4 | code | 0.75 hours | src/superclaude/cli/asks/module.py | Make the asks module use the explicit checkout root for checkout-dependent operations, assuming changes can stay within its module adapter
+- p5 | tests | 1.5 hours | tests/engine/test_worker.py, tests/engine/test_cli.py | Replace checkout-cwd expectations and test root propagation plus hostile-checkout relative executable and startup-option regressions
+- p6 | tests | 1 hours | tests/sweep/test_module.py, tests/asks/test_module.py | Add module tests proving checkout operations target the explicit root from an unrelated trusted directory, assuming dedicated module test files; run the engine, sweep and asks suites and resolve regressions
+- p7 | docs | 1 hours | docs/developer-guide/sweep-engine.md | Describe the revised FR-012 rule, trusted working directory, explicit root contract and retained environment safeguards without implying this change schedules engine ticks
+- Total: 8 hours

@@ -1,0 +1,66 @@
+# Per-card blind calibration (Wave 3C), second review of TASK-WF-designSpecRev1-20261217-215617.
+# Calibrator: confidence-calibrator (opus; same class as reviewer 3, so calibrator_diversity: degraded).
+cards:
+  reviewer-1:
+    reviewer: analyzer (sonnet requested)
+    C: 0.81
+    dimensions:
+      citation_grounding: 0.80
+      coverage_completeness: 0.85
+      deviation_classification_clarity: 0.70
+      risk_surface_coverage: 0.78
+      recommendation_actionability: 0.90
+    per_finding:
+      R1-1: 0.80
+      R1-2: 0.85
+      R1-3: 0.55
+      R1-4: 0.85
+      R1-5: 0.75
+      R1-6: 0.85
+      R1-7: 0.80
+    escalation_recommendation: escalate
+    notes: |
+      Quotes match plan lines. The M-2, M-3 and M-8 quotes sit at source.md:333, 334 and 339, not the lines the card cites.
+      R1-3 is weak: merged-requirements.md:416 says a mirror with no registered source is read as complete history.
+      R1-1 "no git call" can also be read as banning only git writes, so Blocking is debatable.
+  reviewer-2:
+    reviewer: qa (haiku requested)
+    C: 0.81
+    dimensions:
+      citation_grounding: 0.88
+      coverage_completeness: 0.85
+      deviation_classification_clarity: 0.75
+      risk_surface_coverage: 0.70
+      recommendation_actionability: 0.88
+    per_finding:
+      C13: 0.55
+      C25: 0.80
+      A01: 0.85
+      A02: 0.80
+    escalation_recommendation: escalate
+    notes: |
+      A01 and A02 hold (requirements 404 and 408; plan:48; plan:251; source.md:333).
+      C13 is real but may be too strong as Blocking: coordinator-side behaviour sits in held contract edits (plan:22).
+      C25: the N-1..N-6 ids come from the plan (plan:19); the card's mapping to tasks is inferred.
+  reviewer-3:
+    reviewer: refactorer (opus requested)
+    C: 0.86
+    dimensions:
+      citation_grounding: 0.93
+      coverage_completeness: 0.80
+      deviation_classification_clarity: 0.80
+      risk_surface_coverage: 0.85
+      recommendation_actionability: 0.92
+    per_finding:
+      R3-1: 0.92
+      R3-2: 0.80
+      R3-3: 0.75
+      R3-4: 0.88
+      R3-5: 0.85
+      R3-6: 0.72
+      R3-7: 0.88
+      R3-8: 0.55
+    escalation_recommendation: stop
+    notes: |
+      Citations in the plan, scripts/worktree_cleanup.py 4143-4220 and 4370-4398, module.py 101-103 and 128-146, and test_callsite_static.py 61-62 all read as quoted.
+      R3-8 is task size, not a departure from the spec. R3-6 is an inferred cycle that nothing demonstrates.

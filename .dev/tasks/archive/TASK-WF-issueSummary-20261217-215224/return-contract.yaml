@@ -1,0 +1,29 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issueSummary-20261217-214026
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 12, "note": 1}
+medium_pass: used
+review_verdict: FAIL
+open_blockers: ["FR-1"]
+fix_cycles: 2
+reviewed_plan_sha256: 739a8bc328dfb2af0ffcc5eeef79cc00ce51f011a394bb5571791030443fa36b
+status: partial
+slug: TASK-WF-issueSummary-20261217-215224
+plan_path: ./TASK-WF-issueSummary-20261217-215224.md
+source_path: ./source.md
+source_origin: .dev/issues/1444/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1444/.dev/reflect/pre-issueSummary-20261217210357/final-review/REPORT.md
+unresolved:
+  - "open blocker FR-1 after 2 fix cycles and the one Medium pass: Task 4's red-green method (swap models.BUNDLED by monkeypatch) does not reach the ccsession subprocess that the launch-based new tests use; the package is marked review_verdict FAIL and the plan gate refuses it"
+  - "first review (reflect REPORT.md, Tier 2 panel) found 2 blocking findings (MF-1, MF-2), repaired in cycle 1; the owner's Tier 0 order change (gpt-6.3-astra first, claude-fable-5-1 second, 2026-12-17) was applied as cycle 2 (OWN-1) and counts as a fix cycle in the supersedes chain"
+  - "4 Medium ids of the first two reviews were prose, not findings-v2 rows, so the Medium route read them as unreadable ids; they were restated in re-review-2/medium-findings.md and 7 of 8 were repaired (MF-6 rejected as stale)"
+  - "open Medium follow-up candidates from the final review: FR-2 (Task 4 'the new tests fail' overstated), FR-3 (Task 9 jq exit codes), Task 9 does not say to run make sync-dev; Note FR-4 (Task 6 footnote points to this package's evidence)"
+  - "reflect first review status partial: convergence BLOCKED_BY_INVARIANTS (INV-001 to INV-003), reviewer 2 identity mismatch suspected; see .dev/reflect/pre-issueSummary-20261217210357/REPORT.md"
+  - "no handoff run: /sc:implement refuses a package marked review_verdict FAIL"
+  - "SUPERSEDED by TASK-WF-issueSummary-20261217-220029: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issueSummary-20261217-220029

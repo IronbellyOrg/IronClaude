@@ -1,0 +1,24 @@
+=== make install (coordinator ruling: install-ruff-then-accept-rest) ===
+ + coverage==7.18.0
+ + librt==0.17.0
+ + mypy==2.5.0
+ + mypy-extensions==1.2.0
+ + numpy==2.4.6
+ + pathspec==1.1.1
+ + py-cpuinfo2==10.1.1
+ + pytest-benchmark==5.3.1
+ + pytest-cov==7.1.0
+ + ruff==0.15.20
+ + scipy==1.17.1
+ ~ superclaude==6.4.1 (from file:///home/coder/workspaces/worktrees/IronClaude/issue-989)
+
+✅ Installation complete!
+   Run 'make verify' to check installation
+make install rc=0
+=== rerun of the 3 failing tests ===
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:571: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-916/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+========================= 1 failed, 2 passed in 2.50s ==========================

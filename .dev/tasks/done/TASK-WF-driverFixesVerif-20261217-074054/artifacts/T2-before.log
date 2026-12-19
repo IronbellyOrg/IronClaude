@@ -1,0 +1,13 @@
+E   assert (1 == 0)
+_ test_a_row_kept_from_an_old_projection_file_gets_the_snapshot_authors_and_not_an_empty_cell _
+tests/skills/iteration_plan/test_ongoing_live.py:333: in test_a_row_kept_from_an_old_projection_file_gets_the_snapshot_authors_and_not_an_empty_cell
+    assert facts_rows(box)["WEB-12"]["pr_authors"] == "someone-outside"
+E   AssertionError: assert '' == 'someone-outside'
+E     
+E     - someone-outside
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_an_old_projection_file_keeps_what_the_snapshot_knew_and_reports_no_false_drift
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_the_first_live_read_over_an_old_projection_file_reports_no_false_drift
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_a_row_kept_from_an_old_projection_file_gets_the_snapshot_authors_and_not_an_empty_cell
+================== 3 failed, 1 passed, 29 deselected in 0.65s ==================
+rc=0
