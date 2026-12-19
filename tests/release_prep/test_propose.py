@@ -390,6 +390,9 @@ def test_an_unlabelled_heading_is_named_and_no_version_is_picked(world, call):
         ((6, 1, 0), (set(),) * 3, (set(),) * 3, ["### Fixed: a"], ("6.1.1", "Z")),
         # no roll over: a minor part after 6.9.0 is 6.10.0
         ((6, 9, 0), (set(),) * 3, (set(),) * 3, ["### New: a"], ("6.10.0", "Y")),
+        # the cutoff: 19 headings that are not Fixed give Y, 20 give X
+        ((6, 1, 0), (set(),) * 3, (set(),) * 3, ["### New: a"] * 19, ("6.2.0", "Y")),
+        ((6, 1, 0), (set(),) * 3, (set(),) * 3, ["### New: a"] * 20, ("7.0.0", "X")),
     ],
 )
 def test_pick_raises_the_part_the_rule_gives(newest, then, now, heads, expect):
