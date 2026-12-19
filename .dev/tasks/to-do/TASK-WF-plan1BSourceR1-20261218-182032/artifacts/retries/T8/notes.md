@@ -1,0 +1,4 @@
+177a77319a7137eeacc7ee72c7032cf4c2a3ee2c
+A1 r1-1 F8.1 note src/superclaude/cli/review/decide/eval/cases.py:824-828 ac=T8.AC1 n,n,n,n In the comment form, dropped records the left-out transcript excerpts and standing rules only when the spec asked for them (transcript_ranges or standing_rules present); a comment-form spec with neither key records nothing in dropped.
+A1 r1-1 F8.2 note src/superclaude/cli/review/decide/eval/cases.py:806-807 ac=scope n,n,n,n The transcript form now refuses an empty or non-string owner_words with E-SPEC and its message reads "answer" instead of "answer turn"; no test or caller reads the old message, and the task did not ask for this change.
+A1 r1-1 F8.3 note src/superclaude/cli/review/decide/eval/cases.py:742-749 ac=T8.AC1 n,n,n,n isdigit() accepts digits such as a superscript two, and int() then raises an uncaught ValueError instead of E-SPEC; a real GitHub issue_url never ends that way.

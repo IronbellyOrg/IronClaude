@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpec-20261217-171950
+supersedes: TASK-WF-designSpec-20261217-162800
+remediation_route: regenerate
+finding_counts: {"blocking": 11, "label_high": 0, "medium": 19, "note": 7}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["M01", "M03", "M04"]
+fix_cycles: 0
+reviewed_plan_sha256: 05931f9fc6c3eba57b383d140e6ef09fcea9c619aa1d7201aeb10c0bb5c5710e
+plan_path: ./TASK-WF-designSpec-20261217-171950.md
+source_path: ./source.md
+source_origin: .dev/issues/917/design-spec.md   # regenerated with a Revision 1 section (rules RV-1 to RV-11) appended to the design text
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/REPORT.md
+unresolved:
+  - "review FAIL, route escalate (a regeneration already ran; counts 3 Blocking, 14 Medium, 8 Note): open blockers M01 (pilot freeze refuses E-NO-LEAK-AUDIT), M03 (replacement cases never built or leak-checked), M04 (no owner for the score and judge command entries; no changed-byte test, borderline)"
+  - "SUPERSEDED by TASK-WF-designSpec-20261217-193951: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designSpec-20261217-193951

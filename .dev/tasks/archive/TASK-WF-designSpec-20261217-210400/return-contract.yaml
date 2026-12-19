@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261217-210400
+plan_path: ./TASK-WF-designSpec-20261217-210400.md
+source_path: ./source.md
+source_origin: .dev/issues/917/design-spec.md   # with a Revision 1 section (rules RV-1 to RV-11) appended to the design text
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/REPORT.md
+unresolved:
+  - "Four surgical cycles ran under the owner's standing order: cycles 1 to 3 repaired the review findings (blockers M01, M03, M04; then 14 Medium and 4 follow-ups; then 9 more) and the last scoped re-review (review 4 of 4) PASSED with 0 blocking findings; cycle 4 applied an owner change (the wide margin became 'count 25% fewer bad decisions', fields wide_margin_bad_ratio 0.75 and wide_margin_consistency 'no lower') and its scoped re-check (review 5) PASSED with 0 blocking findings. Findings and verdicts: .dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/rereview-cycles.md (cycle 4 text below)."
+  - "Carried, not repaired: F1 (Task 17 marker location wording), F2 (Task 5: do quota caps apply after the 30th pick), and notes F3 to F5 of review 4; from review 5: the bad-decision count is given as both a call count and n times (1 minus Q) (they differ when unknown or invalid repeats exist), the consistency comparator is not named (best other or every other configuration), and the share of cases where all repeats agree is not listed as an output of score.py or report.py (the later Track B study must derive it)."
+  - "SUPERSEDED by TASK-WF-designSpec-20261217-222137: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-designSpec-20261217-195918
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+fix_cycles: 4
+reviewed_plan_sha256: 9aa2bc9eb8331e49c8d0e9a13d99240d3fc8a0711192adc9a42cd98382ed60fb
+superseded_by: TASK-WF-designSpec-20261217-222137

@@ -1,0 +1,7 @@
+== pytest tests/review -q
+================== 1773 passed, 1 skipped in 80.68s (0:01:20) ==================
+== ruff
+All checks passed!
+== pytest freeze+runner -v
+============================= 142 passed in 30.17s =============================
+rc=pytest:0 ruff:0

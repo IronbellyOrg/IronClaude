@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-mergedDesignSpec-20261217-192704
+plan_path: ./TASK-WF-mergedDesignSpec-20261217-192704.md
+source_path: ./source.md
+source_origin: .dev/issues/917/merged-design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-mergedDesignSpec-20261217-181700-20261217182713/REPORT.md
+unresolved:
+  - "Re-review (review 2 of 3, scoped to changed lines plus prior blockers) PASSED with 0 blocking findings; report at .dev/reflect/pre-TASK-WF-mergedDesignSpec-20261217-181700-20261217182713/rereview-cycle1.md. Five Medium follow-ups (N1 to N5) are recorded there and were not repaired."
+  - "Owner gates are open in the plan text. Answers recorded by the coordinator in .dev/issues/917/owner-direction-20261217-addendum-2.md (2026-12-17) are not yet written to the package's artifacts/owner-answers.md; the plan reads that file at run time. Answers 7 and 8 (a wide-margin number for Opus, a token threshold for the B7 reversal rule) add content that Task 12 would freeze before scoring and that the plan does not yet carry."
+  - "Gate G-769 (agent body pins) is open: it needs the issue 769 owner's yes before Task 4 may edit tests/agents/test_agent_frontmatter_policy.py."
+  - "SUPERSEDED by TASK-WF-mergedDesignSpec-20261217-211804: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-mergedDesignSpec-20261217-181700
+finding_counts: {"blocking": 8, "label_high": 0, "medium": 9, "note": 8}
+fix_cycles: 1
+reviewed_plan_sha256: f5858af0c59bb32fd9bb093034c1262c7204717fa5239c1d567b0354e3ec7632
+superseded_by: TASK-WF-mergedDesignSpec-20261217-211804

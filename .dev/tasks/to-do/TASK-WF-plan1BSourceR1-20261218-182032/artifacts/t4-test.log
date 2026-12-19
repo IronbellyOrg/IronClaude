@@ -1,0 +1,4 @@
+======================= 1715 passed, 1 skipped in 48.93s =======================
+ruff: All checks passed!
+test_runner_judge: ============================= 24 passed in 16.92s ==============================
+rc=pytest:0 ruff:0

@@ -1,0 +1,3 @@
+66ee51bda4f8dba8418d3dd2f5c0e67b3579367c
+A1 r1-1 F9.1 note tests/review/decide/eval/fixtures/synthetic_study.py:228-231 ac=scope n,n,n,n make_study builds a non-pilot study.json with E but no n and no judges; nothing freezes a make_study folder today, so nothing breaks, but a later freeze of one would be refused with E-FREEZE-INPUT.
+A1 r1-1 F9.2 note tests/review/decide/eval/test_freeze.py:139-141 ac=T9.AC1 n,n,n,n The n 15 refusal test runs against 3 case files, so it shows a mismatched n is refused but not the 16-files-with-n-15 case the AC wording suggests; the n 16 with 16 files test covers the accepted side.

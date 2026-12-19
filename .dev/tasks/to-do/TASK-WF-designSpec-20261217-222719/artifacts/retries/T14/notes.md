@@ -1,0 +1,3 @@
+9e67dfc783264f8e0ac777c0ca1042f209688794
+A1 r1-1 F1.1 note src/superclaude/cli/review/decide/eval/report.py:88-89 ac=scope n,n,n,n the E-PILOT refusal is not in the Task 14 text and never triggers for a real pilot, because a pilot writes pilot-scores.json, a filename report does not open; Task 19's mechanics check needs another way to render a pilot's report (consumer-unknown)
+A1 r1-1 F1.2 note tests/review/decide/eval/test_report.py:181 ac=T14.AC2 n,n,n,n the cost-word test strips the verbatim limits text first, because that required text contains the words cost of quality; correct as written

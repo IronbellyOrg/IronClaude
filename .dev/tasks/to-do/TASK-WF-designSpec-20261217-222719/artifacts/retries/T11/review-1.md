@@ -1,0 +1,5 @@
+6a72d64d7a7d78110ac8ea1814a696a8704244da 3a52e0ddaf228469e5bb2f000ee81104261c3fd0
+T11.AC1 unmet T11.AC1@tests/review/decide/eval/test_freeze.py:389-411 (finding F1.1)
+T11.AC2 met T11.AC2@tests/review/decide/eval/test_freeze.py:872
+T11.AC3 met T11.AC3@./artifacts/t11-test.log:73
+F1.1 sev=blocking trigger=B4 ac=T11.AC1 at=src/superclaude/cli/review/decide/eval/freeze.py:528 anchor="exits 1 with `E-FREEZE-MISMATCH` and the differing paths or opaque ids otherwise" chk=n,n,n,y family=verify-error-code fix=in verify_study turn any FreezeError raised while recomputing items (except E-STUDY-KEY and E-PRIVATE-ROOT) into an E-FREEZE-MISMATCH line naming the missing, unreadable or invalid item, and add tests that delete leak-audit.json and make a key file invalid JSON after freeze first=A1 origin=new: verify recomputes through collect_items, which raises E-NO-LEAK-AUDIT, E-NO-CASES, E-NO-PROBES, E-NO-PLAN or E-FREEZE-INPUT for a removed or invalid input, so a deleted or corrupted input does not give E-FREEZE-MISMATCH naming the item

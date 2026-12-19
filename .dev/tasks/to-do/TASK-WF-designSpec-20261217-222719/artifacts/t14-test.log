@@ -1,0 +1,138 @@
+$ uv run pytest -p no:cacheprovider tests/review/decide/eval/test_report.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-917/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 30 items
+
+tests/review/decide/eval/test_report.py::test_writes_the_report_each_summary_and_the_public_report PASSED [  3%]
+tests/review/decide/eval/test_report.py::test_limits_data_file_is_pinned_and_matches_the_requirements PASSED [  6%]
+tests/review/decide/eval/test_report.py::test_every_report_prints_the_limits_text_verbatim PASSED [ 10%]
+tests/review/decide/eval/test_report.py::test_each_comparison_prints_its_minimum_significant_split PASSED [ 13%]
+tests/review/decide/eval/test_report.py::test_the_mandated_line_ends_every_report_and_no_word_equivalent_appears PASSED [ 16%]
+tests/review/decide/eval/test_report.py::test_no_cost_warning_in_any_output PASSED [ 20%]
+tests/review/decide/eval/test_report.py::test_every_output_records_the_scores_file_freeze_root PASSED [ 23%]
+tests/review/decide/eval/test_report.py::test_public_report_has_no_planted_text_option_text_or_reason PASSED [ 26%]
+tests/review/decide/eval/test_report.py::test_private_summary_shows_the_reason_and_then_the_rationale_after_the_verdict PASSED [ 30%]
+tests/review/decide/eval/test_report.py::test_committed_scores_copy_keeps_only_opaque_case_ids PASSED [ 33%]
+tests/review/decide/eval/test_report.py::test_per_arm_items_render_from_the_scores_file PASSED [ 36%]
+tests/review/decide/eval/test_report.py::test_all_repeats_agree_share_is_present_and_correct[v0-t1b-4-5] PASSED [ 40%]
+tests/review/decide/eval/test_report.py::test_all_repeats_agree_share_is_present_and_correct[panel-small3-4-6] PASSED [ 43%]
+tests/review/decide/eval/test_report.py::test_range_flag_line_appears_only_when_the_score_file_flags_it PASSED [ 46%]
+tests/review/decide/eval/test_report.py::test_later_reversed_and_recommendation_sections_render_from_the_private_file PASSED [ 50%]
+tests/review/decide/eval/test_report.py::test_a_study_without_later_reversed_cases_says_zero_cases PASSED [ 53%]
+tests/review/decide/eval/test_report.py::test_same_inputs_give_the_same_bytes PASSED [ 56%]
+tests/review/decide/eval/test_report.py::test_report_main_writes_and_exits_0 PASSED [ 60%]
+tests/review/decide/eval/test_report.py::test_the_click_group_routes_report_to_report_main PASSED [ 63%]
+tests/review/decide/eval/test_report.py::test_usage_error_exits_2 PASSED [ 66%]
+tests/review/decide/eval/test_report.py::test_missing_scores_file_exits_1_with_a_code PASSED [ 70%]
+tests/review/decide/eval/test_report.py::test_missing_private_scores_file_exits_1 PASSED [ 73%]
+tests/review/decide/eval/test_report.py::test_missing_freeze_root_exits_1[public] PASSED [ 76%]
+tests/review/decide/eval/test_report.py::test_missing_freeze_root_exits_1[private] PASSED [ 80%]
+tests/review/decide/eval/test_report.py::test_scores_files_with_different_freeze_roots_exit_1 PASSED [ 83%]
+tests/review/decide/eval/test_report.py::test_a_pilot_scores_file_is_refused PASSED [ 86%]
+tests/review/decide/eval/test_report.py::test_the_private_root_inside_a_checkout_is_refused PASSED [ 90%]
+tests/review/decide/eval/test_report.py::test_the_public_report_may_be_written_into_a_checkout PASSED [ 93%]
+tests/review/decide/eval/test_report.py::test_report_never_needs_the_key_folder PASSED [ 96%]
+tests/review/decide/eval/test_report.py::test_report_module_names_no_key_folder_and_imports_no_live_module PASSED [100%]
+
+============================== 30 passed in 3.11s ==============================
+exit=0
+$ uv run pytest -p no:cacheprovider tests/review -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 1654 items
+
+tests/review/decide/eval/test_calls.py ...............................   [  1%]
+tests/review/decide/eval/test_cases.py ................................. [  3%]
+...............                                                          [  4%]
+tests/review/decide/eval/test_evidence.py .............................. [  6%]
+......................                                                   [  7%]
+tests/review/decide/eval/test_freeze.py ................................ [  9%]
+.................................................                        [ 12%]
+tests/review/decide/eval/test_harvest.py ............................... [ 14%]
+...............................                                          [ 16%]
+tests/review/decide/eval/test_judge.py ................................. [ 18%]
+................................................                         [ 21%]
+tests/review/decide/eval/test_leak.py .................................. [ 23%]
+.............................                                            [ 25%]
+tests/review/decide/eval/test_probes.py .....................            [ 26%]
+tests/review/decide/eval/test_proxy.py ..................                [ 27%]
+tests/review/decide/eval/test_report.py ..............................   [ 29%]
+tests/review/decide/eval/test_runner.py ................................ [ 31%]
+...........                                                              [ 32%]
+tests/review/decide/eval/test_runner_judge.py ...................        [ 33%]
+tests/review/decide/eval/test_score.py ................................. [ 35%]
+..........................                                               [ 36%]
+tests/review/decide/eval/test_score_guards.py .......................... [ 38%]
+...                                                                      [ 38%]
+tests/review/decide/eval/test_stats.py .....................             [ 39%]
+tests/review/decide/test_contract.py ................................... [ 41%]
+...............                                                          [ 42%]
+tests/review/decide/test_eval_templates.py .............                 [ 43%]
+tests/review/decide/test_finalize.py ................................... [ 45%]
+..........                                                               [ 46%]
+tests/review/decide/test_intake.py ................................      [ 48%]
+tests/review/decide/test_layers.py ..................................... [ 50%]
+................F                                                        [ 51%]
+tests/review/test_reflect_cluster_pairs.py ............................. [ 53%]
+..s                                                                      [ 53%]
+tests/review/test_reflect_consumer_inventory.py ..............           [ 54%]
+tests/review/test_reflect_stage0a_replay.py .................            [ 55%]
+tests/review/test_review_card_convert.py ............................... [ 57%]
+........................................................................ [ 61%]
+................                                                         [ 62%]
+tests/review/test_review_cli.py ..............                           [ 63%]
+tests/review/test_review_cluster.py .................................... [ 65%]
+........................................................................ [ 69%]
+.....                                                                    [ 70%]
+tests/review/test_review_cluster_cmd.py ...............                  [ 71%]
+tests/review/test_review_cross_caller.py .............                   [ 71%]
+tests/review/test_review_default_template.py .........                   [ 72%]
+tests/review/test_review_findings.py ..........................          [ 74%]
+tests/review/test_review_findings_v2.py ................................ [ 75%]
+.................................................................        [ 79%]
+tests/review/test_review_fixcheck.py ................                    [ 80%]
+tests/review/test_review_ledger.py ...............................       [ 82%]
+tests/review/test_review_loop_end_to_end.py ..                           [ 82%]
+tests/review/test_review_manifest.py ................................... [ 84%]
+.........................                                                [ 86%]
+tests/review/test_review_panel.py ...................................... [ 88%]
+...                                                                      [ 88%]
+tests/review/test_review_panel_exclusion.py ............................ [ 90%]
+....                                                                     [ 90%]
+tests/review/test_review_panel_live7.py ...............                  [ 91%]
+tests/review/test_review_panel_reflect_profile.py .................      [ 92%]
+tests/review/test_review_reflect_templates.py .....................      [ 94%]
+tests/review/test_review_rules_text.py .....                             [ 94%]
+tests/review/test_review_safety_cmd.py ........                          [ 94%]
+tests/review/test_review_safety_route.py ..........................      [ 96%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 97%]
+tests/review/test_review_telemetry.py ..............................     [ 99%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+=================================== FAILURES ===================================
+_________________ test_unbuilt_subcommand_exits_2_and_says_so __________________
+tests/review/decide/test_layers.py:196: in test_unbuilt_subcommand_exits_2_and_says_so
+    assert "not built yet" in out.output
+E   AssertionError: assert 'not built yet' in 'usage: superclaude review decide eval report [-h] --study STUDY\n                                             [--public-dir PUBLIC_DIR]\nsuperclaude review decide eval report: error: the following arguments are required: --study\n'
+E    +  where 'usage: superclaude review decide eval report [-h] --study STUDY\n                                             [--public-dir PUBLIC_DIR]\nsuperclaude review decide eval report: error: the following arguments are required: --study\n' = <Result SystemExit(2)>.output
+=========================== short test summary info ============================
+FAILED tests/review/decide/test_layers.py::test_unbuilt_subcommand_exits_2_and_says_so
+================== 1 failed, 1652 passed, 1 skipped in 42.81s ==================
+exit=1
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!
+exit=0
+$ (parent, after editing tests/review/decide/test_layers.py: case-audit as the scaffold command, three runner modules added to LIVE) uv run pytest -p no:cacheprovider tests/review -q
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1656 passed, 1 skipped in 43.71s =======================
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!
