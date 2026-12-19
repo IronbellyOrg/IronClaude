@@ -535,6 +535,9 @@ def _texts(ctx):
     if ctx.args.prepare:
         if items:
             _put(run / "texts.md", items_lib.make_stub(items))
+            _mark(
+                run, "derive"
+            )  # a new stub is not checked text: texts and preview must run again
         ctx.line(
             "texts",
             "ok",
@@ -956,6 +959,24 @@ def _live_tasks(client, config):
     return tasks
 
 
+def _same_text(live, planned):
+    return " ".join(str(live or "").split()) == " ".join(str(planned or "").split())
+
+
+def _still_done(client, config, act):
+    """A settle action recorded done still holds on ClickUp now: its comment is there and a close reads closed."""
+    try:
+        status = (client.get_task(act["task_id"]).get("status") or {}).get("status")
+        posted = any(
+            act["marker"] in str(c.get("comment_text", ""))
+            for c in client.get_comments(act["task_id"])
+        )
+    except clickup_api.ClickUpError:
+        return False
+    closed = str(status).casefold() == config["status_closed"].casefold()
+    return posted and (closed or act["kind"] != "close")
+
+
 def _find_live(client, config, name, parent_id, tasks=None):
     for task in tasks if tasks is not None else _live_tasks(client, config):
         parent = str(task["parent"]) if task.get("parent") else None
@@ -1001,7 +1022,9 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
             if live is None:
                 live = _live_tasks(client, config)
             found = _find_live(client, config, name, parent_id, live)
-            if found is not None:
+            if found is not None and _same_text(
+                found.get("markdown_description"), row["body"]["markdown_description"]
+            ):
                 made = {"id": str(found["id"]), "url": found.get("url")}
                 record.add(
                     f"create:{kt}",
@@ -1010,6 +1033,13 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
                     url=made["url"],
                     found="by name, already in the list",
                 )
+            elif (
+                found is not None
+            ):  # same name and parent, other text: not ours, and not to be made twice
+                findings.append(
+                    f"'{name}' was not created: a task with that name and parent is already in the list with other text; check it in ClickUp"
+                )
+                continue
         if made is None:
             body = dict(row["body"])
             if parent_id:
@@ -1051,15 +1081,13 @@ def _skey(act):
 
 def _settle_all(ctx, client, config, actions, record, urls, findings):
     prior, failed, closed_now = record.last(), set(), set()
-    # the list as it is now: a subtask added or reopened after the preview must not be closed over
-    live = (
-        _live_tasks(client, config)
-        if any(a["kind"] == "close" for a in actions)
-        else []
-    )
     for act in actions:
         before = prior.get(_skey(act))
-        if before and before["state"] == "done":
+        if (
+            before
+            and before["state"] == "done"
+            and _still_done(client, config, act)  # a reopened task is settled again
+        ):
             continue
         if any(c in failed for c in act.get("after", [])):
             findings.append(
@@ -1067,6 +1095,8 @@ def _settle_all(ctx, client, config, actions, record, urls, findings):
             )
             failed.add(act["task_id"])
             continue
+        # the list as it is right before this close: a subtask added or reopened since must not be closed over
+        live = _live_tasks(client, config) if act["kind"] == "close" else []
         open_kids = [
             str(t["id"])
             for t in live

@@ -314,6 +314,67 @@ def test_a_stale_second_preview_adopts_the_items_the_first_one_made(
     assert len(f.world.tasks) == 5 and len(set(f.world.names())) == 5
 
 
+def test_a_new_text_stub_must_be_checked_again_before_the_preview(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    assert f.verb("texts", "--prepare").code == 0  # a fresh stub, not yet filled
+    stopped = f.verb("preview")
+    assert stopped.code == 1 and "E-CLK-STEP-ORDER" in stopped.text
+
+
+def test_a_task_with_the_planned_name_but_other_text_is_not_adopted(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    name = f.load("preview.json")["rows"][0]["body"]["name"]
+    f.world.add(name, description="made by hand, other text")
+    done = f.apply("create")
+    assert "outcome: partial" in done.text and "other text" in done.text
+    assert sum(1 for t in f.world.tasks.values() if t["name"] == name) == 1
+
+
+class _LateChild(world.World):
+    """A world where somebody adds a subtask to the old feature while the first close is being made."""
+
+    feature = None
+
+    def __call__(self, req, timeout=None):
+        answer = super().__call__(req, timeout)
+        if req.get_method() == "PUT" and self.feature and not getattr(self, "added", 0):
+            self.added = self.add("Added during the settle", parent=self.feature)
+        return answer
+
+
+def test_a_subtask_added_while_the_settle_runs_keeps_its_parent_open(
+    tmp_path, monkeypatch
+):
+    w = _LateChild()
+    feature, task, stray = old_world(w)
+    w.feature = feature
+    f = Flow(tmp_path, monkeypatch, w=w, gh=world.Gh(closed={f"{REPO}#1": "completed"}))
+    f.to_preview(previous=handoff(tmp_path))
+    done = f.apply("create", "settle")
+    assert "outcome: partial" in done.text and "still open" in done.text
+    assert w.tasks[feature]["status"]["status"] != "done"
+
+
+def test_a_reopened_task_is_settled_again_after_a_refresh(tmp_path, monkeypatch):
+    w = world.World()
+    feature, task, stray = old_world(w)
+    f = Flow(tmp_path, monkeypatch, w=w, gh=world.Gh(closed={f"{REPO}#1": "completed"}))
+    f.to_preview(previous=handoff(tmp_path))
+    assert f.apply("create", "settle").code == 0
+    w.tasks[task]["status"] = {"status": "to do", "type": "open"}  # somebody reopens it
+    for step in (("read",), ("derive",), ("texts", "--prepare")):
+        assert f.verb(*step).code == 0, step
+    assert f.verb("texts", "--check").code == 0 and f.verb("preview").code == 5
+    assert f.apply("settle").code == 0
+    assert w.tasks[task]["status"]["status"] == "done" and len(posts(w, task)) == 1
+
+
 def test_a_parent_is_not_closed_over_a_subtask_added_after_the_preview(
     tmp_path, monkeypatch
 ):

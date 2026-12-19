@@ -160,13 +160,14 @@ def item_action(item, outcomes, row, children, closing):
     A task that is closed already only gets the comment, and nothing when the comment of this iteration is there
     already (``row["synced"]``). Reassigning an old item is not offered.
     """
-    if item["kind"] == "task":
-        keys = [k for k in item["issues"] if k in outcomes]
-        if not keys:
-            return "leave", "none of its stories is in the previous iteration any more"
-        unsettled = [k for k in keys if outcomes[k]["unresolved"]]
-        if unsettled:
-            return "leave", "not settled: " + ", ".join(unsettled)
+    keys = [k for k in item["issues"] if k in outcomes]
+    if item["kind"] == "task" and not keys:
+        return "leave", "none of its stories is in the previous iteration any more"
+    unsettled = [
+        k for k in keys if outcomes[k]["unresolved"]
+    ]  # a feature too, never closed over one
+    if unsettled:
+        return "leave", "not settled: " + ", ".join(unsettled)
     if row.get("closed"):
         if row.get("synced"):
             return (
