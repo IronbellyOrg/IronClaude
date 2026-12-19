@@ -11,6 +11,11 @@ All notable changes to IronClaude are documented in this file.
 - Removed with the rebuild: the write journal, receipts and receipt import, the iteration key and shared index folder, the run lock and take-over, the API facts file and probe command, the text request to the planning skill's worker, the return contract file in the planning run, and the contract checks on the planning run's files. The first design document and its brainstorm folder are deleted, and `docs/designs/sc-iteration-clickup.md` is a short page. Script code went from 10,614 lines to about 2,900 and tests from about 29,000 lines to about 3,100 (fixtures included): one test per script behaviour, the Iteration 4 preview replay, and an end-to-end flow on a fake ClickUp.
 - The command stays on the never-as-worker list of the worker contract and in the "Other commands" table of the routing guide.
 
+### Changed: post-release starts its helper agents everywhere and leaves `.dev/` out of its change lists (issue 1477)
+
+- The rule that stopped the reading helpers when any `.claude/agents` folder held a file is removed, so a post-release run in IronClaude starts its helpers when a workstream needs them.
+- The additive diff command and `scripts/resolve.py drift` skip every path under `.dev/`, so working records no longer fill the change list or its counts.
+
 ## [6.5.0] - 2026-12-18
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).

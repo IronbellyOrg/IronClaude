@@ -3,7 +3,7 @@
 
 Every call prints exactly one line, `RESOLVE <subcommand> <WORD> key=value ...`, and exits 0 for
 any decided outcome (2 for a usage error); the one exception is `drift`, which prints that summary
-line and then one `RESOLVE drift PATH <A|M|D|R> <group> <path>` line per changed path. The run
+line and then one `RESOLVE drift PATH <A|M|D|R> <group> <path>` line per changed path outside `.dev/`. The run
 reads the word and acts on it; it never re-derives by hand what this script decided.
 
   tag <version>        read-only: is the tag the published tag (local and origin, by commit)?
@@ -908,8 +908,11 @@ def _repo_relative(value, root):
 
 
 def _name_status(docs, head):
-    """[(kind, [paths])] of `git diff --name-status -M <docs> <head>`, or None when git fails."""
-    code, out, _ = git("diff", "--name-status", "-M", "-z", docs, head)
+    """[(kind, [paths])] of `git diff --name-status -M <docs> <head>` without `.dev/`, or None when git fails."""
+    # `.dev/` holds working records, not release changes, so it stays out of the list and the counts.
+    code, out, _ = git(
+        "diff", "--name-status", "-M", "-z", docs, head, "--", ":(top,exclude).dev"
+    )
     if code != 0:
         return None
     tokens, entries, i = out.split("\0"), [], 0

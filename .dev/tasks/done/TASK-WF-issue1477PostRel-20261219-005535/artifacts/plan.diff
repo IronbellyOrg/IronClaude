@@ -1,0 +1,17 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1477PostRel-20261219-005155
++slug: TASK-WF-issue1477PostRel-20261219-005535
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-19"
+@@ -85,4 +85,4 @@
+ 
+ Acceptance criteria:
+ - `CHANGELOG.md` holds the new heading under `## [Unreleased]` and above `## [6.5.0]`, and it starts with `### Changed:`.
+-- `make verify-sync` and `make lint` still pass, and `git diff --stat` shows only the files named in Tasks 1 to 6.
++- Task 6 runs `make sync-dev` first (its output under `.claude/` stays unstaged, never `git add`ed), then `make verify-sync` and `make lint` pass, and `git diff --stat` shows only the files named in Tasks 1 to 6.
