@@ -198,6 +198,8 @@ def test_plan_prints_the_filled_blocks_and_lists_what_it_does_not_run(fx):
     assert "NOT RUN BY THE RUNNER: Step 3 - pointer only" in res.stdout
     assert not fx.ran.exists() and not fx.mark.exists()  # plan runs no block
     assert fx.runner("plan", "G05").stdout.startswith("REFUSE need_baseline")
+    # A5 has interactive sessions between its blocks: the session runs it by hand
+    assert fx.runner("plan", "A5").stdout.startswith("REFUSE not_a_runner_row")
 
 
 def test_a_cross_cutting_run_keeps_the_session_environment_and_its_evidence_posts(fx):

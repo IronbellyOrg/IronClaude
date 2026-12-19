@@ -4,7 +4,8 @@
 # Usage   : run-test.sh plan --row <id> --commit <sha> --staging <role value> [--baseline <ref>]
 #           run-test.sh run  --row <id> --commit <sha> --staging <role value> [--baseline <ref>] --file <evidence file>
 # Run it from the repo root of the session's folder. <id> is a group row (Gnn: its Tier A and B
-# steps) or a cross-cutting row (not R1: the session reads that one from the pr-submit result block).
+# steps) or a cross-cutting row (not R1: the session reads that one from the pr-submit result block;
+# not A5: its blocks are split by interactive sessions and by a Part 3 after its first expected result).
 # GnnC rows (Tier C, a live session) and [PERSON] steps are not run by this script.
 #
 # What it reads: step_entries (common.sh) says which entries of the step file at <sha> are in scope;
@@ -88,7 +89,7 @@ prepare() {
     need_set commit staging
     [ -n "$ROW_ARG" ] || usage_error "missing --row"
     case "$ROW_ARG" in
-        R1 | G[0-9][0-9]C) refuse not_a_runner_row "$ROW_ARG is not run by this script: the session runs it as refs/run.md says" ;;
+        R1 | A5 | G[0-9][0-9]C) refuse not_a_runner_row "$ROW_ARG is not run by this script: the session runs it as refs/run.md says" ;;
     esac
     origin_repo
     X=$(git rev-parse --verify --quiet "$COMMIT^{commit}" </dev/null) ||
