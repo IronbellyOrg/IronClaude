@@ -640,3 +640,8 @@ def test_writer_docs_commit_stays_in_scope_and_handles_paths(writer_repo):
         w.run("commit-docs", "6.2.0", "--base", w.base) == 0
     )  # a rerun makes no commit
     assert w.git("rev-parse", "HEAD") == head
+    w.put(
+        "docs/left-by-a-hook.md", "x\n"
+    )  # a rerun stops on a file left after the commit
+    assert w.run("commit-docs", "6.2.0", "--base", w.base) == 1
+    assert w.git("rev-parse", "HEAD") == head
