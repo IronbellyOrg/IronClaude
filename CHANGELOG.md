@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### New: a test runner script for `/sc:release-testing` (issue 1475)
+
+- `scripts/run-test.sh` of the skill prints (`plan`) and runs (`run`) the scripted steps of one test row from the step file, captures each command's output and exit code, and writes the evidence file for `record.sh result` with the verdict left for the session. A group row runs in a throwaway HOME with the candidate installed; `docs/testing/release/e2e-install.sh` has a new `INSTALL` scenario for that install.
+
 ### Changed: /sc:release-prep makes its fixed edits and commits with a script (issue 1474)
 
 - The new `scripts/release_prep_write.py` sets the version in the two version files, cuts the changelog, regenerates the retire data, and makes the prep commit and the docs commit. The prep skill now calls it, so the session writes only the release notes.

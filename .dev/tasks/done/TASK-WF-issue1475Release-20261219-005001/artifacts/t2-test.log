@@ -1,0 +1,4 @@
+first try after the common.sh change: tests/skills/test_release_testing_record.py, _file_tests.py, _promote.py: 815 passed, then 1 failed (test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n)
+cause: the file mode of build-template.sh on disk was 700 (this checkout was made with umask 077; git holds 100755); it does not touch common.sh. The mode was set back to 755.
+rerun after the mode fix, uv run pytest tests/skills/ -k release_testing -q (it holds the four test files of the AC and the others of the skill), on the final tree of the whole plan:
+1253 passed, 10718 deselected in 402.94s (0:06:42)

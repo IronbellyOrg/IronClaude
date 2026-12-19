@@ -1,0 +1,2 @@
+0ee8cc426fd6ce791187a461fc4c1f5a83e5907d
+A1 r1-1 F1.1 note src/superclaude/skills/sc-release-testing-protocol/SKILL.md:167 ac=scope amiss:n,false:n,harm:n,constraint:n Two sentences of SKILL.md (lines 77 and 167) still say every script except build-template.sh takes the three role values; run-test.sh takes --staging only. A test pins that wording, so they are left as they are (line 17 has the exception).

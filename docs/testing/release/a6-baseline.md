@@ -24,9 +24,9 @@ src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
 src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:669
 src/superclaude/skills/sc-issue-protocol/refs/prepare.md:48
 src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:72
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:266
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:270
-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:276
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:268
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:272
+src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:278
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:172
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:515
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:617

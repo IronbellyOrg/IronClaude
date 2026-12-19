@@ -14,7 +14,7 @@ mcp-servers: []
 
 The command (`~/.claude/commands/sc/release-testing.md`) has validated the arguments: the optional `--commit <sha>` and `--team <path>`, `--coder-repo <owner/repo>` and `--coder-workflow <file>`. Running it is the owner's "promote now"; the one question before filing is who each issue is assigned to. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run.
 
-`<skill base>` is the directory that holds this `SKILL.md` (`~/.claude/skills/sc-release-testing-protocol/` when installed; the project `.claude/skills/sc-release-testing-protocol/` copy in a dev checkout). Read skill files from the installed copy first and the project copy second. Every `scripts/...` path below is relative to `<skill base>`; run each script from the repo root. `ROLES` in a command line means `--development <role value> --staging <role value> --release <role value>`, the three values of Wave 0; every script command except `scripts/build-template.sh` takes them (that script takes no role flag).
+`<skill base>` is the directory that holds this `SKILL.md` (`~/.claude/skills/sc-release-testing-protocol/` when installed; the project `.claude/skills/sc-release-testing-protocol/` copy in a dev checkout). Read skill files from the installed copy first and the project copy second. Every `scripts/...` path below is relative to `<skill base>`; run each script from the repo root. `ROLES` in a command line means `--development <role value> --staging <role value> --release <role value>`, the three values of Wave 0; every script command takes them except `scripts/build-template.sh` (no role flag) and `scripts/run-test.sh` (only `--staging`).
 
 ## Files of this skill
 
@@ -38,6 +38,7 @@ The command (`~/.claude/commands/sc/release-testing.md`) has validated the argum
 | `scripts/file-tests.sh` | wave 1 and wave 2: `propose`, `open`, `rows` |
 | `scripts/record.sh` | waves 2 to 4: `result`, `build`, `post`, `check` |
 | `scripts/build-template.sh` | wave 1 and wave 3: `run` |
+| `scripts/run-test.sh` | wave 2: `plan`, `run` |
 | `scripts/common.sh` | the helpers the scripts share (flags, refusals, origin, the row expansion); each script loads it from its own folder, nothing runs it by hand |
 
 ## Repository and GitHub call rules
