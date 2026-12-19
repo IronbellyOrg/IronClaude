@@ -1,14 +1,12 @@
 """Static structure tests for the sc-iteration-plan-protocol skill and its worker agent.
 
-The tests read the real skill folder and compare its shape (frontmatter and headings, files, error codes, names, templates),
-never the wording of its prose. Nothing here runs the driver or touches the network. The tests of the driver, the library and
-the guard are in tests/skills/iteration_plan/ and tests/hooks/.
+The tests read the real skill folder and compare its shape (frontmatter and headings, refs, error codes, names, templates),
+never the wording of its prose. Nothing here runs the driver or touches the network. The tests of the driver and the library are in tests/skills/iteration_plan/.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 
@@ -20,12 +18,8 @@ from tests.skills.test_coordinator_protocol import ORCA_START_RE, WRITE_VERB_RE
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
 AGENT = REPO_ROOT / "src" / "superclaude" / "agents" / "iterplan-worker.md"
-GUARD = (
-    REPO_ROOT / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
-)
 
 WORKER_TOOLS = ["Read", "Grep", "Glob", "Edit"]
-GUARD_COMMAND = "~/.claude/hooks/iterplan-worker-guard.sh"
 SKILL_TOOLS = "Read, Write, Edit, Bash, Task, Skill"
 
 # The deny-list fixture: the current team's names live here, never in the skill.
@@ -144,11 +138,10 @@ def test_skill_md_frontmatter_headings_and_command_paths() -> None:
     assert front["description"]
     for heading in (
         "## Inputs",
-        "## Rules",
-        "## Files of this skill",
         "## Waves",
+        "## Rules",
         "## Return contract",
-        "## Error handling",
+        "## Errors",
         "## Will Do",
         "## Will Not Do",
     ):
@@ -186,29 +179,31 @@ def test_result_block_has_its_nine_keys_in_three_places() -> None:
 # -- the tables equal the folder and the data -------------------------------------
 
 
-def test_every_listed_file_exists_and_every_file_is_listed() -> None:
+def test_every_ref_is_named_and_every_named_path_exists() -> None:
     text = _skill_md(SKILL_DIR)
-    body = _table_of(
-        text, "## Files of this skill", ["Path (skill-relative)", "Loaded or used"], 2
-    )
-    listed = [p for cells in body for p in re.findall(r"`([^`]+)`", cells[0])]
-    dup = sorted({p for p in listed if listed.count(p) > 1})
-    assert not dup, f"a path is listed twice in the file table: {dup}"
-    named = set(listed)
     on_disk = {_rel(SKILL_DIR, p) for p in _files(SKILL_DIR)}
-    assert sorted(n for n in named if n not in on_disk) == [], (
-        "a file of the table is missing on disk"
-    )
-    assert sorted(on_disk - named) == [], "a file on disk is not in the table"
+    refs = {p for p in on_disk if p.startswith("refs/")}
+    named = set(re.findall(r"refs/[A-Za-z0-9_.-]+\.md", text))
+    assert refs - named == set(), f"a ref SKILL.md never names: {sorted(refs - named)}"
     for path in _prose(SKILL_DIR):
         for ref in re.findall(
             r"refs/[A-Za-z0-9_.-]+\.md", path.read_text(encoding="utf-8")
         ):
             assert ref in on_disk, f"{path.name}: names {ref}, which does not exist"
     for path_named in SKILL_PATH_RE.findall(text):
-        assert path_named in named, (
-            f"SKILL.md names {path_named}, which is not a row of the file table"
+        assert path_named in on_disk or (SKILL_DIR / path_named).is_dir(), (
+            f"SKILL.md names {path_named}, which does not exist"
         )
+
+
+def test_every_driver_verb_is_in_the_waves_table() -> None:
+    waves = _section(_skill_md(SKILL_DIR), "## Waves", "\n## Rules")
+    driver = (SKILL_DIR / "scripts" / "iterplan.py").read_text(encoding="utf-8")
+    verbs = set(re.findall(r'^register\(\s*"([^"]+)"', driver, re.M))
+    missing = sorted(
+        v for v in verbs - {"ruling add", "ruling list"} if f"`{v}" not in waves
+    )
+    assert not missing, f"verbs the waves table never names: {missing}"
 
 
 def test_every_error_code_is_in_the_skill_table_and_the_data_and_the_reverse() -> None:
@@ -218,10 +213,8 @@ def test_every_error_code_is_in_the_skill_table_and_the_data_and_the_reverse() -
     )["codes"]
     codes = [c["code"] for c in data]
     assert len(codes) == len(set(codes)), "a code is listed twice in error-codes.json"
-    body = _table_of(
-        _skill_md(SKILL_DIR), "## Error handling", ["Code", "Scenario", "Behavior"], 3
-    )
-    rows = [cells[0].strip("`") for cells in body]
+    table = _section(_skill_md(SKILL_DIR), "## Errors", "\n## Will Do")
+    rows = E_TOKEN_RE.findall(table)
     assert len(rows) == len(set(rows)), "a code is listed twice in the error table"
     assert set(rows) == set(codes), (
         f"the SKILL.md table and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
@@ -233,52 +226,19 @@ def test_every_error_code_is_in_the_skill_table_and_the_data_and_the_reverse() -
     assert seen <= set(codes), f"a code outside the table: {sorted(seen - set(codes))}"
 
 
-LIVE_CODES = ("E-ITER-LIVE-DRIFT", "E-ITER-LIVE-STALE")
-WHAT_ANSWERS_A_DRIFT = (
-    "a rebuild of the map that changes the file",
-    "a ruling for a story of the drift",
-)
-
-
-def test_the_data_file_names_the_drift_that_nothing_has_answered_for_both_live_codes() -> (
-    None
-):
-    data = json.loads(
-        (SKILL_DIR / "data" / "error-codes.json").read_text(encoding="utf-8")
-    )["codes"]
-    when = {c["code"]: c["when"] for c in data}
-    for code in LIVE_CODES:
-        assert "drift that nothing has answered" in when[code], code
-        for phrase in WHAT_ANSWERS_A_DRIFT:
-            assert phrase in when[code], f"{code}: {phrase}"
-
-
-def test_the_skill_table_says_a_rebuild_must_change_the_map_file_to_answer_a_drift() -> (
-    None
-):
-    body = _table_of(
-        _skill_md(SKILL_DIR), "## Error handling", ["Code", "Scenario", "Behavior"], 3
+def test_nothing_is_called_not_built_and_no_removed_machinery_is_named() -> None:
+    gone = re.compile(
+        r"not built|take-over|amend-config|fingerprint|ready-check|worker-guard|quiet time|publish-prep",
+        re.I,
     )
-    rows = {cells[0].strip("`"): " ".join(cells) for cells in body}
-    for code in LIVE_CODES:
-        for phrase in WHAT_ANSWERS_A_DRIFT:
-            assert phrase in rows[code], f"{code}: {phrase}"
-
-
-def test_the_design_page_does_not_tell_what_the_code_no_longer_does() -> None:
-    # DV15 lists where the code differs from the requirements; two of its items described behaviour that later fixes removed
-    page = (REPO_ROOT / "docs" / "designs" / "sc-iteration-plan.md").read_text(
-        encoding="utf-8"
-    )
-    assert "its candidate check never runs" not in page  # `ruling add` runs it
-    assert "from `ongoing.tsv` only" not in page  # a rebuild reads the live projection
-    # a story that left the plan after a live read keeps its last row, so "the stories the last live read covers" is not the rule
-    assert "the stories the last live read covers" not in page
-    assert (
-        "a rebuild reads the picked-up mark of `live/plan-facts.tsv` for every story "
-        "that has a row there (a story that left the plan after a live read keeps its "
-        "last row), and the one of `ongoing.tsv` for the rest" in page
-    )
+    for path in [
+        *_files(SKILL_DIR),
+        REPO_ROOT / "src/superclaude/commands/iteration-plan.md",
+    ]:
+        if path.suffix == ".py":
+            continue
+        hit = gone.search(path.read_text(encoding="utf-8"))
+        assert not hit, f"{path.name}: {hit.group(0)!r}"
 
 
 # -- text rules and names ---------------------------------------------------------
@@ -369,7 +329,7 @@ def test_class_b_templates_have_no_status_line_and_every_name_is_filled() -> Non
 # -- the worker agent -------------------------------------------------------------
 
 
-def test_the_worker_agent_is_confined_by_its_guard() -> None:
+def test_the_worker_agent_is_a_plain_agent_with_four_tools() -> None:
     text = AGENT.read_text(encoding="utf-8")
     assert text.startswith("---\n")
     head = text[4:].split("\n---\n", 1)[0]
@@ -379,18 +339,7 @@ def test_the_worker_agent_is_confined_by_its_guard() -> None:
     assert tools == WORKER_TOOLS, f"tools are {tools}"
     assert "permissionMode" not in text, "a permissionMode line"
     assert "model" in front, "no model line"
-    declared = front.get("hooks") or {}
-    assert list(declared) == ["PreToolUse"], "the guard hook is the only hook"
-    (entry,) = declared["PreToolUse"]
-    assert entry["matcher"].split("|") == tools, "the matcher must equal the tools"
-    (hook,) = entry["hooks"]
-    assert hook["type"] == "command" and hook["command"] == GUARD_COMMAND, (
-        "the guard command"
-    )
-    assert hook.get("onFailure") == "block", "the guard must fail closed"
-    assert GUARD.is_file() and os.access(GUARD, os.X_OK), (
-        "the guard script exists and is executable"
-    )
+    assert "hooks" not in front, "the worker agent declares no hook"
     assert "iterplan-worker" not in RETIRED_AGENTS, (
         "the agent is in the installer's retired list"
     )

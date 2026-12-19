@@ -1,10 +1,10 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, hook:iterplan-worker-guard.sh, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, agent:issue-estimator, agent:issue-judge-t2, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
-Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/issue_pipeline/`, `tests/issue_watch/`, `tests/estimate/`, `tests/commands/test_issue_command.py`, `tests/cli/test_issue_pipeline_registered.py`, `tests/cli/test_estimate_registered.py`, `tests/cli/test_issue_body_templates.py`, `tests/skills/test_issue_protocol.py`, `tests/skills/test_issue_worker_agents.py`, `tests/skills/test_issue_judge_agents.py`, `tests/skills/test_issue_estimate_agent.py`. The iteration planning skill is covered by `tests/skills/iteration_plan/`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/commands/test_iteration_plan_command.py`, `tests/hooks/test_iterplan_worker_guard.py` and `tests/hooks/test_iterplan_guard_lists.py`. The iteration ClickUp skill is covered by `tests/skills/iteration_clickup/`, `tests/skills/test_iteration_clickup_protocol.py` and `tests/commands/test_iteration_clickup_command.py`. The hostile-text probe of these agents is row A5 of `XC-cross-cutting.md`.
+Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/issue_pipeline/`, `tests/issue_watch/`, `tests/estimate/`, `tests/commands/test_issue_command.py`, `tests/cli/test_issue_pipeline_registered.py`, `tests/cli/test_estimate_registered.py`, `tests/cli/test_issue_body_templates.py`, `tests/skills/test_issue_protocol.py`, `tests/skills/test_issue_worker_agents.py`, `tests/skills/test_issue_judge_agents.py`, `tests/skills/test_issue_estimate_agent.py`. The iteration planning skill is covered by `tests/skills/iteration_plan/`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/commands/test_iteration_plan_command.py`. The iteration ClickUp skill is covered by `tests/skills/iteration_clickup/`, `tests/skills/test_iteration_clickup_protocol.py` and `tests/commands/test_iteration_clickup_command.py`. The hostile-text probe of these agents is row A5 of `XC-cross-cutting.md`.
 
 ## Steps
 
@@ -113,22 +113,6 @@ The skill is tested through its command: see the entry `cmd: iteration-clickup` 
 
 **Result:** (the runner fills this in)
 
-#### hook: iterplan-worker-guard.sh
-
-**Do:**
-
-```bash
-test -f ~/.claude/hooks/iterplan-worker-guard.sh; echo "present=$?"
-bash -n ~/.claude/hooks/iterplan-worker-guard.sh; echo "syntax=$?"
-grep -c 'iterplan-worker-guard.sh' ~/.claude/agents/iterplan-worker.md
-```
-
-**Expected result:** `present=0`, `syntax=0` and a last line of `1`.
-
-The guard is not in `hooks.json`: the `iterplan-worker` agent registers it in its own front matter, so it runs only for that agent's `Read`, `Grep`, `Glob` and `Edit` calls. Behaviour with a fed event is covered by C1 in `tests/hooks/test_iterplan_worker_guard.py` and `tests/hooks/test_iterplan_guard_lists.py`.
-
-**Result:** (the runner fills this in)
-
 ### Tier B - a script run with fed input in a throwaway HOME
 
 #### cli: estimate
@@ -199,7 +183,7 @@ grep -m2 -E '^(model|tools):' ~/.claude/agents/iterplan-worker.md
 
 **Expected result:** the two lines `tools: Read, Grep, Glob, Edit` and `model: sonnet` (any order): the worker has no shell and no Write tool.
 
-The worker is not spawned here: its contract is to read the pointer prompt the driver names, fill the one stub the driver wrote and return that stub's path, and a guard hook binds it to that stub by its first `Read`, so a bare smoke task would break its contract. It is run through the skill itself and its behaviour is covered by C1 in the folders named at the top of this file.
+The worker is not spawned here: its contract is to read the pointer prompt the driver names, fill the one stub the driver wrote and return that stub's path, so a bare smoke task would break its contract. It is run through the skill itself and its behaviour is covered by C1 in the folders named at the top of this file.
 
 **Result:** (the runner fills this in)
 

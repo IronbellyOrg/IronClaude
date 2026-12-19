@@ -23,4 +23,4 @@ adjustment: {{RF_PLACEHOLDER:adjustment}}
 recommended-answer: {{RF_PLACEHOLDER:recommended-answer}}
 <!-- pairs-end -->
 
-<!-- Status: complete is set by the checker verb after the file has been quiet, never by the worker. -->
+<!-- Status: complete is set by the checker verb, never by the worker. -->

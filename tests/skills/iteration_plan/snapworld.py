@@ -17,6 +17,7 @@ SKILL = (
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import gh, state  # noqa: E402
 
+REAL_GH = gh.Gh
 SAMPLE = json.loads(
     (Path(__file__).parent / "fixtures" / "team-sample.json").read_text()
 )
@@ -42,9 +43,7 @@ def issue(number, assignees=(), title=None, parent=None):
     }
 
 
-BASE = SAMPLE["repositories"][0]["branches"][
-    "daily"
-]  # a branch value of the fixture config, never typed again
+BASE = "develop"  # the default branch of the world
 HEAD = BASE + "-topic"
 
 
@@ -285,6 +284,11 @@ class World:
                 if got is not None
                 else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
             )
+        m = re.match(r"repos/([^/]+/[^/?]+)$", path)
+        if m:  # the repository itself (the default branch)
+            return gh.Result(
+                0, json.dumps({"full_name": m.group(1), "default_branch": BASE})
+            )
         m = re.match(r"repos/([^/]+/[^/?]+)/(issues|pulls)/(\d+)$", path)
         if m:  # one issue or pull request by number
             found = next(
@@ -320,63 +324,33 @@ class World:
         return [c for c in self.calls if any("/branches" in a for a in c)]
 
 
-def make_run(tmp_path, world, monkeypatch, config_edit=None, identity_pattern=None):
-    """A run folder with a config copy and facts.json as intake leaves them, and a gh that reads `world`."""
+def make_run(
+    tmp_path, world, monkeypatch, config_edit=None, identity_pattern=None, now=None
+):
+    """A run folder with a config copy and facts.json as intake leaves them, and a gh that reads `world`. `now` only names the folder."""
     raw = copy.deepcopy(SAMPLE)
     if config_edit:
         config_edit(raw)
-    run = state.create_run(tmp_path / "runs", "Iteration 4", NOW, "s1")
+    run = state.create_run(tmp_path / "runs", "Iteration 4", now or NOW)
+    if identity_pattern:
+        raw["branch_issue_pattern"] = identity_pattern
     run.p("config.lock.json").write_text(json.dumps(raw))
-    ident = (
-        {
-            "ref": "x",
-            "commit": "c",
-            "path": "p",
-            "branch_issue_pattern": identity_pattern,
-        }
-        if identity_pattern
-        else None
-    )
     team = tmp_path / "team.json"
     team.write_text(json.dumps(raw))
     facts = {
         "repositories": {
-            "WEB": {"node_id": "R_web", "identity_file": ident},
-            "DOCS": {"node_id": "R_docs", "identity_file": None},
+            "WEB": {"node_id": "R_web", "default_branch": BASE},
+            "DOCS": {"node_id": "R_docs", "default_branch": BASE},
         },
         "iteration": {"title": "Iteration 4", "start": "2026-12-14"},
         "ending_iteration": ENDING,
-        "config": {"path": str(team), "pointer": None},
+        "config": {"path": str(team)},
     }
     run.p("facts.json").write_text(json.dumps(facts))
     monkeypatch.setattr(gh, "default_transport", lambda: world)
-    real = gh.Gh
+    real = REAL_GH  # not `gh.Gh`: a second run in one test would find the first run's patch there
     monkeypatch.setattr(
         "iterplan.ghmod.Gh", lambda cfg: real(cfg, sleep=lambda s: None)
     )
     monkeypatch.setattr(state, "utc_now", lambda: NOW)
     return run
-
-
-def install_home(base, monkeypatch):
-    """A temporary HOME holding the installed guard and the user-level worker agent, as `worker` and `prepare` need them."""
-    import shutil
-
-    repo = Path(__file__).resolve().parents[3]
-    home = base / "home"
-    (home / ".claude" / "hooks").mkdir(parents=True)
-    (home / ".claude" / "agents").mkdir(parents=True)
-    guard = home / ".claude" / "hooks" / "iterplan-worker-guard.sh"
-    shutil.copy(
-        repo / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh",
-        guard,
-    )
-    guard.chmod(0o755)
-    shutil.copy(
-        repo / "src" / "superclaude" / "agents" / "iterplan-worker.md",
-        home / ".claude" / "agents" / "iterplan-worker.md",
-    )
-    root = base / "checkout"
-    root.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-    return home, root

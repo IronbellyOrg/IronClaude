@@ -1,14 +1,14 @@
-An I-2 run closed with `status --final`: two waves are not built in this version, so the outcome is partial.
+A run that waits for the approver: the plan is built and reviewed, and nobody has answered yet.
 
 ```yaml
 iteration_plan_return:
   run: "iteration-4-20261212-0600"
-  wave: 13
+  wave: 9
   outcome: partial
   plan: "0a1b2c3d4e5f"
   board: {written: 0, unchanged: 0, closed: 0, restricted: 0, mismatches: 0}
   published: null
-  escalations: ["wave 8 is not built: this version of the skill ends before it, so it waits for a later increment: install a later increment of the skill, then resume this run.", "wave 12 is not built: this version of the skill ends before it, so it waits for a later increment: install a later increment of the skill, then resume this run."]
+  escalations: ["approval: the approver has not answered plan code 0a1b2c3d4e5f: run `brief`, read it, then record the approver's line with `ruling approve`."]
   stop: null
-  next: "install a later increment of the skill, then resume this run"
+  next: "run `brief`, read it, then record the approver's line with `ruling approve`"
 ```

@@ -13,4 +13,4 @@ Issues: {{RF_PLACEHOLDER:m_count}}
 ## Dependencies
 {{RF_PLACEHOLDER:dependencies}}
 
-<!-- Status: complete is set by the checker verb after the file has been quiet, never by the worker. -->
+<!-- Status: complete is set by the checker verb, never by the worker. -->

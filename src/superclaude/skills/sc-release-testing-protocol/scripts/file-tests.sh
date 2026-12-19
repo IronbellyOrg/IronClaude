@@ -238,36 +238,20 @@ expand_home() {
 }
 
 # resolve_team: TEAM_PATH, TEAM_STATE (ok, missing or invalid) and TEAM_WHY (the reason of
-# invalid). The default file may be a pointer, followed one level.
+# invalid).
 resolve_team() {
-    local path hop schema target
+    local path
     path=$(expand_home "${TEAM_ARG:-$HOME/.config/superclaude/iteration-plan.json}")
-    for hop in 0 1; do
-        TEAM_PATH=$path
-        if [ ! -e "$path" ]; then
-            TEAM_STATE=missing
-            return 0
-        fi
-        TEAM_STATE=invalid
-        [ -f "$path" ] || { TEAM_WHY="not a regular file"; return 0; }
-        [ "$(wc -c <"$path" 2>/dev/null)" -le 65536 ] 2>/dev/null || { TEAM_WHY="larger than 64 KB"; return 0; }
-        jq -e 'type == "object"' "$path" >/dev/null 2>&1 || { TEAM_WHY="not a JSON object"; return 0; }
-        schema=$(jq -r '.schema | strings' "$path" 2>/dev/null)
-        if [ "$schema" = "iteration-plan-pointer/1" ]; then
-            [ "$hop" -eq 0 ] || { TEAM_WHY="a pointer file points at a pointer file"; return 0; }
-            jq -e 'keys == ["config_path","schema"] and (.config_path | type) == "string"' "$path" >/dev/null 2>&1 ||
-                { TEAM_WHY="a pointer file needs exactly the keys schema and config_path"; return 0; }
-            # any absolute or ~/ path (a space is fine) without a control character, which
-            # includes a newline: tested in jq, because $(...) would drop a trailing one
-            jq -e '.config_path | test("\\A(/|~/)") and (test("[[:cntrl:]]") | not)' "$path" >/dev/null 2>&1 ||
-                { TEAM_WHY="config_path is not an absolute path or a ~/ path"; return 0; }
-            target=$(jq -r '.config_path' "$path")
-            path=$(expand_home "$target")
-            continue
-        fi
-        TEAM_STATE=ok
+    TEAM_PATH=$path
+    if [ ! -e "$path" ]; then
+        TEAM_STATE=missing
         return 0
-    done
+    fi
+    TEAM_STATE=invalid
+    [ -f "$path" ] || { TEAM_WHY="not a regular file"; return 0; }
+    [ "$(wc -c <"$path" 2>/dev/null)" -le 65536 ] 2>/dev/null || { TEAM_WHY="larger than 64 KB"; return 0; }
+    jq -e 'type == "object"' "$path" >/dev/null 2>&1 || { TEAM_WHY="not a JSON object"; return 0; }
+    TEAM_STATE=ok
 }
 
 # The repository entries of the team file for the repository $repo (a jq program piece).

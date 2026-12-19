@@ -155,7 +155,7 @@ def writer_candidates(run: state.Run, cfg: dict, facts: dict) -> tuple:
     if (
         not run.p("manifest.tsv").is_file()
         or not run.p("keys.tsv").is_file()
-        or not list(run.p("cards").glob("batch-*.md"))
+        or not list(run.p("cards").glob("*.md"))
     ):
         return {}, {}
     inp = load_inputs(run, cfg, facts)
@@ -172,7 +172,7 @@ def writer_candidates(run: state.Run, cfg: dict, facts: dict) -> tuple:
     # A batch file the workers have not filled yet still holds fill markers, or its first line `Status: incomplete`: its cards read
     # `{{RF_PLACEHOLDER:needs}}` and the like, so no person could be judged against them. Those stories do not exist yet.
     unfilled: set = set()
-    for f in sorted(run.p("cards").glob("batch-*.md")):
+    for f in sorted(run.p("cards").glob("*.md")):
         text = f.read_text(encoding="utf-8")
         if (
             workers.FILL.search(text)
@@ -374,21 +374,13 @@ def pull_authors_of(pulls_by_repo: dict, ongoing: dict) -> dict:
 
 
 def open_blocker_pairs(run: state.Run) -> list:
-    """(key, open blocker) of every blocked-by link of the plan: the last live read (`live/plan-facts.tsv`) for each key it read the
-    blockers of, else the first snapshot (`blocked-by.tsv`). The selection and the map both read their hard blockers here."""
-    live_rows = {
-        r["key"]: r
-        for r in _read(run, "live", "plan-facts.tsv")
-        if r["blocker_read"] == "ok"
-    }
-    pairs = [
+    """(key, open blocker) of every blocked-by link of the plan, from the snapshot (`blocked-by.tsv`). The selection and the map both
+    read their hard blockers here."""
+    return [
         (r["key"], r["blocker"])
         for r in _read(run, "blocked-by.tsv")
-        if r["blocker"] and r["blocker_state"] == "open" and r["key"] not in live_rows
+        if r["blocker"] and r["blocker_state"] == "open"
     ]
-    for key, r in live_rows.items():
-        pairs += [(key, b) for b in r["open_blockers"].split(",") if b]
-    return pairs
 
 
 def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
@@ -398,7 +390,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         keys_rows[k] for k in sorted(manifest, key=keymod.parse_key) if k in keys_rows
     ]
     card_map: dict = {}
-    for f in sorted(run.p("cards").glob("batch-*.md")):
+    for f in sorted(run.p("cards").glob("*.md")):
         card_map.update(cards.parse_cards(f.read_text(encoding="utf-8")))
     all_rulings = rulings.read_effective(run)
     apply_card_rulings(card_map, all_rulings)
@@ -407,45 +399,9 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         {r["key"]: r["iteration"] for r in _read(run, "board.tsv") if r["iteration"]}
     )
     state_of = {k: r["state"] for k, r in keys_rows.items()}
-    # The last live read beats the first snapshot: an issue that moved to another iteration or closed since then must not be selected
-    # again by a rebuild. `live` is imported here because it imports the map loader, which imports this module.
-    from . import live
-
     issues = {r["key"]: r for r in _read(run, "issues.tsv")}
     ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
     authors = pull_authors(run, ongoing)
-    # A projection file of an earlier build lacks columns that read as empty; for those the first snapshot's values stand, as they did
-    # before the columns existed (an empty cell there means "not recorded", not "none").
-    lacked = live.lacked_columns(run)
-    for r in _read(run, "live", "plan-facts.tsv"):
-        if r["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
-            board.pop(r["key"], None)
-        else:
-            board[r["key"]] = r["board_value"]
-        state_of[r["key"]] = r["state"]
-        if (
-            r["key"] in issues
-        ):  # rule 6 reads the milestone: an issue that gained one since the snapshot must leave a rebuild
-            issues[r["key"]] = {**issues[r["key"]], "milestone": r["milestone"]}
-        # rule 7 reads the work-in-progress evidence: an issue that was taken up since the snapshot must leave a rebuild too
-        ongoing[r["key"]] = {
-            **ongoing.get(r["key"], {}),
-            "branches": ongoing.get(r["key"], {}).get("branches", "")
-            if "branches" in lacked
-            else r["branches"],
-            "key": r["key"],
-            "state": r["state"],
-            "assignees": r["assignees"],
-            "pull_requests": r["pull_requests"],
-            "picked_up": "picked-up" if r["picked_up"] == "yes" else "none",
-            "evidence": r["evidence"],
-        }
-        live_authors = [a for a in r["pr_authors"].split(",") if a]
-        if "pr_authors" not in lacked:
-            if live_authors:  # the live read names the authors of its own pull requests, which the first snapshot may not hold
-                authors[r["key"]] = live_authors
-            else:
-                authors.pop(r["key"], None)
     rows = [{**r, "state": state_of.get(r["key"], r["state"])} for r in rows]
     children: dict = {}
     for p in _read(run, "parents.tsv"):
@@ -478,6 +434,11 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         for r in all_rulings
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip())
     ]
+    # The snapshot holds every open issue and pull request, so a prerequisite it does not hold is closed: nothing to wait for.
+    known = cards.known_keys(run)
+    for _story, prereq in hard:
+        if KEY.fullmatch(prereq) and prereq not in known:
+            state_of.setdefault(prereq, "closed")
     return Inputs(
         cfg=cfg,
         rows=rows,

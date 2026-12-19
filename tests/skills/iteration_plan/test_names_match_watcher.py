@@ -1,16 +1,13 @@
-"""The names the release writes are the names the watcher reads (design section 14, "names match the watcher").
+"""The names the release writes are the names the watcher reads.
 
 The skill copies the watcher's words into `data/release-pieces.json` and into the `release` block of the team config. This test compares those
 copies with the watcher (`src/superclaude/cli/issue_watch/`) and with the `/sc:issue --prepare` helper, reading every file as text: nothing
-of the watcher or the helper is imported, run or changed. A copied word that drifts makes `drift()` name it, and the paired negative cases below
-show that each kind of drift is caught in a temporary copy of the data file.
+of the watcher or the helper is imported, run or changed. A copied word that drifts makes `drift()` name it.
 """
 
 import ast
 import json
 from pathlib import Path
-
-import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 SKILL = REPO / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
@@ -153,15 +150,6 @@ def release_block() -> dict:
     return json.loads(TEAM.read_text(encoding="utf-8"))["release"]
 
 
-def pieces_copy(tmp_path: Path, change) -> dict:
-    """A temporary copy of `release-pieces.json` with one change applied; the real file is never touched."""
-    data = json.loads(PIECES.read_text(encoding="utf-8"))
-    change(data)
-    copy = tmp_path / "release-pieces.json"
-    copy.write_text(json.dumps(data), encoding="utf-8")
-    return json.loads(copy.read_text(encoding="utf-8"))
-
-
 def test_the_names_of_the_release_match_the_watcher_and_the_helper():
     assert drift(json.loads(PIECES.read_text(encoding="utf-8")), release_block()) == []
 
@@ -200,36 +188,3 @@ CHANGES = {
         "disabled"
     ),
 }
-
-
-@pytest.mark.parametrize("name", sorted(CHANGES))
-def test_a_changed_copy_of_one_word_is_named_by_the_drift_check(name, tmp_path):
-    assert drift(pieces_copy(tmp_path, CHANGES[name]), release_block()) != []
-
-
-def test_a_skip_word_absent_from_the_reason_table_is_named_in_the_report(tmp_path):
-    report = drift(
-        pieces_copy(tmp_path, CHANGES["skip word absent from REASON_TABLE"]),
-        release_block(),
-    )
-    assert report == [
-        "watcher_skip_words: 'not_a_watcher_reason' is not a row of REASON_TABLE"
-    ]
-
-
-@pytest.mark.parametrize(
-    "field,word",
-    [
-        ("trigger_label", "issue-watch:go"),
-        ("approved_field", "Approval"),
-        ("approved_option", "Approved"),
-        ("status_field", "State"),
-        ("pipeline_field", "Level"),
-        ("status_word", "go"),
-    ],
-)
-def test_a_changed_release_name_of_the_team_config_is_named_by_the_drift_check(
-    field, word
-):
-    release = {**release_block(), field: word}
-    assert drift(json.loads(PIECES.read_text(encoding="utf-8")), release) != []

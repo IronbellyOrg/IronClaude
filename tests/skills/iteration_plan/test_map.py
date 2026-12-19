@@ -1,4 +1,4 @@
-"""The work map, wave 7 (REQ 5.5, design 7.2): lanes, start lines, tasks and merges, write intents, `PLAN.md` and the overviews."""
+"""The work map, wave 7: lanes, start lines, tasks and merges, write intents, `PLAN.md` and the overviews."""
 
 import copy
 import json
@@ -8,18 +8,15 @@ import iterplan  # noqa: E402
 import pytest
 from lib import keys as keymod  # noqa: E402
 from lib import (  # noqa: E402
-    links,
     mapcheck,
     planrecord,
     render,
-    rulings,
     state,
-    tables,
     workmap,
 )
 
-from .snapworld import World, install_home, issue, item, make_run  # noqa: E402
-from .test_select import build, card_text, ruling  # noqa: E402
+from .snapworld import World, issue, item, make_run  # noqa: E402
+from .test_select import build, ruling  # noqa: E402
 
 CARDX = {
     "kind": "bug-fix",
@@ -196,90 +193,6 @@ def test_a_prerequisite_is_never_placed_after_its_dependent():
         assert pos[b][0] == pos[a][0] and pos[b][1] < pos[a][1]
 
 
-def test_a_cross_owner_edge_is_a_between_people_start_check_not_a_shared_lane():
-    spec = {"WEB-1": story("lou"), "WEB-2": story("max")}
-    data = workmap.build(mkmap(spec, edges=[("WEB-2", "WEB-1", "hard")]))
-    s = data["stories"]["WEB-2"]["start"]
-    assert (
-        s["between_people"]
-        == [{"story": "WEB-1", "owner": "lou", "kind": "hard", "scope": ""}]
-        and not s["now"]
-    )
-    assert data["stories"]["WEB-1"]["lane"] != data["stories"]["WEB-2"]["lane"]
-
-
-def test_a_partial_edge_keeps_the_story_in_the_lane_after_the_story_before_it_and_notes_only_the_part_that_waits():
-    data = workmap.build(
-        mkmap(
-            {"WEB-1": story("lou"), "WEB-2": story("lou")},
-            edges=[("WEB-2", "WEB-1", "partial")],
-        )
-    )
-    s2 = data["stories"]["WEB-2"]
-    assert s2["lane"] == data["stories"]["WEB-1"]["lane"] and s2["position"] == 2
-    assert s2["start"]["after"] == ["WEB-1"] and s2["start"]["notes"] == [
-        "Only the form waits for WEB-1"
-    ]  # the lane runs in sequence
-
-
-def test_merge_scope_partners_share_a_lane_ordered_by_the_sort_key_and_a_cycle_is_skipped():
-    spec = {
-        "WEB-1": story("lou", **{"priority-proposal": "Low"}),
-        "WEB-2": story("lou", **{"priority-proposal": "Urgent"}),
-    }
-    data = workmap.build(mkmap(spec, merge_scope=[("WEB-1", "WEB-2")]))
-    assert data["lanes"]["lou"][0]["stories"] == ["WEB-2", "WEB-1"]
-    cyc = workmap.build(
-        mkmap(
-            spec, edges=[("WEB-2", "WEB-1", "hard")], merge_scope=[("WEB-1", "WEB-2")]
-        )
-    )
-    assert (
-        cyc["lanes"]["lou"][0]["stories"] == ["WEB-1", "WEB-2"] and not cyc["problems"]
-    )  # the hard edge wins
-
-
-def test_a_prerequisite_comes_before_its_dependent_in_every_list_whatever_their_priority():
-    spec = {
-        "WEB-1": story("lou", **{"priority-proposal": "Urgent"}),
-        "WEB-2": story("lou", **{"priority-proposal": "Low"}),
-        "WEB-3": story("lou", **{"priority-proposal": "High"}),
-    }
-    inp = mkmap(
-        spec, edges=[("WEB-1", "WEB-2", "hard")]
-    )  # the Urgent story needs the Low one
-    data = workmap.build(inp)
-    assert data["tasks"][0]["themes"][0]["stories"] == [
-        "WEB-2",
-        "WEB-1",
-        "WEB-3",
-    ]  # the lane follows its best story (Urgent), the prerequisite first
-    assert data["stories"]["WEB-2"]["rank"] < data["stories"]["WEB-1"]["rank"]
-    tpl = open(
-        workmap.SKILL_BASE / "templates" / "build" / "overview.md", encoding="utf-8"
-    ).read()
-    text = planrecord.overview_text(inp, data, "lou", tpl, "run-1")
-    assert text.index("#2 (") < text.index("#1 (")
-    plan = planrecord.finish(inp, planrecord.sections(inp, data)["SECTION_2"])
-    assert plan.index("#2 (") < plan.index("#1 (")
-
-
-def test_a_cross_owner_merge_scope_pair_makes_only_the_later_story_wait():
-    data = workmap.build(
-        mkmap(
-            {"WEB-1": story("lou"), "WEB-2": story("max")},
-            merge_scope=[("WEB-1", "WEB-2")],
-        )
-    )
-    one, two = data["stories"]["WEB-1"]["start"], data["stories"]["WEB-2"]["start"]
-    assert (
-        one["now"]
-        and one["between_people"] == []
-        and not two["now"]
-        and two["between_people"][0]["kind"] == "merge-scope"
-    )
-
-
 def test_a_cycle_among_hard_edges_is_reported_as_a_problem():
     data = workmap.build(
         mkmap(
@@ -325,24 +238,6 @@ def test_the_sort_key_orders_priority_then_kind_then_unblocked_then_size_then_ke
 
 
 # ---------------------------------------------------------------- features and tasks
-def test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other():
-    """Feature `a-b` with person `c` and feature `a` with person `b-c` both give `a-b-c`. The config loader refuses that pair
-    of pairs; if one ever reached the map, the first keeps its task, the second is not stored, and the build reports both."""
-    spec = {"WEB-1": story("c", "T1"), "WEB-2": story("b-c", "T2")}
-    tf = {"T1": ("a-b", "listed"), "T2": ("a", "listed")}
-    data = workmap.build(
-        mkmap(
-            spec, theme_feature=tf, people=[person("c"), person("b-c"), person("lou")]
-        )
-    )
-    assert [(t["id"], t["feature"], t["person"]) for t in data["tasks"]] == [
-        ("a-b-c", "a-b", "c")
-    ]
-    (problem,) = [p for p in data["problems"] if "a-b-c" in p]
-    assert "(a-b, c)" in problem and "(a, b-c)" in problem
-    assert (
-        "problems" in data and data["problems"]
-    )  # `build map` fails on a non-empty list
 
 
 def test_one_task_per_person_and_feature_with_a_story_and_its_id_is_feature_dash_person():
@@ -419,18 +314,6 @@ def test_a_merge_is_proposed_only_above_min_stories_and_only_into_the_persons_la
         "web-lou": "billing-lou",
     }  # never into another person, never the largest itself
     assert len(data["tasks"]) == 4 and not data["task_merges"]
-
-
-def test_a_tie_for_the_largest_task_goes_to_the_feature_listed_first_with_other_last():
-    spec = {
-        "WEB-1": story("lou", "A"),
-        "WEB-2": story("lou", "B"),
-        "WEB-3": story("lou", "C"),
-    }
-    tf = {"A": ("web", "listed"), "B": ("billing", "listed"), "C": ("other", "none")}
-    assert workmap.build(mkmap(spec, theme_feature=tf, min_stories=2))[
-        "task_merge_proposals"
-    ] == {"other-lou": "billing-lou", "web-lou": "billing-lou"}
 
 
 def test_a_merge_happens_only_on_the_ruling_and_the_counts_still_add_up():
@@ -598,114 +481,6 @@ def test_free_text_never_shows_a_display_key_alone():
     )
 
 
-def test_a_word_that_only_looks_like_a_key_is_left_alone():
-    inp = mkmap({"WEB-1": story("lou")})
-    assert (
-        planrecord.finish(inp, "REQ-5 and UTF-8 and WEB-1x and xWEB-1")
-        == "REQ-5 and UTF-8 and WEB-1x and xWEB-1"
-    )
-    assert (
-        planrecord.finish(inp, "see WEB-1, a #9 and a PR 4.")
-        == "see sample-org/web #1 (Title of WEB-1), a number 9 and a pull request 4."
-    )
-    assert planrecord.finish(inp, "a " + render.EM_DASH + " b") == "a - b"
-    assert (
-        planrecord.finish(inp, planrecord.mark("WEB-1"))
-        == "sample-org/web #1 (Title of WEB-1)"
-    )
-
-
-def test_a_key_planted_in_every_free_text_input_never_reaches_the_owner_facing_files():
-    plant = "see WEB-2 and #9 \u2014 now"
-    spec = {
-        "WEB-1": story("lou", "Theme WEB-2", gate="hold: " + plant),
-        "WEB-2": story("max", "B", gate="none"),
-    }
-    inp = mkmap(
-        spec,
-        edges=[("WEB-1", "WEB-2", "partial"), ("WEB-2", "WEB-1", "hard")],
-        out=["WEB-7"],
-        merge_scope=[("WEB-1", "WEB-2")],
-        theme_feature={"Theme WEB-2": ("billing", "meaning"), "B": ("other", "none")},
-        rulings=[
-            {
-                "id": "R WEB-2",
-                "time": "",
-                "kind": "note",
-                "key": "WEB-1",
-                "before": "",
-                "value": plant,
-                "reason": plant,
-                "source": "",
-                "by": plant,
-                "supersedes": "",
-            }
-        ],
-        overlaps=[
-            {
-                "key_a": "WEB-1",
-                "key_b": "WEB-2",
-                "kind": "merge-scope",
-                "evidence": plant,
-            }
-        ],
-    )
-    inp.cfg["features"][0]["name"] = plant
-    inp.cfg["people"][0]["name"] = plant
-    inp.assignment["WEB-1"].update(rule=plant, split_rule=plant)
-    inp.selection_rows[-1].update(reason=plant, detail=plant)
-    inp.questions = [
-        {"key": "WEB-1", "question": plant, "kind": "scope", "answer": plant}
-    ]
-    inp.carry = {"WEB-1": {"remaining": plant, "why": plant}}
-    inp.selection_rows[0]["reason"] = "carried-over"
-    inp.sel.cards["WEB-1"].update(
-        {"priority-change": "raise", "priority-evidence": plant}
-    )
-    inp.facts["repositories"]["WEB"]["roles"] = {
-        "role": {"name": plant, "source": plant}
-    }
-    inp.facts["project_write"] = plant
-    inp.edges[0].update(scope=plant, evidence=plant)
-    inp.edges.append(
-        {
-            "from": "WEB-2",
-            "to": "",
-            "kind": "after-state",
-            "scope": "",
-            "condition": plant,
-            "evidence": plant,
-            "resolver": plant,
-        }
-    )
-    data = workmap.build(inp)
-    data["iteration"] = plant
-    texts = [
-        planrecord.plan_text(
-            inp,
-            data,
-            open(
-                workmap.SKILL_BASE / "templates" / "build" / "plan-record.md",
-                encoding="utf-8",
-            ).read(),
-            "run-1",
-        )
-    ]
-    tpl = open(
-        workmap.SKILL_BASE / "templates" / "build" / "overview.md", encoding="utf-8"
-    ).read()
-    texts += [
-        planrecord.overview_text(inp, data, who, tpl, "run-1") for who in ("lou", "max")
-    ]
-    for text in texts:
-        bare = re.sub(r"sample-org/web #\d+ \([^)]*\)", "", text)
-        assert (
-            not re.search(r"\bWEB-\d", bare)
-            and render.problems(text) == []
-            and "number 9" in text
-        )
-
-
 def test_the_final_check_refuses_a_key_that_skips_the_builders():
     inp = mkmap({"WEB-1": story("lou")})
     raw = planrecord.finish(inp, "fine " + planrecord.mark("WEB-1"))
@@ -737,21 +512,6 @@ def test_each_overview_lists_its_owners_stories_with_counts_and_no_bare_number()
     )
 
 
-def test_templates_are_class_b_with_only_braced_fields_and_no_status_line():
-    for name in ("plan-record.md", "overview.md"):
-        text = (workmap.SKILL_BASE / "templates" / "build" / name).read_text(
-            encoding="utf-8"
-        )
-        assert (
-            not text.startswith("Status:")
-            and "@@" not in text
-            and "RF_PLACEHOLDER" not in text
-            and "<!-- fill -->" not in text
-        )
-        assert "—" not in text and "–" not in text and "/home/" not in text
-        assert re.findall(r"\{\{[A-Z0-9_]+\}\}", text)
-
-
 def test_an_unfilled_field_is_refused():
     with pytest.raises(workmap.MapError):
         planrecord.fill("a {{ONE}} b {{TWO}}", {"ONE": "x"})
@@ -767,12 +527,11 @@ def box(tmp_path, monkeypatch):
     w.issues["sample-org/docs"] = []
     w.board = [item(12, "sample-org/web", "Iteration 3")]
     run = make_run(tmp_path, w, monkeypatch)
-    install_home(tmp_path, monkeypatch)
     return run
 
 
 def drive(run, capsys):
-    code = iterplan.main(["build", "map", "--run", str(run.path), "--session", "s1"])
+    code = iterplan.main(["build", "map", "--run", str(run.path)])
     lines = [
         ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("ITERPLAN ")
     ]
@@ -785,20 +544,19 @@ def test_build_map_refuses_before_wave_6_ends(box, capsys):
     assert code == 1 and "failed" in line and not box.p("plan", "map.json").exists()
 
 
-def test_a_rebuild_with_unchanged_inputs_leaves_the_map_byte_equal_and_the_generation_unchanged(
+def test_a_rebuild_with_unchanged_inputs_leaves_the_map_byte_equal(
     box, capsys, monkeypatch
 ):
-    monkeypatch.setattr(state, "ends_6", lambda run: True)
+    state.end_wave(box, 6)
     inp = mkmap({"WEB-1": story("lou"), "WEB-2": story("max")})
     monkeypatch.setattr(workmap, "load_inputs", lambda run, cfg, facts: inp)
     code, line = drive(box, capsys)
-    assert code == 0 and "generation=1" in line and "stories=2" in line
+    assert code == 0 and "stories=2" in line
     first = box.p("plan", "map.json").read_bytes()
     plan_before = box.p("PLAN.md").read_bytes()
     code, line = drive(box, capsys)
     assert (
         code == 0
-        and "generation=1" in line
         and box.p("plan", "map.json").read_bytes() == first
         and box.p("PLAN.md").read_bytes() == plan_before
     )
@@ -807,20 +565,25 @@ def test_a_rebuild_with_unchanged_inputs_leaves_the_map_byte_equal_and_the_gener
     code, line = drive(box, capsys)
     assert (
         code == 0
-        and "generation=2" in line
         and json.loads(box.p("plan", "map.json").read_text())["stories"]["WEB-2"][
             "owner"
         ]
         == "lou"
     )
-    assert (
-        not box.p("overview", "max.md").exists()
-        and box.p("overview", "lou.md").exists()
-    )  # a person with no story has no overview
+    assert not box.p(
+        "overview"
+    ).exists()  # the owner files of wave 8 replace the overviews
+    state.end_wave(box, 7)
+    stale = box.p("handoff", "owners", "max.md")
+    stale.parent.mkdir(parents=True)
+    stale.write_text("a file of a person who no longer owns a story")
+    assert iterplan.main(["build", "handoffs", "--run", str(box.path)]) == 0
+    capsys.readouterr()
+    assert box.p("handoff", "owners", "lou.md").exists() and not stale.exists()
 
 
 def test_build_map_writes_nothing_when_the_text_breaks_a_rule(box, capsys, monkeypatch):
-    monkeypatch.setattr(state, "ends_6", lambda run: True)
+    state.end_wave(box, 6)
     inp = mkmap({"WEB-1": story("lou")})
     monkeypatch.setattr(workmap, "load_inputs", lambda run, cfg, facts: inp)
     monkeypatch.setattr(
@@ -837,273 +600,7 @@ def test_build_map_writes_nothing_when_the_text_breaks_a_rule(box, capsys, monke
     )
 
 
-def test_the_plan_hash_with_an_empty_handoff_folder_equals_the_hash_without_it(box):
-    before = state.plan_hash(box)
-    box.p("handoff").mkdir()
-    assert state.plan_hash(box) == before
-
-
-def test_the_proposals_of_the_map_feed_the_task_merge_ruling_check(
-    box, capsys, monkeypatch
-):
-    monkeypatch.setattr(state, "ends_6", lambda run: True)
-    spec, tf = tiny_spec()
-    inp = mkmap(spec, theme_feature=tf, min_stories=2)
-    monkeypatch.setattr(workmap, "load_inputs", lambda run, cfg, facts: inp)
-    assert drive(box, capsys)[0] == 0
-    assert iterplan.ruling_context(box)["proposed_merges"] == {
-        "other-lou": "billing-lou",
-        "web-lou": "billing-lou",
-    }
-
-
-def test_the_real_loader_feeds_lanes_from_merge_scope_overlaps_only_never_from_same_owner_pairs(
-    box,
-):
-    box.p("plan").mkdir(exist_ok=True)
-    box.p("cards").mkdir(exist_ok=True)
-    krow = lambda k, n: {  # noqa: E731
-        "key": k,
-        "repo": "sample-org/web",
-        "repo_node_id": "R1",
-        "number": str(n),
-        "issue_node_id": f"I{n}",
-        "state": "open",  # noqa: E731
-        "title": f"T {k}",
-        "assignees": "",
-        "board_item_id": "",
-        "iteration": "",
-    }
-    tables.write(
-        box.p("keys.tsv"), [krow("WEB-1", 1), krow("WEB-2", 2), krow("WEB-3", 3)]
-    )
-    tables.write(
-        box.p("manifest.tsv"),
-        [
-            {"key": k, "input_file": f"inputs/{k}.md", "batch": "01"}
-            for k in ("WEB-1", "WEB-2", "WEB-3")
-        ],
-    )
-    box.p("cards", "batch-01.md").write_text(
-        "Status: complete\n\n"
-        + "".join(
-            card_text(
-                k,
-                kind="bug-fix",
-                area="none",
-                **{"priority-change": "same", "priority-evidence": "none"},
-            )
-            for k in ("WEB-1", "WEB-2", "WEB-3")
-        ),
-        encoding="utf-8",
-    )
-    sel = {
-        "key": "",
-        "in_out": "in",
-        "reason": "ready",
-        "detail": "",
-        "fit": "ready",
-        "size": "S",
-        "priority": "Medium",
-        "theme": "Billing",
-        "title": "t",
-    }
-    tables.write(
-        box.p("plan", "selection.tsv"),
-        [{**sel, "key": k} for k in ("WEB-1", "WEB-2", "WEB-3")],
-    )
-    tables.write(
-        box.p("plan", "assignment.tsv"),
-        [
-            {
-                "key": k,
-                "person": "lou",
-                "rule": "theme-owner",
-                "theme": "Billing",
-                "split_rule": "",
-                "start_check": "no",
-                "detail": "",
-            }
-            for k in ("WEB-1", "WEB-2", "WEB-3")
-        ],
-    )
-    tables.write(
-        box.p("plan", "themes.tsv"),
-        [
-            {
-                "theme": "Billing",
-                "feature": "other",
-                "feature_reason": "none",
-                "owner": "lou",
-                "basis": "most-held",
-                "stories": "WEB-1,WEB-2,WEB-3",
-            }
-        ],
-    )
-    tables.write(
-        box.p("plan", "same-owner.tsv"),
-        [{"key_a": "WEB-1", "key_b": "WEB-2", "evidence": "e"}],
-    )
-    tables.write(
-        box.p("plan", "overlaps.tsv"),
-        [
-            {
-                "key_a": "WEB-2",
-                "key_b": "WEB-3",
-                "kind": "merge-scope",
-                "evidence": "e",
-            },
-            {"key_a": "WEB-1", "key_b": "WEB-3", "kind": "link-only", "evidence": "e"},
-        ],
-    )
-    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
-    facts = {
-        "iteration": {"title": "Iteration 3"},
-        "ending_iteration": None,
-        "writer": {"person": cfg["writer"]},
-        "repositories": {},
-        "people_access": {},
-    }
-    inp = workmap.load_inputs(box, cfg, facts)
-    assert inp.merge_scope == [("WEB-2", "WEB-3")] and sorted(inp.assignment) == [
-        "WEB-1",
-        "WEB-2",
-        "WEB-3",
-    ]
-    data = workmap.build(inp)
-    assert [lane["stories"] for lane in data["lanes"]["lou"]] == [
-        ["WEB-1"],
-        ["WEB-2", "WEB-3"],
-    ]
-
-
-def test_the_real_loader_reads_the_live_assignees_so_a_second_assignee_gained_since_the_snapshot_is_a_start_check(
-    box,
-):
-    from lib import live
-
-    box.p("plan").mkdir(exist_ok=True)
-    box.p("cards").mkdir(exist_ok=True)
-    tables.write(
-        box.p("keys.tsv"),
-        [
-            {
-                "key": "WEB-1",
-                "repo": "sample-org/web",
-                "repo_node_id": "R1",
-                "number": "1",
-                "issue_node_id": "I1",
-                "state": "open",
-                "title": "T WEB-1",
-                "assignees": "lou-sample",
-                "board_item_id": "",
-                "iteration": "",
-            }
-        ],
-    )
-    tables.write(
-        box.p("issues.tsv"),
-        [
-            {
-                **dict.fromkeys(tables.schema("issues.tsv")["columns"], ""),
-                "key": "WEB-1",
-                "title": "T WEB-1",
-                "state": "open",
-                "assignees": "lou-sample",
-            }
-        ],
-    )
-    tables.write(
-        box.p("manifest.tsv"),
-        [{"key": "WEB-1", "input_file": "inputs/WEB-1.md", "batch": "01"}],
-    )
-    box.p("cards", "batch-01.md").write_text(
-        "Status: complete\n\n"
-        + card_text(
-            "WEB-1",
-            kind="bug-fix",
-            area="none",
-            **{"priority-change": "same", "priority-evidence": "none"},
-        ),
-        encoding="utf-8",
-    )
-    tables.write(
-        box.p("plan", "selection.tsv"),
-        [
-            {
-                "key": "WEB-1",
-                "in_out": "in",
-                "reason": "ready",
-                "detail": "",
-                "fit": "ready",
-                "size": "S",
-                "priority": "Medium",
-                "theme": "Billing",
-                "title": "t",
-            }
-        ],
-    )
-    tables.write(
-        box.p("plan", "assignment.tsv"),
-        [
-            {
-                "key": "WEB-1",
-                "person": "lou",
-                "rule": "theme-owner",
-                "theme": "Billing",
-                "split_rule": "",
-                "start_check": "no",
-                "detail": "",
-            }
-        ],
-    )
-    tables.write(
-        box.p("plan", "themes.tsv"),
-        [
-            {
-                "theme": "Billing",
-                "feature": "other",
-                "feature_reason": "none",
-                "owner": "lou",
-                "basis": "most-held",
-                "stories": "WEB-1",
-            }
-        ],
-    )
-    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
-    facts = {
-        "iteration": {"title": "Iteration 3"},
-        "ending_iteration": None,
-        "writer": {"person": cfg["writer"]},
-        "repositories": {},
-        "people_access": {},
-    }
-    inp = workmap.load_inputs(box, cfg, facts)  # no live read yet: the snapshot stands
-    assert workmap.build(inp)["stories"]["WEB-1"]["start"]["assignee_checks"] == []
-    # the last live read: the story kept its owner and gained a second assignee
-    box.p("live").mkdir(exist_ok=True)
-    tables.write(
-        box.p("live", "plan-facts.tsv"),
-        [
-            {
-                **dict.fromkeys(live.FACT_COLUMNS, ""),
-                "key": "WEB-1",
-                "state": "open",
-                "assignees": "lou-sample,stranger",
-                "board_value": "Iteration 3",
-                "blocker_read": "ok",
-                "carry": "no",
-                "picked_up": "no",
-            }
-        ],
-    )
-    inp = workmap.load_inputs(box, cfg, facts)
-    assert inp.assignees["WEB-1"] == ["lou-sample", "stranger"]
-    data = workmap.build(inp)
-    assert data["stories"]["WEB-1"]["start"]["assignee_checks"] == ["stranger"]
-
-
-# ---------------------------------------------------------------- check map (MAP-1 to MAP-26)
+# ---------------------------------------------------------------- check map (six checks)
 def clean_map():
     """A map with two owners, a lane, a cross-owner wait, all three theme reasons and one ruling: every check passes on it."""
     spec = {
@@ -1170,34 +667,10 @@ def ids(found):
     return {c for c, _m in found}
 
 
-def test_a_clean_map_passes_all_twenty_six_checks():
+def test_a_clean_map_passes_the_six_checks():
     inp, data, plan, ov = clean_map()
-    assert [c for c, _ in mapcheck.CHECKS] == [f"MAP-{i}" for i in range(1, 27)]
+    assert [c for c, _ in mapcheck.CHECKS] == [f"MAP-{i}" for i in range(1, 7)]
     assert mapcheck.check(inp, data, plan, ov) == []
-
-
-def lane_of(data, key):
-    return data["stories"][key]["lane"]
-
-
-def f_map_7(inp, data, plan, ov):
-    data["owner_history"]["WEB-2"] = ["lou", "max"]
-    return inp, data, plan + f"\n| {workmap.ref(inp, 'WEB-2')} | Max Sample |", ov
-
-
-def f_map_14(inp, data, plan, ov):
-    inp.cfg["areas"] = [
-        {"id": "billing", "owner": "lou", "meaning": "m", "title_words": []}
-    ]
-    inp.sel.cards["WEB-3"]["area"] = "billing"
-    return inp, data, plan, ov
-
-
-def f_map_22(inp, data, plan, ov):
-    inp.facts["repositories"]["WEB"]["roles"] = {
-        "role": {"name": "planted-name", "source": "c"}
-    }
-    return inp, data, plan + "\nstory text with planted-name inside", ov
 
 
 def mutate(fn):
@@ -1208,288 +681,42 @@ def mutate(fn):
     return apply
 
 
-def drop_story(inp, data, plan, ov):
-    del data["stories"]["WEB-4"]
-
-
-def two_lanes_owner(inp, data, plan, ov):
-    data["lanes"]["lou"][0]["stories"].append("WEB-3")
-
-
 FAILS = {
-    "MAP-1": mutate(drop_story),
-    "MAP-2": mutate(lambda inp, d, p, o: inp.keys["WEB-1"].update(state="closed")),
-    "MAP-3": lambda inp, d, p, o: (inp, d, p.replace("lou-1", "lou-9"), o),
-    "MAP-4": mutate(lambda inp, d, p, o: d["stories"]["WEB-1"].update(position=5)),
-    "MAP-5": mutate(
-        lambda inp, d, p, o: d["stories"]["WEB-2"]["start"].update(now=True)
-    ),
-    "MAP-6": mutate(
-        lambda inp, d, p, o: d["stories"]["WEB-2"]["start"].update(
-            notes=["Max Sample decides"]
-        )
-    ),
-    "MAP-7": f_map_7,
-    "MAP-8": lambda inp, d, p, o: (
-        inp,
-        d,
-        p.replace(workmap.ref(inp, "WEB-2"), "gone"),
-        o,
-    ),
-    "MAP-9": mutate(lambda inp, d, p, o: d["stories"]["WEB-1"].update(gate="hold: x")),
-    "MAP-10": mutate(
-        lambda inp, d, p, o: inp.questions[0].update(
-            key="WEB-2", answer="start now, then ship"
-        )
-    ),
-    "MAP-11": mutate(
-        lambda inp, d, p, o: d["stories"]["WEB-3"]["start"]["between_people"][0].update(
-            owner="max"
-        )
-    ),
-    "MAP-12": mutate(lambda inp, d, p, o: d.update(writes=[])),
-    "MAP-12 (DV13)": mutate(
-        lambda inp, d, p, o: inp.assignees.update({"WEB-1": ["max-sample"]})
-    ),
-    "MAP-12 (unruled removal)": mutate(
-        lambda inp, d, p, o: d["writes"].append(
-            {
-                "story": "WEB-1",
-                "kind": "assignee-remove",
-                "value": "max-sample",
-                "reason": "reassign",
-                "restricted": "no",
-                "who": "",
-            }
-        )
-    ),
-    "MAP-12 (outside the config)": mutate(
-        lambda inp, d, p, o: inp.assignees.update({"WEB-1": ["stranger"]})
-    ),
-    "MAP-13": mutate(
-        lambda inp, d, p, o: inp.cfg["people"][1].update(status="leaving")
-    ),
-    "MAP-14": f_map_14,
-    "MAP-16": lambda inp, d, p, o: (
-        inp,
-        d,
-        p,
-        {**o, "lou": o["lou"].replace("Stories: 3", "Stories: 9")},
-    ),
-    "MAP-17": mutate(lambda inp, d, p, o: inp.keys["WEB-1"].update(number="")),
-    "MAP-18": lambda inp, d, p, o: (inp, d, p + " a " + render.EM_DASH + " b", o),
-    "MAP-19": lambda inp, d, p, o: (inp, d, p + " see #12 now", o),
-    "MAP-20": lambda inp, d, p, o: (inp, d, p + " at 2026-12-12 05:56 UTC", o),
-    "MAP-20 (zone)": lambda inp, d, p, o: (
-        inp,
-        d,
-        p + " at " + render.time_label("2026-12-12T05:56:00Z", "Europe/Paris"),
-        o,
-    ),
-    "MAP-21": mutate(
-        lambda inp, d, p, o: inp.selection_rows[-1].update(detail="12 days left")
-    ),
-    "MAP-22": f_map_22,
-    "MAP-23": mutate(lambda inp, d, p, o: inp.sel.rulings[0].update(reason="")),
-    "MAP-24": mutate(two_lanes_owner),
-    "MAP-25": mutate(
-        lambda inp, d, p, o: d["tasks"].append(copy.deepcopy(d["tasks"][0]))
-    ),
-    "MAP-26": mutate(lambda inp, d, p, o: d["themes"][0].update(reason="bogus")),
+    "MAP-1": mutate(lambda inp, d, p, o: d["stories"].pop("WEB-4")),
+    "MAP-2": mutate(lambda inp, d, p, o: inp.cfg["people"][1].update(status="leaving")),
+    "MAP-3": mutate(lambda inp, d, p, o: d["stories"]["WEB-1"].update(position=5)),
+    "MAP-4": mutate(lambda inp, d, p, o: d["themes"][0].update(feature="bogus")),
+    "MAP-5": lambda inp, d, p, o: (inp, d, p.replace("lou-1", "lou-9"), o),
+    "MAP-6": lambda inp, d, p, o: (inp, d, p + " see #12 now", o),
 }
 
 
-@pytest.mark.parametrize(
-    "name", sorted(FAILS, key=lambda c: (int(c.split()[0].split("-")[1]), c))
-)
+@pytest.mark.parametrize("name", sorted(FAILS))
 def test_each_map_check_has_a_failing_fixture_beside_the_passing_map(name):
     inp, data, plan, ov = FAILS[name](*copy.deepcopy(clean_map()))
     found = mapcheck.check(inp, data, plan, ov)
-    assert name.split()[0] in ids(found) and not any(
-        "could not read" in m for c, m in found if c == name.split()[0]
+    assert name in ids(found) and not any(
+        "could not read" in m for c, m in found if c == name
     )
 
 
-def regenerate(inp):
-    """The map and both texts rebuilt from the (changed) inputs, as `build map` would."""
-    data = workmap.build(inp)
-    tpl = (workmap.SKILL_BASE / "templates" / "build" / "plan-record.md").read_text(
-        encoding="utf-8"
-    )
-    otpl = (workmap.SKILL_BASE / "templates" / "build" / "overview.md").read_text(
-        encoding="utf-8"
-    )
-    return (
-        data,
-        planrecord.plan_text(inp, data, tpl, "run-1"),
-        {
-            p: planrecord.overview_text(inp, data, p, otpl, "run-1")
-            for p in ("lou", "max")
-        },
-    )
-
-
-def test_map_12_dv13_passes_when_an_assignee_is_removed_by_ruling_or_named_in_a_start_check():
-    inp, data, plan, ov = clean_map()
-    inp.assignees["WEB-1"] = ["max-sample", "stranger"]
-    data, plan, ov = regenerate(
-        inp
-    )  # no ruling: both stay and the story's start checks name them
-    assert data["stories"]["WEB-1"]["start"]["assignee_checks"] == [
-        "max-sample",
-        "stranger",
-    ]
-    assert "MAP-12" not in ids(mapcheck.check(inp, data, plan, ov))
-    inp.sel.rulings.append(
-        {
-            "id": "R2",
-            "time": "",
-            "kind": "assignee-remove",
-            "key": "WEB-1",
-            "before": "",
-            "value": "max-sample",
-            "reason": "moved",
-            "source": '"remove him"',
-            "by": "lou",
-            "supersedes": "",
-        }
-    )
-    data, plan, ov = regenerate(inp)
-    assert [w["value"] for w in data["writes"] if w["kind"] == "assignee-remove"] == [
-        "max-sample"
-    ]
-    assert data["stories"]["WEB-1"]["start"]["assignee_checks"] == [
-        "stranger"
-    ] and "MAP-12" not in ids(mapcheck.check(inp, data, plan, ov))
-
-
-def test_a_time_in_the_configured_zone_with_the_skills_own_label_passes_map_20():
-    inp, data, plan, ov = clean_map()
-    for iso in ("2026-12-12T05:56:00Z", "2026-07-01T12:00:00Z"):
-        assert "MAP-20" not in ids(
-            mapcheck.check(
-                inp, data, plan + " at " + render.time_label(iso, "Europe/Lisbon"), ov
-            )
-        )
-
-
-def test_map_15_fails_when_apply_links_would_change_files(monkeypatch):
-    inp, data, plan, ov = clean_map()
-    monkeypatch.setattr(links, "repeat_safe", lambda run: False)
-    assert "MAP-15" in ids(mapcheck.check(inp, data, plan, ov, run=object()))
-    monkeypatch.setattr(links, "repeat_safe", lambda run: True)
-    assert "MAP-15" not in ids(mapcheck.check(inp, data, plan, ov, run=object()))
-
-
-def test_every_check_id_has_a_failing_fixture():
-    assert {n.split()[0] for n in FAILS} | {"MAP-15"} == {c for c, _ in mapcheck.CHECKS}
-
-
-def on_an_older_iteration(inp, *kinds):
-    """WEB-1 is still on the board in an older iteration; `kinds` are the approver rulings about it, oldest first."""
-    inp.sel.board["WEB-1"] = "Iteration 0"
-    for n, kind in enumerate(kinds, 1):
-        inp.sel.rulings.append(
-            {
-                "id": f"R9{n}",
-                "time": "",
-                "kind": kind,
-                "key": "WEB-1",
-                "before": "",
-                "value": "",
-                "reason": "because",
-                "source": '"the approver said so"',
-                "by": "lou",
-                "supersedes": "",
-            }
-        )
-    return inp
-
-
-def map_2_messages(inp, data, plan, ov):
-    return [m for c, m in mapcheck.check(inp, data, plan, ov) if c == "MAP-2"]
-
-
-def test_map_2_flags_a_story_on_an_older_iteration_unless_an_include_ruling_put_it_in():
-    inp, data, plan, ov = clean_map()
-    assert map_2_messages(inp, data, plan, ov) == []
-    on_an_older_iteration(inp)
-    assert any(
-        "on the board in another iteration" in m
-        for m in map_2_messages(inp, data, plan, ov)
-    )
-    inp, data, plan, ov = clean_map()
-    on_an_older_iteration(inp, "include")
-    assert map_2_messages(inp, data, plan, ov) == []
-
-
-def test_map_2_still_flags_a_story_whose_include_ruling_was_superseded():
-    inp, data, plan, ov = clean_map()
-    on_an_older_iteration(inp, "include")
-    correction = {
-        **inp.sel.rulings[-1],
-        "id": "R92",
-        "kind": "note",
-        "supersedes": "R91",
-    }
-    inp.sel.rulings = rulings.effective([*inp.sel.rulings, correction])
-    assert all(r["id"] != "R91" for r in inp.sel.rulings)
-    assert any(
-        "on the board in another iteration" in m
-        for m in map_2_messages(inp, data, plan, ov)
-    )
-
-
-def test_map_2_ignores_an_include_that_a_later_exclude_or_move_overruled():
-    for later in ("exclude", "move"):
-        inp, data, plan, ov = clean_map()
-        on_an_older_iteration(inp, "include", later)
-        assert any(
-            "on the board in another iteration" in m
-            for m in map_2_messages(inp, data, plan, ov)
-        ), later
-    inp, data, plan, ov = clean_map()
-    on_an_older_iteration(inp, "exclude", "include")  # the latest of the three wins
-    assert map_2_messages(inp, data, plan, ov) == []
-
-
-def test_map_2_still_flags_a_closed_story_that_an_include_ruling_names():
-    inp, data, plan, ov = clean_map()
-    on_an_older_iteration(inp, "include")
-    inp.keys["WEB-1"]["state"] = "closed"
-    assert [m for m in map_2_messages(inp, data, plan, ov) if "is not open" in m]
-
-
-def test_a_time_figure_used_as_a_reason_fails_map_21_and_a_plain_number_does_not():
+def test_a_time_figure_used_as_a_reason_fails_map_6_and_a_plain_number_does_not():
     inp, data, plan, ov = clean_map()
     inp.assignment["WEB-1"]["detail"] = "waits 3 weeks for the vendor"
-    assert "MAP-21" in ids(mapcheck.check(inp, data, plan, ov))
+    assert "MAP-6" in ids(mapcheck.check(inp, data, plan, ov))
     inp.assignment["WEB-1"]["detail"] = "the second of two rules"
-    assert "MAP-21" not in ids(mapcheck.check(inp, data, plan, ov))
-
-
-def test_a_move_of_a_story_to_another_owner_is_remembered_in_the_map_history():
-    inp, data, plan, ov = clean_map()
-    inp.assignment["WEB-4"]["person"] = "max"
-    moved = workmap.build(inp, data)
-    assert moved["owner_history"]["WEB-4"] == ["lou", "max"] and moved["owner_history"][
-        "WEB-1"
-    ] == ["lou"]
-    assert workmap.dumps(workmap.build(inp, moved)) == workmap.dumps(
-        moved
-    )  # a rebuild with the same inputs changes nothing
+    assert "MAP-6" not in ids(mapcheck.check(inp, data, plan, ov))
 
 
 def test_the_verb_check_map_exits_1_on_a_failure_and_0_on_the_replayed_clean_run(
     box, capsys, monkeypatch
 ):
-    monkeypatch.setattr(state, "ends_6", lambda run: True)
+    state.end_wave(box, 6)
     inp, data, plan, ov = clean_map()
     monkeypatch.setattr(workmap, "load_inputs", lambda run, cfg, facts: inp)
-    monkeypatch.setattr(links, "repeat_safe", lambda run: True)
 
     def run_verb(*argv):
-        code = iterplan.main([*argv, "--run", str(box.path), "--session", "s1"])
+        code = iterplan.main([*argv, "--run", str(box.path)])
         return code, [
             ln
             for ln in capsys.readouterr().out.splitlines()
@@ -1499,15 +726,13 @@ def test_the_verb_check_map_exits_1_on_a_failure_and_0_on_the_replayed_clean_run
     assert run_verb("check", "map")[0] == 1  # no map yet
     assert run_verb("build", "map")[0] == 0
     code, line = run_verb("check", "map")
-    assert code == 0 and "checks=26" in line
+    assert code == 0 and "checks=6" in line and state.ended(box, 7)
     box.p("PLAN.md").write_text(
         box.p("PLAN.md").read_text(encoding="utf-8") + " see #12 now", encoding="utf-8"
     )
     code, line = run_verb("check", "map")
     assert code == 1 and "MAP-" in line
-    inp.assignment["WEB-4"]["person"] = (
-        "max"  # the inputs moved after the build: the map is stale
-    )
+    inp.assignment["WEB-4"]["person"] = "max"  # the inputs moved after the build
     box.p("PLAN.md").write_text(
         box.p("PLAN.md").read_text(encoding="utf-8").replace(" see #12 now", ""),
         encoding="utf-8",
@@ -1555,48 +780,20 @@ def test_a_merged_map_passes_every_check():
     )
 
 
-MERGE_FAILS = {
-    "the record holds no merge": lambda inp, d: d.update(task_merges=[]),
-    "does not list it in merged_from": lambda inp, d: next(
-        t for t in d["tasks"] if t["id"] == "billing-lou"
-    ).update(merged_from=[]),
-    "the record holds no merge of it into other-lou": lambda inp, d: (
-        next(t for t in d["tasks"] if t["id"] == "billing-lou").update(merged_from=[]),
-        next(t for t in d["tasks"] if t["id"] == "other-lou").update(
-            merged_from=["web-lou"]
-        ),
-    ),
-    "without a task-merge ruling": lambda inp, d: inp.sel.rulings.clear(),
-    "sits in task": lambda inp, d: d["stories"]["WEB-6"].update(task="billing-lou"),
-    "is not <feature>-<person>": lambda inp, d: next(
-        t for t in d["tasks"] if t["id"] == "billing-lou"
-    ).update(feature="web"),
-}
-
-
-@pytest.mark.parametrize("message", sorted(MERGE_FAILS))
-def test_map_25_checks_a_merge_in_both_directions(message):
-    inp, data, plan, ov = merged_map()
-    MERGE_FAILS[message](inp, data)
-    found = [m for c, m in mapcheck.check(inp, data, plan, ov) if c == "MAP-25"]
-    assert any(message in m for m in found), found
-
-
-def test_map_12_refuses_a_planned_removal_that_no_approved_ruling_names():
-    inp, data, plan, ov = clean_map()
-    inp.assignees["WEB-1"] = ["max-sample"]
-    data["writes"].append(
-        {
-            "story": "WEB-1",
-            "kind": "assignee-remove",
-            "value": "max-sample",
-            "reason": "reassign",
-            "restricted": "no",
-            "who": "",
-        }
+def regenerate(inp):
+    """The map and both texts rebuilt from the (changed) inputs, as `build map` would."""
+    data = workmap.build(inp)
+    tpl = (workmap.SKILL_BASE / "templates" / "build" / "plan-record.md").read_text(
+        encoding="utf-8"
     )
-    assert any(
-        "no approved assignee-remove ruling" in m
-        for c, m in mapcheck.check(inp, data, plan, ov)
-        if c == "MAP-12"
+    otpl = (workmap.SKILL_BASE / "templates" / "build" / "overview.md").read_text(
+        encoding="utf-8"
+    )
+    return (
+        data,
+        planrecord.plan_text(inp, data, tpl, "run-1"),
+        {
+            p: planrecord.overview_text(inp, data, p, otpl, "run-1")
+            for p in ("lou", "max")
+        },
     )

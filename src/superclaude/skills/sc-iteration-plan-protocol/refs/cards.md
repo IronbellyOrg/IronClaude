@@ -1,17 +1,14 @@
 # Wave 2: Cards
 
-One worker writes the judgment cards of one batch of issues. The driver does all the counting and all the checking. The worker loop below is the same in waves 2, 3, 4 and 9, so the refs of waves 3, 4 and 9 point to it.
+One worker writes the judgment cards of one batch of issues. The driver does all the counting and all the checking. The worker loop below is the same in waves 2, 3 and 4, so the refs of waves 3 and 4 point to it.
 
-1. `prepare --root <checkout>`: makes the batches, a stub and a prompt for each, and registers one worker for each batch.
-2. Run the worker loop below with wave number 2.
-3. `check cards`: judges every batch file. A file that is still changing waits out its quiet time: the call exits 1 and prints `waiting` with a `why`: call it again later when `why=changing` or a worker flipped the status itself, and replace the worker when `why=deadline` (it wrote nothing).
+1. `prepare`: writes the input file of every open in-scope issue and gives each a card key (a hash of the input file text, the areas, the capability tags and the vocabulary). An issue whose key matches a finished card of this run or of the newest other run folder gets that card copied whole into `cards/reused.md`, with no worker. The other issues go into batches, a stub and a prompt for each. It clears every card file of an earlier build first, so a leftover file cannot stand in for a fresh card.
+2. Run the worker loop below. A run whose cards were all reused starts no worker.
+3. `check cards`: judges every card file once (`cards/*.md`, the reused file too). When all pass, each first line becomes `Status: complete` and wave 2 ends.
 
-Repair a failed check by `prepare --rebuild` and start the new workers with the worker loop. After a lost session, `worker --take-over` also abandons every worker still started and puts its stub back to what the driver wrote; it starts nothing: restart those jobs with the replacement command of step 3 of the loop. Never edit a stub.
+Repair a failed check by starting a new worker on the same prompt, or by running `prepare` again (which makes every later wave unfinished). Never edit a stub yourself. After a refresh (`refs/refresh.md`) the same `prepare` judges only the new and the changed issues.
 
 ## The worker loop
 
-`<n>` is the wave number: 2 for cards, 3 for the merge worker, 4 for the links slices, and 4 or 9 for a reviewer (4 for the `links` target, 9 for the `plan` target). The driver has registered the workers.
-
-1. Start the registered workers, all of the wave together.
-2. When every worker has returned: `worker --wave <n> --end-check --root <checkout>`. A job that fails the check is rejected.
-3. A job the end check rejects gets one replacement: copy its prompt to a new file name under `prompts/`, run `worker --wave <n> --id <new id> --prompt <new prompt> --stub <stub> --root <checkout>` with one `--input <file>` for every input file of that stub, and start one worker on it. The id must be new in the run, and the prompt file name new for that stub. A second failure of the same stub ends the call with `E-ITER-WORKER-STALLED`.
+1. Start one `iterplan-worker` on each prompt the verb wrote under `prompts/`, all of the wave together, with the one-line prompt `Read <run dir>/prompts/<name>.md`.
+2. When every worker has returned, run the checker verb of the wave. It reads only the stub files, never a worker's reply.

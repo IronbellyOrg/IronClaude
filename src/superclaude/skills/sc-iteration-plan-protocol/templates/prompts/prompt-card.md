@@ -15,7 +15,7 @@ Your first call is a `Read` of this file. Then read your stub and your input fil
 
 ## What you cover
 
-One card per issue of the batch, in the stub's order. Each card has four lines of the driver's (`Title`, `Repository`, `Input`, `Input hash`), which stay as they are, and 21 lines of yours. You replace every fill marker after the colon of the other lines with your judgment, and you leave every other byte of the stub as it is, including its first line.
+One card per issue of the batch, in the stub's order. Each card has five lines of the driver's (`Title`, `Repository`, `Input`, `Input hash`, `Card key`), which stay as they are, and 21 lines of yours. You replace every fill marker after the colon of the other lines with your judgment, and you leave every other byte of the stub as it is, including its first line.
 
 ## Steps
 

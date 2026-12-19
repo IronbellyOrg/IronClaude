@@ -52,7 +52,6 @@ class Inputs:
     live: dict  # key -> row of the live read (live-read.tsv)
     owner_counts: dict  # person id -> open trigger-labelled issues now
     selection_rows: dict  # key -> selection.tsv row
-    generation: int = 0
     iteration: str = ""
 
 
@@ -131,12 +130,7 @@ def pipeline_level(inp: Inputs, key: str) -> tuple:
 
 # ---------------------------------------------------------------- rows
 def action_id(inp: Inputs, key: str, kind: str, desired: str) -> str:
-    return (
-        "a-"
-        + hashlib.sha256(
-            f"{inp.generation}|{key}|{kind}|{desired}".encode()
-        ).hexdigest()[:10]
-    )
+    return "a-" + hashlib.sha256(f"{key}|{kind}|{desired}".encode()).hexdigest()[:10]
 
 
 class _Access:
@@ -446,6 +440,10 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
         )
     if word == "backlog":
         blockers.append("its planned Status is backlog (it keeps its watcher route)")
+    if (
+        selection.gate_kind(inp.cards[key]) == "hold"
+    ):  # the owner said not to start it; the other gates run as a plan to approve
+        blockers.append("its card carries an owner hold, which only the owner lifts")
     if live["open_blockers"]:
         blockers.append(f"waits for {live['open_blockers'].replace(',', ', ')}")
     if live["blocker_read"] == "unknown":
@@ -457,10 +455,6 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
         blockers.append(f"waits for {', '.join(opens)}")
     if inp.stories[key]["owner"] == inp.facts["writer"]["person"]:
         blockers.append("its owner is the writer, who cannot approve their own story")
-    if live["approver_rule"] != "yes":
-        blockers.append(
-            f"the repository's approver rule is {live['approver_rule'] or 'unknown'}"
-        )
     if blockers:
         plan.start_left += [f"{key}: start left to a person: {b}" for b in blockers]
     elif on("approved"):
@@ -484,7 +478,7 @@ def move_rows(inp: Inputs, key: str, title: str) -> list:
     """The rows of a `move` ruling: the one Iteration write the plan makes over a set value, and the board add it needs when the issue is not on the board.
 
     The story is out of the plan, so it gets no other row and never an `approved` row; its route is `manual`. The plan does not check the title:
-    `apply` finds the iteration by name on the board and journals the row `failed` when none matches."""
+    `apply` finds the iteration by name on the board and logs the row `failed` in `apply-log.tsv` when none matches."""
     enabled = inp.cfg.get("writes", {})
     if not enabled.get("iteration", True):
         return []
@@ -585,6 +579,5 @@ def load_inputs(
         selection_rows={
             r["key"]: r for r in tables.read(run.p("plan", "selection.tsv"))
         },
-        generation=state.load_state(run)["generation"],
         iteration=facts["iteration"]["title"],
     )

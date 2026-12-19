@@ -6,7 +6,7 @@ category: workflow
 complexity: advanced
 mcp-servers: []
 personas: [architect]
-argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> [--take-over] [--amend-config] [--refresh] | --status <run-id>"
+argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> [--refresh] | --status <run-id>"
 ---
 
 # /sc:iteration-plan: Plan the Next Iteration
@@ -21,7 +21,7 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 
 ```text
 /sc:iteration-plan [--config <path>] [--iteration "<title>"]
-/sc:iteration-plan --resume <run-id> [--take-over] [--amend-config] [--refresh]
+/sc:iteration-plan --resume <run-id> [--refresh]
 /sc:iteration-plan --status <run-id>
 ```
 
@@ -31,11 +31,9 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 |---|---|---|---|
 | `--config` | a path | the install default team file | names the team file |
 | `--iteration` | a title in quotes | the first iteration that starts after today | names the target iteration by its exact title |
-| `--resume` | a run id | none | continues that run at its first unfinished or stale wave; a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over |
-| `--take-over` | nothing | off | moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote |
-| `--amend-config` | nothing | off | takes in an edited team file (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused |
-| `--refresh` | nothing | off | not built in this version |
-| `--status` | a run id | none | writes a status report of the run and prints its result block |
+| `--resume` | a run id | none | continues that run at the first wave not marked ended in its `state.json`; a run closed with `status --final` is not continued |
+| `--refresh` | nothing | off | with `--resume`: reads GitHub again, writes `refresh.md` and reruns from the cards, so only new and changed issues get workers |
+| `--status` | a run id | none | prints the first wave not ended and the result block of the run |
 
 ## Examples
 
@@ -44,35 +42,30 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 /sc:iteration-plan --iteration "<title>"
 /sc:iteration-plan --config <path> --iteration "<title>"
 /sc:iteration-plan --resume <run-id>
-/sc:iteration-plan --resume <run-id> --take-over
-/sc:iteration-plan --resume <run-id> --amend-config
 /sc:iteration-plan --status <run-id>
 ```
 
 ## Outputs
 
-A run folder with a record, the plan files, the review ledgers and `approval-brief.md`. One result block is printed last, also after a stop; a wait prints one `DECISION NEEDED:` line instead, and a usage stop or a start as a worker prints no block.
+A run folder with a record, the plan files, the owner, feature and story handoff files, the plan review report and `approval-brief.md`. One result block is printed last, also after a stop; a wait prints one `DECISION NEEDED:` line instead, and a usage stop prints no block. After the board write the session runs the ClickUp skill's call and relays its result.
 
 ## Boundaries
 
 **Will:**
 - Read the team file and live GitHub, and record every fact in the run folder.
 - Start one `iterplan-worker` per job and read only the stub it filled.
-- Let the checker verbs, not the session, decide whether a wave ended.
-- Record every ruling as an appended row, with the approver's own words where the rule needs the approver.
+- Let the checker verbs decide whether a wave ended, and end each wait with one `DECISION NEEDED:` line.
 - Build the approval brief from run files and show it with the plan code.
-- After the approver's recorded line, write the approved rows with `apply --approved`, read each back, and run `ready-check`.
-- End each wait with one `DECISION NEEDED:` line.
-- Print the result block last on every stop, except a usage stop, a start as a worker and a wait.
+- After the approver's recorded line, write the approved rows with `apply --approved` and read each back.
+- Print the result block last on every stop except a usage stop and a wait.
 
 **Will Not:**
-- Write to GitHub outside wave 11 (`apply --approved`), write over a value that is already set (except the Iteration a `move` ruling names and a login an `assignee-remove` ruling names; a Status of `Backlog` counts as not set), or write to ClickUp or any other board.
+- Write to GitHub outside `apply --approved`, write over a value that is already set (except the Iteration a `move` ruling names and a login an `assignee-remove` ruling names; a Status of `Backlog` counts as not set), or write to ClickUp or any other board.
 - Run an Orca command, a git write or a pull request command.
-- Edit a worker's stub, a script, a hook or the team file.
+- Edit a worker's stub, a script or the team file.
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
-- Start a worker for a wave whose preflight refused.
-- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill` (the config loader gives each field a default when it is absent).
-- Run as a worker, or work on another session's run without `--take-over` (two sessions that give no `--session` share one lock; `--status` alone needs no run lock).
+- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill: the ClickUp skill comes from the config field `clickup_skill`.
+- Run as a worker.
 
 ## Activation
 
@@ -86,9 +79,9 @@ The full behavioral specification is in `~/.claude/skills/sc-iteration-plan-prot
 
 The skill is loaded first, so no output comes before it. Then:
 
-- Started as a worker: stop with `E-ITER-NOT-A-PERSON-SESSION`, print no block.
-- Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, `--take-over` or `--amend-config` without `--resume`: print the usage block and stop, with no write and no block.
-- An unknown run id: stop with `E-ITER-RUN-NOT-FOUND`.
+- Started as a worker: stop and print no block.
+- Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--refresh` without `--resume`: print the usage block and stop, with no write and no block.
+- An unknown run id: stop with `E-ITER-USAGE`.
 
 ## Related Commands
 

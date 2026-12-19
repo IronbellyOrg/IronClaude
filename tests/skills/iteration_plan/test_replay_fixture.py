@@ -1,47 +1,29 @@
 """The replay: the driver, offline, from `intake` to `approval-brief.md` and `status --final`, on an invented team and iteration shaped like the published Iteration 4
-(design section 7.3: 129 stories in 19 themes, 5 features, 3 people, 12 tasks).
+(129 stories in 19 themes, 5 features, 3 people, 12 tasks).
 
-The test plays the session. A fake `gh` answers every read and records every call. The four worker jobs are played by this file: the shipped guard script runs
-on a payload for each worker read and edit (so each `guard/<worker id>.log` line is real), then the job's answer (`replay_data.py`) is written into the run's own
-stub, which keeps its text outside the fill markers, so the end-of-wave check passes for real. The review rounds run the real `superclaude review` engine. Everything
-lives in temporary folders (the run folder, the home that holds the installed guard and agent file, the checkout folder).
+The test plays the session. A fake `gh` answers every read and records every call. The worker jobs are played by this file: the job's answer (`replay_data.py`) is
+written into the run's own stub, which keeps its text outside the fill markers, so the checker verb of the wave passes for real. The one plan review is played the same way.
+Everything lives in temporary folders.
 """
 
 import json
-import os
 import re
-import shutil
-import subprocess
-import time
 import types
 from datetime import datetime, timezone
-from pathlib import Path
 
 import iterplan  # noqa: E402
-from click.testing import CliRunner
-from lib import brief, closeout, gh, journal, state, tables, workers  # noqa: E402
+from lib import apply as applymod  # noqa: E402
+from lib import brief, gh, state, tables  # noqa: E402
 
-from superclaude.cli.review import ledger_cmd, merge_cmd
 from tests.skills.test_iteration_plan_return_contract import check_block
 
 from . import replay_data as data
 from .conftest import FakeGh
 from .snapworld import World as SnapWorld
-from .snapworld import install_home
-from .test_apply import Hub, history, interrupt
+from .test_apply import Hub
 from .test_intake import World as IntakeWorld
 from .test_intake import team
-from .test_ongoing_live import TRIGGER
 
-GUARD = (
-    Path(__file__).resolve().parents[3]
-    / "src"
-    / "superclaude"
-    / "hooks"
-    / "scripts"
-    / "iterplan-worker-guard.sh"
-)
-BASH = shutil.which("bash") or "/bin/bash"
 SNAP_PATHS = re.compile(
     r"^repos/[^/]+/[^/?]+/(?:(?:issues|pulls|branches)\?|issues/\d+/(?:comments\?|dependencies/blocked_by(?:\?per_page=100)?$|events\?)|(?:issues|pulls)/\d+$|"
     r"collaborators/[^/]+/permission$)"
@@ -132,17 +114,15 @@ class Replay:
         monkeypatch.setattr(
             iterplan.ghmod, "Gh", lambda cfg: real(cfg, sleep=lambda s: None)
         )
-        self.home, self.root = install_home(tmp_path, monkeypatch)
         self.team = team(tmp_path, data.team_edit)
         self.run = None
-        self.agents = 0
 
     # ---- the driver
     def drive(self, *argv, code=0):
         argv = list(argv)
         if self.run is not None and argv[0] not in ("intake",):
             argv += ["--run", str(self.run.path)]
-        got = iterplan.main([*argv, "--session", "s1"])
+        got = iterplan.main([*argv])
         out = self.capsys.readouterr().out
         lines = [ln for ln in out.splitlines() if ln.startswith("ITERPLAN ")]
         assert len(lines) == 1, out
@@ -156,108 +136,28 @@ class Replay:
         self.run = state.open_run(sorted((self.tmp / "runs").iterdir())[0])
         return line
 
-    # ---- the guard and the workers
-    def pointer(self, worker_id):
-        return json.loads(
-            (workers.pointer_dir() / f"{self.run.id}-{worker_id}.json").read_text(
-                encoding="utf-8"
-            )
+    # ---- the workers
+    def play_workers(self, stubs, fill):
+        """The job of each stub: its answer is written into the stub (the checker verb of the wave then checks it once)."""
+        assert stubs, "no stub to fill"
+        for rel in stubs:
+            stub = self.run.p(rel)
+            stub.write_text(fill(stub.read_text(encoding="utf-8")), encoding="utf-8")
+
+    def stubs(self, pattern):
+        return sorted(
+            p.relative_to(self.run.path).as_posix() for p in self.run.path.glob(pattern)
         )
 
-    def guard(self, agent, tool, tool_input):
-        payload = {
-            "hook_event_name": "PreToolUse",
-            "tool_name": tool,
-            "tool_input": tool_input,
-            "cwd": str(self.tmp),
-            "agent_id": agent,
-        }
-        env = {**os.environ, "HOME": str(self.home)}
-        res = subprocess.run(
-            [BASH, str(GUARD)],
-            input=json.dumps(payload).encode(),
-            capture_output=True,
-            env=env,
-            timeout=30,
-        )
-        assert res.returncode == 0, res.stderr.decode()
-
-    def play_workers(self, wave, fill):
-        """Every started worker of the wave: the guard sees its prompt read (which binds it), its reads and its edit; the answer is written into its stub; then the
-        wave-end check runs and the stubs are left quiet."""
-        started = [
-            r
-            for r in workers._workers(self.run)
-            if r["wave"] == str(wave) and r["state"] == "started"
-        ]
-        assert started, f"no worker is started in wave {wave}"
-        for wid in sorted({r["worker_id"] for r in started}):
-            ptr = self.pointer(wid)
-            self.agents += 1
-            agent = f"A{self.agents}"
-            self.guard(agent, "Read", {"file_path": str(self.run.p(ptr["prompt"]))})
-            for rel in ptr["inputs"][:3]:
-                self.guard(agent, "Read", {"file_path": str(self.run.p(rel))})
-            for rel in ptr["stubs"]:
-                self.guard(agent, "Read", {"file_path": str(self.run.p(rel))})
-                stub = self.run.p(rel)
-                filled = fill(stub.read_text(encoding="utf-8"))
-                self.guard(
-                    agent,
-                    "Edit",
-                    {
-                        "file_path": str(stub),
-                        "old_string": "{{RF_PLACEHOLDER",
-                        "new_string": "filled",
-                    },
-                )
-                stub.write_text(filled, encoding="utf-8")
-        self.drive(
-            "worker", "--wave", str(wave), "--end-check", "--root", str(self.root)
-        )
-        for r in started:
-            old = time.time() - 600
-            os.utime(self.run.p(r["stub"]), (old, old))
-
-    # ---- the review engine, run from the run folder with run-relative paths
-    def engine(self, command, *args):
-        self.monkeypatch.chdir(self.run.path)
-        res = CliRunner().invoke(command, list(args))
-        assert res.exit_code == 0, res.output
-        return res.output
-
-    def review_round(self, target, fill):
-        """`prepare qa`, the reviewer's answer, `check qa`, then merge and verdict with the engine; returns the verdict text."""
-        if target == "plan":
-            self.drive(
-                "live"
-            )  # a plan round needs a live read and a write plan that are current
-            self.drive("plan-writes")
-        line, _ = self.drive(
-            "prepare", "qa", "--target", target, "--root", str(self.root)
-        )
-        ledger, n = (
-            re.search(r"ledger=(\S+)", line).group(1),
-            int(re.search(r"round=(\d+)", line).group(1)),
-        )
-        self.play_workers(4 if target == "links" else 9, fill)
-        self.drive("check", "qa", "--target", target)
-        self.engine(
-            merge_cmd.command,
-            "--ledger",
-            ledger,
-            "--doc",
-            f"qa/candidate-{target}-r{n}.md",
-            "--round",
-            str(n),
-            "--report",
-            f"qa=qa/{target}-r{n}.md",
-            "--out",
-            f"qa/{target}-r{n}-merged.md",
-        )
-        return json.loads(
-            self.engine(ledger_cmd.command, "verdict", "--ledger", ledger)
-        ), ledger
+    # ---- the one review of the plan
+    def review_plan(self, fill):
+        """`live` and `plan-writes` (the reviewed text holds the write plan), `prepare qa`, the reviewer's report, `check qa`."""
+        self.drive("live")
+        self.drive("plan-writes")
+        self.drive("prepare", "qa", "--target", "plan")
+        self.play_workers(["qa/plan-r1.md"], fill)
+        line, _ = self.drive("check", "qa", "--target", "plan")
+        return line
 
 
 def walk_to_the_brief(rp):
@@ -268,37 +168,35 @@ def walk_to_the_brief(rp):
     for verb in ("pull", "carryover", "ongoing"):
         rp.drive(verb)
     # wave 2: the cards
-    line, _ = rp.drive("prepare", "--root", str(rp.root))
+    line, _ = rp.drive("prepare")
     assert "issues=129" in line and "batches=10" in line
-    rp.play_workers(2, d.fill_cards)
+    rp.play_workers(rp.stubs("cards/batch-*.md"), d.fill_cards)
     rp.drive("check", "cards")
     # wave 3: the themes
-    rp.drive("prepare", "merge", "--root", str(rp.root))
-    rp.play_workers(3, d.fill_buckets)
+    rp.drive("prepare", "merge")
+    rp.play_workers(["plan/buckets.md"], d.fill_buckets)
     rp.drive("check", "buckets")
     # wave 4: the cross-issue analysis
-    line, _ = rp.drive("pairs", "--root", str(rp.root))
+    line, _ = rp.drive("pairs")
     assert "pairs=1" in line
-    rp.play_workers(4, d.fill_links)
+    rp.play_workers(rp.stubs("plan/links/links-*.md"), d.fill_links)
     rp.drive("check", "links")
     rp.drive("apply", "links", "--dry-run")
     rp.drive("apply", "links")
-    verdict, _ = rp.review_round("links", d.fill_review)
-    assert verdict["verdict"] == "PASS"
     # waves 5 to 7
     rp.drive("select")
     rp.drive("assign")
     rp.drive("build", "map")
     rp.drive("check", "map")
-    # waves 9 and 10
-    verdict, ledger = rp.review_round("plan", d.fill_review)
-    assert verdict["verdict"] == "PASS"
-    # the first live read made the projection `live/plan-facts.tsv`, an input of waves 5 to 7: `status` says to run those verbs again, and the plan comes out the same
-    plan_code = state.plan_code(rp.run)
-    for verb in (("select",), ("assign",), ("build", "map"), ("check", "map")):
-        rp.drive(*verb)
-    assert state.plan_code(rp.run) == plan_code and state.stale_waves(rp.run) == []
-    code_line, out = rp.drive("brief", "--root", str(rp.root), code=5)
+    # wave 8: the owner, feature and story files
+    line, _ = rp.drive("build", "handoffs")
+    assert "owners=3" in line and "features=5" in line and "stories=129" in line
+    rp.drive("check", "handoffs")
+    assert state.ended(rp.run, 8)
+    # waves 9 and 10: the one review of the plan, then the brief
+    assert "verdict=PASS" in rp.review_plan(d.fill_review)
+    assert state.ended(rp.run, 9)
+    code_line, out = rp.drive("brief", code=5)
     return out
 
 
@@ -309,11 +207,11 @@ def test_the_replay_reaches_the_approval_brief_offline(tmp_path, monkeypatch, ca
     _, final = rp.drive("status", "--final")
     run = rp.run
     assert (
-        state.ENDS[13](run)
+        state.ended(run, 13)
         and "iteration_plan_return:" in final
         and final.rstrip().endswith("```")
     )
-    # what the replay derived: the totals of design section 7.3
+    # what the replay derived: the totals of the recorded Iteration 4 shape
     plan = json.loads(run.p("plan", "map.json").read_text(encoding="utf-8"))
     assert (
         len(plan["stories"]) == 129
@@ -332,42 +230,24 @@ def test_the_replay_reaches_the_approval_brief_offline(tmp_path, monkeypatch, ca
     assert sorted(t["id"] for t in plan["tasks"]) == sorted(
         {f"{s['feature']}-{s['owner']}" for s in plan["stories"].values()}
     )
-    # both ledgers hold PASS with no deferred row, and the write plan is planned only
-    for target in ("links", "plan"):
-        ledger_file = json.loads(
-            run.p(state.load_state(run)["qa"][target]["ledger"]).read_text(
-                encoding="utf-8"
-            )
-        )
-        assert ledger_file["rounds"][-1]["verdict"] == "PASS" and not [
-            r for r in ledger_file["rows"] if r["status"] == "deferred"
-        ]
-    rows = tables.read(run.p("apply-plan.tsv"))
+    # the review report passed, and the write plan is planned only
     assert (
-        rows
-        and not run.p("apply-journal.tsv").exists()
-        and rp.world.write_calls() == []
+        run.p("qa", "plan-r1.md")
+        .read_text(encoding="utf-8")
+        .startswith("Status: complete")
     )
-    # the record, the guard logs and the folders
-    record = run.p("record.md").read_text(encoding="utf-8").splitlines()
-    assert record[0] == "Status: complete" and all(
-        f"wave {w} not built in this version" in record for w in (8, 12)
+    rows = tables.read(run.p("apply-plan.tsv"))
+    assert rows and not run.p("apply-log.tsv").exists() and rp.world.write_calls() == []
+    # the record
+    assert (
+        run.p("record.md").read_text(encoding="utf-8").splitlines()[0]
+        == "Status: complete"
     )
-    logs = sorted(run.p("guard").glob("*.log"))
-    assert len(logs) >= 14 and all(
-        "agent=A" in ln
-        for f in logs
-        for ln in f.read_text(encoding="utf-8").splitlines()
-    )
-    assert tmp_path in run.path.parents and tmp_path in rp.home.parents
+    assert tmp_path in run.path.parents
 
 
-# ================================================================ waves 10 and 11: the approval, the writes, the ready check and the final block
+# ---------------------------------------------------------------- waves 10 and 11: the approval, the writes and the final block
 APPROVAL_AT = "2026-12-12T06:30:00Z"  # after the first live read (06:00), before the second (07:00)
-TWO_NOT_BUILT = [
-    f"wave {n} is not built: this version of the skill ends before it, so it waits for a later increment: install a later increment of the skill, then resume this run."
-    for n in (8, 12)
-]
 
 
 def approve_the_plan(rp, at=APPROVAL_AT):
@@ -397,16 +277,6 @@ def read_again(rp):
     assert plan.read_bytes() == before and state.plan_code(rp.run) == code
 
 
-def ready_to_apply(tmp_path, monkeypatch, capsys):
-    """The replay at the foot of wave 11: approved, read again, and the fake of the GitHub writes attached."""
-    rp = Replay(tmp_path, monkeypatch, capsys)
-    walk_to_the_brief(rp)
-    approve_the_plan(rp)
-    read_again(rp)
-    rp.world.attach_hub()
-    return rp
-
-
 def tally(rp):
     """The write calls the fake saw, by what they write."""
     out = {"label": 0, "approved": 0, "pipeline": 0, "status": 0, "other": 0}
@@ -425,8 +295,8 @@ def tally(rp):
 
 
 def states_by_kind(rp, key=None):
-    """kind -> {last journal state: how many rows}, for the whole journal or one story."""
-    last = journal.last_states(rp.run)
+    """kind -> {last outcome in apply-log.tsv: how many rows}, for the whole log or one story."""
+    last = applymod.outcomes(rp.run)
     plan = tables.read(rp.run.p("apply-plan.tsv"))
     out = {}
     for r in plan:
@@ -442,23 +312,12 @@ def owners(rp):
     return {k: s["owner"] for k, s in plan["stories"].items()}
 
 
-def a_watcher_story(rp):
-    """A story that gets an `approved` row (the writer's own stories get none), by key."""
-    rows = tables.read(rp.run.p("apply-plan.tsv"))
-    return sorted(
-        {r["story key"] for r in rows if r["kind"] == "approved"},
-        key=lambda k: int(k.split("-")[1]),
-    )[0]
-
-
 def the_final_block(rp):
     _, out = rp.drive("status", "--final")
     return check_block(out[out.index("```yaml") :])
 
 
-def test_the_replay_approves_writes_checks_the_watcher_and_ends_partial_with_the_two_unbuilt_waves(
-    tmp_path, monkeypatch, capsys
-):
+def test_the_replay_approves_writes_and_closes_the_run(tmp_path, monkeypatch, capsys):
     rp = Replay(tmp_path, monkeypatch, capsys)
     walk_to_the_brief(rp)
     run = rp.run
@@ -472,9 +331,9 @@ def test_the_replay_approves_writes_checks_the_watcher_and_ends_partial_with_the
     assert (
         "mode=dry-run" in line and "write=456" in line and "already_correct=387" in line
     )
-    assert run.p("apply-dry.md").is_file() and not run.p("apply-journal.tsv").exists()
+    assert run.p("apply-dry.md").is_file() and not run.p("apply-log.tsv").exists()
     assert rp.world.write_calls_of_wave_11() == []
-    # the approved run: every row journaled, read back, and the counts add up
+    # the approved run: every row logged, read back, and the counts add up
     line, _ = rp.drive("apply", "--approved", "A1")
     assert "written=456 unchanged=387 closed=0 restricted=0 mismatches=0" in line, line
     assert tally(rp) == {
@@ -488,35 +347,27 @@ def test_the_replay_approves_writes_checks_the_watcher_and_ends_partial_with_the
         "board-add": {"already-correct": 129},
         "iteration": {"already-correct": 129},
         "assignee-add": {"already-correct": 129},
-        "trigger-label": {"verified": 129},
-        "pipeline": {"verified": 129},
-        "status": {"verified": 129},
-        "approved": {"verified": 69},
+        "trigger-label": {"written": 129},
+        "pipeline": {"written": 129},
+        "status": {"written": 129},
+        "approved": {"written": 69},
     }
-    assert not journal.open_intents(run)
+    # a repeat run skips every row already written or already correct: no write, no new log line
+    log_before = run.p("apply-log.tsv").read_bytes()
+    rp.drive("apply", "--approved", "A1")
+    assert run.p("apply-log.tsv").read_bytes() == log_before
+    assert tally(rp)["label"] == 129
     # the writer's own stories get every piece but `approved`
     assert {k for k in writer_stories if "approved" in states_by_kind(rp, k)} == set()
-    # the ready check: the 69 approved stories pass, the writer's 60 are left to a person
-    line, _ = rp.drive("ready-check")
-    assert "checked=69 skipped=0 left_to_a_person=60" in line, line
-    text = run.p("ready-check.md").read_text(encoding="utf-8")
-    assert re.findall(r"^## .*$", text, re.M) == [
-        "## Would be skipped by the watcher",
-        "## Start left to a person",
-    ]
-    left = text.split("## Start left to a person")[1]
-    assert sorted(re.findall(r"WEB-\d+", left), key=lambda k: int(k[4:])) == sorted(
-        writer_stories, key=lambda k: int(k[4:])
-    )
-    assert not re.findall(r"WEB-\d+", text.split("## Start left to a person")[0])
     # the final block
-    assert state.ENDS[11](run)
+    assert state.ended(run, 11)
     body = the_final_block(rp)
-    assert body["outcome"] == "partial" and body["wave"] == 13
-    assert body["escalations"] == TWO_NOT_BUILT
+    assert body["outcome"] == "complete" and body["wave"] == 13
+    assert body["escalations"] == []
+    assert body["next"].startswith("/sc:iteration-clickup --plan-run ")
     assert (
         body["board"]
-        == closeout.board_counts(run)
+        == applymod.board_counts(run)
         == {
             "written": 456,
             "unchanged": 387,
@@ -525,177 +376,5 @@ def test_the_replay_approves_writes_checks_the_watcher_and_ends_partial_with_the
             "mismatches": 0,
         }
     )
-    assert not re.findall(
-        r"WEB-\d+", json.dumps(body)
-    )  # the writer's stories are in ready-check.md, not in the block
+    assert not re.findall(r"WEB-\d+", json.dumps(body))
     assert run.p("result.md").is_file()
-
-
-def test_apply_right_after_the_approval_with_no_second_live_read_is_refused_as_stale(
-    tmp_path, monkeypatch, capsys
-):
-    rp = Replay(tmp_path, monkeypatch, capsys)
-    walk_to_the_brief(rp)
-    approve_the_plan(rp)
-    rp.world.attach_hub()
-    line, _ = rp.drive("apply", "--approved", "A1", code=4)
-    assert "E-ITER-LIVE-STALE" in line, line
-    assert (
-        not rp.run.p("apply-journal.tsv").exists()
-        and rp.world.write_calls_of_wave_11() == []
-    )
-    read_again(rp)  # the passing order
-    rp.drive("apply", "--approved", "A1")
-    assert tally(rp)["approved"] == 69
-
-
-# ---------------------------------------------------------------- the five negative cases of the design, on the same world
-def test_a_timeout_after_a_successful_add_is_read_again_and_verified_with_no_second_write(
-    tmp_path, monkeypatch, capsys
-):
-    rp = ready_to_apply(tmp_path, monkeypatch, capsys)
-    rp.world.hub.mode["trigger-label"] = (
-        "timeout"  # every label is added, then the call times out
-    )
-    line, _ = rp.drive("apply", "--approved", "A1")
-    assert "mismatches=0" in line
-    assert states_by_kind(rp)["trigger-label"] == {"verified": 129}
-    assert states_by_kind(rp)["approved"] == {"verified": 69}
-    assert tally(rp) == {
-        "label": 129,
-        "approved": 69,
-        "pipeline": 129,
-        "status": 129,
-        "other": 0,
-    }  # no add was repeated
-
-
-def test_a_third_observed_value_is_drift_and_nothing_is_written_over_it(
-    tmp_path, monkeypatch, capsys
-):
-    rp = ready_to_apply(tmp_path, monkeypatch, capsys)
-    rp.world.hub.mode["pipeline"] = (
-        "third"  # the write lands, and the read-back shows another option
-    )
-    line, _ = rp.drive("apply", "--approved", "A1", code=1)
-    assert "E-ITER-WRITE-FAILED" in line, line
-    got = states_by_kind(rp)
-    assert got["pipeline"] == {"drift": 129}
-    assert got["trigger-label"] == {"verified": 129}
-    assert got["status"] == {
-        "failed": 129
-    }  # a Status row requires the Pipeline row before it
-    assert got["approved"] == {"failed": 69}  # and so does `approved`
-    assert tally(rp) == {
-        "label": 129,
-        "approved": 0,
-        "pipeline": 129,
-        "status": 0,
-        "other": 0,
-    }
-
-
-def test_a_closed_issue_is_skipped_closed_on_every_row_and_the_run_exits_0_with_an_escalation(
-    tmp_path, monkeypatch, capsys
-):
-    rp = ready_to_apply(tmp_path, monkeypatch, capsys)
-    key = a_watcher_story(rp)
-    number = int(key.split("-")[1])
-    next(i for i in rp.world.snap.issues["sample-org/web"] if i["number"] == number)[
-        "state"
-    ] = "closed"
-    line, _ = rp.drive("apply", "--approved", "A1")
-    assert "closed=7" in line and "mismatches=0" in line, line
-    assert set(states_by_kind(rp, key)) == {
-        "board-add",
-        "iteration",
-        "assignee-add",
-        "trigger-label",
-        "pipeline",
-        "status",
-        "approved",
-    }
-    assert {st for by in states_by_kind(rp, key).values() for st in by} == {
-        "skipped-closed"
-    }
-    assert tally(rp) == {
-        "label": 128,
-        "approved": 68,
-        "pipeline": 128,
-        "status": 128,
-        "other": 0,
-    }
-    rp.drive("ready-check")
-    body = the_final_block(rp)
-    assert (
-        body["board"]["closed"] == 7
-        and body["board"]["mismatches"] == 0
-        and body["outcome"] == "partial"
-    )
-    assert any(
-        e.startswith("board counts:") and "closed 7" in e for e in body["escalations"]
-    ), body["escalations"]
-    log = rp.run.p("apply-log.md").read_text(encoding="utf-8")
-    assert f"{key} is not counted: it has a skipped-closed row" in log
-
-
-def test_a_read_only_repository_makes_the_label_rows_and_their_dependents_restricted_and_the_run_exits_0(
-    tmp_path, monkeypatch, capsys
-):
-    rp = ready_to_apply(tmp_path, monkeypatch, capsys)
-    rp.world.hub.mode["trigger-label"] = (
-        "refused"  # the writer has no write access to label issues
-    )
-    line, _ = rp.drive("apply", "--approved", "A1")
-    assert "restricted=198" in line and "mismatches=0" in line, line
-    got = states_by_kind(rp)
-    assert got["trigger-label"] == {"restricted": 129}
-    assert got["approved"] == {"restricted": 69}  # each requires its label row
-    assert got["pipeline"] == {"verified": 129} and got["status"] == {"verified": 129}
-    assert tally(rp) == {
-        "label": 129,
-        "approved": 0,
-        "pipeline": 129,
-        "status": 129,
-        "other": 0,
-    }
-    text = rp.run.p("restricted-writes.md").read_text(encoding="utf-8")
-    key = a_watcher_story(rp)
-    assert key in text and "trigger-label" in text and "approved" in text
-    body = the_final_block(rp) if False else None
-    _, out = rp.drive("status")
-    body = check_block(out[out.index("```yaml") :])
-    assert body["board"]["restricted"] == 198 and any(
-        "restricted" in e for e in body["escalations"]
-    )
-
-
-def test_an_interrupted_journal_is_resumed_without_a_second_write_of_what_reached_github(
-    tmp_path, monkeypatch, capsys
-):
-    rp = ready_to_apply(tmp_path, monkeypatch, capsys)
-    key = a_watcher_story(rp)
-    number = int(key.split("-")[1])
-    aid = interrupt(
-        rp.run, key, "trigger-label"
-    )  # the run stopped after the intent row of this label ...
-    issue = next(
-        i for i in rp.world.snap.issues["sample-org/web"] if i["number"] == number
-    )
-    issue["labels"].append(
-        {"name": TRIGGER}
-    )  # ... and the label had reached GitHub before it stopped
-    rp.world.snap.events.setdefault(("sample-org/web", number), []).append(
-        {"event": "labeled", "label": {"name": TRIGGER}, "created_at": Hub.LABELED_AT}
-    )
-    line, _ = rp.drive("apply", "--approved", "A1")
-    assert "mismatches=0" in line
-    assert history(rp.run, aid) == ["intent", "verified"]
-    assert tally(rp) == {
-        "label": 128,
-        "approved": 69,
-        "pipeline": 129,
-        "status": 129,
-        "other": 0,
-    }
-    assert not journal.open_intents(rp.run)

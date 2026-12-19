@@ -209,22 +209,15 @@
         "time",
         "approver",
         "plan_code",
-        "plan_hash",
         "line",
         "channel",
         "relayed_by",
-        "without",
-        "no_publish",
-        "accept_findings"
+        "without"
       ],
       "closed": {
         "channel": [
           "chat",
           "relay"
-        ],
-        "no_publish": [
-          "yes",
-          "no"
         ]
       }
     },
@@ -427,46 +420,6 @@
         ]
       }
     },
-    "plan-facts.tsv": {
-      "path": "live/plan-facts.tsv",
-      "columns": [
-        "key",
-        "state",
-        "assignees",
-        "board_value",
-        "milestone",
-        "open_blockers",
-        "blocker_read",
-        "pull_requests",
-        "pr_authors",
-        "branches",
-        "carry",
-        "picked_up",
-        "evidence"
-      ],
-      "added": [
-        "pr_authors",
-        "branches"
-      ],
-      "closed": {
-        "state": [
-          "open",
-          "closed"
-        ],
-        "blocker_read": [
-          "ok",
-          "unknown"
-        ],
-        "carry": [
-          "yes",
-          "no"
-        ],
-        "picked_up": [
-          "yes",
-          "no"
-        ]
-      }
-    },
     "apply-plan.tsv": {
       "path": "apply-plan.tsv",
       "columns": [
@@ -536,7 +489,6 @@
         "pipeline",
         "status",
         "approved",
-        "approver_rule",
         "complexity",
         "trigger_labeled_at",
         "open_blockers",
@@ -558,63 +510,15 @@
         ]
       }
     },
-    "qa-issues.tsv": {
-      "path": "qa/live/<target>/issues.tsv",
+    "apply-log.tsv": {
+      "path": "apply-log.tsv",
       "columns": [
-        "key",
-        "state",
-        "assignees",
-        "blocked_by",
-        "parent"
-      ],
-      "closed": {
-        "state": [
-          "open",
-          "closed"
-        ]
-      }
-    },
-    "qa-access.tsv": {
-      "path": "qa/live/plan/access.tsv",
-      "columns": [
-        "key",
-        "repo",
-        "login",
-        "permission"
-      ],
-      "closed": {}
-    },
-    "qa-pulls.tsv": {
-      "path": "qa/live/plan/pulls.tsv",
-      "columns": [
-        "pr",
-        "repo",
-        "number",
-        "state",
-        "title",
-        "named_by"
-      ],
-      "closed": {
-        "state": [
-          "open",
-          "closed",
-          "merged",
-          "not-found"
-        ]
-      }
-    },
-    "apply-journal.tsv": {
-      "path": "apply-journal.tsv",
-      "columns": [
-        "seq",
-        "time",
         "action id",
-        "story key",
         "kind",
-        "state",
-        "observed before",
+        "story key",
         "desired",
-        "observed after",
+        "outcome",
+        "read back",
         "detail"
       ],
       "closed": {
@@ -630,18 +534,15 @@
           "blocked-by",
           "blocked-by-remove"
         ],
-        "state": [
-          "intent",
-          "verified",
+        "outcome": [
+          "written",
           "already-correct",
+          "left-alone",
           "skipped-closed",
           "restricted",
-          "drift",
-          "failed",
-          "left-alone"
+          "failed"
         ]
       }
     }
-  },
-  "not_built": []
+  }
 }
