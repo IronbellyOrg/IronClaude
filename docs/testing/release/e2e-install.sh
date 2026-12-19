@@ -362,8 +362,9 @@ u3_export() { export_commit "$COMMIT" "$1/clone"; }
 
 find_retired() {  # a command the baseline installed and the candidate no longer ships
   local H=$1/home/.claude
+  # Both sides are sorted after the suffix is removed: cleanup-audit.md sorts before cleanup.md, but cleanup before cleanup-audit.
   RETIRED=$(comm -23 <(ls "$H/commands/sc" | grep '\.md$' | grep -vx 'README.md' | sed 's/\.md$//' | sort) \
-                     <(md_names src/superclaude/commands/ | sed 's/\.md$//') | head -1)
+                     <(md_names src/superclaude/commands/ | sed 's/\.md$//' | sort) | head -1)
 }
 a1_edit() {
   local H=$1/home/.claude
