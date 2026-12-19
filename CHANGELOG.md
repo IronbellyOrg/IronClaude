@@ -4,6 +4,11 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: post-release starts its helper agents everywhere and leaves `.dev/` out of its change lists (issue 1477)
+
+- The rule that stopped the reading helpers when any `.claude/agents` folder held a file is removed, so a post-release run in IronClaude starts its helpers when a workstream needs them.
+- The additive diff command and `scripts/resolve.py drift` skip every path under `.dev/`, so working records no longer fill the change list or its counts.
+
 ## [6.5.0] - 2026-12-18
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).

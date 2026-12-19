@@ -20,7 +20,7 @@ The previous sync's own edits are not new delta every release, and they are left
 
 Compute what changed between the previous release and this one from two sources:
 
-1. **Code diff:** `git diff <prev_base>..<this_ref>` (name-only first to scope, then per-file where a workstream needs detail), where `<prev_base>` is the diff base of the "Diff base" section below and `<this_ref>` is this release's tag or, before the tag, its anchor commit. Call the range `<prev_base>..<this_ref>`. When the base is `<prev_tag>`, it is the published tag (`tag_check=TAG_OK`, or fetched by `lineage <prev_tag>` as Wave 1 of the skill says). This is the ground truth for "what actually changed."
+1. **Code diff:** `git diff <prev_base>..<this_ref> -- ':(top,exclude).dev'` (name-only first to scope, then per-file where a workstream needs detail; `.dev/` holds working records, so every path under it is left out), where `<prev_base>` is the diff base of the "Diff base" section below and `<this_ref>` is this release's tag or, before the tag, its anchor commit. Call the range `<prev_base>..<this_ref>`. When the base is `<prev_tag>`, it is the published tag (`tag_check=TAG_OK`, or fetched by `lineage <prev_tag>` as Wave 1 of the skill says). This is the ground truth for "what actually changed."
 2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus every `CHANGELOG.md` section above the baseline up to `<version>`, read from the file at the scanned ref (`git show <this_ref>:CHANGELOG.md`; the headings may omit the leading `v`). This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
 
 Cross the two: the code diff catches changes the PRD forgot to mention; the PRD catches intent the diff can't express. Build a **delta feature list** — new capabilities, changed capabilities, removed capabilities — each tagged with the audience(s) it touches (user / sysop / implementer / installer).
@@ -71,5 +71,5 @@ The report still summarizes all three workstreams, but each section leads with t
 
 Two failure modes to watch:
 
-- **Missed delta** — a code change that had surface impact but wasn't mapped to a workstream. Mitigation: every diff entry must be explicitly categorized (touched-a-workstream **or** internal-only). An uncategorized diff entry is a bug in the run.
+- **Missed delta** — a code change that had surface impact but wasn't mapped to a workstream. Mitigation: every diff entry that is left once `.dev/` is out must be explicitly categorized (touched-a-workstream **or** internal-only). An uncategorized diff entry is a bug in the run.
 - **Stale carry-forward** — an unchanged-looking doc that's actually wrong because a *dependency* changed. Mitigation: when a delta item changes a shared surface (a flag, a default, a path), grep the carried-forward artifacts for references to it before trusting them.
