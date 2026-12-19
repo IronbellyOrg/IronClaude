@@ -201,6 +201,9 @@ def test_a_second_apply_at_the_same_time_is_refused_and_writes_nothing(
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)  # another apply holds the run
         busy = f.apply("create")
     assert busy.code == 1 and "E-CLK-BUSY" in busy.text and f.world.writes() == []
+    assert not (
+        f.run_dir / "approval.json"
+    ).exists()  # the refused call changed nothing
     assert f.apply("create").code == 0  # the lock is gone when that apply ends
 
 

@@ -859,8 +859,22 @@ def _apply(ctx):
     words = _parse_line(a.approved, pv["code"], valid)
     if a.by != config["approver"]:
         raise Stop("E-CLK-APPROVAL-REFUSED")
+    lock = open(run / "apply.lock", "a", encoding="utf-8")
+    try:  # the system drops this lock when the process ends, so a crash leaves nothing stale to clear
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        raise Stop("E-CLK-BUSY") from None
+    try:
+        return _apply_locked(ctx, config, run, pv, di, words)
+    finally:
+        lock.close()
+
+
+def _apply_locked(ctx, config, run, pv, di, words):
+    a = ctx.args
     _put_json(
-        run / "approval.json",
+        run / ("approval-dry-run.json" if a.dry_run else "approval.json"),
         {
             "line": a.approved,
             "by": a.by,
@@ -877,19 +891,6 @@ def _apply(ctx):
         raise Stop("E-CLK-RESEND")
     if a.dry_run:
         return _dry_run(ctx, config, rows, actions)
-    lock = open(run / "apply.lock", "a", encoding="utf-8")
-    try:  # the system drops this lock when the process ends, so a crash leaves nothing stale to clear
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        lock.close()
-        raise Stop("E-CLK-BUSY") from None
-    try:
-        return _apply_writes(ctx, config, run, pv, di, rows, actions)
-    finally:
-        lock.close()
-
-
-def _apply_writes(ctx, config, run, pv, di, rows, actions):
     client = ctx.client(config)
     record = Record(run / "record.jsonl", ctx)
     findings, urls, ids = [], {}, {}

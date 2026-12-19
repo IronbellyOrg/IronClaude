@@ -174,17 +174,17 @@ def item_action(item, outcomes, row, children, closing):
                 "already closed live and this iteration's comment is there",
             )
         return "comment", "already closed live: the comment only, no status change"
+    open_ones = [c for c in children if not c.get("closed") and c["id"] not in closing]
+    if item["kind"] == "feature" and not children:
+        return "leave", "its subtasks were not found"
+    if (
+        open_ones
+    ):  # a task that is also a parent waits for its own subtasks like a feature
+        return (
+            "leave",
+            f"{len(open_ones)} of its {len(children)} subtasks are still open",
+        )
     if item["kind"] == "feature":
-        open_ones = [
-            c for c in children if not c.get("closed") and c["id"] not in closing
-        ]
-        if not children:
-            return "leave", "its subtasks were not found"
-        if open_ones:
-            return (
-                "leave",
-                f"{len(open_ones)} of its {len(children)} subtasks are still open",
-            )
         return "close", "its subtasks all read closed, so it closes last"
     return "close", "every story has an outcome"
 
@@ -250,6 +250,16 @@ def review(previous, plan, github, rows, items, people):
         stories.append(row)
         outcomes[ref] = row
     closing, rows_out = set(), []
+
+    def depth(
+        item,
+    ):  # a task under another task is settled first, so its parent can read it closed
+        steps, parent = 0, by_id[item["clickup_id"]].get("parent")
+        while parent in by_id and steps < 20:
+            steps, parent = steps + 1, by_id[parent].get("parent")
+        return steps
+
+    task_items.sort(key=depth, reverse=True)
     for item in task_items + [i for i in items if i["kind"] == "feature"]:
         live = by_id[item["clickup_id"]]
         kids = [r for r in rows if r.get("parent") == item["clickup_id"]]

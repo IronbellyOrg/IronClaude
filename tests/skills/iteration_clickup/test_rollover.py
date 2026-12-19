@@ -113,6 +113,28 @@ def test_a_root_task_with_no_subtasks_is_a_task_so_it_can_be_settled():
     assert items == {"S": "task", "T2": "task", "F": "feature"}
 
 
+def test_a_task_that_is_also_a_parent_waits_for_its_open_subtasks():
+    previous = [{"ref": f"{REPO}#1", "number": 1, "owner": "Ceri", "title": "t1"}]
+    rows = [
+        row("F", links=()),
+        row("T", "F", [f"{REPO}#1"], assignees=[1]),
+        row("N", "T", links=()),  # a nested subtask no story links, still open
+    ]
+    items = rollover.old_items(rows, [f"{REPO}#1"])
+    got = rollover.review(
+        previous,
+        {"tasks": [], "stories": []},
+        {f"{REPO}#1": issue("closed", "completed")},
+        rows,
+        items,
+        PEOPLE,
+    )
+    assert {i["clickup_id"]: i["action"] for i in got["items"]} == {
+        "T": "leave",
+        "F": "leave",
+    }
+
+
 def test_settled_tasks_close_and_the_feature_closes_last_when_all_its_tasks_close():
     github = {
         f"{REPO}#1": issue("closed", "completed"),
