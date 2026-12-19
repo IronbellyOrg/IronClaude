@@ -167,8 +167,13 @@ def catalogue_ids() -> list[str]:
 
 
 WRITE_FLAGS = {"-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"}
-# The private checkout of the candidate that `check` makes for the prep checker, and removes.
-PREP_WORKTREE = (["worktree", "add"], ["worktree", "remove"])
+
+
+def is_prep_checkout(call: list[str]) -> bool:
+    """The private detached checkout of the candidate that `check` makes and removes again."""
+    if call[:3] == ["worktree", "add", "--detach"]:
+        return "promote-prep." in call[3]
+    return call[:2] == ["worktree", "remove"] and "promote-prep." in call[2]
 
 
 def assert_read_only(repo: ScratchRepo) -> None:
@@ -180,7 +185,7 @@ def assert_read_only(repo: ScratchRepo) -> None:
         else:
             assert call[:2] == ["issue", "list"], call
             assert call[call.index("--repo") + 1] == REPO_SLUG, call
-    git_verbs = {c[0] for c in repo.git_calls() if c and c[:2] not in PREP_WORKTREE}
+    git_verbs = {c[0] for c in repo.git_calls() if c and not is_prep_checkout(c)}
     assert not git_verbs & {"push", "commit", "tag", "branch", "worktree", "update-ref"}
 
 
@@ -1193,7 +1198,7 @@ def assert_open_writes_at_most_the_parent(repo: ScratchRepo, n_create: int) -> N
             assert call[:2] in [*OPEN_GH_READS, ["issue", "create"]], call
             assert call[call.index("--repo") + 1] == REPO_SLUG, call
     assert len(creates(repo)) == n_create
-    git_verbs = {c[0] for c in repo.git_calls() if c and c[:2] not in PREP_WORKTREE}
+    git_verbs = {c[0] for c in repo.git_calls() if c and not is_prep_checkout(c)}
     assert not git_verbs & {"push", "commit", "tag", "branch", "worktree", "update-ref"}
 
 
@@ -2123,7 +2128,7 @@ def assert_rows_writes_only_the_creates(repo: ScratchRepo, n_create: int) -> Non
             assert call[:2] in [*ROWS_GH_READS, ["issue", "create"]], call
             assert call[call.index("--repo") + 1] == REPO_SLUG, call
     assert len(creates(repo)) == n_create
-    git_verbs = {c[0] for c in repo.git_calls() if c and c[:2] not in PREP_WORKTREE}
+    git_verbs = {c[0] for c in repo.git_calls() if c and not is_prep_checkout(c)}
     assert not git_verbs & {"push", "commit", "tag", "branch", "worktree", "update-ref"}
 
 
