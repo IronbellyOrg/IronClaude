@@ -258,8 +258,9 @@ at `--poll-interval` until the persisted deadline:
 2. The reviewer poll. In scope: every configured stream whose `ready_starts_review` is `yes` or
    `unknown`, plus any stream marked absent while draft that shows activity newer than the watermark;
    that activity counts as a started review and blocks clean until answered. A stream the run log
-   counted in `reviews_unanswered` (a started review with no attributed answer) is dropped from this
-   scope, so it cannot end the window `pending` and re-draft.
+   counted in `reviews_unanswered` (a started review with no attributed answer) stays in the poll, so a
+   finding it delivers in the window is read and judged by step 4, but its missing answer never makes
+   the window `pending`: that gap is already named in the release notes.
 3. CI: classify each poll of the final head with `classify_checks`. `polling` makes the window wait
    under the same deadline. `findings` (a failing check) counts as one finding for step 5; it is a
    check result and not a review thread, so the verified-Medium filter of step 4 does not apply to it.
@@ -273,7 +274,7 @@ at `--poll-interval` until the persisted deadline:
    `post_ready_outcome(auto_merge_armed=..., head_moved=..., findings=..., rounds_left=..., pending=...)`
    (any unknown input gives `pending`). Outcomes that need no waiting (`auto_merge_armed`, `head_moved`,
    `findings_fixable`, `findings_capped`) end the window at once; `pending` is decided only at the
-   deadline; `clean` needs every in-scope stream answered, CI classified `clean` (or proven vacuous)
+   deadline; `clean` needs every in-scope stream answered (a stream counted in `reviews_unanswered` is exempt), CI classified `clean` (or proven vacuous)
    on the final head, no findings, no auto-merge and the head equal to `expected_head`.
 6. Decide every outcome, `clean` included, with
    `post_ready_decision(guard=..., read=..., outcome=...)`; send `clean` only on its `NOOP` answer with
@@ -387,7 +388,7 @@ Gather the inputs, then decide with
 | 1 | `NOOP` | No guard record: nothing to do. |
 | 2 | `REPORT_HELD` | Ordinal below 3 or `--merge-guard off`, and the phase is not `released` or `disabled`: no mutation, and an unsettled request is left as it is; report `held` with the clear command. |
 | 3 | `RECONCILE` | An unsettled request exists. Reason `created_draft_confirmed`: a dangling create-time request whose PR is a draft with no transition since the baseline: settle `confirmed` with `changed: false` and cause `created_draft`. Reason `resume_reconciled`: the live state matches the request and the transition count is the run's plus one (plus up to one more for each earlier failed mutation that no later settle of the same cycle and direction has resolved: a failed call may have changed the PR before its check failed. A retry that settles `confirmed` resolves it: `changed: true` means the failed call changed nothing, `changed: false` means it landed, and either way the count is exact afterwards. One person's toggle in the same direction as the request cannot be told from the request itself, so it is reconciled as applied), so settle `confirmed` with `changed: true` and cause `resume_reconciled`. Reason `not_applied`: the live state does not match and the transition count is the run's (plus the same allowance), so settle `skipped` with cause `not_applied`; the phase returns to the one before the request. Reason `ambiguous`: anything else; hold, report, no mutation. |
-| 3a | `POST_READY_WINDOW` | Reason `finalized_resume`: the phase is `released` after a final release. If the log holds a terminal event the resume is read-only and reports the live state; otherwise re-enter the Post-ready window with the persisted watermark and deadline and recompute the outcome. It makes zero ready calls. |
+| 3a | `POST_READY_WINDOW` | Reason `finalized_resume`: the phase is `released` after a final release. If the log holds a terminal event written after the confirmed final-release settle (the window's own end) the resume is read-only and reports the live state; a terminal event written before that settle (the round cap or no review response) does not count, so re-enter the Post-ready window with the persisted watermark and deadline and recompute the outcome. It makes zero ready calls. |
 | 3b | `POST_READY_WINDOW` | Reason `redraft_resume`: a re-draft of the owned PR is pending. Retry it through `post_ready_decision`; zero ready calls. When the live PR is already a draft the answer is still `ENGAGE`: the idempotent settle clears the pending re-draft. |
 | 4 | checkpoint | Phase `held` and the push landed (`landed`) or `published` is true (an old log): run the checkpoint of section 4, then branch on the dangling push record's own kind, not on the held cycle id prefix. A `fix` cycle runs the S5a logic of `refs/review-retrigger.md`. A `ci` cycle posts no re-trigger, reply or resolve: it resumes the Wave 8 CI wait from the `wave8_ci_wait` plan of `crash_resume_plan`, re-polling CI on the new head. |
 | 5 | `NOOP` | `not_landed` while held: the re-driven push will run, so keep the PR draft (`held_through_redrive`). |
