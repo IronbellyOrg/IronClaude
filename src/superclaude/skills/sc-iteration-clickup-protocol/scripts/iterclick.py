@@ -884,6 +884,17 @@ def _apply(ctx):
             ids[items_lib.key_text(item["key"])] = item["live"]
             if item["kind"] == "task":
                 urls[json.dumps(item["key"])] = item["live"]["url"]
+    for row in pv[
+        "rows"
+    ]:  # items made by an earlier call count whatever the words of this line are
+        made = record.last().get(f"create:{items_lib.key_text(row['item_key'])}")
+        if made and made["state"] == "created":
+            ids[items_lib.key_text(row["item_key"])] = {
+                "id": made["id"],
+                "url": made.get("url"),
+            }
+            if row["kind"] == "task":
+                urls[json.dumps(row["item_key"])] = made.get("url")
     try:
         _create_all(ctx, client, config, rows, di, record, ids, urls, findings, state)
         if state["stopped"] is None:
@@ -996,10 +1007,15 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
             )
 
 
+def _skey(act):
+    """The record key of a settle action: the task and the kind, never the s-NN or h-NN number (a refresh renumbers those)."""
+    return f"settle:{act['task_id']}:{act['kind']}"
+
+
 def _settle_all(ctx, client, config, actions, record, urls, findings):
     prior, failed = record.last(), set()
     for act in actions:
-        before = prior.get(act["id"])
+        before = prior.get(_skey(act))
         if before and before["state"] == "done":
             continue
         if any(c in failed for c in act.get("after", [])):
@@ -1015,7 +1031,7 @@ def _settle_all(ctx, client, config, actions, record, urls, findings):
             )
             failed.add(act["task_id"])
             continue
-        record.add(act["id"], "doing", task=act["task_id"])
+        record.add(_skey(act), "doing", task=act["task_id"], action=act["id"])
         try:
             have = any(
                 act["marker"] in str(c.get("comment_text", ""))
@@ -1029,23 +1045,32 @@ def _settle_all(ctx, client, config, actions, record, urls, findings):
                     client.update_task(
                         act["task_id"], {"status": config["status_closed"]}
                     )
-            record.add(act["id"], "done", task=act["task_id"])
             task = client.get_task(act["task_id"])
             posted = any(
                 act["marker"] in str(c.get("comment_text", ""))
                 for c in client.get_comments(act["task_id"])
             )
             status = (task.get("status") or {}).get("status")
+            verified = True
             if (
                 act["kind"] == "close"
                 and str(status).casefold() != config["status_closed"].casefold()
             ):
                 findings.append(f"readback of '{act['id']}': the task is not closed")
                 failed.add(act["task_id"])
+                verified = False
             if not posted:
                 findings.append(f"readback of '{act['id']}': the comment was not found")
+                verified = False
+            # only a verified action is done; an unverified one is redone and rechecked on the rerun
+            record.add(
+                _skey(act),
+                "done" if verified else "unverified",
+                task=act["task_id"],
+                action=act["id"],
+            )
         except clickup_api.ClickUpError as error:
-            record.add(act["id"], "failed", reason=error.reason)
+            record.add(_skey(act), "failed", reason=error.reason, task=act["task_id"])
             findings.append(f"'{act['id']}' failed: {error.reason}")
             failed.add(act["task_id"])
 
@@ -1058,7 +1083,7 @@ def _finish_apply(ctx, rows, actions, record, findings, state, config):
         if last.get(f"create:{items_lib.key_text(r['item_key'])}", {}).get("state")
         == "created"
     )
-    done = sum(1 for a in actions if last.get(a["id"], {}).get("state") == "done")
+    done = sum(1 for a in actions if last.get(_skey(a), {}).get("state") == "done")
     stopped = state["stopped"]
     complete = (
         stopped is None and not findings and made == len(rows) and done == len(actions)

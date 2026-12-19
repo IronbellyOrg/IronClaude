@@ -5,7 +5,7 @@ import json
 import pytest
 
 from . import planrun, world
-from .kit import TOKEN, Flow, iterclick
+from .kit import TOKEN, Flow, fill_texts, iterclick
 
 REPO = planrun.REPO_NAME
 
@@ -220,6 +220,68 @@ def test_old_items_are_settled_as_approved_with_the_comment_before_the_close_and
     assert not any(r["method"] == "DELETE" or "time" in r["path"] for r in w.requests)
     again = f.apply("create", "settle")
     assert again.code == 0 and len(posts(w, task)) == 1
+
+
+def test_a_settle_line_after_a_create_line_still_links_the_new_tasks(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    feature, task, stray = old_world(w)
+    f = Flow(tmp_path, monkeypatch, w=w, gh=world.Gh(closed={f"{REPO}#1": "completed"}))
+    f.to_preview(previous=handoff(tmp_path))
+    assert f.apply("create").code == 0
+    done = f.apply("settle")
+    assert done.code == 0 and "outcome: complete" in done.text
+    assert "https://app.example.test/t/" in w.comments[task][0]["comment_text"]
+
+
+def test_a_settle_that_does_not_read_back_is_checked_again_on_the_rerun(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    feature, task, stray = old_world(w)
+    f = Flow(tmp_path, monkeypatch, w=w, gh=world.Gh(closed={f"{REPO}#1": "completed"}))
+    f.to_preview(previous=handoff(tmp_path))
+    w.ignore_status_change = True
+    first = f.apply("create", "settle")
+    assert (
+        "outcome: partial" in first.text and w.tasks[task]["status"]["status"] != "done"
+    )
+    w.ignore_status_change = False
+    again = f.apply("create", "settle")
+    assert (
+        "outcome: complete" in again.text
+        and w.tasks[task]["status"]["status"] == "done"
+    )
+
+
+def test_a_refreshed_run_does_not_take_a_new_action_for_a_finished_one(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    feature = w.add("Old feature")
+    first, second = (
+        w.add(
+            f"Ceri: old {n} (1 issue)",
+            parent=feature,
+            assignees=[9000201],
+            description=f"GitHub issues (1):\n- web #{n}: story {n} - {link(n)}",
+        )
+        for n in (1, 2)
+    )
+    gh = world.Gh(closed={f"{REPO}#1": "completed"}, failing={f"{REPO}#2"})
+    f = Flow(tmp_path, monkeypatch, w=w, gh=gh)
+    f.to_preview(previous=handoff(tmp_path))
+    assert f.apply("create", "settle").code == 0
+    assert w.tasks[first]["status"]["status"] == "done"
+    assert w.tasks[second]["status"]["status"] != "done"  # its story could not be read
+    gh.failing.clear()  # the person fixes the read and refreshes the same run
+    for step in (("read",), ("derive",), ("texts", "--prepare")):
+        assert f.verb(*step).code == 0, step
+    fill_texts(f.run_dir)
+    assert f.verb("texts", "--check").code == 0 and f.verb("preview").code == 5
+    assert f.apply("settle").code == 0
+    assert w.tasks[second]["status"]["status"] == "done"
 
 
 def test_a_hand_made_task_is_listed_and_changed_only_when_its_id_is_in_the_line(

@@ -39,6 +39,7 @@ class World:
         self.open_word, self.closed_word = open_word, closed_word
         self.tasks, self.comments, self.requests = {}, {}, []
         self.lose_next_create = False
+        self.ignore_status_change = False  # a PUT answers ok but changes nothing
         self._next = 100
 
     # ---- the world
@@ -123,10 +124,11 @@ class World:
                 raise _error(req, 404)
             if method == "PUT":
                 word = body["status"]
-                task["status"] = {
-                    "status": word,
-                    "type": "done" if word == self.closed_word else "open",
-                }
+                if not self.ignore_status_change:
+                    task["status"] = {
+                        "status": word,
+                        "type": "done" if word == self.closed_word else "open",
+                    }
                 return _Resp({"id": task["id"]})
             return _Resp(self._view(task))
         if parts[0] == "task" and parts[2] == "comment":
