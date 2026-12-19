@@ -947,13 +947,17 @@ def _dry_run(ctx, config, rows, actions):
     }
 
 
-def _find_live(client, config, name, parent_id):
+def _live_tasks(client, config):
     tasks, complete = client.list_tasks(
         config["workspace_id"], [config["list_id"]], config["max_pages"]
     )
     if not complete:
         raise clickup_api.ClickUpError("page_cap")
-    for task in tasks:
+    return tasks
+
+
+def _find_live(client, config, name, parent_id, tasks=None):
+    for task in tasks if tasks is not None else _live_tasks(client, config):
         parent = str(task["parent"]) if task.get("parent") else None
         if task.get("name") == name and parent == parent_id:
             return task
@@ -963,6 +967,7 @@ def _find_live(client, config, name, parent_id):
 def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, state):
     prior = record.last()
     resend = {r.removeprefix("create:") for r in ctx.args.resend or []}
+    live = None  # the list, read once before the first fresh create
     for row in rows:
         kt = items_lib.key_text(row["item_key"])
         name, before = row["body"]["name"], prior.get(f"create:{kt}")
@@ -992,6 +997,20 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
                 found="by name",
             )
         if made is None:
+            # a preview from another run folder may already have made it: look in the list before any fresh create
+            if live is None:
+                live = _live_tasks(client, config)
+            found = _find_live(client, config, name, parent_id, live)
+            if found is not None:
+                made = {"id": str(found["id"]), "url": found.get("url")}
+                record.add(
+                    f"create:{kt}",
+                    "created",
+                    id=made["id"],
+                    url=made["url"],
+                    found="by name, already in the list",
+                )
+        if made is None:
             body = dict(row["body"])
             if parent_id:
                 body["parent"] = parent_id
@@ -1008,6 +1027,8 @@ def _create_all(ctx, client, config, rows, di, record, ids, urls, findings, stat
                 return
             made = {"id": str(answer.get("id")), "url": answer.get("url")}
             record.add(f"create:{kt}", "created", id=made["id"], url=made["url"])
+            if live is not None:
+                live.append({"id": made["id"], "name": name, "parent": parent_id})
         ids[kt] = made
         if row["kind"] == "task":
             urls[json.dumps(row["item_key"])] = made["url"]
@@ -1029,7 +1050,13 @@ def _skey(act):
 
 
 def _settle_all(ctx, client, config, actions, record, urls, findings):
-    prior, failed = record.last(), set()
+    prior, failed, closed_now = record.last(), set(), set()
+    # the list as it is now: a subtask added or reopened after the preview must not be closed over
+    live = (
+        _live_tasks(client, config)
+        if any(a["kind"] == "close" for a in actions)
+        else []
+    )
     for act in actions:
         before = prior.get(_skey(act))
         if before and before["state"] == "done":
@@ -1037,6 +1064,20 @@ def _settle_all(ctx, client, config, actions, record, urls, findings):
         if any(c in failed for c in act.get("after", [])):
             findings.append(
                 f"'{act['id']}' was skipped because a task under it was not closed"
+            )
+            failed.add(act["task_id"])
+            continue
+        open_kids = [
+            str(t["id"])
+            for t in live
+            if act["kind"] == "close"
+            and str(t.get("parent") or "") == act["task_id"]
+            and not _task_row(t)["closed"]
+            and str(t["id"]) not in closed_now
+        ]
+        if open_kids:
+            findings.append(
+                f"'{act['id']}' was skipped: it has a subtask that is still open ({', '.join(open_kids[:3])})"
             )
             failed.add(act["task_id"])
             continue
@@ -1078,6 +1119,8 @@ def _settle_all(ctx, client, config, actions, record, urls, findings):
             if not posted:
                 findings.append(f"readback of '{act['id']}': the comment was not found")
                 verified = False
+            if verified and act["kind"] == "close":
+                closed_now.add(act["task_id"])
             # only a verified action is done; an unverified one is redone and rechecked on the rerun
             record.add(
                 _skey(act),

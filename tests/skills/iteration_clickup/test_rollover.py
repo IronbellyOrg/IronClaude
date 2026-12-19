@@ -135,6 +135,31 @@ def test_a_task_that_is_also_a_parent_waits_for_its_open_subtasks():
     }
 
 
+def test_a_nested_task_is_settled_before_its_parent_and_the_parent_closes_over_it():
+    previous = [
+        {"ref": f"{REPO}#{n}", "number": n, "owner": "Ceri", "title": f"t{n}"}
+        for n in (1, 2)
+    ]
+    rows = [
+        row("F", links=()),
+        row("T", "F", [f"{REPO}#1"], assignees=[1]),
+        row("N", "T", [f"{REPO}#2"], assignees=[1]),
+    ]
+    items = rollover.old_items(rows, [p["ref"] for p in previous])
+    done = {
+        f"{REPO}#1": issue("closed", "completed"),
+        f"{REPO}#2": issue("closed", "completed"),
+    }
+    got = rollover.review(
+        previous, {"tasks": [], "stories": []}, done, rows, items, PEOPLE
+    )
+    assert [(i["clickup_id"], i["action"]) for i in got["items"]] == [
+        ("N", "close"),
+        ("T", "close"),
+        ("F", "close"),
+    ]
+
+
 def test_settled_tasks_close_and_the_feature_closes_last_when_all_its_tasks_close():
     github = {
         f"{REPO}#1": issue("closed", "completed"),

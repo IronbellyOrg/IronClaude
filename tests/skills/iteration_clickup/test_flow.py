@@ -301,6 +301,34 @@ def test_a_refreshed_run_does_not_take_a_new_action_for_a_finished_one(
     assert w.tasks[second]["status"]["status"] == "done"
 
 
+def test_a_stale_second_preview_adopts_the_items_the_first_one_made(
+    tmp_path, monkeypatch
+):
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    first = f.run_dir
+    f.to_preview()  # a second run folder previews the same iteration before anything is made
+    assert f.apply("create").code == 0
+    f.run_dir = first
+    assert f.apply("create").code == 0
+    assert len(f.world.tasks) == 5 and len(set(f.world.names())) == 5
+
+
+def test_a_parent_is_not_closed_over_a_subtask_added_after_the_preview(
+    tmp_path, monkeypatch
+):
+    w = world.World()
+    feature, task, stray = old_world(w)
+    f = Flow(tmp_path, monkeypatch, w=w, gh=world.Gh(closed={f"{REPO}#1": "completed"}))
+    f.to_preview(previous=handoff(tmp_path))
+    late = w.add("Added later", parent=feature)
+    done = f.apply("create", "settle")
+    assert "outcome: partial" in done.text and "still open" in done.text
+    assert w.tasks[task]["status"]["status"] == "done"
+    assert w.tasks[feature]["status"]["status"] != "done"
+    assert w.tasks[late]["status"]["status"] != "done"
+
+
 def test_a_hand_made_task_is_listed_and_changed_only_when_its_id_is_in_the_line(
     tmp_path, monkeypatch
 ):
