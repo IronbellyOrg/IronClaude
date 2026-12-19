@@ -171,9 +171,18 @@ WRITE_FLAGS = {"-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"
 
 def is_prep_checkout(call: list[str]) -> bool:
     """The private detached checkout of the candidate that `check` makes and removes again."""
-    if call[:3] == ["worktree", "add", "--detach"]:
-        return "promote-prep." in call[3]
-    return call[:2] == ["worktree", "remove"] and "promote-prep." in call[2]
+    folder = re.compile(r".*/promote-prep\.[A-Za-z0-9]{8}/checkout")
+    if call[:3] == [
+        "worktree",
+        "add",
+        "--detach",
+    ]:  # path, then the commit: nothing else
+        return len(call) == 5 and folder.fullmatch(call[3]) is not None
+    return (
+        call[:2] == ["worktree", "remove"]
+        and len(call) == 3
+        and folder.fullmatch(call[2]) is not None
+    )
 
 
 def assert_read_only(repo: ScratchRepo) -> None:

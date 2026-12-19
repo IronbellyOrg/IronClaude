@@ -1387,9 +1387,15 @@ def checked_verbs(scratch: Scratch) -> set[str]:
     """The git verbs of a run, leaving out the private detached checkout of the record commit
     that each prep check makes and removes again (``prep_check``)."""
 
+    folder = re.compile(r".*/release-prep\.[A-Za-z0-9]{8}/checkout")
+
     def prep(call: list[str]) -> bool:
-        return call[:3] == ["worktree", "add", "--detach"] or (
-            call[:2] == ["worktree", "remove"] and "release-prep." in call[2]
+        if call[:3] == ["worktree", "add", "--detach"]:  # path, then the commit
+            return len(call) == 5 and folder.fullmatch(call[3]) is not None
+        return (
+            call[:2] == ["worktree", "remove"]
+            and len(call) == 3
+            and folder.fullmatch(call[2]) is not None
         )
 
     return {c[0] for c in scratch.git_calls() if c and not prep(c)}
