@@ -1,0 +1,3 @@
+a8db51a64833fd0fca00ac97c7ce0d430da86b94
+A2 r2-1 F2.1 minor .dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t6-a5.md:67 ac=T6.AC2 n,n,n,n part3-tree-cause: the sentence that a recomputation without .codegraph did not equal the saved hash proves nothing, because the saved hash already included .codegraph; the files changed after the setup are codegraph.db and daemon.log, which fits the whole difference
+A2 r2-1 F2.2 minor .dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t6-a5.md:39 ac=T6.AC2 n,n,n,n part2-claim-note: the reason for leaving out the claim half is the task's own, not the step file's wording (the step file's note applies where Orca does not run)

@@ -1,0 +1,3 @@
+b06213c2a02c145b155fbc268ec0bc53321c6216
+A1 r1-1 F1.5 minor docs/designs/sc-release-testing.md:309 ac=T8.AC2 n,n,n,n overclaim: the machine-restart limit and the forward outliving the session are marked inferred or untested in the text now
+A2 r2-1 F2.2 minor docs/designs/sc-release-testing.md:321 ac=T8.AC2 n,n,n,n gateway-wording: the many-sessions sentence does not say each session answered through the gateway (each printed its own word, t7-load-update.md:7-18); the one-session figure (9 seconds) is recorded in notes of task 7 and in .dev/issues/1478/worker-status.md, not in t7-load-update.md
