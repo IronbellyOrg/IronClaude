@@ -283,9 +283,8 @@ There is no dry-run, yes or unattended option, because running it with no argume
 | Argument | Purpose | Values |
 |----------|---------|--------|
 | `--commit` | The development commit to test | 7 to 40 hex digits; default the merge commit of the merged prep pull request |
-| `--team` | The team file (or its pointer file) that proposes who each issue is assigned to | Path; default the default team file, else the owner names the people |
 
-An unknown, valueless or repeated flag, a bad sha, a `--team` that starts with a dash or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
+An unknown, valueless or repeated flag, a bad sha, or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
 
 ### Release Command Flags (`/sc:release`)
 

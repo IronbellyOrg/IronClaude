@@ -165,7 +165,6 @@ Write down the time of each wave start and stop in US Central. Get the time with
 
 ### 7. What to do at each stop of the session
 
-- **The assignee question (Wave 1).** Answer with the approver account for the parent and any account with write access for the rows, or `Unassigned`.
 - **`file-tests.sh open` stops with `UNSET parent Status Backlog: issue is not in the Project`.** A Project made from a template has no workflow that adds new issues to it, so the parent issue is not in the Project and its Status cannot be set. Add the parent issue by hand (`<P>` is the parent number the `PARENT` line printed), then tell the session to run `open` again:
 
 ```bash

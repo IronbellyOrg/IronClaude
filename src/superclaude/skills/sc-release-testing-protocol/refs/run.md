@@ -39,19 +39,22 @@ After a fix pull request merges the staging head moves, and `refs/record.md` say
 ## The fix loop and its cap
 
 - Each Blocking failure becomes one bug issue (`/sc:issue --create --mode bug`, never with `--prepare`: it would add the watcher's trigger label); two findings with one cause are one issue. Its fix is authored in its own worktree cut from the staging branch and opened as a pull request into it, with its changelog line and its doc edit placed as `refs/fix.md` says.
-- Merge it with `scripts/promote.sh merge --pr <n> ROLES` (as `refs/promote.md` says: in the background, rerun after a timeout); a person approves it. Then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`, never a bare issue close; the issue line of its result is the one that counts.
+- Find the fix pull request and wait for it as `refs/fix.md` and `refs/promote.md` say (a person approves it; the session waits and asks nothing), then merge it with `scripts/promote.sh merge --pr <n> ROLES` (in the background, rerun after a timeout or a wait). Then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`, never a bare issue close; the issue line of its result is the one that counts.
+- A fix round fails when the fix agent ends with no pull request, or its pull request is closed without a merge. A failed round uses one of the two rounds.
+- A fix round reruns once, after all its fixes: when a round has several fix pull requests, rerun the affected rows only after every fix pull request of the round has merged or ended (closed, or its agent ended with no pull request), never after the first merge while others are still open, because that spends a round on a half-fixed head.
+- A real-home change is checked once more before it counts: the shared install run (`docs/testing/release/e2e-install.sh`, rows `U1` to `U3` and `A1` to `A4`) fails `real_home` when any of nine folders of the real home changed during the run, and other sessions on the same machine write there too. When a row's only failed check is `real_home`, compare files before any rerun: the first run's diff (`REAL_HOME_CHANGED`) names only folders, so list the files of each named folder of the real home that changed since the run started (`find <folder> -cnewer <ROOT>/before.txt`, `ROOT` being the `ROOT=` line of the run; the change time moves on every write, even one that keeps the old modification time; a named folder that no longer exists is a deletion, and the failure stands with no rerun), and look for each path at the same relative path in that row's own throwaway home (the `home` folder inside that row's folder under `<ROOT>`, kept after a red run). When any path is in both, the candidate wrote that file, so the failure stands with no rerun; each run takes its own starting snapshot, so a change that stays in place would pass a rerun. Otherwise run that row once more; a second `real_home` failure is the result.
 - At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a PASS over an open Blocking finding.
-- On `ESCALATE` show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written reason. End the message with a last line `DECISION NEEDED:` and that question.
+- After the second failed fix round, and on `ESCALATE`, show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written reason. End the message with a last line `DECISION NEEDED:` and that question. This is the only place the stage waits for the owner.
 
 ## Waivers: the owner only
 
 - A waiver covers a non-safety row and rests on the owner's own words in this chat. Make the body in `$WORK` from `templates/waiver.md`, and post one comment on the parent with `gh issue comment <P> --repo <R> --body-file <file>`; its first line is `WAIVE <id>[,<id>...] <40-hex> "<the owner's own words>" <reason>`. The words stay inside the quotes, with no double quote among them; the head is the live staging head; a new head needs a new waiver.
 - A waiver with no quoted words, or no reason, does not count: do not post one. Never ask the owner to waive a safety row.
-- The go prompt shows every waiver first, with its reason and the findings it covers.
+- The escalation message shows every waiver first, with its reason and the findings it covers.
 
-## Medium findings: one follow-up question
+## Medium findings are issues
 
-On `QUESTION follow_up:` ask the owner once whether to open one issue for the Medium findings (`/sc:issue --create`, standard depth, written by this session), and end the message with a last line `DECISION NEEDED:` and that question. Yes: file it and give its URL as `--follow-up <url>` to `post`. No: the findings stay in the record only. Ask again only after an `ESCALATE`.
+Grading does not change: only a Blocking finding fails a test, and a Medium finding never changes the verdict. On the `VERDICT PASS` build, file each Medium finding as its own issue with `/sc:issue --create` (standard depth, written by this session), without asking. Two findings with one cause are one issue. Give the URLs, separated by commas, as `--follow-up <urls>` to `post`: they are the `follow_up` field of the record.
 
 ## Limits the scripts keep
 
@@ -61,7 +64,7 @@ On `QUESTION follow_up:` ask the owner once whether to open one issue for the Me
 
 ## The record and the check
 
-Run `scripts/record.sh build ROLES`, show it, ask the owner for go or no-go in chat (end the message with a last line `DECISION NEEDED:` and that question), then `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES`. Never type the verdict, post GO over `VERDICT FAIL`, or edit a posted record. After `POSTED record` run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`: the line of the HANDOFF block below, which `release` runs before it merges.
+Run `scripts/record.sh build ROLES` and show it. On `VERDICT PASS` file the Medium issues above, then `scripts/record.sh post --decision GO [--follow-up <urls>] ROLES`; nothing is asked. On `VERDICT FAIL` the fix loop runs; a NO-GO is posted only on the owner's word. Never type the verdict, post GO over `VERDICT FAIL`, or edit a posted record. After `POSTED record` run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`: the line of the HANDOFF block below, which `release` runs before it merges.
 
 ## HANDOFF to release (verbatim)
 
