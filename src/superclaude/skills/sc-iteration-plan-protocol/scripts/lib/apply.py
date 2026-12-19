@@ -61,6 +61,16 @@ def last_rows(run: state.Run) -> dict:
     return {r["action id"]: r for r in rows}
 
 
+def scope_log(run: state.Run) -> None:
+    """Receipts belong to the plan they were written for: after a refresh and a rebuild (a new plan code) the old log is kept as
+    `apply-log.<old code>.tsv` and the new plan starts a new one, so a settled action id of the old plan is read again, not skipped."""
+    mark, code = run.p("apply-log.code"), state.plan_code(run)
+    old = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
+    if old and old != code and run.p(LOG).is_file():
+        run.p(LOG).rename(run.p(f"apply-log.{old}.tsv"))
+    mark.write_text(code + "\n", encoding="utf-8")
+
+
 def outcomes(run: state.Run) -> dict:
     return {a: r["outcome"] for a, r in last_rows(run).items()}
 
@@ -563,6 +573,7 @@ def approved_run(
     )  # a story with no approved row is a person's to start
     for ln in left.read_text(encoding="utf-8").splitlines() if left.is_file() else []:
         notes(run, f"- {render.untrusted_title(ln, 300)}")
+    scope_log(run)
     reader = Reader(g, cfg)
     reader.board()
     applier = Applier(run, cfg, g, reader, project, facts, approval, all_rows)

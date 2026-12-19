@@ -776,3 +776,22 @@ def test_a_closed_issue_and_a_read_only_repository_exit_0_and_are_counted_not_fa
         counts["closed"] > 0 and counts["restricted"] > 0 and counts["mismatches"] == 0
     )
     assert all(f"{k}={v}" in line for k, v in counts.items()), line
+
+
+def test_a_rebuilt_plan_does_not_reuse_the_receipts_of_the_old_one(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    old = planned.p("apply-log.tsv").read_text(encoding="utf-8")
+    assert old and applymod.outcomes(planned)
+    code = state.plan_code(planned)
+    mapfile = planned.p("plan", "map.json")
+    mapfile.write_text(mapfile.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    assert state.plan_code(planned) != code
+    applymod.scope_log(planned)
+    assert applymod.outcomes(planned) == {}
+    assert planned.p(f"apply-log.{code}.tsv").read_text(encoding="utf-8") == old
+    applymod.scope_log(planned)  # the same plan again keeps what it logs
+    assert planned.p("apply-log.code").read_text(encoding="utf-8").strip() == (
+        state.plan_code(planned)
+    )
