@@ -293,10 +293,10 @@ def test_wave_3_takes_the_head_branch_from_git_and_stops_on_an_empty_answer():
 def test_the_check_of_the_final_content_is_release_testings_and_not_a_wave_of_prep():
     skill = read(SKILL)
     assert "**Wave 4," not in skill and "check X.Y.Z --pr" not in skill
-    testing = flat(
-        read(ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md")
+    script = read(
+        ROOT / "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh"
     )
-    assert "release_prep.py check V --pr <n>" in testing
+    assert 'prep_at "$M" check "$V" --pr "$N"' in script
 
 
 def test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit():
