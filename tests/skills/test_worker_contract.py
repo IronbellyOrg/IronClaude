@@ -4842,32 +4842,12 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_FILE_TESTS,
         "gh api",
-        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
         "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
     ): ("read-only", _RT_COMMENT),
     (
         _RT_FILE_TESTS,
         "gh api",
         "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
     ): ("read-only", _RT_COMMENT),
     (
         _RT_COMMON,
@@ -4887,11 +4867,6 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_FILE_TESTS,
         "gh api",
-        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
-    ): ("read-only", _RT_READ),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
         'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
     ): ("read-only", _RT_READ),
     (
@@ -4899,11 +4874,6 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
     ): ("read-only", _RT_READ),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
-    ): ("read-only", _RT_MESSAGE),
     (
         _RT_FILE_TESTS,
         "gh api",
@@ -5040,16 +5010,6 @@ WRITE_VERB_CLASSIFICATION = {
         'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
     ): ("never-worker", _RT_REASON),
     (
-        _RT_PROMOTE,
-        "git worktree add",
-        'if git worktree add --detach "$tmp/checkout" "$X" </dev/null >/dev/null 2>&1; then',
-    ): ("never-worker", _RT_REASON),
-    (
-        _RT_PROMOTE,
-        "git worktree remove",
-        'git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf \'warning: the prep checkout %s stays; remove it with git worktree remove\\n\' "$tmp/checkout" >&2',
-    ): ("never-worker", _RT_REASON),
-    (
         _RT_RECORD,
         "gh api",
         "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
@@ -5089,11 +5049,6 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
     ): ("read-only", _RT_MESSAGE),
-    (
-        _RT_SKILL,
-        "gh api",
-        "- When the owner typed `--commit`, take `n` from the merged pull request whose merge commit it is (`gh api repos/<R>/commits/<C>/pulls`, the one merged into `<development>`), so that a merged fix pull request is checked and not only the first prep pull request, and run `release_prep.py propose V --pr <n>` first; with `--commit`, skip the plain `propose V` call.",
-    ): ("read-only", _RT_READ),
     (
         _RT_RECORD,
         "gh api",
@@ -5201,6 +5156,46 @@ WRITE_VERB_CLASSIFICATION = {
         "git push",
         'git push origin "v$VERSION" >/dev/null 2>&1 || fail tag why=push_failed',
     ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-testing-protocol/refs/fix.md",
+        "gh pr",
+        "This session does not wait for a message from the fix agent: it finds the pull request itself. The branch of the fix is the one `orca worktree list` shows for the worktree it made. Read `gh pr list --repo <R> --head <branch> --base <staging> --state all --json number,state` until a pull request is listed (the pause between reads is a minute). Between two reads, read `orca agent list --json` for the agent of that worktree: when its state is `idle` or `done` and no pull request is listed, the agent ended without opening one. Stop the search with one line that names the agent. That fix round counts as failed (`refs/run.md`). When a pull request is listed, wait for it as `refs/promote.md` says.",
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE_MD,
+        "gh pr",
+        '1) gh pr view "$n" --repo <R> --json reviewDecision </dev/null | grep -q APPROVED && { echo "WAIT pr=$n ended: APPROVED"; break; } ;;',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_COMMON,
+        "git worktree add",
+        'if git worktree add --detach "$tmp/checkout" "$commit" </dev/null >/dev/null 2>&1; then',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_COMMON,
+        "git worktree remove",
+        'git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf \'warning: the prep checkout %s stays; remove it with git worktree remove\\n\' "$tmp/checkout" >&2',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   'gh api repos/<R>/issue-types', 'gh label list', 'gh issue view'. Values reach the issue",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh",
+        "gh api",
+        'N=$(gh api "repos/$R/commits/$C/pulls" </dev/null 2>/dev/null |',
+    ): ("read-only", _RT_READ),
+    (
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh",
+        "gh pr",
+        'M=$(gh pr view "$N" --repo "$R" --json mergeCommit </dev/null 2>/dev/null | jq -r \'.mergeCommit.oid // empty\' 2>/dev/null)',
+    ): ("read-only", _RT_READ),
 }
 
 

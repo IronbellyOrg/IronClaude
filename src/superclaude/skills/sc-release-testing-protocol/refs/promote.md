@@ -1,6 +1,6 @@
 # Promotion: refusals, run reactions, dropping a candidate, flow-back
 
-Loaded in wave 1 of `SKILL.md`; `ROLES` is the three role values of Wave 0. To see which refusal applies to a commit, run `scripts/promote.sh check --commit <C> ROLES`: check changes no remote and no ref.
+Loaded in wave 1 of `SKILL.md`; `ROLES` is the three role values of the `PREFLIGHT` line. To see which refusal applies to a commit, run `scripts/promote.sh check --commit <C> ROLES`: check changes no remote and no ref.
 
 ## The six refusals of `check`
 
@@ -17,13 +17,36 @@ In this order. Say the advice of the refusal line in plain words.
 
 ## Reactions of `run` and `merge`
 
-Run `scripts/promote.sh run --parent <P> --commit <X> ROLES` and `scripts/promote.sh merge --pr <n> ROLES` in the background: they wait for the checks of the pull request for up to 1800 seconds, then refuse `checks_not_green`. After a tool timeout run the same command again: a rerun is safe (read first, write once).
+Run `scripts/promote.sh run --parent <P> --commit <X> ROLES` and `scripts/promote.sh merge --pr <n> ROLES` in the background: they wait for the checks of the pull request for up to 1800 seconds, then refuse `checks_pending`. After a tool timeout run the same command again: a rerun is safe (read first, write once).
 
 | On the line | Do |
 |---|---|
-| `REFUSE checks_not_green` | Stop; tell the owner the checks of the pull request are not green; run the same command again when they are |
+| `WAITING needs_approval pr=<n>` | Wait for pull request `<n>` (the next section), then run the same command again |
+| `REFUSE checks_pending` | The checks had not finished: run the same command again |
+| `REFUSE checks_not_green` | Stop; tell the owner a check of the pull request is red; run the same command again when the cause is fixed |
 | `REFUSE pr_head_moved` | Stop; tell the owner a push moved a head; remove the cause the line names, then run the same command again |
 | `REFUSE tree_differs` | Do not release; the owner decides |
+
+## Waiting for a pull request
+
+One wait serves the promotion pull request and every fix pull request. Run it in the background and go on when it prints its one ending line. It reads the pull request with `branch-landed.sh` of the closeout skill (`~/.claude/skills/sc-closeout-protocol/scripts/branch-landed.sh`, the project `.claude/skills/sc-closeout-protocol/scripts/branch-landed.sh` second): there is no wait script of this skill. `<n>` is the pull request and `<R>` the repository of `origin`.
+
+```bash
+n=<n>
+while :; do
+    out=$(bash <branch-landed.sh> "$n"); rc=$?
+    case $rc in
+        0) echo "WAIT pr=$n ended: MERGED"; break ;;
+        1) gh pr view "$n" --repo <R> --json reviewDecision </dev/null | grep -q APPROVED && { echo "WAIT pr=$n ended: APPROVED"; break; } ;;
+        2) case "$out" in *reason=gh_failed* | *reason=bad_json*) ;; *) echo "WAIT pr=$n stopped: $out"; break ;; esac ;;
+        *) echo "WAIT pr=$n stopped: $out"; break ;;
+    esac
+    sleep 60
+done
+```
+
+- `MERGED` or `APPROVED`: run the same `promote.sh run` or `promote.sh merge` command again. After `MERGED` it prints `already_final`; after `APPROVED` it makes its own merge, pinned to the head it checked. The wait merges and approves nothing and writes no file, so closing the session leaves nothing half-written.
+- `stopped`: `CLOSED` (closed without a merge), `NONE` (no such pull request) and `UNKNOWN` with the reason `usage`, `no_origin`, `foreign_repo` or `no_jq` end the stage with one line naming the pull request. The reasons `gh_failed` and `bad_json` are read again after the pause. For a fix pull request a stop is a failed fix round (`refs/run.md`).
 
 The review of the frozen promotion pull request is row `R1` of `refs/run.md`: its findings go there, and fixes go as separate pull requests into the staging branch.
 

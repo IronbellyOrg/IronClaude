@@ -299,6 +299,12 @@ import re
 import subprocess
 import sys
 
+if sys.argv[1] == "propose":  # preflight.sh: the merged prep pull request
+    print(f"RELEASE_PREP PREP_PR_MERGED version=6.2.0 pr={os.environ.get('FAKE_PREP_PR', '7')} next: ok")
+    sys.exit(0)
+if "--pr" in sys.argv and "--at" not in sys.argv:  # preflight.sh: the merge commit to test
+    print(f"RELEASE_PREP PREP_MERGED version=6.2.0 pr=7 commit={os.environ['FAKE_PREP_COMMIT']} next: ok")
+    sys.exit(0)
 at = sys.argv[sys.argv.index("--at") + 1]
 if os.environ.get("FAKE_PREP_FETCH_TAGS"):  # what the real checker does first
     subprocess.run(["git", "fetch", "origin", "--tags", "--quiet"], check=False)
@@ -317,7 +323,6 @@ sys.exit(0 if " CHECKED_OK " in line else 1)
 """
 
 PREPARE_COMPLETE = (
-    "prepared: assignee @kim-login\n"
     "prepared: field Complexity Complex\n"
     "prepared: field Priority High\n"
     "prepared: Status Backlog\n"
