@@ -485,6 +485,16 @@ def test_drift_lists_what_reached_the_head_after_the_docs_commit_grouped(tmp_pat
     assert not [p for p in paths if p[-1].startswith("docs/testing/v2.0.0/")]
 
 
+def test_drift_lists_nothing_for_a_changed_dev_file(tmp_path):
+    repos, prep, docs = _drift_repo(tmp_path)
+    _write(repos, ".dev/issues/9/notes.md", "working record\n")
+    _write(repos, "src/app.py", "x = 2\n")
+    _commit_all(repos, "fix: one real file and one working record")
+    word, fields, paths = _drift(repos)
+    assert word == "DRIFT_OK" and fields["changed"] == "1"
+    assert paths == [["M", "code", "src/app.py"]]
+
+
 def test_drift_with_nothing_after_the_docs_commit_is_ok_with_zero_paths(tmp_path):
     repos, prep, docs = _drift_repo(tmp_path)
     word, fields, paths = _drift(repos)

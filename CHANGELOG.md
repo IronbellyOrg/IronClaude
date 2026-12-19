@@ -8,6 +8,18 @@ All notable changes to IronClaude are documented in this file.
 
 - The new `scripts/release_prep_write.py` sets the version in the two version files, cuts the changelog, regenerates the retire data, and makes the prep commit and the docs commit. The prep skill now calls it, so the session writes only the release notes.
 
+### Changed: `/sc:iteration-clickup` is rebuilt small and now creates the items (issue 1360)
+
+- `/sc:iteration-clickup` turns one approved iteration plan (made by `/sc:iteration-plan`) into ClickUp items. It reads the plan, the ClickUp list and the GitHub issues, writes a plain-English preview and waits. On the approver's exact line it creates one feature item per feature and one task item per person and feature (one assignee, the iteration's due date, the feature as parent), reads each one back and reports anything that did not read back as planned. It also settles the previous iteration's items only as approved: a comment, a comment then a close, or leave. Hand-made tasks are listed and changed only when their action id is in the line. It never deletes anything and never touches logged time. It is for a person or a coordinator on the person's recorded authorization, never a worker, and has no `--unattended` mode.
+- The skill was rebuilt small. One driver script (`iterclick.py`) with the verbs `intake`, `read`, `derive`, `texts`, `preview`, `apply` and `resume`, and seven small library modules; the session writes the item text from a template. A plain record file is written before and after each create, so a rerun makes no duplicate and an uncertain create is never sent again silently (`--resend` names it). `apply --dry-run` lists every write it would make and sends none. The start forms are `--plan-run <dir> --iteration <id> [--previous <dir>|none]` and `--resume <run id>`; the planning skill's close calls the first one.
+- Removed with the rebuild: the write journal, receipts and receipt import, the iteration key and shared index folder, the run lock and take-over, the API facts file and probe command, the text request to the planning skill's worker, the return contract file in the planning run, and the contract checks on the planning run's files. The first design document and its brainstorm folder are deleted, and `docs/designs/sc-iteration-clickup.md` is a short page. Script code went from 10,614 lines to about 2,900 and tests from about 29,000 lines to about 3,100 (fixtures included): one test per script behaviour, the Iteration 4 preview replay, and an end-to-end flow on a fake ClickUp.
+- The command stays on the never-as-worker list of the worker contract and in the "Other commands" table of the routing guide.
+
+### Changed: post-release starts its helper agents everywhere and leaves `.dev/` out of its change lists (issue 1477)
+
+- The rule that stopped the reading helpers when any `.claude/agents` folder held a file is removed, so a post-release run in IronClaude starts its helpers when a workstream needs them.
+- The additive diff command and `scripts/resolve.py drift` skip every path under `.dev/`, so working records no longer fill the change list or its counts.
+
 ## [6.5.0] - 2026-12-18
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
