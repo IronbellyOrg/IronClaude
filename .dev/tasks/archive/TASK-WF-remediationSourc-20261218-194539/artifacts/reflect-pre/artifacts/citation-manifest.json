@@ -1,0 +1,631 @@
+{
+ "total": 48,
+ "chosen": [
+  {
+   "report_line": 31,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 31,
+   "end": 31,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 35,
+   "end": 35,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "src/superclaude/cli/sweep/asks.py",
+   "start": 108,
+   "end": 108,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "tests/sweep/test_asks.py",
+   "start": 1397,
+   "end": 1397,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "tests/sweep/test_asks.py",
+   "start": 612,
+   "end": 612,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "src/superclaude/cli/asks/decision_ingest.py",
+   "start": 749,
+   "end": 749,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 32,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 11,
+   "end": 11,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 32,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 35,
+   "end": 35,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 7,
+   "end": 7,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/issues/1452/worker-debug/rulings.md",
+   "start": 12,
+   "end": 12,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 19,
+   "end": 19,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 23,
+   "end": 23,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 38,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 21,
+   "end": 21,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 71,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 34,
+   "end": 34,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 73,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 36,
+   "end": 36,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 75,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 37,
+   "end": 37,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 76,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 38,
+   "end": 38,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 77,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 39,
+   "end": 39,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 79,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 40,
+   "end": 40,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 82,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 12,
+   "end": 12,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 83,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 13,
+   "end": 13,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 44,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 41,
+   "end": 41,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 46,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 93,
+   "end": 93,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 47,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 73,
+   "end": 73,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 49,
+   "path": "src/superclaude/cli/sweep/probes.py",
+   "start": 121,
+   "end": 121,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 51,
+   "path": "src/superclaude/cli/sweep/asks.py",
+   "start": 270,
+   "end": 270,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 52,
+   "path": "src/superclaude/cli/asks/store.py",
+   "start": 120,
+   "end": 120,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 53,
+   "path": "tests/asks/test_decision_rollup.py",
+   "start": 902,
+   "end": 902,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 59,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/artifacts/codegraph-grounding.md",
+   "start": 31,
+   "end": 31,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 63,
+   "path": "src/superclaude/cli/asks/relay.py",
+   "start": 186,
+   "end": 186,
+   "inf": false,
+   "high": false
+  }
+ ],
+ "all": [
+  {
+   "report_line": 31,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 31,
+   "end": 31,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 35,
+   "end": 35,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "src/superclaude/cli/sweep/asks.py",
+   "start": 108,
+   "end": 108,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "tests/sweep/test_asks.py",
+   "start": 1397,
+   "end": 1397,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "tests/sweep/test_asks.py",
+   "start": 612,
+   "end": 612,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 31,
+   "path": "src/superclaude/cli/asks/decision_ingest.py",
+   "start": 749,
+   "end": 749,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 32,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 11,
+   "end": 11,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 32,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 35,
+   "end": 35,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 7,
+   "end": 7,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/issues/1452/worker-debug/rulings.md",
+   "start": 12,
+   "end": 12,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 19,
+   "end": 19,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 37,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 23,
+   "end": 23,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 38,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 21,
+   "end": 21,
+   "inf": false,
+   "high": true
+  },
+  {
+   "report_line": 44,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 41,
+   "end": 41,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 44,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 22,
+   "end": 22,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 44,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 80,
+   "end": 80,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 46,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 93,
+   "end": 93,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 46,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 37,
+   "end": 37,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 46,
+   "path": "src/superclaude/cli/asks/decision_ingest.py",
+   "start": 766,
+   "end": 766,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 47,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 73,
+   "end": 73,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 47,
+   "path": "src/superclaude/cli/asks/relay.py",
+   "start": 489,
+   "end": 489,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 48,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 92,
+   "end": 92,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 49,
+   "path": "src/superclaude/cli/sweep/probes.py",
+   "start": 121,
+   "end": 121,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 50,
+   "path": "src/superclaude/cli/asks/decision_ingest.py",
+   "start": 1055,
+   "end": 1055,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 50,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 15,
+   "end": 15,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 51,
+   "path": "src/superclaude/cli/sweep/asks.py",
+   "start": 270,
+   "end": 270,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 51,
+   "path": "src/superclaude/cli/sweep/ask_format.py",
+   "start": 47,
+   "end": 47,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 52,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 71,
+   "end": 71,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 52,
+   "path": "src/superclaude/cli/asks/store.py",
+   "start": 120,
+   "end": 120,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 53,
+   "path": "tests/asks/test_decision_matching.py",
+   "start": 296,
+   "end": 296,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 53,
+   "path": "tests/asks/test_decision_matching.py",
+   "start": 1191,
+   "end": 1191,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 53,
+   "path": "tests/asks/test_decision_rollup.py",
+   "start": 902,
+   "end": 902,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 54,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 20,
+   "end": 20,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 55,
+   "path": "tests/sweep/test_relay_contract.py",
+   "start": 46,
+   "end": 46,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 59,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/artifacts/codegraph-grounding.md",
+   "start": 31,
+   "end": 31,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 59,
+   "path": "src/superclaude/cli/asks/relay.py",
+   "start": 442,
+   "end": 442,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 63,
+   "path": "src/superclaude/cli/asks/decision_ingest.py",
+   "start": 1026,
+   "end": 1026,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 63,
+   "path": "src/superclaude/cli/asks/relay.py",
+   "start": 186,
+   "end": 186,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 71,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 34,
+   "end": 34,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 73,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 36,
+   "end": 36,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 75,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 37,
+   "end": 37,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 76,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 38,
+   "end": 38,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 77,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 39,
+   "end": 39,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 79,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 40,
+   "end": 40,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 82,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 12,
+   "end": 12,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 83,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/source.md",
+   "start": 13,
+   "end": 13,
+   "inf": true,
+   "high": true
+  },
+  {
+   "report_line": 87,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 29,
+   "end": 29,
+   "inf": false,
+   "high": false
+  },
+  {
+   "report_line": 109,
+   "path": ".dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/TASK-WF-remediationSourc-20261218-194539.md",
+   "start": 78,
+   "end": 78,
+   "inf": false,
+   "high": false
+  }
+ ]
+}

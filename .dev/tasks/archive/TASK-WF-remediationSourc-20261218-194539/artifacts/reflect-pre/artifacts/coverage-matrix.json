@@ -1,0 +1,206 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 15,
+ "union_total": 15,
+ "matched_count": 12,
+ "coverage_pct": null,
+ "coverage_pct_union": 0.8,
+ "unmapped_requirements_union": [
+  "INF-009",
+  "INF-010",
+  "INF-011"
+ ],
+ "S_dev_density": 0.2,
+ "coverage_degraded": "parsed-sparse",
+ "matrix": [
+  {
+   "id": "INF-001",
+   "line": 34,
+   "quote": "A transcript with one marker question repeated N times with only automated machine records between the copies gives one open ask with the earliest copy's id, and the relay sends exactly one message for it",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.857
+  },
+  {
+   "id": "INF-002",
+   "line": 35,
+   "quote": "A person's reply between two equal marker questions still leaves two asks; two different questions with the same first line but different option lines stay two asks; equal questions in two sessions stay two asks.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-003",
+   "line": 36,
+   "quote": "A question in a session whose last activity is more than 72 hours old is flagged expired in the sweep JSON, is listed once in the report as unanswered, is not relayed, writes no decision-ledger asked event through record_scan, and an already recorded row closes as coverage_excluded, never as reply_observed",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.742
+  },
+  {
+   "id": "INF-004",
+   "line": 36,
+   "quote": "the new tests carry the word stale in their names (run uv run pytest tests/asks -q -k stale); a session that becomes active again returns to pending and a delivered ask is not sent twice.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.955
+  },
+  {
+   "id": "INF-005",
+   "line": 37,
+   "quote": "At exactly 72 hours, with no last activity, or with a future last activity, the ask is not expired.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 2"
+   ],
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-006",
+   "line": 38,
+   "quote": "Three ticks of the decision-ledger forward reader, each reading one equal marker copy with a machine record between, write one asked event; a person's reply between two copies gives two.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-007",
+   "line": 39,
+   "quote": "The test tests/sweep/test_asks.py test that expects 31 asks from 30 identical bad markers is rewritten to call the annotate helper directly so the repair lookback stays tested, and a new test shows that the repairs link names the earliest bad copy",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.893
+  },
+  {
+   "id": "INF-008",
+   "line": 39,
+   "quote": "tests/sweep/test_report.py, tests/sweep/test_relay_contract.py (TYPES and MUTATION_CLASS) and tests/sweep/test_cli_contract.py carry the new expired key.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 3"
+   ],
+   "ratio": 0.833
+  },
+  {
+   "id": "INF-009",
+   "line": 40,
+   "quote": "The change is limited to the files listed under Files, with no new lint or type errors (run make test and make lint and make verify-sync).",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.538
+  },
+  {
+   "id": "INF-010",
+   "line": 41,
+   "quote": "The diff stays under 400 changed lines; if it does not, split phase 3 and its tests into a second pull request and say so in the pull request description.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.357
+  },
+  {
+   "id": "INF-011",
+   "line": 11,
+   "quote": "Only marker asks are merged; dispatch, selection and file asks are not",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.5
+  },
+  {
+   "id": "INF-012",
+   "line": 12,
+   "quote": "`send` skips expired pending rows through the ledger rule `_excluded` by giving `store.pending_relays` an optional `excluded` argument (default empty), so a row first stored as `orca:<dispatch>` is skipped too, and lists them in `summary[\"expired\"]`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.923
+  },
+  {
+   "id": "INF-013",
+   "line": 13,
+   "quote": "The skipped ask writes no `asked` event, enters no `built` list and no views; the old pending view stays waiting.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "ratio": 0.929
+  },
+  {
+   "id": "INF-014",
+   "line": 12,
+   "quote": "The text report keeps the ask in its table and adds one line after it, `Expired (session idle over 72 hours; unanswered, not relayed): <ask ids>`, printed only when at least one ask is expired and never containing the words `Ask coverage unknown`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 2"
+   ],
+   "ratio": 0.818
+  },
+  {
+   "id": "INF-015",
+   "line": 12,
+   "quote": "In src/superclaude/cli/sweep/contract.py add `\"asks[].expired\"` to `CONSUMED_FIELDS`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 3"
+   ],
+   "ratio": 1.0
+  }
+ ]
+}
