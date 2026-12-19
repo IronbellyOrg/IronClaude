@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### New: a test runner script for `/sc:release-testing` (issue 1475)
+
+- `scripts/run-test.sh` of the skill prints (`plan`) and runs (`run`) the scripted steps of one test row from the step file, captures each command's output and exit code, and writes the evidence file for `record.sh result` with the verdict left for the session. A group row runs in a throwaway HOME with the candidate installed; `docs/testing/release/e2e-install.sh` has a new `INSTALL` scenario for that install.
+
 ## [6.5.0] - 2026-12-18
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).

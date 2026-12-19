@@ -611,6 +611,28 @@ def test_a4_real_path_is_green_when_nothing_leaks_and_keeps_its_root(
 
 
 @not_root
+def test_install_scenario_installs_the_candidate_and_keeps_its_root(
+    repo, tmp_path, stub_bin
+):
+    bin_dir, _flags = stub_bin
+    result = run_script(
+        repo, _env(tmp_path, bin_dir), "--scenario", "INSTALL", "--candidate", "HEAD"
+    )
+    out = result.stdout
+    root = _root_of(out)
+    try:
+        assert result.returncode == 0, out + result.stderr
+        assert re.search(r"^REAL_HOME_UNCHANGED$", out, re.M)
+        assert "RESULT: GREEN" in out
+        assert (
+            root / "inst" / "home" / ".claude" / "commands" / "sc" / "a.md"
+        ).is_file()
+        assert (root / "inst" / "home" / ".local" / "bin" / "superclaude").is_file()
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+@not_root
 def test_a4_real_path_is_red_when_the_install_prints_the_token(
     repo, tmp_path, stub_bin
 ):
@@ -830,6 +852,7 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts(
         "file-tests.sh",
         "promote.sh",
         "record.sh",
+        "run-test.sh",
     ]
     for name in (
         "build-template.sh",
@@ -837,13 +860,20 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts(
         "file-tests.sh",
         "promote.sh",
         "record.sh",
+        "run-test.sh",
     ):
         syntax = subprocess.run(
             [BASH, "-n", str(scripts / name)], capture_output=True, text=True
         )
         assert syntax.returncode == 0, (name, syntax.stderr)
     # Run from the installed folder, each script loads its library and prints its own usage.
-    for name in ("build-template.sh", "file-tests.sh", "promote.sh", "record.sh"):
+    for name in (
+        "build-template.sh",
+        "file-tests.sh",
+        "promote.sh",
+        "record.sh",
+        "run-test.sh",
+    ):
         run = subprocess.run(
             [BASH, str(scripts / name)],
             capture_output=True,

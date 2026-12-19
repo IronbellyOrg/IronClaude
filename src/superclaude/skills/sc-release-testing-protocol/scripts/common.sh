@@ -26,6 +26,7 @@ SUBCMD=""
 DEV=""
 STG=""
 REL=""
+BASELINE_ARG=""
 COMMIT=""
 PARENT_ARG=""
 PR=""
@@ -92,7 +93,7 @@ parse_flags() {
     SEEN_FLAGS=" "
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
+            --development | --staging | --release | --baseline | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -110,7 +111,7 @@ parse_flags() {
         value=$2
         [ -n "$value" ] || usage_error "$1 needs a value"
         case "$name" in
-            development | staging | release | coder-ref)
+            development | staging | release | baseline | coder-ref)
                 [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$value" != -* ]] && [[ "$value" != *..* ]] ||
                     usage_error "the value of $1 is not a branch name"
                 ;;
@@ -157,6 +158,7 @@ parse_flags() {
             development) DEV=$value ;;
             staging) STG=$value ;;
             release) REL=$value ;;
+            baseline) BASELINE_ARG=$value ;;
             commit) COMMIT=$value ;;
             parent) PARENT_ARG=$value ;;
             pr) PR=$value ;;

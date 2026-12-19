@@ -1,0 +1,11 @@
+run-test.sh run --row G05 on a scratch repo (a stand-in e2e-install.sh that makes <root>/inst/home/.local/bin/superclaude), exit 0
+RAN G05 evidence=<file> outputs=<folder>
+A-002.out line 1: helper sees HOME=/tmp/rt-install.<root>/inst/home and /tmp/rt-install.<root>/inst/home/.local/bin/superclaude base=v5.0.0
+A-002.out line 2: candidate superclaude
+B-001.out: tier B is its own shell
+real home entries (find ~/.claude ~/.local/bin -maxdepth 2) before=5079 after=5079
+install root /tmp/rt-install.<root> removed after the run (ls -d /tmp/rt-install.* printed nothing)
+cross-cutting row (fixture row: C1): the block saw the session variable RT_SESSION_VAR=kept in its output (no env -i), and the second block ran in the shell of the first (cd /tmp, then PWD=/tmp)
+plan --row G05, C1, G01, G03, G09, G17 on the real step files printed filled blocks and the NOT RUN lines; U2 without --baseline: REFUSE need_baseline; R1 and G01C: REFUSE not_a_runner_row
+evidence file: RESULT G05 5a58e03372af2ff20006e27a93f0a4fddb0e2069 {{VERDIC|who: run-test.sh run, a throwaway HOME with the candidate in|
+line 1 matches the FIRST_RE of record.sh (line 170) once {{VERDICT}} is replaced by PASS; the raw file does not match: 0

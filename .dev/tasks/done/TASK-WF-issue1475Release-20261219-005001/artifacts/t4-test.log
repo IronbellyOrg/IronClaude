@@ -1,0 +1,4 @@
+make sync-dev: done; make verify-sync: All components in sync.
+uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_templates.py tests/skills/test_release_testing_step_files.py tests/skills/test_release_testing_coverage.py: ============================= 222 passed in 9.30s ==============================
+git status: no path under .claude/ is modified or staged (the folder is ignored)
+An earlier try that also changed two more sentences of SKILL.md (lines 77 and 167) failed test_the_build_template_exception_is_in_both_files_and_no_sentence_hides_it, which pins that wording; the two edits were undone.
