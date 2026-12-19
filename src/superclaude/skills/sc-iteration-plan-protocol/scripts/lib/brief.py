@@ -2,7 +2,7 @@
 
 The brief is built whole from run files by a class B template (`templates/build/approval-brief.md`), from what the plan writes, what
 the review left open and what the live read shows now. `check_brief` is the self-check: a brief that lacks a part the design requires is
-refused, never written. The approval line is the one exact line the approver answers with, bound to the plan hash. Standard library only.
+refused, never written. The approval line is the one exact line the approver answers with, bound to the plan code. Standard library only.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 from . import (
@@ -17,10 +18,8 @@ from . import (
     live,
     planrecord,
     render,
-    review,
     state,
     tables,
-    workers,
     writeplan,
 )
 from . import keys as keymod
@@ -111,7 +110,17 @@ def models_text(run: state.Run, root: str) -> str:
     session = (m.group(1).strip() if m else "") or "not reported"
     worker = "not reported"
     try:
-        agent = workers.preflight(root).get("agent")
+        agent = next(
+            (
+                p
+                for p in (
+                    Path(root) / ".claude" / "agents" / "iterplan-worker.md",
+                    Path.home() / ".claude" / "agents" / "iterplan-worker.md",
+                )
+                if p.is_file()
+            ),
+            None,
+        )
         found = (
             re.search(
                 r"^model:\s*(\S+)\s*$", open(agent, encoding="utf-8").read(), re.M
@@ -243,7 +252,7 @@ def what_yes_writes(r: Read) -> str:
     parts = [
         OPENING,
         f"Rows by write kind (rows that only read a value already at the plan, and rows left alone, are not counted): {counts_text(r.rows)}.",
-        "Restricted rows (the writer lacks the permission; no handoff folder exists in this version): "
+        "Restricted rows (the writer lacks the permission; the plan keeps them as questions for the owner): "
         + (", ".join(restricted) or "none")
         + ".",
         "Launch route of each story:\n" + planrecord.bullets(launch),
@@ -267,18 +276,6 @@ def decisions(r: Read, plan_code: str) -> str:
                 f"{ln}\n  - Yes: move it on the board by hand, then run `live` again.\n  - No: the next plan selects it out as `other-iteration`."
             )
     return "\n".join(f"- {i}" for i in items) if items else "None."
-
-
-def findings_at_cap(r: Read) -> str:
-    rows = review.open_decision_rows(r.run, "plan")
-    if not rows:
-        return "None."
-    ledger = review.loop_ledger(r.run, "plan")[1] or {}
-    claims = {x["lid"]: x.get("claim", "") for x in ledger.get("rows", [])}
-    return "\n".join(
-        f"- plan:{x['lid']} (a Decision row): {render.fenced(claims.get(x['lid'], ''), 500)}. Accept it with `accept-findings plan:{x['lid']}` in the approval line."
-        for x in rows
-    )
 
 
 def left_alone_section(r: Read) -> str:
@@ -375,9 +372,8 @@ def your_answer(r: Read) -> str:
         [
             "Answer with exactly this line, typed by you (or quoted by a coordinator, with the coordinator's name):",
             f"`{base}`",
-            "It may be followed by `without <kind>[,<kind>]` (the write kinds you drop), `no-publish`, and `accept-findings <target>:<ledger id>[,<target>:<ledger id>]` "
-            "(only for Decision rows listed above), in that order. Anything else is refused. A ruling or a rebuild after you answer changes the plan code, and the "
-            "answer no longer matches.",
+            "It may be followed by `without <kind>[,<kind>]` (the write kinds you drop). Anything else is refused. A ruling or a rebuild after you answer "
+            "changes the plan code, and the answer no longer matches.",
         ]
     )
 
@@ -393,7 +389,6 @@ def build(r: Read) -> str:
         "RUN_ID": r.run.id,
         "WHAT_YES_WRITES": what_yes_writes(r),
         "DECISIONS": decisions(r, code),
-        "FINDINGS": findings_at_cap(r),
         "LEFT_ALONE_SECTION": left_alone_section(r),
         "FEATURES_AND_TASKS": features_and_tasks(r),
         "YOUR_ANSWER": your_answer(r),
@@ -448,7 +443,6 @@ def check_brief(
 APPROVAL = re.compile(
     r"^approved ap-(?P<run>\S+?)-plan-(?P<code>[0-9a-f]{12})(?P<rest>(?: \S+)*)$"
 )
-TOKEN = re.compile(r"^(?:links|plan):L[0-9]+$")
 
 
 def parse_line(message: str, channel: str) -> dict:
@@ -465,26 +459,17 @@ def parse_line(message: str, channel: str) -> dict:
     if not m:
         raise BriefError(
             "E-ITER-APPROVAL-REFUSED",
-            "the message is not the exact approval line: approved ap-<run id>-plan-<plan code>, then optionally "
-            "`without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,...]`",
+            "the message is not the exact approval line: approved ap-<run id>-plan-<plan code>, then optionally `without <kind>[,<kind>]`",
             4,
         )
     rest = m.group("rest").split()
-    out = {
-        "line": text,
-        "run": m.group("run"),
-        "code": m.group("code"),
-        "without": [],
-        "no_publish": False,
-        "accept": [],
-    }
-    i = 0
-    if i < len(rest) and rest[i] == "without":
-        if i + 1 >= len(rest):
+    out = {"line": text, "run": m.group("run"), "code": m.group("code"), "without": []}
+    if rest[:1] == ["without"]:
+        if len(rest) < 2:
             raise BriefError(
                 "E-ITER-APPROVAL-REFUSED", "`without` needs a list of write kinds", 4
             )
-        out["without"] = rest[i + 1].split(",")
+        out["without"] = rest[1].split(",")
         bad = [k for k in out["without"] if k not in config.WRITE_KINDS]
         if bad:
             raise BriefError(
@@ -492,39 +477,21 @@ def parse_line(message: str, channel: str) -> dict:
                 f"`without` names {', '.join(bad)}, which is not a write kind ({', '.join(config.WRITE_KINDS)})",
                 4,
             )
-        i += 2
-    if i < len(rest) and rest[i] == "no-publish":
-        out["no_publish"] = True
-        i += 1
-    if i < len(rest) and rest[i] == "accept-findings":
-        if i + 1 >= len(rest):
-            raise BriefError(
-                "E-ITER-APPROVAL-REFUSED",
-                "`accept-findings` needs <target>:<ledger id>",
-                4,
-            )
-        out["accept"] = rest[i + 1].split(",")
-        if not all(TOKEN.match(t) for t in out["accept"]):
-            raise BriefError(
-                "E-ITER-APPROVAL-REFUSED",
-                "`accept-findings` takes <target>:<ledger id>[,...] with the target links or plan",
-                4,
-            )
-        i += 2
-    if i != len(rest):
+        rest = rest[2:]
+    if rest:
         raise BriefError(
             "E-ITER-APPROVAL-REFUSED",
-            f"the line has words after the allowed parts: {' '.join(rest[i:])}",
+            f"the line has words after the allowed parts: {' '.join(rest)}",
             4,
         )
     return out
 
 
 def approval_current(run: state.Run) -> dict | None:
-    """The newest approval row whose recorded plan hash is the plan hash now (a ruling after approval makes it None)."""
+    """The newest approval row whose recorded plan code is the plan code now (a ruling after approval makes it None)."""
     p = run.p("approvals.tsv")
     if not p.is_file():
         return None
-    now = state.plan_hash(run)
-    rows = [r for r in tables.read(p) if r["plan_hash"] == now]
+    now = state.plan_code(run)
+    rows = [r for r in tables.read(p) if r["plan_code"] == now]
     return rows[-1] if rows else None

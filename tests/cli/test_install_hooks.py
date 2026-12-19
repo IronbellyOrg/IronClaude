@@ -106,7 +106,6 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "launch-level-pre-push.sh",
         "run-ledger-record.sh",
         "estimate-agent-guard.sh",
-        "iterplan-worker-guard.sh",
         "worker-stop-guard.sh",
         "ask-format-check.sh",
     ]:

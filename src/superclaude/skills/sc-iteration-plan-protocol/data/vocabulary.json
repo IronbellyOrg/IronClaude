@@ -15,8 +15,6 @@
     "goal",
     "answer",
     "card",
-    "branch-role",
-    "config-change",
     "pipeline",
     "release-status",
     "launch",
@@ -28,7 +26,6 @@
     "include",
     "move",
     "theme-owner",
-    "branch-role",
     "pipeline",
     "release-status",
     "launch",
@@ -218,34 +215,6 @@
     "after-dependency",
     "answered-in-work"
   ],
-  "finding_categories": [
-    "safety",
-    "data-loss",
-    "missing-requirement",
-    "other"
-  ],
-  "finding_categories_blocking": [
-    "safety",
-    "data-loss",
-    "missing-requirement"
-  ],
-  "finding_categories_by_strictness": [
-    "safety",
-    "data-loss",
-    "missing-requirement",
-    "other"
-  ],
-  "ledger_row_states": [
-    "open",
-    "resolved_check",
-    "resolved",
-    "deferred"
-  ],
-  "prior_statuses": [
-    "open",
-    "resolved",
-    "regressed"
-  ],
   "theme_feature_reasons": [
     "listed",
     "meaning",
@@ -296,12 +265,6 @@
     12,
     13
   ],
-  "unbuilt_waves": [
-    8,
-    12
-  ],
-  "unbuilt_wave_line": "wave {n} not built in this version",
-  "unbuilt_wave_escalation": "wave {n} is not built",
   "approval_channels": [
     "chat",
     "relay"
@@ -317,11 +280,6 @@
     "approved",
     "blocked-by",
     "blocked-by-remove"
-  ],
-  "branch_roles": [
-    "daily",
-    "staging",
-    "release"
   ],
   "access_levels": [
     "read",
@@ -359,20 +317,9 @@
     "no-access",
     "no-capability"
   ],
-  "worker_prompt_kinds": [
-    "card",
-    "merge",
-    "links",
-    "re-check",
-    "qa"
-  ],
   "review_targets_built": [
     "links",
     "plan"
-  ],
-  "review_targets_unbuilt": [
-    "handoffs",
-    "refresh"
   ],
   "stub_first_line": "Status: incomplete",
   "stub_fill_markers": [
@@ -405,8 +352,7 @@
       "assignee-remove",
       "pipeline",
       "release-status",
-      "launch",
-      "branch-role"
+      "launch"
     ]
   },
   "pipeline_levels_rulable": [
@@ -415,61 +361,6 @@
     "Full Submit"
   ],
   "approver_quote_note": "an approver-only ruling carries the approver's own words in double quotes as its source",
-  "config_first_wave": {
-    "*": 1,
-    "areas": 2,
-    "capability_tags": 2,
-    "features": 3,
-    "tasks": 7,
-    "people": 5,
-    "people[].launch": 8,
-    "light_profile": 6,
-    "minimum_stories": 7,
-    "repositories": 1,
-    "repositories[].watched": 8,
-    "handoff": 8,
-    "writes": 10,
-    "release": 10,
-    "writer": 10,
-    "time_zone": 10,
-    "publish_skill": 12,
-    "publish_monitor": 12,
-    "clickup_skill": 13
-  },
-  "config_amend_refused": [
-    "schema",
-    "organization",
-    "project_number",
-    "iteration_field",
-    "run_root"
-  ],
-  "config_amend_repository_keys_allowed": [
-    "watched"
-  ],
-  "identity_file_path": ".github/iteration-plan-identity.json",
-  "roles_needed_in_scope": [
-    "daily"
-  ],
-  "approver_rules": [
-    "yes",
-    "no",
-    "unknown"
-  ],
-  "review_engine": {
-    "command": "superclaude",
-    "version_args": [
-      "--version"
-    ],
-    "help_args": [
-      "review",
-      "--help"
-    ],
-    "subcommands": [
-      "merge",
-      "ledger",
-      "fixcheck"
-    ]
-  },
   "board_size_field": "Size",
   "link_adjustment_forms": [
     "none",

@@ -1,9 +1,9 @@
-"""Wave 10, `live` (REQ 7.5, design 8): the read-only live check.
+"""Wave 10, `live`: the read-only live check.
 
-`live` makes one fresh read of GitHub in memory (the same read as `pull`, then `ongoing` and `carryover` on it), keeps the plan projection
-`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests, their authors and the branch names of the work, carry, picked-up: no stamps), and writes the full
-read `live/<stamp>.tsv` and `.json` (never a wave input). It rewrites the projection only when its bytes change. A difference from what the
-plan was built on is drift (`E-ITER-LIVE-DRIFT`). Every call it makes is a read: the gh wrapper refuses a write, and the tests scan the calls.
+`live` makes one fresh read of GitHub in memory (the same read as `pull`, then `ongoing` and `carryover` on it), compares what it
+holds with what the first snapshot held for every planned story and reports each difference as one line of text (`drift`: rebuild
+from the wave it touches). It writes the full read `live/<stamp>.tsv` and `.json`, which `plan-writes` plans from. Every call it
+makes is a read: the gh wrapper refuses a write, and the tests scan the calls.
 """
 
 from __future__ import annotations
@@ -16,8 +16,7 @@ from . import keys as keymod
 from . import rulings, selection, snapshot, state, tables, workmap
 
 SCHEMA = "iteration-plan-live/1"
-FACT_COLUMNS = [
-    "key",
+DRIFT_COLUMNS = [
     "state",
     "assignees",
     "board_value",
@@ -29,12 +28,16 @@ FACT_COLUMNS = [
     "branches",
     "carry",
     "picked_up",
-    "evidence",
 ]
-DRIFT_COLUMNS = [c for c in FACT_COLUMNS if c != "evidence"]
 NOT_ON_BOARD = "(not on the board)"  # board membership is part of the projection: no item, and an item with no Iteration, differ
 NO_ITERATION = "(no iteration)"
 COMPLEXITY_FIELD = "Complexity"  # the organization issue field the Pipeline rule reads, as `approved_value` reads Approved
+PLAN_FILES = [
+    "manifest.tsv",
+    "plan/selection.tsv",
+    "plan/assignment.tsv",
+    "plan/themes.tsv",
+]  # what the map loader reads without a guard
 
 
 # ---------------------------------------------------------------- the planned keys and the projection
@@ -80,8 +83,7 @@ def projection(
             open_by.setdefault(b["key"], []).append(b["blocker"])
     rows = []
     for k in keys:
-        issue, og = issues.get(k), ongoing.get(k, {})
-        item = board.get(k)
+        issue, og, item = issues.get(k), ongoing.get(k, {}), board.get(k)
         rows.append(
             {
                 "key": k,
@@ -102,7 +104,6 @@ def projection(
                 "branches": og.get("branches", ""),
                 "carry": "yes" if k in carry else "no",
                 "picked_up": "yes" if og.get("picked_up") == "picked-up" else "no",
-                "evidence": og.get("evidence", ""),
             }
         )
     return rows
@@ -134,41 +135,21 @@ def snapshot_projection(run: state.Run, keys: list) -> list:
     )
 
 
-def drift(
-    old: list,
-    new: list,
-    new_issues: list,
-    ok_new: frozenset = frozenset(),
-    skip: tuple = (),
-) -> list:
-    """The differences between two projections, one line each, as the session would read them.
-
-    A key in `ok_new` (one a `move` ruling just added to the read) is not drift when the earlier read lacks it. A column in `skip`
-    is not compared: the earlier file was made without it (`lacked_columns`), so its empty cells say nothing."""
+def drift(old: list, new: list, new_issues: list) -> list:
+    """The differences between two projections, one line each, as the session would read them."""
     was = {r["key"]: r for r in old}
     out = []
     for r in new:
         before = was.get(r["key"])
         if before is None:
-            if r["key"] not in ok_new:
-                out.append(f"{r['key']}: not in the earlier read")
+            out.append(f"{r['key']}: not in the earlier read")
             continue
-        for c in DRIFT_COLUMNS[1:]:
-            if c not in skip and before[c] != r[c]:
+        for c in DRIFT_COLUMNS:
+            if before[c] != r[c]:
                 out.append(
                     f"{r['key']}: {c} was {before[c] or 'empty'} and is {r[c] or 'empty'}"
                 )
-    out += [f"{k}: opened since the snapshot" for k in new_issues]
-    return out
-
-
-# ---------------------------------------------------------------- the extra reads of the watcher stories
-PLAN_FILES = [
-    "manifest.tsv",
-    "plan/selection.tsv",
-    "plan/assignment.tsv",
-    "plan/themes.tsv",
-]  # what the map loader reads without a guard
+    return out + [f"{k}: opened since the snapshot" for k in new_issues]
 
 
 def missing_plan_files(run: state.Run) -> list:
@@ -176,8 +157,7 @@ def missing_plan_files(run: state.Run) -> list:
 
 
 def hard_edges(run: state.Run, cfg: dict, facts: dict) -> list:
-    """(story, prerequisite) for every `hard` edge of the plan, taken from the loader that built the plan's map: the card rulings are applied
-    and every source (cards, `buckets.md`, link report rows, blocked-by links, `dependency` rulings) is read there, never here."""
+    """(story, prerequisite) for every `hard` edge of the plan, taken from the loader that built the plan's map."""
     return sorted(
         {
             (e["from"], e["to"])
@@ -249,7 +229,7 @@ def owner_counts(cfg: dict, out: dict, label: str) -> dict:
     }
 
 
-# ---------------------------------------------------------------- the verb
+# ---------------------------------------------------------------- the read
 def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dict:
     """Everything `live` reads and derives; nothing is written here."""
     out = snapshot.pull(g, cfg, facts, stamp)
@@ -279,8 +259,7 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
         ),
         key=keymod.parse_key,
     )
-    release = facts.get("release") or {}
-    label = release.get("trigger_label", "")
+    label = (facts.get("release") or {}).get("trigger_label", "")
     assignment = (
         {r["key"]: r for r in tables.read(run.p("plan", "assignment.tsv"))}
         if run.p("plan", "assignment.tsv").is_file()
@@ -297,18 +276,13 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
         )
         for k in in_scope
     }
-    rules = {
-        k: str((facts["repositories"].get(k) or {}).get("approver_rule", ""))
-        for k in in_scope
-    }
     detail = []
     for r in rows:
         k = r["key"]
         issue = issues.get(k)
         watcher = (
             bool(issue)
-            and k
-            not in moved  # a moved story is out of the plan: only its Iteration is written, by hand
+            and k not in moved
             and bool(label)
             and ready.get(keymod.parse_key(k)[0], False)
             and route_of(run, cfg, assignment, k) == "watcher"
@@ -321,7 +295,6 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
             ),
             "",
         )
-        number = keymod.parse_key(k)[1]
         has_label = bool(issue) and label in [
             x for x in issue["labels"].split(",") if x
         ]
@@ -338,13 +311,14 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
                 "approved": approved_value(out["json"]["issues.json"][k], approved_f)
                 if watcher and approved_f
                 else "",
-                "approver_rule": rules.get(keymod.parse_key(k)[0], ""),
                 "complexity": approved_value(
                     out["json"]["issues.json"][k], COMPLEXITY_FIELD
                 )
                 if issue
                 else "",
-                "trigger_labeled_at": trigger_time(g, repo, number, label)
+                "trigger_labeled_at": trigger_time(
+                    g, repo, keymod.parse_key(k)[1], label
+                )
                 if watcher and has_label
                 else "",
                 "open_blockers": r["open_blockers"],
@@ -375,61 +349,24 @@ def _digest(run: state.Run) -> dict:
 
 def write(
     run: state.Run, result: dict, stamp: str, now_iso: str, drift_lines: list
-) -> tuple:
-    """Write the full read and, only when its bytes change, the plan projection. Returns (files written, projection changed)."""
+) -> list:
+    """Write the full read: `live/<stamp>.tsv` and `.json`. Returns the files."""
     folder = run.p("live")
     folder.mkdir(exist_ok=True)
     tables.write(folder / f"{stamp}.tsv", result["detail"], "live-read.tsv")
+    doc = {
+        "schema": SCHEMA,
+        "stamp": stamp,
+        "read_at": now_iso,
+        "owner_trigger_counts": result["owner_counts"],
+        "opened_since_snapshot": result["new_issues"],
+        "drift": drift_lines,
+        "plan_digest": _digest(run),
+    }
     (folder / f"{stamp}.json").write_text(
-        json.dumps(
-            {
-                "schema": SCHEMA,
-                "stamp": stamp,
-                "read_at": now_iso,
-                "owner_trigger_counts": result["owner_counts"],
-                "opened_since_snapshot": result["new_issues"],
-                "drift": drift_lines,
-                "plan_digest": _digest(run),
-                "rulings_seen": sorted(r["id"] for r in rulings.read_all(run)),
-            },
-            indent=2,
-            sort_keys=True,
-        )
-        + "\n",
-        encoding="utf-8",
+        json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    files = [f"live/{stamp}.tsv", f"live/{stamp}.json"]
-    target = folder / "plan-facts.tsv"
-    # A key that left the plan (selected out, moved) keeps its last row: a rebuild of the selection reads it, so the key must not come
-    # back in from the first snapshot. Only keys this read covers are replaced.
-    now_keys = {r["key"] for r in result["rows"]}
-    lacked = lacked_columns(
-        run
-    )  # before the write below gives the file its full header
-    kept = [r for r in (previous_projection(run) or []) if r["key"] not in now_keys]
-    if (
-        lacked and kept
-    ):  # a kept row of an older file did not record these columns: the first snapshot's values stand for them
-        snap = {r["key"]: r for r in snapshot_projection(run, [r["key"] for r in kept])}
-        kept = [{**r, **{c: snap[r["key"]][c] for c in lacked}} for r in kept]
-    merged = sorted(result["rows"] + kept, key=lambda r: keymod.parse_key(r["key"]))
-    changed = tables.write(
-        target, merged, "plan-facts.tsv"
-    )  # False and untouched when the bytes are the same
-    if changed:
-        files.append("live/plan-facts.tsv")
-    return files, changed
-
-
-def previous_projection(run: state.Run) -> list | None:
-    p = run.p("live", "plan-facts.tsv")
-    return tables.read(p) if p.is_file() else None
-
-
-def lacked_columns(run: state.Run) -> list:
-    """The columns that the projection file of this run was made without (a run folder of an earlier build): their cells read empty,
-    but empty there means "not recorded", not "none"."""
-    return tables.lacked(run.p("live", "plan-facts.tsv"))
+    return [f"live/{stamp}.tsv", f"live/{stamp}.json"]
 
 
 def reads_in_order(run: state.Run) -> list:
@@ -446,54 +383,9 @@ def reads_in_order(run: state.Run) -> list:
     )
 
 
-UNANSWERED = "; not yet answered by a rebuild of the map or a ruling"
-
-
-def unanswered_drift(run: state.Run) -> list:
-    """The drift lines the newest live read recorded that nothing has answered: the plan was built on the old data. A change of the map
-    answers all of them; a ruling added since the read answers only the lines of the stories it names by its key (the part before a colon,
-    so a `WEB-12:size` card ruling names WEB-12). A read made before `rulings_seen` was recorded keeps the older rule: any change of the
-    rulings answers all of them."""
-    reads = reads_in_order(run)
-    if not reads:
-        return []
-    last = json.loads(reads[-1].read_text(encoding="utf-8"))
-    lines = list(last.get("drift") or [])
-    then, now = last.get("plan_digest") or {}, _digest(run)
-    if then.get("map") != now["map"]:
-        return []
-    if then.get("rulings") == now["rulings"]:
-        return lines
-    seen = last.get("rulings_seen")
-    if seen is None:
-        return []
-    named = {
-        r["key"].partition(":")[0] for r in rulings.read_all(run) if r["id"] not in seen
-    }
-    return [ln for ln in lines if _what(ln)[0] not in named]
-
-
-def _what(line: str) -> tuple:
-    """(story key, what the line is about): the field of a `<key>: <field> was X and is Y` line, else the text after the key."""
-    key, _, rest = line.removesuffix(UNANSWERED).partition(": ")
-    return key, rest.partition(" was ")[0]
-
-
-def with_unanswered(lines: list, earlier: list) -> list:
-    """`lines` (the drift of this read) followed by the earlier unanswered lines that this read has no line of the same story and field for,
-    each marked as not yet answered. The projection was rewritten by the earlier read, so this read alone cannot see them; a new line for
-    one field of a story does not hide an earlier unanswered line for another field of it."""
-    seen = {_what(ln) for ln in lines}
-    return lines + [
-        ln if ln.endswith(UNANSWERED) else ln + UNANSWERED
-        for ln in earlier
-        if _what(ln) not in seen
-    ]
-
-
 def stale_reason(run: state.Run) -> str | None:
-    """`E-ITER-LIVE-STALE`: the newest live read is missing, the map or the rulings changed after it, or it found drift that no rebuild
-    of the map and no ruling has answered."""
+    """`E-ITER-LIVE-STALE`: the newest live read is missing, the map or the rulings changed after it, or it found drift (rebuild from
+    the wave the drift touches, then read again)."""
     reads = reads_in_order(run)
     if not reads:
         return "there is no live read: run live first"
@@ -503,8 +395,5 @@ def stale_reason(run: state.Run) -> str | None:
     if changed:
         return f"{', '.join(changed)} changed after the last live read: run live again"
     if last.get("drift"):
-        return (
-            f"the last live read found drift ({last['drift'][0]}) and the map and the rulings are unchanged since: "
-            "answer it with a rebuild of the map that changes the file, or a ruling for a story of the drift, then run live again"
-        )
+        return f"the last live read found drift ({last['drift'][0]}): rebuild from the wave it touches, then run live again"
     return None

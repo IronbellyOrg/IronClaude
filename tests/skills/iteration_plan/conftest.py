@@ -130,7 +130,7 @@ def planned(world, live_box, capsys, monkeypatch):
 
 @pytest.fixture
 def team_config():
-    """The validated sample team (design section 6), a fresh copy per test."""
+    """The validated sample team, a fresh copy per test."""
     raw = json.loads((FIXTURES / "team-sample.json").read_text())
     return config.validate(copy.deepcopy(raw))
 

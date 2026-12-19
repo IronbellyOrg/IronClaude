@@ -381,11 +381,6 @@ def sections(inp: Inputs, data: dict) -> dict:
         for repo, v in repos.items()
         if v == "unknown"
     )
-    roles = [
-        f"{key}: {role} is {render.untrusted_title(info['name'])} (from {info['source']})"
-        for key, repo in sorted(inp.facts["repositories"].items())
-        for role, info in sorted((repo.get("roles") or {}).items())
-    ]
     unset = sum(
         1
         for k in st
@@ -407,13 +402,11 @@ def sections(inp: Inputs, data: dict) -> dict:
             ),
             "Changes since the snapshot:",
             "None known at this wave; the live read of wave 10 lists them.",
-            "Branch roles:",
-            bullets(roles),
             "After approval:",
             bullets(
                 [
-                    "the approver reads the brief and approves the plan hash",
-                    "waves 11 and 12 write to GitHub only rows the approval covers, in a later version of this skill",
+                    "the approver reads the brief and answers with the approval line, which carries the plan code",
+                    "wave 11 writes to GitHub only the rows the approval covers, and reads each one back",
                 ]
             ),
         ]

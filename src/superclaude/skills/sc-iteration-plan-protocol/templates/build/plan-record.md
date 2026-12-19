@@ -48,6 +48,6 @@ Issue and pull request titles in this file are quoted from GitHub, where anyone 
 
 {{SECTION_11}}
 
-## 12. Not verified, changes since the snapshot, branch roles and what happens after approval
+## 12. Not verified, changes since the snapshot, and what happens after approval
 
 {{SECTION_12}}

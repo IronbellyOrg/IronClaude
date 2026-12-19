@@ -43,7 +43,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
 | [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new in 6.5.0) | `iteration-clickup.md` | Writes only its run folder, the iteration records under `state_root` and one return contract file; nothing is written to ClickUp or GitHub in this version |
-| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (new in 6.5.0) | `iteration-plan.md` | Writes its run folder (and, during a worker wave, pointer files under `~/.local/state/superclaude/iteration-plan/pointers`); after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
+| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (new in 6.5.0) | `iteration-plan.md` | Writes its run folder; after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
 | [`/sc:handoff`](#schandoff---session-log-to-handoff-document-temporary-v0) | Turn one session log into a handoff document for the agent that resumes the work (temporary v0, new in 6.4.1) | `handoff.md` | Writes one handoff document |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
 
@@ -567,21 +567,21 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 
 ### `/sc:iteration-plan` - Plan the Next Iteration
 
-**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is new in 6.5.0, so a machine installed from the `v6.4.1` tag or an older one does not have it. This is the second increment: it plans up to an approval brief and, after the approver's exact line, writes the approved board and issue rows with read-back (`apply --approved`, then `ready-check`).
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is new in 6.5.0, so a machine installed from the `v6.4.1` tag or an older one does not have it. It plans up to an approval brief and, after the approver's exact line, writes the approved board and issue rows with read-back (`apply --approved`), then closes the run and hands the plan to `/sc:iteration-clickup`.
 
 **When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
 
-**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per open issue of an in-scope repository, group the issues into themes and features and report the links between issues, and a fresh reviewer checks those links against live GitHub. The session then selects and assigns the stories, builds a work map, re-reads GitHub, plans the board writes, has the reviewer check the plan and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`, which may be followed by `without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,...]`, in that order. After the approval the driver writes the approved rows in order and reads each back, and `ready-check` asks whether the watcher would start each approved story.
+**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per open issue of an in-scope repository, group the issues into themes and features and report the links between issues (a card is reused when its issue did not change). The session then selects and assigns the stories, builds a work map and the owner, feature and story handoff files, re-reads GitHub, plans the board writes, has one fresh reviewer check the plan against live GitHub and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`, which may be followed by `without <kind>[,<kind>]`. After the approval the driver writes the approved rows in order and reads each back, and never writes over a value a person set. The session then runs `/sc:iteration-clickup` on the run folder and relays its result.
 
 **Syntax:**
 
 ```
 /sc:iteration-plan [--config <path>] [--iteration "<title>"]
-/sc:iteration-plan --resume <run-id> [--take-over] [--amend-config] [--refresh]
+/sc:iteration-plan --resume <run-id> [--refresh]
 /sc:iteration-plan --status <run-id>
 ```
 
-Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--take-over` or `--amend-config` without `--resume` prints the usage block and stops with nothing written. `--refresh` is not built in this version.
+Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--refresh` without `--resume` prints the usage block and stops with nothing written.
 
 **Options:**
 
@@ -589,11 +589,9 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 |------|-------|---------|--------------|
 | `--config` | a path | the install default team file | Names the team file, in the start form only. |
 | `--iteration` | a title in quotes | the first iteration that starts after today | Names the target iteration by its exact title, in the start form only. |
-| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave, never with `--config`; a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over. |
-| `--take-over` | nothing | off | Moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote, with `--resume`. |
-| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume` (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused. |
-| `--refresh` | nothing | off | Is not built in this version, and goes with `--resume`. |
-| `--status` | a run id | none | Writes a status report of the run and prints its result block. |
+| `--resume` | a run id | none | Continues that run at its first wave not ended, never with `--config`; a run closed with `status --final` is not continued. |
+| `--refresh` | nothing | off | With `--resume`: reads GitHub again, writes `refresh.md` and reruns from the cards, so only new and changed issues get workers. |
+| `--status` | a run id | none | Prints the first wave not ended and the result block of the run. |
 
 **Examples:**
 
@@ -602,12 +600,11 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 /sc:iteration-plan --iteration "<title>"
 /sc:iteration-plan --config <path> --iteration "<title>"
 /sc:iteration-plan --resume <run-id>
-/sc:iteration-plan --resume <run-id> --take-over
-/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --resume <run-id> --refresh
 /sc:iteration-plan --status <run-id>
 ```
 
-**Output:** a run folder with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last (not after a usage stop, a start as a worker or a wait). A wait ends with one `DECISION NEEDED:` line.
+**Output:** a run folder with the run record, the plan files, the handoff files, the plan review report and `approval-brief.md`, and one result block with nine keys printed last (not after a usage stop, a start as a worker or a wait). A wait ends with one `DECISION NEEDED:` line.
 
 **Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over), [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) (reads the plan this command makes).
 
@@ -635,7 +632,7 @@ Give exactly one of the three. Any other flag, no start form or two of them, `--
 
 **Output:** a run folder under the team's `state_root` (the run record, the live reads, the wanted items, `preview.md`, `rollover.md`, `handmade.md` and the status files; the journal and the iteration keys sit beside it in the same state folder), one return contract file in the planning run folder on a `--plan-run` start, and one result block with ten keys printed last. A wait ends with one `DECISION NEEDED:` line.
 
-**Related:** [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) (makes the plan this command reads; it does not call this command in this version), [`/sc:issue`](#scissue---github-issue-claim-and-create) (its `--claim` adds an assignee in ClickUp, which this command treats as drift). The design is `docs/designs/sc-iteration-clickup.md`.
+**Related:** [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) (makes the plan this command reads; the planning session calls this command at the close of a run), [`/sc:issue`](#scissue---github-issue-claim-and-create) (its `--claim` adds an assignee in ClickUp, which this command treats as drift). The design is `docs/designs/sc-iteration-clickup.md`.
 
 **MCP servers:** none
 

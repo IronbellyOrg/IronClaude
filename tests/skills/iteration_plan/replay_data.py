@@ -1,4 +1,4 @@
-"""The data of the replay (test_replay_fixture.py): an invented team and iteration with the shape of the published Iteration 4 (design section 7.3), and
+"""The data of the replay (test_replay_fixture.py): an invented team and iteration with the shape of the published Iteration 4, and
 the answers the four worker jobs give for it.
 
 Nothing here is recorded text: `fixtures/recorded/iteration4-shape.json` holds only the shape (theme names, counts, owners) and its provenance line;
@@ -202,11 +202,7 @@ def fill_review(
     text: str,
     checked: str = "Read the candidate and the live files and recounted what each check names.",
 ) -> str:
-    """A reviewer that finds nothing: it says what it checked, answers each check row and leaves the findings block empty."""
+    """A reviewer that finds nothing: a PASS verdict, what it checked and an empty findings block."""
+    text = text.replace("{{RF_PLACEHOLDER:verdict}}", "PASS")
     text = text.replace("{{RF_PLACEHOLDER:checked}}", checked)
-    text = re.sub(
-        r"\{\{RF_PLACEHOLDER:result\}\}",
-        "recounted from the run files, no difference",
-        text,
-    )
     return text.replace("{{RF_PLACEHOLDER:findings}}", "")

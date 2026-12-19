@@ -62,6 +62,91 @@ def stub_text(template: str, run_id: str, count: int, cfg: dict) -> str:
     return template
 
 
+def _order(key: str) -> tuple:
+    prefix, _, number = key.rpartition("-")
+    return prefix, int(number)
+
+
+def place_stub_text(
+    template: str,
+    base_text: str,
+    run_id: str,
+    cfg: dict,
+    manifest_keys: set[str],
+    known: set[str],
+) -> tuple[str, list[str], list[str]]:
+    """The `place` stub of a refresh: the themes and dependency lines of the earlier build kept as they are (a theme loses the rows of
+    issues that left the run, and a dependency line that names a key the run no longer knows is dropped), a fill marker after each theme
+    for the rows of new issues, one for new themes and one for new dependency lines. A worker cannot change a kept line, because the
+    checker compares the filled file with this stub outside the markers.
+
+    Returns (stub text, new keys, dropped keys). With no new key the stub holds no marker and needs no worker."""
+    sections = split_sections(base_text)
+    blocks: list[dict] = []
+    for line in sections.get("Themes", "").split("\n"):
+        if line.startswith("### Theme: "):
+            blocks.append({"head": line, "lines": []})
+        elif blocks:
+            blocks[-1]["lines"].append(line)
+    kept_keys: set[str] = set()
+    dropped: list[str] = []
+    theme_lines: list[tuple[str, str | None]] = []  # (text, marker name or None)
+    for n, b in enumerate(blocks, 1):
+        body = []
+        for line in b["lines"]:
+            if line.startswith("- "):
+                key = line[2:].split("|", 1)[0].strip()
+                if KEY.fullmatch(key) and key not in manifest_keys:
+                    dropped.append(key)
+                    continue
+                if KEY.fullmatch(key):
+                    kept_keys.add(key)
+                    body.append(line)
+                    continue
+            if line.strip():
+                body.append(line)
+        if any(ln.startswith("- ") for ln in body):
+            theme_lines.append(("\n".join([b["head"], *body]), f"add-{n}"))
+    new = sorted(manifest_keys - kept_keys, key=_order)
+    dep_lines = []
+    for line in sections.get("Dependencies", "").split("\n"):
+        if not line.strip():
+            continue
+        edges, _bad = parse_dependencies(line)
+        if (
+            line.startswith("- ")
+            and edges
+            and any(
+                end and end not in known for e in edges for end in (e["from"], e["to"])
+            )
+        ):
+            continue
+        dep_lines.append(line)
+    marked = bool(new)
+    themes_text = "\n".join(
+        text + ("\n{{RF_PLACEHOLDER:%s}}" % marker if marked else "")
+        for text, marker in theme_lines
+    )
+    if marked:
+        themes_text += ("\n" if themes_text else "") + "{{RF_PLACEHOLDER:themes}}"
+    deps_text = "\n".join(dep_lines) + (
+        ("\n" if dep_lines else "") + "{{RF_PLACEHOLDER:dependencies}}"
+        if marked
+        else ""
+    )
+    text = stub_text(template, run_id, len(manifest_keys), cfg)
+    text = text.replace("{{RF_PLACEHOLDER:themes}}", themes_text, 1).replace(
+        "{{RF_PLACEHOLDER:dependencies}}", deps_text, 1
+    )
+    if new:
+        text = text.replace(
+            f"Issues: {len(manifest_keys)}\n",
+            f"Issues: {len(manifest_keys)}\nNew issues to place: {', '.join(new)}\n",
+            1,
+        )
+    return text, new, sorted(set(dropped))
+
+
 def vocabulary_text() -> str:
     return "\n".join(
         [
@@ -285,7 +370,15 @@ def check_text(
         if not e["evidence"]:
             problems.append(f"dependency {label}: every edge needs its evidence")
         for end in (e["from"], e["to"]):
-            if end and (not KEY.fullmatch(end) or end not in known):
+            if not end:
+                continue
+            # A prerequisite may be an issue that is already closed (the snapshot holds only open ones); selection ignores it.
+            closed_ok = (
+                end == e["to"]
+                and KEY.fullmatch(end)
+                and end.rsplit("-", 1)[0] in {r["key"] for r in cfg["repositories"]}
+            )
+            if not KEY.fullmatch(end) or (end not in known and not closed_ok):
                 problems.append(f"dependency {label}: {end!r} is not a key of this run")
         if e["from"] == e["to"]:
             problems.append(f"dependency {label}: a story cannot wait for itself")
@@ -309,13 +402,11 @@ def check_file(run: state.Run, cfg: dict) -> tuple[list[str], str]:
     rel = "plan/buckets.md"
     if not run.p(rel).is_file():
         return [f"{rel}: the file is missing"], rel
-    text, original = cards.batch_state(run, rel, wave=3)
+    text, original = cards.batch_state(run, rel)
     if workers.FILL.search(text):
         return [f"{rel}: the file is still a stub (a fill marker is left)"], rel
     if original is None:
-        return [
-            f"{rel}: no recorded stub to compare with (no worker wave was started for it)"
-        ], rel
+        return [f"{rel}: no recorded stub to compare with (the driver kept none)"], rel
     if not workers.matches_stub(original, text, flipped_ok=True):
         return [f"{rel}: text outside the fill markers changed"], rel
     manifest = (

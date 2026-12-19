@@ -4,6 +4,11 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the iteration planning skill was stripped and finished
+
+- `/sc:iteration-plan` keeps its flow and every script that replaces model work, and loses the machinery around them: the run lock and take-over, install fingerprints, receipts, per-wave hashes, quiet times, the worker guard hook, the review ledger rounds and fix maps, the seven-state apply journal, the watcher-readiness check and the publish wave. A run is now a plain log (`record.md`) and a small `state.json`; the one review has one re-check; `apply` keeps a plain `apply-log.tsv`.
+- It gains card reuse (an issue that did not change keeps its card, so only new and changed issues get workers), the owner, feature and story handoff files (wave 8), `--refresh`, and the close call: after the board write the session runs `/sc:iteration-clickup` on the run folder and relays its result. The flags are `--config`, `--iteration`, `--resume`, `--refresh` and `--status`. The design page `docs/designs/sc-iteration-plan.md` is now a short page and the old design folder is deleted.
+
 ## [6.5.0] - 2026-12-18
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).

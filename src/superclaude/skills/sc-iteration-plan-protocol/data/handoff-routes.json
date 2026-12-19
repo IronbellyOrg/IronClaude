@@ -1,0 +1,10 @@
+{
+  "gap-closer": "Read the issue and the code it touches, build the missing piece with tests, then open a pull request.",
+  "enhancement": "Read the issue and the code it touches, build the change with tests, then open a pull request.",
+  "bug-fix": "Reproduce the fault first, fix it with a test that fails before the fix and passes after, then open a pull request.",
+  "docs": "Change the documents only, check every link and example you touch, then open a pull request.",
+  "test": "Add or repair tests only; the product code stays as it is. Then open a pull request.",
+  "chore": "Make the maintenance change, show that the build and the tests still pass, then open a pull request.",
+  "decision": "No code change: gather the facts, write a recommendation on the issue and wait for the issue owner to decide.",
+  "default": "Read the issue, do the work it asks for, then open a pull request."
+}

@@ -14,9 +14,6 @@ Issue and pull request titles in this file are quoted from GitHub, where anyone 
 
 {{DECISIONS}}
 
-## Open findings at the cap
-
-{{FINDINGS}}
 {{LEFT_ALONE_SECTION}}
 ## The features and tasks
 

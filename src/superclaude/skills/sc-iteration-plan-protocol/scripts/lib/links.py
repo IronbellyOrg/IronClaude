@@ -25,14 +25,8 @@ TITLE_WORDS = THRESHOLDS["overlap_title_words"]
 LINK_TYPES = VOCAB["link_types"]
 STOP = set(VOCAB["title_stopwords"])
 KEY = re.compile(r"[A-Z][A-Z0-9]{1,7}-[1-9][0-9]*")
-PATH = re.compile(r"(?<![\w/.-])(?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]{1,6}\b")
-IDENT = re.compile(r"`([A-Za-z_][A-Za-z0-9_]{4,})`")
-# the words that decide a gate (an owner hold, a permission, a spend, a removal); a link judgment never does
-GATE_NOUN = r"(?:gate|hold|permission|spend|removal)"
-GATE_DECIDES = re.compile(
-    rf"(?i)\b(?:lift|clear|release|waive|grant|approve|remove|drop|set|decide|override)\w*\b[^.;]{{0,40}}\b{GATE_NOUN}\b|"
-    rf"\b{GATE_NOUN}\b[^.;]{{0,40}}\b(?:lifted|cleared|released|waived|granted|approved|removed|dropped|overridden|decided)\b"
-)
+# A link judgment never decides a gate: the adjustment forms below only add dependency, overlap and same-owner rows, so a gate is
+# lifted only by a ruling. (A word match on the prose was tried: it refused text that said a hold was NOT lifted.)
 ADJUSTMENT_FORMS = [
     "none",
     "confirmed: <one line>",
@@ -72,8 +66,7 @@ def candidate_pairs(
     keys: list[str], titles: dict, texts: dict, cards_by_key: dict
 ) -> dict[tuple, set]:
     """{(key_a, key_b): {signals}}. A pair is a candidate when any one signal holds: a card declares it (card), one issue references the
-    other (reference), the two share at least `overlap_title_words` meaningful title words (title-words), they name the same file path (path)
-    or the same identifier (identifier)."""
+    other (reference), or the two share at least `overlap_title_words` meaningful title words (title-words)."""
     out: dict[tuple, set] = {}
     keyset = set(keys)
 
@@ -82,8 +75,6 @@ def candidate_pairs(
             out.setdefault(ordered(a, b), set()).add(signal)
 
     words = {k: title_words(titles[k]) for k in keys}
-    paths = {k: set(PATH.findall(texts.get(k, ""))) for k in keys}
-    idents = {k: set(IDENT.findall(texts.get(k, ""))) for k in keys}
     for k in keys:
         card = cards_by_key.get(k, {})
         for f in ("hard-depends-on", "blocks", "soft-related", "overlap-candidates"):
@@ -105,10 +96,6 @@ def candidate_pairs(
         for b in keys[i + 1 :]:
             if len(words[a] & words[b]) >= TITLE_WORDS:
                 add(a, b, "title-words")
-            if paths[a] & paths[b]:
-                add(a, b, "path")
-            if idents[a] & idents[b]:
-                add(a, b, "identifier")
     return out
 
 
@@ -190,6 +177,82 @@ def report_text(
         + pairs
         + "<!-- pairs-end -->\n"
         + tail
+    )
+
+
+ISSUE_FILL = re.compile(
+    r"(## ISSUE (\S+)\nTitle: [^\n]*\n)touches: \{\{RF_PLACEHOLDER:touches\}\}"
+)
+PAIR_FILL = re.compile(
+    r"(## PAIR (\S+)\nIssues: [^\n]*\nSignals: [^\n]*\n)(type: \{\{RF_PLACEHOLDER:type\}\}\n"
+    r"evidence: \{\{RF_PLACEHOLDER:evidence\}\}\nadjustment: \{\{RF_PLACEHOLDER:adjustment\}\}\n"
+    r"recommended-answer: \{\{RF_PLACEHOLDER:recommended-answer\}\})"
+)
+
+
+def block_bodies(text: str) -> tuple[dict, dict]:
+    """({issue key: its `touches` lines}, {pair id: its lines from `type:` on}) of a links report, as the worker wrote them."""
+    found: tuple[dict, dict] = ({}, {})
+    cur, first = None, ""
+    for line in text.split("\n"):
+        m = re.match(r"^## (ISSUE|PAIR) (\S+)\s*$", line)
+        if m:
+            cur, first = [], "touches:" if m.group(1) == "ISSUE" else "type:"
+            found[m.group(1) == "PAIR"][m.group(2)] = (first, cur)
+        elif line.startswith("<!--"):
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    out: tuple[dict, dict] = ({}, {})
+    for i in (0, 1):
+        for k, (first, lines) in found[i].items():
+            at = next((n for n, ln in enumerate(lines) if ln.startswith(first)), None)
+            if at is not None:
+                out[i][k] = "\n".join(lines[at:]).rstrip("\n")
+    return out
+
+
+def judged_before(run) -> tuple[dict, dict]:
+    """({issue signature: touches lines}, {pair signature: judgment lines}) of the finished reports of the last build; the
+    signatures were written beside the reports by `pairs`. A report that did not pass `check links` is not trusted."""
+    sigs_file, old_issue, old_pair = run.p("plan", "links", "sigs.json"), {}, {}
+    if not sigs_file.is_file():
+        return old_issue, old_pair
+    try:
+        sigs = json.loads(sigs_file.read_text(encoding="utf-8"))
+    except ValueError:
+        return old_issue, old_pair
+    for report in sorted(run.p("plan", "links").glob("links-*.md")):
+        text = report.read_text(encoding="utf-8")
+        if not text.startswith("Status: complete\n"):
+            continue
+        issues, pairs = block_bodies(text)
+        old_issue.update(
+            {sigs["issues"][k]: v for k, v in issues.items() if k in sigs["issues"]}
+        )
+        old_pair.update(
+            {sigs["pairs"][k]: v for k, v in pairs.items() if k in sigs["pairs"]}
+        )
+    return old_issue, old_pair
+
+
+def prefill(stub: str, issue_text: dict, pair_text: dict) -> str:
+    """The stub with the judgments kept from an earlier build written in place of their markers (by issue key and by pair id)."""
+    stub = ISSUE_FILL.sub(
+        lambda m: (
+            m.group(1) + issue_text[m.group(2)]
+            if m.group(2) in issue_text
+            else m.group(0)
+        ),
+        stub,
+    )
+    return PAIR_FILL.sub(
+        lambda m: (
+            m.group(1) + pair_text[m.group(2)]
+            if m.group(2) in pair_text
+            else m.group(0)
+        ),
+        stub,
     )
 
 
@@ -282,11 +345,6 @@ def check_pair(pid: str, pair: dict, a: str, b: str, known: set) -> list[str]:
             problems.append(f"pair {pid}: an issue cannot need itself")
         if pair["type"] == "none" and form not in ("none", "confirmed"):
             problems.append(f"pair {pid}: type none cannot carry the adjustment {form}")
-    for f in ("adjustment", "recommended-answer"):
-        if GATE_DECIDES.search(pair[f]):
-            problems.append(
-                f"pair {pid}: the {f} decides a gate (an owner hold, permission, spend or removal), which a link judgment never does"
-            )
     return problems
 
 
@@ -308,13 +366,13 @@ def check_slices(run: state.Run, cfg: dict) -> tuple[list[str], dict]:
         if not run.p(rel).is_file():
             problems.append(f"{rel}: the file is missing")
             continue
-        text, original = cards.batch_state(run, rel, wave=4)
+        text, original = cards.batch_state(run, rel)
         if workers.FILL.search(text):
             problems.append(f"{rel}: the file is still a stub (a fill marker is left)")
             continue
         if original is None:
             problems.append(
-                f"{rel}: no recorded stub to compare with (no worker wave was started for it)"
+                f"{rel}: no recorded stub to compare with (the driver kept none)"
             )
             continue
         if not workers.matches_stub(original, text, flipped_ok=True):
@@ -376,7 +434,7 @@ def plan_rows(run: state.Run, judged: dict) -> dict[str, list[dict]]:
             a, b = ordered(*form[1])
             same.append({"key_a": a, "key_b": b, "evidence": ev})
     questions = []
-    for f in sorted(run.p("cards").glob("batch-*.md")):
+    for f in sorted(run.p("cards").glob("*.md")):
         for key, card in cards.parse_cards(f.read_text(encoding="utf-8")).items():
             raw = card.get("open-questions", "none")
             if raw.strip() == "none":
@@ -416,19 +474,6 @@ def apply_links(run: state.Run, judged: dict, dry_run: bool) -> list[str]:
     return changed
 
 
-def repeat_safe(run: state.Run) -> bool:
-    """`ends_4` reruns `apply links --dry-run` and requires zero changed files; true when the run has no link slice."""
-    if not run.p("plan", "links", "slices.tsv").is_file():
-        return True
-    cfg = (
-        json.loads(run.p("config.lock.json").read_text(encoding="utf-8"))
-        if run.p("config.lock.json").is_file()
-        else {}
-    )
-    problems, got = check_slices(run, cfg)
-    return not problems and not apply_links(run, got["pairs"], dry_run=True)
-
-
 def theme_units(run: state.Run) -> list[tuple[str, list[str]]]:
     parsed = themes.parse_themes(
         themes.split_sections(
@@ -436,6 +481,3 @@ def theme_units(run: state.Run) -> list[tuple[str, list[str]]]:
         ).get("Themes", "")
     )
     return [(t["name"], t["rows"]) for t in parsed]
-
-
-state.links_repeat_safe = repeat_safe

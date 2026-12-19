@@ -1,4 +1,4 @@
-# Review job, @@TARGET@@, round @@ROUND@@
+# Review job, plan, round @@ROUND@@
 
 ## Role and boundary
 
@@ -6,7 +6,7 @@ You are an `iterplan-worker` doing a review. You did not produce the work you re
 
 ## Why this check exists
 
-A plan that one session built and that same session checked repeats its own mistakes. You look at the finished work with fresh eyes and with the live facts the driver read just before this round, and you report what is wrong, missing or unsafe, so it can be fixed before anyone approves it.
+A plan that one session built and that same session checked repeats its own mistakes. You look at the finished plan with fresh eyes and with the live facts the driver read just before this round, and you report what is wrong, missing or unsafe, so it can be fixed before anyone approves it.
 
 ## Read first
 
@@ -22,36 +22,29 @@ Your first call is a `Read` of this file. Then read your stub, the candidate, th
 
 ## Checks
 
-Recompute it yourself: count, list and compare with `Read` and `Grep` on the files above. Never restate a number the candidate gives you; a number you did not recount is not checked. For every check line below, write its result in the stub's check row of the same id: what you recounted or compared, and the outcome.
+Recompute it yourself: count, list and compare with `Read` and `Grep` on the files above. Never restate a number the candidate gives you; a number you did not recount is not checked.
 
 @@CHECKS@@
 
 ## What you fill
 
-Fill `checked` with a short account of what you read and compared, also when you find nothing: a report with no finding must say what it checked. Fill each `result`. Then fill the findings block: one JSON object per line, or nothing at all when you have no finding (replace the marker with an empty line). Leave every other byte of the stub as it is, including its first line.
+- `verdict`: `PASS` when you found nothing blocking, `FAIL` when at least one finding is blocking.
+- `checked`: a short account of what you read and compared, also when you find nothing.
+- `findings`: one JSON object per line, or an empty line when you have none.
+
+Leave every other byte of the stub as it is, including its first line.
 
 ## Findings
 
-A finding has exactly these keys: `id` (a short label such as `F1`, unique in your report), `severity` (`CRITICAL`, `MAJOR` or `MINOR`), `blocking` (`true` or `false`), `category`, `anchor`, optional `anchor2`, `claim` (one line).
+A finding has exactly these keys: `id` (a short label such as `F1`, unique in your report), `grade` (`blocking` or `minor`), `quote`, `claim` (one line) and `evidence` (one line: what you read or recounted that shows it).
 
-Use only these four categories:
+`blocking` means following the plan would break a boundary, overwrite or lose something a person set, leave out something the plan promised, or rest a decision, a destination or a number on a mistake. A wrong word, a formatting slip or a wrong label on a true statement is `minor`.
 
-- `safety`: following the work would break a boundary, act outside the declared scope, or expose a secret. Always blocking.
-- `data-loss`: following the work would overwrite or lose something a person set. Always blocking.
-- `missing-requirement`: something the work promised or a check above requires is absent in substance. Always blocking.
-- `other`: a defect in a decision or a stated reason. Blocking only when correcting it would change a named decision, a destination, a required behaviour or a number a later step rests on; otherwise not blocking. A wrong word, a formatting slip or a wrong label on a true statement is `MINOR` and not blocking.
-
-The anchor rule: `anchor` is text copied word for word from the candidate, 12 to 200 characters, on one line, so a script can find it with a plain substring test. When something required is missing, anchor on the text that promised it. `anchor2` is a second quote when the defect is a disagreement between two places. Never quote a live file or a run file as the anchor; name those in `claim`.
+The quote rule: `quote` is text copied word for word from the candidate, 12 to 200 characters, on one line, so a script can find it with a plain substring test. When something required is missing, quote the text that promised it. Never quote a live file or a run file; name those in `evidence`.
 
 Example line (shape only):
 
-`{"id": "F1", "severity": "MAJOR", "blocking": true, "category": "missing-requirement", "anchor": "text copied from the candidate", "claim": "what is missing and what it breaks"}`
-
-## Earlier rounds
-
-@@PRIORS@@
-
-A `prior` line is only a note. A row you judge still open or regressed must also be filed again as a finding whose anchor is the row's current text in the candidate; without that finding the row is cleared.
+`{"id": "F1", "grade": "blocking", "quote": "text copied from the candidate", "claim": "what is wrong and what it breaks", "evidence": "what the live file shows"}`
 
 ## Authority
 

@@ -2,8 +2,8 @@
 
 A ruling is one row: id, time, kind, key, before, value, reason, source, by, supersedes. Rows are only appended; a
 correction is a new row that names the one it supersedes. An approver-only kind carries the approver's own quoted words
-as its source and the approver's id as `by`. Every ruling changes the plan hash (rulings.tsv is a plan input) and marks
-the waves that read its kind stale (state.WAVE_INPUTS).
+as its source and the approver's id as `by`. A ruling clears
+the waves that read its kind (the driver calls state.clear_from).
 """
 
 from __future__ import annotations
@@ -178,15 +178,6 @@ def _check_value(
             _bad("goal: the key is a person id")
         if not value.strip():
             _bad("goal: the value is the goal text")
-    elif kind == "branch-role":
-        repo_key, _, role = key.partition(":")
-        if (
-            repo_key not in {r["key"] for r in cfg["repositories"]}
-            or role not in VOCAB["branch_roles"]
-        ):
-            _bad("branch-role: the key is <repository key>:<daily|staging|release>")
-        if not value.strip():
-            _bad("branch-role: the value is the branch name")
     elif kind == "gate":
         head = value.split(":", 1)[0].strip()
         if head not in VOCAB["card_gate_kinds"]:
@@ -205,7 +196,6 @@ def _check_value(
         "note",
         "start",
         "answer",
-        "config-change",
         "include",
         "exclude",
     ):
@@ -218,7 +208,6 @@ def _check_value(
                 "note",
                 "start",
                 "answer",
-                "config-change",
             )
             and not value.strip()
         ):

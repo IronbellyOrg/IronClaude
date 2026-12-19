@@ -7,7 +7,4 @@ Team file: {{RF_PLACEHOLDER:config_path}}
 Team file hash: {{RF_PLACEHOLDER:config_sha}}
 Models: {{RF_PLACEHOLDER:models}}
 
-## Not built in this version
-{{RF_PLACEHOLDER:unbuilt_lines}}
-
 ## Log

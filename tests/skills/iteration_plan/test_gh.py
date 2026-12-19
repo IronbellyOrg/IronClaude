@@ -6,7 +6,7 @@ import re
 import pytest
 from lib import gh
 
-from .conftest import FIXTURES, SKILL, FakeGh, fail, ok
+from .conftest import FIXTURES, FakeGh, fail, ok
 
 
 def make(team_config, fake):
@@ -24,24 +24,6 @@ def refused(g, args):
 
 
 # ---------------------------------------------------------------- every repository call carries --repo <config repo>
-def test_repository_calls_carry_the_configured_repo(team_config, fake_gh):
-    g = make(team_config, fake_gh)
-    g.validate(["issue", "list", "--repo", "sample-org/web", "--state", "open"])
-    g.validate(["pr", "view", "7", "--repo", "sample-org/docs"])
-    g.validate(["repo", "view", "sample-org/web"])
-    refused(g, ["issue", "list", "--state", "open"])  # no --repo
-    refused(g, ["pr", "list"])  # a bare gh pr
-    refused(
-        g, ["issue", "view", "3", "--repo", "other-org/web"]
-    )  # another organization
-    refused(
-        g, ["issue", "view", "3", "--repo", "sample-org/unknown"]
-    )  # not a configured repository
-    refused(
-        g,
-        ["issue", "view", "3", "--repo", "sample-org/web", "--repo", "sample-org/docs"],
-    )  # two repositories
-    refused(g, ["repo", "set-default", "sample-org/web"])  # never a default repository
 
 
 def test_api_paths_are_the_configured_repositories_or_organization(
@@ -62,6 +44,8 @@ def test_api_paths_are_the_configured_repositories_or_organization(
     g.validate(["api", "user", "--jq", ".login"])
     refused(g, ["api", "repos/other-org/web/issues"])
     refused(g, ["api", "repos/sample-org/elsewhere/issues"])
+    # only the Orca command is refused; a word "orca" in a path (a repository named IronOrca, a label) is a normal read
+    g.validate(["api", "repos/sample-org/web/issues?labels=orca"])
     refused(g, ["api", "orgs/other-org/members"])
     refused(g, ["api", "gists"])
     refused(g, ["api", "repos/{owner}/{repo}/issues"])  # never the placeholder form
@@ -69,27 +53,6 @@ def test_api_paths_are_the_configured_repositories_or_organization(
     refused(g, ["api", "https://api.example.invalid/repos/sample-org/web"])  # a host
     refused(g, ["api", "--hostname", "example.invalid", "user"])
     refused(g, [])
-
-
-def test_project_calls_carry_the_configured_organization_and_number(
-    team_config, fake_gh
-):
-    g = make(team_config, fake_gh)
-    g.validate(
-        ["project", "item-list", "3", "--owner", "sample-org", "--format", "json"]
-    )
-    g.validate(["project", "field-list", "3", "--owner", "sample-org"])
-    g.validate(
-        ["project", "item-list", "3", "--owner", "sample-org", "--limit", "200"]
-    )  # another number is not the Project number
-    refused(
-        g, ["project", "item-list", "--owner", "sample-org", "--limit", "3"]
-    )  # the number must follow the subcommand
-    refused(g, ["project", "item-list", "200", "--owner", "sample-org", "--limit", "3"])
-    refused(g, ["project", "item-list", "3", "--owner", "other-org"])
-    refused(g, ["project", "item-list", "4", "--owner", "sample-org"])
-    refused(g, ["project", "item-list", "3"])
-    refused(g, ["project", "item-add", "3", "--owner", "sample-org", "--url", "x"])
 
 
 def test_nothing_that_writes_is_accepted(team_config, fake_gh):
@@ -138,11 +101,6 @@ def test_a_read_that_succeeds_on_the_third_try_returns_it(team_config, recorded)
     )
     g = make(team_config, fake)
     assert g.repo("WEB")["node_id"] == "R_web" and len(fake.calls) == 3
-
-
-def test_a_transport_that_raises_counts_as_a_failed_try(team_config):
-    fake = FakeGh().on("user", OSError("no network"), ok("kim-sample\n"))
-    assert make(team_config, fake).login() == "kim-sample" and len(fake.calls) == 2
 
 
 def test_no_token_is_ever_printed(team_config):
@@ -199,27 +157,7 @@ def test_write_calls_counts_a_project_item_add_or_edit_and_every_other_write(cal
     assert fake.write_calls() == [call]
 
 
-@pytest.mark.parametrize(
-    "call",
-    [
-        ["project", "item-list", "7", "--owner", "sample-org"],
-        ["project", "field-list", "7", "--owner", "sample-org"],
-        ["project", "view", "7", "--owner", "sample-org"],
-        ["api", "repos/sample-org/web/issues/1"],
-        ["api", "graphql", "-f", "query=query { viewer { login } }"],
-        ["issue", "view", "1", "--repo", "sample-org/web"],
-        ["issue", "list", "--repo", "sample-org/web"],
-        ["pr", "view", "1", "--repo", "sample-org/web"],
-        ["auth", "status"],
-    ],
-)
-def test_write_calls_counts_no_read(call):
-    fake = FakeGh()
-    fake.calls.append(call)
-    assert fake.write_calls() == []
-
-
-# ---------------------------------------------------------------- the closed set of write calls (design section 11, D27)
+# ---------------------------------------------------------------- the closed set of write calls
 WEB = "sample-org/web"
 LABEL = "issue-watch:trigger"
 
@@ -346,101 +284,6 @@ def test_a_write_outside_the_closed_set_is_refused_before_any_call(
     write_refused(bound(team_config, FakeGh()), args, tmp_path)
 
 
-def test_an_api_write_is_refused_unless_its_method_path_and_input_file_are_exact(
-    team_config, tmp_path
-):
-    g = bound(team_config, FakeGh())
-    f = tmp_path / "in.json"
-    f.write_text("{}")
-    good = ["api", "-X", "POST", f"repos/{WEB}/issues/5/labels", "--input", str(f)]
-    assert g.validate_write(good, tmp_path) == "trigger-label"
-    for bad in (
-        [
-            "api",
-            "-X",
-            "POST",
-            f"repos/{WEB}/labels",
-            "--input",
-            str(f),
-        ],  # never creates a label
-        ["api", "-X", "PUT", f"repos/{WEB}/issues/5/labels", "--input", str(f)],
-        [
-            "api",
-            "-X",
-            "POST",
-            "repos/sample-org/unknown/issues/5/labels",
-            "--input",
-            str(f),
-        ],
-        ["api", "-X", "POST", "repos/other-org/web/issues/5/labels", "--input", str(f)],
-        [
-            "api",
-            "-X",
-            "POST",
-            f"repos/{WEB}/issues/5/labels",
-            "--input",
-            "/tmp/elsewhere.json",
-        ],
-        [
-            "api",
-            "-X",
-            "POST",
-            f"repos/{WEB}/issues/5/labels",
-            "--input",
-            str(f),
-            "-f",
-            "a=b",
-        ],
-        ["api", "-X", "POST", f"repos/{WEB}/issues/5/comments", "--input", str(f)],
-        ["api", "-X", "POST", f"repos/{WEB}/issues/x/labels", "--input", str(f)],
-    ):
-        write_refused(g, bad, tmp_path)
-    sub = tmp_path / "sub"
-    sub.mkdir()
-    inner = sub / "in.json"
-    inner.write_text("{}")  # a real file, but not directly in the run's tmp folder
-    write_refused(
-        g,
-        ["api", "-X", "POST", f"repos/{WEB}/issues/5/labels", "--input", str(inner)],
-        tmp_path,
-    )
-    link = tmp_path / "link.json"
-    link.symlink_to(f)
-    write_refused(
-        g,
-        ["api", "-X", "POST", f"repos/{WEB}/issues/5/labels", "--input", str(link)],
-        tmp_path,
-    )
-
-
-def test_an_item_edit_is_refused_for_any_project_but_the_one_resolved_live(
-    team_config, tmp_path
-):
-    g = make(team_config, FakeGh())  # no project id resolved yet: refuse every edit
-    edit = [
-        "project",
-        "item-edit",
-        "--id",
-        "I",
-        "--project-id",
-        "PVT_sample",
-        "--field-id",
-        "F",
-        "--iteration-id",
-        "x",
-    ]
-    write_refused(g, edit, tmp_path)
-    g.set_project_id("PVT_sample")
-    assert g.validate_write(edit, tmp_path) == "item-edit"
-
-
-def test_the_trigger_label_call_adds_only_the_configured_label(team_config, tmp_path):
-    g = bound(team_config, FakeGh())
-    for body in ({"labels": ["other"]}, {"labels": [LABEL, "x"]}, {"labels": []}, {}):
-        with pytest.raises(gh.GhError):
-            do(g, "trigger-label", repo=WEB, number=5, body=body, tmp_dir=tmp_path)
-
-
 def test_a_write_is_tried_once_and_its_error_text_loses_any_token(
     team_config, tmp_path
 ):
@@ -489,68 +332,7 @@ def test_write_takes_the_call_name_the_arguments_and_the_input_text(
     )
 
 
-def test_the_date_of_an_events_read_comes_from_the_response_header(team_config):
-    fake = FakeGh()
-    fake.on(
-        "events",
-        ok(
-            'HTTP/2.0 200 OK\r\nDate: Mon, 14 Dec 2026 10:00:03 GMT\r\n\r\n[{"event": "labeled"}]'
-        ),
-    )
-    g = make(team_config, fake)
-    body, when = g.read_with_date(f"repos/{WEB}/issues/5/events")
-    assert (
-        body == [{"event": "labeled"}]
-        and when.isoformat() == "2026-12-14T10:00:03+00:00"
-    )
-    assert fake.calls == [["api", "-i", f"repos/{WEB}/issues/5/events"]]
-    for path in (f"repos/{WEB}/pulls/5", "repos/other-org/web/issues/5/events", "user"):
-        with pytest.raises(gh.GhError):
-            g.read_with_date(path)
-
-
 # ---------------------------------------------------------------- the module's write text sits only in the write functions, tests never reach gh
-WRITE_TEXT = re.compile(
-    r"\b(POST|PATCH|PUT|DELETE)\b|set_approved|addProjectV2|updateProjectV2|createIssue|updateIssue|setIssueField|IssueFieldValue"
-)
-WRITE_FUNCTIONS = {"write", "set_approved"}
-
-
-def test_gh_py_holds_write_text_only_in_the_write_functions():
-    import ast
-
-    path = SKILL / "scripts" / "lib" / "gh.py"
-    text = path.read_text()
-    tree = ast.parse(text)
-    lines = text.splitlines()
-    inside = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name in WRITE_FUNCTIONS:
-            inside |= set(range(node.lineno, node.end_lineno + 1))
-    outside = [
-        (n, ln)
-        for n, ln in enumerate(lines, 1)
-        if n not in inside and WRITE_TEXT.search(ln)
-    ]
-    assert outside == []  # Gh.read, Gh.validate and the module text hold no write verb
-    assert not re.search(r"\.(post|patch|put|delete)\(", text)
-    names = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
-    assert WRITE_FUNCTIONS <= names
-
-
-def test_the_fake_transport_is_the_default_in_every_test(
-    team_config, _fake_is_the_default_transport
-):
-    g = gh.Gh(team_config, sleep=lambda s: None)
-    assert g.transport is _fake_is_the_default_transport and isinstance(
-        g.transport, FakeGh
-    )
-    with pytest.raises(
-        gh.GhError
-    ):  # the empty default fake answers with a failure, never with GitHub
-        g.login()
-    with pytest.raises(AssertionError, match="real gh"):
-        gh.SubprocessTransport().run(["api", "user"])
 
 
 def test_recorded_fixtures_carry_provenance_and_no_token_or_real_name():

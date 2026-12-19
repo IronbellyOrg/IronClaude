@@ -1,4 +1,4 @@
-"""The driver runs from the installed skill by the documented command, from any working directory (design section 8)."""
+"""The driver runs from the installed skill by the documented command, from any working directory."""
 
 import shutil
 import subprocess
@@ -32,9 +32,7 @@ def test_the_driver_runs_by_the_documented_command_from_another_directory_and_th
     done = run_driver(other, "ruling", "list", "--run", str(tmp_path / "no-such-run"))
     assert done.returncode == 2, done.stderr
     lines = [ln for ln in done.stdout.splitlines() if ln.startswith("ITERPLAN ")]
-    assert len(lines) == 1 and "E-ITER-RUN-NOT-FOUND" in lines[0], (
-        done.stdout + done.stderr
-    )
+    assert len(lines) == 1 and "E-ITER-USAGE" in lines[0], done.stdout + done.stderr
 
 
 def test_a_full_verb_round_trip_through_the_command_line(tmp_path):
@@ -48,7 +46,6 @@ def test_a_full_verb_round_trip_through_the_command_line(tmp_path):
         tmp_path / "runs",
         "Iteration 4",
         datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc),
-        "s1",
     )
     shutil.copy(
         Path(__file__).parent / "fixtures" / "team-sample.json",
@@ -70,19 +67,11 @@ def test_a_full_verb_round_trip_through_the_command_line(tmp_path):
         "s",
         "--run",
         str(run.path),
-        "--session",
-        "s1",
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    listed = run_driver(
-        tmp_path, "ruling", "list", "--run", str(run.path), "--session", "s1"
-    )
+    listed = run_driver(tmp_path, "ruling", "list", "--run", str(run.path))
     assert (
         listed.returncode == 0
         and "route" in listed.stdout
         and "WEB-12" in listed.stdout
     )
-    other = run_driver(
-        tmp_path, "ruling", "list", "--run", str(run.path), "--session", "intruder"
-    )
-    assert other.returncode == 4 and "E-ITER-RUN-LOCKED" in other.stdout

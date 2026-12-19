@@ -7,6 +7,7 @@ is read from `data/vocabulary.json` and the config; no person, repository or bra
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -144,6 +145,93 @@ def vocabulary_text() -> str:
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------- card reuse
+REUSED = "reused"  # the manifest's batch name of an issue whose card came from an earlier build
+REUSED_FILE = "cards/reused.md"
+BLOCK_BEGIN, BLOCK_END = "<!-- cards-begin -->\n", "<!-- cards-end -->"
+CARD_KEY_LINE = re.compile(r"(?m)^Card key: ([0-9a-f]{64})$")
+
+
+def card_key(input_text: str, cfg: dict) -> str:
+    """The key of a card: what the judgment was made from. The same input file, areas, capability tags and vocabulary give the same card."""
+    h = hashlib.sha256()
+    for part in (
+        input_text,
+        json.dumps(cfg["areas"], sort_keys=True),
+        json.dumps(cfg["capability_tags"], sort_keys=True),
+        vocabulary_text(),
+    ):
+        h.update(part.encode("utf-8") + b"\0")
+    return h.hexdigest()
+
+
+def card_blocks(text: str) -> dict[str, str]:
+    """{issue key: the card block whole} of a card file, each block ending in one newline."""
+    inner = text.split(BLOCK_BEGIN, 1)[-1].split(BLOCK_END, 1)[0]
+    out = {}
+    for piece in re.split(r"(?m)^(?=## )", inner):
+        m = re.match(r"## (\S+)\n", piece)
+        if m:
+            out[m.group(1)] = piece.rstrip("\n") + "\n"
+    return out
+
+
+def finished_cards(folder: Path) -> dict[str, tuple[str, str]]:
+    """{card key: (issue key, block)} of every card in the `Status: complete` files of a cards folder; a card without a key line is not reusable."""
+    out: dict[str, tuple[str, str]] = {}
+    for f in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        text = f.read_text(encoding="utf-8")
+        if not text.startswith("Status: complete\n") or workers.FILL.search(text):
+            continue
+        for key, block in card_blocks(text).items():
+            m = CARD_KEY_LINE.search(block)
+            if m:
+                out[m.group(1)] = (key, block)
+    return out
+
+
+def newest_other_run(run: state.Run) -> Path | None:
+    """The newest run folder beside this one (by the time in its name, then by its change time) that has a cards folder."""
+    stamp = re.compile(r"(\d{8}-\d{4})$")
+    found = [
+        p
+        for p in run.path.parent.iterdir()
+        if p.is_dir() and p != run.path and (p / "cards").is_dir()
+    ]
+    return max(
+        found,
+        key=lambda p: ((stamp.search(p.name) or [None, ""])[1], p.stat().st_mtime),
+        default=None,
+    )
+
+
+def reused_text(run_id: str, blocks: list[str]) -> str:
+    return (
+        f"Status: complete\n# Cards, reused\n\nRun: {run_id}\nIssues in this file: {len(blocks)}\n\n"
+        + BLOCK_BEGIN
+        + "\n".join(blocks)
+        + BLOCK_END
+        + "\n"
+    )
+
+
+def card_files(run: state.Run) -> list[str]:
+    """Every card file of the run, as run-relative paths: `cards/*.md` is the one place a reader looks."""
+    folder = run.p("cards")
+    return (
+        [f"cards/{f.name}" for f in sorted(folder.glob("*.md"))]
+        if folder.is_dir()
+        else []
+    )
+
+
+def load_cards(run: state.Run) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for rel in card_files(run):
+        out.update(parse_cards(run.p(rel).read_text(encoding="utf-8")))
+    return out
+
+
 def fill_prompt(template: str, values: dict) -> str:
     for k, v in values.items():
         template = template.replace(f"@@{k}@@", v)
@@ -173,6 +261,7 @@ def stub_text(template: str, batch_no: int, run_id: str, items: list[dict]) -> s
                 "m_repo": it["repo"],
                 "m_input": it["input"],
                 "m_hash": it["hash"],
+                "m_card_key": it.get("card_key", ""),
             },
         )
         for it in items
@@ -285,14 +374,24 @@ def check_card(
             problems.append(
                 f"{key} {f}: {card[f]!r} is not one of {', '.join(VOCAB[vk])}"
             )
-    for f in ("hard-depends-on", "blocks", "soft-related"):
-        _keys(card[f], known, key, f, problems, key)
+    # A related issue, an overlapping one or a prerequisite may be one that is already closed (the snapshot holds only open ones), so a
+    # well-formed key of a configured repository is enough; selection and the map ignore a prerequisite the snapshot does not hold.
+    repo_keys = {r["key"] for r in cfg["repositories"]}
+    in_repos = known | {
+        k
+        for f in ("hard-depends-on", "blocks", "soft-related", "overlap-candidates")
+        for k in re.findall(r"[A-Z][A-Z0-9]{1,7}-\d+", card[f])
+        if k.rsplit("-", 1)[0] in repo_keys
+    }
+    _keys(card["hard-depends-on"], in_repos, key, "hard-depends-on", problems, key)
+    _keys(card["blocks"], in_repos, key, "blocks", problems, key)
+    _keys(card["soft-related"], in_repos, key, "soft-related", problems, key)
     if card["overlap-candidates"] != "none":
         for item in [
             v.strip() for v in card["overlap-candidates"].split(",") if v.strip()
         ]:
             other, _, kind = item.partition(":")
-            if not KEY_LIST.match(other) or other not in known:
+            if not KEY_LIST.match(other) or other not in in_repos:
                 problems.append(
                     f"{key} overlap-candidates: {other!r} is not a key of this run"
                 )
@@ -353,27 +452,33 @@ def check_card(
     return problems
 
 
-def batch_state(run: state.Run, stub_rel: str, wave: int = 2) -> tuple[str, str | None]:
-    """(text of the file, text of the stub the driver wrote or None when no worker wave recorded it)."""
+def write_stub(run: state.Run, rel: str, text: str) -> None:
+    """Write a stub for a worker and keep a copy under `stubs/`: the checker compares the filled file with that copy."""
+    for base in (run.p(rel), run.p("stubs", rel)):
+        base.parent.mkdir(parents=True, exist_ok=True)
+        base.write_text(text, encoding="utf-8")
+
+
+def batch_state(run: state.Run, stub_rel: str) -> tuple[str, str | None]:
+    """(text of the file, text of the stub the driver wrote or None when the driver kept no copy)."""
     text = run.p(stub_rel).read_text(encoding="utf-8")
-    snap = (state.load_state(run).get("wave_snapshots") or {}).get(str(wave))
-    if snap:
-        back = run.p("backup", snap["backup"], stub_rel)
-        if back.is_file():
-            return text, back.read_text(encoding="utf-8")
-    return text, None
+    copy = run.p("stubs", stub_rel)
+    return text, (copy.read_text(encoding="utf-8") if copy.is_file() else None)
 
 
-def check_batches(
+def known_keys(run) -> set:
+    """Every open issue and pull request of the snapshot (`keys.tsv` and `known.tsv`)."""
+    out: set = set()
+    for name in ("keys.tsv", "known.tsv"):
+        if run.p(name).is_file():
+            out |= {r["key"] for r in tables.read(run.p(name))}
+    return out
+
+
+def check_context(
     run: state.Run, cfg: dict, facts: dict
-) -> tuple[list[str], list[str]]:
-    """(problems, batch files checked) over every batch of manifest.tsv."""
-    problems: list[str] = []
-    manifest = (
-        tables.read(run.p("manifest.tsv")) if run.p("manifest.tsv").is_file() else []
-    )
-    if not manifest:
-        return ["manifest.tsv is missing or empty: run prepare first"], []
+) -> tuple[keymod.KeyTable, set]:
+    """(the key table, every key the run knows) that `check_card` judges a card against."""
     keys_rows = tables.read(run.p("keys.tsv"))
     repos = [
         {
@@ -383,18 +488,31 @@ def check_batches(
         }
         for r in cfg["repositories"]
     ]
-    table = keymod.KeyTable(repos, keys_rows)
     known = {r["key"] for r in keys_rows} | (
         {r["key"] for r in tables.read(run.p("known.tsv"))}
         if run.p("known.tsv").is_file()
         else set()
     )
+    return keymod.KeyTable(repos, keys_rows), known
+
+
+def check_batches(
+    run: state.Run, cfg: dict, facts: dict
+) -> tuple[list[str], list[str]]:
+    """(problems, card files checked) over every batch of manifest.tsv; `reused.md` was finished by an earlier build, so it has no stub to compare with."""
+    problems: list[str] = []
+    manifest = (
+        tables.read(run.p("manifest.tsv")) if run.p("manifest.tsv").is_file() else []
+    )
+    if not manifest:
+        return ["manifest.tsv is missing or empty: run prepare first"], []
+    table, known = check_context(run, cfg, facts)
     by_batch: dict[str, list[str]] = {}
     for m in manifest:
         by_batch.setdefault(m["batch"], []).append(m["key"])
     files = []
     for batch in sorted(by_batch):
-        rel = f"cards/batch-{batch}.md"
+        rel = REUSED_FILE if batch == REUSED else f"cards/batch-{batch}.md"
         files.append(rel)
         if not run.p(rel).is_file():
             problems.append(f"{rel}: the file is missing")
@@ -403,12 +521,16 @@ def check_batches(
         if workers.FILL.search(text):
             problems.append(f"{rel}: the file is still a stub (a fill marker is left)")
             continue
-        if original is None:
+        if batch == REUSED:
+            if not text.startswith("Status: complete\n"):
+                problems.append(f"{rel}: it must start with `Status: complete`")
+                continue
+        elif original is None:
             problems.append(
-                f"{rel}: no recorded stub to compare with (no worker wave was started for it)"
+                f"{rel}: no recorded stub to compare with (the driver kept none)"
             )
             continue
-        if not workers.matches_stub(original, text, flipped_ok=True):
+        elif not workers.matches_stub(original, text, flipped_ok=True):
             problems.append(f"{rel}: text outside the fill markers changed")
             continue
         cards = parse_cards(text)
@@ -422,30 +544,9 @@ def check_batches(
     return problems, files
 
 
-def flip_when_quiet(
-    run: state.Run, rel: str, started_at: float | None
-) -> tuple[bool, str]:
-    """Flip a checked stub to `Status: complete`, only after `quiet` exits 0, and remember what the checker wrote.
-
-    A first line of `Status: complete` is trusted only when the file is byte for byte what this checker flipped before; a worker that
-    sets the line itself (or edits a flipped file) has it put back to `Status: incomplete` and must wait out the quiet time again.
-    Returns (done, label): label is `flipped`, `already`, `quiet` timing words (`changing`, `deadline`) or `reset`."""
+def flip(run: state.Run, rel: str) -> None:
+    """A stub that passed its check gets `Status: complete` as its first line (only the checker does this)."""
     f = run.p(rel)
-    text = f.read_text(encoding="utf-8")
-    st = state.load_state(run)
-    head, sep, rest = text.partition("\n")
-    if head == "Status: complete":
-        if st.get("flipped", {}).get(rel) == state.sha256_bytes(text.encode("utf-8")):
-            return True, "already"
-        f.write_text(
-            "Status: incomplete" + sep + rest, encoding="utf-8"
-        )  # not the checker's own flip: back to a stub, mtime restarts
-        return False, "reset"
-    code, label = state.quiet_status(f, started_at=started_at)
-    if code != 0:
-        return False, label
-    flipped = "Status: complete" + sep + rest
-    f.write_text(flipped, encoding="utf-8")
-    st.setdefault("flipped", {})[rel] = state.sha256_bytes(flipped.encode("utf-8"))
-    state.save_state(run, st)
-    return True, "flipped"
+    head, sep, rest = f.read_text(encoding="utf-8").partition("\n")
+    if head != "Status: complete":
+        f.write_text("Status: complete" + sep + rest, encoding="utf-8")

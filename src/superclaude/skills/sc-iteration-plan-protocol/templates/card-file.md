@@ -12,6 +12,7 @@ Title: {{RF_PLACEHOLDER:m_title}}
 Repository: {{RF_PLACEHOLDER:m_repo}}
 Input: {{RF_PLACEHOLDER:m_input}}
 Input hash: {{RF_PLACEHOLDER:m_hash}}
+Card key: {{RF_PLACEHOLDER:m_card_key}}
 
 review-check: {{RF_PLACEHOLDER:review-check}}
 theme: {{RF_PLACEHOLDER:theme}}
@@ -36,4 +37,4 @@ needs: {{RF_PLACEHOLDER:needs}}
 open-questions: {{RF_PLACEHOLDER:open-questions}}
 <!-- cards-end -->
 
-<!-- Status: complete is set by the checker verb after the file has been quiet, never by the worker. -->
+<!-- Status: complete is set by the checker verb, never by the worker. -->

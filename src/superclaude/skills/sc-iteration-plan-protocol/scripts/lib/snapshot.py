@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import gh as ghmod
 from . import keys as keymod
-from . import tables
+from . import render, tables
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
 with open(SKILL_BASE / "data" / "vocabulary.json", encoding="utf-8") as _fh:
@@ -425,9 +425,8 @@ def branch_matches(name: str, pattern: str, number: int) -> bool:
 
 
 def branch_pattern(cfg: dict, facts: dict, key: str) -> str | None:
-    """The repository identity file's pattern when it holds one, else the config's, else none (no branch name is read)."""
-    ident = (facts["repositories"].get(key) or {}).get("identity_file") or {}
-    pat = ident.get("branch_issue_pattern") or cfg.get("branch_issue_pattern")
+    """The config's branch pattern, else none (no branch name is read)."""
+    pat = cfg.get("branch_issue_pattern")
     return pat if isinstance(pat, str) and "{number}" in pat else None
 
 
@@ -568,3 +567,116 @@ def carryover_rows(
             }
         )
     return rows
+
+
+# ---------------------------------------------------------------- refresh
+PR_NAMED = re.compile(r"(?i)(?:\bPRs?\s*#?|\bpull requests?\s*#?|/pull/)(\d+)")
+
+
+def named_pull_requests(cards_by_key: dict) -> dict:
+    """{(repository, pull request number): [card keys]} for every pull request a card names in its judgment lines."""
+    out: dict = {}
+    for key, card in cards_by_key.items():
+        text = " ".join(
+            str(v)
+            for f, v in card.items()
+            if f not in ("Title", "Repository", "Input", "Input hash", "Card key")
+            and f != "_line"
+        )
+        for m in PR_NAMED.finditer(text):
+            out.setdefault((card.get("Repository", ""), int(m.group(1))), []).append(
+                key
+            )
+    return out
+
+
+def refresh_text(
+    g: ghmod.Gh, cfg: dict, facts: dict, run_id: str, old: dict, new: dict, named: dict
+) -> tuple[str, dict]:
+    """(the text of `refresh.md`, the three counts). `old` is the snapshot that was current, `new` the pull that just finished: closed
+    since, opened since, changed since (a later `updated_at`), the default branch read again, and the live state of every pull request
+    a card names. Every GitHub read here is a read."""
+    before, after = old["issues.json"], new["json"]["issues.json"]
+    closed = sorted(set(before) - set(after), key=keymod.parse_key)
+    opened = sorted(set(after) - set(before), key=keymod.parse_key)
+    changed = sorted(
+        (
+            k
+            for k in set(before) & set(after)
+            if before[k].get("updated_at") != after[k].get("updated_at")
+        ),
+        key=keymod.parse_key,
+    )
+
+    def lines(keys: list, src: dict) -> list[str]:
+        return [
+            f"- {k}: {render.untrusted_title(src[k].get('title'))}" for k in keys
+        ] or ["- none"]
+
+    branches = []
+    for r in cfg["repositories"]:
+        was = (facts["repositories"].get(r["key"]) or {}).get("default_branch")
+        try:
+            body = g.api_json_optional(f"repos/{r['repo']}") or {}
+        except ghmod.GhError:
+            body = {}
+        now = render.untrusted_title(body.get("default_branch") or "")
+        was = render.untrusted_title(was or "")
+        if not now:
+            verdict = "not read"
+        elif not was:
+            verdict = f"`{now}` (none recorded at intake)"
+        elif now == was:
+            verdict = f"`{now}`, as at intake"
+        else:
+            verdict = f"`{now}`, changed from `{was}` at intake"
+        branches.append(f"- {r['key']} `{r['repo']}`: {verdict}")
+    prs = []
+    for (repo, number), keys in sorted(named.items()):
+        try:
+            pr = g.api_json_optional(f"repos/{repo}/pulls/{number}")
+        except ghmod.GhError:
+            pr = None
+        if not pr:
+            what = "not read"
+        elif pr.get("merged_at"):
+            base = render.untrusted_title((pr.get("base") or {}).get("ref"))
+            what = f"merged into `{base}`"
+        else:
+            what = str(pr.get("state", "unknown"))
+        title = render.untrusted_title((pr or {}).get("title"))
+        prs.append(
+            f"- {render.pr_ref(repo, number, title)}: {what}; named by {', '.join(keys)}"
+        )
+    text = "\n".join(
+        [
+            "# Refresh",
+            "",
+            f"Run: {run_id}",
+            f"Earlier snapshot: {old['stamp']}",
+            f"New snapshot: {new['stamp']}",
+            "",
+            "## Counts",
+            f"- Closed since: {len(closed)}",
+            f"- Opened since: {len(opened)}",
+            f"- Changed since (a later updatedAt): {len(changed)}",
+            f"- Pull requests named by a card: {len(prs)}",
+            "",
+            "## Closed since",
+            *lines(closed, before),
+            "",
+            "## Opened since",
+            *lines(opened, after),
+            "",
+            "## Changed since",
+            *lines(changed, after),
+            "",
+            "## Default branch",
+            *(branches or ["- none"]),
+            "",
+            "## Pull requests named by a card",
+            *(prs or ["- none"]),
+            "",
+        ]
+    )
+    return text, {"closed": len(closed), "opened": len(opened), "changed": len(changed)}

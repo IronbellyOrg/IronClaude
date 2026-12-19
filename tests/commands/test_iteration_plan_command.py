@@ -1,4 +1,4 @@
-"""Static tests for the /sc:iteration-plan command file (design sections 3 and 13, rules R1, R5, R7, R8, R14, R22).
+"""Static tests for the /sc:iteration-plan command file.
 
 Enforcement type: STATIC (command file text). The Activation section lives in the command file, not in the skill's SKILL.md,
 so these tests read the command.
@@ -30,8 +30,6 @@ USAGE_FLAGS = {
     "--resume",
     "--refresh",
     "--status",
-    "--take-over",
-    "--amend-config",
 }
 OPTIONS_HEADER = ["Flag", "Takes", "Default", "Meaning"]
 COMMAND_LINE = re.compile(r"^/sc:iteration-plan(?:\s|$)")
@@ -105,14 +103,14 @@ def test_activation_names_the_skill_and_both_paths():
     ), "the project path"
 
 
-def test_usage_names_the_seven_flags_and_no_wave_or_unattended_flag():
+def test_usage_names_the_five_flags_and_no_wave_or_unattended_flag():
     text = _command()
     block = _section(text, "Usage").split("```text", 1)[1].split("```", 1)[0]
     assert re.findall(r"^/sc:iteration-plan\b", block, re.M), (
         "usage lines start with the command"
     )
     assert set(re.findall(r"--[a-z-]+", block)) == USAGE_FLAGS, (
-        "the usage block names the seven flags and no other"
+        "the usage block names the five flags and no other"
     )
     assert "--wave" not in text and "--unattended" not in text, (
         "no --wave and no --unattended"

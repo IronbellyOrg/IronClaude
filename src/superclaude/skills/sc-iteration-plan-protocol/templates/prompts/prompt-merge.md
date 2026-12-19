@@ -27,6 +27,10 @@ Themes: one block per theme, in this shape.
 
 A theme is a category of work, not a repository. Every issue of every card is in exactly one theme. A theme holds at most @@LIMIT@@ issues: split a larger one into parts named `<name>/1`, `<name>/2`, and give every part the same feature and reason.
 
+## Mode place
+
+Only when the mode in the title is `place`: the stub already holds the themes and dependency lines of an earlier build, and the line `New issues to place` of the stub names the only issues you place. Put each one in an existing theme or in a new theme. You never change, move or remove a line that is already in the stub. Each existing theme ends with one fill marker: replace it with the rows `- <KEY> | <rank> | <one line of why>` of the new issues that join that theme, or with one empty line when none does. The marker after the last theme is for new themes, written in the shape above, or one empty line. The marker under Dependencies is for dependency lines of the new issues, or one empty line. A theme that would pass the size limit takes the issue in a new part of the same theme instead (`<name>/2`), with the same feature and reason. In mode merge, ignore this section.
+
 ## The features
 
 Each theme gets one feature, by these rules:

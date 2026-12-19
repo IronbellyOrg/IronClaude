@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""iterplan.py: the one driver of the iteration planning skill (design section 8, REQ 7.1 to 7.3).
+"""iterplan.py: the one driver of the iteration planning skill.
 
 Always run from the installed skill, from any working directory:
 
     uv run --no-project python "<skill base>/scripts/iterplan.py" <verb> --run <run dir> [...]
 
 Every verb prints exactly one `ITERPLAN <verb> <status> key=value ...` line (a wait, exit 5, adds one `DECISION NEEDED:` line
-after it), logs one line to record.md, and writes a hashed receipt that state.json is rebuilt from (every call of a verb that
-holds the run lock; a call refused for the lock writes nothing into the run). Verbs after `intake` hold the run lock; a verb that
-declares output files refuses to overwrite one a worker started unless `--rebuild` backs it up first. Exit codes: 0 done; 1 a check failed or a write did not read back; 2 usage, config or run-folder error;
-3 a GitHub read failed after three tries; 4 refused by a guard; 5 needs a person. Standard library only.
+after it) and logs one line to record.md. A checker verb marks its wave ended in state.json and clears every later wave.
+Exit codes: 0 done; 1 a check failed or a write did not read back; 2 usage, config or run-folder error; 3 a GitHub read failed
+after three tries; 4 refused by a guard; 5 needs a person. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -33,15 +34,14 @@ from lib import (  # noqa: E402
     cards,
     closeout,
     config,
+    handoffs,
     intake,
     links,
     live,
     mapcheck,
     planrecord,
     qa,
-    readycheck,  # noqa: E402
     render,
-    review,
     rulings,
     selection,
     snapshot,
@@ -53,10 +53,13 @@ from lib import (  # noqa: E402
     writeplan,
 )
 from lib import gh as ghmod  # noqa: E402
-from lib.branches import BranchError  # noqa: E402
+from lib import keys as keymod  # noqa: E402
 from lib.gh import GhError  # noqa: E402
 from lib.keys import KeysError  # noqa: E402
 from lib.tables import TablesError  # noqa: E402
+
+with open(state.SKILL_BASE / "data" / "vocabulary.json", encoding="utf-8") as _fh:
+    VOCAB = json.load(_fh)
 
 KNOWN_ERRORS = (
     intake.IntakeError,
@@ -67,10 +70,9 @@ KNOWN_ERRORS = (
     GhError,
     TablesError,
     KeysError,
-    BranchError,
 )
 
-# Every verb of REQ 7.5. A verb in this list that no module has registered is "not built in this version".
+# Every verb the driver knows. `register` refuses a name that is not in this list.
 ALL_VERBS = [
     "intake",
     "pull",
@@ -99,21 +101,8 @@ ALL_VERBS = [
     "brief",
     "ruling approve",
     "apply",
-    "ready-check",
-    "publish-prep",
     "status",
-    "prs",
-    "worker",
-    "quiet",
 ]
-# Verbs of waves this version leaves unbuilt: the wave whose "not built" line the run record gets (state.UNBUILT_WAVES).
-NOT_BUILT_WAVE = {
-    "build handoffs": 8,
-    "check handoffs": 8,
-    "publish-prep": 12,
-    "prepare place": None,
-    "prs": None,
-}
 
 
 # ---------------------------------------------------------------- results and registry
@@ -122,14 +111,6 @@ class Result:
     status: str = "ok"
     exit_code: int = 0
     kv: dict = field(default_factory=dict)
-    inputs: list = field(
-        default_factory=list
-    )  # run-relative paths hashed into the receipt
-    outputs: list = field(
-        default_factory=list
-    )  # run-relative paths hashed into the receipt
-    errors: list = field(default_factory=list)
-    extra: dict = field(default_factory=dict)
     wait: str = ""  # exit 5: the one DECISION NEEDED line
     block: str = (
         ""  # the result block (`status`): printed last, after the ITERPLAN line
@@ -146,8 +127,6 @@ class Verb:
     wave: int | None = None
     add_args: Callable | None = None
     needs_run: bool = True  # False only for verbs that make the run (intake)
-    writes: tuple = ()  # run-relative files this verb writes: a file a worker started is refused unless --rebuild
-    lock_skip: str = ""  # the name of a flag that lets the verb run without holding the lock (`worker --take-over`)
 
 
 VERBS: dict[str, Verb] = {}
@@ -159,12 +138,10 @@ def register(
     wave: int | None = None,
     add_args: Callable | None = None,
     needs_run: bool = True,
-    writes: tuple = (),
-    lock_skip: str = "",
 ) -> None:
     if name not in ALL_VERBS:
         raise ValueError(f"{name!r} is not a verb of the driver")
-    VERBS[name] = Verb(name, run, wave, add_args, needs_run, tuple(writes), lock_skip)
+    VERBS[name] = Verb(name, run, wave, add_args, needs_run)
 
 
 class UsageError(Exception):
@@ -184,7 +161,6 @@ class _Parser(argparse.ArgumentParser):
 class Ctx:
     args: argparse.Namespace
     run: state.Run | None
-    session: str
     now: object = None
 
     def config(self) -> dict:
@@ -192,7 +168,7 @@ class Ctx:
         p = self.run.p("config.lock.json")
         if not p.is_file():
             raise state.StateError(
-                "E-ITER-RUN-NOT-FOUND",
+                "E-ITER-USAGE",
                 "the run has no config.lock.json (intake has not run)",
                 2,
             )
@@ -200,7 +176,7 @@ class Ctx:
             return config.validate(json.loads(p.read_text(encoding="utf-8")))
         except ValueError as exc:
             raise state.StateError(
-                "E-ITER-RUN-NOT-FOUND", f"config.lock.json is not readable: {exc}", 2
+                "E-ITER-USAGE", f"config.lock.json is not readable: {exc}", 2
             ) from None
 
 
@@ -237,11 +213,6 @@ def split_verb(argv: list[str]) -> tuple[str | None, list[str]]:
     return argv[0], argv[1:]
 
 
-def session_id(explicit: str | None) -> str:
-    """The person's session: `--session`, else ITERPLAN_SESSION, else the plain word `session`."""
-    return explicit or os.environ.get("ITERPLAN_SESSION") or "session"
-
-
 def build_parser(verb: Verb | None, name: str) -> argparse.ArgumentParser:
     p = _Parser(prog=f"iterplan.py {name}", add_help=True)
     p.add_argument(
@@ -249,60 +220,19 @@ def build_parser(verb: Verb | None, name: str) -> argparse.ArgumentParser:
         help="the run folder"
         + ("" if verb is None or verb.needs_run else " (made by this verb)"),
     )
-    p.add_argument("--session", help="this session's id (else ITERPLAN_SESSION)")
-    if verb is not None and verb.writes:
-        p.add_argument(
-            "--rebuild",
-            action="store_true",
-            help="overwrite a file a worker started, after backing it up",
-        )
     if verb is not None and verb.add_args:
         verb.add_args(p)
     return p
 
 
 # ---------------------------------------------------------------- the run of one verb
-def _hash_paths(run: state.Run, rels: list) -> dict:
-    return {rel: state.sha256_file(run.p(rel)) for rel in rels}
-
-
-def _record(run: state.Run, verb: str, result: Result) -> None:
+def _record(run: state.Run, verb: Verb, result: Result) -> None:
+    """One line in the run's record log for every call of a verb."""
     kv = " ".join(f"{k}={fmt_value(v)}" for k, v in result.kv.items())
     state.append_record(
         run,
-        f"{state.iso(state.utc_now())} {verb} {result.status} exit={result.exit_code}"
+        f"{state.iso(state.utc_now())} {verb.name} {result.status} exit={result.exit_code}"
         + (f" {kv}" if kv else ""),
-    )
-
-
-RECEIPT_STATUS = {0: "ok", 1: "failed", 2: "error", 3: "error", 4: "refused", 5: "wait"}
-
-
-def _finish(run: state.Run | None, verb: Verb, result: Result, held: bool) -> None:
-    """One record line and one hashed receipt for every call of a verb that held the run lock.
-
-    Only a done verb (exit 0) or a failed check (exit 1) carries its wave: a refusal or a wait must never move a wave's
-    status, so its receipt has no wave and names the verb's wave in `extra`. A call refused for the lock writes nothing
-    into the run, which another session may hold.
-    """
-    if run is None or not held or not run.p("state.json").exists():
-        return
-    _record(run, verb.name, result)
-    wave = verb.wave if result.exit_code in (0, 1) else None
-    extra = (
-        dict(result.extra)
-        if wave is not None or verb.wave is None
-        else {**result.extra, "verb_wave": verb.wave}
-    )
-    state.write_receipt(
-        run,
-        verb.name,
-        wave,
-        RECEIPT_STATUS[result.exit_code],
-        _hash_paths(run, result.inputs),
-        _hash_paths(run, result.outputs),
-        result.errors,
-        extra,
     )
 
 
@@ -313,41 +243,7 @@ def _error_result(exc: Exception) -> Result:
         "error",
         getattr(exc, "exit_code", 2),
         {"code": code, "message": message},
-        errors=[f"{code}: {message}"],
     )
-
-
-def not_built(name: str, argv: list[str]) -> int:
-    """A verb of a later increment: exit 2 saying so; with a held run it also writes the wave's not-built line (wave 13 reads it)."""
-    wave = NOT_BUILT_WAVE.get(name)
-    message = (
-        state.UNBUILT_LINE.format(n=wave)
-        if wave is not None
-        else f"verb {name} is not built in this version"
-    )
-    try:
-        known = _loose(argv)
-        if known.get("run") and wave is not None:
-            run = state.open_run(known["run"])
-            state.hold(run, session_id(known.get("session")))
-            if not state.has_unbuilt_line(run, wave):
-                state.append_record(run, message)
-    except KNOWN_ERRORS:
-        pass  # the verb is not built either way; a run problem is reported by the verbs that are
-    emit(name, "not-built", {"message": message})
-    return 2
-
-
-def _loose(argv: list[str]) -> dict:
-    """--run and --session from the arguments of a verb that is not built (its own flags are not parsed)."""
-    known: dict = {}
-    for i, tok in enumerate(argv):
-        if tok in ("--run", "--session") and i + 1 < len(argv):
-            known[tok[2:]] = argv[i + 1]
-        elif tok.startswith(("--run=", "--session=")):
-            k, _, v = tok[2:].partition("=")
-            known[k] = v
-    return known
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -372,41 +268,28 @@ def _main(argv: list[str] | None = None) -> int:
             },
         )
         return 2
-    if name not in ALL_VERBS:
+    verb = VERBS.get(name)
+    if verb is None:
         emit(
             name,
             "error",
             {"code": "E-ITER-USAGE", "message": f"{name!r} is not a verb"},
         )
         return 2
-    verb = VERBS.get(name)
-    if verb is None:
-        return not_built(name, rest)
     run = None
-    held = False
     try:
         args = build_parser(verb, name).parse_args(rest)
-        session = session_id(args.session)
         if verb.needs_run:
             if not args.run:
                 raise UsageError("--run <run dir> is required")
             run = state.open_run(args.run)
-            if verb.lock_skip and getattr(args, verb.lock_skip, False):
-                state.refuse_if_stopped(
-                    run
-                )  # the verb moves the lock itself and hands the run back in its result
-            else:
-                state.hold(run, session)
-                held = True
-            for rel in verb.writes:
-                state.check_overwrite(run, name, rel, args.rebuild)
-        result = verb.run(Ctx(args, run, session, state.utc_now()))
+        result = verb.run(Ctx(args, run, state.utc_now()))
     except UsageError as exc:
         result = Result("error", 2, {"code": "E-ITER-USAGE", "message": exc.message})
     except KNOWN_ERRORS as exc:
         result = _error_result(exc)
     if result.run is not None:
-        run, held = result.run, True
+        run = result.run
     kv = dict(result.kv)
     if run:
         kv.setdefault("run", run.id)
@@ -414,15 +297,15 @@ def _main(argv: list[str] | None = None) -> int:
             "dir", str(run.path)
         )  # the absolute run folder, for a worker prompt
     emit(name, result.status, kv, result.wait, result.block)
-    try:
-        _finish(run, verb, result, held)
-    except KNOWN_ERRORS + (OSError,) as exc:
-        sys.stderr.write(f"iterplan: could not log the verb: {exc}\n")
-        return result.exit_code or 1
+    if run is not None and run.p("state.json").exists():
+        try:
+            _record(run, verb, result)
+        except OSError as exc:
+            sys.stderr.write(f"iterplan: could not log the verb: {exc}\n")
     return result.exit_code
 
 
-# ---------------------------------------------------------------- shared verbs: ruling add, ruling list, quiet
+# ---------------------------------------------------------------- shared verbs: ruling add, ruling list
 def ruling_context(
     run: state.Run, cfg: dict | None = None, facts: dict | None = None
 ) -> dict:
@@ -487,6 +370,11 @@ def _ruling_add(ctx: Ctx) -> Result:
         supersedes=a.supersedes,
         now=ctx.now,
     )
+    fed = [
+        int(w) for w, kinds in VOCAB["ruling_kinds_by_wave"].items() if a.kind in kinds
+    ]
+    if fed:
+        state.clear_from(ctx.run, min(fed))  # a ruling clears the waves it feeds
     return Result(
         "ok",
         0,
@@ -495,9 +383,8 @@ def _ruling_add(ctx: Ctx) -> Result:
             "kind": row["kind"],
             "key": row["key"],
             "by": row["by"],
-            "plan_hash": state.plan_code(ctx.run),
+            "plan_code": state.plan_code(ctx.run),
         },
-        outputs=["rulings.tsv"],
     )
 
 
@@ -517,141 +404,43 @@ def _ruling_list(ctx: Ctx) -> Result:
     return Result("ok", 0, {"count": len(rows)})
 
 
-def _quiet_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("file", help="a file in the run folder")
-    p.add_argument(
-        "--started-at",
-        type=float,
-        help="epoch seconds when the worker started (for the deadline)",
-    )
-
-
-def _quiet(ctx: Ctx) -> Result:
-    target = ctx.run.p(ctx.args.file)
-    if not target.is_file():
-        raise state.StateError(
-            "E-ITER-RUN-NOT-FOUND",
-            f"{ctx.args.file} is not a file in the run folder",
-            2,
-        )
-    code, label = state.quiet_status(target, started_at=ctx.args.started_at)
-    return Result("ok" if code == 0 else label, code, {"label": label})
-
-
 register("ruling add", _ruling_add, None, _ruling_add_args)
 register("ruling list", _ruling_list, None, _ruling_list_args)
-register("quiet", _quiet, None, _quiet_args)
 
 
 # ---------------------------------------------------------------- intake (wave 0)
 def _intake_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--config",
-        help="the team file (else the one recorded in the run, else the install default)",
+        help="the team file (else the install default)",
     )
     p.add_argument(
         "--iteration",
         help="the board title of the target iteration (else the next one by start date)",
     )
-    p.add_argument(
-        "--amend", action="store_true", help="take in an edited team file (needs --run)"
-    )
-    p.add_argument(
-        "--session-model",
-        dest="session_model",
-        help="the session's model, for record.md",
-    )
 
 
 def _intake(ctx: Ctx) -> Result:
-    """Wave 0. A new run when `--run` is absent; with `--run` it continues the same run (after a branch-role ruling) or, with
-    `--amend`, takes in an edited team file. Nothing is written until every live read that can stop the run has passed."""
+    """Wave 0: every live read that can stop the run, then a new run folder. Nothing is written until they have all passed."""
     a = ctx.args
-    run = None
     try:
-        if a.amend and not a.run:
-            raise UsageError("--amend needs --run <run dir>")
-        existing = None
-        if a.run:
-            existing = state.open_run(a.run)
-            state.hold(existing, ctx.session)
-        recorded = None
-        if existing is not None and existing.p("facts.json").is_file():
-            recorded = json.loads(existing.p("facts.json").read_text(encoding="utf-8"))
-        path = (
-            a.config
-            or (
-                recorded
-                and (recorded["config"]["pointer"] or recorded["config"]["path"])
-            )
-            or None
-        )
-        loaded = config.load(path)
-        if (
-            existing is not None
-            and not a.amend
-            and state.sha256_file(existing.p("config.lock.json")) != loaded["sha256"]
-        ):
-            raise intake.IntakeError(
-                "E-ITER-CONFIG-INVALID",
-                "the team file changed since the run was made: use intake --amend",
-                2,
-            )
-        if a.amend:
-            intake.config_diff(
-                json.loads(existing.p("config.lock.json").read_text(encoding="utf-8")),
-                json.loads(Path(loaded["path"]).read_bytes()),
-            )
-        wanted = a.iteration or (recorded["iteration"]["title"] if recorded else None)
-        rows = intake.load_rulings(existing) if existing is not None else []
-        facts, waits = intake.gather(
-            ghmod.Gh(loaded["config"]), loaded, rows, wanted, ctx.now, recorded
-        )
-        changed: list = []
-        if existing is None:
-            model = (
-                a.session_model or os.environ.get("ANTHROPIC_MODEL") or "not reported"
-            )
-            run = intake.write_new_run(
-                loaded["config"], loaded, facts, ctx.session, model, ctx.now
-            )
-        else:
-            run = existing
-            if a.amend:
-                changed = intake.amend(run, loaded, ctx.now)
-            intake.write_facts(run, facts)
-            intake.ensure_unbuilt_lines(run)
+        loaded = config.load(a.config or None)
+        facts = intake.gather(ghmod.Gh(loaded["config"]), loaded, a.iteration, ctx.now)
+        model = os.environ.get("ANTHROPIC_MODEL") or "not reported"
+        run = intake.write_new_run(loaded["config"], loaded, facts, model, ctx.now)
     except KNOWN_ERRORS as exc:
-        res = _error_result(exc)
-        res.run = run
-        return res
-    watched = [k for k, r in facts["repositories"].items() if r["watcher_ready"]]
-    kv = {
-        "iteration": render.untrusted_title(facts["iteration"]["title"]),
-        "repositories": len(facts["repositories"]),
-        "watcher_ready": ",".join(watched) or "none",
-        "approver_rule": ",".join(
-            f"{k}:{r['approver_rule']}"
-            for k, r in facts["repositories"].items()
-            if r["watched"]
-        )
-        or "none",
-        "project_write": facts["project_write"],
-        "review_engine": "ok",
-    }
-    if a.amend:
-        kv["config_changes"] = ",".join(changed) or "none"
-    outputs = ["facts.json", "config.lock.json", "record.md"]
-    if waits:
-        return Result(
-            "wait",
-            5,
-            {**kv, "unresolved_roles": len(waits)},
-            outputs=outputs,
-            wait=intake.wait_text(waits),
-            run=run,
-        )
-    return Result("ok", 0, kv, outputs=outputs, run=run)
+        return _error_result(exc)
+    state.end_wave(run, 0)
+    return Result(
+        "ok",
+        0,
+        {
+            "iteration": render.untrusted_title(facts["iteration"]["title"]),
+            "repositories": len(facts["repositories"]),
+            "project_write": facts["project_write"],
+        },
+        run=run,
+    )
 
 
 register("intake", _intake, 0, _intake_args, needs_run=False)
@@ -662,7 +451,7 @@ def _facts(ctx: Ctx) -> dict:
     p = ctx.run.p("facts.json")
     if not p.is_file():
         raise state.StateError(
-            "E-ITER-RUN-NOT-FOUND", "the run has no facts.json (intake has not run)", 2
+            "E-ITER-USAGE", "the run has no facts.json (intake has not run)", 2
         )
     return json.loads(p.read_text(encoding="utf-8"))
 
@@ -675,27 +464,30 @@ def _no_snapshot() -> Result:
             "code": "E-ITER-SNAPSHOT-COUNT",
             "message": "no complete snapshot: run pull first",
         },
-        errors=["E-ITER-SNAPSHOT-COUNT: no complete snapshot"],
     )
 
 
 def _pull_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--refresh", action="store_true", help="not built in this version")
+    p.add_argument(
+        "--refresh",
+        action="store_true",
+        help="pull again over a finished snapshot, write refresh.md and clear waves 2 and later (rerun from prepare)",
+    )
 
 
 def _pull(ctx: Ctx) -> Result:
-    if ctx.args.refresh:
-        return Result(
-            "not-built", 2, {"message": "pull --refresh is not built in this version"}
-        )
     cfg, facts = ctx.config(), _facts(ctx)
+    old = snapshot.load_current(ctx.run) if ctx.args.refresh else None
+    if ctx.args.refresh and old is None:
+        return _no_snapshot()
     stamp = ctx.now.strftime("%Y%m%dT%H%M%SZ")
     n = 1
     while ctx.run.p("snapshot", stamp).exists():
         n += 1
         stamp = f"{ctx.now.strftime('%Y%m%dT%H%M%SZ')}-{n}"
+    g = ghmod.Gh(cfg)
     try:
-        out = snapshot.pull(ghmod.Gh(cfg), cfg, facts, stamp)
+        out = snapshot.pull(g, cfg, facts, stamp)
     except (
         snapshot.SnapshotError
     ) as exc:  # the previous snapshot stays current; nothing was written
@@ -703,10 +495,11 @@ def _pull(ctx: Ctx) -> Result:
             "failed",
             1,
             {"code": exc.code, "message": exc.message},
-            errors=[f"{exc.code}: {exc.message}"],
-            extra={"count_agrees": False},
         )
-    files = snapshot.write_pull(ctx.run, out)
+    if old is not None:
+        return _refresh(ctx, cfg, facts, g, old, out)
+    snapshot.write_pull(ctx.run, out)
+    state.clear_from(ctx.run, 1)
     return Result(
         "ok",
         0,
@@ -719,8 +512,38 @@ def _pull(ctx: Ctx) -> Result:
             "board_items": len(out["board"]),
             "count_agrees": "yes",
         },
-        outputs=files,
-        extra={"count_agrees": True, "stamp": stamp},
+    )
+
+
+def _refresh(ctx: Ctx, cfg: dict, facts: dict, g, old: dict, out: dict) -> Result:
+    """`pull --refresh`: the new snapshot becomes current, `refresh.md` says what changed, the carryover and ongoing tables are read again
+    from it, and waves 2 and later are not ended: the session reruns from `prepare` (a card whose issue did not change is reused)."""
+    named = snapshot.named_pull_requests(cards.load_cards(ctx.run))
+    text, counts = snapshot.refresh_text(g, cfg, facts, ctx.run.id, old, out, named)
+    snapshot.write_pull(ctx.run, out)
+    ctx.run.p("refresh.md").write_text(text, encoding="utf-8")
+    snap = snapshot.load_current(ctx.run)
+    if ctx.run.p("carryover.tsv").is_file():
+        tables.write(
+            ctx.run.p("carryover.tsv"),
+            snapshot.carryover_rows(
+                g, cfg, facts, snap, tables.read(ctx.run.p("board.tsv"))
+            ),
+        )
+    if ctx.run.p("ongoing.tsv").is_file():
+        tables.write(
+            ctx.run.p("ongoing.tsv"), snapshot.ongoing_rows(g, cfg, facts, snap)
+        )
+    state.clear_from(ctx.run, 2)
+    return Result(
+        "ok",
+        0,
+        {
+            "stamp": out["stamp"],
+            "refresh": "yes",
+            **counts,
+            "named_pull_requests": len(named),
+        },
     )
 
 
@@ -737,12 +560,12 @@ def _carryover(ctx: Ctx) -> Result:
                 "code": "E-ITER-SNAPSHOT-COUNT",
                 "message": "the board read is incomplete",
             },
-            errors=["E-ITER-SNAPSHOT-COUNT: the board read is incomplete"],
         )
     rows = snapshot.carryover_rows(
         ghmod.Gh(cfg), cfg, facts, snap, tables.read(ctx.run.p("board.tsv"))
     )
     tables.write(ctx.run.p("carryover.tsv"), rows)
+    state.clear_from(ctx.run, 1)
     return Result(
         "ok",
         0,
@@ -751,7 +574,6 @@ def _carryover(ctx: Ctx) -> Result:
             "from_closeout_note": sum(r["source"] == "closeout-note" for r in rows),
             "needs_status_note": sum(r["needs_status_note"] == "yes" for r in rows),
         },
-        outputs=["carryover.tsv"],
     )
 
 
@@ -777,9 +599,8 @@ def _ongoing(ctx: Ctx) -> Result:
                 "code": "E-ITER-SNAPSHOT-COUNT",
                 "message": "ongoing rows differ from the open in-scope issues",
             },
-            errors=["ongoing rows differ from the open in-scope issues"],
-            outputs=["ongoing.tsv"],
         )
+    state.end_wave(ctx.run, 1)
     return Result(
         "ok",
         0,
@@ -787,7 +608,6 @@ def _ongoing(ctx: Ctx) -> Result:
             "count": len(rows),
             "picked_up": sum(r["picked_up"] == "picked-up" for r in rows),
         },
-        outputs=["ongoing.tsv"],
     )
 
 
@@ -800,132 +620,8 @@ register("carryover", _carryover, 1)
 register("ongoing", _ongoing, 1)
 
 
-# ---------------------------------------------------------------- worker waves (2, 3, 4 and 9)
-def _worker_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "--id",
-        dest="worker_id",
-        help="the worker id (letters, digits, dot, underscore, hyphen)",
-    )
-    p.add_argument("--wave", type=int, help="the worker wave: 2, 3, 4 or 9")
-    p.add_argument(
-        "--prompt",
-        help="the run-relative prompt file the worker reads first (a new file name for a replacement)",
-    )
-    p.add_argument(
-        "--stub",
-        action="append",
-        default=[],
-        help="a stub file the worker fills; one per output file",
-    )
-    p.add_argument(
-        "--input",
-        action="append",
-        default=[],
-        dest="inputs",
-        help="a file the job reads; repeatable",
-    )
-    p.add_argument(
-        "--root",
-        default=".",
-        help="the checkout the session runs in (for the agent copy it would use)",
-    )
-    p.add_argument(
-        "--end-check",
-        action="store_true",
-        dest="end_check",
-        help="close the wave: check every stub, remove the pointers",
-    )
-    p.add_argument(
-        "--take-over",
-        action="store_true",
-        dest="take_over",
-        help="restub the unfinished jobs and move the lock to this session",
-    )
-
-
-def _config_path(ctx: Ctx) -> str:
-    return _facts(ctx)["config"]["path"]
-
-
-def _worker(ctx: Ctx) -> Result:
-    a = ctx.args
-    if a.take_over:
-        state.take_over(ctx.run, ctx.session)
-        restored = workers.abandon_started(ctx.run)
-        return Result(
-            "ok",
-            0,
-            {"abandoned": len(restored), "lock": "moved"},
-            outputs=["workers.tsv"],
-            run=ctx.run,
-        )
-    if a.wave is None:
-        raise UsageError("--wave is required")
-    if a.end_check:
-        res = workers.end_check(ctx.run, a.wave, _config_path(ctx))
-        if res["failed"]:
-            workers.failed_jobs_stall(ctx.run, res["failed"])
-            first = res["failed"][0]
-            return Result(
-                "failed",
-                1,
-                {
-                    "wave": a.wave,
-                    "filled": len(res["filled"]),
-                    "failed": len(res["failed"]),
-                    "worker": first["worker_id"],
-                    "why": first["why"],
-                },
-                errors=[f"{f['worker_id']}: {f['why']}" for f in res["failed"]],
-                outputs=["workers.tsv"],
-            )
-        return Result(
-            "ok",
-            0,
-            {"wave": a.wave, "filled": len(res["filled"])},
-            outputs=["workers.tsv"],
-        )
-    if not a.worker_id or not a.prompt:
-        raise UsageError("--id and --prompt are required to start a worker")
-    pre = workers.start_wave(ctx.run, a.wave, a.root, _config_path(ctx))
-    ptr = workers.register_worker(
-        ctx.run,
-        a.wave,
-        a.worker_id,
-        a.prompt,
-        a.stub,
-        a.inputs,
-        ctx.session,
-        state.iso(ctx.now),
-    )
-    return Result(
-        "ok",
-        0,
-        {
-            "worker": a.worker_id,
-            "wave": a.wave,
-            "agent_copy": pre["copy"],
-            "stubs": len(a.stub),
-            "pointer": ptr.name,
-        },
-        outputs=["workers.tsv"],
-    )
-
-
-register("worker", _worker, None, _worker_args, lock_skip="take_over")
-
-
 # ---------------------------------------------------------------- the card wave (2)
 TEMPLATES = state.SKILL_BASE / "templates"
-
-
-def _prepare_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "--root",
-        default=".",
-        help="the checkout the session runs in (for the agent copy the workers would use)",
-    )
 
 
 def _list_text(pairs: list[tuple[str, str]]) -> str:
@@ -935,8 +631,11 @@ def _list_text(pairs: list[tuple[str, str]]) -> str:
 
 
 def _prepare(ctx: Ctx) -> Result:
-    """Wave 2: the issue inputs, the batches, the card stubs, the prompts and one worker per batch."""
-    cfg = ctx.config()
+    """Wave 2: the issue inputs, the batches, the card stubs, the prompts and one worker per batch.
+
+    An issue whose card key matches a finished card (this run's, or the newest other run's) gets that card whole in `cards/reused.md`
+    and no worker; only the other issues go into batches."""
+    cfg, facts = ctx.config(), _facts(ctx)
     snap = snapshot.load_current(ctx.run)
     if snap is None or not ctx.run.p("keys.tsv").is_file():
         return _no_snapshot()
@@ -948,15 +647,7 @@ def _prepare(ctx: Ctx) -> Result:
     ]
     if not rows:
         return Result("ok", 0, {"batches": 0, "issues": 0})
-    plan = cards.batches(rows)
-    pre = workers.preflight(ctx.args.root)
-    if not pre["run"]:
-        raise workers.stalled(pre["cause"])
-    stub_rels = [f"cards/batch-{i:02d}.md" for i in range(1, len(plan) + 1)]
-    for rel in stub_rels:
-        state.check_overwrite(ctx.run, "prepare", rel, ctx.args.rebuild)
-    if any(r["wave"] == "2" for r in workers._workers(ctx.run)):
-        workers.reset_wave(ctx.run, 2)
+    state.clear_from(ctx.run, 2)
     carry = (
         {r["key"]: r for r in tables.read(ctx.run.p("carryover.tsv"))}
         if ctx.run.p("carryover.tsv").is_file()
@@ -970,47 +661,78 @@ def _prepare(ctx: Ctx) -> Result:
     g = ghmod.Gh(cfg)
     card_tpl = (TEMPLATES / "card-file.md").read_text(encoding="utf-8")
     prompt_tpl = (TEMPLATES / "prompts" / "prompt-card.md").read_text(encoding="utf-8")
-    manifest, stubs_written, outputs = [], {}, ["manifest.tsv"]
+    # every issue gets its input file and its card key; a card finished by an earlier build with the same key is copied, not judged again
+    info: dict[str, dict] = {}
+    for r in rows:
+        rel = f"inputs/{r['key']}.md"
+        repo = next(
+            c["repo"]
+            for c in cfg["repositories"]
+            if c["key"] == r["key"].rsplit("-", 1)[0]
+        )
+        text = cards.input_file_text(
+            r,
+            snap["issues.json"][r["key"]],
+            cards.read_comments(g, repo, int(r["number"])),
+            carry.get(r["key"]),
+            ongoing.get(r["key"]),
+        )
+        ctx.run.p(rel).parent.mkdir(parents=True, exist_ok=True)
+        ctx.run.p(rel).write_text(text, encoding="utf-8")
+        info[r["key"]] = {
+            "key": r["key"],
+            "title": r["title"],
+            "repo": repo,
+            "input": rel,
+            "hash": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "card_key": cards.card_key(text, cfg),
+        }
+    pool: dict = {}
+    older = cards.newest_other_run(ctx.run)
+    for folder in ([older.joinpath("cards")] if older else []) + [ctx.run.p("cards")]:
+        pool.update(cards.finished_cards(folder))  # this run's own cards win
+    for old in [
+        *ctx.run.p("cards").glob("*.md"),
+        *ctx.run.p("stubs", "cards").glob("*.md"),
+    ]:
+        old.unlink()  # a leftover card file from an earlier build cannot stand in for a fresh card
+    for old in ctx.run.p("prompts").glob("card-*.md"):
+        old.unlink()  # nor can its prompt send a worker to a batch that no longer exists
+    table, known = cards.check_context(ctx.run, cfg, facts)
+    reused: dict[str, str] = {}
+    for r in rows:
+        hit = pool.get(info[r["key"]]["card_key"])
+        if not hit or hit[0] != r["key"]:
+            continue
+        card = cards.parse_cards(hit[1]).get(r["key"], {})
+        if card.get("Input hash") == info[r["key"]]["hash"] and not cards.check_card(
+            r["key"], card, cfg, known, table
+        ):  # reused only when it still passes the checks of this run
+            reused[r["key"]] = hit[1]
+    plan = cards.batches([r for r in rows if r["key"] not in reused])
+    manifest = []
     jobs = []
+    if reused:
+        ctx.run.p("cards").mkdir(parents=True, exist_ok=True)
+        blocks = [reused[k] for k in sorted(reused, key=keymod.parse_key)]
+        ctx.run.p(cards.REUSED_FILE).write_text(
+            cards.reused_text(ctx.run.id, blocks), encoding="utf-8"
+        )
+        manifest += [
+            {"key": k, "input_file": info[k]["input"], "batch": cards.REUSED}
+            for k in sorted(reused, key=keymod.parse_key)
+        ]
     for i, batch in enumerate(plan, 1):
         nn = f"{i:02d}"
-        items = []
-        for r in batch:
-            rel = f"inputs/{r['key']}.md"
-            repo = next(
-                c["repo"]
-                for c in cfg["repositories"]
-                if c["key"] == r["key"].rsplit("-", 1)[0]
-            )
-            ctx.run.p(rel).parent.mkdir(parents=True, exist_ok=True)
-            ctx.run.p(rel).write_text(
-                cards.input_file_text(
-                    r,
-                    snap["issues.json"][r["key"]],
-                    cards.read_comments(g, repo, int(r["number"])),
-                    carry.get(r["key"]),
-                    ongoing.get(r["key"]),
-                ),
-                encoding="utf-8",
-            )
-            outputs.append(rel)
-            manifest.append({"key": r["key"], "input_file": rel, "batch": nn})
-            items.append(
-                {
-                    "key": r["key"],
-                    "title": r["title"],
-                    "repo": repo,
-                    "input": rel,
-                    "hash": state.sha256_file(ctx.run.p(rel)),
-                }
-            )
+        items = [info[r["key"]] for r in batch]
+        manifest += [
+            {"key": it["key"], "input_file": it["input"], "batch": nn} for it in items
+        ]
         stub_rel = f"cards/batch-{nn}.md"
-        ctx.run.p("cards").mkdir(exist_ok=True)
-        text = cards.stub_text(card_tpl, i, ctx.run.id, items)
-        ctx.run.p(stub_rel).write_text(text, encoding="utf-8")
-        stubs_written[stub_rel] = state.sha256_file(ctx.run.p(stub_rel))
-        earlier = workers.worker_ids_for(ctx.run, stub_rel)
-        wid = f"card-{nn}" + (f"-r{len(earlier)}" if earlier else "")
+        cards.write_stub(
+            ctx.run, stub_rel, cards.stub_text(card_tpl, i, ctx.run.id, items)
+        )
+        wid = f"card-{nn}"
         prompt_rel = f"prompts/{wid}.md"
         try:
             prompt = cards.fill_prompt(
@@ -1031,59 +753,34 @@ def _prepare(ctx: Ctx) -> Result:
                 },
             )
         except ValueError as exc:
-            return Result("failed", 1, {"message": str(exc)}, errors=[str(exc)])
+            return Result(
+                "failed",
+                1,
+                {"message": str(exc)},
+            )
         ctx.run.p("prompts").mkdir(exist_ok=True)
         ctx.run.p(prompt_rel).write_text(prompt, encoding="utf-8")
-        outputs += [stub_rel, prompt_rel]
         jobs.append((wid, prompt_rel, stub_rel, [it["input"] for it in items]))
     tables.write(ctx.run.p("manifest.tsv"), manifest)
-    st = state.load_state(ctx.run)
-    st.setdefault("stubs", {}).update(stubs_written)
-    state.save_state(ctx.run, st)
-    workers.start_wave(ctx.run, 2, ctx.args.root, _config_path(ctx))
-    for wid, prompt_rel, stub_rel, inputs in jobs:
-        workers.register_worker(
-            ctx.run,
-            2,
-            wid,
-            prompt_rel,
-            [stub_rel],
-            inputs,
-            ctx.session,
-            state.iso(ctx.now),
-        )
     return Result(
         "ok",
         0,
         {
             "batches": len(plan),
-            "issues": len(manifest),
+            "issues": len(manifest) - len(reused),
             "workers": len(jobs),
-            "agent_copy": pre["copy"],
+            "reused": len(reused),
         },
-        outputs=outputs + ["workers.tsv"],
     )
 
 
-def _started_epoch(ctx: Ctx, stub_rel: str) -> float | None:
-    from datetime import datetime, timezone
-
-    times = [
-        r["started_at"]
-        for r in workers._workers(ctx.run)
-        if r["stub"] == stub_rel and r["state"] in ("started", "filled")
-    ]
-    if not times:
-        return None
-    return (
-        datetime.strptime(times[-1], "%Y-%m-%dT%H:%M:%SZ")
-        .replace(tzinfo=timezone.utc)
-        .timestamp()
-    )
+def _flip_all(ctx: Ctx, files: list) -> None:
+    for rel in files:
+        cards.flip(ctx.run, rel)
 
 
 def _check_cards(ctx: Ctx) -> Result:
-    """Judge every batch file; only when all pass and each file is quiet does the first line flip to `Status: complete`."""
+    """Judge every batch file once; when all pass, each first line flips to `Status: complete` and wave 2 ends."""
     cfg, facts = ctx.config(), _facts(ctx)
     problems, files = cards.check_batches(ctx.run, cfg, facts)
     if problems:
@@ -1091,37 +788,21 @@ def _check_cards(ctx: Ctx) -> Result:
             "failed",
             1,
             {"problems": len(problems), "first": problems[0]},
-            errors=problems,
-            inputs=files,
         )
-    waiting = []
-    for rel in files:
-        done, label = cards.flip_when_quiet(ctx.run, rel, _started_epoch(ctx, rel))
-        if not done:
-            waiting.append((rel, label))
-    if waiting:
-        why = (
-            "a worker flipped the status itself"
-            if waiting[0][1] == "reset"
-            else waiting[0][1]
-        )
-        return Result(
-            "failed",
-            1,
-            {"waiting": len(waiting), "why": why, "file": waiting[0][0]},
-            errors=[f"{r}: {w}" for r, w in waiting],
-            inputs=files,
-        )
+    _flip_all(ctx, files)
+    state.end_wave(ctx.run, 2)
     n = sum(
         len(cards.parse_cards(ctx.run.p(rel).read_text(encoding="utf-8")))
         for rel in files
     )
     return Result(
-        "ok", 0, {"batches": len(files), "cards": n}, inputs=files, outputs=files
+        "ok",
+        0,
+        {"batches": len(files), "cards": n},
     )
 
 
-register("prepare", _prepare, 2, _prepare_args, writes=("manifest.tsv",))
+register("prepare", _prepare, 2)
 register("check cards", _check_cards, 2)
 
 
@@ -1129,41 +810,46 @@ register("check cards", _check_cards, 2)
 def _prepare_merge(ctx: Ctx) -> Result:
     """Wave 3: the `buckets.md` stub with the config's features pasted in, the merge prompt and the merge worker."""
     cfg = ctx.config()
-    if not state.ends_2(ctx.run):
+    if not state.ended(ctx.run, 2):
         return Result(
             "failed",
             1,
             {"message": "the cards are not complete: run check cards first"},
-            errors=["wave 2 has not ended"],
         )
     manifest = tables.read(ctx.run.p("manifest.tsv"))
-    pre = workers.preflight(ctx.args.root)
-    if not pre["run"]:
-        raise workers.stalled(pre["cause"])
     stub_rel = "plan/buckets.md"
-    if any(r["wave"] == "3" for r in workers._workers(ctx.run)):
-        workers.reset_wave(ctx.run, 3)
-    ctx.run.p("plan").mkdir(exist_ok=True)
+    state.clear_from(ctx.run, 3)
     text = themes.stub_text(
         (TEMPLATES / "buckets.md").read_text(encoding="utf-8"),
         ctx.run.id,
         len(manifest),
         cfg,
     )
-    ctx.run.p(stub_rel).write_text(text, encoding="utf-8")
-    inputs = sorted({m["batch"] for m in manifest})
-    input_rels = [f"cards/batch-{b}.md" for b in inputs] + ["manifest.tsv"]
-    earlier = workers.worker_ids_for(ctx.run, stub_rel)
-    wid = "merge-01" + (f"-r{len(earlier)}" if earlier else "")
-    prompt_rel = f"prompts/{wid}.md"
+    cards.write_stub(ctx.run, stub_rel, text)
+    wid = "merge-01"
+    err = _merge_prompt(ctx, cfg, "merge", wid, stub_rel, len(manifest))
+    if err:
+        return err
+    return Result(
+        "ok",
+        0,
+        {"worker": wid, "issues": len(manifest), "features": len(cfg["features"])},
+    )
+
+
+def _merge_prompt(
+    ctx: Ctx, cfg: dict, mode: str, wid: str, stub_rel: str, count: int
+) -> Result | None:
+    """Write `prompts/<wid>.md` from the merge prompt (mode merge or place); a Result only when the prompt cannot be filled."""
+    input_rels = cards.card_files(ctx.run) + ["manifest.tsv"]
     try:
         prompt = cards.fill_prompt(
             (TEMPLATES / "prompts" / "prompt-merge.md").read_text(encoding="utf-8"),
             {
-                "MODE": "merge",
+                "MODE": mode,
                 "RUN": ctx.run.id,
                 "STUB": stub_rel,
-                "COUNT": str(len(manifest)),
+                "COUNT": str(count),
                 "LIMIT": str(themes.THEME_SIZE_LIMIT),
                 "INPUTS": "\n".join(f"  - `{r}`" for r in input_rels),
                 "FEATURES": themes.features_text(cfg),
@@ -1171,38 +857,61 @@ def _prepare_merge(ctx: Ctx) -> Result:
             },
         )
     except ValueError as exc:
-        return Result("failed", 1, {"message": str(exc)}, errors=[str(exc)])
+        return Result("failed", 1, {"message": str(exc)})
     ctx.run.p("prompts").mkdir(exist_ok=True)
-    ctx.run.p(prompt_rel).write_text(prompt, encoding="utf-8")
-    st = state.load_state(ctx.run)
-    st.setdefault("stubs", {})[stub_rel] = state.sha256_file(ctx.run.p(stub_rel))
-    state.save_state(ctx.run, st)
-    workers.start_wave(ctx.run, 3, ctx.args.root, _config_path(ctx))
-    workers.register_worker(
-        ctx.run,
-        3,
-        wid,
-        prompt_rel,
-        [stub_rel],
-        input_rels,
-        ctx.session,
-        state.iso(ctx.now),
+    ctx.run.p(f"prompts/{wid}.md").write_text(prompt, encoding="utf-8")
+    return None
+
+
+def _prepare_place(ctx: Ctx) -> Result:
+    """Wave 3 after a refresh: the stub holds the earlier themes and dependency lines unchanged, with a fill marker for the new issues."""
+    cfg = ctx.config()
+    if not state.ended(ctx.run, 2):
+        return Result(
+            "failed",
+            1,
+            {"message": "the cards are not complete: run check cards first"},
+        )
+    cur, base = ctx.run.p("plan", "buckets.md"), ctx.run.p("plan", "buckets-base.md")
+    if cur.is_file() and cur.read_text(encoding="utf-8").startswith(
+        "Status: complete\n"
+    ):
+        base.write_text(cur.read_text(encoding="utf-8"), encoding="utf-8")
+    if not base.is_file():
+        return Result(
+            "failed",
+            1,
+            {"message": "there are no earlier themes to place into: run prepare merge"},
+        )
+    keys = {m["key"] for m in tables.read(ctx.run.p("manifest.tsv"))}
+    known = set(keys)
+    for name in ("keys.tsv", "known.tsv"):
+        if ctx.run.p(name).is_file():
+            known |= {r["key"] for r in tables.read(ctx.run.p(name))}
+    text, new, dropped = themes.place_stub_text(
+        (TEMPLATES / "buckets.md").read_text(encoding="utf-8"),
+        base.read_text(encoding="utf-8"),
+        ctx.run.id,
+        cfg,
+        keys,
+        known,
     )
+    state.clear_from(ctx.run, 3)
+    cards.write_stub(ctx.run, "plan/buckets.md", text)
+    wid = "place-01"
+    if new:
+        err = _merge_prompt(ctx, cfg, "place", wid, "plan/buckets.md", len(new))
+        if err:
+            return err
     return Result(
         "ok",
         0,
-        {
-            "worker": wid,
-            "issues": len(manifest),
-            "features": len(cfg["features"]),
-            "agent_copy": pre["copy"],
-        },
-        outputs=[stub_rel, prompt_rel, "workers.tsv"],
+        {"worker": wid if new else "none", "new": len(new), "dropped": len(dropped)},
     )
 
 
 def _check_buckets(ctx: Ctx) -> Result:
-    """Judge buckets.md; only when it passes and the file is quiet does its first line flip to `Status: complete`."""
+    """Judge buckets.md; only when it passes and the file is unchanged does its first line flip to `Status: complete`."""
     cfg = ctx.config()
     problems, rel = themes.check_file(ctx.run, cfg)
     if problems:
@@ -1210,59 +919,40 @@ def _check_buckets(ctx: Ctx) -> Result:
         kv = {"problems": len(problems), "first": problems[0]}
         if codes:
             kv["code"] = codes[0]
-        return Result("failed", 1, kv, errors=problems, inputs=[rel])
-    done, label = cards.flip_when_quiet(ctx.run, rel, _started_epoch(ctx, rel))
-    if not done:
-        why = "a worker flipped the status itself" if label == "reset" else label
         return Result(
             "failed",
             1,
-            {"waiting": 1, "why": why, "file": rel},
-            errors=[f"{rel}: {why}"],
-            inputs=[rel],
+            kv,
         )
+    cards.flip(ctx.run, rel)
+    state.end_wave(ctx.run, 3)
     f = ctx.run.p(rel)
     n = len(
         themes.parse_themes(
             themes.split_sections(f.read_text(encoding="utf-8")).get("Themes", "")
         )
     )
-    return Result("ok", 0, {"themes": n}, inputs=[rel], outputs=[rel])
+    return Result(
+        "ok",
+        0,
+        {"themes": n},
+    )
 
 
-register("prepare merge", _prepare_merge, 3, _prepare_args, writes=("plan/buckets.md",))
+register("prepare merge", _prepare_merge, 3)
+register("prepare place", _prepare_place, 3)
 register("check buckets", _check_buckets, 3)
 
 
 # ---------------------------------------------------------------- the cross-issue analysis wave (4)
-def _pairs_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "--root",
-        default=".",
-        help="the checkout the session runs in (for the agent copy the workers would use)",
-    )
-    p.add_argument(
-        "--new", action="store_true", help="wave R only: not built in this version"
-    )
-
-
 def _pairs(ctx: Ctx) -> Result:
     """Wave 4: the candidate pairs, the slices of whole themes, the link report stubs, their prompts and one worker per slice."""
-    if ctx.args.new:
-        return Result(
-            "not-built",
-            2,
-            {
-                "message": "pairs --new belongs to wave R, which is not built in this version"
-            },
-        )
     ctx.config()
-    if not state.ends_3(ctx.run):
+    if not state.ended(ctx.run, 3):
         return Result(
             "failed",
             1,
             {"message": "the themes are not complete: run check buckets first"},
-            errors=["wave 3 has not ended"],
         )
     manifest = tables.read(ctx.run.p("manifest.tsv"))
     keys = sorted((m["key"] for m in manifest), key=links.order_key)
@@ -1273,33 +963,47 @@ def _pairs(ctx: Ctx) -> Result:
         texts[k] = (
             links.data_block(raw, "body") + "\n" + links.data_block(raw, "comments")
         )
-    for f in sorted(ctx.run.p("cards").glob("batch-*.md")):
-        cards_by_key.update(cards.parse_cards(f.read_text(encoding="utf-8")))
+    cards_by_key = cards.load_cards(ctx.run)
     found = links.candidate_pairs(keys, titles, texts, cards_by_key)
+    state.clear_from(ctx.run, 4)
+    # A judgment of an issue or a pair whose issues did not change since the last judged build is kept: only new or changed ones
+    # get a worker. The signature of a pair holds both issues' input files and cards and the signals that made it a candidate.
+    isig = {
+        k: hashlib.sha256(
+            (
+                ctx.run.p("inputs", f"{k}.md").read_text("utf-8")
+                + repr(cards_by_key.get(k))
+            ).encode()
+        ).hexdigest()
+        for k in keys
+    }
+    old_issue, old_pair = links.judged_before(ctx.run)
+    shutil.rmtree(ctx.run.p("plan", "links"), ignore_errors=True)
+    shutil.rmtree(ctx.run.p("stubs", "plan", "links"), ignore_errors=True)
     if not found:
         tables.write(ctx.run.p("plan", "pairs.tsv"), [])
-        if "no-pairs" not in state.record_text(ctx.run).split("\n"):
-            state.append_record(ctx.run, "no-pairs")
+        state.end_wave(ctx.run, 4)  # no pairs, no report to check
         return Result(
             "ok",
             0,
             {"pairs": 0, "slices": 0, "no_pairs": "yes"},
-            outputs=["plan/pairs.tsv"],
         )
-    pre = workers.preflight(ctx.args.root)
-    if not pre["run"]:
-        raise workers.stalled(pre["cause"])
     slices = links.make_slices(links.theme_units(ctx.run), found)
     stub_rels = [f"plan/links/links-{s['slice']}.md" for s in slices]
-    for rel in stub_rels:
-        state.check_overwrite(ctx.run, "pairs", rel, ctx.args.rebuild)
-    if any(r["wave"] == "4" for r in workers._workers(ctx.run)):
-        workers.reset_wave(ctx.run, 4)
     ordered = sorted(
         found, key=lambda p: (links.order_key(p[0]), links.order_key(p[1]))
     )
     pair_ids = {p: f"P{i}" for i, p in enumerate(ordered, 1)}
+    psig = {
+        pair_ids[p]: hashlib.sha256(
+            f"{isig[p[0]]}|{isig[p[1]]}|{','.join(sorted(found[p]))}".encode()
+        ).hexdigest()
+        for p in ordered
+    }
     ctx.run.p("plan", "links").mkdir(parents=True, exist_ok=True)
+    ctx.run.p("plan", "links", "sigs.json").write_text(
+        json.dumps({"issues": isig, "pairs": psig}), encoding="utf-8"
+    )
     tables.write(
         ctx.run.p("plan", "pairs.tsv"),
         [
@@ -1326,17 +1030,24 @@ def _pairs(ctx: Ctx) -> Result:
     )
     tpl = (TEMPLATES / "links-report.md").read_text(encoding="utf-8")
     prompt_tpl = (TEMPLATES / "prompts" / "prompt-links.md").read_text(encoding="utf-8")
-    card_files = [f"cards/batch-{b}.md" for b in sorted({m["batch"] for m in manifest})]
-    outputs, jobs, stubs_written = ["plan/pairs.tsv", "plan/links/slices.tsv"], [], {}
+    card_files = cards.card_files(ctx.run)
+    jobs = []
     ctx.run.p("prompts").mkdir(exist_ok=True)
+    reused = 0
     for s, stub_rel in zip(slices, stub_rels):
-        ctx.run.p(stub_rel).write_text(
-            links.report_text(tpl, ctx.run.id, s, titles, pair_ids, found),
-            encoding="utf-8",
-        )
-        stubs_written[stub_rel] = state.sha256_file(ctx.run.p(stub_rel))
-        earlier = workers.worker_ids_for(ctx.run, stub_rel)
-        wid = f"links-{s['slice']}" + (f"-r{len(earlier)}" if earlier else "")
+        stub = links.report_text(tpl, ctx.run.id, s, titles, pair_ids, found)
+        keep_issue = {k: old_issue[isig[k]] for k in s["keys"] if isig[k] in old_issue}
+        keep_pair = {
+            pair_ids[p]: old_pair[psig[pair_ids[p]]]
+            for p in s["pairs"]
+            if psig[pair_ids[p]] in old_pair
+        }
+        stub = links.prefill(stub, keep_issue, keep_pair)
+        reused += len(keep_pair)
+        cards.write_stub(ctx.run, stub_rel, stub)
+        if not workers.FILL.search(stub):  # every pair of the slice was judged before
+            continue
+        wid = f"links-{s['slice']}"
         needed = sorted(
             {k for p in s["pairs"] for k in p} | set(s["keys"]), key=links.order_key
         )
@@ -1356,26 +1067,14 @@ def _pairs(ctx: Ctx) -> Result:
                 },
             )
         except ValueError as exc:
-            return Result("failed", 1, {"message": str(exc)}, errors=[str(exc)])
+            return Result(
+                "failed",
+                1,
+                {"message": str(exc)},
+            )
         prompt_rel = f"prompts/{wid}.md"
         ctx.run.p(prompt_rel).write_text(prompt, encoding="utf-8")
-        outputs += [stub_rel, prompt_rel]
         jobs.append((wid, prompt_rel, stub_rel, input_rels))
-    st = state.load_state(ctx.run)
-    st.setdefault("stubs", {}).update(stubs_written)
-    state.save_state(ctx.run, st)
-    workers.start_wave(ctx.run, 4, ctx.args.root, _config_path(ctx))
-    for wid, prompt_rel, stub_rel, input_rels in jobs:
-        workers.register_worker(
-            ctx.run,
-            4,
-            wid,
-            prompt_rel,
-            [stub_rel],
-            input_rels,
-            ctx.session,
-            state.iso(ctx.now),
-        )
     return Result(
         "ok",
         0,
@@ -1383,21 +1082,18 @@ def _pairs(ctx: Ctx) -> Result:
             "pairs": len(found),
             "slices": len(slices),
             "workers": len(jobs),
-            "agent_copy": pre["copy"],
+            "reused": reused,
         },
-        outputs=outputs + ["workers.tsv"],
     )
 
 
 def _no_pairs(ctx: Ctx) -> bool:
-    return (
-        "no-pairs" in state.record_text(ctx.run).split("\n")
-        and not ctx.run.p("plan", "links", "slices.tsv").is_file()
-    )
+    pairs = ctx.run.p("plan", "pairs.tsv")
+    return pairs.is_file() and not tables.read(pairs)
 
 
 def _check_links(ctx: Ctx) -> Result:
-    """Judge every link report; only when all pass and each file is quiet do the first lines flip to `Status: complete`."""
+    """Judge every link report; only when all pass and each file is unchanged do the first lines flip to `Status: complete`."""
     if _no_pairs(ctx):
         return Result("ok", 0, {"slices": 0, "no_pairs": "yes"})
     if not ctx.run.p("plan", "links", "slices.tsv").is_file():
@@ -1405,7 +1101,6 @@ def _check_links(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": "there are no link slices: run pairs first"},
-            errors=["no slices.tsv"],
         )
     problems, got = links.check_slices(ctx.run, ctx.config())
     if problems:
@@ -1413,33 +1108,12 @@ def _check_links(ctx: Ctx) -> Result:
             "failed",
             1,
             {"problems": len(problems), "first": problems[0]},
-            errors=problems,
-            inputs=got["files"],
         )
-    waiting = []
-    for rel in got["files"]:
-        done, label = cards.flip_when_quiet(ctx.run, rel, _started_epoch(ctx, rel))
-        if not done:
-            waiting.append((rel, label))
-    if waiting:
-        why = (
-            "a worker flipped the status itself"
-            if waiting[0][1] == "reset"
-            else waiting[0][1]
-        )
-        return Result(
-            "failed",
-            1,
-            {"waiting": len(waiting), "why": why, "file": waiting[0][0]},
-            errors=[f"{r}: {w}" for r, w in waiting],
-            inputs=got["files"],
-        )
+    _flip_all(ctx, got["files"])
     return Result(
         "ok",
         0,
         {"slices": len(got["files"]), "pairs": len(got["pairs"])},
-        inputs=got["files"],
-        outputs=got["files"],
     )
 
 
@@ -1459,14 +1133,12 @@ def _apply_links(ctx: Ctx) -> Result:
             "ok",
             0,
             {"changed": 0, "no_pairs": "yes"},
-            extra={"dry_run": ctx.args.dry_run, "changed": 0},
         )
     if not ctx.run.p("plan", "links", "slices.tsv").is_file():
         return Result(
             "failed",
             1,
             {"message": "there are no link slices: run pairs first"},
-            errors=["no slices.tsv"],
         )
     problems, got = links.check_slices(ctx.run, ctx.config())
     if problems:
@@ -1474,8 +1146,6 @@ def _apply_links(ctx: Ctx) -> Result:
             "failed",
             1,
             {"problems": len(problems), "first": problems[0]},
-            errors=problems,
-            inputs=got["files"],
         )
     if any(
         ctx.run.p(rel).read_text(encoding="utf-8").split("\n", 1)[0]
@@ -1486,20 +1156,18 @@ def _apply_links(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": "the link reports are not complete: run check links first"},
-            errors=["a report is not complete"],
         )
     changed = links.apply_links(ctx.run, got["pairs"], ctx.args.dry_run)
+    if not ctx.args.dry_run:
+        state.end_wave(ctx.run, 4)
     return Result(
         "ok",
         0,
         {"changed": len(changed), "dry_run": "yes" if ctx.args.dry_run else "no"},
-        inputs=got["files"],
-        outputs=[] if ctx.args.dry_run else changed,
-        extra={"dry_run": ctx.args.dry_run, "changed": len(changed)},
     )
 
 
-register("pairs", _pairs, 4, _pairs_args, writes=("plan/pairs.tsv",))
+register("pairs", _pairs, 4)
 register("check links", _check_links, 4)
 register("apply links", _apply_links, 4, _apply_links_args)
 
@@ -1507,14 +1175,13 @@ register("apply links", _apply_links, 4, _apply_links_args)
 def _select(ctx: Ctx) -> Result:
     """Wave 5: every open in-scope issue goes in or out with one closed reason (REQ 5.4). Refuses unless in plus out is the whole set."""
     cfg, facts = ctx.config(), _facts(ctx)
-    if not state.ends_4(ctx.run):
+    if not state.ended(ctx.run, 4):
         return Result(
             "failed",
             1,
             {
                 "message": "the cross-issue analysis is not complete: finish wave 4 first"
             },
-            errors=["wave 4 has not ended"],
         )
     inp = selection.load_inputs(ctx.run, cfg, facts)
     missing = [r["key"] for r in inp.rows if r["key"] not in inp.cards]
@@ -1523,7 +1190,6 @@ def _select(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": f"no card for {missing[0]}"},
-            errors=[f"no card for {k}" for k in missing],
         )
     rows = selection.decide(inp)
     problems = selection.check(inp, rows)
@@ -1532,16 +1198,15 @@ def _select(ctx: Ctx) -> Result:
             "failed",
             1,
             {"problems": len(problems), "first": problems[0]},
-            errors=problems,
         )
     ctx.run.p("plan").mkdir(exist_ok=True)
     tables.write(ctx.run.p("plan", "selection.tsv"), rows)
+    state.end_wave(ctx.run, 5)
     kept = sum(r["in_out"] == "in" for r in rows)
     return Result(
         "ok",
         0,
         {"total": len(rows), "in": kept, "out": len(rows) - kept},
-        outputs=["plan/selection.tsv"],
     )
 
 
@@ -1551,12 +1216,11 @@ register("select", _select, 5)
 def _assign(ctx: Ctx) -> Result:
     """Wave 6: one owner per selected story, the theme owners and the split rules (REQ 6). A story with no candidate is E-ITER-NO-OWNER."""
     cfg, facts = ctx.config(), _facts(ctx)
-    if not state.ends_5(ctx.run):
+    if not state.ended(ctx.run, 5):
         return Result(
             "failed",
             1,
             {"message": "the selection is not complete: run select first"},
-            errors=["wave 5 has not ended"],
         )
     inp = assignment.load_inputs(ctx.run, cfg, facts)
     out = assignment.assign(inp)
@@ -1570,10 +1234,10 @@ def _assign(ctx: Ctx) -> Result:
                 "first": out.no_owner[0],
                 "message": "a selected story has no candidate: fix the input and rerun from wave 5",
             },
-            errors=[f"E-ITER-NO-OWNER: {k}" for k in out.no_owner],
         )
     tables.write(ctx.run.p("plan", "assignment.tsv"), out.rows)
     tables.write(ctx.run.p("plan", "themes.tsv"), out.themes)
+    state.end_wave(ctx.run, 6)
     splits = sum(1 for r in out.rows if r["split_rule"])
     return Result(
         "ok",
@@ -1585,8 +1249,6 @@ def _assign(ctx: Ctx) -> Result:
             "access_not_verified": len(out.unverified),
             "start_checks": sum(r["start_check"] == "yes" for r in out.rows),
         },
-        outputs=["plan/assignment.tsv", "plan/themes.tsv"],
-        extra={"access_not_verified": [list(p) for p in out.unverified]},
     )
 
 
@@ -1594,14 +1256,13 @@ register("assign", _assign, 6)
 
 
 def _build_map(ctx: Ctx) -> Result:
-    """Wave 7: `plan/map.json` (lanes, start lines, tasks, write intents), `PLAN.md` and `overview/<person id>.md`. Nothing is written when any of them fails."""
+    """Wave 7: `plan/map.json` (lanes, start lines, tasks, write intents) and `PLAN.md`. Nothing is written when one of them fails."""
     cfg, facts = ctx.config(), _facts(ctx)
-    if not state.ends_6(ctx.run):
+    if not state.ended(ctx.run, 6):
         return Result(
             "failed",
             1,
             {"message": "the assignment is not complete: run assign first"},
-            errors=["wave 6 has not ended"],
         )
     inp = workmap.load_inputs(ctx.run, cfg, facts)
     old = ctx.run.p("plan", "map.json")
@@ -1613,7 +1274,6 @@ def _build_map(ctx: Ctx) -> Result:
             "failed",
             1,
             {"problems": len(data["problems"]), "first": data["problems"][0]},
-            errors=data["problems"],
         )
     try:
         plan = planrecord.plan_text(
@@ -1622,31 +1282,21 @@ def _build_map(ctx: Ctx) -> Result:
             (TEMPLATES / "build" / "plan-record.md").read_text(encoding="utf-8"),
             ctx.run.id,
         )
-        owners = sorted({s["owner"] for s in data["stories"].values()})
-        overview = {
-            p: planrecord.overview_text(
-                inp,
-                data,
-                p,
-                (TEMPLATES / "build" / "overview.md").read_text(encoding="utf-8"),
-                ctx.run.id,
-            )
-            for p in owners
-        }
     except (workmap.MapError, render.RenderError) as exc:
-        return Result("failed", 1, {"message": exc.message}, errors=[exc.message])
+        return Result(
+            "failed",
+            1,
+            {"message": exc.message},
+        )
     ctx.run.p("plan").mkdir(exist_ok=True)
     blob = workmap.dumps(data)
-    ctx.run.p("plan", "map.json").write_bytes(blob)
-    generation = state.note_map_written(ctx.run, blob)
+    mp = ctx.run.p("plan", "map.json")
+    if (
+        not mp.is_file() or mp.read_bytes() != blob
+    ):  # an unchanged map keeps its time: `qa.plan_stale` compares times
+        mp.write_bytes(blob)
+    state.clear_from(ctx.run, 7)
     ctx.run.p("PLAN.md").write_text(plan, encoding="utf-8")
-    folder = ctx.run.p("overview")
-    folder.mkdir(exist_ok=True)
-    for stale in folder.glob("*.md"):
-        if stale.stem not in overview:
-            stale.unlink()  # a person who no longer owns a story has no overview
-    for pid, text in overview.items():
-        (folder / f"{pid}.md").write_text(text, encoding="utf-8")
     c = data["counts"]
     return Result(
         "ok",
@@ -1656,10 +1306,8 @@ def _build_map(ctx: Ctx) -> Result:
             "tasks": c["tasks"],
             "features": c["features"],
             "lanes": c["lanes"],
-            "generation": generation,
             "merges": len(data["task_merges"]),
         },
-        outputs=["plan/map.json", "PLAN.md", *[f"overview/{p}.md" for p in owners]],
     )
 
 
@@ -1667,7 +1315,7 @@ register("build map", _build_map, 7)
 
 
 def _check_map(ctx: Ctx) -> Result:
-    """Wave 7, the producer self-check (G8): MAP-1 to MAP-26 on the map and the two owner-facing texts, before any review."""
+    """Wave 7, the producer self-check (G8): MAP-1 to MAP-6 on the map and the two owner-facing texts, before any review."""
     cfg, facts = ctx.config(), _facts(ctx)
     mp = ctx.run.p("plan", "map.json")
     if not mp.is_file() or not ctx.run.p("PLAN.md").is_file():
@@ -1675,7 +1323,6 @@ def _check_map(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": "there is no map: run build map first"},
-            errors=["no plan/map.json or PLAN.md"],
         )
     inp = workmap.load_inputs(ctx.run, cfg, facts)
     data = json.loads(mp.read_text(encoding="utf-8"))
@@ -1687,36 +1334,91 @@ def _check_map(ctx: Ctx) -> Result:
             {
                 "message": "plan/map.json is older than the run's files: run build map again"
             },
-            errors=["the map is stale"],
         )
     plan = ctx.run.p("PLAN.md").read_text(encoding="utf-8")
-    overviews = (
-        {
-            f.stem: f.read_text(encoding="utf-8")
-            for f in sorted(ctx.run.p("overview").glob("*.md"))
-        }
-        if ctx.run.p("overview").is_dir()
-        else {}
-    )
-    found = mapcheck.check(inp, data, plan, overviews, ctx.run)
-    inputs = ["plan/map.json", "PLAN.md", *[f"overview/{p}.md" for p in overviews]]
+    found = mapcheck.check(inp, data, plan, {}, ctx.run)
     if found:
         return Result(
             "failed",
             1,
             {"problems": len(found), "first": f"{found[0][0]}: {found[0][1]}"},
-            errors=[f"{c}: {m}" for c, m in found],
-            inputs=inputs,
         )
+    state.end_wave(ctx.run, 7)
     return Result(
         "ok",
         0,
         {"checks": len(mapcheck.CHECKS), "stories": len(data["stories"])},
-        inputs=inputs,
     )
 
 
 register("check map", _check_map, 7)
+
+
+def _map_data(ctx: Ctx) -> dict | Result:
+    """`plan/map.json` as data, or the Result that says wave 7 has not ended."""
+    mp = ctx.run.p("plan", "map.json")
+    if not state.ended(ctx.run, 7) or not mp.is_file():
+        return Result(
+            "failed",
+            1,
+            {
+                "message": "the work map is not checked: run build map and check map first"
+            },
+        )
+    return json.loads(mp.read_text(encoding="utf-8"))
+
+
+def _build_handoffs(ctx: Ctx) -> Result:
+    """Wave 8: the owner, feature and story files and `handoff/stories.json`, built from the map. Nothing is written when one fails."""
+    cfg, facts = ctx.config(), _facts(ctx)
+    data = _map_data(ctx)
+    if isinstance(data, Result):
+        return data
+    inp = workmap.load_inputs(ctx.run, cfg, facts)
+    try:
+        files = handoffs.build(inp, data, ctx.run.id)
+    except (workmap.MapError, render.RenderError) as exc:
+        return Result("failed", 1, {"message": exc.message})
+    state.clear_from(ctx.run, 8)
+    for folder in handoffs.FOLDERS:
+        for stale in ctx.run.p("handoff", folder).glob("*.md"):
+            stale.unlink()  # a person or story that left the plan has no file
+    for rel, text in files.items():
+        ctx.run.p(rel).parent.mkdir(parents=True, exist_ok=True)
+        ctx.run.p(rel).write_text(text, encoding="utf-8")
+    return Result(
+        "ok",
+        0,
+        {
+            "owners": sum(r.startswith("handoff/owners/") for r in files),
+            "features": sum(r.startswith("handoff/features/") for r in files),
+            "stories": sum(r.startswith("handoff/stories/") for r in files),
+        },
+    )
+
+
+def _check_handoffs(ctx: Ctx) -> Result:
+    """Wave 8 checker: the files under `handoff/` agree with `plan/map.json` and keep the writing rules."""
+    cfg, facts = ctx.config(), _facts(ctx)
+    data = _map_data(ctx)
+    if isinstance(data, Result):
+        return data
+    files = handoffs.read_files(ctx.run)
+    if not files:
+        return Result(
+            "failed",
+            1,
+            {"message": "there are no handoff files: run build handoffs first"},
+        )
+    problems = handoffs.check(workmap.load_inputs(ctx.run, cfg, facts), data, files)
+    if problems:
+        return Result("failed", 1, {"problems": len(problems), "first": problems[0]})
+    state.end_wave(ctx.run, 8)
+    return Result("ok", 0, {"files": len(files), "stories": len(data["stories"])})
+
+
+register("build handoffs", _build_handoffs, 8)
+register("check handoffs", _check_handoffs, 8)
 
 
 def _live_args(p: argparse.ArgumentParser) -> None:
@@ -1724,14 +1426,13 @@ def _live_args(p: argparse.ArgumentParser) -> None:
         "--require-fresh",
         action="store_true",
         dest="require_fresh",
-        help="read nothing: refuse (exit 4, E-ITER-LIVE-STALE) when the map or the rulings changed after the last live read, or the last read found drift that nothing has answered",
+        help="read nothing: refuse (exit 4, E-ITER-LIVE-STALE) when the map or the rulings changed after the last live read, or the last read found drift",
     )
 
 
 def _live(ctx: Ctx) -> Result:
-    """Wave 10: a fresh read-only look at GitHub, the plan projection `live/plan-facts.tsv` (rewritten only on change) and the full read.
-    Drift from what the plan stands on is E-ITER-LIVE-DRIFT (exit 1), and it is reported again by every later `live` until the map is
-    rebuilt or a ruling is added."""
+    """Wave 10: a fresh read-only look at GitHub, compared with the snapshot. Drift is E-ITER-LIVE-DRIFT (exit 1), listed as text in
+    `live-drift.md`: rebuild from the wave it touches, then read again."""
     if ctx.args.require_fresh:
         reason = live.stale_reason(ctx.run)
         if reason:
@@ -1739,7 +1440,6 @@ def _live(ctx: Ctx) -> Result:
                 "failed",
                 4,
                 {"code": "E-ITER-LIVE-STALE", "message": reason},
-                errors=[f"E-ITER-LIVE-STALE: {reason}"],
             )
         return Result("ok", 0, {"fresh": "yes"})
     cfg, facts = ctx.config(), _facts(ctx)
@@ -1753,7 +1453,6 @@ def _live(ctx: Ctx) -> Result:
             {
                 "message": f"the plan is not built: {absent[0]} is missing (run the waves up to assign first)"
             },
-            errors=[f"{f} is missing" for f in absent],
         )
     stamp = ctx.now.strftime("%Y%m%dT%H%M%SZ")
     n = 1
@@ -1767,38 +1466,38 @@ def _live(ctx: Ctx) -> Result:
             "failed",
             1,
             {"code": exc.code, "message": exc.message},
-            errors=[f"{exc.code}: {exc.message}"],
         )
     keys = [r["key"] for r in got["rows"]]
-    baseline = live.previous_projection(ctx.run)
     lines = live.drift(
-        baseline if baseline is not None else live.snapshot_projection(ctx.run, keys),
-        got["rows"],
-        got["new_issues"],
-        frozenset(selection.iteration_moves(rulings.read_effective(ctx.run), cfg)),
-        skip=live.lacked_columns(
-            ctx.run
-        ),  # read before `live.write` gives the file its full header
+        live.snapshot_projection(ctx.run, keys), got["rows"], got["new_issues"]
     )
-    # `live.write` rewrites the projection from this read, so a second read would be clean: an earlier drift that no rebuild of the map
-    # and no ruling has answered is carried into this read, before it is written
-    lines = live.with_unanswered(lines, live.unanswered_drift(ctx.run))
-    files, changed = live.write(ctx.run, got, stamp, state.iso(ctx.now), lines)
+    live.write(ctx.run, got, stamp, state.iso(ctx.now), lines)
+    drift_file = ctx.run.p(
+        "live-drift.md"
+    )  # the drift as text, one line each; absent when the read is clean
+    if lines:
+        drift_file.write_text(
+            "# Drift since the snapshot\n\n" + "".join(f"- {ln}\n" for ln in lines),
+            encoding="utf-8",
+        )
+    else:
+        drift_file.unlink(missing_ok=True)
     kv = {
         "keys": len(keys),
         "watchers": sum(d["watcher"] == "yes" for d in got["detail"]),
         "blockers_unknown": sum(r["blocker_read"] == "unknown" for r in got["rows"]),
-        "changed": "yes" if changed else "no",
     }
     if lines:
         return Result(
             "failed",
             1,
             {"code": "E-ITER-LIVE-DRIFT", "drift": len(lines), "first": lines[0], **kv},
-            errors=[f"E-ITER-LIVE-DRIFT: {m}" for m in lines],
-            outputs=files,
         )
-    return Result("ok", 0, {"drift": 0, **kv}, outputs=files)
+    return Result(
+        "ok",
+        0,
+        {"drift": 0, **kv},
+    )
 
 
 register("live", _live, 10, _live_args)
@@ -1812,7 +1511,6 @@ def _plan_writes(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": "there is no map: run build map first"},
-            errors=["no plan/map.json"],
         )
     reason = live.stale_reason(ctx.run)
     if reason:
@@ -1820,7 +1518,6 @@ def _plan_writes(ctx: Ctx) -> Result:
             "failed",
             4,
             {"code": "E-ITER-LIVE-STALE", "message": reason},
-            errors=[f"E-ITER-LIVE-STALE: {reason}"],
         )
     newest = live.reads_in_order(ctx.run)[-1]
     rows = {
@@ -1836,10 +1533,19 @@ def _plan_writes(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": f"the live read does not cover {absent[0]}: run live again"},
-            errors=[f"{k} is not in the live read" for k in absent],
         )
     plan = writeplan.build(inp)
     changed = tables.write(ctx.run.p("apply-plan.tsv"), plan.rows)
+    os.utime(
+        ctx.run.p("apply-plan.tsv")
+    )  # written now, even when its bytes did not change: `qa.plan_stale` compares times
+    ctx.run.p("start-left.txt").write_text(
+        "".join(f"{x}\n" for x in plan.start_left), encoding="utf-8"
+    )
+    if changed:
+        state.clear_from(
+            ctx.run, 9
+        )  # the review and the approval stood on the old write plan
     kinds = [writeplan.classify(r) for r in plan.rows]
     return Result(
         "ok",
@@ -1854,268 +1560,59 @@ def _plan_writes(ctx: Ctx) -> Result:
             "deferred": len(plan.deferred),
             "changed": "yes" if changed else "no",
         },
-        inputs=[
-            "plan/map.json",
-            "rulings.tsv",
-            f"live/{newest.name}",
-        ],  # what the plan stands on: `prepare qa` compares these with the files now
-        outputs=["apply-plan.tsv"],
-        extra={
-            "escalations": plan.escalations,
-            "start_left": plan.start_left,
-            "deferred": plan.deferred,
-        },
+        # what the plan stands on: `prepare qa` compares these with the files now
     )
 
 
 register("plan-writes", _plan_writes, 10)
 
 
-# ---------------------------------------------------------------- the review rounds (waves 4 and 9)
+# ---------------------------------------------------------------- the plan review (wave 9)
 def _prepare_qa_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--target",
-        required=True,
-        help="the subject of the review: plan or links (handoffs and refresh are not built in this version)",
+        default="plan",
+        help="the subject of the review: plan (the links keep their worker report and `check links`)",
     )
     p.add_argument(
-        "--root",
-        default=".",
-        help="the checkout the session runs in (for the agent copy the reviewer would use)",
-    )
-    p.add_argument(
-        "--rebuild",
+        "--recheck",
         action="store_true",
-        help="overwrite a round stub a worker started, after backing it up",
+        help="the one re-check round, after the blocking findings of the first review were answered by rulings or a rebuild",
     )
 
 
 def _prepare_qa(ctx: Ctx) -> Result:
-    """One review round: the live reads, the joined candidate, the fix map from round 2, the stub, the prompt and the reviewer. It never
-    creates the ledger: the first `superclaude review merge` does. Refuses a fourth round (E-ITER-REVIEW-CAP, exit 5)."""
-    target = ctx.args.target
-    if target not in qa.TARGET_WAVE:
-        message = qa.unbuilt_message(target)
-        if message:
-            return Result("not-built", 2, {"message": message})
-        raise UsageError(f"--target must be plan or links, not {target!r}")
+    """The review of the plan: the live reads, the candidate, the report stub and the prompt of one fresh reviewer (round 1, or the re-check)."""
+    if ctx.args.target != "plan":
+        raise UsageError(f"--target must be plan, not {ctx.args.target!r}")
     cfg = ctx.config()
     try:
-        return _qa_round(ctx, cfg, target)
+        got = qa.prepare(ctx.run, cfg, ghmod.Gh(cfg), ctx.args.recheck)
     except qa.QaRefused as exc:
-        if not exc.code:
-            return Result("failed", 1, {"message": exc.message}, errors=[exc.message])
-        return Result(
-            "wait" if exc.exit_code == 5 else "failed",
-            exc.exit_code,
-            {"code": exc.code, "message": exc.message},
-            errors=[f"{exc.code}: {exc.message}"],
-            wait=exc.wait,
-        )
-
-
-def _qa_round(ctx: Ctx, cfg: dict, target: str) -> Result:
-    run, wave = ctx.run, qa.TARGET_WAVE[target]
-    loop = qa.loop_hash(run, target)
-    ledger_rel = qa.ledger_rel(target, loop)
-    ledger = qa.read_ledger(run, ledger_rel)
-    n = qa.check_cap(target, ledger_rel, ledger)
-    if target == "plan":
-        reason = qa.plan_stale(run)
-        if reason:
-            return Result(
-                "failed",
-                4,
-                {"code": "E-ITER-LIVE-STALE", "message": reason},
-                errors=[f"E-ITER-LIVE-STALE: {reason}"],
-            )
-    parts = qa.candidate_parts(run, target)
-    pre = workers.preflight(ctx.args.root)
-    if not pre["run"]:
-        raise workers.stalled(pre["cause"])
-    stub_rel, cand_rel = f"qa/{target}-r{n}.md", f"qa/candidate-{target}-r{n}.md"
-    state.check_overwrite(run, "prepare qa", stub_rel, ctx.args.rebuild)
-    live_files = qa.run_reads(run, cfg, ghmod.Gh(cfg), target)
-    run.p("qa").mkdir(exist_ok=True)
-    run.p(cand_rel).write_text(qa.candidate_text(run, parts), encoding="utf-8")
-    outputs = [cand_rel, *live_files]
-    if n >= 2:
-        fix_rel = f"qa/{target}-fixmap-{n}.md"
-        run.p(fix_rel).write_text(
-            qa.fixmap_text(
-                target, n, run.id, ledger_rel, qa.fix_lines(run, target, ledger)
-            ),
-            encoding="utf-8",
-        )
-        outputs.append(fix_rel)
-    run.p(stub_rel).write_text(
-        qa.stub_text(
-            run.id,
-            target,
-            n,
-            cand_rel,
-            state.sha256_file(run.p(cand_rel)),
-            state.plan_hash(run),
-            ledger_rel,
-        ),
-        encoding="utf-8",
-    )
-    earlier = workers.worker_ids_for(run, stub_rel)
-    wid = f"qa-{target}-r{n}" + (f"-r{len(earlier)}" if earlier else "")
-    prompt_rel = f"prompts/{wid}.md"
-    try:
-        prompt = qa.prompt_text(
-            run.id,
-            target,
-            n,
-            stub_rel,
-            cand_rel,
-            live_files,
-            qa.run_file_list(run, target),
-            ledger,
-        )
+        return _refusal(exc)
     except ValueError as exc:
-        return Result("failed", 1, {"message": str(exc)}, errors=[str(exc)])
-    run.p("prompts").mkdir(exist_ok=True)
-    run.p(prompt_rel).write_text(prompt, encoding="utf-8")
-    st = state.load_state(run)
-    st.setdefault("stubs", {})[stub_rel] = state.sha256_file(run.p(stub_rel))
-    state.save_state(run, st)
-    if any(r["wave"] == str(wave) for r in workers._workers(run)):
-        workers.reset_wave(run, wave)
-    workers.start_wave(run, wave, ctx.args.root, _config_path(ctx))
-    workers.register_worker(
-        run,
-        wave,
-        wid,
-        prompt_rel,
-        [stub_rel],
-        [*live_files, cand_rel, *qa.run_file_list(run, target)],
-        ctx.session,
-        state.iso(ctx.now),
-    )
-    st = state.load_state(run)
-    st.setdefault("qa", {})[target] = {
-        "ledger": ledger_rel,
-        "round": n,
-        "loop_hash": loop,
-    }
-    state.save_state(run, st)
-    return Result(
-        "ok",
-        0,
-        {
-            "target": target,
-            "round": n,
-            "ledger": ledger_rel,
-            "candidate": cand_rel,
-            "worker": wid,
-            "live_files": len(live_files),
-            "agent_copy": pre["copy"],
-        },
-        outputs=[*outputs, stub_rel, prompt_rel, "workers.tsv"],
-    )
+        return Result("failed", 1, {"message": str(exc)})
+    return Result("ok", 0, {"target": "plan", **got})
 
 
 register("prepare qa", _prepare_qa, None, _prepare_qa_args)
 
 
-def _check_qa_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument(
-        "--target",
-        required=True,
-        help="the subject of the round to check: plan or links",
-    )
-
-
 def _check_qa(ctx: Ctx) -> Result:
-    """Before every merge: judge the reviewer's report for the round `prepare qa` last built; only a report that passes has its first line flipped."""
-    target = ctx.args.target
-    if target not in qa.TARGET_WAVE:
-        message = qa.unbuilt_message(target)
-        if message:
-            return Result("not-built", 2, {"message": message})
-        raise UsageError(f"--target must be plan or links, not {target!r}")
+    """Judge the reviewer's report for the round `prepare qa` last built. A PASS ends wave 9; a FAIL lists blocking findings (exit 1)."""
+    if ctx.args.target != "plan":
+        raise UsageError(f"--target must be plan, not {ctx.args.target!r}")
     ctx.config()
-    rec = state.load_state(ctx.run).get("qa", {}).get(target)
-    if not rec:
-        return Result(
-            "failed",
-            1,
-            {"message": "no review round is prepared: run prepare qa first"},
-            errors=["no round recorded in state.json"],
-        )
-    n = rec["round"]
-    stub_rel, cand_rel = f"qa/{target}-r{n}.md", f"qa/candidate-{target}-r{n}.md"
-    if not ctx.run.p(stub_rel).is_file() or not ctx.run.p(cand_rel).is_file():
-        return Result(
-            "failed",
-            1,
-            {"message": f"{stub_rel} or {cand_rel} is missing: run prepare qa again"},
-            errors=[f"{stub_rel} is missing"],
-        )
-    if qa.ledger_rel(target, qa.loop_hash(ctx.run, target)) != rec["ledger"]:
-        return Result(
-            "failed",
-            1,
-            {
-                "message": "the review loop changed after the round was prepared (an amended team file or a change on GitHub): run prepare qa again"
-            },
-            errors=["the loop hash changed"],
-        )
-    report = ctx.run.p(stub_rel).read_text(encoding="utf-8")
-    problems, block = review.check_report(
-        report,
-        ctx.run.p(cand_rel).read_text(encoding="utf-8"),
-        qa.read_ledger(ctx.run, rec["ledger"]),
-    )
-    problems += review.stub_hash_problems(ctx.run, target, report, cand_rel)
-    if report.split("\n", 1)[0] not in ("Status: incomplete", "Status: complete"):
-        problems.append("the first line of the report is not a status line")
-    if problems:
-        if (
-            len(workers.worker_ids_for(ctx.run, stub_rel)) >= 2
-        ):  # the reviewer was replaced once already
-            raise workers.stalled(
-                f"the replacement reviewer of {stub_rel} also failed: {problems[0]}"
-            )
-        return Result(
-            "failed",
-            1,
-            {
-                "target": target,
-                "round": n,
-                "problems": len(problems),
-                "first": problems[0],
-            },
-            errors=problems,
-            inputs=[stub_rel, cand_rel],
-        )
-    head, sep, rest = report.partition("\n")
-    if head != "Status: complete":
-        flipped = "Status: complete" + sep + rest
-        ctx.run.p(stub_rel).write_text(flipped, encoding="utf-8")
-        st = state.load_state(ctx.run)
-        st.setdefault("flipped", {})[stub_rel] = state.sha256_bytes(
-            flipped.encode("utf-8")
-        )
-        state.save_state(ctx.run, st)
-    return Result(
-        "ok",
-        0,
-        {
-            "target": target,
-            "round": n,
-            "findings": len(block["findings"]),
-            "blocking": sum(1 for f in block["findings"] if f["blocking"]),
-            "priors": len(block["priors"]),
-        },
-        inputs=[cand_rel],
-        outputs=[stub_rel],
-    )
+    try:
+        got = qa.check(ctx.run, qa.latest(ctx.run))
+    except qa.QaRefused as exc:
+        return _refusal(exc)
+    if got["verdict"] == "FAIL":
+        return Result("failed", 1, {"target": "plan", **got})
+    return Result("ok", 0, {"target": "plan", **got})
 
 
-register("check qa", _check_qa, None, _check_qa_args)
+register("check qa", _check_qa, None, _prepare_qa_args)
 
 
 # ---------------------------------------------------------------- the approval brief and the approval (wave 10)
@@ -2131,12 +1628,15 @@ def _refusal(exc: Exception) -> Result:
     """A refusal of `brief` or `ruling approve`: exit 5 is a wait with its one DECISION NEEDED line, anything else a stop or a failed check."""
     code, message, exit_code, wait = exc.code, exc.message, exc.exit_code, exc.wait
     if not code:
-        return Result("failed", exit_code, {"message": message}, errors=[message])
+        return Result(
+            "failed",
+            exit_code,
+            {"message": message},
+        )
     return Result(
         "wait" if exit_code == 5 else "failed",
         exit_code,
         {"code": code, "message": message},
-        errors=[f"{code}: {message}"],
         wait=wait,
     )
 
@@ -2150,7 +1650,6 @@ def _brief(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": "there is no map: run build map first"},
-            errors=["no plan/map.json"],
         )
     reason = live.stale_reason(run) or qa.plan_stale(run)
     if reason:
@@ -2159,30 +1658,11 @@ def _brief(ctx: Ctx) -> Result:
             "failed",
             4,
             {"code": "E-ITER-LIVE-STALE", "message": reason},
-            errors=[f"E-ITER-LIVE-STALE: {reason}"],
         )
     try:
-        review.refuse_while_blocking(run)
+        qa.gate(run)
     except qa.QaRefused as exc:
         return _refusal(exc)
-    info = review.loop_state(run, "plan")
-    if not (
-        info["state"] in ("pass", "accepted-at-cap")
-        or (info["state"] == "escalate" and review.open_decision_rows(run, "plan"))
-    ):
-        why = {
-            "stale": "the plan or the candidate changed after the last review round: the hashes recorded then differ from the current ones",
-            "none": "the plan review has not run",
-            "revise": "the plan review has not passed",
-            "escalate": "the plan review ended without a Decision row to accept",
-            "blocked": "the plan review ledger is blocked",
-        }.get(info["state"], "the plan review has not passed")
-        return Result(
-            "failed",
-            4,
-            {"code": "E-ITER-REVIEW-STALE", "message": why},
-            errors=[f"E-ITER-REVIEW-STALE: {why}"],
-        )
     try:
         r = brief.Read(run, cfg, facts, ctx.args.root)
         if tables.render("apply-plan.tsv", r.rows) != run.p("apply-plan.tsv").read_text(
@@ -2192,11 +1672,14 @@ def _brief(ctx: Ctx) -> Result:
                 "failed",
                 4,
                 {"code": "E-ITER-LIVE-STALE", "message": qa.PLAN_STALE},
-                errors=[f"E-ITER-LIVE-STALE: {qa.PLAN_STALE}"],
             )
         text = brief.build(r)
     except (workmap.MapError, render.RenderError) as exc:
-        return Result("failed", 1, {"message": exc.message}, errors=[exc.message])
+        return Result(
+            "failed",
+            1,
+            {"message": exc.message},
+        )
     problems = brief.check_brief(
         text,
         state.plan_code(run),
@@ -2208,7 +1691,6 @@ def _brief(ctx: Ctx) -> Result:
             "failed",
             1,
             {"problems": len(problems), "first": problems[0]},
-            errors=problems,
         )
     run.p("approval-brief.md").write_text(text, encoding="utf-8")
     line = brief.approval_line(run)
@@ -2221,8 +1703,7 @@ def _brief(ctx: Ctx) -> Result:
             "watcher_stories": len(brief.watcher_keys(r)),
             "writes": sum(brief.write_counts(r.rows).values()),
         },
-        wait=f"DECISION NEEDED: the approver reads approval-brief.md and answers with exactly `{line}` (optionally followed by without, no-publish, accept-findings).",
-        outputs=["approval-brief.md"],
+        wait=f"DECISION NEEDED: the approver reads approval-brief.md and answers with exactly `{line}` (optionally followed by `without <kind>[,<kind>]`).",
     )
 
 
@@ -2252,7 +1733,7 @@ def _ruling_approve_args(p: argparse.ArgumentParser) -> None:
 
 
 def _ruling_approve(ctx: Ctx) -> Result:
-    """Wave 10: record the approver's exact line, bound to the plan hash. Writes `approvals.tsv`; defers nothing (the session defers accepted rows)."""
+    """Wave 10: record the approver's exact line, bound to the plan code. Writes `approvals.tsv`."""
     cfg = ctx.config()
     try:
         return _approve(ctx, cfg)
@@ -2305,28 +1786,9 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
     if stale:
         stale = stale if "`plan-writes`" in stale else f"{qa.PLAN_STALE} ({stale})"
         raise brief.BriefError("E-ITER-LIVE-STALE", stale, 4)
-    problems = review.acceptance_problems(run, parsed["accept"])
-    if problems:
-        raise brief.BriefError(
-            "E-ITER-APPROVAL-REFUSED",
-            "accept-findings refused: " + "; ".join(problems),
-            4,
-        )
-    review.refuse_while_blocking(run)
-    info = review.loop_state(run, "plan")
-    named = set(parsed["accept"])
-    open_decisions = {
-        f"plan:{x['lid']}" for x in review.open_decision_rows(run, "plan")
-    }
-    if not (
-        info["state"] in ("pass", "accepted-at-cap")
-        or (info["state"] == "escalate" and open_decisions and open_decisions <= named)
-    ):
-        raise brief.BriefError(
-            "E-ITER-REVIEW-STALE",
-            "the plan review has not passed for this plan, and every open Decision row is not named in accept-findings",
-            4,
-        )
+    qa.gate(
+        run
+    )  # a blocking finding left after the re-check is a wait for the approver (QaRefused, exit 5)
     shown = run.p("approval-brief.md")
     if (
         not shown.is_file()
@@ -2349,15 +1811,14 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
             "time": a.at,
             "approver": a.by,
             "plan_code": code,
-            "plan_hash": state.plan_hash(run),
             "line": parsed["line"],
             "channel": a.channel,
             "relayed_by": a.relayed_by.strip(),
             "without": ",".join(parsed["without"]),
-            "no_publish": "yes" if parsed["no_publish"] else "no",
-            "accept_findings": ",".join(parsed["accept"]),
         },
     )
+    state.end_wave(run, 10)
+    state.set_approval(run, aid)
     return Result(
         "ok",
         0,
@@ -2366,10 +1827,7 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
             "plan_code": code,
             "channel": a.channel,
             "without": ",".join(parsed["without"]) or "none",
-            "no_publish": "yes" if parsed["no_publish"] else "no",
-            "accept_findings": ",".join(parsed["accept"]) or "none",
         },
-        outputs=["approvals.tsv"],
     )
 
 
@@ -2395,7 +1853,6 @@ def _apply(ctx: Ctx) -> Result:
             "failed",
             1,
             {"message": "there is no apply-plan.tsv: run plan-writes first"},
-            errors=["no apply-plan.tsv"],
         )
     g = ghmod.Gh(cfg)
     try:
@@ -2405,13 +1862,13 @@ def _apply(ctx: Ctx) -> Result:
                 "ok",
                 0,
                 {"mode": "dry-run", **counts},
-                inputs=["apply-plan.tsv"],
-                outputs=[applymod.DRY],
             )
         approval = applymod.check_approved(run, cfg, g, ctx.args.approved)
         got = applymod.approved_run(run, cfg, _facts(ctx), g, approval, ctx.now)
     except (brief.BriefError, qa.QaRefused) as exc:
         return _refusal(exc)
+    if not got["exit"]:
+        state.end_wave(run, 11)
     kv = {
         "mode": "approved",
         "approval": approval["id"],
@@ -2426,68 +1883,23 @@ def _apply(ctx: Ctx) -> Result:
         "failed" if got["exit"] else "ok",
         got["exit"],
         kv,
-        errors=[f"{got['code']}: {got['message']}"] if got["exit"] else [],
-        inputs=["apply-plan.tsv", "approvals.tsv"],
-        outputs=[applymod.LOG, applymod.RESTRICTED]
-        + (["apply-journal.tsv"] if run.p("apply-journal.tsv").is_file() else []),
-        extra={"approval": approval["id"]},
     )
 
-
-def _ready_check(ctx: Ctx) -> Result:
-    """Wave 11, read only: would the watcher start each story this run approved? Writes `ready-check.md`; exit 1 only when a story this run approved is skipped."""
-    cfg, facts = ctx.config(), _facts(ctx)
-    got = readycheck.check(
-        ctx.run, cfg, facts, readycheck.ReadOnly(ghmod.Gh(cfg)), ctx.now
-    )
-    kv = {
-        "checked": got["checked"],
-        "skipped": len(got["skipped"]),
-        "left_to_a_person": len(got["left"]),
-    }
-    extra = {
-        "ready_skipped": [f"{k}: {w}" for k, w in got["skipped"]],
-        "left_to_a_person": [k for k, _ in got["left"]],
-    }
-    if got["skipped"]:
-        first = got["skipped"][0]
-        message = f"{first[0]} would be skipped by the watcher ({first[1]})"
-        return Result(
-            "failed",
-            1,
-            {"code": "E-ITER-WATCH-NOT-READY", "message": message, **kv},
-            errors=[f"E-ITER-WATCH-NOT-READY: {message}"],
-            inputs=["apply-plan.tsv"],
-            outputs=[readycheck.FILE],
-            extra=extra,
-        )
-    return Result(
-        "ok", 0, kv, inputs=["apply-plan.tsv"], outputs=[readycheck.FILE], extra=extra
-    )
-
-
-register("ready-check", _ready_check, 11, writes=(readycheck.FILE,))
 
 register(
     "apply",
     _apply,
     11,
     _apply_args,
-    writes=(
-        "apply-dry.md",
-        "apply-journal.tsv",
-        "apply-log.md",
-        "restricted-writes.md",
-    ),
 )
 
 
-# ---------------------------------------------------------------- close and return (wave 13) and the status report
+# ---------------------------------------------------------------- close and return (wave 13)
 def _status_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--final",
         action="store_true",
-        help="close the run: the ClickUp record line, result.md, the record's first line last, the lock released",
+        help="close the run: the record's first line `Status: complete`, then result.md",
     )
     p.add_argument(
         "--stop",
@@ -2496,30 +1908,8 @@ def _status_args(p: argparse.ArgumentParser) -> None:
     )
 
 
-def _status_inputs(ctx: Ctx, run: state.Run) -> tuple:
-    """(config, facts) of a run, or (None, None) when the run has not got far enough to hold them: a report is still written."""
-    sub = Ctx(ctx.args, run, ctx.session, ctx.now)
-    try:
-        return sub.config(), _facts(sub)
-    except (state.StateError, OSError, ValueError, KeyError):
-        return None, None
-
-
-def _write_status(ctx: Ctx, run: state.Run, values: dict) -> str:
-    cfg, facts = _status_inputs(ctx, run)
-    path, stamp = closeout.new_status_path(run, ctx.now)
-    path.write_text(
-        closeout.status_text(
-            run, cfg, facts, values, closeout.held_waves(run), stamp, state.iso(ctx.now)
-        ),
-        encoding="utf-8",
-    )
-    return f"status/{path.name}"
-
-
 def _status(ctx: Ctx) -> Result:
-    """`status`: every end check, where the run resumes, a new `status/<stamp>.md` from a live read, and the result block last. `--final` closes the run.
-    One report per call (the design lists the verb under I-1 and per-call reports under I-3; this build writes one per call)."""
+    """`status`: the first wave not ended (where a resume starts) and the result block last. `--final` closes the run."""
     a = ctx.args
     if (
         a.stop in closeout.WAIT_CODES
@@ -2536,33 +1926,27 @@ def _status(ctx: Ctx) -> Result:
             raise UsageError(
                 "--run <run dir> is required (only `--stop <code>` without --final may leave it out, for a stop before any run)"
             )
-        values = closeout.values_for(None, a.stop)
         return Result(
             "ok",
             0,
             {"outcome": "stopped", "stop": a.stop},
-            block=closeout.render_block(values),
+            block=closeout.render_block(closeout.values_for(None, a.stop)),
         )
     run = state.open_run(a.run)
     if a.final:
-        closeout.check_lock(run, ctx.session)  # a refused --final leaves no result.md
-        first = closeout.values_for(run, a.stop or None)
-        run.p("result.md").write_text(
-            closeout.render_block(first), encoding="utf-8"
-        )  # ends_13 needs it beside the record's flipped first line
-        closeout.close(run, ctx.session)
+        closeout.close(run)
     values = closeout.values_for(run, a.stop or None)
     block = closeout.render_block(values)
     if a.final:
         run.p("result.md").write_text(block, encoding="utf-8")
-    report = _write_status(ctx, run, values)
+    resume = state.next_wave(run)
     kv = {
         "run": run.id,
         "dir": str(run.path),
         "outcome": values["outcome"],
         "wave": "none" if values["wave"] is None else values["wave"],
+        "resume": "none" if resume is None else resume,
         "plan": values["plan"] or "none",
-        "report": report,
         "final": "yes" if a.final else "no",
         "next": values["next"] or "none",
     }

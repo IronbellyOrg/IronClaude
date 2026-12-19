@@ -1,4 +1,4 @@
-"""keys.py: display keys and canonical identities (design section 7 "Identity")."""
+"""keys.py: display keys and canonical identities."""
 
 import sys
 from pathlib import Path

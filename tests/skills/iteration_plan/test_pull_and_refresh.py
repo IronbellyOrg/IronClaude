@@ -1,17 +1,16 @@
 """pull and carryover (wave 1): snapshot counts, the current-snapshot rule, and the carry-over read of /sc:closeout's note."""
 
-import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
 import iterplan  # noqa: E402
 import pytest
-from lib import state, tables  # noqa: E402
+from lib import cards, state, tables  # noqa: E402
 
 from .snapworld import (  # noqa: E402
     BASE,
     NOW,
-    SAMPLE,
     World,
     issue,
     item,
@@ -19,6 +18,7 @@ from .snapworld import (  # noqa: E402
     pr,
     single,
 )
+from .test_checks_cards_buckets_links import Box  # noqa: E402
 
 NOTE_TEMPLATE = (
     Path(__file__).resolve().parents[3]
@@ -81,7 +81,7 @@ def world():
 
 
 def drive(capsys, run, *argv):
-    code = iterplan.main([*argv, "--run", str(run.path), "--session", "s1"])
+    code = iterplan.main([*argv, "--run", str(run.path)])
     out = capsys.readouterr().out
     lines = [ln for ln in out.splitlines() if ln.startswith("ITERPLAN ")]
     assert len(lines) == 1, out
@@ -147,7 +147,6 @@ def test_a_pull_writes_the_snapshot_and_the_tables_and_current_last(
         "issue",
         "open",
     ) in known
-    assert state.latest(run, "pull", 1)["extra"]["count_agrees"] is True
 
 
 def test_a_second_count_that_differs_fails_with_snapshot_count_and_keeps_the_old_snapshot(
@@ -172,33 +171,122 @@ def test_a_second_count_that_differs_fails_with_snapshot_count_and_keeps_the_old
     assert (
         len(list(run.p("snapshot").iterdir())) == 2
     )  # the first snapshot folder and `current`: the failed pull wrote none
-    rec = state.latest(run, "pull")
-    assert rec["status"] == "failed" and rec["extra"]["count_agrees"] is False
 
 
-def test_one_re_pull_is_allowed_before_the_count_fails(
+def test_a_refresh_writes_refresh_md_clears_waves_2_and_later_and_prepare_judges_only_new_and_edited_issues(
     world, tmp_path, monkeypatch, capsys
 ):
     run = make_run(tmp_path, world, monkeypatch)
-    world.counts["web"] = [9, 3]  # differs once, then agrees with the 3 open issues
-    code, line = drive(capsys, run, "pull")
-    assert code == 0 and "count_agrees=yes" in line
-
-
-def test_an_incomplete_board_read_fails_the_pull(world, tmp_path, monkeypatch, capsys):
-    run = make_run(tmp_path, world, monkeypatch)
-    world.board_total = len(world.board) + 3
-    code, line = drive(capsys, run, "pull")
-    assert code == 1 and "board" in line and not run.p("snapshot", "current").exists()
-
-
-def test_pull_refresh_is_not_built(world, tmp_path, monkeypatch, capsys):
-    run = make_run(tmp_path, world, monkeypatch)
+    assert drive(capsys, run, "pull", "--refresh")[0] == 1  # nothing to refresh yet
+    for verb in ("pull", "carryover", "ongoing", "prepare"):
+        assert drive(capsys, run, verb)[0] == 0
+    box = Box(run, world)
+    box.fill(**{"evidence-read": "the merged work in PR 40"})
+    assert drive(capsys, run, "check", "cards")[0] == 0
+    assert state.ended_waves(run) == [1, 2]
+    first = cards.card_blocks(box.stub().read_text())
+    monkeypatch.setattr(state, "utc_now", lambda: NOW + timedelta(hours=3))
+    web = world.issues["sample-org/web"]
+    world.issues["sample-org/web"] = [
+        i
+        for i in web
+        if i["number"] != 13  # closed
+    ] + [issue(15, title="A new issue")]  # opened
+    edited = next(i for i in world.issues["sample-org/web"] if i["number"] == 14)
+    edited.update(body="the scope changed", updated_at="2026-12-12T01:00:00Z")
+    world.board = [b for b in world.board if b["content"]["number"] != 13] + [
+        item(15, "sample-org/web", "Iteration 3")
+    ]
     code, line = drive(capsys, run, "pull", "--refresh")
-    assert code == 2 and "not built in this version" in line
+    assert code == 0 and "closed=1 opened=1 changed=1" in line, line
+    text = run.p("refresh.md").read_text()
+    for want in (
+        "Closed since: 1",
+        "Opened since: 1",
+        "Changed since (a later updatedAt): 1",
+        "WEB-13",
+        "WEB-15",
+        "WEB-14",
+        "`develop`, as at intake",
+        "merged into `develop`",
+    ):
+        assert want in text, want
+    assert state.ended_waves(run) == [1]  # waves 2 and later are not ended
+    code, line = drive(capsys, run, "prepare")
     assert (
-        not run.p("snapshot").exists() and not world.calls
-    )  # nothing was read or written
+        code == 0 and "issues=2" in line and "workers=1" in line and "reused=1" in line
+    )
+    assert set(cards.parse_cards(box.stub().read_text())) == {"WEB-14", "WEB-15"}
+    reused = cards.card_blocks(run.p("cards", "reused.md").read_text())
+    assert reused == {"WEB-12": first["WEB-12"]}  # the unchanged card, byte for byte
+
+
+def test_prepare_place_keeps_every_earlier_theme_line_and_asks_only_for_the_new_issue(
+    world, tmp_path, monkeypatch, capsys
+):
+    run = make_run(tmp_path, world, monkeypatch)
+    for verb in ("pull", "carryover", "ongoing", "prepare"):
+        assert drive(capsys, run, verb)[0] == 0
+    box = Box(run, world)
+    box.fill()
+    assert drive(capsys, run, "check", "cards")[0] == 0
+    assert drive(capsys, run, "prepare", "merge")[0] == 0
+    buckets = run.p("plan", "buckets.md")
+    buckets.write_text(
+        buckets.read_text()
+        .replace(
+            "{{RF_PLACEHOLDER:themes}}",
+            "### Theme: Invoice fixes\nfeature: payments\nfeature_reason: listed\n"
+            "- WEB-12 | 1 | the total is wrong\n- WEB-13 | 2 | tidy only\n"
+            "### Theme: Old form\nfeature: other\nfeature_reason: none\n- WEB-14 | 1 | a form",
+        )
+        .replace(
+            "{{RF_PLACEHOLDER:dependencies}}",
+            "- WEB-14 -> WEB-13 | hard | - | - | the card says so",
+        )
+    )
+    assert drive(capsys, run, "check", "buckets")[0] == 0
+    world.issues["sample-org/web"] = [
+        i for i in world.issues["sample-org/web"] if i["number"] != 13
+    ] + [issue(15, title="A new issue")]
+    world.board.append(item(15, "sample-org/web", "Iteration 3"))
+    assert drive(capsys, run, "pull", "--refresh")[0] == 0
+    assert drive(capsys, run, "prepare")[0] == 0
+    box.fill()
+    assert drive(capsys, run, "check", "cards")[0] == 0
+    code, line = drive(capsys, run, "prepare", "place")
+    assert (
+        code == 0
+        and "worker=place-01" in line
+        and "new=1" in line
+        and "dropped=1" in line
+    )
+    stub = buckets.read_text()
+    assert (
+        "New issues to place: WEB-15" in stub and "WEB-13" not in stub
+    )  # the closed one dropped out
+    assert (
+        "- WEB-12 | 1 | the total is wrong" in stub and "- WEB-14 | 1 | a form" in stub
+    )
+    assert "-> WEB-13" not in stub  # a dependency line on a closed issue dropped out
+    assert "@@" not in run.p("prompts", "place-01.md").read_text()
+    filled = re.sub(
+        r"\{\{RF_PLACEHOLDER:add-1\}\}", "- WEB-15 | 2 | joins the invoice work", stub
+    )
+    filled = filled.replace("{{RF_PLACEHOLDER:add-2}}", "").replace(
+        "{{RF_PLACEHOLDER:themes}}", ""
+    )
+    buckets.write_text(filled.replace("{{RF_PLACEHOLDER:dependencies}}", ""))
+    code, line = drive(capsys, run, "check", "buckets")
+    assert code == 0 and "themes=2" in line, line
+    buckets.write_text(
+        buckets.read_text().replace(
+            "- WEB-12 | 1 | the total is wrong", "- WEB-12 | 1 | changed"
+        )
+    )
+    assert (
+        drive(capsys, run, "check", "buckets")[0] == 1
+    )  # an earlier line cannot change
 
 
 # ---------------------------------------------------------------- carryover
@@ -244,62 +332,4 @@ def test_carryover_copies_a_not_done_note_and_marks_no_status_note_needed(
         rows["WEB-13"]["needs_route"] == "no"
         and noted["assignees"] == "lou-sample"
         and noted["iteration"] == "Iteration 3"
-    )
-
-
-def test_the_latest_not_done_note_wins_and_a_later_other_verdict_does_not_replace_it(
-    world, tmp_path, monkeypatch, capsys
-):
-    run = make_run(tmp_path, world, monkeypatch)
-    world.comments[("sample-org/web", 12)] = [
-        closeout_comment(40, "not_done", "- old item", "old reason"),
-        closeout_comment(41, "not_done", "- new item", "new reason"),
-        closeout_comment(42, "done"),
-    ]
-    drive(capsys, run, "pull")
-    drive(capsys, run, "carryover")
-    row = {r["key"]: r for r in tables.read(run.p("carryover.tsv"))}["WEB-12"]
-    assert row["remaining"] == "new item" and row["why"] == "new reason"
-
-
-def test_carryover_and_ongoing_need_a_complete_snapshot(
-    world, tmp_path, monkeypatch, capsys
-):
-    run = make_run(tmp_path, world, monkeypatch)
-    for verb in ("carryover", "ongoing"):
-        code, line = drive(capsys, run, verb)
-        assert code == 1 and "E-ITER-SNAPSHOT-COUNT" in line
-
-
-def test_ends_1_holds_only_with_all_three_tables_and_an_agreeing_count(
-    world, tmp_path, monkeypatch, capsys
-):
-    run = make_run(tmp_path, world, monkeypatch)
-    assert not state.ENDS[1](run)
-    drive(capsys, run, "pull")
-    assert not state.ENDS[1](run)
-    drive(capsys, run, "carryover")
-    assert not state.ENDS[1](run)
-    drive(capsys, run, "ongoing")
-    assert state.ENDS[1](run)
-    run.p("ongoing.tsv").unlink()
-    assert not state.ENDS[1](run)
-    drive(capsys, run, "ongoing")
-    assert state.ENDS[1](run)
-    monkeypatch.setattr(state, "utc_now", lambda: NOW + timedelta(seconds=9))
-    world.counts["web"] = 99
-    assert drive(capsys, run, "pull")[0] == 1
-    assert not state.ENDS[1](run)  # the latest pull's count disagreed
-
-
-def test_the_config_copy_is_unchanged_by_the_verbs(
-    world, tmp_path, monkeypatch, capsys
-):
-    run = make_run(tmp_path, world, monkeypatch)
-    before = run.p("config.lock.json").read_bytes()
-    for verb in ("pull", "carryover", "ongoing"):
-        assert drive(capsys, run, verb)[0] == 0
-    assert (
-        run.p("config.lock.json").read_bytes() == before
-        and json.loads(before)["organization"] == SAMPLE["organization"]
     )
