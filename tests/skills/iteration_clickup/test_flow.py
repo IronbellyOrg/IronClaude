@@ -190,6 +190,20 @@ def test_a_dry_run_lists_every_call_and_sends_no_write(tmp_path, monkeypatch):
     assert len((f.run_dir / "dry-run.txt").read_text().splitlines()) == 5
 
 
+def test_a_second_apply_at_the_same_time_is_refused_and_writes_nothing(
+    tmp_path, monkeypatch
+):
+    import fcntl
+
+    f = Flow(tmp_path, monkeypatch)
+    f.to_preview()
+    with open(f.run_dir / "apply.lock", "a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)  # another apply holds the run
+        busy = f.apply("create")
+    assert busy.code == 1 and "E-CLK-BUSY" in busy.text and f.world.writes() == []
+    assert f.apply("create").code == 0  # the lock is gone when that apply ends
+
+
 def test_old_items_are_settled_as_approved_with_the_comment_before_the_close_and_time_untouched(
     tmp_path, monkeypatch
 ):

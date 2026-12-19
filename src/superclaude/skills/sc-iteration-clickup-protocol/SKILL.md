@@ -70,6 +70,8 @@ A stop prints its code and one plain sentence; relay it with `next` and never in
 | The text file fails the check | `E-CLK-TEXT` | Fix the listed blocks in `texts.md` and run `texts --check` again |
 | The approval is wrong or old | `E-CLK-APPROVAL-REFUSED`, `E-CLK-APPROVAL-STALE` | Nothing was written; ask the approver again with the current preview |
 | A create may or may not have worked | `E-CLK-UNCERTAIN` | Nothing was sent again; the person looks in ClickUp, then `--resend <item key>` for that item |
+| `--resend` names no item of the preview | `E-CLK-RESEND` | Use the item key the stop printed |
+| Another apply is running for the run folder | `E-CLK-BUSY` | Wait for it to end, then run again; never two at once |
 | ClickUp refused or lost a write | `E-CLK-WRITE-FAILED` | The record keeps what was done; run `apply` again with the same line |
 
 ## Will Do

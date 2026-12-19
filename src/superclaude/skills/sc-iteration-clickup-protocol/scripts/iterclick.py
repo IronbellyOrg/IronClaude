@@ -15,6 +15,7 @@ environment by ``lib/clickup_api.py`` alone and is never printed or written.
 """
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -65,6 +66,7 @@ STOPS = {
         "A create may or may not have worked and the task is not in the list; nothing was sent again. "
         "Look in ClickUp, then run apply again with --resend <item key> to send it again"
     ),
+    "E-CLK-BUSY": "Another apply is running for this run folder; wait for it to end, then run again",
     "E-CLK-RESEND": "--resend names no item to create in this preview; use the item key the stop printed",
     "E-CLK-WRITE-FAILED": "ClickUp refused or lost a write",
 }
@@ -875,6 +877,19 @@ def _apply(ctx):
         raise Stop("E-CLK-RESEND")
     if a.dry_run:
         return _dry_run(ctx, config, rows, actions)
+    lock = open(run / "apply.lock", "a", encoding="utf-8")
+    try:  # the system drops this lock when the process ends, so a crash leaves nothing stale to clear
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        raise Stop("E-CLK-BUSY") from None
+    try:
+        return _apply_writes(ctx, config, run, pv, di, rows, actions)
+    finally:
+        lock.close()
+
+
+def _apply_writes(ctx, config, run, pv, di, rows, actions):
     client = ctx.client(config)
     record = Record(run / "record.jsonl", ctx)
     findings, urls, ids = [], {}, {}

@@ -18,4 +18,4 @@ Run: `apply --run <run folder> --approved "<the approver's line, word for word>"
 3. Settles the old items the line approves, tasks before their parents: it posts the comment (unless a comment with the same `Sync record:` line is already there), then sets the closed status for a `close`, then reads both back.
 4. Prints the result block (`complete`, or `partial` with the findings) and writes `result.md`.
 
-A rerun with the same line finishes what is left and creates nothing twice. Run one `apply` at a time for a run folder: the record protects a rerun, not two calls at once.
+A rerun with the same line finishes what is left and creates nothing twice. A second `apply` while one runs on the same run folder stops with `E-CLK-BUSY` (a lock the system drops when the process ends, so a crash leaves nothing to clear); the record protects a rerun, the lock protects two calls at once.
