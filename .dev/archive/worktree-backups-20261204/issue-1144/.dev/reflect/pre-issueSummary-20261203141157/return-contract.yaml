@@ -1,0 +1,12 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1144/.dev/reflect/pre-issueSummary-20261203141157/REPORT.md
+confidence_calibrated: null
+coverage_undefined: true
+coverage_pct: null
+merge_method: single-reviewer-fallback
+adversarial_unavailable: true
+finding_counts: {blocking: 1, label_high: 0, medium: 3, note: 6}
+needs_human_decision: false

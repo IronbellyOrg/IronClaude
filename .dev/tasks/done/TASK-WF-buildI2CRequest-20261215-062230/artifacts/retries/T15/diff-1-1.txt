@@ -1,0 +1,273 @@
+90c84055e0aa2e0155cf3300fd238b05d49b2e82
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index 80bce17f8..cd69e0965 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -1,4 +1,4 @@
+-Status: incomplete
++Status: complete
+ 
+ # Drift sweep of the iteration planning skill refs against their code (I-2c)
+ 
+@@ -195,3 +195,47 @@ Code read: `scripts/iterplan.py` (1 to 2555 in full: `not_built` 320-338, `NOT_B
+ | `E-ITER-CYCLE` data row and SKILL.md table | `themes.py:303`, `workmap.py:133-197` | wave "3, 7" | the code string is emitted only at wave 3; a lane cycle at wave 7 has no code (the design lists wave 7: open question for the result file) | data row and table row changed together to "3" | no |
+ | return-contract.md nine keys, outcome words, wait codes, board keys, ClickUp line | `closeout.py:30-72, 260-261, 314-338, 484-485`, `templates/build/result.md` | as written | none found | none | no |
+ | SKILL.md ends-when of waves 0, 2, 3, 7 | `state.py:775-806, 838-839` | as written | none found | none | no |
++
++## Sections map.md, select.md, assign.md (Task 15)
++
++Code read: `scripts/lib/workmap.py` (98-274, 296-355, 556-592), `scripts/lib/mapcheck.py` (155-315, 440-503, 517-615), `scripts/lib/selection.py` (22-28, 59-165, 263-401), `scripts/lib/assignment.py` (50-141, 144-369), `scripts/lib/rulings.py` (82-171, 246-259), `scripts/lib/planrecord.py` (77-108, 162-482), `scripts/lib/render.py` (44-134), `scripts/iterplan.py` (426-443, 1496-1576, 1582-1702), `scripts/lib/state.py` (566-574, 830-839), `data/vocabulary.json`, `data/error-codes.json`, `templates/build/plan-record.md`, `templates/build/overview.md`. A read-only checker listed the candidate drifts; each cited range was re-read before a sentence was changed. Rules 1 to 15 of select and 22 of 26 map rows were compared by the verifier of I-2b and found equal; this task read the rest.
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| map.md line 11 | `workmap.py:296-336` | a `task-merge` proposal exists only for a person with more stories than `min_stories`, into the largest task | the opposite direction: a task holding fewer stories than `min_stories` is proposed into the person's largest task (ties to the feature listed first); none when 0 or unset; a task id two pairs would share is refused (this build's change) | rewritten | no |
++| map.md lines 5, 14 (counts) | `workmap.py:552-592`, `planrecord.py:457-482` | counts repeated in `PLAN.md` and each overview | `plan/map.json` holds the counts, each overview repeats its owner's counts, `PLAN.md` has no count block | rewritten | no |
++| map.md line 8 to 14 (what the map holds) | `workmap.py:575-591` | lists lanes, features, tasks, order, intents, counts | also holds themes, owner history (the previous map is an input), merge proposals and merges, and `problems` | added | no |
++| map.md lines 10, 12 | `workmap.py:103-113, 200-274` | start line rules not stated; "unblocks the most others", "the size" | start line rules (closed edges ignored, notes for completion and conditional, outside items, between people, after-state, merge-scope later story waits); direct dependents over hard, partial or planned-order; size smallest first | added and narrowed | no |
++| map.md line 16 | `planrecord.py:77-108`, `render.py:111-134` | every issue named as repository, number and title | pull requests too; a bare number fails `build map` and MAP-19 | widened | no |
++| map.md line 20 | `iterplan.py:221-227, 1689-1696, 281-306`, `state.py:500-529` | a failed check prints one line per problem | one result line with the count and the first problem; all problems in the receipt `errors` | rewritten | no |
++| map.md line 6 | `iterplan.py:1658-1665` | `check map` rebuilds and refuses an older map | also refuses with exit 1 when `plan/map.json` or `PLAN.md` is missing | added | no |
++| map.md MAP-8 | `mapcheck.py:158-182` | every dependency and overlap still shows in `PLAN.md` | the dependent story is named in section 4 or 5; both issues of an overlap are named in section 7 | narrowed (the ref said more than the code checks) | no |
++| map.md MAP-13, MAP-14 | `mapcheck.py:270-302` | the owner passes the same candidate test as `assign` | the helper is built with an empty shared-scope set, so the light profile's `shared-scope` exclusion is not tested | narrowed; recorded as an open question | no |
++| map.md MAP-15 | `mapcheck.py:305-310`, `links.py:419-429` | `apply links` repeat-safe | link slices must have no problems and a dry run changes no file | rewritten | no |
++| map.md MAP-21, MAP-22, MAP-23 | `mapcheck.py:17-19, 440-503`, `rulings.py:82-97` | duration words; branch name in a story's text; every ruling | a number with a time unit; branch names of 3 or more characters anywhere in `PLAN.md` or an overview; rulings in force | narrowed | no |
++| map.md rulings section | `rulings.py:116-166`, `iterplan.py:426-443` | `ruling add` refuses a value outside its list | per-kind conditions of `task-merge`, `feature`, `assignee-remove`, `dependency` | added | no |
++| map.md Stops | `workmap.py:188-192`, `themes.py:300-303`, `iterplan.py:1554, 1597-1603` | `E-ITER-CYCLE` (also here), `E-ITER-ROUTE-MISSING`, `E-ITER-NO-OWNER` | a lane cycle gives the plain message and exit 1 with no code; no code of this wave raises the other two; `E-ITER-ROUTE-MISSING` is raised nowhere (open question) | rewritten | no |
++| map.md MAP-1 to 7, 9 to 12, 16 to 20, 24 to 26, ends when | `mapcheck.py:26-183, 186-260, 313-437, 506-615`, `state.py:838-839` | as written | each matches | none found | no |
++| select.md line 3, 5 | `iterplan.py:1496-1512`, `selection.py:322-401` | no refusals; facts from the run's files | refuses unless wave 4 ended and when an issue has no card; a live read replaces state and iteration; rule 16 prerequisites come from open blocked-by links, cards, `buckets.md`, `link-dependencies.tsv` and `dependency` rulings | added | no |
++| select.md guarantees | `selection.py:133-148, 267, 323-348` | every issue of `keys.tsv`; a person who can own it | the set is the issues of `manifest.tsv` that `keys.tsv` knows (a closed one gets `closed`); the person must also be active | rewritten | no |
++| select.md ends when | `iterplan.py:1514-1522` | a failed accounting prints the keys | one line with the count and the first problem; all in the receipt | rewritten | no |
++| select.md rules 1 to 16, rulings sentence | `selection.py:151-296`, `vocabulary.json:27-55, 197-220, 382-392` | as written | each matches | none found | no |
++| assign.md line 10 | `iterplan.py:1564-1576`, `assignment.py:298-300` | the result lists the access-not-verified pairs | the receipt lists them and the story's `detail` says so | rewritten | no |
++| assign.md rule 2 | `assignment.py:149-155`, `selection.py:59-69` | the evidence list | read in that order; the first login that is a candidate wins | added | no |
++| assign.md rule 6 and theme owner | `assignment.py:50-52, 201-256`, `themes.py:41` | themes largest first | a theme in parts counts as one theme; `themes.tsv` records feature, reason and owner basis | added | no |
++| assign.md rule 7 | `assignment.py:341-362` | whole themes, then the theme with the smaller largest story, then fewer stories | the group is measured over the movable stories only; light people in config order | rewritten | no |
++| assign.md theme proposal | `assignment.py:131-135, 174-177` | the ceiling is not passed | holding the theme's unplaced stories would not take the person past the ceiling | rewritten | no |
++| assign.md verb output (line 55) | `iterplan.py:1564-1576` | the verb prints stories, themes, ... | counts only | rewritten | no |
++| assign.md `person` ruling | `rulings.py:160-166`, `iterplan.py:426-443`, `selection.py:131-139` | names a person who holds access | only an active person is checked at `ruling add` (the candidate check there is dead code: `ruling_context` passes no candidates); `assign` ignores a non-candidate; `select` puts the story out as `no-writer` | rewritten; recorded as an open question | no |
++| assign.md ends when | `assignment.py:117-135, 264-267` | the light profile holds | sizes, gate and exclusions hold by construction; the ceiling can be passed and no end check tests it | rewritten | no |
++| assign.md candidates, light profile, rules 1, 3, 4, 5, split rules, start checks | `assignment.py:74-163, 198-316`, `vocabulary.json:137-147, 343-361` | as written | each matches | none found | no |
++
++## Summary
++
++Refs checked, all sixteen, each against the code it names: `intake.md`, `snapshot.md`, `cards.md`, `themes.md`, `dependencies.md`, `links.md`, `select.md`, `assign.md`, `map.md`, `review.md`, `approve.md`, `apply.md`, `handoffs.md`, `publish.md`, `refresh.md`, `return-contract.md`, plus the code-behaviour sentences of `SKILL.md` (Rules, Inputs, Waves table ends-when cells, waits, return contract, exit legend, error rows).
++
++Code files read: `scripts/iterplan.py` (in full), `scripts/lib/` `state.py`, `closeout.py`, `intake.py`, `snapshot.py`, `cards.py`, `themes.py`, `links.py`, `selection.py`, `assignment.py`, `workmap.py`, `mapcheck.py`, `planrecord.py`, `qa.py`, `review.py`, `live.py`, `writeplan.py`, `brief.py`, `apply.py`, `journal.py`, `readycheck.py`, `gh.py`, `rulings.py`, `workers.py`, `config.py`, `render.py`, `tables.py`, the data files `vocabulary.json`, `thresholds.json`, `tsv-schemas.json`, `qa-reads.json`, `release-pieces.json`, `error-codes.json`, and the templates under `templates/`.
++
++Drift rows recorded, measured by counting the table rows of this file that name the ref and record a change (a row that names several refs counts once for each): intake 14, snapshot 5, cards 6, themes 2, dependencies 4, links 5, review 6, select 9, assign 14, map 17, approve 11, apply 8, handoffs 4, publish 4, refresh 5, return-contract 8, the `SKILL.md` sentences 12. Every other sentence read matched its code line ("none found" rows).
++
++Requirement-versus-code differences left for the result file (nothing in the code was changed for them): a run closed with `status --final` cannot be resumed or taken over although the design says a run is resumed; `E-ITER-CYCLE` is raised only at wave 3 (the design lists wave 7); `E-ITER-ROUTE-MISSING` is raised nowhere; MAP-13 and MAP-14 do not test the light profile's `shared-scope` exclusion; the `ruling add` candidate check for a `person` ruling is dead code (`ruling_context` passes no candidates); `record_acceptance` of the review ledger has no caller; the light ceiling has no end check.
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+index 06028e4d8..d9b5d6261 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+@@ -7,7 +7,7 @@ One verb, no worker: `assign --run <run dir>`. It gives every selected story one
+ A candidate owner for a story is a person who:
+ 
+ - is active (a leaving or left person is never a candidate, and nothing is removed from any issue here);
+-- holds write access to the story's repository: the stricter of the config and the live read (a live read that failed counts as unknown and the config decides, and the result lists such pairs as "access not verified");
++- holds write access to the story's repository: the stricter of the config and the live read (a live read that failed counts as unknown and the config decides, and the receipt of the call lists such owner and repository pairs as "access not verified", and the story's `detail` says so);
+ - holds every capability the card's needs list names;
+ - and, for a person on a light load, passes the light profile below.
+ 
+@@ -24,18 +24,18 @@ The first rule that gives the story an owner wins. The rules are the closed list
+ | # | Rule | Gives the story to |
+ |---|---|---|
+ | 1 | `person-ruling` | the person a `person` ruling names (recorded by the approver, or by the session with a cited source), when that person is a candidate |
+-| 2 | `picked-up` | the candidate whose login is in the evidence that the work was picked up (`ongoing.tsv`): the issue's assignees, the authors of the pull requests that close or name it, and the text before the first slash of a matching branch name |
++| 2 | `picked-up` | the candidate whose login is in the evidence that the work was picked up (`ongoing.tsv`): the issue's assignees, the authors of the pull requests that close or name it, and the text before the first slash of a matching branch name, read in that order; the first login that is a candidate wins, and a conventional prefix such as fix is not a login |
+ | 3 | `area-owner` | the owner of the story's area (the card names the area, the config names its owner), when that person is a candidate |
+ | 4 | `github-assignee` | the first candidate who is already assigned to the issue on GitHub |
+ | 5 | `same-owner` | the owner of the partner story of a same-owner pair of wave 4, once that partner is placed (by rules 1 to 4, or by this rule for another partner), when that person is a candidate; repeated until nothing changes |
+-| 6 | `theme-owner` | the owner of the story's theme (themes are taken largest first; a theme-owner ruling names an active person, otherwise the owner is proposed as described below); a story whose theme owner is not a candidate goes to a candidate by the lowest ratio (see the light profile for the ceiling) and is recorded as a split story |
+-| 7 | `light-rule` | a light person, moved from the stories that rule 6 placed with someone else and that this person may take: whole themes first, then the theme whose largest story is smaller, then the theme with fewer stories, then by theme name; a group moves only when the person stays within the ceiling, and a person is never padded up to it |
++| 6 | `theme-owner` | the owner of the story's theme (themes are taken largest first, and a theme in parts such as `name/2` counts as one theme; a theme-owner ruling names an active person, otherwise the owner is proposed as described below); a story whose theme owner is not a candidate goes to a candidate by the lowest ratio (see the light profile for the ceiling) and is recorded as a split story |
++| 7 | `light-rule` | a light person, moved from the stories that rule 6 placed with someone else and that this person may take: a group is the stories of one theme that the person may take and that rule 6 placed with someone else, with its largest story and its story count measured over those stories only; whole themes (every story movable) first, then the group whose largest story is smaller, then the group with fewer stories, then by theme name, and light people are handled in config order; a group moves only when the person stays within the ceiling, and a person is never padded up to it |
+ 
+ The ratio is the stories a person already holds divided by their share; equal ratios keep the order of the config. No time or capacity figure is read: `share` only orders the owners.
+ 
+ ## The theme owner proposal
+ 
+-For a theme without a theme-owner ruling, the proposal considers the active people who are candidates for at least one story of the theme. A light person counts only when every story of the theme fits the profile and the ceiling is not passed. Among them, the person who already holds the most stories of the theme through rules 1 to 4 is proposed; a tie goes to the lowest ratio among those who tie; when nobody holds a story of the theme, the lowest ratio among all of them decides; with nobody eligible the theme has no owner.
++For a theme without a theme-owner ruling, the proposal considers the active people who are candidates for at least one story of the theme. A light person counts only when every story of the theme fits the profile and holding the theme's unplaced stories would not take them past the ceiling. Among them, the person who already holds the most stories of the theme through rules 1 to 4 is proposed; a tie goes to the lowest ratio among those who tie; when nobody holds a story of the theme, the lowest ratio among all of them decides; with nobody eligible the theme has no owner.
+ 
+ ## Split stories
+ 
+@@ -52,15 +52,15 @@ A story whose owner is not its theme's owner is a split story, and its row recor
+ | `no-access` | the theme owner has no write access to its repository, or the theme has no owner |
+ | `no-capability` | the theme owner has write access but is not a candidate for the story: a capability the card needs is missing, or the light profile does not allow it |
+ 
+-The verb prints stories, themes, split stories, access-not-verified pairs and start checks. A story still assigned to a leaving or left login gets a start check and the note that an `assignee-remove` ruling would clear it. A story with no candidate is `E-ITER-NO-OWNER` (exit 1, not a stop): the message names the first story. Fix the input (a `person` ruling, the card's needs or the config's people) and rerun from wave 5.
++The result line gives the counts of stories, themes, split stories, access-not-verified pairs and start checks; `plan/themes.tsv` also records each theme's feature, feature reason and how its owner was chosen. A story still assigned to a leaving or left login gets a start check and the note that an `assignee-remove` ruling would clear it. A story with no candidate is `E-ITER-NO-OWNER` (exit 1, not a stop): the message names the first story. Fix the input (a `person` ruling, the card's needs or the config's people) and rerun from wave 5.
+ 
+ ## Rulings that change it
+ 
+-`person` (one story, one owner) is recorded with `ruling add` by the approver, or by the session with a cited source. `theme-owner` (one theme, one owner) is recorded by the approver only, with the approver's own words. A `person` ruling names a person of the config who holds access.
++`person` (one story, one owner) is recorded with `ruling add` by the approver, or by the session with a cited source. `theme-owner` (one theme, one owner) is recorded by the approver only, with the approver's own words. A `person` ruling names an active person of the config. Whether that person holds access is not checked when it is recorded: `assign` ignores the ruling when the person is not a candidate, and `select` puts the story out as `no-writer` when the named person cannot write.
+ 
+ ## Ends when
+ 
+-`assign` exits 0 and `plan/assignment.tsv` exists: every selected story has one owner with write access, no story has a leaving owner, and the light profile holds (gate G7, owner per story).
++`assign` exits 0 and `plan/assignment.tsv` exists: every selected story has one owner who is a candidate (active, with write access or access not verified, and the needed capabilities; the light profile's sizes, gate and exclusions hold), and no story has a leaving owner. The light ceiling can still be passed by rules 1 to 5, by a ruling, or when every candidate is at the ceiling; no end check tests it (gate G7, owner per story).
+ 
+ ## Stops
+ 
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+index a3f1fd3b6..8588c433a 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+@@ -3,21 +3,23 @@
+ Two verbs, no worker, both pure functions of the run's files: the same inputs always give the same bytes.
+ 
+ 1. `build map --run <run dir>`: refuses unless wave 6 ended. It writes `plan/map.json` (lanes, start lines, tasks and the write intents), `PLAN.md` (the plan record at the run root) and `overview/<person id>.md`, one per owner. Nothing is written when any of them fails. A person who no longer owns a story loses their overview file.
+-2. `check map --run <run dir>`: the producer self-check, run before any review. It rebuilds the map in memory and refuses a `plan/map.json` that is older than the run's files ("run `build map` again"), then runs the MAP checks over the map and the two owner-facing texts.
++2. `check map --run <run dir>`: the producer self-check, run before any review. It refuses with exit 1 when `plan/map.json` or `PLAN.md` is missing. It rebuilds the map in memory and refuses a `plan/map.json` that is older than the run's files ("run `build map` again"), then runs the MAP checks over the map and the two owner-facing texts.
+ 
+ What the map holds:
+ 
+ - Lanes per owner: the connected pieces of one owner's stories over the `hard`, `partial`, `planned-order` and `merge-scope` edges, each in topological order. An edge between two owners never shares a lane; it becomes a start check "between people".
+-- Features and tasks: one task per person and feature that has a story of theirs, named `<feature id>-<person id>`. A `task-merge` proposal exists only for a person with more stories than `tasks.min_stories` in the config, and only into that person's largest task. A merge takes effect only with the approver's `task-merge` ruling.
+-- Story order in a lane: a story comes after its prerequisites; among stories that are free to go first, the order is the card's priority proposal (Urgent, High, Medium, Low), then its kind (gap-closer, enhancement, bug-fix, docs, test, chore, decision), then the story that unblocks the most others, then the board's Complexity (Simple, Medium, Complex), then the size, then the key. Two stories joined by a merge-scope link are ordered by that same key unless that would close a cycle. Lanes are listed by their best story.
++- Features and tasks: one task per person and feature that has a story of theirs, named `<feature id>-<person id>`. A `task-merge` proposal exists for a task of a person that holds fewer stories than `tasks.min_stories` in the config (none when it is 0 or unset), and only into that person's largest task (ties go to the feature listed first in the config). The task id must also be unique: the build refuses a task id that two different pairs of feature and person would share. A merge takes effect only with the approver's `task-merge` ruling.
++- Story order in a lane: a story comes after its prerequisites; among stories that are free to go first, the order is the card's priority proposal (Urgent, High, Medium, Low), then its kind (gap-closer, enhancement, bug-fix, docs, test, chore, decision), then the story with the most direct dependents (`hard`, `partial` or `planned-order` edges, any owner), then the board's Complexity (Simple, Medium, Complex), then the size (smallest first), then the key. Two stories joined by a merge-scope link are ordered by that same key unless that would close a cycle. Lanes are listed by their best story.
+ - Write intents: only the assignee changes the plan needs. An `assignee-add` for a story whose owner is not assigned yet, and an `assignee-remove` only for a login the approver's `assignee-remove` ruling names; every other login that is assigned stays and becomes a start check. Each intent says whether the writer account lacks write access to the repository and who could make the write instead. The other board writes are planned at wave 10, not here.
+-- Counts that add up: stories, tasks, features and lanes, repeated in `PLAN.md` and each overview.
++- Start lines: a story starts now only when nothing blocks it. Blocking is the story before it in its lane, a `hard` or `planned-order` prerequisite that is not planned (an outside item), a prerequisite of another owner (a start check "between people"), a world state, or another assigned login. Edges to a closed story are ignored, a `completion` or `conditional` edge only adds a note, and for a merge-scope pair across two owners only the later story waits.
++- Also in `plan/map.json`: each theme with its feature, reason and proposed owner, the owners each story has had in earlier builds (the previous `plan/map.json` is an input of the build), the task-merge proposals and merges, and a `problems` list.
++- Counts: `plan/map.json` holds the counts of stories, tasks, features and lanes, and per owner the stories, the lanes that start now and the stories by size. Each overview repeats its owner's story count, size counts and lane counts. `PLAN.md` has no count block.
+ 
+-Owner-facing text goes through `lib/render.py`: every issue is named as repository, number and title, never as a bare number, and no wide dash is used.
++Owner-facing text goes through `lib/render.py`: every issue and pull request is named as repository, number and title, never as a bare number (a bare number fails `build map` and MAP-19), and no wide dash is used.
+ 
+ MAP-2 (every story is open and on the board in this iteration, the ending one or none) honours an approver's `include` ruling for a story still on an older iteration, as select rule 3 does; a later `exclude` or `move` ruling overrules it.
+ 
+-A failed check prints one line per problem, each starting with its check id (`MAP-1` to `MAP-26`) and the first problem in the result line. Fix the cause in an earlier wave, rerun from there, then `build map` again. Never edit `plan/map.json` or `PLAN.md`.
++A failed check prints one result line with the number of problems and the first one, which starts with its check id (`MAP-1` to `MAP-26`); every problem, one per line with its check id, is in the `errors` list of that call's receipt file in the run's `receipts/` folder. Fix the cause in an earlier wave, rerun from there, then `build map` again. Never edit `plan/map.json` or `PLAN.md`.
+ 
+ ## The 26 checks
+ 
+@@ -30,29 +32,29 @@ A failed check prints one line per problem, each starting with its check id (`MA
+ | `MAP-5` | A story that starts now is first in its lane and waits for nothing (no earlier story, no other person, no outside item, no world state, no assignee check); a story that waits for a world state names who settles it. |
+ | `MAP-6` | The start line of a story makes only its owner the actor; the people named in a between-people check and the writer of an assignee check are the exceptions. |
+ | `MAP-7` | A story that changed owner during the run no longer shows the earlier owner's name on its row, except inside a between-people mention. |
+-| `MAP-8` | Every dependency and every overlap between planned stories still shows in `PLAN.md`. |
++| `MAP-8` | For each dependency between two planned stories, the dependent story is named in section 4 or 5 of `PLAN.md`; for each overlap between two planned stories, both issues are named in section 7. |
+ | `MAP-9` | The gate of a story in the map is its card's gate, a gate other than none shows in section 11 of `PLAN.md`, and no gate sits on a selected issue that is outside the map. |
+ | `MAP-10` | A recommended answer to an open question never decides a gate and never says to start now against the story's start line. |
+ | `MAP-11` | A between-people start check names the real owner of the story it waits for. |
+ | `MAP-12` | Every planned `assignee-remove` has an approved `assignee-remove` ruling; the owner of each story is assigned or planned to be; every other assigned login stays only with a ruled removal or a start check. |
+-| `MAP-13` | The owner of each story is active, has write access to its repository, has every capability the card needs and, for a person on a light load, the story fits the light profile (the owner must pass the same candidate test as `assign`). |
+-| `MAP-14` | A story given to someone other than its area owner got there by a person ruling or by picked-up work, or the area owner is not a candidate. |
+-| `MAP-15` | `apply links` is repeat-safe: a second run changes no file (skipped when the check has no run folder). |
++| `MAP-13` | The owner of each story is active, has write access to its repository, has every capability the card needs and, for a person on a light load, the story fits the light profile (the owner must pass the candidate test of `assign`, except that the `shared-scope` exclusion of the light profile is not tested here). |
++| `MAP-14` | A story given to someone other than its area owner got there by a person ruling or by picked-up work, or the area owner is not a candidate (tested as in MAP-13, without the light profile's `shared-scope` exclusion). |
++| `MAP-15` | The link slices have no problems and an `apply links` dry run changes no file (it passes when the run has no link slices, and is skipped when the check has no run folder). |
+ | `MAP-16` | Each overview's story count, lane counts (and how many start now), size counts and table rows match the map, and every owner has an overview. |
+ | `MAP-17` | Every story has a repository and a number to link, and no note is cut off with an ellipsis (a text the build shortened on purpose is exempt). |
+ | `MAP-18` | No dash wider than a hyphen appears in `PLAN.md` or an overview. |
+ | `MAP-19` | The owner-facing texts pass the render rules of `lib/render.py` (every issue named as repository, number and title). |
+ | `MAP-20` | Every time in the texts is followed by its zone label, and the label is the configured zone. |
+-| `MAP-21` | No duration (minutes, hours, days, weeks or months) is used as a reason (selection, assignment, rulings, cards, answers). |
+-| `MAP-22` | No branch name appears in a story's text; the generated branch-role lines are the one allowed place. |
+-| `MAP-23` | Every ruling has a known kind, a reason, a source and a known person (or the session) as author; a ruling kind only the approver may record is recorded by the approver and its source carries the approver's quoted words. |
++| `MAP-21` | No number with a time unit (minutes, hours, days, weeks, months, or h, d, w after a number) is used as a reason (selection, assignment, rulings, cards, answers). |
++| `MAP-22` | No branch name of 3 or more characters appears in `PLAN.md` or an overview; the generated branch-role lines of `PLAN.md` are the one allowed place. |
++| `MAP-23` | Every ruling in force has a known kind, a reason, a source and a known person (or the session) as author; a ruling kind only the approver may record is recorded by the approver and its source carries the approver's quoted words. |
+ | `MAP-24` | Each lane holds stories of its one owner. |
+ | `MAP-25` | The tasks are consistent: ids are unique and each id is `<feature id>-<person id>`; each task's person has a story in the plan; a merged task is named by one host, is not also a task and ends with its host's person (no merge across people); each person and feature with stories has a task or a host that merged it; every story sits in its own person's task or in the host that merged it, and the stories of the tasks are the stories of the plan, with every story's task one of the plan's tasks; each merge in the record matches the host's list and has a task-merge ruling. |
+ | `MAP-26` | The themes are consistent: each theme appears once, in a configured feature or in `other`, with a reason from the closed list; a theme listed in the config stays in its listed feature with the reason `listed`, unless a `feature` ruling moved it; a theme in `other` has the reason `none` or `approver-choice`, and the reason `none` belongs to `other` only; every story's feature is its theme's feature. |
+ 
+ ## Rulings that change it
+ 
+-Only the approver can record `feature`, `task-merge`, `assignee-remove`, `pipeline`, `release-status`, `launch` and `branch-role`. The session can record `goal`, `route`, `scope`, `note` and `start` with a cited source. `data/vocabulary.json` lists the kinds and who may record each; `ruling add` refuses a value outside its list.
++Only the approver can record `feature`, `task-merge`, `assignee-remove`, `pipeline`, `release-status`, `launch` and `branch-role`. The session can record `goal`, `route`, `scope`, `note` and `start` with a cited source. `data/vocabulary.json` lists the kinds and who may record each; `ruling add` refuses a value outside its list. A `task-merge` ruling names the small task and the host proposed by the last `build map`, with the reason `small-task`; a `feature` ruling needs the reason `approver-choice`; an `assignee-remove` ruling names a login assigned on the issue; a session `dependency` ruling adds a hard edge that lanes and start lines use.
+ 
+ ## Ends when
+ 
+@@ -60,4 +62,4 @@ Only the approver can record `feature`, `task-merge`, `assignee-remove`, `pipeli
+ 
+ ## Stops
+ 
+-`E-ITER-CYCLE` (exit 1, not a stop; also found here), `E-ITER-ROUTE-MISSING` and `E-ITER-NO-OWNER` (exit 1, not a stop), `E-ITER-RULING-INVALID`, `E-ITER-OVERWRITE-REFUSED`, `E-ITER-RUN-LOCKED`.
++`E-ITER-RULING-INVALID` (from `ruling add`), `E-ITER-OVERWRITE-REFUSED`, `E-ITER-RUN-LOCKED`. A cycle among one owner's stories makes `build map` fail with exit 1 and the message `<person>: a cycle among <keys>`, with no error code; no code of this wave raises `E-ITER-ROUTE-MISSING` or `E-ITER-NO-OWNER`.
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+index 527b6c9f1..28bf6c337 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+@@ -1,8 +1,8 @@
+ # Wave 5: Selection
+ 
+-One verb, no worker: `select --run <run dir>`. It puts every open in-scope issue in or out of the plan with one closed reason and writes `plan/selection.tsv`.
++One verb, no worker: `select --run <run dir>`. It refuses (exit 1, nothing written) unless wave 4 ended, and when an issue has no card. It puts every open in-scope issue in or out of the plan with one closed reason and writes `plan/selection.tsv`.
+ 
+-The facts come from the run's own files: the cards, the themes, the link tables, `ongoing.tsv`, the rulings, the config and `facts.json`. Sixteen rules apply, the first match wins, and rules 15 and 16 repeat until nothing changes. No time or capacity figure is a reason. The reasons are the closed lists `select_reasons_in` and `select_reasons_out` of `data/vocabulary.json`; the table below names each reason beside the one rule that gives it.
++The facts come from the run's own files: the cards, the themes, the link tables, `ongoing.tsv`, the rulings, the config and `facts.json`. When a live read exists, its state and board iteration of an issue replace the snapshot's. The hard prerequisites of rule 16 are the open blocked-by links, the hard dependencies of the cards, of `buckets.md` and of `link-dependencies.tsv`, and the `dependency` rulings. Sixteen rules apply, the first match wins, and rules 15 and 16 repeat until nothing changes. No time or capacity figure is a reason. The reasons are the closed lists `select_reasons_in` and `select_reasons_out` of `data/vocabulary.json`; the table below names each reason beside the one rule that gives it.
+ 
+ ## The sixteen rules
+ 
+@@ -29,9 +29,9 @@ Rules 1 to 14 look at one issue alone, in this order. Rules 15 and 16 run afterw
+ 
+ What the verb guarantees:
+ 
+-- In plus out equals all: every issue of `keys.tsv` that is open and in scope has exactly one row.
++- In plus out equals all: every issue of `manifest.tsv` that `keys.tsv` knows has exactly one row (a closed one gets `closed`).
+ - No closed issue is in, and a second pass changes nothing.
+-- An issue with no person who can own it (write access to its repository and the capabilities its card needs) is out with `no-writer`.
++- An issue with no person who can own it (active, with write access to its repository and the capabilities its card needs) is out with `no-writer`.
+ - An issue whose hard prerequisite is a selection row that is out (and not closed) is out with `behind-left-out`. The exception is an issue the owner added or that carried over: it stays in, and the plan tells its owner to start it after the prerequisite.
+ 
+ ## Rulings that change it
+@@ -40,7 +40,7 @@ What the verb guarantees:
+ 
+ ## Ends when
+ 
+-`select` exits 0 and `plan/selection.tsv` exists (gate G6, selection accounting). A failed accounting prints the keys that break it and exits 1.
++`select` exits 0 and `plan/selection.tsv` exists (gate G6, selection accounting). A failed accounting exits 1 and prints the number of problems and the first one; all problems are in the `errors` list of the receipt for that call.
+ 
+ ## Stops
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index f110fd737..e2aa03748 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -702,6 +702,40 @@ REF_PHRASES: dict[str, list[str]] = {
+         "the message `<person>: a cycle among <keys>`, with no `E-ITER-CYCLE` code",
+         "the `merge-scope` pairs of `plan/overlaps.tsv`",
+     ],
++    "map.md": [
++        "fewer stories than `tasks.min_stories` in the config (none when it is 0 or unset)",
++        "the build refuses a task id that two different pairs of feature and person would share",
++        "then the size (smallest first)",
++        "`PLAN.md` has no count block",
++        "every problem, one per line with its check id, is in the `errors` list",
++        "It refuses with exit 1 when `plan/map.json` or `PLAN.md` is missing",
++        "the dependent story is named in section 4 or 5 of `PLAN.md`",
++        "except that the `shared-scope` exclusion of the light profile is not tested here",
++        "an `apply links` dry run changes no file",
++        "No number with a time unit",
++        "No branch name of 3 or more characters appears in `PLAN.md` or an overview",
++        "Every ruling in force has",
++        "`task-merge` ruling names the small task and the host proposed by the last `build map`",
++        "with no error code; no code of this wave raises `E-ITER-ROUTE-MISSING`",
++        "for a merge-scope pair across two owners only the later story waits",
++    ],
++    "select.md": [
++        "It refuses (exit 1, nothing written) unless wave 4 ended, and when an issue has no card",
++        "When a live read exists, its state and board iteration of an issue replace the snapshot's",
++        "every issue of `manifest.tsv` that `keys.tsv` knows has exactly one row",
++        "(active, with write access to its repository and the capabilities its card needs)",
++        "all problems are in the `errors` list of the receipt for that call",
++    ],
++    "assign.md": [
++        "the receipt of the call lists such owner and repository pairs",
++        "the first login that is a candidate wins, and a conventional prefix such as fix is not a login",
++        "a theme in parts such as `name/2` counts as one theme",
++        "measured over those stories only",
++        "holding the theme's unplaced stories would not take them past the ceiling",
++        "also records each theme's feature, feature reason and how its owner was chosen",
++        "Whether that person holds access is not checked when it is recorded",
++        "no end check tests it",
++    ],
+ }
+ 
+ 

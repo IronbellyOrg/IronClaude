@@ -20,6 +20,7 @@ GIT = ask_module.ASK_READ_GIT
 CONTROL = ask_module.ASK_CONTROL
 SEND = ask_module.ASK_SEND
 ROOT_GIT = ask_module.ASK_ROOT_GIT
+WORKTREE_GIT = ask_module.ASK_WORKTREE_GIT
 
 # the shape of the old ``automations create`` (issue 1399: nothing in the product builds it any more)
 OLD_CREATE = [
@@ -63,11 +64,16 @@ def test_a_rejection_is_caught_where_discover_project_run_catches_oserror(monkey
 def test_the_spec_carries_the_lookup_and_send_policies_and_their_checkers():
     allowlist = ask_module.SPEC.allowlist
     assert allowlist.orca == (*READ.templates, *SEND.templates)
-    assert allowlist.git == (*GIT.templates, *ROOT_GIT.templates)
+    assert allowlist.git == (
+        *GIT.templates,
+        *ROOT_GIT.templates,
+        *WORKTREE_GIT.templates,
+    )
     allowlist.check_orca(["orchestration", "run-list", "--json"])
     allowlist.check_orca(send_args("s", "b"))
     allowlist.check_git(["remote", "get-url", "origin"])
     allowlist.check_git(["-C", "/srv/checkout", "remote", "get-url", "origin"])
+    allowlist.check_git(["-C", "/srv/checkout", "worktree", "list", "--porcelain"])
     with pytest.raises(ArgvRejected):
         allowlist.check_orca(["orchestration", "run-current"])
     with pytest.raises(ArgvRejected):
@@ -76,6 +82,50 @@ def test_the_spec_carries_the_lookup_and_send_policies_and_their_checkers():
         allowlist.check_git(["status"])
     with pytest.raises(ArgvRejected):
         allowlist.check_git(["-C", "relative/path", "remote", "get-url", "origin"])
+
+
+def test_the_git_allowlist_gained_exactly_one_read_only_template_in_the_root_form():
+    # the decision ledger (issue 989) lists the registered checkouts: one fixed template, no wildcard
+    assert WORKTREE_GIT.templates == (
+        ("-C", "<root>", "worktree", "list", "--porcelain"),
+    )
+    assert (
+        WORKTREE_GIT.placeholders == ROOT_GIT.placeholders == {"<root>": r"/[^\x00]*"}
+    )
+    allowed = ask_module.SPEC.allowlist.git
+    assert len(allowed) == len(GIT.templates) + len(ROOT_GIT.templates) + 1
+    assert all("*" not in token for template in allowed for token in template)
+    for argv in (
+        ["-C", "/srv/checkout", "worktree", "list", "--porcelain"],
+        ["-C", "/srv/a b/checkout", "worktree", "list", "--porcelain"],
+    ):
+        check(WORKTREE_GIT, argv)
+        ask_module.SPEC.allowlist.check_git(argv)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["worktree", "list", "--porcelain"],  # not in the -C form
+        ["-C", "relative", "worktree", "list", "--porcelain"],
+        ["-C", "", "worktree", "list", "--porcelain"],
+        ["-C", "/srv/checkout", "worktree", "list"],
+        ["-C", "/srv/checkout", "worktree", "list", "--porcelain", "-z"],
+        ["-C", "/srv/checkout", "worktree", "list", "--porcelain", "--verbose"],
+        ["-C", "/srv/checkout", "--porcelain", "worktree", "list"],
+        ["-C", "/srv/checkout", "worktree", "add", "/srv/new"],
+        ["-C", "/srv/checkout", "worktree", "remove", "/srv/old"],
+        ["-C", "/srv/checkout", "worktree", "prune"],
+        ["-C", "/srv/checkout", "worktree", "lock", "/srv/old"],
+        ["-C", "/srv/checkout", "status"],
+        ["-C", "/srv/a\x00b", "worktree", "list", "--porcelain"],
+    ],
+)
+def test_the_worktree_read_refuses_every_other_shape(argv):
+    with pytest.raises(ArgvRejected):
+        check(WORKTREE_GIT, argv)
+    with pytest.raises(ArgvRejected):
+        ask_module.SPEC.allowlist.check_git(argv)
 
 
 def test_the_root_read_is_the_watchers_read_and_the_sender_name_is_one_literal(

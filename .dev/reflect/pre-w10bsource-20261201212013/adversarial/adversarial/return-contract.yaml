@@ -1,0 +1,21 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-818/.dev/reflect/pre-w10bsource-20261201212013/adversarial/merged-verdict.md"
+  convergence_score: 0.93
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-818/.dev/reflect/pre-w10bsource-20261201212013/adversarial/adversarial/"
+  status: "partial"   # all steps completed; warning: rounds and merge ran inline
+  base_variant: "opus-class:qa (variant 2, reviewer-2-card)"
+  unresolved_conflicts: 1   # M12 (T1-F3): card 1 "not a defect" vs card 2 "Note"; orchestrator ruled Note
+  fallback_mode: true   # Round 1, Round 2, Round 2.5 and the merge ran inline; the two sonnet advocate sub-agents started at ~21:31 UTC never returned results and could not be stopped from here (owned by the main session; read-only)
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  verdict_summary:
+    plan_verdict: "FAIL"
+    blocking: 4
+    medium: 5
+    note: 3
+    blocking_rows:
+      - {id: M1, cards: [R1-1, R2-1], rule: "Decision"}
+      - {id: M2, cards: [R1-3], rule: "Safety"}
+      - {id: M3, cards: [R1-6], rule: "Decision"}
+      - {id: M4, cards: [R1-5, R2-7], rule: "Decision"}

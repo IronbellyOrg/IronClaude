@@ -1,0 +1,109 @@
+{
+  "agent_copy": "user",
+  "agent_run_id": "a558f564a156bf310",
+  "allowance_state": {
+    "added_hours": {
+      "total": 0
+    },
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "reference class Feature, complex (n=3, p50 6.74, range 4.05-6.74 h, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: user-level",
+  "check": "Total 20.5 hours is outside the class range 4.05-6.74 h (p25 to p75 of active hours at 900 s)",
+  "class_key": {
+    "complexity": "complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "documentation",
+    "installer-and-cli",
+    "observe-and-sweep"
+  ],
+  "headline": {
+    "complexity": "- Complexity: complex",
+    "effort_estimate": "- Effort estimate: 6.74 hours",
+    "source": "class_p50",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": "exact",
+  "modes": [],
+  "overhead": {
+    "downtime": {
+      "hours": {
+        "n": 3,
+        "p50": 0.091944
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.013648
+      }
+    },
+    "human_wait": {
+      "hours": {
+        "n": 3,
+        "p50": 0.103056
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.006621
+      }
+    },
+    "interruption": {
+      "hours": {
+        "n": 3,
+        "p50": 11.870556
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.762603
+      }
+    }
+  },
+  "phase": 3,
+  "predicted_paths": [
+    "docs/developer-guide/sweep-engine.md",
+    "src/superclaude/cli/asks/commands.py",
+    "src/superclaude/cli/asks/net.py",
+    "src/superclaude/cli/asks/relay.py",
+    "src/superclaude/cli/asks/store.py",
+    "src/superclaude/cli/engine/__init__.py",
+    "src/superclaude/cli/engine/models.py",
+    "src/superclaude/cli/engine/runner.py",
+    "src/superclaude/cli/engine/runtime.py",
+    "src/superclaude/cli/engine/schedule.py",
+    "src/superclaude/cli/engine/state.py",
+    "src/superclaude/cli/observe/sweepfile.py",
+    "src/superclaude/cli/sweep/commands.py",
+    "src/superclaude/cli/sweep/ledger.py",
+    "src/superclaude/cli/sweep/probes.py",
+    "src/superclaude/cli/sweep/report.py",
+    "src/superclaude/commands/sweep.md",
+    "src/superclaude/skills/sc-sweep-protocol/SKILL.md",
+    "tests/engine/test_module_allowlists.py",
+    "tests/engine/test_modules.py",
+    "tests/engine/test_runtime.py",
+    "tests/engine/test_schedule.py",
+    "tests/engine/test_state.py"
+  ],
+  "projected_hours": 6.736667,
+  "run": "20261211T015831Z-24defa",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": false,
+  "total": "20.5",
+  "working_time": {
+    "active_hours": {
+      "idle_s": 900,
+      "n": 3,
+      "p50": 6.736667
+    },
+    "elapsed_hours": {
+      "clock_end": "merge",
+      "n": 16,
+      "p50": 15.300556
+    }
+  }
+}

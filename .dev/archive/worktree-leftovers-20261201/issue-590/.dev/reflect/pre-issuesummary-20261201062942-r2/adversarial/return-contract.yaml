@@ -1,0 +1,18 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/adversarial/merged-review-card.md"
+  convergence_score: 0.875
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/adversarial/adversarial"
+  status: "partial"
+  base_variant: "reviewer-2 (qa persona, opus slot)"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  convergence_status: "BLOCKED_BY_INVARIANTS"
+  unresolved_points: [S-002, C-004, A-005]
+  unaddressed_invariants:
+    - {id: INV-006, category: guard_conditions, assumption: "A Run Orca no longer lists still publishes a report and exits 0 (worker-list becomes an unscanned row)", severity: HIGH}
+    - {id: INV-008, category: guard_conditions, assumption: "The default 6h window changes the transcript population, so only Orca-row counts compare with the baseline", severity: HIGH}
+    - {id: INV-019, category: interaction_effects, assumption: "Tasks 3, 4 and 6 depend on Task 2, so the wording-not-retained branch must cover them", severity: HIGH}
+    - {id: INV-026, category: sufficiency_challenge, assumption: "The four proposed changes, as drafted, do not carry the owner gate through Tasks 3, 4 and 6", severity: HIGH}
+    - {id: INV-027, category: sufficiency_challenge, assumption: "The --run fix alone does not make the live measurement sound (missing Run, window, empty columns)", severity: HIGH}

@@ -1,0 +1,125 @@
+# Task 11 proof, 2026-12-16T20:24:50Z. Each mutation is made in a private copy under mktemp -d.
+
+## 0. unmutated copy: all four new tests pass
+copy: /tmp/ic1416-t11.twnfqWvb
+-- tests/skills/test_release_protocol.py::test_the_return_contract_and_will_do_name_the_decision_line_as_the_only_thing_after_the_block
+.                                                                        [100%]
+1 passed in 1.19s
+rc=0
+-- tests/commands/test_release_command.py::test_outputs_says_only_the_decision_line_follows_the_result_block
+.                                                                        [100%]
+1 passed in 0.03s
+rc=0
+-- tests/commands/test_release_command.py::test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block
+.                                                                        [100%]
+1 passed in 0.04s
+rc=0
+-- tests/commands/test_release_command.py::test_user_guide_result_block_paragraph_says_only_the_decision_line_follows_it
+.                                                                        [100%]
+1 passed in 0.03s
+rc=0
+
+## 1. exception clause removed from the Return contract paragraph of the skill
+copy: /tmp/ic1416-t11.2RvHeL9N
+file: src/superclaude/skills/sc-release-protocol/SKILL.md
+removed: ; the one exception is the `DECISION NEEDED:` line of an owner hand-off, which follows it as the last line of the chat message
+removed one clause
+        None
+    ):
+        # The hand-offs print the block and then one `DECISION NEEDED:` line, so a text that says
+        # the block is printed "last" would contradict them (issue 1416, from Augment's Low finding).
+        contract = skill_section("Return contract").split("\n\n")[1]
+        assert contract.startswith("The result block is printed ")
+        assert "after everything else the run prints" in contract
+>       assert "the `DECISION NEEDED:` line of an owner hand-off" in contract
+E       AssertionError: assert 'the `DECISION NEEDED:` line of an owner hand-off' in 'The result block is printed after everything else the run prints, also after a stop or a failed read. Its `status` is one of four words; the key set of `templates/result.md` is fixed, and no key holds a reason: the reason goes in `next`.'
+
+tests/skills/test_release_protocol.py:4428: AssertionError
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_the_return_contract_and_will_do_name_the_decision_line_as_the_only_thing_after_the_block
+1 failed in 1.21s
+rc=1
+
+## 2. exception clause removed from the Will Do bullet of the skill
+copy: /tmp/ic1416-t11.Bq7QUBfB
+file: src/superclaude/skills/sc-release-protocol/SKILL.md
+removed: ; only the one `DECISION NEEDED:` line of an owner hand-off follows it
+removed one clause
+            x
+            for x in skill_section("Will Do").splitlines()
+            if x.startswith("- Print the filled result block")
+        )
+        assert "after everything else the run prints" in bullet
+>       assert (
+            "only the one `DECISION NEEDED:` line of an owner hand-off follows it" in bullet
+        )
+E       AssertionError: assert 'only the one `DECISION NEEDED:` line of an owner hand-off follows it' in '- Print the filled result block after everything else the run prints, with the status `complete`, `partial`, `stopped` or `checked`, and the reason in `next` whenever the status is not `complete`.'
+
+tests/skills/test_release_protocol.py:4437: AssertionError
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_the_return_contract_and_will_do_name_the_decision_line_as_the_only_thing_after_the_block
+1 failed in 0.80s
+rc=1
+
+## 3. exception clause removed from the Outputs paragraph of the command
+copy: /tmp/ic1416-t11.sm2v8EKJ
+file: src/superclaude/commands/release.md
+removed: ; only the one `DECISION NEEDED:` line of an owner hand-off follows it, as the last line of the chat message
+removed one clause
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______ test_outputs_says_only_the_decision_line_follows_the_result_block _______
+
+    def test_outputs_says_only_the_decision_line_follows_the_result_block():
+        outputs = _outputs()
+        assert "printed after everything else the run prints" in outputs
+>       assert EXCEPTION in outputs
+E       AssertionError: assert 'only the one `DECISION NEEDED:` line of an owner hand-off follows it' in '\n\nOne YAML result block, printed after everything else the run prints and also after a stop (a usage stop prints on...of the chat message starts with `DECISION NEEDED:`: the go prompt and both REVIEW hand-offs, after the result block.\n'
+
+tests/commands/test_release_command.py:216: AssertionError
+=========================== short test summary info ============================
+FAILED tests/commands/test_release_command.py::test_outputs_says_only_the_decision_line_follows_the_result_block
+1 failed in 0.17s
+rc=1
+
+## 4. exception clause removed from the line-20 sentence of the command (F2)
+copy: /tmp/ic1416-t11.T3CROZKF
+file: src/superclaude/commands/release.md
+removed: , and only the one `DECISION NEEDED:` line of an owner hand-off follows it as the last line of the chat message
+removed one clause
+_ test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block _
+
+    def test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block():
+        sentence = next(
+            line for line in _text().splitlines() if line.startswith("Only a person may")
+        )
+        assert "result block after everything else" in sentence
+>       assert EXCEPTION in sentence
+E       assert 'only the one `DECISION NEEDED:` line of an owner hand-off follows it' in "Only a person may run it, and a go relayed by the orchestrator counts only when it quotes the person's own go text wo... after everything else, also after a stop; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete`."
+
+tests/commands/test_release_command.py:226: AssertionError
+=========================== short test summary info ============================
+FAILED tests/commands/test_release_command.py::test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block
+1 failed in 0.08s
+rc=1
+
+## 5. exception clause removed from the result block paragraph of the user guide
+copy: /tmp/ic1416-t11.xf8aMpYl
+file: docs/user-guide/commands.md
+removed: ; only the one `DECISION NEEDED:` line of an owner hand-off follows it, as the last line of the message
+removed one clause
+        guide = (ROOT / "docs/user-guide/commands.md").read_text(encoding="utf-8")
+        paragraph = next(
+            p
+            for p in guide.split("\n\n")
+            if p.startswith("**The result block:** one fixed YAML block")
+        )
+        assert "printed after everything else the run prints" in paragraph
+>       assert EXCEPTION in paragraph
+E       AssertionError: assert 'only the one `DECISION NEEDED:` line of an owner hand-off follows it' in '**The result block:** one fixed YAML block printed after everything else the run prints, also after a stop. It holds ...ts to, the GitHub release, the merge-back and one next step; a finished run ends with `next: /sc:post-release vX.Y.Z`.'
+
+tests/commands/test_release_command.py:238: AssertionError
+=========================== short test summary info ============================
+FAILED tests/commands/test_release_command.py::test_user_guide_result_block_paragraph_says_only_the_decision_line_follows_it
+1 failed in 0.09s
+rc=1

@@ -1,0 +1,296 @@
+{
+  "agreement_clusters": [
+    "C1"
+  ],
+  "blocking_clusters": 1,
+  "calibration_coverage": {
+    "calibrated_findings": 7,
+    "clustered_findings": 7
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 15,
+    "unresolved": 1
+  },
+  "cluster_agreement": 1.0,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 11 acceptance runs an unscoped git diff HEAD for 'at most [0-9]|MAX_LINES|...' after staging .dev/tasks; the plan's own text (MAX_LINES in the regex, 'at most 127' in Task 10) matches, so the check cannot pass.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.92,
+        0.65,
+        0.88
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "f8186eb9843fd075026d9c4da7fff054c9c31326f400bf21ac535ed7a6aec552",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 166,
+            "line_start": 166,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-1",
+            "R-9"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.65,
+          "fp": "4a3c62e6a1bafde40474841beb67722089c7cedae2ad6796e774e706d7256ffc",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 87,
+            "line_start": 87,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-9"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "4a3c62e6a1bafde40474841beb67722089c7cedae2ad6796e774e706d7256ffc",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 151,
+            "line_start": 151,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-9"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 7 leaves the read/not-read markers and the way a file's block is found to the builder; the hash-only files are grouped in Task 6 though each needs its own block; prefix-sharing patterns (plan/* vs plan/map.json, handoff/* vs handoff/features/*.md) could be confused.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.74
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.74,
+          "fp": "ccbcedc500dac6f69a0d1b3f9efa6a281c4e553e5b565529b2c41f5074060727",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 114,
+            "line_start": 114,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-4"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4111111111111111,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 4 removes the KIND_COUNTS loop but not the now-unused counts dict in check_error_codes; harmless dead code.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "61c198b33b2abdcd5f1ee2b2567523a301aaab9612ac957b541dbd964ddbc6e8",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 69,
+            "line_start": 69,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-1"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4722222222222222,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 10's 'rg -c' check says 'the planning worktree copy' without naming design-spec.md; other files in that folder still hold the phrase.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.5
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": "d7c09ddd7c1a1754718e116b5327c472230fe799ba125d8a24d46ef09c81ee50",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 151,
+            "line_start": 151,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "R-5"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.2777777777777778,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Note: The supplied inferred-coverage account omits explicit mappings for M16, M18 and M19. Their required corrections are present in Tasks 3, 4 and 8, so this is a reporting omission, not missing planned work.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.72
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.72,
+          "fp": "bef0d84e93159bdc2d449a277c3a0301cb3ad2630b6c206bcec01ca0109f15c2",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 59,
+            "line_start": 59,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1Cv2-20261215-055028/TASK-WF-incrementC1Cv2-20261215-055028.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.39999999999999997,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

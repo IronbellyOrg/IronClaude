@@ -1,0 +1,17 @@
+selected_tier: 1
+fired_rule_number: null
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: null
+per_signal_breakdown: not-computed
+escalation_reason: >
+  The Step 1B.2b guard fired (parsed requirements 0, inferred requirements 25), so section 5.3 forbids a Tier 1 stop
+  and routes to Tier 2. Tier 2 could not run: the executor class (this session, the sonnet alias) must be removed from
+  the reviewer pool (section 7.1), the owner rule forbids picking the opus alias automatically, and haiku alone is one
+  class, below the N=2 floor. Per section 7.1 and rule D3 this is the silent-safe degrade to Tier 1 with a WARN.
+executor_exclusion_degraded: true
+executor_class_source: log-heuristic
+executor_class_resolved: true
+t2_engine_requested: legacy
+t2_engine_effective: null
+panel_fallback_reason: null

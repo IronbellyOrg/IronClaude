@@ -1,0 +1,445 @@
+{
+  "by_flag": {
+    "missing-file": 5,
+    "out-of-range": 0,
+    "quote-not-found": 0
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "checked": 32,
+  "citations": [
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 53,
+      "line_start": 51,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 60,
+      "line_start": 55,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 68,
+      "line_start": 66,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 74,
+      "line_start": 70,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 185,
+      "line_start": 183,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 18,
+      "line_start": 18,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 116,
+      "line_start": 113,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 109,
+      "line_start": 109,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F3",
+      "flag": "missing-file",
+      "line_end": 100,
+      "line_start": 100,
+      "path": "src/superclaude/skills/sc-release-testing-protocol/SKILL.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 198,
+      "line_start": 198,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 169,
+      "line_start": 165,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 115,
+      "line_start": 111,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F5",
+      "flag": "missing-file",
+      "line_end": 93,
+      "line_start": 81,
+      "path": "tests/skills/test_release_testing_protocol.py",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F5",
+      "flag": "missing-file",
+      "line_end": 1019,
+      "line_start": 996,
+      "path": "tests/skills/test_release_testing_protocol.py",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 180,
+      "line_start": 180,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 189,
+      "line_start": 189,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 101,
+      "line_start": 94,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F7",
+      "flag": null,
+      "line_end": 202,
+      "line_start": 202,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F7",
+      "flag": "missing-file",
+      "line_end": 107,
+      "line_start": 107,
+      "path": "docs/developer-guide/release-pipeline.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F8",
+      "flag": null,
+      "line_end": 117,
+      "line_start": 113,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F8",
+      "flag": "missing-file",
+      "line_end": 182,
+      "line_start": 173,
+      "path": "tests/commands/test_release_testing_command.py",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 198,
+      "line_start": 198,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 169,
+      "line_start": 163,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 99,
+      "line_start": 99,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 114,
+      "line_start": 107,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 126,
+      "line_start": 122,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 180,
+      "line_start": 180,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 152,
+      "line_start": 152,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 202,
+      "line_start": 200,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 185,
+      "line_start": 178,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 193,
+      "line_start": 188,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 202,
+      "line_start": 198,
+      "path": ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    }
+  ],
+  "flagged": 5,
+  "reread_set": [
+    {
+      "citation": 4,
+      "finding_id": "F3",
+      "flag": "missing-file",
+      "path": "src/superclaude/skills/sc-release-testing-protocol/SKILL.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 2,
+      "finding_id": "F5",
+      "flag": "missing-file",
+      "path": "tests/skills/test_release_testing_protocol.py",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 3,
+      "finding_id": "F5",
+      "flag": "missing-file",
+      "path": "tests/skills/test_release_testing_protocol.py",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 2,
+      "finding_id": "F7",
+      "flag": "missing-file",
+      "path": "docs/developer-guide/release-pipeline.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 2,
+      "finding_id": "F8",
+      "flag": "missing-file",
+      "path": "tests/commands/test_release_testing_command.py",
+      "reviewer_id": "reviewer-1"
+    }
+  ],
+  "schema": "review-precheck/1"
+}

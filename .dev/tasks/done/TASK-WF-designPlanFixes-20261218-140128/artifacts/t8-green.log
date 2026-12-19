@@ -1,0 +1,14 @@
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_build_template.py tests/commands/test_release_testing_command.py -q
+
+============================= 242 passed in 31.25s =============================
+$ uv run pytest tests/skills/test_worker_contract.py -q
+
+============================= 1554 passed in 6.08s =============================
+$ uv run pytest tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_e2e_install.py -q
+
+============================= 86 passed in 28.23s ==============================
+$ uv run ruff check tests/skills/test_release_testing_protocol.py
+All checks passed!
+$ grep -nE "gh workflow run|coder update" SKILL.md (empty = none)
+$ git diff of the origin-only rule line (line stays byte-identical):
+done

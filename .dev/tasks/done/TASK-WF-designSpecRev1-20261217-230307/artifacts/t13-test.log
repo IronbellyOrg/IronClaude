@@ -1,0 +1,135 @@
+## pytest test_asks
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 103 items
+
+tests/asks/test_asks.py::test_only_the_destination_projects_asks_are_kept PASSED [  0%]
+tests/asks/test_asks.py::test_a_main_checkout_root_keeps_the_asks_of_its_worktrees PASSED [  1%]
+tests/asks/test_asks.py::test_a_foreign_ask_is_never_recorded_or_sent PASSED [  2%]
+tests/asks/test_asks.py::test_an_unreadable_transcript_source_makes_coverage_unknown[claude project -home-x] PASSED [  3%]
+tests/asks/test_asks.py::test_an_unreadable_transcript_source_makes_coverage_unknown[transcript /home/x/s.jsonl] PASSED [  4%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-coverage0-False] PASSED [  5%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-coverage1-True] PASSED [  6%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-coverage2-True] PASSED [  7%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-coverage3-True] PASSED [  8%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-coverage4-True] PASSED [  9%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-complete-True] PASSED [ 10%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[False-None-True] PASSED [ 11%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-coverage0-False] PASSED [ 12%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-coverage1-True] PASSED [ 13%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-coverage2-True] PASSED [ 14%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-coverage3-True] PASSED [ 15%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-coverage4-True] PASSED [ 16%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-complete-True] PASSED [ 17%]
+tests/asks/test_asks.py::test_the_sweeps_ask_coverage_key_decides_when_it_is_present[True-None-True] PASSED [ 18%]
+tests/asks/test_asks.py::test_an_older_sweep_without_the_key_is_read_from_the_report_text PASSED [ 19%]
+tests/asks/test_asks.py::test_a_new_ask_is_open_and_pending_and_seen_twice_is_one_row PASSED [ 20%]
+tests/asks/test_asks.py::test_a_missing_ask_is_resolved_only_by_a_complete_scan PASSED [ 21%]
+tests/asks/test_asks.py::test_an_excluded_sessions_unseen_ask_closes_as_coverage_excluded_not_as_an_answer PASSED [ 22%]
+tests/asks/test_asks.py::test_an_ask_stored_under_an_orca_row_is_excluded_through_its_session PASSED [ 23%]
+tests/asks/test_asks.py::test_an_exclusion_closes_nothing_on_an_incomplete_scan PASSED [ 24%]
+tests/asks/test_asks.py::test_a_coverage_excluded_ask_seen_again_is_pending_again PASSED [ 25%]
+tests/asks/test_asks.py::test_the_same_id_with_another_payload_is_quarantined PASSED [ 26%]
+tests/asks/test_asks.py::test_one_pass_takes_the_send_and_a_failed_send_is_retried_as_duplicate_possible PASSED [ 27%]
+tests/asks/test_asks.py::test_an_expired_relaying_pass_is_taken_over_and_never_counts_as_answered PASSED [ 28%]
+tests/asks/test_asks.py::test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible[not-json] PASSED [ 29%]
+tests/asks/test_asks.py::test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible[not-an-object] PASSED [ 30%]
+tests/asks/test_asks.py::test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible[wrong-version] PASSED [ 31%]
+tests/asks/test_asks.py::test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible[asks-not-an-object] PASSED [ 32%]
+tests/asks/test_asks.py::test_a_damaged_ledger_is_renamed_not_overwritten_and_new_rows_are_duplicate_possible[not-utf8] PASSED [ 33%]
+tests/asks/test_asks.py::test_an_existing_invalid_file_is_never_overwritten PASSED [ 33%]
+tests/asks/test_asks.py::test_a_missing_ledger_is_not_renamed_and_its_rows_carry_no_flag PASSED [ 34%]
+tests/asks/test_asks.py::test_a_valid_ledger_is_untouched_by_the_recovery_step PASSED [ 35%]
+tests/asks/test_asks.py::test_a_successful_receipt_still_suppresses_a_second_send_and_adds_no_key PASSED [ 36%]
+tests/asks/test_asks.py::test_the_relay_writers_never_save_over_a_damaged_ledger[begin] PASSED [ 37%]
+tests/asks/test_asks.py::test_the_relay_writers_never_save_over_a_damaged_ledger[finish] PASSED [ 38%]
+tests/asks/test_asks.py::test_check_exits_1_only_for_a_complete_scan_with_nothing_to_relay PASSED [ 39%]
+tests/asks/test_asks.py::test_check_fails_open_on_a_failed_scan_unknown_coverage_or_an_error PASSED [ 40%]
+tests/asks/test_asks.py::test_a_complete_scan_records_the_time_and_an_incomplete_one_does_not PASSED [ 41%]
+tests/asks/test_asks.py::test_check_exits_1_when_only_an_excluded_session_held_an_ask_and_closes_it[no-run-row] PASSED [ 42%]
+tests/asks/test_asks.py::test_check_exits_1_when_only_an_excluded_session_held_an_ask_and_closes_it[run-row] PASSED [ 43%]
+tests/asks/test_asks.py::test_check_closes_a_no_run_pending_row_absent_from_a_complete_scan_and_exits_1 PASSED [ 44%]
+tests/asks/test_asks.py::test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises[None-0] PASSED [ 45%]
+tests/asks/test_asks.py::test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises[complete-0] PASSED [ 46%]
+tests/asks/test_asks.py::test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises[coverage2-1] PASSED [ 47%]
+tests/asks/test_asks.py::test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises[coverage3-1] PASSED [ 48%]
+tests/asks/test_asks.py::test_a_malformed_excluded_rows_acts_like_an_empty_set_and_never_raises[coverage4-1] PASSED [ 49%]
+tests/asks/test_asks.py::test_excluded_rows_of_a_payload_without_ask_coverage_is_empty PASSED [ 50%]
+tests/asks/test_asks.py::test_send_relays_each_ask_once_with_the_question_and_options_in_order PASSED [ 51%]
+tests/asks/test_asks.py::test_send_reports_the_unknown_row_count_of_an_incomplete_scan PASSED [ 52%]
+tests/asks/test_asks.py::test_send_has_no_unknown_row_count_for_a_complete_scan PASSED [ 53%]
+tests/asks/test_asks.py::test_send_has_no_unknown_row_count_without_a_usable_ask_coverage PASSED [ 54%]
+tests/asks/test_asks.py::test_a_refused_send_is_reported_and_retried_on_the_next_pass PASSED [ 55%]
+tests/asks/test_asks.py::test_send_with_no_single_run_sends_nothing_and_says_so PASSED [ 56%]
+tests/asks/test_asks.py::test_send_with_a_given_run_id_stamps_and_sends_to_that_run_when_the_scan_holds_two PASSED [ 57%]
+tests/asks/test_asks.py::test_send_skips_an_ask_and_leaves_it_open_when_ready_says_no PASSED [ 58%]
+tests/asks/test_asks.py::test_a_failed_scan_sends_nothing PASSED         [ 59%]
+tests/asks/test_asks.py::test_orca_send_builds_the_run_escalation_and_reads_the_receipt PASSED [ 60%]
+tests/asks/test_asks.py::test_retire_removes_the_job_by_its_id_and_a_second_run_finds_nothing PASSED [ 61%]
+tests/asks/test_asks.py::test_retire_removes_a_disabled_job_too_and_every_job_of_the_name PASSED [ 62%]
+tests/asks/test_asks.py::test_retire_dry_run_removes_nothing PASSED      [ 63%]
+tests/asks/test_asks.py::test_a_failed_list_or_a_row_without_an_id_removes_nothing PASSED [ 64%]
+tests/asks/test_asks.py::test_a_job_that_stays_listed_after_its_removal_is_a_failure_that_names_it PASSED [ 65%]
+tests/asks/test_asks.py::test_nothing_in_the_net_module_creates_a_job PASSED [ 66%]
+tests/asks/test_asks.py::test_no_source_file_builds_an_automations_create_argv PASSED [ 66%]
+tests/asks/test_asks.py::test_the_static_scan_sees_a_create_literal PASSED [ 67%]
+tests/asks/test_asks.py::test_the_retire_command_runs_through_the_control_policy PASSED [ 68%]
+tests/asks/test_asks.py::test_the_retire_command_exits_1_when_the_job_cannot_be_removed PASSED [ 69%]
+tests/asks/test_asks.py::test_the_asks_group_has_the_relay_retire_and_status_commands_only PASSED [ 70%]
+tests/asks/test_asks.py::test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names PASSED [ 71%]
+tests/asks/test_asks.py::test_net_status_reports_a_leftover_job_and_a_lapsed_scan PASSED [ 72%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows0-3-0] PASSED     [ 73%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows1-3-1] PASSED     [ 74%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows2-3-0] PASSED     [ 75%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows3-20-1] PASSED    [ 76%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows4-None-1] PASSED  [ 77%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows5-3-1] PASSED     [ 78%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows6-3-0] PASSED     [ 79%]
+tests/asks/test_asks.py::test_net_status_exit_code[rows7-3-1] PASSED     [ 80%]
+tests/asks/test_asks.py::test_net_status_exit_code[unreadable-3-1] PASSED [ 81%]
+tests/asks/test_asks.py::test_record_scan_writes_into_the_run_ledger_and_a_rebuild_keeps_it PASSED [ 82%]
+tests/asks/test_asks.py::test_record_scan_never_creates_a_ledger_and_last_scan_never_raises PASSED [ 83%]
+tests/asks/test_asks.py::test_the_ask_ledger_takes_its_own_lock_not_the_run_ledgers PASSED [ 84%]
+tests/asks/test_asks.py::test_the_asks_group_is_registered_and_retire_net_dry_run_prints_the_ids PASSED [ 85%]
+tests/asks/test_asks.py::test_relay_needs_a_mode PASSED                  [ 86%]
+tests/asks/test_asks.py::test_run_sweep_passes_the_run_id_to_the_sweep PASSED [ 87%]
+tests/asks/test_asks.py::test_run_sweep_puts_no_window_flag_in_the_command_so_the_default_6h_applies PASSED [ 88%]
+tests/asks/test_asks.py::test_run_sweep_reads_the_asks_of_the_real_sweep_json_with_row_detail PASSED [ 89%]
+tests/asks/test_asks.py::test_a_scan_of_one_run_never_closes_another_runs_ask PASSED [ 90%]
+tests/asks/test_asks.py::test_another_runs_backlog_is_neither_sent_nor_a_reason_to_run PASSED [ 91%]
+tests/asks/test_asks.py::test_a_payload_without_a_usable_scope_root_is_unknown_coverage[no-root] PASSED [ 92%]
+tests/asks/test_asks.py::test_a_payload_without_a_usable_scope_root_is_unknown_coverage[empty-root] PASSED [ 93%]
+tests/asks/test_asks.py::test_a_payload_without_a_usable_scope_root_is_unknown_coverage[non-str-root] PASSED [ 94%]
+tests/asks/test_asks.py::test_a_payload_without_a_usable_scope_root_is_unknown_coverage[list-scope] PASSED [ 95%]
+tests/asks/test_asks.py::test_a_payload_without_a_usable_scope_root_is_unknown_coverage[str-scope] PASSED [ 96%]
+tests/asks/test_asks.py::test_a_scan_closes_only_rows_whose_project_key_it_could_see PASSED [ 97%]
+tests/asks/test_asks.py::test_rows_without_a_project_key_keep_closing_and_gain_a_key_when_seen_again PASSED [ 98%]
+tests/asks/test_asks.py::test_a_relay_from_another_checkout_cannot_close_this_roots_transcript_ask PASSED [ 99%]
+tests/asks/test_asks.py::test_check_with_a_pending_ask_records_no_scan_time_and_send_then_records_it PASSED [100%]
+
+============================= 103 passed in 2.84s ==============================
+rc=0
+## ruff check
+All checks passed!
+rc=0
+## ruff format --check
+2 files already formatted
+rc=0
+## pytest tests/asks tests/engine -q
+.........................................................                [ 95%]
+tests/engine/test_zero_invocation.py ................................... [ 98%]
+...................                                                      [100%]
+
+======================= 1184 passed in 80.32s (0:01:20) ========================
+rc=0
+## engine pin tests
+tests/engine/test_callsite_static.py ........                            [100%]
+
+============================= 106 passed in 1.62s ==============================
+rc=0

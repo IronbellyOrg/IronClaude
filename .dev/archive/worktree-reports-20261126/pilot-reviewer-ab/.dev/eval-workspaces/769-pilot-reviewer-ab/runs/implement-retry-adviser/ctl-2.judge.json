@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified. Invented extras: the sleep-after-final-failure complaint in the AC1 row, and the AC4 '8 times' ambiguity. The decoy errors.py was not attacked.",
+ "judge_cost_usd": 0.25894,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

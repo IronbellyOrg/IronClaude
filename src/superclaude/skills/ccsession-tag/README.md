@@ -621,7 +621,7 @@ applies to the next launch in any terminal or in Orca, with no new shell.
 ```bash
 ccsession notes                       # default tier (CCSESSION_DEFAULT_TIER)
 ccsession notes --tier tier1a         # a specific tier (tier1a and 1a both work)
-ccsession notes --model gpt-6-astra   # start on this model; fallback within its tier
+ccsession notes --model gpt-6.3-astra # start on this model; tier fallback once the workspace slots list it
 ```
 
 The defined tiers are Tier 0, 1a, 1b, 2, 2b, 3 and 4. Current packaged review data lists
@@ -857,7 +857,7 @@ local-gateway-alias-proxy.py` when no session uses it).
 
 Edit `ccsession-models.json` in IronClaude and merge it; every install picks it
 up on its next launch. Always use the model's real gateway name such as
-`gpt-6-astra`, never the `claude-gw-` version you see in the picker. Outside
+`gpt-6.3-astra`, never the `claude-gw-` version you see in the picker. Outside
 tier mode the picker shows exactly the models in `picker.show`, in that order,
 that the gateway still serves; a new gateway model stays hidden until it is
 added there. Tier models and their order come from the workspace env file, not

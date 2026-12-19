@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 344 items
+
+tests/release_prep/test_check.py ....................................... [ 11%]
+...................................................................      [ 30%]
+tests/release_prep/test_docs_sync.py ....................                [ 36%]
+tests/release_prep/test_parity.py ...................................... [ 47%]
+.....................................................                    [ 63%]
+tests/release_prep/test_promote_line4.py .....                           [ 64%]
+tests/release_prep/test_proof_selectors.py ......                        [ 66%]
+tests/release_prep/test_propose.py ..................................... [ 77%]
+.....................................                                    [ 87%]
+tests/release_prep/test_script_rules.py ................................ [ 97%]
+..........                                                               [100%]
+
+============================= 344 passed in 2.81s ==============================

@@ -1,0 +1,22 @@
+{
+ "mode": "pre",
+ "tier_reached": 2,
+ "status": "success",
+ "convergence_score": 1.0,
+ "convergence_basis": "disposition",
+ "finding_counts": {
+  "blocking": 4,
+  "label_high": 0,
+  "medium": 9,
+  "note": 11
+ },
+ "citations_total": 202,
+ "citations_dropped": 0,
+ "coverage_pct": 1.0,
+ "coverage_pct_union": 0.781,
+ "S_scope": 26,
+ "S_domains": 3,
+ "S_dev_density": 0.219,
+ "reviewers": 3,
+ "advocate_rounds": 3
+}

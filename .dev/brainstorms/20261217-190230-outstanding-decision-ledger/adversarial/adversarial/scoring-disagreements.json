@@ -1,0 +1,38 @@
+{
+ "A": [],
+ "B": [],
+ "C": [
+  {
+   "id": "STR-4",
+   "criterion": "Navigation aids present (table of contents, cross-references, or index)",
+   "pass_1": {
+    "id": "STR-4",
+    "claim": "Navigation aids present is not met in Variant C",
+    "evidence": "No evidence found - searched sections: all headings (no table of contents, unnumbered sections), Record schema v1, Storage and write contract, Requirements; only generic pointers such as 'described below' and 'evidence above', no cross-reference to a named or numbered section",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "STR-4",
+    "claim": "Navigation aids present is met in Variant C",
+    "evidence": "Section 'Requirements': 'Requirement references mean: durable unresolved questions (REQ-989001), ...' and every FR/NFR carries a cross-reference such as 'FR-007: ... (REQ-989003, REQ-989006)'.",
+    "verdict": "MET"
+   }
+  },
+  {
+   "id": "CLR-4",
+   "criterion": "Acronyms and domain terms defined on first use",
+   "pass_1": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant C",
+    "evidence": "'JSONL means one JSON object per physical line.'; 'A derived row is rebuilt from events, not independently edited.'; 'Requirement references mean: durable unresolved questions (REQ-989001), repeated-input suppression (REQ-989002), ...'; 'A proposed origin receipt is a durable reference to input-boundary evidence'",
+    "verdict": "MET"
+   },
+   "pass_2": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+    "evidence": "JSONL is defined ('JSONL means one JSON object per physical line') but 'LF' (Storage and write contract), 'UUID' (Record schema v1), 'FR-001' and 'NFR-001' (Requirements) and the terms 'Run' and 'Dispatch' are used without definition.",
+    "verdict": "NOT MET"
+   }
+  }
+ ]
+}

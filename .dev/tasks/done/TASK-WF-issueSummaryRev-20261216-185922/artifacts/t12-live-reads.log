@@ -1,0 +1,32 @@
+# Task 12 live reads, 2026-12-16T20:25:54Z, read-only
+
+## 1. gh api repos/IronbellyOrg/IronClaude/branches/staging
+{"date":"2026-12-16T13:41:43Z","name":"staging","protected":true,"sha":"35c13f457b947d1e3dd6d6b90abe7381bcc41261"}
+
+## 2. gh api repos/IronbellyOrg/IronClaude/rulesets
+{"enforcement":"active","id":28081844,"name":"protect-integration","target":"branch"}
+{"enforcement":"active","id":28081845,"name":"protect-master","target":"branch"}
+{"enforcement":"active","id":28081842,"name":"protect-release-tags","target":"tag"}
+{"enforcement":"active","id":29727246,"name":"protect-staging","target":"branch"}
+
+## 3. gh api repos/IronbellyOrg/IronClaude/rules/branches/staging
+{"ruleset_id":29727246,"ruleset_source":"IronbellyOrg/IronClaude","type":"deletion"}
+{"ruleset_id":29727246,"ruleset_source":"IronbellyOrg/IronClaude","type":"non_fast_forward"}
+{"ruleset_id":29727246,"ruleset_source":"IronbellyOrg/IronClaude","type":"pull_request"}
+
+## 4. origin/integration tip
+34ce1fded507c748852762c852fe1dc342e52276
+
+## 5. who created the branch and when (activity feed, read-only)
+{"activity_type":"branch_creation","actor":"clayphi","after":"35c13f457b947d1e3dd6d6b90abe7381bcc41261","before":"0000000000000000000000000000000000000000","timestamp":"2026-12-16T16:43:06Z"}
+
+## 6. live ruleset protect-staging (id 29727246): target, conditions, bypass actors, rule types
+{"bypass_actors":null,"conditions":{"ref_name":{"exclude":[],"include":["refs/heads/staging"]}},"enforcement":"active","name":"protect-staging","rules":[{"parameters":null,"type":"deletion"},{"parameters":null,"type":"non_fast_forward"},{"parameters":{"allowed_merge_methods":["merge","squash","rebase"],"dismiss_stale_reviews_on_push":true,"dismissal_restriction":{"allowed_actors":[],"enabled":false},"require_code_owner_review":true,"require_extra_approval_for_unattributed_changes":true,"require_last_push_approval":false,"required_approving_review_count":1,"required_review_thread_resolution":false,"required_reviewers":[]},"type":"pull_request"}],"target":"branch"}
+
+## 7. .github/rulesets/protect-staging.json in this checkout
+other-repos
+protect-integration.json
+protect-master.json
+protect-release-tags.json
+protect-staging.json
+{"name":"protect-staging","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["refs/heads/staging"],"exclude":[]}},"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"rules":[{"type":"deletion","parameters":null},{"type":"non_fast_forward","parameters":null},{"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":true,"require_code_owner_review":true,"require_last_push_approval":false,"required_review_thread_resolution":false}}]}

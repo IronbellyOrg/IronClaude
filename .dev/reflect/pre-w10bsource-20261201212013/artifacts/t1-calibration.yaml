@@ -1,0 +1,10 @@
+card: ../t1-card.md
+calibrator_agent: confidence-calibrator
+calibrator_model_class: sonnet   # alias claude-gw-tier1b, the same class as the plan author; blind to the formation trail, read only the card
+calibration:
+  dimensions: {citation_grounding: 0.88, coverage_completeness: 0.78, deviation_classification_clarity: 0.50, risk_surface_coverage: 0.80, recommendation_actionability: 0.55}
+  C: 0.70
+  escalation: escalate
+  escalation_reason: "C is 0.70, below the 0.85 floor. The card is also a self-review by the plan's own author and coverage_pct_union is under the 0.90 floor."
+  files_read_beyond_card: []
+calibrator_diversity: degraded   # Wave 1D: the T1 card's author and its calibrator share a model class

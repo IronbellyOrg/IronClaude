@@ -1,0 +1,138 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 35 items
+
+tests/asks/test_spec_examples.py::test_document_holds_examples PASSED    [  2%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line109] PASSED [  5%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line110] PASSED [  8%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line111] PASSED [ 11%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line112] PASSED [ 14%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line113] PASSED [ 17%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line114] PASSED [ 20%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line115] PASSED [ 22%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line116] PASSED [ 25%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line117] PASSED [ 28%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line118] PASSED [ 31%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line119] PASSED [ 34%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line125] PASSED [ 37%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line126] PASSED [ 40%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line127] PASSED [ 42%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line128] PASSED [ 45%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line129] PASSED [ 48%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line130] PASSED [ 51%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line131] PASSED [ 54%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line132] PASSED [ 57%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line133] PASSED [ 60%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line134] PASSED [ 62%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line135] PASSED [ 65%]
+tests/asks/test_spec_examples.py::test_every_event_name_has_an_example PASSED [ 68%]
+tests/asks/test_spec_examples.py::test_every_written_flag_reason_has_an_example PASSED [ 71%]
+tests/asks/test_spec_examples.py::test_document_states_the_privacy_rule PASSED [ 74%]
+tests/asks/test_spec_examples.py::test_a_clean_example_passes_the_check PASSED [ 77%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[...] PASSED     [ 80%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[\u2026] PASSED  [ 82%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_fails PASSED         [ 85%]
+tests/asks/test_spec_examples.py::test_a_placeholder_hash_fails PASSED   [ 88%]
+tests/asks/test_spec_examples.py::test_an_edited_question_fails PASSED   [ 91%]
+tests/asks/test_spec_examples.py::test_a_wrong_code_fails PASSED         [ 94%]
+tests/asks/test_spec_examples.py::test_a_wrong_event_id_fails PASSED     [ 97%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_in_a_refused_body_fails PASSED [100%]
+
+============================== 35 passed in 1.21s ==============================
+rc=0
+== ruff check
+All checks passed!
+rc=0
+== ruff format --check
+unformatted: File would be reformatted
+   --> tests/asks/test_spec_examples.py:76:31
+    |
+75  |     if name == "classified":
+    -         return build_event_id(name, ask_id=ask_id, taxonomy_version=ev["taxonomy_version"])
+76  +         return build_event_id(
+77  +             name, ask_id=ask_id, taxonomy_version=ev["taxonomy_version"]
+78  +         )
+79  |     if name == "decided":
+--------------------------------------------------------------------------------
+100 |     if ev["event"] == "asked":
+    -         body = {"kind": ev["kind"], "question": ev["question"], "options": ev["options"]}
+101 +         body = {
+102 +             "kind": ev["kind"],
+103 +             "question": ev["question"],
+104 +             "options": ev["options"],
+105 +         }
+106 |         if ev["payload_hash"] != payload_hash(body):
+    -             wrong.append(f"{label}: payload_hash is not the hash of kind, question, options")
+107 +             wrong.append(
+108 +                 f"{label}: payload_hash is not the hash of kind, question, options"
+109 +             )
+110 |         if ev["code"] != expected_code(ev["ask_id"]):
+    |
+
+1 file would be reformatted
+rc=1
+== ruff check (after format)
+All checks passed!
+rc=0
+== ruff format --check (after format)
+1 file already formatted
+rc=0
+== markdownlint-cli 0.38.0 docs/reference/decision-ledger.md
+rc=0
+== rerun after ruff format
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 35 items
+
+tests/asks/test_spec_examples.py::test_document_holds_examples PASSED    [  2%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line109] PASSED [  5%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line110] PASSED [  8%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line111] PASSED [ 11%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line112] PASSED [ 14%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line113] PASSED [ 17%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line114] PASSED [ 20%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line115] PASSED [ 22%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line116] PASSED [ 25%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line117] PASSED [ 28%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line118] PASSED [ 31%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line119] PASSED [ 34%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line125] PASSED [ 37%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line126] PASSED [ 40%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line127] PASSED [ 42%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line128] PASSED [ 45%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line129] PASSED [ 48%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line130] PASSED [ 51%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line131] PASSED [ 54%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line132] PASSED [ 57%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line133] PASSED [ 60%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line134] PASSED [ 62%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line135] PASSED [ 65%]
+tests/asks/test_spec_examples.py::test_every_event_name_has_an_example PASSED [ 68%]
+tests/asks/test_spec_examples.py::test_every_written_flag_reason_has_an_example PASSED [ 71%]
+tests/asks/test_spec_examples.py::test_document_states_the_privacy_rule PASSED [ 74%]
+tests/asks/test_spec_examples.py::test_a_clean_example_passes_the_check PASSED [ 77%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[...] PASSED     [ 80%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[\u2026] PASSED  [ 82%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_fails PASSED         [ 85%]
+tests/asks/test_spec_examples.py::test_a_placeholder_hash_fails PASSED   [ 88%]
+tests/asks/test_spec_examples.py::test_an_edited_question_fails PASSED   [ 91%]
+tests/asks/test_spec_examples.py::test_a_wrong_code_fails PASSED         [ 94%]
+tests/asks/test_spec_examples.py::test_a_wrong_event_id_fails PASSED     [ 97%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_in_a_refused_body_fails PASSED [100%]
+
+============================== 35 passed in 1.37s ==============================
+rc=0
+== regression: tests/asks tests/engine -q
+...................                                                      [100%]
+
+======================== 837 passed in 63.25s (0:01:03) ========================

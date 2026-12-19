@@ -1,0 +1,8 @@
+input_tree_sha256: not-computed-as-one-hash; per-file hashes below are authoritative for this run
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-design-20261129-040523/TASK-WF-design-20261129-040523.md
+    sha256: 3e5c4795e744bda8454cc3018d8e8271dcd7296b5883fadf96eeca6e55b4b6c9
+  - path: .dev/tasks/to-do/TASK-WF-design-20261129-040523/source.md
+    sha256: c4fd0c7e3ad00528844ba624d096ad8e13050efa0a8f495346aebef06ddd8fa6
+file_count: 2
+note: The plan was edited once (one constraint bullet removed) before these hashes were taken; the hashes are of the file the reviewers read. The combined tree-hash was not computed (no tool in this run computes the canonical JSON serialization).

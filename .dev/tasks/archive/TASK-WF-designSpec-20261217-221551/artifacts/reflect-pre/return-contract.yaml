@@ -1,0 +1,125 @@
+contract_version: "1.9.0"
+status: partial                       # the evidence validator dropped 1 of 49 citations
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.61
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1
+coverage_pct: 1.0
+coverage_pct_union: 0.8846
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-006, INF-013, INF-019]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# Input integrity
+input_sha256:
+  tasklist: 5c0088622cdfa4b2ab3c7db205328155f94924921c012ea173259dc35baf56a7
+  spec: e8b1297d1a797b02fa6c561b2e020a43f1600a4eaca4d89f488276119650b733
+input_tree_sha256: 740c9d530507a0ce091e4e97c22d479a9dc75d2f01dae6e8c65aab1ff156de52
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 49
+citations_revalidated: 49
+citations_dropped: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2 artifacts
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/adversarial/adversarial
+adversarial_convergence_score: 0.818
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 1, medium: 0, note: 3}
+
+# Asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+reviewer_personas: [analyzer, qa]
+reviewer_models: [claude-sonnet-5-5, claude-haiku-5-5]
+
+telemetry:
+  degraded_components: []             # grounding used the native Read/Grep floor (normal evidence); auggie and codegraph were not called in this run
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  fallback_path: null
+  memory_hits: 0
+  memory_misses: 0
+  memory_retention_actions: 0
+  verify_blocked: false
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true   # reviewer 1 reported claude-gw-tier1b, reviewer 2 reported GPT-5.5
+  judge_identity: opus
+  judge_class_collision: false
+  debate_skipped_similar: false
+  cluster_agreement: 0.6
+  calibration_coverage: "14/14"
+  anchor_replaced: false
+  manifest_path: /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/tasks/to-do/TASK-WF-designSpec-20261217-221551/artifacts/reflect-pre/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0

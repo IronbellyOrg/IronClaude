@@ -1,0 +1,50 @@
+card: tier-1 pre-execution reflection (UC-1)
+subject: plan TASK-WF-remediationSourc-20261218-082959 against its source.md (issue 1448: release prep must not repeat a command from the pull request tool's report)
+self_reported_confidence: 0.88   # the calibrator re-grades this; do not trust it
+
+verdict: plan covers its source; no blocking or medium finding; two notes
+coverage:
+  parsed_requirement_ids: 0
+  inferred_rows: 23
+  coverage_pct_union: 0.8261      # 19 of 23 by the fixed containment rule (>= 0.6 of content words in one task)
+  unmapped_by_rule:
+    - id: INF-004   # source.md:7, the submission tool must not change
+      covered_by: plan Constraints bullet 1 (TASK file line 19, "do not change pr-submit")
+    - id: INF-019   # source.md:32, change limited to the listed files
+      covered_by: plan Constraints bullet 1 (line 19) and Task 4 acceptance (line 89, git diff only in three files)
+    - id: INF-020   # source.md:33, no new lint or type errors
+      covered_by: Task 1 acceptance (line 43, ruff check and format) and Task 4 acceptance (line 88, make lint); the repo lint target is ruff plus lint-architecture and has no type checker (Makefile:48-50)
+    - id: INF-021   # source.md:37, pinned-test string bans
+      covered_by: plan Constraints bullet 3 (line 21), near word for word
+  coverage_degraded: parsed-sparse   # no labelled IDs; the Tier 1 stop is forbidden unless the owner pins the tier
+  tier_pin: --depth quick (explicit); loud WARN, pinned run stays at Tier 1
+
+grounding:   # every item below was Read in this run
+  - claim: the Wave 3 line, its Exit bullet, the Return contract paragraph and the Will Not Do list sit where the plan says
+    evidence: src/superclaude/skills/sc-release-prep-protocol/SKILL.md:75 (Wave 3, holds the stop sentence), :76 (Exit bullet), :78-80 (Return contract, one paragraph at :80), :82 (Error handling heading), :115-123 (Will Not Do, last bullet :123)
+  - claim: "Read back only" also appears in Wave 2, so case one must cut from Wave 3
+    evidence: SKILL.md:66
+  - claim: the command's Will Not block, Outputs paragraph, Boundaries and Activation headings exist in the order the cuts assume
+    evidence: src/superclaude/commands/release-prep.md:39-40 (Outputs, paragraph starts "One line, printed last"), :55 (Boundaries), :64-71 (Will Not), :73 (Activation)
+  - claim: the test module docstring holds the sentence to reword on lines 5 and 6, the last test of the named section is where the plan says, and the next section comment follows it
+    evidence: tests/skills/test_release_prep_ends_at_open_pr.py:5-6, :73 (test_the_prep_command_says_prep_is_not_run_after_the_merge), :86 (release testing: the moved check)
+  - claim: none of pr ready, --merge-guard or --resume is in either file today, so case four passes today
+    evidence: Grep over both files returned no match; both files read in full
+  - claim: the pinned text-tests accept the inserted wording (no gh pr or gh api, no integration or master, no dash, no new slash command in Waves, no E- code, no post-release in Will Not, Will Not bullets equal and in order)
+    evidence: tests/skills/test_release_prep_protocol.py:138-166; tests/commands/test_release_prep_command.py:88-92; tests/skills/test_release_prep_runs_post_release.py:81-88, :123-130; tests/skills/test_release_prep_recovery.py:109-132
+  - claim: the stage and commit pins of the worker contract match whole lines, not line numbers, so an insertion after them moves nothing
+    evidence: tests/skills/test_worker_contract.py:5110-5135; tests/skills/test_release_prep_recovery.py:151-197
+  - claim: the four texts the plan tells the implementer to insert are word for word in source.md
+    evidence: /tmp script check, all four verbatim, no forbidden string, no E- code (run output kept in audit.log)
+
+findings:
+  - id: N1
+    grade: Note
+    text: Task 4 gives the launch path as release-prep.md:74 under "Start state"; Task 4 adds one bullet to the Will Not list above it, so that line is :75 afterwards.
+    evidence: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-082959/TASK-WF-remediationSourc-20261218-082959.md:90; src/superclaude/commands/release-prep.md:64-74
+  - id: N2
+    grade: Note
+    text: Every acceptance check proves the text exists and the older tests still pass; none shows the model stops repeating the command. The plan cannot show that and should say so in the pull request.
+    evidence: plan Tasks 1 to 4 acceptance criteria (lines 40-44, 56-60, 70-74, 84-90)
+
+best_practice_grade: 4   # test first with a saved red run, explicit dependencies, scoped diff, exact text pinned; minus the behavioural gap (N2)

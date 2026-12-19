@@ -1,0 +1,26 @@
+# Machine-readable copy of adversarial/merged-verdict.md, written by the reflect orchestrator on 2026-12-18 from the debate-orchestrator's return contract
+# (adversarial/adversarial/return-contract.yaml) and the merged verdict. Values are copied, not invented.
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0          # majority rule (2 of 3) on 20 of 20 diff points; strict unanimity is 0.80 (16 of 20)
+base_variant: "opus:refactorer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - reviewer-cards/reviewer-3-card.yaml
+merged_output_path: adversarial/merged-verdict.md
+adversarial_artifacts_dir: adversarial/adversarial   # consumer-side remap of the skill's `artifacts_dir`
+unresolved_conflicts: 0
+fallback_mode: false
+findings:
+  - {id: MF-1, grade: Blocking, reason: Missing,  sources: [A1, Q1, R1, INV-001]}
+  - {id: MF-2, grade: Blocking, reason: Decision, sources: [R2, A4]}
+  - {id: MF-3, grade: Medium,   sources: [R3, A2, INV-013]}
+  - {id: MF-4, grade: Medium,   sources: [Q-checked-note, C-007]}
+  - {id: MF-5, grade: Medium,   sources: [INV-003]}
+  - {id: MF-6, grade: Note,     sources: [INV-004]}
+  - {id: MF-7, grade: Note,     sources: [A3, Q2, R4]}
+  - {id: MF-8, grade: Note,     sources: [Q3]}
+  - {id: MF-9, grade: Note,     sources: [R5]}
+  - {id: MF-10, grade: Note,    sources: [debate-round-2]}
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 5}

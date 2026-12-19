@@ -23,6 +23,25 @@ _spec.loader.exec_module(rp)
 DEV, STG, REL = "dev-branch", "stg-branch", "rel-branch"
 SHA = "a" * 40
 
+
+def git_listing(paths: list[str], argv: list[str]) -> str:
+    """What git prints for a path listing: NUL-separated raw names with -z, otherwise one per
+    line, and a name with a non-ASCII character in double quotes with octal escapes."""
+    if "-z" in argv:
+        return "".join(f"{path}\0" for path in paths)
+
+    def quoted(path: str) -> str:
+        if path.isascii():
+            return path
+        escaped = "".join(
+            ch if ch.isascii() else "".join(f"\\{b:03o}" for b in ch.encode())
+            for ch in path
+        )
+        return f'"{escaped}"'
+
+    return "".join(f"{quoted(path)}\n" for path in paths)
+
+
 CHANGELOG_PREP_OPEN = "# Changelog\n\n## [Unreleased]\n\n### New\n- an entry\n\n## [6.1.0] - 2026-11-01\n- old\n"
 
 
@@ -113,7 +132,7 @@ class World:
             return 0, " ".join([argv[-1], *["b" * 40] * self.parents]) + "\n"
         if verb == "diff":
             paths = self.staged if "--cached" in argv else self.merge_paths
-            return 0, "".join(f"{path}\n" for path in paths)
+            return 0, git_listing(paths, argv)
         if verb == "status":
             return 0, self.status
         return 0, ""

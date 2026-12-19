@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-buildI2CRequest-20261215-061101
++slug: TASK-WF-buildI2CRequest-20261215-062230
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-15"
+@@ -38,10 +38,10 @@
+ 
+ ## Task 2: Make `build_tasks` refuse a task id that two pairs would share
+ 
+-Facts to re-read first: the config loader already refuses two (feature, person) pairs whose joined id is the same (`S/scripts/lib/config.py` lines 429 to 439, error `E-ITER-CONFIG-INVALID`), the design says so, and `build_tasks` in `S/scripts/lib/workmap.py` (about line 304) stores `tasks[tid]` for each `(person, feature)` group with no check, so two colliding pairs would overwrite each other and drop a story. Its only caller is `build` (line 443), which collects `problems`. Keep the id format `<feature id>-<person id>` (it is the design's contract: D22, MAP-25, the refs and tests). Change `build_tasks` so a group whose id is already taken by another pair is not stored over the first: report a problem that names both pairs, and make `build` add it to its `problems` list so `build map` fails instead of dropping a story. Read `build`'s handling of `problems` and the shape `build_tasks` returns before editing, and keep every other caller and test working. Add a test in `tests/skills/iteration_plan/test_map.py` of the two colliding pairs (feature `a-b` with person `c`, and feature `a` with person `b-c`, both giving `a-b-c`) that fails without the change, and, if no test in `tests/skills/iteration_plan/test_config.py` already refuses the same two pairs at the loader, add one. Do not invent a new id format; record in `.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md` (section "Open questions for the design owner") that the brief asked for an unambiguous join, that the loader makes the plain join unique for every config it accepts, and that the build kept the format and added detection.
++Facts to re-read first: the config loader already refuses two (feature, person) pairs whose joined id is the same (`S/scripts/lib/config.py` lines 429 to 439, error `E-ITER-CONFIG-INVALID`), the design says so, and `build_tasks` in `S/scripts/lib/workmap.py` (about line 304) stores `tasks[tid]` for each `(person, feature)` group with no check, so two colliding pairs would overwrite each other and drop a story. Its only caller is `build` (line 443), which collects `problems`. Keep the id format `<feature id>-<person id>` (it is the design's contract: D22, MAP-25, the refs and tests). Change `build_tasks` so a group whose id is already taken by another pair does not overwrite the first: the first pair keeps its task under the id, the second pair's task is not stored, and a problem naming both pairs is reported through the same path as the other `build` problems (add it to `build`'s `problems` list), so `build map` fails instead of dropping a story. Read `build`'s handling of `problems` and the shape `build_tasks` returns before editing, and keep every other caller and test working. Add a test in `tests/skills/iteration_plan/test_map.py` of the two colliding pairs (feature `a-b` with person `c`, and feature `a` with person `b-c`, both giving `a-b-c`) that checks the result holds exactly one task for `a-b-c` (the first pair's) together with a problem naming both pairs, and fails without the change, and, if no test in `tests/skills/iteration_plan/test_config.py` already refuses the same two pairs at the loader, add one. Do not invent a new id format; record in `.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md` (section "Open questions for the design owner") that the brief asked for an unambiguous join, that the loader makes the plain join unique for every config it accepts, and that the build kept the format and added detection.
+ 
+ Acceptance criteria:
+-- A call of `build_tasks` or `build` on data holding the two colliding pairs reports a problem naming both pairs and never returns a single task for the id, pinned by a new test in `tests/skills/iteration_plan/test_map.py` that fails on the code before this task.
++- A call of `build_tasks` or `build` on data holding the two colliding pairs reports a problem naming both pairs, and the result holds exactly one task for the id, the first pair's, pinned by a new test in `tests/skills/iteration_plan/test_map.py` that fails on the code before this task.
+ - A test pins that the config loader refuses the same two pairs with `E-ITER-CONFIG-INVALID` (existing or new).
+ - `uv run pytest tests/skills/iteration_plan/test_map.py tests/skills/iteration_plan/test_config.py -q` passes, with the output saved to `./artifacts/t2-test.log`.
+ - The result file's open-question section names this decision.

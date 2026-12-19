@@ -91,6 +91,14 @@ OTHER = {
         "subprocess.run",
         1,
     ),  # the shared, unchecked runner
+    (
+        "asks/decision_store.py",
+        "default_git_runner",
+        "subprocess.run",
+        1,
+    ),  # the decision ledger's git reads: its argv is a tuple built from a parameter, and the function
+    # checks it against ``ASK_WORKTREE_GIT`` plus ``ASK_ROOT_GIT`` before it starts the process
+    # (``test_the_decision_ledger_git_runner_checks_its_argv`` in test_callsite_static.py)
 }
 # The runner handed to a caller: the two ``net`` commands get the checked control-plane runner, and
 # ``sweep ledger`` keeps the unchecked one (its policy is checked by the static test only).

@@ -1,0 +1,20 @@
+pick: advice-3-b.md; runner-up: none; reason: only passing answer
+## Task 4: Report the coverage numbers and the verdict on the bounded file scan
+
+Acceptance criteria:
+- `summary.md` holds the per-form and per-route table, the precision and recall figures, the T8 flag share, the hash comparison result and the verdict line.
+- Every observed form has a named capture route or an entry in a "failed criteria" list; there is no exemption list.
+- The proof is reported as blocked (not passed) if a prefix hash changed.
+
+Steps:
+1. Restore the failed attempt's files into the working tree only, without staging: `git restore --source=a9a88876e23c8c9e6660e80db5b028bb398501a8 --worktree -- .dev/issues/1298/coverage/baseline.py .dev/issues/1298/coverage/summary.py .dev/issues/1298/coverage/summary.md .dev/issues/1298/coverage/baseline-results.json`. Then confirm `git status --short .dev/issues` shows them untracked and not staged.
+2. In baseline.py, in the loop over labelled asks (where `got` and `res[u]` are built, attempt-2.diff:4183-4188), add four fields to `res[u]`. `ask_ids` is `[a.ask_id for a in got]`. `aliases` is `[a.alias for a in got]`. `raw_markers` is `sum(1 for a in A._marker_asks([r for r in recs[s0:k+1]], sid, parse_time) if a.record_uuid == u)`, the count before `is_copy`. `exch` is `(li, s0)`, which shows whether two members share an exchange.
+3. In summary.py, add a pattern `SAME_ALL`: find `same (?:decision|ask) as`, then collect every `\b[0-9a-f]{8}\b` in the rest of the note. Join each row's uuid with the matching full uuids in `by_uuid` using a small union-find. Leave the existing file-ask `via` logic as it is.
+4. In summary.py, for each group with two or more members, gather `(uuid, ask_id, alias)` over the members' `res[u]["ask_ids"]` and `res[u]["aliases"]`, in record order. Keep the first, drop any whose alias equals a gathered `ask_id`, and record each remaining one as a split: set `r["split"] += 1` on that uuid's detector-form row. Save `(group ids, reported count, same exchange yes/no)` for printing.
+5. In summary.py, for each labelled marker record, set `folded = raw_markers - detected`. Mark it as incorrect (`r["merge"] = folded`) unless the note names a dispatch uuid of the same exchange as the same decision. Otherwise record it as a correct fold, printed but not counted.
+6. In summary.py, replace `mer` (attempt-2.diff:4513) and its row (attempt-2.diff:4519) with one row: "incorrect merge | <splits + merges> | measured: <splits> asks of one decision reported as separate asks with no repair link (`alias`), <merges> distinct asks folded into one by the Bash-copy rule; groups in 4.5". Add an `incorrect merge` column, computed as `q_sum(rs, key='split') + q_sum(rs, key='merge')`, to the section 2 and section 3 tables, with `-` for forms and routes that have no detector. Add a "### 4.5 Same-decision groups" table listing group ids, reported count, alias links and same exchange. Add the fails lines from the T4.AC2 row.
+7. Add an assert-based self-check at the end of summary.py: the group that holds 59b9328f exists and has at least 2 members; the merge row is computed from the `split` and `merge` fields, not from `miss`; and "not measurable" does not appear in the output.
+8. Run `uv run python .dev/issues/1298/coverage/baseline.py`, then `uv run python .dev/issues/1298/coverage/summary.py`, using the same interpreter flags A2 used, since summary.py already calls select.py with `--no-project -I`. Then grep summary.md for `incorrect merge`, `4.5`, `PASSED|BLOCKED` and `FR-040`. Read the group table by hand against the note column of the settled files, checking 6a3ddc0b, 73188ef4, 46d19bf1, bedc1577, a9a26335 and 7b620a00.
+9. Do not stage anything under `.dev/issues/`.
+
+differs-by: The incorrect-merge count is taken from what `detect_asks` itself returns. Asks that share a decision are grouped using every id in the settled same-decision notes, and the ask count before `is_copy` and the `alias` field come from asks.py. No earlier attempt did this: they took the number from rows already counted as not reported and declared splits not measurable.

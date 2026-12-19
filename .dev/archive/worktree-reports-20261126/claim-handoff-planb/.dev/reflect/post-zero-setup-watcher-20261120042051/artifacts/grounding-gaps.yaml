@@ -1,0 +1,18 @@
+- hunk_ref: tests (all bodies)
+  evidence_missing: no reviewer read the test bodies of most tasks
+  why_not_classifiable: "met" rows rest on source reads and the passing test run, not on assertions read
+  next_evidence_needed: read the acceptance tests of T2, T6, T15, T22 and the unverified rows
+  owner: reviewer
+  decision_needed_by_user: false
+- hunk_ref: src/superclaude/cli/issue_watch/repo_init.py:14-16
+  evidence_missing: reply shape of GET orgs/<owner>/issue-fields is marked UNVERIFIED in the code
+  why_not_classifiable: no recorded real reply exists
+  next_evidence_needed: one read-only call against the organization and a recorded fixture
+  owner: user
+  decision_needed_by_user: false
+- hunk_ref: reviewer grounding
+  evidence_missing: reviewers read the live uncommitted worktree, not an immutable snapshot
+  why_not_classifiable: other sessions write untracked files into this tree
+  next_evidence_needed: re-read each cited line at commit time
+  owner: reviewer
+  decision_needed_by_user: false

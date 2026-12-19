@@ -1,0 +1,14 @@
+# Wave 1D blind calibration of t1-card.md (confidence-calibrator, model class opus; reviewers sonnet+haiku; executor opus -> calibrator_diversity degraded by the three-way partition)
+calibration:
+  citation_grounding: 0.92
+  coverage_completeness: 0.90
+  deviation_classification_clarity: 0.82
+  risk_surface_coverage: 0.88
+  recommendation_actionability: 0.82
+  C: 0.87
+  rationale: >-
+    Six citations spot-checked and matched (test_report.py:768-801, test_asks.py:70-85, report.py:907-919 and :23-26, probes.py:927-933, probes.py:972-980).
+    Coverage mapping complete with gaps stated; regression risks surfaced. Weakest: T1-F5 graded Note though it defeats Amendment point 3 (Medium fits);
+    F4 has no runnable check, F5's match is optional, F7's type check is conditional.
+  escalation_recommendation: stop_at_t1
+calibrator_note: did not read source.md, merged-output.md, relay.py, store.py, classify.py or test_classify.py

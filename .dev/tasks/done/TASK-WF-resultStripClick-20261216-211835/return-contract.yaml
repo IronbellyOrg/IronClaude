@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-resultStripClick-20261216-211835
+plan_path: ./TASK-WF-resultStripClick-20261216-211835.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261210-iteration-clickup-skill/result-strip-clickup.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/tasks/to-do/TASK-WF-resultStripClick-20261216-211835/artifacts/review-revise-2-REPORT.md
+unresolved: ["Tier 1 review only: one read-only reflect-reviewer per review, no Tier 2 ensemble, no calibrator, no evidence-validator agent", "open follow-up candidates (not repaired by the protocol): N2, N3, N4 of review 3, F3 to F6 of the final review of the earlier plan"]
+supersedes: TASK-WF-resultStripClick-20261216-201033
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 46a196bdcc51e9a187eec5bbc978959813f539f69a88f1dc1118a33f42429bf6

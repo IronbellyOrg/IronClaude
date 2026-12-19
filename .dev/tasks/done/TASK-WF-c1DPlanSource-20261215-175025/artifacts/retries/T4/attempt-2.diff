@@ -1,0 +1,69 @@
+diff --git a/.dev/brainstorms/20261210-iteration-clickup-skill/c1d-told-audit.md b/.dev/brainstorms/20261210-iteration-clickup-skill/c1d-told-audit.md
+new file mode 100644
+index 000000000..14ef2d7fc
+--- /dev/null
++++ b/.dev/brainstorms/20261210-iteration-clickup-skill/c1d-told-audit.md
+@@ -0,0 +1,63 @@
++# Audit of the told sentences and matrix rows (C-1d, Task 4)
++
++Method: every `told` and `meaning` of `src/superclaude/skills/sc-iteration-clickup-protocol/data/error-codes.json`, its row in `refs/errors.md`, the Error handling table of `SKILL.md` and the code table and failure matrix of `docs/designs/sc-iteration-clickup.md` (rows about 806 to 880) were read for a claim about retries, about nothing being written or sent, about something marked incomplete, about "the other changes went on" or about "after the time shown". Each claim was compared with the driver (`scripts/iterclick.py`, `scripts/lib/clickup_api.py`, `scripts/lib/gh_read.py`, `scripts/lib/state.py`, `scripts/lib/approvals.py`); where this version builds no verb that raises the code (S5 to S8 and the C-0 probe: `SKILL.md` lines 29 to 30, 62 and 77 to 80) the row says "not built in this version" and names the design line that backs the claim.
++
++| Code or place | Claim | Driver site, or "not built in this version" with the design line | Verdict | What changes |
++|---|---|---|---|---|
++| `E-CLK-READ`, told | "failed after its retries, so nothing more was written" | `scripts/lib/clickup_api.py:172` (a GET has two attempts), `:216-221` (only a 429 within `MAX_WAIT_SECONDS`, line 36, sleeps and retries once), `:186-195` and `:222-224` (a timeout, a network error, an unreadable answer and a 5xx raise on the first failure); on any stop the verb still writes its own result files (`iterclick.py:1008-1011`) | false: only a 429 within the maximum wait is retried; "nothing more was written" is true of ClickUp only | told becomes "A ClickUp read failed, so the run stopped there; run resume when ClickUp answers again." in the data and in `refs/errors.md` |
++| `E-CLK-READ`, meaning | "the run stops, at S9 as at every other step" | `iterclick.py:799-803` (`_as_stop`: a ClickUp error becomes a stop), `:3328-3340` (`_duplicate_scan` has no catch) | true (corrected in C-1c) | none |
++| `E-CLK-RATE-LIMITED`, told | "run resume after the time shown" | `iterclick.py:801-802` adds `retry_after` from `error.retry_at`; every raise of `rate_limited` in `clickup_api.py` (`:219`, `:253`) carries the retry time | true | none |
++| `E-CLK-WORKER-STALLED`, meaning | "failed twice, or the planning skill's worker verb refused" | `iterclick.py:2548-2573` (`_give_back`: the first failure of a job is given back once, the second stops; a refusal stops at once) | true | none |
++| `E-CLK-TEXT-CHECK`, told and meaning | "failed the rule shown twice" | `iterclick.py:2548-2557` (job 2 and `cause == "check"` raises the code with the first failure's item and rule) | true | none |
++| `E-CLK-PAGE-CAP` and its S9 note | "marked incomplete" in `SKILL.md:111` and design rows 493 and 819; "stop (in S9 a note only)" in design row 864 | `iterclick.py:3328-3335` (`_duplicate_scan`: a listing stopped by the page cap is not a stop; `scan` says it was incomplete) | true | none |
++| `E-CLK-RATE-LIMITED` code-table row, design row 865 | "stop (in S9 a note only)" | `iterclick.py:799-803` (`_as_stop`) and `:3328-3340` (`_duplicate_scan` has no catch): a 429 at S9 is a stop; `data/error-codes.json` has no `note_in_s9` on this code; `SKILL.md:111` says the same | false | Task 7 changes the kind cell to `stop` in the page and the tracked copy |
++| `E-CLK-READ` code-table row, design row 866 | "a GET failed after its retries; in S9 the duplicate scan is marked incomplete instead" | same sites as the row above, and `clickup_api.py:172, :186-195, :216-224` for the retries | false (retries; S9) | Task 7 rewrites the meaning cell and the kind cell in the page and the tracked copy |
++| Design failure-matrix row 817 (rate limit, HTTP 429) | "a read waits once ... and retries once; a `PUT` is not retried"; "a wait over 60 seconds: the stop" | `clickup_api.py:172` (writes get one attempt), `:216-221` (a GET waits and retries once), `:218` and `:253` (a wait over `MAX_WAIT_SECONDS` raises at once) | true | none |
++| `E-CLK-DRIFT`, told and matrix row 822 | "so it was left alone"; "that change is not written"; design lines 536, 698 and 1101 "drift and nothing is sent" | not built in this version (S6 to S8); design section 11.1 "Finding" (page 810) and matrix row 822 | design-backed, driver not built | none |
++| `E-CLK-DUPLICATE-FOUND`, told | "Nothing is deleted" | `iterclick.py:3242` ("deletes nothing"); `finish` only lists; no `DELETE` entry exists outside the C-0 probe | true | none |
++| `E-CLK-APPROVAL-STALE`, told | "so nothing was written" | the told sentence is about the approve-time check (S6 to S8), which is not built in this version (S5 to S8). `lib/approvals.py:35` holds the code, and `:59` (`_strip_bytes`: no block, two blocks or an end before its begin) and `:125` (`digest`: an owner file cannot be read) raise it; the built `preview` verb reaches both (`iterclick.py:2856` `approvals.digest`, `:2871` `check_codes_only_in_block` through `strip_block`) after it wrote `preview.json` and the owner files (`:2847`, `:2852`), so that path is a defensive refusal of a malformed own file and its step is not "nothing written"; design page 751 ("before its first call") backs "this step wrote nothing", not a whole-run claim (a stop at S7 comes after S6 wrote) | false as a whole-run reading; the sentence means no ClickUp write (a stop also writes `record.md` and `state.json`, page 1062); on the built `preview` path the sentence ("the files you approved have changed") does not describe the refusal at all (open item below) | told becomes "... so this step wrote nothing; ..." in the data and in `refs/errors.md` |
++| `E-CLK-NOT-APPROVED`, told | "so nothing was written" | not built in this version; design page 800 ("before any call") | same as above | told becomes "... so this step wrote nothing; ..." |
++| `E-CLK-DELETE-REFUSED`, told | "nothing was sent" | not built in this version (C-0 probe); design page 755 ("all before the `DELETE` is sent") backs "no delete was sent", not "nothing" (the probe's earlier reads and its create were sent) | false as worded | told becomes "... no delete was sent, so remove it by hand." |
++| `E-CLK-DELETE-REFUSED`, meaning, and design row 873 | "Nothing is sent." / "nothing is sent" | not built in this version; the subject of both sentences is the `DELETE` (page 755 and 873) | true as scoped | none (a different tense from "nothing was sent", so Task 6's phrases do not match it) |
++| `E-CLK-WRITE-UNKNOWN`, told and meaning | "Nothing is sent twice." / "never resent automatically" | not built in this version (S6 to S8, C-0 probe); design page 820 (no answer after a POST: "stops the write step; on resume the reconcile settles it") and 837 (`reason=unexpected`: "nothing is sent twice") | design-backed, driver not built | none |
++| `E-CLK-WRITE-FAILED`, told | "the other changes went on" | not built in this version; design page 810 ("Finding. Not a stop: the run goes on") and 816 (a refused call: "that row is not done") | design-backed, driver not built | none |
++| `SKILL.md:106` usage row | "nothing is written and no block is printed" | `iterclick.py:3723-3724` (`_check_usage`: "each one prints usage and writes nothing") | true | none |
++| `SKILL.md:111` read row | "when `read` stops, no `live/` file is written"; S9 sentence | `iterclick.py:1632-1633` ("Nothing is written when a read stops the verb"); S9 sentence as for `E-CLK-PAGE-CAP` and `E-CLK-READ` above | true | none |
++| `templates/build/status.md:3` | "Nothing was written to ClickUp or GitHub" | the `status` verb is read only (`READ_ONLY = ("status",)` in `iterclick.py`; `SKILL.md:62`, `:68`) | true | none |
++| Design page 808 (stop definition) | "nothing more is written in this run" | the next sentences of that paragraph name the result block and, on a `--plan-run` start, the contract that a stop still writes (page 808 and section 12) | loose but qualified by the same paragraph; the design's own definition, not a told sentence | none (not in the plan's edit list) |
++| Design page 499, 843, 866 and 1062 (exit code 3, `E-CLK-READ` row) | "after its retries" (and, at 499, "(ClickUp or GitHub), nothing written") | `clickup_api.py:172, :186-195, :216-224`; GitHub reads: `gh_read.py:80-93` (three tries, None after the third), `iterclick.py:1613-1620` ("never a stop"); `iterclick.py:1008-1011` | false (retries, GitHub, "nothing written") | Task 7 rewords the four places and the row |
++| `refs/read.md:35` | "ClickUp answered 429 and the helper's wait and one retry did not get past it" | `clickup_api.py:216-219` (a 429 over `MAX_WAIT_SECONDS` raises at once with no wait), `:246-253` | false when the wait is over the maximum; outside the plan's edit list (Task 5 edits the data and `refs/errors.md`; plan review finding M5) | not changed here; recorded as an open item in the result file |
++
++## To change
++
++Sentences that Task 5 rewords, in `data/error-codes.json` and `refs/errors.md` together:
++
++- `E-CLK-READ` told: "A ClickUp read failed, so the run stopped there; run resume when ClickUp answers again."
++- `E-CLK-APPROVAL-STALE` told: "so nothing was written" becomes "so this step wrote nothing".
++- `E-CLK-NOT-APPROVED` told: "so nothing was written" becomes "so this step wrote nothing".
++- `E-CLK-DELETE-REFUSED` told: "nothing was sent" becomes "no delete was sent".
++
++Design text that Task 7 corrects (not Task 5): the exit-code sentences at page 499, 843 and 1062, and the code-table rows 865 (`E-CLK-RATE-LIMITED`) and 866 (`E-CLK-READ`), each in the page and in the tracked copy.
++
++Sentences and rows that stay, each with the row above that gives its reason. The driver backs them:
++
++- `E-CLK-READ` meaning (the told sentence of the same code is the one reworded above)
++- `E-CLK-RATE-LIMITED` told
++- `E-CLK-WORKER-STALLED` meaning
++- `E-CLK-TEXT-CHECK` told and meaning
++- `E-CLK-PAGE-CAP` and its S9 note (`SKILL.md:111`, design rows 493 and 819)
++- `E-CLK-DUPLICATE-FOUND` told
++- design failure-matrix row 817 (rate limit, HTTP 429)
++- `SKILL.md:106` (usage row), `SKILL.md:111` (read row) and `templates/build/status.md:3`
++
++The design backs them and this version builds no verb that raises them (the C-0 write half and S5 to S8):
++
++- `E-CLK-DRIFT` told and matrix row 822 (design page 810; nothing in the driver names the code)
++- `E-CLK-WRITE-UNKNOWN` and `E-CLK-WRITE-FAILED` told and meaning
++- `E-CLK-DELETE-REFUSED` meaning and design row 873 (they are about the delete)
++
++Design page 808 (the stop definition) stays because its own paragraph qualifies it.
++
++Note on the sentence "so this step wrote nothing": it means nothing was written to ClickUp. A stop also writes the run folder's own files (`record.md`, `state.json`, `result.md`, and the contract on a `--plan-run` start; `iterclick.py:1008-1011`, design page 1062). The words are the ones the C-1d spec orders (`source.md`, R-4).
++
++Not changed, recorded as open: the `E-CLK-APPROVAL-STALE` refusal that the built `preview` verb can raise through `lib/approvals.py:59` and `:125`, which its told sentence and its `steps` field ("S6 to S8, probe --cleanup") do not describe (outside the plan's edit list); `refs/read.md:35` (see the last row); the second scan table of Task 2 (`state.py` with `clickup/return-contract.yaml`) differs from the spec's one-entry table because the spec's table fails on `state.py:781` (a deviation for the result file).

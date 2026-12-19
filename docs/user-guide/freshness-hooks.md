@@ -63,6 +63,25 @@ set. Leave them in place when you remove freshness entries:
   governed session's push to `staging`, the release-candidate branch named in
   `.github/branch-roles.conf`; the protected branches are now `main`, `master`,
   `integration` and `staging`.
+- `~/.claude/hooks/ask-format-check.sh` (new in 6.5.0; registered three times: PreToolUse on
+  `Bash`, `AskUserQuestion`, `Write` and `Edit`, then `Stop`, then `SubagentStop`). It checks that a
+  question for a person is written as one ask block (a first line that starts `DECISION NEEDED:`),
+  by running `superclaude asks check --stdin` under a 4 second limit. The mode is `warn` by default:
+  a finding on a tool call adds one note to the agent's context and nothing is ever denied. `log`
+  only writes the log, `off` does nothing, and `enforce` is the owner's switch (the script never
+  selects it by itself). The first hit wins: the file `~/.claude/state/ask-check/mode` when it
+  holds `off`; then the environment variable `SUPERCLAUDE_ASK_CHECK` (`off`, `log`, `warn` or
+  `enforce`); then that file when it holds `log`, `warn` or `enforce`; otherwise `warn`. An invalid
+  value counts as `log`. Every failure to check (no `jq`, no `superclaude`, a timeout) is logged as
+  `unavailable` and the hook still exits 0. The log is
+  `~/.claude/state/ask-check/log.jsonl`: one line per checked ask with the time, event, session id,
+  agent type, mode, result, finding ids and the first line cut to 120 characters, and no other ask
+  text; the file is renamed to `log.jsonl.1` when it passes 1,048,576 bytes.
+- `~/.claude/hooks/iterplan-worker-guard.sh` (new in 6.5.0). It is not in `hooks.json`: the
+  `iterplan-worker` agent declares it in its own frontmatter, so it runs only while that agent
+  runs. It confines the worker to the files its pointer file lists and one write, an `Edit` of its
+  own stub, and it refuses every call (exit 2) when `jq`, `realpath`, `find` or `timeout` is
+  missing or the pointer file is missing or malformed. Other sessions are never affected.
 - `node "$HOME/.claude/hooks/pragmatic-subagent.js"` (SubagentStart). It gives each
   subagent the short helper version of the Pragmatic style,
   `~/.claude/output-styles/pragmatic-helper.md` (generated from `pragmatic.md`, new in

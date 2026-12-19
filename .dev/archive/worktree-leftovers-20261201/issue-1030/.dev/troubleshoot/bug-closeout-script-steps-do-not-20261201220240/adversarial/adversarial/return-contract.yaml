@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/adversarial/merged-output.md"
+  convergence_score: 0.857          # 12 of 14 diff points agreed; threshold 0.80
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/adversarial/adversarial"
+  status: "success"                 # all five steps ran; post-merge validation passed (structure pass, 4/4 references resolved, 0 new contradictions)
+  base_variant: "variant-3 (gates placed to keep pinned test order)"
+  unresolved_conflicts: 2           # S-001 (layout, cosmetic) and C-005 (read-failure wording, all variants keep the lookup tokens)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []        # Round 2.5 invariant probe skipped at --depth quick

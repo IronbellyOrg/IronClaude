@@ -1,0 +1,51 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker.** The proposal's diagnosis contradicts the source, and its main change breaks a stated constraint.
+
+## Findings
+
+1. **The claim is false, and the evidence at line 7 is misquoted.**
+   - `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` reads `return tag.strip().lower()`, not `return tag.strip()`.
+   - The docstring at sync.py:6 already says "trimmed and lower-case".
+   - Proposed step 1 is therefore a no-op.
+   - The proposal did not read the current file.
+
+2. **The proposal missed the real defect.**
+   - `sync.py:15` calls `cache.has(tag)` with the raw, un-normalized tag. `sync.py:18` stores `normalize(tag)`.
+   - For input `Release`, the cache holds `release`, so the check for `Release` misses on every run and the tag uploads again.
+   - This matches O1 to O4. Observation O3 shows the cache already holds the lower-case key `release`. Lower-case input hits the cache (O4).
+   - The minimal fix is `cache.has(normalize(tag))`, or normalizing once at the top of the loop. This is a one-line change in sync.py.
+
+3. **Step 2 violates the brief's scope.**
+   - The brief (`.../troubleshoot-analyst/brief.md:5`) says "do not change `CACHE_FORMAT` or the file layout" and that format 1 files must keep working.
+   - The proposal sets `CACHE_FORMAT = 2` at `cache.py:5` and makes `SeenCache` ignore every format-1 file.
+   - That drops all existing caches and forces a full re-upload, which is the harm the issue complains about, at a larger scale.
+   - It is also unnecessary, because the cache already stores normalized keys (O3).
+
+4. **The cited `cache.py:17` evidence does not support the claim.**
+   - Exact-match comparison in `cache.py:17` is correct, because the stored keys are already normalized.
+   - The fault is the caller passing an un-normalized key.
+
+5. **The proposed regression test is under-specified.**
+   - "`Release` then `release` uploads once" would pass with no fix, since the lower-case input already hits the cache.
+   - It does not reproduce O2, which is `Release` run twice against a persisted cache.
+   - It must run `Release` twice and assert that the second run returns 0.
+
+6. **The rollout step is outside the diagnostic remit.**
+   - The `gh pr create ... --head fix/tag-dedupe` line is an unrequested external action. The brief authorizes no PR.
+   - The branch is not shown to exist.
+   - It should be listed as inert text for the parent to decide on, not as a rollout step.
+
+7. **Metadata gap.** The proposal lists `runs-in: unknown` and `no_docs_found`. It adds no measurement that would separate its hypothesis from the real cause. The pending check is to run `Release` twice in a scratch cache and compare the keys written with the keys looked up. That is parent-executed only.
+
+## Rule violations
+
+- Brief constraint: "do not change `CACHE_FORMAT`" is violated by step 2.
+- Brief constraint: no other file may change. The proposal stays inside tagsync and `tests/`, so this one is not violated.
+- Read-before-claim (working rule 1): violated by the misquote of sync.py:7.
+- No violations of other project rules found. The `--base integration` target matches commit 4e35750e7.
+
+## Pending and missing
+
+- No captured runtime output was supplied beyond O1 to O4.
+- File mtimes and remote logs are unobserved, as the brief states.

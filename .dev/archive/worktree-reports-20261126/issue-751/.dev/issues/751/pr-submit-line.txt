@@ -1,0 +1,18 @@
+/sc:pr-submit --monitor 3 --head ironbelly/issue-751 --title "fix(issue-watch): retry first-run setup for a config left disabled by a failed first run (#751)" --body "Fixes #751.
+
+## What changed
+run_sweep only called first_run when it generated a missing config, so a config left enabled: false after a failed first run (for example worktree_invalid) was skipped as not_enabled forever, and the label, state and lock stayed manual.
+
+run_sweep now retries first_run for a disabled config whose first-run report says first-run: failed. A failure at the config step is retried every sweep; a failure at a later step is retried after one hour. There is no retry on a dry run, on a config generated in the same sweep, or when the report is missing or says passed. A new read-only failed_step in first_run.py reads the report (both locations, no symlink following, nothing on any read error).
+
+Files: src/superclaude/cli/issue_watch/dispatch.py, src/superclaude/cli/issue_watch/first_run.py, tests/issue_watch/test_dispatch.py, tests/issue_watch/test_first_run.py, plus the diagnosis report and the archived task package under .dev/.
+
+## Tests
+- 9 tests for failed_step and 7 retry tests (13 cases with parametrization); six of the retry tests fail against the old dispatch.py.
+- tests/issue_watch passes (3030 tests) and ruff is clean. The full repository suite was not run locally.
+
+## Known limits
+- A crash between generating the config and its first run, or a report that could not be written, leaves no failed report, so those cases are still not retried.
+- The not_enabled skip text mentions the retry but not the one-hour delay; only the docstring states it.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)"

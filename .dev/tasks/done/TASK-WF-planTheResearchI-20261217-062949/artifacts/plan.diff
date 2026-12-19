@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planTheResearchI-20261217-055127
++slug: TASK-WF-planTheResearchI-20261217-062949
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -137,10 +137,10 @@
+ 
+ Depends on: Task 9
+ 
+-Choose one variant (or the minimal variant with named additions from another) using `./artifacts/measurements.md` and the judgments, and write the choice with its reason in `./artifacts/template-checks.md`. Produce the exact diff as `./artifacts/recommended-template.diff`: build the recommended text in a copy under the system temp directory (never in the repository), then create the diff with `git diff --no-index --no-prefix .github/PULL_REQUEST_TEMPLATE.md <copy>` and rewrite the two path lines so the diff applies to `.github/PULL_REQUEST_TEMPLATE.md`. Check it with `git apply --check ./artifacts/recommended-template.diff` from the repository root without applying it. In `./artifacts/template-checks.md` show, for the recommended text, the result of the three existing consumers: run the same assertions as the base-branch test and the two checklist-line tests against the recommended copy (state that this is a re-statement of those assertions, taken from the test files at the lines named in `./artifacts/baseline.md`, because the tests read the repository file), and say whether the Generator-Constraint Considered workflow is affected. List every deliberate difference from the incumbent and from the issue templates, with its reason, and what a later rollout must also update if wording changed (a test, the contributing guide example, or the command contract).
++Choose one variant (or the minimal variant with named additions from another) using `./artifacts/measurements.md` and the judgments, and write the choice with its reason in `./artifacts/template-checks.md`. Produce the exact diff as `./artifacts/recommended-template.diff`: build the recommended text in a copy under the system temp directory (never in the repository) that holds only the template text (the variant's change note removed) and keeps the file mode and the trailing newline (M2), then create the diff with `git diff --no-index --no-prefix .github/PULL_REQUEST_TEMPLATE.md <copy>` and rewrite the two path lines so the diff applies to `.github/PULL_REQUEST_TEMPLATE.md`. Check it without applying it, from the repository root (not from inside the package folder, where git apply prints "Skipped patch" and still exits 0): run `git apply --check -p0 -v` on the diff (the --no-prefix diff has no a/ b/ prefix to strip, so the default level fails) (M2), named by the path of the package folder that holds this plan (resolve that folder by the plan's id at run time) followed by `artifacts/recommended-template.diff`, and record the output, which must contain the line "Checking patch .github/PULL_REQUEST_TEMPLATE.md" and no "Skipped patch" (M1). In `./artifacts/template-checks.md` show, for the recommended text, the result of the three existing consumers: run the same assertions as the base-branch test and the two checklist-line tests against the recommended copy (state that this is a re-statement of those assertions, taken from the test files at the lines named in `./artifacts/baseline.md`, because the tests read the repository file), and say whether the Generator-Constraint Considered workflow is affected. List every deliberate difference from the incumbent and from the issue templates, with its reason, and what a later rollout must also update if wording changed (a test, the contributing guide example, or the command contract).
+ 
+ Acceptance criteria:
+-- `./artifacts/recommended-template.diff` exists, `git apply --check` on it from the repository root succeeds (the result is recorded), and the repository files are unchanged (`git status --short` shows no change outside `.dev/`).
++- `./artifacts/recommended-template.diff` exists, the check above, run from the repository root on its package folder path, succeeds and its recorded output has the "Checking patch .github/PULL_REQUEST_TEMPLATE.md" line and no "Skipped patch" (M1), and the repository files are unchanged (`git status --short` shows no change outside `.dev/`).
+ - `./artifacts/template-checks.md` names the chosen variant with its reason, the result of the three consumer assertions on the recommended text, and the deliberate differences from the incumbent and from the issue templates.
+ - It lists the follow-on edits a rollout would need and states that none was made.
+ 

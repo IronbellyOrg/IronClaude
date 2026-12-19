@@ -1,0 +1,32 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: .dev/reflect/pre-TASK-WF-wantToScanOfAllP-20261125140148/REPORT.md
+audit_log_path: .dev/reflect/pre-TASK-WF-wantToScanOfAllP-20261125140148/audit.log
+confidence_calibrated: 0.71
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.75
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004]
+input_tree_sha256: 75103aa5b5093c874b45d61fd6a9f39c530e450baa3cfe686821842236f86e08
+input_tree_file_count: 4
+input_drift_detected: false
+citations_total: 11
+citations_revalidated: 11
+citations_dropped: 2
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards: []
+adversarial_unavailable: false
+calibrator_diversity: degraded
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 2}
+needs_human_decision: false
+degraded_components: [env-aliases, t2_floor_unmet]
+executor_exclusion_degraded: true
+executor_class_source: unknown

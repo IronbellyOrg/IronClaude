@@ -1,0 +1,10 @@
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_build_template.py tests/commands/test_release_testing_command.py -q   (before the SKILL.md edit)
+    (row,) = [r for r in rows if r[0].startswith("`TEMPLATE_BUILD failed`")]
+FAILED tests/skills/test_release_testing_protocol.py::test_the_subcommands_the_text_names_are_the_arms_of_the_dispatchers
+FAILED tests/skills/test_release_testing_protocol.py::test_step_e_of_wave_1_starts_the_build_only_on_promoted_and_takes_the_commit_not_the_source
+FAILED tests/skills/test_release_testing_protocol.py::test_the_promoted_row_runs_step_e_then_wave_2_and_wave_1_ends_when_the_build_is_launched
+FAILED tests/skills/test_release_testing_protocol.py::test_the_reactions_row_names_every_state_the_script_prints_and_claims_no_version_for_the_rest
+FAILED tests/skills/test_release_testing_protocol.py::test_the_error_table_row_for_a_template_build_that_did_not_succeed_says_no
+FAILED tests/skills/test_release_testing_protocol.py::test_wave_2_reads_the_build_before_the_first_live_row_and_wave_3_starts_one_build_per_cycle
+FAILED tests/skills/test_release_testing_protocol.py::test_the_exception_sentence_sits_on_its_own_line_below_the_origin_only_rule
+======================== 7 failed, 235 passed in 31.89s ========================

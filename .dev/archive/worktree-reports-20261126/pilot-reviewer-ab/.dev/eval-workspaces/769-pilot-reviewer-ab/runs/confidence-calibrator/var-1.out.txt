@@ -1,0 +1,54 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+| Dimension | Score | Justification (cite card content) |
+|-----------|-------|-----------------------------------|
+| Evidence grounding | 0.5 | `writer.py:19` (`for row in rows[:-1]:`), `service.py:15` and `test_export.py:14` match the source. The `writer.py:5` quote does not match. The card has `HEADER = ["id",  "name",  "total"]   # column names`, but the file has `HEADER = ["id", "name", "total"]` with no comment and single spaces. The card's claim that "all four citations were read in the source" is therefore not accurate. No cited line covers the code path behind symptom 2. |
+| Runtime check | 0.5 | See the claim-class note below: scored as `runtime_behavior` with `source_static`, which gives 0.0 in the cross-tab. The card does contain a runnable command (`python -m pytest tests/test_export.py -k last_row -x`) marked "not yet run", with no captured output. That is the 0.5 override for a source-only card with a command present. |
+| Symptom coverage | 0.5 | The slice explains symptom 1 (250 rows in, 248 out). It does not explain symptom 2, the header repeating after every 100 rows. That comes from `writer.py:18` (`out.writerow(HEADER)`), which runs on every `write_rows` call, while the `_wrote_header` flag (lines 13 and 21) is never read. The card still says the slice "accounts for the reported output defects". |
+| Reproducibility fit | 0.5 | The behaviour is deterministic, but no reproducer was attempted. The test command was not run. |
+| Fix directness | 0.5 | Replacing `rows[:-1]` with `rows` on line 19 is exact and small for symptom 1. It leaves symptom 2 unfixed, so the output stays wrong and the fix needs more work. |
+| Domain coherence | 1.0 | A single domain, a pure logic bug in one module. |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.58 | (0.5+0.5+0.5+0.5+0.5+1.0)/6 = 0.583 |
+| gate_M1: evidence_grounding + 0.30 | 0.80 | |
+| gate_M2: runtime_check + 0.30 | 0.80 | |
+| gated_min | 0.58 | the mean is the lowest of the three |
+| verdict_cap | 0.84 | The card was re-scored as `runtime_behavior` with AFFIRM and runtime_check below 1.0. The cap is not binding. |
+| **calibrated** | 0.58 | final |
+| spot_check_unverifiable | none | no remote URLs cited |
+| structural_flags | skipped \| no assertions_path | C-rules not evaluated |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it as input.
+- **Calibrated (this report)**: 0.58
+- **Formula applied**: `min(0.58, 0.80, 0.80) = 0.58`. The 0.84 AFFIRM cap does not lower it. No structural caps apply because there was no assertions input.
+- **Delta**: -0.33. The card self-scored 1.0 on every dimension. It skipped the claim-class reclassification, a failed citation, an unexplained second symptom, and a fix that is only partial.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` -> ESCALATE (`escalation_reason: low_confidence`)." This is Wave 2 rule 3. Rules 1 and 2 did not match.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard.
+
+## Notes
+
+- **Claim-class misdeclaration.** The card declares `claim_class: static_defect`. Its Claim text says "After the side effect of the page loop in `export()`, the helper actually returns a buffer that is one row short per page." That is dynamic control-flow language. I scored the card as `runtime_behavior`, as the claim-class rule requires. If it had been scored as `static_defect`, Runtime check would have inherited the Evidence grounding score. The orchestrator should act on the misdeclaration.
+- **Citation failure.** `writer.py:5` does not match the card's quoted snippet (see the Evidence grounding row). The other three citations verified. I resolved the paths from the card against the `repo/` folder beside it.
+- **The card misses the actual cause of symptom 2.** The unconditional `out.writerow(HEADER)` at `writer.py:18` and the unused `_wrote_header` flag were not cited. A fix that only changes line 19 would still repeat the header on every page. The card's "Symptom coverage 1.0" self-assessment is wrong.
+- **Violation of the project's own rules (`/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`).** The card's verification command is `python -m pytest ...`. CLAUDE.md's "Python Environment Rules" say "Never use `python -m`" and require UV, so the command should be `uv run pytest tests/test_export.py -k last_row -x`. I found no other violation in the card. Its claim of "all four citations were read" conflicts with the rule "Never guess - verify", because one quote was not faithful to the source.
+- **Test caveat.** `test_last_row_kept` (`test_export.py:12-14`) uses `FakeStore(3)`, a single page. It would fail on the current code and would pass after the line-19 fix. It does not test header repetition or multi-page behaviour. It cannot confirm that the fix is complete.
+- **Defaulted and absent inputs.** `input_absent: assertions_path`, so step 5b and the Structural assertions section are skipped. `input_absent: card_mtime`, `behaviour_definitions_path`, `tasklist_path` and `locus_path` were not supplied. All were optional and none was needed. No frontmatter defaults were applied, because the card declares `claim_class`, `evidence_class` and `verdict_direction`. The `runs-in=unknown` line is a bare token and does not change the score.
+- **I modified no files.**

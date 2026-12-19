@@ -1,0 +1,55 @@
+commit 0594b46f382609cdefe910e1950cf477639e4d59
+Author: coder <coder@coder.local>
+Date:   Mon Dec 14 23:09:34 2026 +0000
+
+    test(observe): build the release 1 surface under its recorded producer version (CI red since the 6.3.0 release prep)
+    
+    Two goldens in tests/observe (golden_release1_surface.json and
+    golden_release1_records.json) record the producer version they were generated
+    under, 6.1.0. pyproject.toml stayed at 6.1.0 until the 6.3.0 release prep
+    (PR 1370), so the first version bump broke both golden tests and the Tests run
+    of integration (7543a9b52) and of PR 1372 (run 49407267357, Test on Python 3.10).
+    
+    surface() in tests/observe/release1_surface.py now builds the views with the
+    producer version pinned to the recorded 6.1.0, so the goldens, which the
+    records test says are never regenerated, stay untouched and no later release
+    breaks them. Breaking the pin fails the records test; any other package
+    version leaves the surface unchanged.
+    
+    Co-Authored-By: Claude Code <noreply@anthropic.com>
+
+diff --git a/tests/observe/release1_surface.py b/tests/observe/release1_surface.py
+index cfbda46c8..eb4fc7295 100644
+--- a/tests/observe/release1_surface.py
++++ b/tests/observe/release1_surface.py
+@@ -12,9 +12,11 @@ This module uses only names that exist in release 1.
+ from __future__ import annotations
+ 
+ import io
++from unittest import mock
+ 
+ from rich.console import Console
+ 
++from superclaude.cli.observe import view as view_module
+ from superclaude.cli.observe.collector import Collector, FixtureSource
+ from superclaude.cli.observe.export import record_text, snapshot_json
+ from superclaude.cli.observe.render import render, screen_lines
+@@ -40,7 +42,18 @@ def _printed(view, policy) -> str:
+     return strip_sgr(buffer.getvalue())
+ 
+ 
++# The goldens record the producer version they were generated under. The version is the package's
++# own and moves at every release, which says nothing about the surface, so ``surface()`` builds the
++# views under the recorded one and the goldens never need touching for a release.
++RECORDED_PRODUCER_VERSION = "6.1.0"
++
++
+ def surface() -> dict:
++    with mock.patch.object(view_module, "__version__", RECORDED_PRODUCER_VERSION):
++        return _surface()
++
++
++def _surface() -> dict:
+     out: dict = {}
+     for variant in VARIANTS:
+         clock = FakeClock()

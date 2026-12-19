@@ -1,0 +1,96 @@
+# Task 13 path check, 2026-12-16T20:48:01Z
+## 1. every backticked path of dispositions.md: tracked in this checkout (git ls-files), on origin/integration, or created by this package
+PKG   ok   ./artifacts/
+PKG   ok   ./artifacts/t1-proof.log
+PKG   ok   ./artifacts/t10-reads.log
+PKG   ok   ./artifacts/t11-proof.log
+PKG   ok   ./artifacts/t12-live-reads.log
+PKG   ok   ./artifacts/t13-paths.log
+PKG   ok   ./artifacts/t2-proof.log
+PKG   ok   ./artifacts/t3-proof.log
+PKG   ok   ./artifacts/t4-proof.log
+PKG   ok   ./artifacts/t5-proof.log
+PKG   ok   ./artifacts/t6-hashes.log
+PKG   ok   ./artifacts/t7-search.log
+PKG   ok   ./artifacts/t8-citations.log
+PKG   ok   ./artifacts/t9-citations.log
+NOT-TRACKED .dev/issues/1384
+TRACKED+INTEGRATION .dev/issues/1385/artifacts/rehearsal-runbook-B1.md
+TRACKED+INTEGRATION .dev/issues/1385/findings-ledger.md
+TRACKED+INTEGRATION .dev/issues/1388/findings-ledger.md
+TRACKED+INTEGRATION .dev/tasks/done/
+TRACKED+INTEGRATION .dev/tasks/done/TASK-WF-fixEveryFindingO-20261215-055052/artifacts/findings-ledger.md
+PKG   ok   .dev/tasks/done/TASK-WF-issueSummaryRev-20261216-185922/TASK-WF-issueSummaryRev-20261216-185922.md (exists after the archive as .dev/tasks/to-do/TASK-WF-issueSummaryRev-20261216-185922/TASK-WF-issueSummaryRev-20261216-185922.md)
+NOT-TRACKED .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.owner-step.md
+TRACKED+INTEGRATION .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md
+TRACKED+INTEGRATION .dev/tasks/done/TASK-WF-review-20261215-062601/artifacts/issue-1386/findings-ledger.md
+TRACKED+INTEGRATION .dev/tasks/done/TASK-WF-reviewRev1-20261215-083201/artifacts/owner-handoff.md
+TRACKED+INTEGRATION CLAUDE.md
+NOT-TRACKED SKILL.md
+NOT-TRACKED clayphi/fix-ledger-gaps
+TRACKED+INTEGRATION docs/designs/sc-release-testing.md
+SKIP  origin/clayphi/release-post-release-update
+SKIP  origin/integration
+NOT-TRACKED progress.md
+NOT-TRACKED promote.sh
+NOT-TRACKED release.sh
+TRACKED+INTEGRATION scripts/release_prep.py
+TRACKED+INTEGRATION src/superclaude/pr_submit/fsm.py
+TRACKED+INTEGRATION tests/commands/test_release_command.py
+TRACKED+INTEGRATION tests/commands/test_release_prep_command.py
+TRACKED+INTEGRATION tests/docs/test_post_release_docs.py
+TRACKED+INTEGRATION tests/identity/test_roles_file.py
+TRACKED+INTEGRATION tests/release_prep/test_promote_line4.py
+TRACKED+INTEGRATION tests/skills/test_post_release_manifest.py
+TRACKED+INTEGRATION tests/skills/test_post_release_resolve.py
+TRACKED+INTEGRATION tests/skills/test_release_prep_protocol.py
+TRACKED+INTEGRATION tests/skills/test_release_prep_recovery.py
+TRACKED+INTEGRATION tests/skills/test_release_protocol.py
+
+## 2. the release-prep ledger is tracked
+.dev/tasks/done/TASK-WF-fixEveryFindingO-20261215-055052/artifacts/findings-ledger.md
+
+## 3. dash check (em or en) in dispositions.md and the seven ledger lines: count
+0
+0
+
+## 4. status and count lines of the release-prep ledger unchanged (diff shows only the seven rows)
+ .../artifacts/findings-ledger.md                           | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+6
+0
+
+## 5. rows per reader table
+9 ## Release-prep reader (issue 1387)
+10 ## Release reader (issue 1385)
+17 ## Release-testing reader (issue 1384)
+5 ## Frozen-head reader (issue 1388)
+7 ## Post-release reader (issue 1386)
+
+## 6. spot-check of cited lines (path:line -> first 100 characters)
+docs/designs/sc-release-testing.md:539 -> **D19.2 Decision: one new option, `--frozen-head`.** The sanctioned command for a pull request whose
+scripts/release_prep.py:263 -> def _show(ref: str, path: str) -> str | None:
+src/superclaude/pr_submit/fsm.py:1027 -> def _is_frozen(config: RunConfig) -> bool:
+tests/commands/test_release_command.py:213 -> def test_outputs_says_only_the_decision_line_follows_the_result_block():
+tests/commands/test_release_prep_command.py:95 -> def test_the_command_will_not_block_says_it_does_not_choose_the_version_and_the_owner_types_it():
+tests/docs/test_post_release_docs.py:101 -> def test_developer_guide_never_as_worker_list_names_post_release():
+tests/identity/test_roles_file.py:146 -> def test_the_hook_pattern_equals_the_roles_reader_pattern(hook):
+tests/release_prep/test_promote_line4.py:41 -> needs_tools = pytest.mark.skipif(
+tests/skills/test_post_release_manifest.py:518 -> def test_finish_writes_the_report_before_the_manifest_becomes_complete(
+tests/skills/test_post_release_resolve.py:253 -> def test_lineage_compares_with_the_remote_branch_when_the_local_branch_is_stale(
+tests/skills/test_release_prep_protocol.py:100 -> def test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version():
+tests/skills/test_release_prep_protocol.py:122 -> def test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it():
+tests/skills/test_release_prep_protocol.py:81 -> def test_the_check_runs_again_after_staging_and_before_the_commit():
+tests/skills/test_release_prep_recovery.py:310 -> def test_the_scope_leg_decides_the_pathspec_commit(run):
+tests/skills/test_release_prep_recovery.py:391 -> def test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction(
+tests/skills/test_release_protocol.py:1830 -> def test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> (
+tests/skills/test_release_protocol.py:1894 -> def test_before_the_ledger_evidence_of_owner_gated_and_no_change_lines_is_real() -> (
+tests/skills/test_release_protocol.py:3946 ->     assert "Skill" in [tool.strip() for tool in meta["allowed-tools"].split(",")]
+tests/skills/test_release_protocol.py:4343 -> WAVE6_STUBS = [
+tests/skills/test_release_protocol.py:4420 -> def test_the_return_contract_and_will_do_name_the_decision_line_as_the_only_thing_after_the_block() 
+
+## 7. notes on the lines above
+- NOT-TRACKED `.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.owner-step.md`: created by Task 6 of this package (a work product), staged with `git add .dev/tasks` (the rule that `.dev/tasks/` is always staged); it is not on origin/integration.
+- NOT-TRACKED `SKILL.md`, `release.sh`, `promote.sh`, `clayphi/fix-ledger-gaps`: bare names written in prose (a file name inside a longer path elsewhere, or a branch name), not paths a reader must open.
+- `.dev/tasks/done/TASK-WF-issueSummaryRev-20261216-185922/...`: the path of this package after the archive helper moves it; today the same file is under `.dev/tasks/to-do/`.
+- No path is MISSING in section 1.

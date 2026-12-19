@@ -1,0 +1,3 @@
+variant-A <- variant-1-opus-architect (model-name matches before: 0; after: 0)
+variant-B <- variant-2-opus-analyzer (model-name matches before: 0; after: 0)
+variant-C <- variant-3-haiku-backend (model-name matches before: 0; after: 0)

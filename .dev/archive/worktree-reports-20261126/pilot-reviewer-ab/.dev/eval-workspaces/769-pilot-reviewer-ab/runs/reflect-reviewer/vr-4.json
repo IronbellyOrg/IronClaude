@@ -1,0 +1,23 @@
+{
+ "agent": "reflect-reviewer",
+ "tag": "vr-4",
+ "session_id": "98bab722-cbc4-4196-98f1-052c014b861b",
+ "n_subagents": 1,
+ "main_cost_usd": 0.5448857500000001,
+ "main_wall_s": 39,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/98bab722-cbc4-4196-98f1-052c014b861b/subagents/agent-aca8857b94758612e.jsonl",
+ "agentType": "ab-reflect-reviewer-var",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 6,
+ "startup_tokens": 14994,
+ "cost_units": 28918,
+ "wall_s": 26.6,
+ "total_in": 50498,
+ "total_out": 3091,
+ "prompt_ok": true,
+ "out_chars": 4525
+}

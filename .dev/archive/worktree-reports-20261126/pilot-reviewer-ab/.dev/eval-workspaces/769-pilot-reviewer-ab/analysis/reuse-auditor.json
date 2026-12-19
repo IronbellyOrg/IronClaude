@@ -1,0 +1,85 @@
+{
+ "agent": "reuse-auditor",
+ "notes": [],
+ "valid_pairs": 5,
+ "verdict_same": "5/5",
+ "verdict_same_where_ctl_FAIL": "5/5",
+ "found": {
+  "D1": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 4
+  },
+  "D2": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D3": {
+   "ctl_paired": 1,
+   "ctlx": 2,
+   "var": 0
+  }
+ },
+ "weakest_control_count": 2,
+ "var_counts": [
+  2,
+  2,
+  1,
+  2,
+  2
+ ],
+ "fp_ctl_max": 1,
+ "fp_var_max": 1,
+ "D1_rule": "n/a (D1 is not a CLAUDE.md rule defect for this agent)",
+ "perf": {
+  "wall_s": {
+   "ctl_mean": 35.7,
+   "var_mean": 30.54,
+   "noise_spread": 1.97,
+   "ok": true,
+   "ctl_run_sd": 3.88,
+   "ok_within_run_sd": true
+  },
+  "turns": {
+   "ctl_mean": 3.0,
+   "var_mean": 3.0,
+   "noise_spread": 0.0,
+   "ok": true,
+   "ctl_run_sd": 0.0,
+   "ok_within_run_sd": true
+  },
+  "tool_calls": {
+   "ctl_mean": 6.0,
+   "var_mean": 6.0,
+   "noise_spread": 0.0,
+   "ok": true,
+   "ctl_run_sd": 0.0,
+   "ok_within_run_sd": true
+  }
+ },
+ "tokens": {
+  "startup_tokens": {
+   "ctl_mean": 31977,
+   "var_mean": 13818,
+   "saving": 18159,
+   "saving_pct": 56.8
+  },
+  "cost_units": {
+   "ctl_mean": 52985,
+   "var_mean": 37420,
+   "saving": 15565,
+   "saving_pct": 29.4
+  }
+ },
+ "rules": {
+  "verdict": true,
+  "defects_vs_weakest_control": false,
+  "false_positives": true,
+  "rule_defect": true,
+  "performance": true
+ },
+ "pass": false,
+ "pass_if_perf_judged_by_run_sd": false,
+ "total_cost_units": 587243
+}

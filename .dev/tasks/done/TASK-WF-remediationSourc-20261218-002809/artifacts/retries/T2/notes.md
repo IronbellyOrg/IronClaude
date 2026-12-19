@@ -1,0 +1,3 @@
+c2c98007a7a977845be30783bb3bb6b82313b24c
+A1 r1-1 F1.1 note tests/coord_watch/test_module.py:45-56 ac=T2.AC1 amiss=n,false=n,harm=n,constraint=n scan() also gets a rules keyword that Task 2 does not list; the plan's own case "one of them rule terminal_ask" needs it and it is optional, so no existing call changes
+A1 r1-1 F1.2 note tests/coord_watch/test_module.py:382-410 ac=T2.AC1 amiss=n,false=n,harm=n,constraint=n the live_shaped helper adds three duplicate gone sources (g1, g2, g3) that the task text does not list; harmless because the reasons are collected as a set, and the docstring says it mirrors the live sweep

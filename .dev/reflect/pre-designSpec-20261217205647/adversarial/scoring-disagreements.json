@@ -1,0 +1,72 @@
+{
+ "A": [
+  {
+   "id": "CLR-1",
+   "criterion": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\")",
+   "pass_1": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is met in Variant A",
+    "evidence": "Fixes are definite: 'Add Task 8 to the Depends-on of Tasks 10 and 20, and Task 15 to Task 17'.",
+    "verdict": "MET"
+   },
+   "pass_2": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is not met in Variant A",
+    "evidence": "No evidence found: F1 fix offers 'Alternative: one last step that registers all four'; F4 fix says 'or drop the Task 15 reference'",
+    "verdict": "NOT MET"
+   }
+  },
+  {
+   "id": "INV-4",
+   "criterion": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges)",
+   "pass_1": {
+    "id": "INV-4",
+    "claim": "Covers count divergence scenarios is not met in Variant A",
+    "evidence": "No evidence found: searched for off-by-one, range, count, exactly; F1 only notes the command-list test must be updated.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "INV-4",
+    "claim": "Covers count divergence scenarios is met in Variant A",
+    "evidence": "F1: pinned test at tests/asks/test_asks.py:747 must list relay, retire, status and outstanding, so the expected command count depends on task order",
+    "verdict": "MET"
+   }
+  }
+ ],
+ "B": [
+  {
+   "id": "STR-5",
+   "criterion": "Follows conventions of the artifact type",
+   "pass_1": {
+    "id": "STR-5",
+    "claim": "Follows conventions of the artifact type is not met in Variant B",
+    "evidence": "No evidence found: searched for 'classification'; no entry uses the deviation taxonomy (Drift, Necessary deviation) that the other cards use.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "STR-5",
+    "claim": "Follows conventions of the artifact type is met in Variant B",
+    "evidence": "YAML 'card:' with reviewer, persona, summary, findings, checked, confidence 0.92",
+    "verdict": "MET"
+   }
+  }
+ ],
+ "C": [
+  {
+   "id": "CLR-1",
+   "criterion": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\")",
+   "pass_1": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is met in Variant C",
+    "evidence": "Fixes name exact edits, e.g. R3-6 'Add Depends on: Task 19 to Task 23'; R3-8 'Change the range to lines 22 to 70'.",
+    "verdict": "MET"
+   },
+   "pass_2": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is not met in Variant C",
+    "evidence": "No evidence found: R3-2 fix leaves 'either (a) ... or (b) ...' open and uses 'for example `superclaude asks retire-copy`'",
+    "verdict": "NOT MET"
+   }
+  }
+ ]
+}

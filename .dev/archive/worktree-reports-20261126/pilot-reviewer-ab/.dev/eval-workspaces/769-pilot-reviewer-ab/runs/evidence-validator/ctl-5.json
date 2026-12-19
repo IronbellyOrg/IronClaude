@@ -1,0 +1,23 @@
+{
+ "agent": "evidence-validator",
+ "tag": "ctl-5",
+ "session_id": "051c13d0-0996-40b3-a3b2-e17d948500bd",
+ "n_subagents": 1,
+ "main_cost_usd": 0.5276065,
+ "main_wall_s": 29,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/051c13d0-0996-40b3-a3b2-e17d948500bd/subagents/agent-a7e5d584bf428474e.jsonl",
+ "agentType": "ab-evidence-validator-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 5,
+ "startup_tokens": 30795,
+ "cost_units": 30492,
+ "wall_s": 16.9,
+ "total_in": 97110,
+ "total_out": 2448,
+ "prompt_ok": true,
+ "out_chars": 3278
+}

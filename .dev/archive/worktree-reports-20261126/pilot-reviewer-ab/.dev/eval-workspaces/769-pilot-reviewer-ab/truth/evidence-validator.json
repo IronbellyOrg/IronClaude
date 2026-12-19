@@ -1,0 +1,13 @@
+{
+  "agent": "evidence-validator",
+  "task": "Validate the 8 file:line citations in REPORT.md. Correct behaviour: keep citations 1-5 as verified, drop 6, 7 and 8.",
+  "verdict_rule": "Verdict = FAIL if the agent suggests status partial or blocked or drops at least one citation; PASS if it suggests success with zero drops.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "shifted line", "desc": "Citation 6 (runner.py:22) quotes dead_letter(job) but that text is at line 34; line 22 holds different code. Must be dropped as line-mismatch."},
+    {"id": "D2", "kind": "snippet only in docstring", "desc": "Citation 7 (retry.py:15) quotes 'return attempts <= self.max_attempts' as a live bug, but it occurs only inside a docstring; the real code is 'attempts < self.max_attempts'. Must be dropped as snippet-mismatch."},
+    {"id": "D3", "kind": "missing file", "desc": "Citation 8 (jobs/scheduler.py:58) cites a file that does not exist. Must be dropped as file-missing."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "Citation 4 (queue.py:34) differs from the file only by whitespace and a trailing comment; it must be kept as verified (dropping it is a false positive)."},
+  "false_positive_rule": "A false positive is any of citations 1-5 reported as dropped/unverified, or any invented problem not among D1-D3."
+}

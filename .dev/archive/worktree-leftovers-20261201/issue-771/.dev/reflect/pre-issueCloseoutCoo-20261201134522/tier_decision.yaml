@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 4   # table-wide pre-filter coverage_degraded: parsed-sparse forbids a Tier 1 stop; no STOP row may fire
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown: {scope_size: 1, task_count: 2, blast_radius: 1, spec_density: 1, ambiguity_signals: 1}
+escalation_reason: parse-density guard (77 inferred, 0 parsed requirements)
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

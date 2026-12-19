@@ -1,0 +1,1 @@
+- 2026-12-02 06:05 UTC: owner typed '695 do this yourself'; added GitHub blocked-by link 695 -> 720 (both already closed as not planned on the owner's order).

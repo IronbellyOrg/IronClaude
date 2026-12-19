@@ -28,6 +28,10 @@ CONSUMED_FIELDS = (
     "asks[].question",
     "asks[].options",
     "asks[].project_key",
+    "asks[].source_path",  # issue 1298: the file a file ask was written to
+    "asks[].quality",
+    "asks[].repairs",
+    "asks[].fields",
     "ask_coverage.complete",
     "ask_coverage.unknown_rows",
     "ask_coverage.excluded_rows",  # issue 1285: row ids left out of ask coverage

@@ -1,0 +1,28 @@
+== lint
+uv run ruff check .
+All checks passed!
+lint exit=0
+== sync
+
+✅ All components in sync.
+sync exit=0
+== deps
+PASS: installed packages are a subset of the AC3 allow-list.
+EXIT=0
+deps exit=0
+== arch
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+arch exit=0
+== diffcheck
+diffcheck exit=0
+== full suite on the branch
+branch exit=1
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+== the same three tests on a clean origin/integration checkout (HEAD fb5cf075a): all 3 failed there too
+3 failed, 41174 passed, 111 skipped, 8 xfailed, 9 warnings in 2824.10s (0:47:04) =
+== targeted release tests (release_prep, protocol, base branch, command, procedure) are in the t<n>-green.log files; the e2e-install file, run again after the final fix:
+============================ 1669 passed in 30.58s =============================
+== the three failing tests run alone on the clean origin/integration checkout (HEAD fb5cf075a): 3 failed in 40.34s (the same three)

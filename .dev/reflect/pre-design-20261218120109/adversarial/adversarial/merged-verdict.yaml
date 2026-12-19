@@ -1,0 +1,248 @@
+# Merged verdict of the adversarial debate (Mode A, --compare) over two reviewer cards.
+# Subject audited by the cards: plan .dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md
+# against spec .dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md
+merge_method: adversarial
+verdict: FAIL   # seven Blocking findings remain in the plan; the grading rule is in merged-review.md
+convergence_score: 0.958   # 23 of 24 diff points agreed (threshold 0.80); status BLOCKED_BY_INVARIANTS, see invariant_gate
+base_variant: variant-1-original   # reviewer-1 card (sonnet:analyzer)
+source_cards:
+  - .dev/reflect/pre-design-20261218120109/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-design-20261218120109/reviewer-cards/reviewer-2-card.yaml
+merged_review: .dev/reflect/pre-design-20261218120109/adversarial/merged-review.md
+counts:
+  blocking: 7
+  blocking_missing: 1
+  blocking_decision: 6
+  blocking_safety: 0
+  medium: 5
+  note: 0
+  total: 12
+  dropped: 4
+invariant_gate:
+  status: BLOCKED_BY_INVARIANTS
+  note: >-
+    INV-001 (HIGH, UNADDRESSED) was found in Round 2.5 after the last debate round; no advocate debated it.
+    The orchestrator re-read the cited lines, confirmed it, and carried it as MR-7.
+  unaddressed_invariants:
+    - id: INV-001
+      category: sufficiency_challenge
+      severity: HIGH
+unresolved_conflicts:
+  - id: C-006
+    note: >-
+      Grade of the installer clause (MR-9): Variant 1 advocate and fault-finder said Medium, Variant 2 advocate
+      said Blocking (Decision). The orchestrator graded it Medium by the rule.
+merged_findings:
+  - id: MR-1
+    merges: [V1.F4, V2.F1]
+    grade: Blocking (Missing)
+    claim: >-
+      The spec's regression gate (full uv run pytest, make lint, make verify-sync, and comparison of full-suite
+      failures with a clean origin/integration checkout) is in no task; the last acceptance checks run only
+      per-file tests and make verify-sync.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:198"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:165-169"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:155-157"
+    debate_evidence: >-
+      C-001: raised by both cards with the same grade; both advocates agreed in both rounds; a grep of the plan
+      finds no lint, full-suite or clean-checkout step.
+  - id: MR-2
+    merges: [V1.F1]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 2's interim cmd_run makes no gh call (it prints TEMPLATE_BUILD uncertain and exits 1), but Task 2 also
+      requires tests that need a gh call (timeout hidden still reaches its first gh call; a sleeping fake gh counted
+      as a failed read) and an empty gh call log, so its acceptance cannot pass.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:51"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:53"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:55-60"
+    debate_evidence: >-
+      C-002 and X-004: both advocates re-checked the plan lines; Variant 2's card did not raise it (an omission,
+      not an approval). Fix: move the two tests to Task 3 or Task 4, or let the interim body make a gh read.
+  - id: MR-3
+    merges: [V1.F2]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 3's scan applies the version proof to every finished successful run and lists version_missing and
+      version_mismatch cases next to "runs whose logs prove another commit give no resume", so a log for another
+      commit is both a mismatch and a normal-dispatch case (spec test 8), and what the scan does after a
+      non-proving log is undefined.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:66"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:68"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:85"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:183"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:185"
+    debate_evidence: >-
+      C-003: both advocates agree it is real. The card's clause "the script never dispatches" was dropped by both
+      because the plan never says the call ends there; the grade stays because correcting the test list and the
+      fall-through changes the named scan behavior and the acceptance tests.
+  - id: MR-4
+    merges: [V2.F2 (Task 5 half)]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 5's acceptance requires every design test case (1 to 10, 8b, 8c) to be present and passing, but the
+      default-value test (design test 3) is written in Task 6 when the SKILL.md parameter table exists.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:82"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:99"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:111"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:180"
+    debate_evidence: >-
+      C-005 and X-002: both advocates verified it. Variant 1's card missed it, and its claim that test 3 is in no
+      task (F6) is wrong on that point: the test is present but late.
+  - id: MR-5
+    merges: [V2.F2 (Task 6 half)]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 6's acceptance requires the protocol tests to pass with a new test that no text file holds
+      gh workflow run or coder update, but refs/run.md:31 holds both until Task 7 edits it, and Task 6 also removes
+      the old exemption for that line.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:111"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:114"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:122-124"
+      - "src/superclaude/skills/sc-release-testing-protocol/refs/run.md:31"
+      - "tests/skills/test_release_testing_protocol.py:143-145"
+      - "tests/skills/test_release_testing_protocol.py:1218-1229"
+    debate_evidence: >-
+      C-005: both advocates re-read the test helper (text_files() includes RUN_MD; the exemption sits at :1225) and
+      agreed to keep this as its own finding because the task and the fix differ from MR-4.
+  - id: MR-6
+    merges: [V1.F5 (grade raised from Medium)]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 6 backticks CODER_REPO, CODER_WORKFLOW and CODER_REF in SKILL.md, but the existing line-word test treats
+      any backticked all-capital word that is not in NOT_OUTPUT as a word a script prints, and the script prints
+      none of them; the plan's changed-test list omits the NOT_OUTPUT change while Task 6's acceptance requires that
+      test to pass.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:109"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:111"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:115"
+      - "tests/skills/test_release_testing_protocol.py:81-93"
+      - "tests/skills/test_release_testing_protocol.py:991-1019"
+    debate_evidence: >-
+      C-007 and X-003: the card graded it Medium although its own category was unpassable-check, the same class as
+      MR-2; both advocates raised it to Blocking (Decision) in Round 1 and re-verified it in Round 2.
+  - id: MR-7
+    merges: []   # no card finding; found in the Round 2.5 invariant probe (INV-001)
+    grade: Blocking (Decision)
+    claim: >-
+      Task 6 adds build-template to SCRIPTS in the protocol test, but that file asserts every code file has at least
+      one refusal token (it counts only refuse <token> and printf 'REFUSE <token>), while the spec says the new
+      script prints no REFUSE line; the plan's changed-test list omits this and Task 6's acceptance needs the file
+      to pass.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:111"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:114"
+      - "tests/skills/test_release_testing_protocol.py:56-60"
+      - "tests/skills/test_release_testing_protocol.py:197-209"
+      - "tests/skills/test_release_testing_protocol.py:936-937"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:80"
+    debate_evidence: >-
+      No advocate debated this finding. The fault-finder found it by the sufficiency challenge and the orchestrator
+      re-read the cited lines and confirmed them. Same class as MR-6.
+  - id: MR-8
+    merges: [V1.F3 (grade lowered from Blocking (Decision))]
+    grade: Medium
+    claim: >-
+      The reaction row PROMOTED | Go to Wave 2 (SKILL.md:100) is not edited although Wave 1 step (e) now follows
+      PROMOTED, so the table can be read as saying Wave 2 comes next.
+    evidence:
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:100"
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:59"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:18"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:109"
+    debate_evidence: >-
+      C-004: the Variant 1 advocate argued Blocking (fallback Medium) in Round 1 and moved to Medium in Round 2;
+      the Variant 2 advocate said Medium throughout. SKILL.md:59 says a wave is over only when its Ends when cell is
+      true and the planned cell requires the launch, so the build does not vanish; no test pins the row text.
+  - id: MR-9
+    merges: [V2.F3 (grade lowered from Blocking (Safety))]
+    grade: Medium
+    claim: >-
+      Task 9 says that if the installer does not copy the whole skill folder the executor should read
+      src/superclaude/cli/install_skill.py and fix it, a standing permission to edit a file outside the spec's
+      allowed file set; the condition cannot fire today.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:152"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:200-202"
+      - "src/superclaude/cli/install_skill.py:52"
+    debate_evidence: >-
+      C-006, the only point the advocates did not agree. Variant 1 advocate (Round 2) and the fault-finder (INV-002):
+      Medium, because install_skill.py:52 is shutil.copytree of the whole folder and the install test calls it
+      (tests/skills/test_release_testing_e2e_install.py:821-824), so following the plan never acts outside the
+      scope. Variant 2 advocate: Blocking (Decision), because replacing "fix" with "stop and report" changes a named
+      conditional behavior. The orchestrator graded it Medium: the Safety limb needs an act outside the scope and
+      the Decision limb needs a change in what is done or accepted, and neither happens while the condition is dead.
+  - id: MR-10
+    merges: [V1.F6 (narrowed)]
+    grade: Medium
+    claim: >-
+      Two spec tests are not in any task's own test list: the check that the script text holds none of the three
+      default strings is only an acceptance bullet of Task 2, and spec test 10 (skill text states none of the bound
+      numbers) is reached only by Task 5's catch-all.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:58"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:99"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:111"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:180"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:189"
+    debate_evidence: >-
+      C-008: both advocates agree on Medium. The card's other claim, that the default-table test is in no task, is
+      false (plan:82, 111) and was dropped. Caveat from the probe (INV-009): the default-string check is passable
+      only as a word-level check.
+  - id: MR-11
+    merges: [V1.F7]
+    grade: Medium
+    claim: >-
+      docs/developer-guide/release-pipeline.md:107 says "Three scripts ... All three take the three role values"; it
+      becomes false with a fourth script that takes none, and the file is outside the spec's allowed set, so plan and
+      spec both leave it stale.
+    evidence:
+      - "docs/developer-guide/release-pipeline.md:107"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:44"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:202"
+    debate_evidence: >-
+      C-009 and X-001: both advocates grade Medium and treat it as a spec-level follow-up, not a plan edit (an edit
+      would breach the allowed set); there is no contradiction with MR-9.
+  - id: MR-12
+    merges: []   # no card finding; raised by the Variant 2 advocate in Round 2, confirmed by the fault-finder (INV-003)
+    grade: Medium
+    claim: >-
+      SKILL.md still says every script command takes the three role values, and the command file repeats the
+      bullet, but build-template.sh takes no role flags, so the skill text contradicts its own step (e) command.
+    evidence:
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:17"
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:71"
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:158"
+      - "src/superclaude/commands/release-testing.md:60"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/source.md:44"
+      - ".dev/tasks/to-do/TASK-WF-design-20261218-115633/TASK-WF-design-20261218-115633.md:51"
+    debate_evidence: >-
+      The fault-finder confirmed it is real; no test pins these sentences, so Medium; a fix to the skill bullet must
+      also reach the command file because the parity test (tests/commands/test_release_testing_command.py:173-182)
+      needs equal bullets.
+dropped_findings:
+  - id: D-1
+    finding: V1.F8
+    reason: >-
+      No acceptance check before Task 8 runs the command test (plan:114, 129, 142), so nothing is unpassable; both
+      advocates agreed to drop it (C-010).
+  - id: D-2
+    finding: V2.F4
+    reason: >-
+      The coverage matrix is a reflect-run artifact, not the plan or the spec, and neither requires it; both
+      advocates agreed to drop it (C-011, A-006).
+  - id: D-3
+    finding: V1.F2 clause "the script never dispatches"
+    reason: >-
+      The plan never says the call ends after a mismatch; both advocates dropped the overstatement (the narrowed
+      finding is MR-3).
+  - id: D-4
+    finding: V1.F6 claim that spec test 3's default-table test is in no task
+    reason: >-
+      plan:82 and 111 carry that test in Task 6 (the real defect is its lateness, MR-4).

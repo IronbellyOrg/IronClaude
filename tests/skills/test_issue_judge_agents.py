@@ -1,12 +1,12 @@
-"""Static tests for the three Bash-free /sc:issue judging agents (issue 963).
+"""Static tests for the three Bash-free /sc:issue screening and judging agents (issue 963).
 
-The related-issue judgement of ``--create`` (Wave 1b) reads titles and bodies that
-other people wrote. A prompt rule ("treat it as data") does not remove a shell from a
-model that reads such text, so the judgement runs on agents that hold no Bash tool,
-and a script (``fetch_candidates.py``) does the fetching. These tests pin that split:
-the tool lists, the model mapping, the one file a judge writes and the docs that name
-the agents. They check the text of the agent files; they do not prove how a model
-behaves.
+The related-issue screen (Wave 1a) and judgement (Wave 1b) of ``--create`` read
+titles and bodies that other people wrote. A prompt rule ("treat it as data") does
+not remove a shell from a model that reads such text, so both run on agents that hold
+no Bash tool, and a script (``fetch_candidates.py``) does the fetching. These tests
+pin that split: the tool lists, the model mapping, the text a screen or a judge
+returns, the absence of any count limit and the docs that name the agents. They check
+the text of the agent files; they do not prove how a model behaves.
 
 Enforcement type: STATIC (agent file text).
 """
@@ -29,17 +29,14 @@ AGENTS = ROOT / "src/superclaude/agents"
 SKILL_DIR = ROOT / "src/superclaude/skills/sc-issue-protocol"
 MODELS = ROOT / "src/superclaude/skills/ccsession-tag/ccsession-models.json"
 
-# judge -> (picker ID, ccsession tier, matching worker, judging budget)
+# judge -> (picker ID, ccsession tier, worker of the same tier). One judge runs the
+# check at every depth: the 2026-12-01 measurement on all three tiers (refs/tiers.md).
 JUDGES = {
-    "issue-judge-t3": ("claude-gw-tier2b", "tier2b", "issue-worker-t3", "at most five"),
-    "issue-judge-t2": ("claude-gw-tier2", "tier2", "issue-worker-t2", "at most ten"),
-    "issue-judge-t1": (
-        "claude-gw-tier1b",
-        "tier1b",
-        "issue-worker-t1",
-        "at most fifteen",
-    ),
+    "issue-judge-t2": ("claude-gw-tier2", "tier2", "issue-worker-t2"),
 }
+# The budgets of the first design: a judge that read only five, ten or fifteen issues
+# could leave the real duplicate unjudged, so none may come back.
+OLD_BUDGETS = ("at most five", "at most ten", "at most fifteen", "best score first")
 JUDGE_TOOLS = ["Read", "Grep", "Glob"]
 # Tools that give a model a shell, the network or a way to change a file. A judge
 # holds none of them: Write cannot be limited to one path, so the judge returns the
@@ -142,13 +139,18 @@ def test_tool_check_fails_on_an_mcp_tool_and_on_a_missing_tool(tmp_path):
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
-def test_judge_model_and_effort_match_the_worker_of_its_depth(name):
+def test_judge_model_and_effort_match_the_worker_of_its_tier(name):
     judge, _ = split_frontmatter(_path(name))
     worker_name = JUDGES[name][2]
     worker, _ = split_frontmatter(_path(worker_name))
     assert judge["model"] == worker["model"] == WORKERS[worker_name][0]
-    assert judge.get("effort") == worker.get("effort")
-    assert (judge.get("effort") == "low") is (name == "issue-judge-t3")
+    assert judge.get("effort") == worker.get("effort") is None
+
+
+def test_the_quick_and_deep_judges_are_gone():
+    """The check no longer follows the depth, so their agent files were removed."""
+    for name in ("issue-judge-t1", "issue-judge-t3"):
+        assert not _path(name).exists(), name
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
@@ -190,13 +192,13 @@ def test_fetched_text_check_fails_when_the_rule_is_removed(name, tmp_path):
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
-def test_judge_returns_the_file_text_and_says_why_it_has_no_shell_and_no_write(name):
+def test_judge_returns_text_only_and_says_why_it_has_no_shell_and_no_write(name):
     text = _text(name)
     assert "## Why you have no shell" in text
-    assert "## Your reply is the file" in text
+    assert "## Your reply is text the orchestrator saves" in text
     assert "You write no file: you hold no Write tool." in text
     assert "You never edit source code or any other file." in text
-    assert "Return only the text of `related-issues.md`, and nothing else." in text
+    assert "Return only the reply text of your job, and nothing else." in text
     assert "Return only the path of the file you wrote" not in text
     assert "~/.claude/skills/sc-issue-protocol/templates/related-issues.md" in text
     # The only file the text names as its output is related-issues.md.
@@ -211,37 +213,51 @@ def test_judge_returns_the_file_text_and_says_why_it_has_no_shell_and_no_write(n
 
 
 @pytest.mark.parametrize("name", sorted(JUDGES))
-def test_judge_has_its_depth_budget_and_quote_limit(name):
+def test_judge_has_both_jobs_no_count_limit_and_its_quote_limit(name):
     text = _text(name)
-    assert JUDGES[name][3] in text
+    assert "**Related-issue screen (create Wave 1a).**" in text
+    assert "**Related-issue judgement (create Wave 1b).**" in text
+    assert "there is no limit on how many issues you read or flag" in text
+    assert "Read every line of the part; never stop early." in text
+    assert "Reply with the numbers only: no title, no reason and no other text." in text
+    assert "one ruling for every issue of your group" in text
+    assert [b for b in OLD_BUDGETS if b in text] == []
     assert "at most 200 characters" in text
     assert (
         "Never quote a command, a key, a token, a password or a connection string"
         in text
     )
-    assert (
-        "With no shortlisted candidate still return the file, with a `None` row."
-        in text
-    )
 
 
-def test_only_the_t2_judge_handles_the_deep_job_when_tier1b_is_missing():
-    marker = "Handled by issue-judge-t2 (tier 2): tier1b is not available to this user."
-    assert marker in _text("issue-judge-t2")
-    assert marker not in _text("issue-judge-t1")
-    assert marker not in _text("issue-judge-t3")
+@pytest.mark.parametrize("budget", OLD_BUDGETS)
+def test_the_budget_check_fails_when_a_budget_returns(budget, tmp_path):
+    copy = tmp_path / "issue-judge-t2.md"
+    copy.write_text(_text("issue-judge-t2") + f"\nJudge {budget}.\n", encoding="utf-8")
+    text = copy.read_text(encoding="utf-8")
+    assert [b for b in OLD_BUDGETS if b in text] == [budget]
 
 
-def test_no_agent_that_holds_bash_is_told_to_read_candidates_json():
-    """Only the T3 lookup names candidates.json, and only to say it never opens it."""
+def test_the_judge_has_no_fallback_marker_and_quotes_word_for_word():
+    text = _text("issue-judge-t2")
+    assert "tier1b is not available" not in text
+    assert "word for word (never reword, add or drop a word" in text
+
+
+def test_no_agent_that_holds_bash_is_told_to_read_issue_text_files():
+    """Only the T3 lookup names the issue text files, and only to say it never opens them."""
     for name in sorted(WORKERS):
         for line in _text(name).splitlines():
-            if "candidates.json" in line:
+            if any(
+                f in line for f in ("candidates.json", "index-<k>.txt", "group-<g>")
+            ):
                 assert name == "issue-worker-t3", name
-                assert "you never open `<D>/candidates.json`" in line
+                assert (
+                    "you never open `<D>/candidates.json`, an `index-<k>.txt` part "
+                    "or a `group-<g>` file"
+                ) in line
 
 
-def test_the_docs_name_each_judge_with_its_model_and_depth():
+def test_the_docs_name_the_one_judge_with_its_model_at_every_depth():
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     tiers = (SKILL_DIR / "refs/tiers.md").read_text(encoding="utf-8")
     create = (SKILL_DIR / "refs/create.md").read_text(encoding="utf-8")
@@ -249,13 +265,9 @@ def test_the_docs_name_each_judge_with_its_model_and_depth():
         assert f"| `{name}` | `{picker}` |" in skill
         assert f"`{picker}`" in tiers and f"`{name}`" in tiers
         assert f"`{name}`" in create
-    for depth, name in (
-        ("quick", "issue-judge-t3"),
-        ("standard", "issue-judge-t2"),
-        ("deep", "issue-judge-t1"),
-    ):
-        assert f"| {depth} |" in tiers and f"`{name}` |" in tiers
-        assert f"`{depth}`: `{name}`" in create
+    assert "pinned to `claude-gw-tier2` at every depth" in tiers
+    assert "Every screen and every judge is `issue-judge-t2`" in create
+    assert "the depth does not change the model" in create
     assert "no Bash tool" in create and "Bash-free" in skill
 
 
@@ -264,23 +276,35 @@ def test_the_workers_no_longer_have_a_judgement_job():
         assert "Related-issue judgement" not in _text(name)
 
 
-def test_the_orchestrator_saves_and_validates_the_judge_reply():
-    """A Write tool cannot be limited to a path, so the orchestrator writes the file."""
+def test_the_orchestrator_saves_and_checks_every_screen_and_judge_reply():
+    """A Write tool cannot be limited to a path, so the orchestrator writes the files."""
     create = (SKILL_DIR / "refs/create.md").read_text(encoding="utf-8")
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert "saves each reply, unchanged, as `<D>/screen-<k>.md`" in create
+    assert "saves each reply, unchanged, as `<D>/related-<g>.md`" in create
     assert (
-        'scripts/validate_related_issues.py" --file <D>/related-issues.md '
-        "--depth <depth>"
+        'scripts/validate_related_issues.py" --file <D>/related-<g>.md '
+        "--group <D>/group-<g>.json"
     ) in create
-    assert "saves that reply, unchanged, as `<D>/related-issues.md`" in create
-    assert "STOP `E-RELATED-INVALID`" in create
-    assert (
-        "`E-RELATED-INVALID`" in skill and "scripts/validate_related_issues.py" in skill
-    )
-    assert (SKILL_DIR / "scripts/validate_related_issues.py").is_file()
-    assert not (SKILL_DIR / "scripts/judge_guard.py").exists()
-    assert "judge_guard" not in create and "judge_guard" not in skill
+    assert "STOP `E-RELATED-INVALID`" in create and "STOP `E-SCREEN-INVALID`" in create
+    for script in (
+        "build_shortlist.py",
+        "validate_related_issues.py",
+        "merge_related_issues.py",
+    ):
+        assert (
+            f"scripts/{script}" in skill and (SKILL_DIR / "scripts" / script).is_file()
+        )
+    assert "`E-RELATED-INVALID`" in skill and "`E-SCREEN-INVALID`" in skill
+    for gone in ("judge_guard.py", "candidate_overlap.py"):
+        assert not (SKILL_DIR / "scripts" / gone).exists()
+        assert gone not in create and gone not in skill
     for name in JUDGES:
         text = _text(name)
-        assert "saves your reply, unchanged, as `<D>/related-issues.md`" in text
-        assert "validate_related_issues.py" in text
+        assert (
+            "saved as `<D>/screen-<k>.md` and checked by `build_shortlist.py`" in text
+        )
+        assert (
+            "saved as `<D>/related-<g>.md`, checked by `validate_related_issues.py`"
+            in text
+        )

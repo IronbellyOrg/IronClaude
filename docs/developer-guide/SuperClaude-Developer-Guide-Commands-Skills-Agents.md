@@ -709,6 +709,7 @@ Skills prefixed with `sc-` have a special relationship with commands:
 - `sc-adversarial-protocol` skill backs the `/sc:adversarial` command
 - `sc-task-protocol` skill backs the `/sc:task` command
 - `sc-cleanup-audit-protocol` skill backs the `/sc:cleanup-audit` command
+- `sc-iteration-clickup-protocol` skill backs the `/sc:iteration-clickup` command. It is a `SKILL.md` with a few refs for the steps the session performs itself, one driver script (`scripts/iterclick.py`) over its own `scripts/lib/` package, closed data files and class-A and class-B templates; the driver does every mechanical step and the session only runs its verbs. In this version it is read only (increment C-1 with the C-0 read half): the design is `docs/designs/sc-iteration-clickup.md`, and its tests are `tests/commands/test_iteration_clickup_command.py`, `tests/skills/test_iteration_clickup_protocol.py`, `tests/skills/test_iteration_clickup_return_contract.py` and `tests/skills/iteration_clickup/`. Its `lib` package and the planning skill's are both called `lib`, so `tests/skills/iteration_clickup/loader.py` keeps them apart (it swaps this skill's `lib` modules into `sys.modules` only while it loads one, then puts the others back) and the two test folders can run in one pytest call.
 
 These protocol skills are installed to `~/.claude/skills/` like any other skill; the command activates its skill by name (`Skill sc:<command>-protocol`). The installer skips only a bare `sc-<name>` skill whose `commands/<name>.md` exists; it does not strip the `-protocol` suffix, so protocol skills are never skipped (`src/superclaude/cli/install_skills.py`).
 
@@ -988,7 +989,7 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
 
 #### Deciding whether a new command can be a worker
 
-- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. These commands are never dispatched as workers and get no `--unattended` mode.
+- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. These commands are never dispatched as workers and get no `--unattended` mode.
 - Per the rollout plan, these are commands whose purpose is orchestration, a conversation with a human, or an outward action that must be authorized, so making them workers would remove their purpose.
 - Adding a command to the list is a maintainer edit of `src/superclaude/core/WORKER-CONTRACT.md` and of `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py`.
 - Any other command gets `--unattended` only after each of its gates has an unattended resolution (WC-2).

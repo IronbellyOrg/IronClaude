@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designPlanFixes-20261218-125911
+supersedes: TASK-WF-design-20261218-115633
+remediation_route: regenerate
+finding_counts: {"blocking": 8, "label_high": 0, "medium": 5, "note": 0}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-designPlanFixes-20261218-135627: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designPlanFixes-20261218-135627

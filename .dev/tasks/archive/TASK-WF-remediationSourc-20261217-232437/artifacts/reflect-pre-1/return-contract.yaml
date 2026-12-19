@@ -1,0 +1,92 @@
+# sc:reflect return contract (UC-1, mode pre), written 2026-12-18 by the orchestrating session. Paths are absolute.
+contract_version: "1.9.0"
+status: partial                       # evidence validator dropped 1 citation (artifacts/evidence-validation.md); the review verdict itself is FAIL (see finding_counts)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/audit.log
+confidence_calibrated: 0.81
+escalation_rule_matched: null
+onboarding_ran: false
+
+# UC-1
+coverage_pct: 0.0                     # parsed-only: 0 of 5 labelled IDs appear in the plan
+coverage_pct_union: 0.7059
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: [REQ-1443001, REQ-1443002, REQ-1443003, REQ-1443004, REQ-1443005]   # by ID token; all five are covered in content
+unmapped_requirements_union: [REQ-1443001, REQ-1443002, REQ-1443003, REQ-1443004, REQ-1443005]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# Input integrity
+input_sha256: {tasklist: af54fee40c1db5a54a6d77b895a1935d4ff43eb341118bec71d998fea34314e4, spec: 811c5241799085771c95401d7532bddb1efd4cc10004b9b5c7af3fe622782da9}
+input_tree_sha256: b2882c4dfbf1c8e33a4c8aace4ffae507cd2e775194e014cb5612f92b9ed1d36
+input_tree_file_count: 19
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/artifacts/input-snapshot.yaml
+input_drift_detected: false           # rechecked 2026-12-18T00:23:46Z after the debate: 19 files, 0 drifted
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 74
+citations_revalidated: 71
+citations_dropped: 1
+citations_inferred: 2
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/reviewer-cards/reviewer-2-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/reviewer-cards/reviewer-3-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1443/.dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/reflect-pre-1/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full        # three classes (sonnet, haiku, opus) requested; whether they name three distinct models was not inspected
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+
+# Tier 3 (not requested)
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 5}
+
+# Flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false           # no grounding-gaps.yaml was written
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "gateway session; rule D4"
+  reviewer_models: [sonnet, haiku, opus]
+  reviewer_personas: [analyzer, qa, refactorer]
+  degraded_components: [env-aliases-unverified, executor-class-unresolved]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  review_verdict: FAIL
+  memory_persist_skipped: "tracked docs/memory file is outside the issue's allowed files"

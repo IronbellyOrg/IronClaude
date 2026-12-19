@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from . import state as watch_state
-from .changes import BOOTSTRAP_LINES, Detection, detect
+from .changes import BOOTSTRAP_LINES, Detection, detect, is_decision_change
 from .observation import Observation, Unusable
 from .state import WatchState
 
@@ -43,11 +43,11 @@ SEND_REFUSED = "send_refused"
 SEND_UNCERTAIN = "send_uncertain"
 OBLIGATION_BOUND = 50
 # class_changed is not kept as an obligation: a class change that is still true is found again after
-# the hysteresis floor, and one that reverted is dropped (section 8.3).
+# the hysteresis floor, and one that reverted is dropped (section 8.3). The decision kinds are muted
+# (issue 989), so ``new_decision`` is no obligation any more.
 OBLIGATION_KINDS = (
     "bootstrap",
     "new_row",
-    "new_decision",
     "result_changed",
     "row_gone",
     "watch_degraded",
@@ -245,10 +245,10 @@ def _combined_snapshot(
     change would be announced again after the next confirmation. A row that comes back later is
     announced as a new row.
 
-    One rule covers every kind: a row with a fresh change (new_row, new_decision, result_changed or
-    class_changed) was folded by the detector in this very scan, so its record in ``new`` holds the
-    current fields and nothing older from a kept change may overwrite them; only the announcement
-    bookkeeping of a kept new_row or new_decision is carried over.
+    One rule covers every kind: a row with a fresh change (new_row, result_changed or class_changed)
+    was folded by the detector in this very scan, so its record in ``new`` holds the current fields
+    and nothing older from a kept change may overwrite them; only the announcement bookkeeping of a
+    kept new_row is carried over.
     """
     snapshot = {**{k: v for k, v in old.items() if k not in new}, **new}
     fresh_keys = {(c["kind"], c["row_id"]) for c in fresh}
@@ -257,15 +257,15 @@ def _combined_snapshot(
     fresh_rows = {
         c["row_id"]
         for c in fresh
-        if c["kind"] in ("new_row", "new_decision", "result_changed", "class_changed")
+        if c["kind"] in ("new_row", "result_changed", "class_changed")
     }
     for change in merged:
-        # A kept new_row or new_decision: the event's own record of the row holds what announcing it
-        # set (for example that a row seen in a terminal ask is announced, or that it became a
-        # decision); the detector's record is the undelivered baseline, which does not.
+        # A kept new_row: the event's own record of the row holds what announcing it set (for example
+        # that a row seen in a terminal ask is announced); the detector's record is the undelivered
+        # baseline, which does not.
         row_id = change["row_id"]
         if (
-            change["kind"] in ("new_row", "new_decision")
+            change["kind"] == "new_row"
             and (change["kind"], row_id) not in fresh_keys
             and row_id in old
         ):
@@ -292,6 +292,40 @@ def _combined_snapshot(
     return snapshot
 
 
+def _without_muted(s: WatchState) -> WatchState:
+    """Drop the decision kinds that a state file of an earlier run still holds (issue 989, FR-027).
+
+    The watcher no longer emits ``new_decision`` or a decision bootstrap. A slot or an obligation
+    list written before that may still carry them; they are dropped silently so an upgrade never
+    re-sends one. A slot that held only muted changes is dropped; a mixed slot is replaced by an event
+    of the rest that names the old one in ``supersedes`` (the old event may have reached the Run, so
+    ``duplicate_possible`` is kept). The snapshot of the slot is kept as it is.
+    """
+    slot = s.pending
+    if slot is not None and any(is_decision_change(c) for c in slot["changes"]):
+        kept = [c for c in slot["changes"] if not is_decision_change(c)]
+        if kept:
+            payload = slot["payload"]
+            slot = {
+                **build_event(
+                    s,
+                    kept,
+                    slot["snapshot"],
+                    observed_at=payload["snapshot_observed_at"],
+                    complete=payload["coverage"]["complete"],
+                    now=slot["first_tried_at"],
+                    supersedes=slot["event_id"],
+                    duplicate_possible=slot["duplicate_possible"],
+                    recovery=slot.get("recovery", False),
+                ),
+                "attempts": slot["attempts"],
+            }
+        else:
+            slot = None
+    obligations = [c for c in s.obligations if not is_decision_change(c)]
+    return replace(s, pending=slot, obligations=obligations)
+
+
 def deliver(
     s: WatchState,
     d: Detection,
@@ -309,7 +343,7 @@ def deliver(
     ``exists`` is False when ``s`` is not on disk yet, so even a quiet seed is written.
     """
     before = s
-    s = s.with_detector(d.state())
+    s = _without_muted(s.with_detector(d.state()))
     slot = s.pending
     if slot is not None:
         result = send(*_wire(slot))  # the same payload first

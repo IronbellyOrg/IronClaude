@@ -1,0 +1,27 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/merged-review-card.md
+  convergence_score: 0.9032
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial
+  status: partial
+  base_variant: V3 (reviewer-3 refactorer card)
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+  - id: INV-001
+    category: state_variables
+    assumption: A handoff reaches settled, so rule L stops blocking later claims
+    severity: HIGH
+    adjudicated_as: Medium (M-F10)
+  - id: INV-002
+    category: state_variables
+    assumption: Creating the intent before the progress update does not make a later refusal fatal
+    severity: HIGH
+    adjudicated_as: Medium (M-F12)
+  - id: INV-003
+    category: collection_boundaries
+    assumption: A Wave 7 failure can be recorded as outcome failed
+    severity: HIGH
+    adjudicated_as: Medium (M-F13)
+  partial_reason: invariant gate cleared by judge adjudication instead of a further debate round; 3 structural diff points had no advocate position

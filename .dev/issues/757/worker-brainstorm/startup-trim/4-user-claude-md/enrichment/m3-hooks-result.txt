@@ -1,0 +1,6 @@
+subagent sessions 10577
+hook:SubagentStart:ctx:header n 9574 median chars 38.0 mean 38
+hook:SubagentStart:ctx:bash_policy n 9573 median chars 4833 mean 4833
+hook:SubagentStart:ctx:persisted_preview n 9573 median chars 307 mean 309
+hook:SubagentStart:ctx:pragmatic n 9573 median chars 1891 mean 1842
+hook:SubagentStart:ctx:ponytail n 6545 median chars 2916 mean 2916

@@ -47,9 +47,14 @@ def install_skill_command(
     if skill_target.exists() and force:
         shutil.rmtree(skill_target)
 
-    # Copy skill files
+    # Copy skill files. The installed package ships compiled caches whose bytes change on
+    # every package reinstall; copying them made a second update change ~/.claude (issue 1535).
     try:
-        shutil.copytree(skill_source, skill_target)
+        shutil.copytree(
+            skill_source,
+            skill_target,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+        )
         return True, f"Skill '{skill_name}' installed successfully to {skill_target}"
     except Exception as e:
         return False, f"Failed to install skill: {e}"

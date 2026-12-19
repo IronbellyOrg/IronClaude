@@ -1,3 +1,0 @@
-All checks passed!
-$ ruff check --no-cache $SW
-rc=0

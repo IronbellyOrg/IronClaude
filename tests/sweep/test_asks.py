@@ -8,6 +8,7 @@ uuid (``.dev/tasks/.../artifacts/brainstorm/enrichment/transcript-evidence.md``)
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -624,3 +625,1195 @@ def test_a_later_independent_marker_with_the_same_words_is_still_an_ask(tmp_path
     assert tail.asks[0].ask_id.startswith(
         f"ask1:{SID}:rec:"
     )  # the new marker, not the old copy
+
+
+# --- golden baseline of `detect_asks` (issue 1298, Task 15) ------------------------------------------
+# Ids and payload hashes of every ask form on the tree before the shared-reader work. Records here carry
+# fixed uuids so the ids do not depend on the order of the other tests. A later change of an id or a hash
+# fails the test; the only allowed differences are the names in DISPATCH_QUESTION_CUT_ALLOWED.
+FIXTURES = Path(__file__).parent / "fixtures"
+GOLDEN_FIXTURES = (
+    "synthetic-ask-c1-marker",
+    "synthetic-ask-c2-selection",
+    "synthetic-ask-c3-grey",
+)
+# Dispatch cases whose stored question the old reader cut at the first inner quote or apostrophe; the shared
+# reader (`ask_format.read_question_arg`) now reads them whole, so their golden literals stay as the old
+# (cut) values and the test below requires exactly these two names to differ.
+DISPATCH_QUESTION_CUT_ALLOWED: tuple[str, ...] = (
+    "dispatch-inner-double-quotes",
+    "dispatch-apostrophe",
+)
+
+
+def _g(uuid: str, kind: str, content, ts: str = "2026-12-02T10:00:00.000Z") -> dict:
+    return {
+        "type": kind,
+        "uuid": uuid,
+        "sessionId": SID,
+        "timestamp": ts,
+        "message": {"role": kind, "content": content},
+    }
+
+
+def _gtext(
+    uuid: str, kind: str, text: str, ts: str = "2026-12-02T10:00:00.000Z"
+) -> dict:
+    return _g(uuid, kind, [{"type": "text", "text": text}], ts)
+
+
+def _gbash(
+    uuid: str, tid: str, command: str, ts: str = "2026-12-02T10:00:00.000Z"
+) -> dict:
+    block = {
+        "type": "tool_use",
+        "id": tid,
+        "name": "Bash",
+        "input": {"command": command},
+    }
+    return _g(uuid, "assistant", [block], ts)
+
+
+def _gselection(uuid: str, tid: str) -> dict:
+    block = {
+        "type": "tool_use",
+        "id": tid,
+        "name": "AskUserQuestion",
+        "input": {
+            "questions": [
+                {
+                    "question": "Push merge?",
+                    "header": "Push",
+                    "multiSelect": False,
+                    "options": [
+                        {"label": "Yes", "description": "push now"},
+                        {"label": "No", "description": "stay local"},
+                        {"label": "chat", "description": "talk first"},
+                    ],
+                }
+            ]
+        },
+    }
+    return _g(uuid, "assistant", [block])
+
+
+def _gresult(uuid: str, tid: str, content: str = "ok") -> dict:
+    return _g(
+        uuid,
+        "user",
+        [{"type": "tool_result", "tool_use_id": tid, "content": content}],
+        "2026-12-02T10:05:00.000Z",
+    )
+
+
+def _golden_inline_cases() -> dict[str, list[dict]]:
+    """Name -> the records of one scenario (the marker, selection and dispatch cases of this file)."""
+    go = _gtext("g-user", "user", "go")
+    return {
+        "marker-single-with-options": [
+            go,
+            _gtext(
+                "g-m1",
+                "assistant",
+                "Done with the plan.\n\nDECISION NEEDED: Merge PR 12?\n- A: yes\n- B: no",
+            ),
+        ],
+        "marker-two-lines-one-record": [
+            _gtext(
+                "g-m2",
+                "assistant",
+                "DECISION NEEDED: first?\nDECISION NEEDED: second? [ask_id=alias-7]",
+            ),
+        ],
+        "marker-unbalanced-fence": [
+            _gtext(
+                "g-m3",
+                "assistant",
+                "```\nDECISION NEEDED: real, the fence never closes",
+            ),
+        ],
+        "marker-fenced-is-no-ask": [
+            _gtext(
+                "g-m4",
+                "assistant",
+                "Example:\n```\nDECISION NEEDED: not real\n```\nDone.",
+            ),
+        ],
+        "selection-pending": [go, _gselection("g-s1", "toolu_77")],
+        "dispatch-pending": [go, _gbash("g-d1", "toolu_X", ORCA_ASK)],
+        "dispatch-timeout-stays-open": [
+            _gbash("g-d2", "toolu_X", ORCA_ASK),
+            _gresult("g-r2", "toolu_X", "timed out; resume with --resume m1"),
+        ],
+        "dispatch-answered-no-ask": [
+            _gbash("g-d3", "toolu_X", ORCA_ASK),
+            _gresult("g-r3", "toolu_X"),
+        ],
+        "marker-copy-of-dispatch-one-ask": [
+            _gtext("g-m5", "assistant", "DECISION NEEDED: use A or B?"),
+            _gbash("g-d4", "toolu_X", ORCA_ASK),
+        ],
+        "marker-with-options-copy-of-dispatch-one-ask": [
+            _gtext(
+                "g-m6", "assistant", "DECISION NEEDED: use A or B?\n- A: yes\n- B: no"
+            ),
+            _gbash("g-d5", "toolu_X", ORCA_ASK),
+        ],
+        "short-dispatch-does-not-hide-longer-marker": [
+            _gtext("g-m7", "assistant", "DECISION NEEDED: Use A or B?"),
+            _gbash("g-d6", "toolu_X", _ask_command("Use A")),
+        ],
+        "decorated-marker-copy-is-a-second-ask": [
+            _gtext("g-m8", "assistant", "DECISION NEEDED: Use A or B? (reply A/B)"),
+            _gbash("g-d7", "toolu_X", _ask_command("Use A or B?")),
+        ],
+        "later-independent-marker-is-an-ask": [
+            _gtext("g-m9", "assistant", "DECISION NEEDED: use A or B?"),
+            _gbash("g-d8", "toolu_X", ORCA_ASK, ts="2026-12-02T10:00:01.000Z"),
+            _gresult("g-r8", "toolu_X"),
+            _gtext(
+                "g-u9",
+                "user",
+                "Now do the next release.",
+                ts="2026-12-02T10:30:00.000Z",
+            ),
+            _gtext(
+                "g-m10",
+                "assistant",
+                "DECISION NEEDED: use A or B?",
+                ts="2026-12-02T10:31:00.000Z",
+            ),
+        ],
+        "marker-prefix-alone-copy-of-dispatch-one-ask": [
+            _gtext("g-m11", "assistant", "DECISION NEEDED:\nuse A or B?\n- A: yes"),
+            _gbash("g-d11", "toolu_X", ORCA_ASK),
+        ],
+        "marker-case-and-blank-space-copy-of-dispatch-one-ask": [
+            _gtext("g-m12", "assistant", "DECISION NEEDED:   USE a  OR b?  \n- A: yes"),
+            _gbash("g-d12", "toolu_Y", _ask_command("use A or B?")),
+        ],
+        "marker-copy-of-answered-dispatch-then-other-marker": [
+            _gtext("g-m13", "assistant", "DECISION NEEDED: use A or B?"),
+            _gbash("g-d13", "toolu_X", ORCA_ASK, ts="2026-12-02T10:00:01.000Z"),
+            _gresult("g-r13", "toolu_X"),
+            _gtext(
+                "g-m14",
+                "assistant",
+                "DECISION NEEDED: ship it today?",
+                ts="2026-12-02T10:06:00.000Z",
+            ),
+        ],
+        "selection-other-result-leaves-it-open": [
+            _gselection("g-s2", "toolu_A"),
+            _gresult("g-r14", "toolu_OTHER"),
+        ],
+        "selection-two-asks-one-answered": [
+            _gselection("g-s3", "toolu_A"),
+            _gselection("g-s4", "toolu_B"),
+            _gresult("g-r15", "toolu_A"),
+        ],
+        "marker-unrelated-user-records-do-not-settle": [
+            _gtext("g-m15", "assistant", "DECISION NEEDED: ship it?"),
+            _gtext("g-u1", "user", "continue"),
+            _gresult("g-r16", "toolu_other"),
+            _gtext(
+                "g-u2", "user", "<system-reminder>\nhook says hi\n</system-reminder>"
+            ),
+            {
+                **_gtext("g-u3", "user", "wake up", ts="2026-12-02T10:01:00.000Z"),
+                "isMeta": True,
+            },
+        ],
+        "marker-later-human-reply-settles-no-ask": [
+            _gtext("g-m16", "assistant", "DECISION NEEDED: ship it?"),
+            _gtext("g-u4", "user", "yes, ship it"),
+        ],
+        "marker-moved-on-stays-open": [
+            _gtext("g-m17", "assistant", "DECISION NEEDED: ship it?"),
+            _g(
+                "g-w1",
+                "assistant",
+                [{"type": "tool_use", "id": "t9", "name": "Bash", "input": {}}],
+                "2026-12-02T10:02:00.000Z",
+            ),
+        ],
+        "selection-api-request-blob-copies-neither-mint-nor-settle": [
+            _gselection("g-s5", "toolu_C"),
+            {
+                "type": "api-request-blob",
+                "sessionId": SID,
+                "message": {
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "id": "toolu_C",
+                            "name": "AskUserQuestion",
+                            "input": {},
+                        }
+                    ]
+                },
+            },
+            {
+                "type": "api-request-blob",
+                "sessionId": SID,
+                "message": {
+                    "content": [{"type": "tool_result", "tool_use_id": "toolu_C"}]
+                },
+            },
+        ],
+        "marker-workers-own-later-message-settles-nothing": [
+            _gtext("g-m18", "assistant", "DECISION NEEDED: use A or B?"),
+            _gtext(
+                "g-w2",
+                "assistant",
+                "waiting, meanwhile I tidy up",
+                ts="2026-12-02T10:03:00.000Z",
+            ),
+        ],
+        "dispatch-refused-result-stays-open": [
+            _gbash("g-d14", "toolu_X", ORCA_ASK),
+            _gresult(
+                "g-r17",
+                "toolu_X",
+                '{"ok": false, "error": {"code": "dispatch_inactive"}}',
+            ),
+        ],
+        "dispatch-error-result-stays-open": [
+            _gbash("g-d15", "toolu_X", ORCA_ASK),
+            {
+                **_gresult("g-r18", "toolu_X", "Error: Exit code 1"),
+                "message": {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "toolu_X",
+                            "content": "Error: Exit code 1",
+                            "is_error": True,
+                        }
+                    ],
+                },
+            },
+        ],
+        # the old reader stops at the first inner quote or apostrophe of the question; Task 17 changes these two
+        "dispatch-inner-double-quotes": [
+            _gbash(
+                "g-d9",
+                "toolu_X",
+                'orca-ide orchestration ask --question "say \\"owner words\\" now" --timeout-ms 1500000',
+            ),
+        ],
+        "dispatch-apostrophe": [
+            _gbash(
+                "g-d10",
+                "toolu_X",
+                "orca-ide orchestration ask --question 'it'\\''s fine to push?' --timeout-ms 1500000",
+            ),
+        ],
+    }
+
+
+def _ask_dict(ask: AskEvidence) -> dict:
+    """The keys of an ask that `store.payload_hash` reads, in the shape the sweep report carries."""
+    return {
+        "kind": ask.kind,
+        "question": ask.question,
+        "options": [{"label": lb, "description": d} for lb, d in ask.options],
+    }
+
+
+def _golden_actual(tmp_path: Path) -> dict[str, list[tuple[str, str]]]:
+    from superclaude.cli.asks.store import payload_hash
+
+    actual: dict[str, list[tuple[str, str]]] = {}
+    for stem in GOLDEN_FIXTURES:
+        tail = read_transcript_tail(FIXTURES / f"{stem}.jsonl")
+        actual[stem] = [(a.ask_id, payload_hash(_ask_dict(a))) for a in tail.asks]
+    for name, records in _golden_inline_cases().items():
+        sub = tmp_path / name
+        sub.mkdir()
+        tail = _tail(sub, records)
+        actual[name] = [(a.ask_id, payload_hash(_ask_dict(a))) for a in tail.asks]
+    return actual
+
+
+GOLDEN: dict[str, list[tuple[str, str]]] = {
+    "synthetic-ask-c1-marker": [
+        (
+            "ask1:synthetic-ask-c1-marker:rec:00000000-0000-4000-8000-0000000001a2#0",
+            "3d7f1c4160aa80da37cd205771b9a9ce0a08907a9706ebab0f03f075a99259cb",
+        ),
+    ],
+    "synthetic-ask-c2-selection": [
+        (
+            "ask1:synthetic-ask-c2-selection:tu:toolu_01PUSHMERGE",
+            "bc89821bf281f038358fa178cbd6b06f7e135f08b767d333a9916784e219a801",
+        ),
+    ],
+    "synthetic-ask-c3-grey": [],
+    "marker-single-with-options": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m1#0",
+            "d3c15f4ec353571836c5b475f30bd2f0cb9cddf0b2a12506e62c883da9d427f6",
+        ),
+    ],
+    "marker-two-lines-one-record": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m2#0",
+            "d5431ef59f98392b308a736d39d9da1388afcb3869573e4e2dfed6792f803097",
+        ),
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m2#1",
+            "76776dcadfe81193661a0fce5634ad8f1cb866d477411bed40614301dcc92c0b",
+        ),
+    ],
+    "marker-unbalanced-fence": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m3#0",
+            "2e3e864ef57f50fc368444027f6d0b46cd6e6592fa1e4be73973b452816d0ff4",
+        ),
+    ],
+    "marker-fenced-is-no-ask": [],
+    "selection-pending": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_77",
+            "0a8889371d0b90648ff09857b6de24af8d36a9b2bfed183a7069818b3abf103c",
+        ),
+    ],
+    "dispatch-pending": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "dispatch-timeout-stays-open": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "dispatch-answered-no-ask": [],
+    "marker-copy-of-dispatch-one-ask": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "marker-with-options-copy-of-dispatch-one-ask": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "short-dispatch-does-not-hide-longer-marker": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m7#0",
+            "9ced91a58ef304ae9e8f034d2192c82d7c64904a89f3af12ce735026b4ddb414",
+        ),
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "ff0394554c5b00950fc0ab266cc1ce387925d17716a12b874a158f0e0f1aac5e",
+        ),
+    ],
+    "decorated-marker-copy-is-a-second-ask": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m8#0",
+            "992cca49949454c481fc88771a0652b156a1af7db07c6c89943df97d49cd227e",
+        ),
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "1592e35004e1e18df6fc6171bdd3e943ee961d665d4a3572f4828ca206ca7f1e",
+        ),
+    ],
+    "later-independent-marker-is-an-ask": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m10#0",
+            "e1eb5fcbda0c8023541e2a94806b794b4f9af7206068dbb8b7c05f96962a6a5b",
+        ),
+    ],
+    "marker-prefix-alone-copy-of-dispatch-one-ask": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "marker-case-and-blank-space-copy-of-dispatch-one-ask": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_Y",
+            "81c7a4647dff9c96d7596330ec56e8d80454822626ac7afc570fe90550af36d0",
+        ),
+    ],
+    "marker-copy-of-answered-dispatch-then-other-marker": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m14#0",
+            "ade791052c3327dc3aa9419e9f32da04e027a621a70e0fa3704601a00fb5d188",
+        ),
+    ],
+    "selection-other-result-leaves-it-open": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_A",
+            "0a8889371d0b90648ff09857b6de24af8d36a9b2bfed183a7069818b3abf103c",
+        ),
+    ],
+    "selection-two-asks-one-answered": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_B",
+            "0a8889371d0b90648ff09857b6de24af8d36a9b2bfed183a7069818b3abf103c",
+        ),
+    ],
+    "marker-unrelated-user-records-do-not-settle": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m15#0",
+            "1391d83cb25c70d610433491ea62ec0adb4f29eb164c1bc841dd3d8a99c90615",
+        ),
+    ],
+    "marker-later-human-reply-settles-no-ask": [],
+    "marker-moved-on-stays-open": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m17#0",
+            "1391d83cb25c70d610433491ea62ec0adb4f29eb164c1bc841dd3d8a99c90615",
+        ),
+    ],
+    "selection-api-request-blob-copies-neither-mint-nor-settle": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_C",
+            "0a8889371d0b90648ff09857b6de24af8d36a9b2bfed183a7069818b3abf103c",
+        ),
+    ],
+    "marker-workers-own-later-message-settles-nothing": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:rec:g-m18#0",
+            "e1eb5fcbda0c8023541e2a94806b794b4f9af7206068dbb8b7c05f96962a6a5b",
+        ),
+    ],
+    "dispatch-refused-result-stays-open": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "dispatch-error-result-stays-open": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "30834bdc30a22daddabd99860c826f2f8f41e38461192efc2c4ba1009262915c",
+        ),
+    ],
+    "dispatch-inner-double-quotes": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "7b3cb97fb385900b3a163cc1287a9d4a501e91d5c56ec40d0f6723235be8307f",
+        ),
+    ],
+    "dispatch-apostrophe": [
+        (
+            "ask1:11111111-2222-3333-4444-555555555555:tu:toolu_X",
+            "a1f61319f92d11beb3434f208c226dab54700b8d80b59426c7fb8e67d21a22ba",
+        ),
+    ],
+}
+
+
+def test_golden_baseline_of_every_existing_ask_form(tmp_path):
+    actual = _golden_actual(tmp_path)
+    assert set(actual) == set(GOLDEN), (
+        "the golden test lists every fixture and case by name"
+    )
+    changed = {name for name in GOLDEN if actual[name] != GOLDEN[name]}
+    assert changed == set(DISPATCH_QUESTION_CUT_ALLOWED), {
+        n: (GOLDEN[n], actual[n]) for n in changed
+    }
+
+
+# --- the shared question reader and the copy rule (issue 1298, Task 17) ------------------------------
+
+
+def test_a_question_with_inner_double_quotes_is_relayed_whole(tmp_path):
+    command = 'orca-ide orchestration ask --question "say \\"owner words\\" now" --timeout-ms 1500000'
+    (ask,) = _tail(tmp_path, [_text("user", "go"), _bash("toolu_Q", command)]).asks
+    assert ask.question == 'say "owner words" now' and "unparsed" not in ask.quality
+
+
+def test_a_question_with_an_apostrophe_written_quote_backslash_quote_quote_is_relayed_whole(
+    tmp_path,
+):
+    command = "orca-ide orchestration ask --question 'it'\\''s fine to push?' --timeout-ms 1500000"
+    (ask,) = _tail(tmp_path, [_text("user", "go"), _bash("toolu_Q", command)]).asks
+    assert ask.question == "it's fine to push?"
+
+
+def test_an_unbalanced_quote_keeps_the_full_marker_copy_and_flags_the_dispatch_ask(
+    tmp_path,
+):
+    said = _text("assistant", "DECISION NEEDED: use A or B?")
+    command = "orca-ide orchestration ask --question 'use A or B? --timeout-ms 1500000"
+    tail = _tail(tmp_path, [said, _bash("toolu_U", command)])
+    assert len(tail.asks) == 2 and _kinds(tail) == {"tu", "rec"}
+    (dispatch,) = [a for a in tail.asks if a.kind == "dispatch"]
+    assert "unparsed" in dispatch.quality
+
+
+def test_a_block_with_field_lines_is_not_dropped_by_a_differing_dispatch_question(
+    tmp_path,
+):
+    block = (
+        "DECISION NEEDED: use A or B?\n"
+        "Category: open-decision\n"
+        "Context: two ways exist and none is chosen yet.\n"
+        "Evidence: src/a.py"
+    )
+    said = _text("assistant", block)
+    tail = _tail(
+        tmp_path, [said, _bash("toolu_X", ORCA_ASK)]
+    )  # the Bash question is the first line only
+    assert len(tail.asks) == 2 and _kinds(tail) == {"tu", "rec"}
+
+
+def test_a_block_with_field_lines_that_equals_the_dispatch_question_is_one_ask(
+    tmp_path,
+):
+    block = (
+        "use A or B?\nCategory: open-decision\n"
+        "Context: two ways exist and none is chosen yet.\nEvidence: src/a.py"
+    )
+    said = _text("assistant", "DECISION NEEDED: " + block)
+    command = f"orca-ide orchestration ask --question '{block}' --timeout-ms 1500000"
+    tail = _tail(tmp_path, [said, _bash("toolu_X", command)])
+    assert [a.ask_id for a in tail.asks] == [f"ask1:{SID}:tu:toolu_X"]
+
+
+def test_the_dispatch_detector_keeps_answered_asks_for_the_shared_reader(tmp_path):
+    from superclaude.cli.sweep import asks as sweep_asks
+
+    records = [
+        _bash("toolu_A", ORCA_ASK),
+        _result("toolu_A"),
+        _bash("toolu_B", ORCA_ASK),
+    ]
+    flags = [
+        (a.tool_use_id, answered)
+        for a, answered in sweep_asks._dispatch_all(records, SID, lambda _: None)
+    ]
+    assert flags == [("toolu_A", True), ("toolu_B", False)]
+    assert [
+        a.tool_use_id for a in sweep_asks._dispatch_asks(records, SID, lambda _: None)
+    ] == ["toolu_B"]
+
+
+# --- asks written into files (issue 1298, Task 18) -----------------------------------------------------
+
+FILE_BLOCK = (
+    "DECISION NEEDED: Which rollout order should the release train use?\n"
+    "Category: open-decision\n"
+    "Context: Two orders are possible and the team has not chosen one yet.\n"
+    "Options:\n"
+    "- First: ship the sweep part before the hook part\n"
+    "- Second: ship the hook part before the sweep part\n"
+    "Recommend: First (Agent triage): the sweep part is the safer start\n"
+    "Evidence: src/superclaude/cli/sweep/asks.py"
+)
+OPTED_IN = (
+    "---\nask_format: 1\n---\n\n## In plain words\n\nBackground: x\n\n"
+    + FILE_BLOCK
+    + "\n"
+)
+
+
+def _write(
+    tid: str, path: str, content: str, ts: str = "2026-12-02T10:00:00.000Z"
+) -> dict:
+    block = {
+        "type": "tool_use",
+        "id": tid,
+        "name": "Write",
+        "input": {"file_path": path, "content": content},
+    }
+    return _rec("assistant", [block], ts)
+
+
+def _edit(tid: str, path: str, new_string: str) -> dict:
+    block = {
+        "type": "tool_use",
+        "id": tid,
+        "name": "Edit",
+        "input": {"file_path": path, "old_string": "x", "new_string": new_string},
+    }
+    return _rec("assistant", [block], "2026-12-02T10:00:00.000Z")
+
+
+def _file_asks(tmp_path, records):
+    return [a for a in _tail(tmp_path, records).asks if a.kind == "file"]
+
+
+@pytest.mark.parametrize("path", [".dev/holds/hold-1.md", ".dev/holds/hold-1.txt"])
+def test_a_write_with_the_opt_in_line_is_a_file_ask_whatever_its_name(tmp_path, path):
+    records = [_write("toolu_W", path, OPTED_IN), _result("toolu_W")]
+    (ask,) = _file_asks(tmp_path, records)
+    assert ask.ask_id == f"ask1:{SID}:tu:toolu_W#0"
+    assert ask.source_path == path and ask.quality == ("unannounced",)
+    assert ask.question.startswith("DECISION NEEDED: Which rollout order")
+
+
+def test_an_edit_whose_new_string_holds_the_opt_in_is_a_file_ask(tmp_path):
+    records = [_edit("toolu_E", "hold.md", OPTED_IN), _result("toolu_E")]
+    (ask,) = _file_asks(tmp_path, records)
+    assert ask.ask_id == f"ask1:{SID}:tu:toolu_E#0" and ask.source_path == "hold.md"
+
+
+def test_the_legacy_file_form_is_a_file_ask_with_the_legacy_flag(tmp_path):
+    text = "---\nneeds_human_decision: true\nstatus: OPEN\n---\n\n# Hold\n\n## Question\n\nMay we ship on Friday?\n\n## Notes\n\nnone\n"
+    records = [_write("toolu_L", "holds/hold.md", text), _result("toolu_L")]
+    (ask,) = _file_asks(tmp_path, records)
+    assert ask.question == "May we ship on Friday?"
+    assert ask.quality == ("legacy_form", "unannounced")
+
+
+def test_an_opted_in_file_without_a_block_still_yields_its_legacy_ask(tmp_path):
+    text = (
+        "---\nask_format: 1\nneeds_human_decision: true\nstatus: OPEN\n---\n\n"
+        "# Hold\n\n## Question\n\nMay we ship on Friday?\n\n## Notes\n\nnone\n"
+    )
+    records = [_write("toolu_F", "holds/hold.md", text), _result("toolu_F")]
+    (ask,) = _file_asks(tmp_path, records)
+    assert ask.question == "May we ship on Friday?"
+    assert "legacy_form" in ask.quality
+
+
+@pytest.mark.parametrize(
+    "path,text",
+    [
+        (
+            "REPORT.md",
+            "# Reflect report\n\n```yaml\nstatus: needs_human_decision\n```\n\n## Question\n\nx?\n",
+        ),
+        ("return-contract.yaml", "status: partial\nneeds_human_decision: true\n"),
+        (
+            "tasklist.md",
+            "---\nneeds_human_decision: true\n---\n\n## Reflect Verdict State\n\nx\n\n## Question\n\nx?\n",
+        ),
+        (
+            "hold.md",
+            "---\nneeds_human_decision: true\nstatus: RESOLVED\n---\n\n## Question\n\nx?\n",
+        ),
+        (
+            "hold.md",
+            "---\nask_format: 1\nask_status: answered\n---\n\n" + FILE_BLOCK + "\n",
+        ),
+        ("hold.md", "---\nask_format: 1\n---\n\nNo block here, only prose.\n"),
+        ("notes.md", "Plain notes with no frontmatter and no marker.\n"),
+    ],
+    ids=[
+        "reflect-report",
+        "return-contract",
+        "reflect-tasklist",
+        "legacy-resolved",
+        "ask-status-answered",
+        "opt-in-without-a-block",
+        "no-frontmatter",
+    ],
+)
+def test_files_that_are_not_asks_mint_none(tmp_path, path, text):
+    records = [_write("toolu_N", path, text), _result("toolu_N")]
+    assert _file_asks(tmp_path, records) == []
+
+
+def test_an_error_result_and_a_hook_denial_are_not_file_asks(tmp_path):
+    error = _rec(
+        "user",
+        [
+            {
+                "type": "tool_result",
+                "tool_use_id": "toolu_A",
+                "content": "boom",
+                "is_error": True,
+            }
+        ],
+        "2026-12-02T10:01:00.000Z",
+    )
+    assert _file_asks(tmp_path, [_write("toolu_A", "h.md", OPTED_IN), error]) == []
+    denied = _rec(
+        "user",
+        [
+            {
+                "type": "tool_result",
+                "tool_use_id": "toolu_B",
+                "content": "ask-format: this question does not match",
+            }
+        ],
+        "2026-12-02T10:01:00.000Z",
+    )
+    assert _file_asks(tmp_path, [_write("toolu_B", "h.md", OPTED_IN), denied]) == []
+
+
+def test_a_write_with_no_result_yet_is_a_file_ask_with_delivery_unknown(tmp_path):
+    (ask,) = _file_asks(tmp_path, [_write("toolu_P", "h.md", OPTED_IN)])
+    assert ask.quality == ("delivery_unknown", "unannounced")
+
+
+def test_an_unknown_ask_format_version_still_counts_and_is_flagged(tmp_path):
+    text = OPTED_IN.replace("ask_format: 1", "ask_format: 2")
+    records = [_write("toolu_V", "h.md", text), _result("toolu_V")]
+    (ask,) = _file_asks(tmp_path, records)
+    assert ask.quality == ("unknown_version", "unannounced")
+
+
+def test_one_write_with_two_blocks_gives_two_asks(tmp_path):
+    second = FILE_BLOCK.replace("rollout order", "rollback plan")
+    text = "---\nask_format: 1\n---\n\n" + FILE_BLOCK + "\n\n" + second + "\n"
+    records = [_write("toolu_T", "h.md", text), _result("toolu_T")]
+    asks = _file_asks(tmp_path, records)
+    assert [a.ask_id.rsplit("#", 1)[1] for a in asks] == ["0", "1"]
+    assert "rollback plan" in asks[1].question
+
+
+def test_a_later_person_reply_settles_a_file_ask(tmp_path):
+    records = [
+        _write("toolu_S", "h.md", OPTED_IN),
+        _result("toolu_S"),
+        _text("user", "Take the first order.", ts="2026-12-02T10:30:00.000Z"),
+    ]
+    assert _file_asks(tmp_path, records) == []
+
+
+# --- announcements, repair links, quality and fields (issue 1298, Task 19) ------------------------------
+
+HOLD_PATH = "/work/holds/hold-1.md"
+BLOCK_NAMING_THE_FILE = FILE_BLOCK.replace(
+    "Evidence: src/superclaude/cli/sweep/asks.py", f"Evidence: {HOLD_PATH}"
+)
+HOLD_FILE = (
+    "---\nask_format: 1\n---\n\n## In plain words\n\nBackground: x\n\n"
+    + BLOCK_NAMING_THE_FILE
+    + "\n"
+)
+BAD_BLOCK = (
+    "DECISION NEEDED: Which rollout order should the release train use?\n"
+    "Category: open-decision\n"
+    "Options:\n"
+    "- First: ship the sweep part before the hook part\n"
+    "- Second: ship the hook part before the sweep part"
+)
+
+
+def _all_asks(tmp_path, records):
+    return list(_tail(tmp_path, records).asks)
+
+
+def test_an_equal_announcement_leaves_one_ask_under_the_write_id(tmp_path):
+    said = _text("assistant", "I wrote the hold.\n\n" + BLOCK_NAMING_THE_FILE)
+    records = [said, _write("toolu_W", HOLD_PATH, HOLD_FILE), _result("toolu_W")]
+    (ask,) = _all_asks(tmp_path, records)
+    assert ask.kind == "file" and ask.ask_id == f"ask1:{SID}:tu:toolu_W#0"
+    assert "unannounced" not in ask.quality
+
+
+def test_each_file_ask_is_matched_to_the_announcement_that_names_its_path(tmp_path):
+    other_path = "/work/holds/hold-2.md"
+    other_block = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, other_path)
+    said = _text("assistant", BLOCK_NAMING_THE_FILE + "\n\n" + other_block)
+    records = [
+        said,
+        _write("toolu_A", HOLD_PATH, HOLD_FILE),
+        _result("toolu_A"),
+        _write("toolu_B", other_path, HOLD_FILE.replace(HOLD_PATH, other_path)),
+        _result("toolu_B"),
+    ]
+    asks = _all_asks(tmp_path, records)
+    assert sorted(a.kind for a in asks) == [
+        "file",
+        "file",
+    ]  # both announcements dropped
+    assert all("unannounced" not in a.quality for a in asks)
+
+
+def test_announcement_matching_stays_fast_for_hundreds_of_pairs():
+    import time
+
+    from superclaude.cli.sweep import asks as asks_module
+
+    announcements, files, records = [], [], []
+    for k in range(800):
+        path = f"/work/holds/hold-{k}.md"
+        block = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, path)
+        records += [
+            {"type": "assistant", "uuid": f"m{k}"},
+            {"type": "assistant", "uuid": f"f{k}"},
+        ]
+        announcements.append(AskEvidence(f"m{k}", "marker", block, record_uuid=f"m{k}"))
+        files.append(
+            AskEvidence(f"f{k}", "file", block, record_uuid=f"f{k}", source_path=path)
+        )
+    index = {r["uuid"]: i for i, r in enumerate(records)}
+    started = time.monotonic()
+    kept = asks_module._dedupe_announcements(announcements, files, [], records, index)
+    assert time.monotonic() - started < 5
+    assert len(kept) == 800 and all(a.kind == "file" for a in kept)
+    assert all("unannounced" not in a.quality for a in kept)
+
+
+def test_a_differing_announcement_keeps_both_asks(tmp_path):
+    other = BLOCK_NAMING_THE_FILE.replace("Recommend: First", "Recommend: Second")
+    said = _text("assistant", "I wrote the hold.\n\n" + other)
+    records = [said, _write("toolu_W", HOLD_PATH, HOLD_FILE), _result("toolu_W")]
+    asks = _all_asks(tmp_path, records)
+    assert sorted(a.kind for a in asks) == ["file", "marker"]
+    (file_ask,) = [a for a in asks if a.kind == "file"]
+    assert (
+        "unannounced" not in file_ask.quality
+    )  # a message names the file, even if its text differs
+
+
+def test_a_file_ask_that_no_message_names_gets_unannounced(tmp_path):
+    records = [_write("toolu_W", HOLD_PATH, HOLD_FILE), _result("toolu_W")]
+    (ask,) = _all_asks(tmp_path, records)
+    assert "unannounced" in ask.quality
+
+
+def test_an_answered_announcing_dispatch_ask_removes_the_file_ask(tmp_path):
+    command = (
+        "orca-ide orchestration ask --question '"
+        + BLOCK_NAMING_THE_FILE
+        + "' --timeout-ms 1500000"
+    )
+    records = [
+        _bash("toolu_D", command),
+        _result("toolu_D"),
+        _write("toolu_W", HOLD_PATH, HOLD_FILE),
+        _result("toolu_W"),
+    ]
+    assert _all_asks(tmp_path, records) == []
+
+
+def test_an_open_announcing_dispatch_ask_is_removed_and_the_file_ask_stays(tmp_path):
+    command = (
+        "orca-ide orchestration ask --question '"
+        + BLOCK_NAMING_THE_FILE
+        + "' --timeout-ms 1500000"
+    )
+    records = [
+        _bash("toolu_D", command),
+        _write("toolu_W", HOLD_PATH, HOLD_FILE),
+        _result("toolu_W"),
+    ]
+    (ask,) = _all_asks(tmp_path, records)
+    assert ask.kind == "file"
+
+
+def test_a_block_split_by_a_tool_call_is_relayed_with_its_quality_list(tmp_path):
+    record = _rec(
+        "assistant",
+        [
+            {
+                "type": "text",
+                "text": "DECISION NEEDED: Which rollout order should the release train use?\nCategory: open-decision",
+            },
+            {
+                "type": "tool_use",
+                "id": "toolu_L",
+                "name": "Bash",
+                "input": {"command": "ls"},
+            },
+            {"type": "text", "text": "Context: two orders exist.\nEvidence: src/a.py"},
+        ],
+        "2026-12-02T10:00:00.000Z",
+    )
+    (ask,) = [a for a in _all_asks(tmp_path, [record]) if a.kind == "marker"]
+    assert "T2" in ask.quality
+
+
+def test_an_unbalanced_fence_ask_is_relayed_with_its_quality_list(tmp_path):
+    record = _text("assistant", "```\nDECISION NEEDED: real, the fence never closes")
+    (ask,) = _all_asks(tmp_path, [record])
+    assert ask.quality == ("legacy_marker",)
+
+
+def test_a_bare_legacy_marker_gets_only_the_legacy_flag(tmp_path):
+    (ask,) = _all_asks(
+        tmp_path, [_text("assistant", "DECISION NEEDED: ship it today?")]
+    )
+    assert ask.quality == ("legacy_marker",)
+    assert ask.fields is not None and ask.fields["category"] is None
+
+
+def test_a_full_block_carries_its_parsed_fields(tmp_path):
+    (ask,) = _all_asks(tmp_path, [_text("assistant", FILE_BLOCK)])
+    assert ask.quality == ()
+    assert ask.fields["category"] == "open-decision"
+    assert [o["label"] for o in ask.fields["options"]] == ["First", "Second"]
+    assert ask.fields["evidence"] == ["src/superclaude/cli/sweep/asks.py"]
+
+
+def test_a_selection_ask_with_two_questions_gets_multi_question(tmp_path):
+    block = {
+        "type": "tool_use",
+        "id": "toolu_M",
+        "name": "AskUserQuestion",
+        "input": {
+            "questions": [
+                {
+                    "question": "Which order should the train use?",
+                    "options": [
+                        {
+                            "label": "A (Recommended)",
+                            "description": "ship the sweep first",
+                        },
+                        {"label": "B", "description": "ship the hook first"},
+                    ],
+                },
+                {
+                    "question": "Which branch should hold it?",
+                    "options": [
+                        {
+                            "label": "main (Recommended)",
+                            "description": "the default branch",
+                        },
+                        {"label": "integration", "description": "the testing branch"},
+                    ],
+                },
+            ]
+        },
+    }
+    (ask,) = _all_asks(
+        tmp_path, [_rec("assistant", [block], "2026-12-02T10:00:00.000Z")]
+    )
+    assert ask.kind == "selection" and "multi_question" in ask.quality
+    assert ask.fields["category"] is None and ask.fields["evidence"] == []
+    assert [o["label"] for o in ask.fields["options"]] == [
+        "A (Recommended)",
+        "B",
+        "main (Recommended)",
+        "integration",
+    ]
+
+
+def test_a_selection_ask_without_a_recommended_label_is_flagged(tmp_path):
+    (ask,) = _all_asks(tmp_path, [_selection("toolu_R")])
+    assert ask.quality == ("no_recommended_label",)
+
+
+def _refusal(
+    text: str = "Stop hook feedback: ask-format: this question does not match the ask block.",
+) -> dict:
+    return _text("user", text, ts="2026-12-02T10:01:00.000Z")
+
+
+def test_a_repair_after_a_refusal_is_linked_and_nothing_is_removed(tmp_path):
+    first = _text("assistant", BAD_BLOCK)
+    fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
+    asks = _all_asks(tmp_path, [first, _refusal(), fixed])
+    assert len(asks) == 2  # the earlier ask stays in the output
+    early, late = sorted(asks, key=lambda a: a.record_ts)
+    assert early.repairs is None and late.repairs == early.ask_id
+    assert "T2" in early.quality and "T2" not in late.quality
+
+
+def test_a_repair_links_to_the_latest_of_many_identical_failing_asks(tmp_path):
+    bad = [
+        _text("assistant", BAD_BLOCK, ts=f"2026-12-02T10:00:{k:02d}.000Z")
+        for k in range(30)
+    ]
+    fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
+    asks = sorted(
+        _all_asks(tmp_path, [*bad, _refusal(), fixed]), key=lambda a: a.record_ts
+    )
+    assert len(asks) == 31
+    assert asks[-1].repairs == asks[-2].ask_id
+    assert all(a.repairs is None for a in asks[:-1])
+
+
+def test_a_rewrite_after_a_persons_reply_is_not_linked(tmp_path):
+    first = _text("assistant", BAD_BLOCK)
+    reply = _text("user", "Please try again.", ts="2026-12-02T10:01:30.000Z")
+    fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
+    asks = _all_asks(tmp_path, [first, _refusal(), reply, fixed])
+    assert all(a.repairs is None for a in asks)
+
+
+def test_a_rewrite_prompted_only_by_a_warning_is_not_linked(tmp_path):
+    first = _text("assistant", BAD_BLOCK)
+    fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
+    warning = _refusal("Stop hook feedback: a warning about something else.")
+    asks = _all_asks(tmp_path, [first, warning, fixed])
+    assert len(asks) == 2 and all(a.repairs is None for a in asks)
+
+
+def test_a_rewrite_that_drops_an_option_is_not_linked(tmp_path):
+    first = _text("assistant", BAD_BLOCK)
+    shorter = FILE_BLOCK.replace(
+        "- Second: ship the hook part before the sweep part\n", ""
+    )
+    fixed = _text("assistant", shorter, ts="2026-12-02T10:02:00.000Z")
+    asks = _all_asks(tmp_path, [first, _refusal(), fixed])
+    assert all(a.repairs is None for a in asks)
+
+
+def test_detect_asks_still_returns_a_tuple_of_ask_evidence(tmp_path):
+    asks = _tail(tmp_path, [_text("assistant", FILE_BLOCK)]).asks
+    assert isinstance(asks, tuple) and all(isinstance(a, AskEvidence) for a in asks)
+
+
+# --- replay of the coverage fixture (issue 1298, Task 22) ----------------------------------------------
+
+COVERAGE_FIXTURE = FIXTURES / "ask-format-coverage.jsonl"
+# The forms the slice 0 review observed. Each needs at least one example that is not synthetic.
+OBSERVED_FORMS = (
+    "marker",
+    "selection",
+    "dispatch",
+    "announced-file-ask",
+    "unannounced-write",
+    "unmarked-chat",
+)
+# Forms with no sweep route: named as failed criteria here, never skipped. The hook heuristic only
+# logs them and relays nothing, so the sweep reports no ask for them.
+FAILED_CRITERIA = {
+    "unmarked-chat": "no sweep route captures a question asked in chat with no marker line; the hook heuristic only logs it",
+    "announced-file-ask": "an announced file ask whose file has no ask_format line and whose chat announcement has no marker line is read by no route; slice 0 found 2 of 3 such asks undetected",
+    "unannounced-write": "a Markdown file with the block but no ask_format line and no announcement in chat is not read by the file route",
+}
+TOKEN_LIKE = re.compile(
+    r"[A-Za-z0-9+/_=-]{32,}|sk-[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{8,}|AKIA[0-9A-Z]{8,}"
+    r"|eyJ[A-Za-z0-9_-]{8,}|[\w.+-]+@[\w-]+\.[\w.-]+|-----BEGIN"
+)
+REAL_NAMES = ("/home/", "/Users/", "coder", "ironbelly", "Ironbelly", "IronbellyOrg")
+
+
+def _coverage_examples() -> list[dict]:
+    return [
+        json.loads(ln) for ln in COVERAGE_FIXTURE.read_text().splitlines() if ln.strip()
+    ]
+
+
+def _replay_problem(example: dict) -> str | None:
+    """None when `detect_asks` gives what the example expects, else the reason."""
+    from superclaude.cli.engine.clock import parse_time
+    from superclaude.cli.sweep.asks import detect_asks
+
+    expect = example["expect"]
+    asks = detect_asks(example["records"], "ex-session", parse_time)
+    if len(asks) != expect["count"]:
+        return f"{len(asks)} asks, expected {expect['count']}"
+    if not asks:
+        return None
+    (ask,) = asks
+    if ask.kind != expect["kind"]:
+        return f"kind {ask.kind}, expected {expect['kind']}"
+    for part in expect.get("question_has", []):
+        if part not in ask.question:
+            return f"the field {part!r} is missing from the question"
+    if "options" in expect and [lb for lb, _ in ask.options] != expect["options"]:
+        return "the options differ"
+    if "quality" in expect and list(ask.quality) != expect["quality"]:
+        return f"quality {list(ask.quality)}, expected {expect['quality']}"
+    if "source_path" in expect and ask.source_path != expect["source_path"]:
+        return "the source path differs"
+    return None
+
+
+def _real_examples() -> list[dict]:
+    return [e for e in _coverage_examples() if e["records"]]
+
+
+def _is_synthetic(example: dict) -> bool:
+    """Synthetic by name, or by content: any records holding the opt-in line are never replay evidence."""
+    return example["example"].startswith("synthetic") or "ask_format" in json.dumps(
+        example["records"]
+    )
+
+
+@pytest.mark.parametrize("example", _real_examples(), ids=lambda e: e["example"])
+def test_the_replay_gives_exactly_the_expected_ask_with_every_field_intact(example):
+    assert _replay_problem(example) is None, example["example"]
+
+
+def test_a_replay_example_with_a_field_dropped_fails():
+    """Changing an example so a field is dropped makes the replay fail (no example passes by luck)."""
+    kept = 0
+    for example in _real_examples():
+        parts = example["expect"].get("question_has") or []
+        for part in parts:
+            if not part.startswith(
+                ("Category:", "Context:", "Recommend:", "Evidence:")
+            ):
+                continue
+            # Drop the field from the records only; the expectation stays as it is.
+            dropped = json.dumps(example["records"]).replace("\\n" + part, "")
+            dropped = dropped.replace(part, "")
+            mutated = {**example, "records": json.loads(dropped)}
+            if mutated["records"] == example["records"]:
+                continue
+            assert _replay_problem(mutated) is not None, (example["example"], part)
+            kept += 1
+    assert kept >= 4
+
+
+def test_every_observed_form_has_a_replay_example_that_is_not_synthetic():
+    real = {e["form"] for e in _real_examples() if not _is_synthetic(e)}
+    assert set(OBSERVED_FORMS) <= real
+    # The opt-in line is newer than the logs: no example named derived/ may carry it.
+    assert not [
+        e["example"]
+        for e in _real_examples()
+        if e["example"].startswith("derived/") and _is_synthetic(e)
+    ]
+
+
+def test_synthetic_examples_carry_the_label_and_are_never_replay_evidence():
+    synthetic = [e for e in _real_examples() if e["example"].startswith("synthetic")]
+    assert synthetic, "the ask_format: 1 forms are present as synthetic examples"
+    labels = {e["example"] for e in _real_examples() if e["form"] not in ("negative",)}
+    assert all(
+        name.startswith(
+            ("derived/", "synthetic", "short-session/", "helper-transcript/")
+        )
+        for name in labels
+    )
+    assert any(e["example"].startswith("short-session/") for e in _real_examples())
+    assert any(e["example"].startswith("helper-transcript/") for e in _real_examples())
+
+
+def test_the_three_file_negatives_are_in_the_fixture_and_mint_no_ask():
+    negatives = [e for e in _real_examples() if e["form"] == "negative"]
+    assert len(negatives) == 3 and all(_replay_problem(e) is None for e in negatives)
+
+
+def test_forms_with_no_sweep_route_are_named_as_failed_criteria_not_skipped():
+    named = {
+        e["expect"]["failed_criterion"]
+        for e in _real_examples()
+        if "failed_criterion" in e["expect"]
+    }
+    assert named == set(FAILED_CRITERIA)
+    assert set(FAILED_CRITERIA) <= set(OBSERVED_FORMS)
+    for form in named:
+        (example,) = [
+            e for e in _real_examples() if e["expect"].get("failed_criterion") == form
+        ]
+        assert example["example"].startswith("derived/"), form
+        assert example["form"] == form
+        assert example["expect"]["count"] == 0
+        assert (
+            _replay_problem(example) is None
+        )  # the sweep reports no ask for it: a recorded failure
+        assert FAILED_CRITERIA[form]
+
+
+def test_the_fixture_holds_no_token_like_string_and_no_real_name():
+    text = COVERAGE_FIXTURE.read_text()
+    assert TOKEN_LIKE.findall(text) == []
+    for name in REAL_NAMES:
+        assert name not in text, name
+
+
+def test_machine_prefixes_and_nudges_are_public_and_still_reject_replies():
+    """Issue 989: the decision ledger reads the public names; the private aliases stay."""
+    from superclaude.cli.sweep import asks as sweep_asks
+
+    assert sweep_asks.MACHINE_PREFIXES is sweep_asks._INJECTED_PREFIXES
+    assert sweep_asks.NUDGES is sweep_asks._NUDGES
+    assert sweep_asks.MACHINE_PREFIXES and sweep_asks.NUDGES
+    for prefix in sweep_asks.MACHINE_PREFIXES:
+        assert not sweep_asks._is_human_reply(_text("user", f"{prefix} body"))
+    for nudge in sweep_asks.NUDGES:
+        assert not sweep_asks._is_human_reply(_text("user", nudge))
+        assert not sweep_asks._is_human_reply(_text("user", nudge.upper() + "."))
+    assert sweep_asks._is_human_reply(_text("user", "Yes, ship it."))

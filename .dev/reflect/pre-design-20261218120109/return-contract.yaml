@@ -1,0 +1,66 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-design-20261218120109/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-design-20261218120109/audit.log
+confidence_calibrated: 0.74
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.9048
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-007, INF-008, INF-009, INF-031]
+best_practice_grade: null
+input_tree_sha256: 38770932baba988b2e225df472abb81e67d9f7ce44facc75543fba86113c52ca
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-design-20261218120109/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 69
+citations_revalidated: 69
+citations_dropped: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards: [.dev/reflect/pre-design-20261218120109/reviewer-cards/reviewer-1-card.yaml, .dev/reflect/pre-design-20261218120109/reviewer-cards/reviewer-2-card.yaml]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1432-rt-starts-coder-build/.dev/reflect/pre-design-20261218120109/adversarial/adversarial
+adversarial_convergence_score: 0.958
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 8, label_high: 0, medium: 5, note: 0}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 0.5
+  calibration_coverage: "12/12"
+  anchor_replaced: false
+  manifest_path: .dev/reflect/pre-design-20261218120109/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  executor_class_resolved: false

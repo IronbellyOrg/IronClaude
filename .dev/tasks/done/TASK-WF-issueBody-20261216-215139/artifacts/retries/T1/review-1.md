@@ -1,0 +1,6 @@
+start=b6efa154123b6114412c92eca1e0b762941ae673 tree=023cf252de9412e81bdac8862a0f38f0e92b6cdc
+T1.AC1: met. tests/skills/test_release_testing_record.py:3046-3051 asserts max(sizes) < ARG_LIMIT and sum(sizes) > ARG_LIMIT, ARG_LIMIT = 131072 at line 3032.
+T1.AC2: unmet (F1.1). The post half is met (lines 3077-3081). The build half asserts exit 0 and VERDICT PASS (3060-3061) but line 3062 only asserts the "\nRECORD\n" header; the AC asks for a full RECORD block; record_of(res) at line 1181 already checks the fenced block.
+T1.AC3: met. artifacts/task1-fail-before.txt:11-34 shows both new tests failing with the refusal, exit 1, and comment calls: [].
+T1.AC4: met. One added hunk at about line 3027; no existing test line changed.
+F1.1 sev=blocking trigger=B1 ac=T1.AC2 at=tests/skills/test_release_testing_record.py:3062 anchor="a full `RECORD` block" chk=y,n,n,n family=record-block-assertion fix=Replace the header-only check at line 3062 with a call to the existing record_of(res) helper (line 1181); optionally assert pairs["verdict"] == "PASS" and list(pairs) == template_keys() covers="a full `RECORD` block once the defect is fixed" first=A1 origin=new: The build test checks only that the RECORD header line exists; a fix that prints the header but breaks the fenced block would still pass.

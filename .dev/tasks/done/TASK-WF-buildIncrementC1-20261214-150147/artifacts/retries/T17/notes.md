@@ -1,0 +1,4 @@
+18c436c1d1a53b6c5e5bea0673c3417ee9be3586
+A1 r1-1 F1.1 note src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:1618 ac=T17.AC1 n,n,n,n journal._mapped_ids also returns the _probe journal ids, so read does GET on each probe task id; read only; the row shows as missing or direct; no C-1 consumer; decide in C-2 whether a probe id should be read directly.
+A1 r1-1 F1.2 note tests/skills/iteration_clickup/test_read.py:503 ac=T17.AC1 n,n,n,n a 429 on a direct read has a code path (iterclick.py:1561) and no test; the listing-level 429 is tested.
+A1 r1-1 F1.3 note src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py:103 ac=scope n,n,n,n the helper _mark_closed compares the status type exactly while rollover.is_closed lowercases and strips it; the row uses is_closed so the stored closed is correct.

@@ -1,0 +1,814 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "variant-1",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "[COMP-1] Covers all explicit requirements from source input in variant-1",
+          "evidence": "summary: 'walked section 10 of the spec item by item against the tasks (every item is carried out...)' and 'checked every spec section 7 test case'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "[COMP-2] Addresses edge cases and failure scenarios in variant-1",
+          "evidence": "F1 names the failing twin test 'test_classification_table_has_no_stale_entries (:5225)'; F4 names the hidden-timeout PATH test that cannot load common.sh",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "[COMP-3] Includes dependencies and prerequisites in variant-1",
+          "evidence": "summary: 'every task depends only on lower numbers'; F3: red from 'Task 3 (script created) to Task 10'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "[COMP-4] Defines success/completion criteria in variant-1",
+          "evidence": "No evidence found: no pass or fail outcome stated; searched summary, findings_prose, findings block (only counts: 'Two blocking defects, two Minor findings, one form-only group')",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "[COMP-5] Specifies what is explicitly out of scope in variant-1",
+          "evidence": "No evidence found: no statement of what was not done or is out of scope; searched summary, findings_prose, findings block",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "[CORR-1] No factual errors or hallucinated claims in variant-1",
+          "evidence": "plan citations are 29 lines above the real plan (its 215 is real line 186, its 170 is 141); F2 asks to change a baseline method the owner requested (dropped as not real in Round 2)",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "[CORR-2] Technical approaches are feasible with stated constraints in variant-1",
+          "evidence": "F2 proposes 'for example to an exported tree'; F4 fix is to add the two missing tools; both feasible",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "[CORR-3] Terminology used consistently and accurately throughout in variant-1",
+          "evidence": "uses 'Minor' and 'Note (form only)' where the grading rule has Medium and Note; mixes 'Blocking (Missing)' and JSON severity MAJOR/MINOR",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "[CORR-4] No internal contradictions (cross-validated with quantitative IC metric) in variant-1",
+          "evidence": "prose grades F1..F5 map to JSON severity and blocking flags (F1, F2 true; F3, F4, F5 MINOR false)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "[CORR-5] Claims supported by evidence or rationale within the document in variant-1",
+          "evidence": "F1 gives the mechanism with line cites 'test_worker_contract.py:4827-4831' and ':5221, :5225'; F4 cites common.sh:187-191",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "[STR-1] Logical section ordering (prerequisites before dependents) in variant-1",
+          "evidence": "summary, then findings_prose, then findings block, then reviewer self-report",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "[STR-2] Consistent hierarchy depth (no orphaned subsections) in variant-1",
+          "evidence": "single '## Findings block' heading, no orphaned subsections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "[STR-3] Clear separation of concerns between sections in variant-1",
+          "evidence": "prose map F1..F5 is separate from the machine-readable findings-v2 block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "[STR-4] Navigation aids present (table of contents, cross-references, or index) in variant-1",
+          "evidence": "ids F1..F5 are shared between the prose map and the JSON block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "[STR-5] Follows conventions of the artifact type in variant-1",
+          "evidence": "findings-v2 block with id, severity, blocking, category, lens, claim, refs, citations",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "[CLR-1] Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") in variant-1",
+          "evidence": "claims are stated as definite statements, for example 'test_every_write_verb_hit_is_classified fails (new line unclassified)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "[CLR-2] Concrete rather than abstract (specific actions, not general principles) in variant-1",
+          "evidence": "F1 quotes the line and the test keys; F4 lists the seven tools",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "[CLR-3] Each section has a clear purpose statement or can be summarized in one sentence in variant-1",
+          "evidence": "each of F1..F5 is one claim with one purpose",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "[CLR-4] Acronyms and domain terms defined on first use in variant-1",
+          "evidence": "No evidence found: NOT_OUTPUT, SCRIPTS and 'unscoped' are used without a definition; searched summary and findings_prose",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "[CLR-5] Actionable next steps or decision points clearly identified in variant-1",
+          "evidence": "F2: 'the method of that acceptance step has to change, for example to an exported tree'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "[RISK-1] Identifies at least 3 risks with probability and impact assessment in variant-1",
+          "evidence": "No evidence found: no probability assessment for any finding; searched all five findings",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "[RISK-2] Provides mitigation strategy for each identified risk in variant-1",
+          "evidence": "No evidence found: F1 and F3 carry no mitigation; searched findings_prose and block",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "[RISK-3] Addresses failure modes and recovery procedures in variant-1",
+          "evidence": "F1 names the failure ('test ... fails (new line unclassified)') and F2 a recovery ('has to change, for example to an exported tree')",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "[RISK-4] Considers external dependencies and their failure scenarios in variant-1",
+          "evidence": "F3 depends on the installer copying the whole skill folder; F4 depends on tools on a hidden-timeout PATH",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "[RISK-5] Includes monitoring or validation mechanism for risk detection in variant-1",
+          "evidence": "F1 names the detecting tests (:5221, :5225) and F3 names that 'no acceptance check of Tasks 3 to 9 runs it'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "[INV-1] Addresses boundary conditions for collections (empty, single-element, maximum size) in variant-1",
+          "evidence": "F3: the install test 'asserts an exact list of four installed scripts' and fails with a fifth",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "[INV-2] Handles state variable interactions across component boundaries in variant-1",
+          "evidence": "F1: the text of SKILL.md line 44 is coupled to a classification table in another file",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "[INV-3] Identifies guard condition gaps (missing validation, unguarded type assumptions) in variant-1",
+          "evidence": "F1: the write-verb audit guard is keyed on exact text and has no path for a changed line",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "[INV-4] Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) in variant-1",
+          "evidence": "F5: 'NOT_OUTPUT spans lines 81-102 not 81-93'; F3: four listed scripts versus five",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "[INV-5] Considers interaction effects when features or components combine in variant-1",
+          "evidence": "F1 and F3: the Task 8 edit and the new script interact with tests that no acceptance check runs",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "[COMP-1] Covers all explicit requirements from source input in variant-1",
+          "evidence": "same summary sentence; F1 cites spec source.md:110 and :202",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "[COMP-2] Addresses edge cases and failure scenarios in variant-1",
+          "evidence": "F1 and F4 failure scenarios (stale entry, missing dirname and cut)",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "[COMP-3] Includes dependencies and prerequisites in variant-1",
+          "evidence": "F3 and F1 name task prerequisites (Task 8 edit, Task 11 gate)",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "[COMP-4] Defines success/completion criteria in variant-1",
+          "evidence": "No stated outcome line; counts only",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "[COMP-5] Specifies what is explicitly out of scope in variant-1",
+          "evidence": "No scope or non-execution statement found",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "[CORR-1] No factual errors or hallucinated claims in variant-1",
+          "evidence": "same offset error and a dropped finding F2",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "[CORR-2] Technical approaches are feasible with stated constraints in variant-1",
+          "evidence": "F2 and F4 remedies are feasible",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "[CORR-3] Terminology used consistently and accurately throughout in variant-1",
+          "evidence": "terms are used consistently inside the card: 'Minor' for F3 and F4, 'Blocking (...)' for F1 and F2, category labels in the JSON; mismatch with the external rule vocabulary belongs to CLR-1",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "[CORR-4] No internal contradictions (cross-validated with quantitative IC metric) in variant-1",
+          "evidence": "no opposing claims found in the five findings",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "[CORR-5] Claims supported by evidence or rationale within the document in variant-1",
+          "evidence": "F1, F3, F4 each cite file:line for the mechanism",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "[STR-1] Logical section ordering (prerequisites before dependents) in variant-1",
+          "evidence": "order summary, prose, block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "[STR-2] Consistent hierarchy depth (no orphaned subsections) in variant-1",
+          "evidence": "one H2 only",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "[STR-3] Clear separation of concerns between sections in variant-1",
+          "evidence": "prose and JSON separated",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "[STR-4] Navigation aids present (table of contents, cross-references, or index) in variant-1",
+          "evidence": "same ids in both",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "[STR-5] Follows conventions of the artifact type in variant-1",
+          "evidence": "findings-v2 convention followed",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "[CLR-1] Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") in variant-1",
+          "evidence": "no hedged wording found",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "[CLR-2] Concrete rather than abstract (specific actions, not general principles) in variant-1",
+          "evidence": "concrete quotes and lines",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "[CLR-3] Each section has a clear purpose statement or can be summarized in one sentence in variant-1",
+          "evidence": "one claim per finding",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "[CLR-4] Acronyms and domain terms defined on first use in variant-1",
+          "evidence": "undefined code names in the prose",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "[CLR-5] Actionable next steps or decision points clearly identified in variant-1",
+          "evidence": "F2 and F4 state the change",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "[RISK-1] Identifies at least 3 risks with probability and impact assessment in variant-1",
+          "evidence": "no probability statements",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "[RISK-2] Provides mitigation strategy for each identified risk in variant-1",
+          "evidence": "mitigation missing for F1 and F3",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "[RISK-3] Addresses failure modes and recovery procedures in variant-1",
+          "evidence": "F1 failure mode, F2 recovery",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "[RISK-4] Considers external dependencies and their failure scenarios in variant-1",
+          "evidence": "F3 and F4 external dependencies",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "[RISK-5] Includes monitoring or validation mechanism for risk detection in variant-1",
+          "evidence": "F1 and F3 name detection mechanisms and their gap",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "[INV-1] Addresses boundary conditions for collections (empty, single-element, maximum size) in variant-1",
+          "evidence": "exact-size list assertion at :817-832",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "[INV-2] Handles state variable interactions across component boundaries in variant-1",
+          "evidence": "cross-file state coupling named",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "[INV-3] Identifies guard condition gaps (missing validation, unguarded type assumptions) in variant-1",
+          "evidence": "guard gap in the audit",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "[INV-4] Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) in variant-1",
+          "evidence": "range and count divergences",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "[INV-5] Considers interaction effects when features or components combine in variant-1",
+          "evidence": "interaction of task edits with existing tests",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-3",
+          "claim": "[CORR-3] Terminology used consistently and accurately throughout in variant-1",
+          "evidence": "Within the card the terms are consistent (Blocking (Missing), Blocking (Decision), Minor, Note); the difference from the external rule vocabulary is not an inconsistency inside the card, so the criterion is met",
+          "verdict": "MET",
+          "pass_1_evidence": "uses 'Minor' and 'Note (form only)' where the grading rule has Medium and Note; mixes 'Blocking (Missing)' and JSON severity MAJOR/MINOR",
+          "pass_2_evidence": "terms are used consistently inside the card: 'Minor' for F3 and F4, 'Blocking (...)' for F1 and F2, category labels in the JSON; mismatch with the external rule vocabulary belongs to CLR-1"
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.9571428571428572,
+      "variant_score": 0.8785714285714286,
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "[COMP-1] Covers all explicit requirements from source input in variant-2",
+          "evidence": "No evidence found: no statement that spec section 10 was walked item by item; searched summary, deviations, findings block",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "[COMP-2] Addresses edge cases and failure scenarios in variant-2",
+          "evidence": "F1: temporary-response tests conflict with the new behavior; F3: the alternative 'can accept failing lint, synchronization or focused tests'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "[COMP-3] Includes dependencies and prerequisites in variant-2",
+          "evidence": "F1: Task 5 removes what Task 4 tests require; ties Task 4 and Task 5",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "[COMP-4] Defines success/completion criteria in variant-2",
+          "evidence": "summary: 'Outcome FAIL'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "[COMP-5] Specifies what is explicitly out of scope in variant-2",
+          "evidence": "summary: 'No commands or tests were run'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "[CORR-1] No factual errors or hallucinated claims in variant-2",
+          "evidence": "plan citations are the real lines (85, 97-105, 186); claims confirmed by the Round 1 and 2 checks of Round 2 advocates",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "[CORR-2] Technical approaches are feasible with stated constraints in variant-2",
+          "evidence": "F3 remedy 'Limit that exception to full-suite failures' is feasible",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "[CORR-3] Terminology used consistently and accurately throughout in variant-2",
+          "evidence": "labels every finding 'Drift' although the plan gaps are not unauthorized departures; mixes MAJOR with 'Medium'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "[CORR-4] No internal contradictions (cross-validated with quantitative IC metric) in variant-2",
+          "evidence": "F4 is labelled 'Medium' in the prose and severity 'MAJOR' in the JSON",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "[CORR-5] Claims supported by evidence or rationale within the document in variant-2",
+          "evidence": "F1 cites plan 83-85 and 97-105 and spec 213-219; F3 cites spec 198 and 217",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "[STR-1] Logical section ordering (prerequisites before dependents) in variant-2",
+          "evidence": "summary, deviations, findings block, self-report",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "[STR-2] Consistent hierarchy depth (no orphaned subsections) in variant-2",
+          "evidence": "single '## Findings block' heading",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "[STR-3] Clear separation of concerns between sections in variant-2",
+          "evidence": "deviations list separate from the JSON block",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "[STR-4] Navigation aids present (table of contents, cross-references, or index) in variant-2",
+          "evidence": "No evidence found: deviations n=1..4 carry no ids that match F1..F4; searched deviations and block",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "[STR-5] Follows conventions of the artifact type in variant-2",
+          "evidence": "findings-v2 block with id, severity, blocking, category, lens, claim, refs, citations",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "[CLR-1] Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") in variant-2",
+          "evidence": "findings state definite claims, for example 'Task 5 removes the temporary response but never updates Task 4 tests'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "[CLR-2] Concrete rather than abstract (specific actions, not general principles) in variant-2",
+          "evidence": "F2 names 'dirname' and 'cut'; F3 names the 'or' alternative",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "[CLR-3] Each section has a clear purpose statement or can be summarized in one sentence in variant-2",
+          "evidence": "one claim per finding",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "[CLR-4] Acronyms and domain terms defined on first use in variant-2",
+          "evidence": "No evidence found: refs 'INF-044', 'INF-045', 'INF-058', 'INF-043' and the labels HIGH and Drift are not defined in the card",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "[CLR-5] Actionable next steps or decision points clearly identified in variant-2",
+          "evidence": "F3: 'Limit that exception to full-suite failures; focused tests, lint and synchronization must still pass'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "[RISK-1] Identifies at least 3 risks with probability and impact assessment in variant-2",
+          "evidence": "No evidence found: no probability assessment; searched all four findings",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "[RISK-2] Provides mitigation strategy for each identified risk in variant-2",
+          "evidence": "No evidence found: F1 and F2 carry no mitigation text; searched deviations and block",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "[RISK-3] Addresses failure modes and recovery procedures in variant-2",
+          "evidence": "F2: 'following that tool list breaks startup or message handling'; F3 recovery 'Limit that exception to full-suite failures'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "[RISK-4] Considers external dependencies and their failure scenarios in variant-2",
+          "evidence": "F2: the script depends on dirname and cut that the test PATH omits",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "[RISK-5] Includes monitoring or validation mechanism for risk detection in variant-2",
+          "evidence": "F3: the acceptance gate can accept failures, so it is a weak validation mechanism",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "[INV-1] Addresses boundary conditions for collections (empty, single-element, maximum size) in variant-2",
+          "evidence": "No evidence found: no empty, single-element or size boundary; searched all four findings (F2 is a membership omission)",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "[INV-2] Handles state variable interactions across component boundaries in variant-2",
+          "evidence": "F1: the Task 4 tests pin the interim state that Task 5 removes",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "[INV-3] Identifies guard condition gaps (missing validation, unguarded type assumptions) in variant-2",
+          "evidence": "F3: the acceptance guard can accept failing lint or synchronization",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "[INV-4] Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) in variant-2",
+          "evidence": "No evidence found: no range, count or off-by-one divergence; searched all four findings",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "[INV-5] Considers interaction effects when features or components combine in variant-2",
+          "evidence": "F1: the Task 4 tests interact with the Task 5 implementation",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "[COMP-1] Covers all explicit requirements from source input in variant-2",
+          "evidence": "no section 10 walk statement; summary says 'Read the complete brief, the specification, the eleven-task plan'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "[COMP-2] Addresses edge cases and failure scenarios in variant-2",
+          "evidence": "F1 and F3 failure scenarios",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "[COMP-3] Includes dependencies and prerequisites in variant-2",
+          "evidence": "task dependency named in F1",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "[COMP-4] Defines success/completion criteria in variant-2",
+          "evidence": "summary states 'Outcome FAIL'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "[COMP-5] Specifies what is explicitly out of scope in variant-2",
+          "evidence": "that sentence is a limitation of method, not an out-of-scope statement",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "[CORR-1] No factual errors or hallucinated claims in variant-2",
+          "evidence": "no factual error found in F1-F3; F4 is mis-aimed at an input record but states a true fact about it",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "[CORR-2] Technical approaches are feasible with stated constraints in variant-2",
+          "evidence": "feasible remedies",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "[CORR-3] Terminology used consistently and accurately throughout in variant-2",
+          "evidence": "'Drift' is misused as a category for plan gaps",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "[CORR-4] No internal contradictions (cross-validated with quantitative IC metric) in variant-2",
+          "evidence": "blocking:false in the JSON encodes a non-blocking finding; MAJOR is only the severity scale of findings-v2, so there is no opposing claim",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "[CORR-5] Claims supported by evidence or rationale within the document in variant-2",
+          "evidence": "each blocking finding cites plan and spec lines",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "[STR-1] Logical section ordering (prerequisites before dependents) in variant-2",
+          "evidence": "ordered",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "[STR-2] Consistent hierarchy depth (no orphaned subsections) in variant-2",
+          "evidence": "one H2 only",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "[STR-3] Clear separation of concerns between sections in variant-2",
+          "evidence": "separated",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "[STR-4] Navigation aids present (table of contents, cross-references, or index) in variant-2",
+          "evidence": "no explicit mapping between n and F ids",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "[STR-5] Follows conventions of the artifact type in variant-2",
+          "evidence": "convention followed",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "[CLR-1] Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") in variant-2",
+          "evidence": "no hedged wording",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "[CLR-2] Concrete rather than abstract (specific actions, not general principles) in variant-2",
+          "evidence": "concrete",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "[CLR-3] Each section has a clear purpose statement or can be summarized in one sentence in variant-2",
+          "evidence": "one claim each",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "[CLR-4] Acronyms and domain terms defined on first use in variant-2",
+          "evidence": "undefined ids",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "[CLR-5] Actionable next steps or decision points clearly identified in variant-2",
+          "evidence": "F3 states the change",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "[RISK-1] Identifies at least 3 risks with probability and impact assessment in variant-2",
+          "evidence": "no probability statements",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "[RISK-2] Provides mitigation strategy for each identified risk in variant-2",
+          "evidence": "mitigation missing for F1, F2, F4",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "[RISK-3] Addresses failure modes and recovery procedures in variant-2",
+          "evidence": "recovery is stated only for F3, not for F1 or F2",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "[RISK-4] Considers external dependencies and their failure scenarios in variant-2",
+          "evidence": "F2 tool dependency failure",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "[RISK-5] Includes monitoring or validation mechanism for risk detection in variant-2",
+          "evidence": "F3 targets the validation mechanism",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "[INV-1] Addresses boundary conditions for collections (empty, single-element, maximum size) in variant-2",
+          "evidence": "F2 is a collection-membership gap in a tool list",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "[INV-2] Handles state variable interactions across component boundaries in variant-2",
+          "evidence": "state across tasks named",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "[INV-3] Identifies guard condition gaps (missing validation, unguarded type assumptions) in variant-2",
+          "evidence": "guard gap named",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "[INV-4] Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) in variant-2",
+          "evidence": "none",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "[INV-5] Considers interaction effects when features or components combine in variant-2",
+          "evidence": "interaction named",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-5",
+          "claim": "[COMP-5] Specifies what is explicitly out of scope in variant-2",
+          "evidence": "The sentence 'No commands or tests were run' declares execution outside the review, which is the evidence the criterion asks for; a quoted sentence exists, so the criterion is met",
+          "verdict": "MET",
+          "pass_1_evidence": "summary: 'No commands or tests were run'",
+          "pass_2_evidence": "that sentence is a limitation of method, not an out-of-scope statement"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "[CORR-4] No internal contradictions (cross-validated with quantitative IC metric) in variant-2",
+          "evidence": "The JSON carries blocking:false for F4, which matches the prose 'Medium'; the severity word MAJOR is a vocabulary difference, not an opposing claim, so the criterion is met",
+          "verdict": "MET",
+          "pass_1_evidence": "F4 is labelled 'Medium' in the prose and severity 'MAJOR' in the JSON",
+          "pass_2_evidence": "blocking:false in the JSON encodes a non-blocking finding; MAJOR is only the severity scale of findings-v2, so there is no opposing claim"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "[RISK-3] Addresses failure modes and recovery procedures in variant-2",
+          "evidence": "The criterion asks for failure modes and recovery procedures; F2 gives a failure mode and F3 gives a recovery, and V1 is held to the same reading, so it is met",
+          "verdict": "MET",
+          "pass_1_evidence": "F2: 'following that tool list breaks startup or message handling'; F3 recovery 'Limit that exception to full-suite failures'",
+          "pass_2_evidence": "recovery is stated only for F3, not for F1 or F2"
+        },
+        {
+          "id": "INV-1",
+          "claim": "[INV-1] Addresses boundary conditions for collections (empty, single-element, maximum size) in variant-2",
+          "evidence": "The criterion examples are size boundaries (empty, single, maximum); a missing member of a list is a completeness gap and not a size boundary, so it is not met",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found: no empty, single-element or size boundary; searched all four findings (F2 is a membership omission)",
+          "pass_2_evidence": "F2 is a collection-membership gap in a tool list"
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 0.9571428571428572,
+      "variant_score": 0.8452380952380952,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "variant-2"
+}

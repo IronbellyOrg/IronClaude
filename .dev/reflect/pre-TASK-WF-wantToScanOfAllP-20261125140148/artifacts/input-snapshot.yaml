@@ -1,0 +1,12 @@
+input_tree_sha256: 75103aa5b5093c874b45d61fd6a9f39c530e450baa3cfe686821842236f86e08
+file_list:
+  - path: ./TASK-WF-wantToScanOfAllP-20261125-135851.md
+    sha256: 2ea30416510702ed54cddc33cd96ac2472e0f0ca44ca5a934e86d0b1510044b8
+  - path: ./artifacts/codegraph-grounding.md
+    sha256: 125951d709937daeeea85cc0b8c2b92d5d440f5a7c201804ec40e23a64568f6a
+  - path: ./artifacts/scan-and-blast-radius.md
+    sha256: 637c8351e3dea8d13a98350153d74d389429fa26d111f195a8f6e247fcb694ff
+  - path: ./source.md
+    sha256: d3d461ee04720c8f7e8194914110751d3325c4af07b52ec086ba0cd24e759a3c
+file_count: 4
+# Taken 2026-11-25 after one authoring correction to Task 7 (line 92) made before the review; the earlier hash 796dd6e0... / tree e603f1cd... was superseded.

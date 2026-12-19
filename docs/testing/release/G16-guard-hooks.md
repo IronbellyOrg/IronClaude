@@ -1,8 +1,8 @@
 # Guard and launch hooks
 
-covers: hook:block-bare-python.sh, hook:require-orca-worktree-agent.sh, hook:reject-workspace-writes.sh, hook:sc-recommend-phase0.sh, hook:launch-job-identity.sh, hook:launch-level-guard.sh, hook:launch-level-pre-push.sh, hook:estimate-agent-guard.sh, hook:worker-stop-guard.sh, hook:run-ledger-record.sh
+covers: hook:block-bare-python.sh, hook:require-orca-worktree-agent.sh, hook:reject-workspace-writes.sh, hook:sc-recommend-phase0.sh, hook:launch-job-identity.sh, hook:launch-level-guard.sh, hook:launch-level-pre-push.sh, hook:estimate-agent-guard.sh, hook:worker-stop-guard.sh, hook:run-ledger-record.sh, hook:ask-format-check.sh
 
-Ten hooks that guard commands and launches. Nine of them already have tests that run the real script with a fed event (the files are named in each entry and run in the CI `Tests` workflow: covered by C1, not repeated here). Those tests run the source copy, so each of those entries only checks the installed copy: the script is there and executable, it parses (`bash -n`, which runs nothing), and its registration in the user `settings.json` is what the entry says. `reject-workspace-writes.sh` has no behaviour test in `tests/` (checked on this tree), so it gets a Tier B run with fed events.
+Eleven hooks that guard commands and launches. Ten of them already have tests that run the real script with a fed event (the files are named in each entry and run in the CI `Tests` workflow: covered by C1, not repeated here). Those tests run the source copy, so each of those entries only checks the installed copy: the script is there and executable, it parses (`bash -n`, which runs nothing), and its registration in the user `settings.json` is what the entry says. `reject-workspace-writes.sh` has no behaviour test in `tests/` (checked on this tree), so it gets a Tier B run with fed events.
 
 `H` is the hooks folder of the installed candidate (`~/.claude/hooks`) and `SETTINGS` its `settings.json`: both are only read. There is no Tier C step: none of these hooks has a live-session behaviour that the tests cannot see.
 
@@ -144,6 +144,20 @@ hookcheck run-ledger-record.sh
 **Expected result:** `run-ledger-record.sh present=0 syntax=0 registered=0`.
 
 It is not registered in `settings.json` (a separate change registers it): the script is installed and runs only when something calls it. Behaviour with a fed event: covered by C1 in `tests/run_ledger/test_hook.py`.
+
+**Result:** (the runner fills this in)
+
+#### hook: ask-format-check.sh
+
+**Do:**
+
+```bash
+hookcheck ask-format-check.sh
+```
+
+**Expected result:** `ask-format-check.sh present=0 syntax=0 registered=3`.
+
+It is registered three times (`PreToolUse`, `SubagentStop` and `Stop`, each with an event argument), warns by default, logs, blocks only in enforce mode, and exits 0 either way. Its hook routes are unproven against a live session (the probe has not run), so this entry checks only the installed copy and its registration. Behaviour with a fed event: covered by C1 in `tests/hooks/test_ask_format_check.py`, `tests/hooks/test_ask_format_check_registration.py`.
 
 **Result:** (the runner fills this in)
 

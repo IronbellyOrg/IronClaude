@@ -1,0 +1,14 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261217205647/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261217205647/adversarial"
+  status: "success"
+  base_variant: "C (reviewer-3 card)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    - "convergence is disposition agreement (BLOCKING, MEDIUM, NOTE, REJECT), because the variants are findings lists; the winner-vote figure was 0.591 after round 2"
+    - "2 HIGH invariant findings (INV-003, INV-005) were closed in a forced Round 3 run in parallel"

@@ -1,0 +1,20 @@
+calibrator_model_class: sonnet   # owner rule: no automatic Opus; same class as reviewer 1
+calibrator_diversity: degraded
+card_1:
+  citation_grounding: 0.85
+  coverage_completeness: 0.55
+  deviation_classification_clarity: 0.65
+  risk_surface_coverage: 0.50
+  recommendation_actionability: 0.45
+  C: 0.60
+  finding_checks: {F-1: yes, F-2: partly (Constraints do not explain the staging), F-3: yes, F-4: yes on text, not a plan deviation}
+  gaps: "missed QA-1 (acceptance checks do not enforce one-file scope) and source.md:17"
+card_2:
+  citation_grounding: 0.85
+  coverage_completeness: 0.60
+  deviation_classification_clarity: 0.70
+  risk_surface_coverage: 0.75
+  recommendation_actionability: 0.85
+  C: 0.75
+  finding_checks: {QA-1: yes (grade defensible), QA-2: yes (Drift is a stretch; Medium sensible)}
+  gaps: "missed the newline wording and push-before-check ordering notes"

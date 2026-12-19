@@ -1,0 +1,22 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261201-review-panel-unify-issues/adversarial/merged-output.md"
+  convergence_score: 0.96
+  artifacts_dir: ".dev/brainstorms/20261201-review-panel-unify-issues/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "opus:scribe"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "#550 can be claimed and closed inside the strict chain", severity: HIGH}
+    - {id: INV-002, category: guard_conditions, assumption: "parent close rule (a) can be met with #550 as a sub-issue", severity: HIGH}
+    - {id: INV-003, category: guard_conditions, assumption: "G-A is green on a fresh checkout without make sync-dev", severity: HIGH}
+    - {id: INV-004, category: interaction_effects, assumption: "#549 may be closed by an agent despite its owner-set AC8", severity: HIGH}
+    - {id: INV-005, category: sufficiency_challenge, assumption: "workflow reaches the panel through reflect defaults while legacy stays default", severity: HIGH}
+  notes:
+    - "Status partial because convergence was BLOCKED_BY_INVARIANTS after Round 2 (depth standard, no Round 3). Each listed invariant was turned into a required change in refactor-plan.md (r3, review PASS) and re-checked in merge-log.md post-merge validation."
+    - "Unresolved debate points C-018, C-028, S-008 were settled by the refactor plan with stated rationale."
+    - "Tiebreaker level 1 applied: A 0.9278 vs B 0.8779 (margin 4.99%); A won 36 debate points to B's 19."
+    - "Agent-spec instructions arrived single-quoted (brainstorm serialization); accepted as quoted."
+    - "Known gap carried forward: under card D3-b with D7 b or c, G-Q1 has no host; the merged text follows the plan. The issue filing adds the not-planned close for RP-10 in that case."

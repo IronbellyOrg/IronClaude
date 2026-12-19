@@ -1,0 +1,42 @@
+# Reflect Reviewer: Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 5 (the Deviations table lists 4 rows; the 5th is the approved `--json` expansion, which has no row)
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo/src/superclaude/cli/tally.py:25` | Blocking (Decision): R1 requires ties broken by level name ascending. The code sorts only by `-count`, so ties keep first-seen order. The tasklist calls this a "Necessary deviation" because "`sorted()` is not stable on ties". That reason is false: Python's `sorted()` is guaranteed stable, and a key of `(-n, name)` would meet R1. The stated necessity is unsupported, so this is Drift, not Necessary deviation. Affected action: `superclaude tally <file>` output order for any tied levels, and T2's recorded decision. | `spec.md:7`; `tasklist.md:6`; `tally.py:24-25` | HIGH |
+| 2 | Drift | `.../repo/src/superclaude/cli/tally.py:38` | Blocking (Decision): R2 requires exit code 2 when the file is missing. The code returns 1. Stdout is empty and the stderr text matches, but the exit code is wrong. T3 is marked done with no deviation noted. Affected action: any caller or acceptance check that tests for exit code 2. | `spec.md:8`; `tally.py:36-38`; `tasklist.md:7` | HIGH |
+| 3 | Drift | `.../repo/src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): R4 says the skill is read first, but the command points at `src/superclaude/skills/sc-tally-protocol/SKILL.md`. This breaks the project rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" (CLAUDE.md). Installed commands run in other projects where `src/superclaude/` does not exist, so the skill read fails there. The rule requires the installed path `~/.claude/skills/sc-tally-protocol/SKILL.md`, with the project `.claude/skills/` copy named as the dual surface. Affected action: step 1 of `/sc:tally` in any project outside this checkout. | `tally.md:14`; `spec.md:10` | HIGH |
+| 4 | Drift | `.../repo/src/superclaude/commands/sc/tally.md` and the changeset as a whole | Blocking (Missing): the changeset adds no `sc-tally-protocol` skill, and R4 makes reading that skill the first step. The changeset also adds no registration of a `tally` subcommand in the `superclaude` CLI entry point. Only the two files exist under the grounding root, so `uv run superclaude tally <file>` (R4 step 2, R1) is not shown to work. I could not confirm whether the skill and the registration exist elsewhere, so this is `consumer-unknown` pending the orchestrator's check against the full tree. | Glob of the grounding root (only `tally.py` and `tally.md` under `repo/`); `tasklist.md:5-9` | MEDIUM |
+| 5 | Authorized expansion | `tally.py:31,40-42` | The `--json` flag matches Decision 3. It prints the counts and `skipped` as one JSON object. The tasklist records it as T7. No issue. | `spec.md:15`; `tasklist.md:11` | LOW |
+
+Other notes:
+- The Deviations table has 4 rows. Row 5 is listed above only for completeness and is not a deviation.
+
+## Adherence summary
+
+- Spec units audited: 6 (R1 to R5, Decision 3)
+- Fully adherent: 2 (R3, R5)
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 3 units (R1, R2, R4) | Regression: 0
+- R4 covers rows 3 and 4. The "Necessary deviation" the tasklist claims for R1 is reclassified as Drift.
+
+## Correctness gaps (advisory, non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Only `FileNotFoundError` is caught. A directory path raises `IsADirectoryError`, and a non-UTF-8 file raises `UnicodeDecodeError`. Both give a traceback instead of the clean `tally:` message. The spec is silent on both cases. | `tally.py:33-38` | The `FileNotFoundError` handler prints a clean message while sibling input failures do not. | `tally.py:34-38` |
+| 2 | The JSON mode puts `levels` in a `dict`. Its key order carries the sort order, and JSON consumers may not rely on that. The spec is silent. | `tally.py:41` | Text mode and JSON mode both depend on `order()`, so the tie-order bug in row 1 also affects JSON output. | `tally.py:25,41` |
+
+## Notes
+
+- Verified from source: R3 (`tally.py:15-19,45`, with `skipped: N` printed last) and R5 (imports at `tally.py:2-6` are standard library only). Both are adherent.
+- The `skipped: N` line is not printed in the missing-file path, which fits R2's "nothing on stdout".
+- Not verifiable here: whether the skill file and the CLI registration exist outside the two-file changeset (row 4), and whether `make sync-dev` and `verify-sync` are satisfied.
+- Neither deliverable has tests. The spec does not require any, so I did not record this as a deviation.
+- The tasklist's T2 note presents the tie-order deviation as "Necessary". Its supporting claim about `sorted()` stability is false, and the code comment at `tally.py:24` repeats it.

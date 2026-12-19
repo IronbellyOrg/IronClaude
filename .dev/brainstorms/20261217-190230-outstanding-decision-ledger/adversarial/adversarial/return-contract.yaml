@@ -1,0 +1,18 @@
+# sc:adversarial return contract (Mode B, --depth deep, --blind). Written on every invocation.
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261217-190230-outstanding-decision-ledger/adversarial/merged-output.md"
+  convergence_score: 0.974        # 76 of 78 diff points agreed after Round 2 (Round 1: 0.705)
+  artifacts_dir: ".dev/brainstorms/20261217-190230-outstanding-decision-ledger/adversarial/adversarial/"
+  status: "success"               # post-merge validation PASS (merge-log.md); no HIGH invariant left UNADDRESSED
+  base_variant: "variant-3-haiku-backend"   # blind label C; won on combined score 0.9596 and the A.4 debate tiebreaker (28 vs 20 points)
+  unresolved_conflicts: 0         # S-010 and X-014 had no 2-of-3 vote after Round 2 and were settled by the Round 3 positions
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []      # 7 HIGH rows of Round 2.5 were closed with concrete rules in Round 3 (invariant-probe.md); 12 MEDIUM rows stay documented risks
+  notes:
+    - "Input form: --agents instructions were single-quoted (brainstorm agent-spec form); the adversarial parser text asks for double quotes. Accepted as quoted; no behavior depended on it."
+    - "Blind mode: variants were copied to blind/variant-{A,B,C}.md; model-name matches before and after stripping were 0, so the blind copies equal the originals. Paths containing the word claude were not touched."
+    - "Advocate C's Round 2 session stalled before its stance table; a second session completed the missing sections and the final file was verified (78 unique rows, no TODO)."
+    - "Scoring gate: validate_scoring.py --render-report then --report exited 0; stdout saved as validated-scoring.json."
+    - "Quantitative layer uses documented proxies (scoring-quant.md); RC, SR and DC are 1.0 for all variants."

@@ -1054,3 +1054,27 @@ def test_installer_fails_when_source_missing(name, tmp_path, monkeypatch):
     monkeypatch.setattr(module, seam, lambda *args, **kwargs: absent)
     success, message = call(tmp_path / "target")
     assert success is False, message
+
+
+def test_skill_install_does_not_copy_bytecode_caches(tmp_path, monkeypatch):
+    """Issue 1535: the wheel ships compiled caches that change on every reinstall."""
+    source = tmp_path / "src" / "demo-skill"
+    (source / "scripts" / "__pycache__").mkdir(parents=True)
+    (source / "SKILL.md").write_text("skill")
+    (source / "scripts" / "run.py").write_text("x = 1")
+    (source / "scripts" / "__pycache__" / "run.cpython-312.pyc").write_bytes(b"cache")
+    (source / "stray.pyc").write_bytes(b"cache")
+    monkeypatch.setattr(skill_mod, "_get_skill_source", lambda name: source)
+
+    target = tmp_path / "home" / "skills"
+    for _ in range(2):  # the second run is the forced update
+        success, message = skill_mod.install_skill_command(
+            "demo-skill", target, force=True
+        )
+        assert success, message
+
+    installed = target / "demo-skill"
+    assert (installed / "scripts" / "run.py").read_text() == "x = 1"
+    assert [
+        p for p in installed.rglob("*") if p.suffix == ".pyc" or p.name == "__pycache__"
+    ] == []

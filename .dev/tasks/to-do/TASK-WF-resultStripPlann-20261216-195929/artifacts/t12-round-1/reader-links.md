@@ -1,0 +1,12 @@
+# Reader report: src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+Status: complete
+## Findings
+- R1 | Medium | "`apply links --dry-run` writes no file." | refs/links.md:8 | scripts/iterplan.py:281-306 (`_finish` appends a record.md line and writes a hashed receipt for every call that held the run lock, dry run included); scripts/lib/links.py:406-416 (`apply_links` skips only the plan-file writes under dry_run); scripts/iterplan.py:1434-1437 (flag help: "change no file: report what would change") | A dry run writes none of the plan files (`plan/link-dependencies.tsv`, `overlaps.tsv`, `same-owner.tsv`, `questions.tsv`, `connected.tsv`), but it still adds one line to `record.md` and writes one receipt. No session action rests on this.
+
+## Checked
+Read in full: refs/links.md (11 lines), refs/cards.md (the worker loop section the file points to), the first 12 lines of refs/review.md.
+Compared against: scripts/lib/links.py (all), scripts/iterplan.py lines 253-355 (record and receipt), 837-899 (`worker`, `--end-check`), 1223-1490 (`pairs`, `check links`, `apply links`, the no-pairs path), 1853-1999 (`prepare qa`, targets, wave numbers); scripts/lib/state.py `ends_3` and `ends_4` (lines 799-827); scripts/lib/qa.py `TARGET_WAVE` (line 26); scripts/lib/themes.py (theme size limit equals `link_slice_size`, so slices of whole themes never exceed it); data/thresholds.json (`link_slice_size` is 24 and `quiet_seconds` is 90); data/vocabulary.json (the `gate` ruling kind).
+Confirmed true: the slice size key and its file; the worker loop section exists in refs/cards.md and wave 4 is the links wave; `pairs` needs wave 3 ended (`ends_3`), writes `plan/pairs.tsv`, one stub and one prompt per slice and registers the workers; with no pair it records `no-pairs` and `ends_4` then needs no review or ledger; `pairs --new` is not built (exit 2); `worker --wave 4 --end-check --root` exists; `check links` judges every report and flips only when all pass and are quiet; `apply links` judges as `check links` does (same `check_slices`), writes only plan files, never touches GitHub, and has `--dry-run`; `prepare qa --target links --root` exists with worker wave 4; a link adjustment that decides a gate is rejected (`GATE_DECIDES`), and a card's gate is replaced only by a `gate` ruling (selection.py:295-296). No other sentence names a file, flag, verb, code or exit that disagrees.
+
+## Counts
+blocking=0 medium=1 note=0

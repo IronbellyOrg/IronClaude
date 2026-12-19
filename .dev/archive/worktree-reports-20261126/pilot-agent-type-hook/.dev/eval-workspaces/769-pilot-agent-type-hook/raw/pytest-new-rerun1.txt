@@ -1,0 +1,49 @@
+.............F.....................                                      [100%]
+=================================== FAILURES ===================================
+__________________ test_unclosed_frontmatter_prints_full_copy __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-coder/pytest-31/test_unclosed_frontmatter_prin0')
+
+    def test_unclosed_frontmatter_prints_full_copy(tmp_path):
+        h = _home(tmp_path, agents={"x": "---\nname: x\n"})
+>       assert _is_full_copy(_run(h, _payload("x")))
+                             ^^^^^^^^^^^^^^^^^^^^^^
+
+test_subagent_start_skip_policy.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test_subagent_start_skip_policy.py:53: in _run
+    r = subprocess.run(["bash", str(HOOK)], input=payload, text=True, capture_output=True,
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:550: in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: -9 args: ['bash', '/home/coder/workspaces/worktrees/Iron...>
+endtime = 379735.10404029, orig_timeout = 5, stdout_seq = [], stderr_seq = []
+skip_check_and_raise = False
+
+    def _check_timeout(self, endtime, orig_timeout, stdout_seq, stderr_seq,
+                       skip_check_and_raise=False):
+        """Convenience for checking if a timeout has expired."""
+        if endtime is None:
+            return
+        if skip_check_and_raise or _time() > endtime:
+>           raise TimeoutExpired(
+                    self.args, orig_timeout,
+                    output=b''.join(stdout_seq) if stdout_seq else None,
+                    stderr=b''.join(stderr_seq) if stderr_seq else None)
+E           subprocess.TimeoutExpired: Command '['bash', '/home/coder/workspaces/worktrees/IronClaude/pilot-agent-type-hook/.dev/eval-workspaces/769-pilot-agent-type-hook/freshness-subagent-start.new.sh']' timed out after 5 seconds
+
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1253: TimeoutExpired
+============================= slowest 3 durations ==============================
+14.08s call     test_subagent_start_skip_policy.py::test_unclosed_frontmatter_prints_full_copy
+2.06s call     test_subagent_start_skip_policy.py::test_agent_file_without_frontmatter_prints_full_copy
+1.35s call     test_subagent_start_skip_policy.py::test_omit_claude_md_values[]
+=========================== short test summary info ============================
+FAILED test_subagent_start_skip_policy.py::test_unclosed_frontmatter_prints_full_copy
+1 failed, 34 passed in 100.91s (0:01:40)

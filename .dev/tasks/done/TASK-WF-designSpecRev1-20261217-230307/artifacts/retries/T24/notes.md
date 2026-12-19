@@ -1,0 +1,3 @@
+48dfe46a9f78b6c9e13e948c056d605d900992ec
+A1 r1-1 F1.2 note docs/developer-guide/sweep-engine.md:82 ac=T24.AC1 n,n,n,n row 82 said append-only while naming asks repair as replacing a damaged source; the fix pass reworded it to say only asks repair ever rewrites an existing byte
+A1 r1-1 F1.3 note docs/developer-guide/sweep-engine.md:92 ac=scope n,n,n,n the code differs from the plan text in four places and the document follows the code: the Coordinator lookup makes three calls of two git read shapes, the asks tick module also appends to Coordinator.jsonl, nothing in src calls cursor_path() (the module builds the path itself) and MAX_FOLDER_BYTES only warns

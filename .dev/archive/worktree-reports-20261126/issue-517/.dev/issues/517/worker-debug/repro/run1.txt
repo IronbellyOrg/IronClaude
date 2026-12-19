@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+collected 2 items
+
+.dev/issues/517/worker-debug/repro/test_repro_517.py .F                  [100%]
+
+=================================== FAILURES ===================================
+__________________ test_desired_effort_400_reaches_next_model __________________
+.dev/issues/517/worker-debug/repro/test_repro_517.py:39: in test_desired_effort_400_reaches_next_model
+    assert status == 200
+E   assert 400 == 200
+=========================== short test summary info ============================
+FAILED .dev/issues/517/worker-debug/repro/test_repro_517.py::test_desired_effort_400_reaches_next_model
+========================= 1 failed, 1 passed in 22.48s =========================

@@ -1,0 +1,17 @@
+35c13f457b947d1e3dd6d6b90abe7381bcc41261
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1414
+configfile: pyproject.toml
+plugins: superclaude-6.4.0, anyio-4.16.0
+collected 262 items
+
+tests/skills/test_workflow_remediation.py .............................. [ 11%]
+........................................................................ [ 38%]
+........................................................................ [ 66%]
+........................................................................ [ 93%]
+................                                                         [100%]
+
+============================= 262 passed in 7.86s ==============================
+rc=0

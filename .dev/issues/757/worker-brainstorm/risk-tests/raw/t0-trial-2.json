@@ -1,0 +1,64 @@
+{
+ "trial": 2,
+ "drained_at_start": 0,
+ "T0b": {
+  "send_exit": 0,
+  "send_ok": true,
+  "send_seconds": 0.4,
+  "wait_returned_after_s": 30.2,
+  "wait": {
+   "count": 0,
+   "deliveryId": null,
+   "timedOut": true,
+   "subjects": []
+  },
+  "woke_early": false
+ },
+ "T0c": {
+  "first": {
+   "count": 1,
+   "deliveryId": "delivery_f16a8af65e4c",
+   "timedOut": false,
+   "subjects": [
+    "[coord-watch] T0b trial 2"
+   ]
+  },
+  "second": {
+   "count": 1,
+   "deliveryId": "delivery_f16a8af65e4c",
+   "timedOut": false,
+   "subjects": [
+    "[coord-watch] T0b trial 2"
+   ]
+  },
+  "same_delivery": true
+ },
+ "T0a_pending": {
+  "returned_after_s": 0.2,
+  "wait": {
+   "count": 1,
+   "deliveryId": "delivery_f16a8af65e4c",
+   "timedOut": false,
+   "subjects": [
+    "[coord-watch] T0b trial 2"
+   ]
+  }
+ },
+ "drained_after": 1,
+ "T0a": {
+  "send_exit": 0,
+  "send_ok": true,
+  "send_seconds": 0.4,
+  "latency_s": 0.4,
+  "wait": {
+   "count": 1,
+   "deliveryId": "delivery_d046a644f110",
+   "timedOut": false,
+   "subjects": [
+    "[coord-watch] T0a trial 2"
+   ]
+  },
+  "woke": true
+ },
+ "drained_end": 1
+}

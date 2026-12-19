@@ -11,10 +11,16 @@ bookkeeping only (the seed, a row first seen in a terminal ask, a row that vanis
 announced). ``Detection.snapshot`` is what the baseline becomes once the changes of this detection
 are delivered; the pending-slot code adopts it on an accepted send.
 
-Rules (section 7.2): ``new_row`` and ``new_decision`` at once; a difference in a watched field, a
-disappearance of a row (only with the positive proof that the scan was complete) and a revert need two
-distinct observations at least ``HYSTERESIS_S`` apart; an unread row neither advances nor resets its
-candidate; a first seed keeps every row silently and reports only the outstanding decisions.
+Rules (section 7.2): ``new_row`` at once; a difference in a watched field, a disappearance of a row
+(only with the positive proof that the scan was complete) and a revert need two distinct observations
+at least ``HYSTERESIS_S`` apart; an unread row neither advances nor resets its candidate; a first seed
+keeps every row silently and reports nothing (a recovery seed reports the full state).
+
+Decision kinds are muted (issue 989, requirements section 8.7, FR-027): the watcher emits no
+``new_decision`` and no decision bootstrap (a ``bootstrap`` with ``full_state`` false), so
+``superclaude asks outstanding --if-changed`` is the only change-only decision display. The baseline
+still follows a row that enters the decision set, silently, so later changes of that row are compared
+with its current fields. ``is_decision_change`` names the muted kinds for the pending-slot code.
 """
 
 from __future__ import annotations
@@ -42,7 +48,7 @@ BOOTSTRAP_LINES = 20  # a bootstrap lists at most this many rows, then "and N mo
 KIND_ORDER = (
     "bootstrap",
     "new_row",
-    "new_decision",
+    "new_decision",  # muted, never emitted now; kept so a state file of an earlier run still sorts
     "class_changed",
     "result_changed",
     "row_gone",
@@ -107,6 +113,18 @@ def _change(kind: str, row_id: str, frm: Any, to: Any, **extra: Any) -> dict[str
     return {"kind": kind, "row_id": row_id, "from": frm, "to": to, **extra}
 
 
+def is_decision_change(change: dict[str, Any]) -> bool:
+    """A change of a muted decision kind: ``new_decision`` or the first-seed decision bootstrap.
+
+    A recovery bootstrap (``full_state`` true) lists every row and is not a decision kind. State
+    files of earlier runs may still hold the muted kinds in a pending slot or an obligation list.
+    """
+    kind = change.get("kind")
+    return kind == "new_decision" or (
+        kind == "bootstrap" and change.get("full_state") is False
+    )
+
+
 def _sorted(changes: list[dict[str, Any]]) -> tuple[dict[str, Any], ...]:
     return tuple(
         sorted(changes, key=lambda c: (KIND_ORDER.index(c["kind"]), c["row_id"]))
@@ -158,7 +176,7 @@ def _seed(
     """The first seed (or a recovery): every row goes into the baseline now, silently.
 
     Only a complete observation seeds; an incomplete one leaves the state missing. The seed reports
-    the outstanding decisions once as a capped ``bootstrap`` (nothing when there are none); a recovery
+    nothing (the outstanding decisions are shown by ``asks outstanding``, not by a wake); a recovery
     reports the full state.
     """
     if not obs.complete:
@@ -183,12 +201,9 @@ def _seed(
         }
         for r in rows
     }
-    decisions = [r for r in rows if r.decision]
     changes: list[dict[str, Any]] = []
     if recovery:
         changes.append(_bootstrap(rows, True))
-    elif decisions:
-        changes.append(_bootstrap(decisions, False))
     return Detection(
         changes=_sorted(changes),
         baseline=baseline,
@@ -255,8 +270,6 @@ def detect(
 
     def announce(row: Row) -> None:
         changes.append(_change("new_row", row.row_id, None, row.fields()))
-        if row.decision:
-            changes.append(_change("new_decision", row.row_id, None, row.fields()))
 
     for row_id in sorted(obs.rows):
         row = obs.rows[row_id]
@@ -296,8 +309,9 @@ def detect(
             candidates.pop(diff_key, None)
             continue
         if row.decision and not _was_decision(prev):
-            changes.append(_change("new_decision", row_id, None, row.fields()))
-            snapshot[row_id] = fold(prev, row, now)
+            # a row entering the decision set: nothing is sent (the kind is muted), but the baseline
+            # follows it now, so a later change of the row is compared with its current fields
+            baseline[row_id] = snapshot[row_id] = fold(prev, row, now)
             candidates.pop(diff_key, None)
             continue
         if row.unread:  # neither advances nor resets a candidate

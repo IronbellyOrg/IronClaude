@@ -1,0 +1,50 @@
+
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Tier 1b: Claude Sonnet 5.5, GPT 6.1 Sol, Muse Wonder Full 1.0 with medium effort · API Usage Billing
+ ▝▝   ▝▝   ~/workspaces/worktrees/IronClaude/pilot-artifact-switch/.dev/eval-workspaces/769-pilot-artifact-switch
+
+
+❯ Reply with the single word DONE_MARK and nothing else.
+
+● DONE_MARK
+
+✻ Cogitated for 9s · done 4:45 AM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+● lite  $1.22  last $1.22  9s                                                                                                                                         Review  Audit  Board  Details [-]
+                                                                                                  tmux focus-events off · add 'set -g focus-events on' to ~/.tmux.conf and reattach for focus tracking
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent

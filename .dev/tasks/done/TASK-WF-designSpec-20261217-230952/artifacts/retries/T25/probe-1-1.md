@@ -1,0 +1,10 @@
+49e40656e7679325aecc6b1aeec91f597992c7d1
+Probe for the failing review r1-1 (review-1.md); written before the fix pass.
+
+family install-hooks-stop-list-assertions
+defect form: a test that hard-codes the full list of framework `Stop` registrations after an install, so a second source `Stop` entry makes it fail
+command: Grep (the Grep tool, pattern `stop_list|_WORKER_STOP_REG|\["Stop"\]|\["SubagentStop"\]`) over tests/ outside tests/hooks/
+before: tests/cli/test_install_hooks.py:1023 1024 1033 (len(stop_list) == 2), 1241 1277 (stop_list == [orca_stop, _WORKER_STOP_REG]), 1294 (== [_WORKER_STOP_REG]); line 219 and 1218 read only `Stop[0]` (the user entry) and stay true; no test outside tests/cli/test_install_hooks.py and tests/hooks/ reads the Stop or SubagentStop list of the source registration file (tests/cli/test_verify_sync_hooks.py reads the script list, not the registrations)
+measured on the reviewed tree: `uv run pytest tests/cli -q -k "worker_stop or launch_identity or launch_level"` gives 5 failed, 11 passed (test_launch_identity_real_install_preserves_policies_and_is_idempotent[False and True], test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook[False and True], test_worker_stop_guard_installs_alone_when_no_user_stop_hook)
+coupled sites: the `PreToolUse` and `SubagentStop` lists of the same installer tests (lines 259-339, 751-942, 998-1035, 1218-1226, 1320, 1355) are checked by running the whole of tests/cli after the fix
+after: the installer test file now expects the ask-format-check Stop registration in the three installer tests (stop-list length 3 and last entry; [orca_stop, worker, ask]; [worker, ask]) and lists ask-format-check.sh in the fake source folder; `uv run pytest tests/cli -q` gives 2713 passed and 5 failed, none of them a Stop-list assertion: three tests of the verify-sync file need the .claude mirror that this worktree does not hold until make sync-dev (Task 29), and two ruff tests need a ruff module in the venv (No module named ruff); both groups are unrelated to this change

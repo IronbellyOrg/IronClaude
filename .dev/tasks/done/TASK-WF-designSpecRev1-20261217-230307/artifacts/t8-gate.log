@@ -1,0 +1,378 @@
+=== package gate re-run; started 2026-12-18T01:56:57Z ===
+=== make test (XDG_CONFIG_HOME = empty folder) ===
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push --prune origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push --all origin] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push -o x origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin +main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin main:main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin :topic] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin +main:main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin HEAD:refs/heads/x] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin refs/heads/*] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push upstream main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push https://example.invalid/r.git main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push origin main other] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_shapes_are_refused_inside_the_evidence_clone[push] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_push_is_allowed_only_in_its_exact_shape_inside_the_evidence_clone PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_relative_dash_c_option_is_joined_onto_the_running_folder_not_the_process_folder PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_chained_dash_c_values_are_joined_one_after_the_other PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_other_evidence_clone_verbs_have_one_exact_shape PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_clone_only_into_the_evidence_folder PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_gh_has_three_shapes_and_an_explicit_repo_of_our_owners PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca repo list --json] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca repo list] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca worktree list --json] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca worktree ps --json] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca reference list --worktree id:1 --json] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca terminal list --worktree id:1] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_allowed_shapes[orca worktree rm --worktree id:1] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_other_shapes_are_refused PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_orca_terminal_close_needs_authorization PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_landed_check_only_from_the_lookup_locations PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_default_lookup_locations_follow_the_recorded_order PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_git_clean_only_for_registered_saved_paths PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_read_and_named_write_shapes_are_allowed PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_every_new_read_shape_is_accepted_in_a_registered_worktree_only PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_new_shape_with_an_added_flag_or_another_ref_is_refused PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_input_shapes_need_their_input PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_nested_read_shapes_only_for_a_registered_nested_folder PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_restore_only_for_registered_saved_paths_in_a_worktree PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_registering_a_nested_folder_does_not_let_clean_touch_it PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_bundle_shapes_need_a_registered_worktree_and_a_file_in_a_registered_tempdir PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_bundle_file_outside_a_registered_tempdir_is_refused PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_dotdot_or_symlink_escape_from_the_tempdir_is_refused PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_bundle_shape_with_an_extra_flag_or_the_old_dash_form_is_refused PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_registering_a_tempdir_does_not_let_clean_or_restore_touch_it PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_the_tempdir_registry_is_not_read_by_saved_or_nested_checks PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_the_registries_hold_real_paths PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_every_allowlist_shape_is_free_of_forbidden_words PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_binary_run_returns_the_raw_bytes_and_the_patch_round_trips PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_binary_run_refuses_output_over_the_cap PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_binary_run_with_a_canned_answer_is_checked_the_same_way PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_a_binary_run_reads_in_blocks_and_stops_at_the_cap PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_every_allowed_command_is_recorded_with_its_working_folder PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_only_standard_library_imports PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_no_call_that_deletes_a_file_and_no_rm_command PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_subprocess_is_started_only_inside_execute PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_apache_notice_block_and_provenance_pointer_are_at_the_top PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_the_file_never_names_a_credential_file PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_no_dash_characters_in_the_script_and_its_tests PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git status --porcelain] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git worktree remove /x] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git branch -d topic] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git fetch origin] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git clone u /e] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git commit -m x] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[git -C /e fetch origin] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[orca worktree ps --json] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[orca terminal close --worktree id:1 --all] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[tar -tzf /x/a.tar.gz] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_not_given_to_other_children[xargs -0 git clean -f -x --] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_given_to_gh_the_landed_check_and_git_push[gh pr list --repo IronbellyOrg/IronClaude] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_given_to_gh_the_landed_check_and_git_push[bash /h/.claude/skills/sc-closeout-protocol/scripts/branch-landed.sh 5] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_given_to_gh_the_landed_check_and_git_push[/h/.claude/skills/sc-closeout-protocol/scripts/branch-landed.sh 5] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_given_to_gh_the_landed_check_and_git_push[git push origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_given_to_gh_the_landed_check_and_git_push[git -c credential.helper=!gh auth git-credential push origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_token_is_given_to_gh_the_landed_check_and_git_push[git -C /e push origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_literal_pathspecs_only_for_the_clean_command PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_literal_pathspecs_for_restore_and_clean_and_no_other_new_command PASSED [ 99%]
+tests/worktree_cleanup/test_runner.py::test_external_diff_hook_is_removed_from_every_child PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_no_command_of_any_verb_on_any_branch_is_forbidden PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_the_recorder_itself_catches_every_forbidden_shape PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_a_dry_run_records_no_removal_and_apply_removes_only_removable_rows PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_the_clear_and_the_terminal_close_come_after_the_verified_save PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_every_gh_call_names_its_repo PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_no_output_holds_a_forbidden_word_or_a_secret PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_the_token_goes_only_to_gh_the_landed_check_and_the_evidence_push PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_the_script_never_opens_a_credential_file PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree remove --force /x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree remove -f /x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree remove -f -f /x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree remove --forc /x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree remove -fd /x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree remove /x --force] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --worktree id:1 --force] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --worktree id:1 -f] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm -f --worktree id:1] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --force --worktree id:1] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --worktree id:1 --forc] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --worktree id:1 -fy] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --worktree id:1 --force=true] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree rm --worktree --force] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch -D topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch -Dq topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch -df topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch -d -f topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch --delete --force topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch --del topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch --list -D x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git branch -d topic other] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[rm -rf /x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[rm file] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[/bin/rm file] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree prune] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git worktree prune --dry-run] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git clean -fdx] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git clean -fx] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git clean -f -x -- a] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git log --output=/tmp/x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git log --outp=/tmp/x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git diff --output=/tmp/x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git diff --ext-diff] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git status -zu] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git log -n1] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git -c core.sshCommand=x status] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git -c credential.helper=!gh auth git-credential status] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git --git-dir=/x status] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git -C] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git reset --hard] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git reset] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git checkout topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git stash] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git merge topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[git show HEAD] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[mv a b] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[find . -delete] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[gh pr merge 1 --repo IronbellyOrg/IronClaude] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[gh pr create --repo IronbellyOrg/IronClaude] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[gh api repos/o/r] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca automations create] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[orca worktree create --name x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_refusal_shape_raises_before_any_process_starts[python3 -c print(1)] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --delete origin topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push -d origin topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push -df origin topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push -fd origin topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --dele origin topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --del origin topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --force origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --forc origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push -f origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --force-with-lease origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --force-if-includes origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --mirror origin] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --prune origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push --all origin] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push -o x origin main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin +main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin main:main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin :topic] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin +main:main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin HEAD:refs/heads/x] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin refs/heads/*] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push upstream main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push https://example.invalid/r.git main] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push origin main other] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_each_push_refusal_shape_raises_inside_the_evidence_clone[push] PASSED [ 99%]
+tests/worktree_cleanup/test_safety.py::test_a_clean_that_is_not_the_exact_shape_or_not_saved_is_refused PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_list_prints_the_table_and_records_no_removal_command PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_without_apply_writes_both_files_and_nothing_inside_a_worktree PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_removable_row_with_terminals_open_says_they_will_be_closed_first PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_apply_removes_only_the_removable_rows_and_a_second_run_has_nothing_to_do PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_removal_through_orca_when_orca_lists_the_worktree PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_second_run_cannot_remove_what_a_run_holding_the_lock_is_removing PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_the_lock_is_per_repo PASSED   [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_by_folder_name_or_path_removes_one_worktree_under_apply PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_exit_64_for_unknown_ambiguous_not_removable_or_run_from_inside PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_saves_and_prints_verified_and_removes_nothing PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_refuses_a_worktree_with_a_tracked_edit_or_without_a_merged_request PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_exit_69_when_a_lookup_fails_and_the_table_still_shows_it PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_exit_69_when_a_removal_fails_and_the_summary_carries_the_three_counts PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_exit_64_when_out_is_inside_a_worktree PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_exit_69_when_no_repo_can_be_found PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_folder_that_is_not_a_git_worktree_never_appears PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_the_orca_repo_list_failing_falls_back_to_the_current_repo_and_says_so PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_an_orca_repo_list_that_is_empty_also_falls_back_to_the_current_repo PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_an_unreadable_orca_never_lets_a_pinned_worktree_be_removed PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_landed_check_that_says_unknown_is_exit_69_for_prune_retire_and_archive PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_pull_request_lookup_that_fails_is_exit_69_for_retire_and_archive PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_selector_in_a_repo_whose_worktree_list_failed_is_exit_69 PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_and_retire_also_refuse_an_output_folder_inside_a_worktree PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_an_output_folder_that_cannot_be_used_stops_before_any_removal PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_output_files_that_cannot_be_written_give_exit_69_after_the_table PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_apply_exits_69_when_the_re_check_cannot_read_a_fact[status] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_apply_exits_69_when_the_re_check_cannot_read_a_fact[folder] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_apply_exits_69_when_the_re_check_cannot_read_a_fact[scan] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_apply_exits_69_when_the_re_check_cannot_read_a_fact[status] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_apply_exits_69_when_the_re_check_cannot_read_a_fact[folder] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_apply_exits_69_when_the_re_check_cannot_read_a_fact[scan] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_real_change_during_the_terminal_close_is_still_kept PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_as_is_parsed_and_carried_on_archive_and_retire PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_accepts_exactly_the_six_label_shapes[oneoff] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_accepts_exactly_the_six_label_shapes[abandoned] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_accepts_exactly_the_six_label_shapes[cancelled] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_accepts_exactly_the_six_label_shapes[detached] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_accepts_exactly_the_six_label_shapes[closed-pr1] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_accepts_exactly_the_six_label_shapes[landed-pr4096] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[nonsense] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[closed-pr] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[landed-pr] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[closed-prx] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[Abandoned] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[oneoff ] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[closed-pr1 ] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[closed-pr-1] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[landed-pr\u0661] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_parse_reason_refuses_anything_else[xclosed-pr1] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr[argv0] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr[argv1] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr[argv2] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr[argv3] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr[argv4] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr[argv5] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_any_other_usage_error_also_exits_64_not_2 PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_dry_run_reads_the_last_fetched_refs_and_says_so PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_with_apply_fetches_before_it_counts PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_without_a_reason_nothing_is_fetched_and_no_commit_is_counted PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_failed_fetch_is_exit_69_and_removes_nothing PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_failed_count_is_exit_69_in_the_dry_run PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_failed_fetch_is_exit_69_also_when_the_pull_request_is_merged_and_after_is_known PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_label_that_contradicts_the_pull_request_is_kept_with_exit_64 PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_an_issue_named_only_by_the_label_pull_request_keeps_the_worktree PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_the_same_worktree_without_that_reference_is_still_removable PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_the_reason_pull_request_is_asked_for_every_field_the_lookup_reads PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_failed_pull_request_lookup_under_a_reason_is_an_unread_fact_exit_69 PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_without_apply_is_a_dry_run_that_runs_no_save_command PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_with_apply_saves_and_prints_verified PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_apply_saves_a_nested_folder_with_its_own_git_as_git_embedded PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_apply_with_a_process_inside_saves_nothing[False] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_apply_with_a_process_inside_saves_nothing[True] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_apply_with_a_failed_process_scan_saves_nothing[False] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_archive_as_apply_with_a_failed_process_scan_saves_nothing[True] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_a_nested_checkout_keeps_retire_as_but_not_archive_as PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_without_apply_prints_the_table_and_runs_no_write_command_and_no_fetch PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_removes_the_worktree_and_saves_everything_through_main PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[issue] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[process] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[nested] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_retire_as_apply_stops_with_a_named_cause_and_removes_nothing[secret] PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_the_prune_spy_reads_a_positional_reason PASSED [ 99%]
+tests/worktree_cleanup/test_verbs.py::test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant3_PersistentArtifact::test_canonical_subdirs_all_present
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'observed_subdirs' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/audit/test_invariant_preservation_NFR_6_through_10.py::TestInvariant4_ZeroTrustQA::test_pass_bullet_byte_identical
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'rf_qa_text' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_runs_without_tasklist
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:90: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_does_not_launch_reflect_audit_machinery
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:109: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_does_not_write_lock_by_default
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:133: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_output_is_metadata_only
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:157: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem():
+
+tests/cli/reflect/test_contract_status_cli.py::test_contract_status_validate_output_redacts_raw_payload_body
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/tests/cli/reflect/test_contract_status_cli.py:259: DeprecationWarning: 'isolated_filesystem' is deprecated and will be removed in Click 9.0. Use 'tempfile.TemporaryDirectory' or pytest's 'tmp_path' fixture with absolute paths instead.
+    with cli_runner.isolated_filesystem() as fs:
+
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_wrong_operand_state_mutation_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_loaded_start_index' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+tests/pipeline/test_release_gate_validation.py::TestKnownBugPatterns::test_sentinel_ambiguity_detected
+  /home/coder/workspaces/worktrees/IronClaude/issue-989/src/superclaude/cli/pipeline/invariant_pass.py:107: UserWarning: Duplicate variable_name '_replayed_event_offset' in scope 'class-level' (occurrence #2)
+    warnings = check_duplicate_variables(entries)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==== 41424 passed, 86 skipped, 8 xfailed, 9 warnings in 2608.24s (0:43:28) =====
+make test rc=0
+=== make lint ===
+  ✅ [Check 9]: sc:reflect-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-prep-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-split-protocol ends in -protocol
+  ✅ [Check 9]: sc:release-testing-protocol ends in -protocol
+  ✅ [Check 9]: sc-spec-panel-stoprule-protocol ends in -protocol
+  ✅ [Check 9]: sc:swarm-wizard-protocol ends in -protocol
+  ✅ [Check 9]: sc:sweep-protocol ends in -protocol
+  ✅ [Check 9]: sc:task-protocol ends in -protocol
+  ✅ [Check 9]: sc:troubleshoot-protocol ends in -protocol
+  ✅ [Check 9]: sc:validate-tests-protocol ends in -protocol
+  ✅ [Check 9]: sc:workflow-protocol ends in -protocol
+
+=== Check 10: Workspace Suffix Blocklist ===
+  ✅ [Check 10]: no *-workspace directories under .claude/skills/
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+make lint rc=0
+=== make sync-dev ===
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:   33 directories
+   Agents:    45 files
+   Commands:  42 files
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+make sync-dev rc=0
+=== make verify-sync ===
+  ✅ modularization-template-review/qa-inventory_report_template.md
+  ✅ modularization-template-review/analyst-coverage-matrix_template.md
+  ✅ modularization-template-review/codebase-research_template.md
+  ✅ modularization-template-review/analyst-completeness_report_template.md
+  ✅ modularization-template-review/analyst-gap-analysis_template.md
+  ✅ modularization-template-review/qa-lens_report_template.md
+  ✅ modularization-template-review/qa-consolidated-findings_template.md
+  ✅ modularization-template-review/qa-task-validation-b2_report_template.md
+  ✅ modularization-template-review/qa-research-gap_report_template.md
+  ✅ modularization-template-review/qa-research-evidence_report_template.md
+  ✅ modularization-template-review/qa-qualitative-operational_report_template.md
+  ✅ modularization-template-review/qa-qualitative-sufficiency_report_template.md
+  ✅ modularization-template-review/analyst-cross-validation_report_template.md
+  ✅ modularization-template-review/qa-acceptance-methodology-audit_template.md
+  ✅ modularization-template-review/pipeline-complete_report_template.md
+  ✅ modularization-template-review/qa-source-fidelity_template.md
+  ✅ modularization-template-review/qa-research-depth_report_template.md
+  ✅ modularization-template-review/web-research_template.md
+
+=== Output styles ===
+  ✅ pragmatic-helper.md
+  ✅ pragmatic.md
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+make verify-sync rc=0
+=== finished 2026-12-18T02:40:37Z ===

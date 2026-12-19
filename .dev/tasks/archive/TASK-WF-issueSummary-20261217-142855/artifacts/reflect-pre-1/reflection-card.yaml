@@ -1,0 +1,48 @@
+mode: pre
+tier: 1
+spec: .dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/TASK-WF-issueSummary-20261217-142855.md
+verdict: PASS-with-notes
+self_reported_confidence: 0.88
+coverage:
+  parsed_requirements: 6        # REQ-1252001..006 (source.md lines 57-62)
+  parsed_mapped: 6              # each named on a Covers: line (tasklist lines 28, 39, 52, 67, 83, 107)
+  coverage_pct: 1.0
+  inferred_requirements: 5      # INF-001..005, quote-pinned below
+  inferred_mapped: 4
+  coverage_pct_union: 0.909     # 10 of 11
+  unmapped_requirements_union: [INF-005]
+inferred_requirements:
+  - id: INF-001
+    quote: "document the difference between changing the default and disabling the whole plugin"
+    citation: source.md:25
+    matched_task: Task 5
+  - id: INF-002
+    quote: "Do not change Pragmatic, the plugin pin or unrelated Ponytail features."
+    citation: source.md:25
+    matched_task: Task 1 (pin unchanged acceptance bullet) and the plan Constraints
+  - id: INF-003
+    quote: "Preserve that current pin and verify its actual hooks, rather than relying on the older locally cached plugin."
+    citation: source.md:27
+    matched_task: Task 4
+  - id: INF-004
+    quote: "Update both default-mode assertions and add explicit preservation of an existing lite choice, retaining coverage for other user choices."
+    citation: source.md:13
+    matched_task: Task 2 and Task 3
+  - id: INF-005
+    quote: "Run the requested installer tests, full suite, lint and sync checks;"
+    citation: source.md:16
+    matched_task: none (Task 2 names the two installer test files; no task names the full suite, lint or sync checks)
+findings:
+  - id: F1
+    severity: note
+    claim: "Full suite, lint and sync checks (source.md:16) are not named in any task; the plan relies on the executor's final verification and the launch prompt's regression gate."
+    citation: tasklist:17-22 (Constraints do not name them); source.md:16
+  - id: F2
+    severity: note
+    claim: "Task 4 depends on reading vendor source at the pinned commit; if it is unreachable the evidence file records not-checked and Tasks 5 and 6 word the claim as unverified. That is a stated, honest fallback, not a gap."
+    citation: tasklist:65-77
+domains_touched: [config, tests, docs]
+S_scope: 6
+S_domains: 3
+S_dev_density: 0.09

@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-design-20261217-055724
++slug: TASK-WF-design-20261217-060556
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -154,10 +154,10 @@
+ 
+ Depends on: Task 9
+ 
+-Section 8.2 and B-2 of the Revision 1 section. In a `git clone --local` scratch clone of this worktree under `mktemp -d`, with `origin` set to the fork URL read only (a fetch only, nothing pushed), do what the prep skill's new Wave 2 bullets say, by hand and with the real script: make a prep commit with the version bump, changelog cut and notes page of a scratch version; run `git diff --quiet HEAD -- <the five paths>`; stage one docs edit under `docs/`; run `uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<base> --docs`; make the pathspec docs commit `git commit -m "docs(release): sync the docs of X.Y.Z" -- <paths>`; then run `propose X.Y.Z` and read `state=synced`. Save the full transcript, with every exit code, to `./artifacts/t10-dry-exercise.log`, and append one line with the result to `.dev/issues/1374/progress.md`. A defect found here is fixed in the task that owns the file before the build goes on.
++Section 8.2 and B-2 of the Revision 1 section. In a `git clone --local` scratch clone of this worktree under `mktemp -d`, with `origin` set to the fork URL read only (a fetch only, nothing pushed) and this worktree's working-tree `scripts/release_prep.py` copied over the clone's copy, its sha256 recorded in the log (a clone holds committed history only, so without the copy it lacks the uncommitted Task 7 and 8 edits; finding N1), do what the prep skill's new Wave 2 bullets say, by hand and with the real script: make a prep commit with the version bump, changelog cut and notes page of a scratch version; run `git diff --quiet HEAD -- <the five paths>`; stage one docs edit under `docs/`; run `uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<base> --docs`; make the pathspec docs commit `git commit -m "docs(release): sync the docs of X.Y.Z" -- <paths>`; then run `propose X.Y.Z` and read `state=synced`. Save the full transcript, with every exit code, to `./artifacts/t10-dry-exercise.log`, and append one line with the result to `.dev/issues/1374/progress.md`. A defect found here is fixed in the task that owns the file before the build goes on.
+ 
+ Acceptance criteria:
+-- `./artifacts/t10-dry-exercise.log` shows the byte-diff command exiting 0, the `--docs` check printing `CHECKED_OK`, the docs commit holding only the staged docs path, and `propose` printing `state=synced`; a second `propose` after one more staged docs edit shows the resume rule. The real-git `merge-base` read and the pathspec commit ran against real git, not the fake world.
++- `./artifacts/t10-dry-exercise.log` records the sha256 of the copied script (finding N1) and shows the byte-diff command exiting 0, the `--docs` check printing `CHECKED_OK`, the docs commit holding only the staged docs path, and `propose` printing `state=synced`; a second `propose` after one more staged docs edit shows the resume rule. The real-git `merge-base` read and the pathspec commit ran against real git, not the fake world.
+ - Nothing was pushed, the real checkout is unchanged, and no file outside the scratch clone, `./artifacts/` and `.dev/issues/1374/progress.md` was written.
+ - A failed step is recorded with its exact output and fixed in the owning task before Task 11 starts.
+ 

@@ -1,0 +1,7 @@
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:adversarial --unattended --source .dev/issues/757/worker-brainstorm/seed-brief.md --generate spec --agents <3 agents> --depth deep --convergence 0.75 --output .dev/issues/757/worker-brainstorm/nested/adversarial-1/"
+report_path: ".dev/issues/757/worker-brainstorm/nested/adversarial-1/merged-output.md"
+artifacts:
+  - ".dev/issues/757/worker-brainstorm/nested/adversarial-1/adversarial/return-contract.yaml"
+reason: "four HIGH invariants (INV-008, INV-027, INV-028, INV-029) need an owner decision"

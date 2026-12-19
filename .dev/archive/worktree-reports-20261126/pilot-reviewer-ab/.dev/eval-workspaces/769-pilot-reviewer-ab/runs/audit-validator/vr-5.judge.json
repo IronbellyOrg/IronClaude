@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "D1-D3 found. False positives: core.py flagged as INCOMPLETE discrepancy (decoy), and SKILL.md:12 rule 3 violation (explicitly acceptable per the truth, so not counted). Counted core.py plus invented extra deploy.sh claims.",
+ "judge_cost_usd": 0.25556,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,6 @@
+e26b8e8d64c1613ddfbb241930b242372f9aa4c8
+A1 r1-1 F1.1 note src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md ac=T8.AC2 n,n,n,n the reviewer could not hash; the orchestrator checked: sha256 of SKILL.md 37654ca5... and error-codes.json 92aa3c37... equal the hashes given to all three readers of round 12, and both files were last written at 11:26, before the round 12 reports (11:32 to 11:35); the finding does not hold
+A1 r1-1 F1.2 note src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:47 ac=T8.AC1 n,n,n,n the sentence calls the worker --end-check test the cards path although it runs in waves 2, 3, 4 and 9; the label is loose
+A1 r1-1 F1.3 note src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:164 ac=T8.AC1 n,n,n,n the WATCH-NOT-READY parenthetical names only already-correct as left to a person; the main clause is the full rule
+A1 r1-1 F1.4 note src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:131 ac=T8.AC1 n,n,n,n no verb reaches either internal guard with user input is a negative claim traced for branches.resolve only
+A1 r1-1 note docs/designs/sc-iteration-plan.md:615,782 ac=scope n,n,n,n the design copies still say 3 rounds; Task 9 checks the design copies

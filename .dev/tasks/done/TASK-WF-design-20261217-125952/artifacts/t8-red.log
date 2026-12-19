@@ -1,0 +1,774 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 376 items
+
+tests/release_prep/test_check.py ....................................... [ 10%]
+...................................................................      [ 28%]
+tests/release_prep/test_docs_sync.py ....................FFFFFFFFFFFFFFF [ 37%]
+F..F.FFFFFFF.FFF.                                                        [ 42%]
+tests/release_prep/test_parity.py ...................................... [ 52%]
+.....................................................                    [ 66%]
+tests/release_prep/test_promote_line4.py .....                           [ 67%]
+tests/release_prep/test_proof_selectors.py ......                        [ 69%]
+tests/release_prep/test_propose.py ..................................... [ 78%]
+.....................................                                    [ 88%]
+tests/release_prep/test_script_rules.py ................................ [ 97%]
+..........                                                               [100%]
+
+=================================== FAILURES ===================================
+________ test_staged_docs_paths_pass_the_scope_leg_with_the_docs_count _________
+tests/release_prep/test_docs_sync.py:281: in test_staged_docs_paths_pass_the_scope_leg_with_the_docs_count
+    code, last, out = _docs_check(
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[src/superclaude/cli/x.py] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[tests/x.py] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[.github/workflows/x.yml] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[plugins/superclaude/x.md] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[scripts/x.py] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[docs/testing/release/x.md] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[.dev/issues/1/x.md] _
+tests/release_prep/test_docs_sync.py:304: in test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named
+    code, last, out = _docs_check(docs_world, call, ["docs/user-guide/x.md", path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[pyproject.toml] _
+tests/release_prep/test_docs_sync.py:313: in test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text
+    code, last, out = _docs_check(docs_world, call, [path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[src/superclaude/__init__.py] _
+tests/release_prep/test_docs_sync.py:313: in test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text
+    code, last, out = _docs_check(docs_world, call, [path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[CHANGELOG.md] _
+tests/release_prep/test_docs_sync.py:313: in test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text
+    code, last, out = _docs_check(docs_world, call, [path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[src/superclaude/cli/install_retired_data.py] _
+tests/release_prep/test_docs_sync.py:313: in test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text
+    code, last, out = _docs_check(docs_world, call, [path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[docs/releases/v6.2.0.md] _
+tests/release_prep/test_docs_sync.py:313: in test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text
+    code, last, out = _docs_check(docs_world, call, [path])
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+__ test_staged_task_files_pass_the_docs_check_and_stay_out_of_the_docs_commit __
+tests/release_prep/test_docs_sync.py:321: in test_staged_task_files_pass_the_docs_check_and_stay_out_of_the_docs_commit
+    code, _, out = _docs_check(
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+______ test_a_task_folder_lookalike_is_a_protected_path_in_the_docs_check ______
+tests/release_prep/test_docs_sync.py:331: in test_a_task_folder_lookalike_is_a_protected_path_in_the_docs_check
+    assert _docs_check(docs_world, call, [".dev/tasksx/y.md"])[0] == 1
+tests/release_prep/test_docs_sync.py:277: in _docs_check
+    return call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+______ test_the_docs_flag_with_pr_is_refused_with_the_new_text_and_exit_2 ______
+tests/release_prep/test_docs_sync.py:339: in test_the_docs_flag_with_pr_is_refused_with_the_new_text_and_exit_2
+    assert "--docs" in err and "cannot be used with --pr" in err
+E   AssertionError: assert ('--docs' in 'usage: release_prep.py [-h] {propose,check} ...\nrelease_prep.py: error: unrecognized arguments: --docs\n' and 'cannot be used with --pr' in 'usage: release_prep.py [-h] {propose,check} ...\nrelease_prep.py: error: unrecognized arguments: --docs\n')
+_ test_development_gaining_a_line_after_the_prep_commit_passes_entries_kept_with_docs _
+tests/release_prep/test_docs_sync.py:366: in test_development_gaining_a_line_after_the_prep_commit_passes_entries_kept_with_docs
+    code, last, out = call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+__ test_a_branch_that_lost_a_carried_line_still_fails_entries_kept_with_docs ___
+tests/release_prep/test_docs_sync.py:384: in test_a_branch_that_lost_a_carried_line_still_fails_entries_kept_with_docs
+    code, last, out = call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+_ test_a_failed_branch_point_read_fails_entries_kept_and_never_falls_back_to_the_tip _
+tests/release_prep/test_docs_sync.py:393: in test_a_failed_branch_point_read_fails_entries_kept_and_never_falls_back_to_the_tip
+    code, last, out = call(*CHECK_DOCS)
+tests/release_prep/conftest.py:149: in go
+    code = rp.main(list(argv))
+scripts/release_prep.py:1096: in main
+    args = parser.parse_args(argv)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:1836: in parse_args
+    self.error(msg % ' '.join(argv))
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2594: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/argparse.py:2581: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: release_prep.py [-h] {propose,check} ...
+release_prep.py: error: unrecognized arguments: --docs
+______ test_the_paths_of_a_docs_commit_pass_the_scope_leg_after_the_merge ______
+tests/release_prep/test_docs_sync.py:428: in test_the_paths_of_a_docs_commit_pass_the_scope_leg_after_the_merge
+    assert code == 0 and "PREP_MERGED" in last
+E   assert (1 == 0)
+_ test_the_pull_request_commits_are_read_between_the_two_parents_of_the_merge __
+tests/release_prep/test_docs_sync.py:436: in test_the_pull_request_commits_are_read_between_the_two_parents_of_the_merge
+    assert [
+E   AssertionError: assert ['git', 'log', '--no-merges', '--format=%H%x09%s', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa^1..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa^2'] in [['git', 'config', '-f', '.github/branch-roles.conf', '--get', 'roles.development'], ['git', 'config', '-f', '.github/..., 'get-url', 'origin'], ['git', 'fetch', 'origin', '--tags', '--quiet'], ['git', 'ls-remote', '--tags', 'origin'], ...]
+E    +  where [['git', 'config', '-f', '.github/branch-roles.conf', '--get', 'roles.development'], ['git', 'config', '-f', '.github/..., 'get-url', 'origin'], ['git', 'fetch', 'origin', '--tags', '--quiet'], ['git', 'ls-remote', '--tags', 'origin'], ...] = <tests.release_prep.conftest.World object at 0x7b94a5283ca0>.calls
+_________ test_each_docs_commit_is_read_with_diff_name_only_no_renames _________
+tests/release_prep/test_docs_sync.py:453: in test_each_docs_commit_is_read_with_diff_name_only_no_renames
+    assert [
+E   AssertionError: assert ['git', 'diff', '--name-only', '--no-renames', 'dddddddddddddddddddddddddddddddddddddddd^', 'dddddddddddddddddddddddddddddddddddddddd'] in [['git', 'config', '-f', '.github/branch-roles.conf', '--get', 'roles.development'], ['git', 'config', '-f', '.github/..., 'get-url', 'origin'], ['git', 'fetch', 'origin', '--tags', '--quiet'], ['git', 'ls-remote', '--tags', 'origin'], ...]
+E    +  where [['git', 'config', '-f', '.github/branch-roles.conf', '--get', 'roles.development'], ['git', 'config', '-f', '.github/..., 'get-url', 'origin'], ['git', 'fetch', 'origin', '--tags', '--quiet'], ['git', 'ls-remote', '--tags', 'origin'], ...] = <tests.release_prep.conftest.World object at 0x7b94a5022b00>.calls
+_____ test_a_path_changed_by_the_docs_commit_and_a_later_review_fix_passes _____
+tests/release_prep/test_docs_sync.py:473: in test_a_path_changed_by_the_docs_commit_and_a_later_review_fix_passes
+    assert code == 0 and "PREP_MERGED" in last
+E   assert (1 == 0)
+________ test_a_path_changed_only_by_another_commit_fails_the_scope_leg ________
+tests/release_prep/test_docs_sync.py:485: in test_a_path_changed_only_by_another_commit_fails_the_scope_leg
+    assert "README.md is changed by the merge but is not a prep path" in out
+E   AssertionError: assert 'README.md is changed by the merge but is not a prep path' in 'CHECK version_format pass newest release tag other than v6.2.0 is v6.1.0\nCHECK version_files pass pyproject.toml 6.2..., open the fix PR with /sc:pr-submit --monitor 3, merge it, then run /sc:release-prep 6.2.0 --pr <the fix PR number>\n'
+_______ test_a_docs_commit_path_in_a_protected_folder_fails_and_says_so ________
+tests/release_prep/test_docs_sync.py:508: in test_a_docs_commit_path_in_a_protected_folder_fails_and_says_so
+    assert "src/superclaude/cli/x.py" in out and "protected folder" in out
+E   AssertionError: assert ('src/superclaude/cli/x.py' in 'CHECK version_format pass newest release tag other than v6.2.0 is v6.1.0\nCHECK version_files pass pyproject.toml 6.2..., open the fix PR with /sc:pr-submit --monitor 3, merge it, then run /sc:release-prep 6.2.0 --pr <the fix PR number>\n' and 'protected folder' in 'CHECK version_format pass newest release tag other than v6.2.0 is v6.1.0\nCHECK version_files pass pyproject.toml 6.2..., open the fix PR with /sc:pr-submit --monitor 3, merge it, then run /sc:release-prep 6.2.0 --pr <the fix PR number>\n')
+______________ test_an_unreadable_commit_list_fails_the_scope_leg ______________
+tests/release_prep/test_docs_sync.py:514: in test_an_unreadable_commit_list_fails_the_scope_leg
+    assert code == 1 and " leg=scope " in last
+E   assert (0 == 1)
+___________ test_an_unreadable_docs_commit_diff_fails_the_scope_leg ____________
+tests/release_prep/test_docs_sync.py:528: in test_an_unreadable_docs_commit_diff_fails_the_scope_leg
+    assert "the commits of the pull request could not be read" in out
+E   AssertionError: assert 'the commits of the pull request could not be read' in 'CHECK version_format pass newest release tag other than v6.2.0 is v6.1.0\nCHECK version_files pass pyproject.toml 6.2..., open the fix PR with /sc:pr-submit --monitor 3, merge it, then run /sc:release-prep 6.2.0 --pr <the fix PR number>\n'
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_docs_sync.py::test_staged_docs_paths_pass_the_scope_leg_with_the_docs_count
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[src/superclaude/cli/x.py]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[tests/x.py]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[.github/workflows/x.yml]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[plugins/superclaude/x.md]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[scripts/x.py]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[docs/testing/release/x.md]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_path_in_a_protected_folder_fails_the_scope_leg_and_is_named[.dev/issues/1/x.md]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[pyproject.toml]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[src/superclaude/__init__.py]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[CHANGELOG.md]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[src/superclaude/cli/install_retired_data.py]
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_prep_path_fails_the_docs_check_with_the_must_not_change_text[docs/releases/v6.2.0.md]
+FAILED tests/release_prep/test_docs_sync.py::test_staged_task_files_pass_the_docs_check_and_stay_out_of_the_docs_commit
+FAILED tests/release_prep/test_docs_sync.py::test_a_task_folder_lookalike_is_a_protected_path_in_the_docs_check
+FAILED tests/release_prep/test_docs_sync.py::test_the_docs_flag_with_pr_is_refused_with_the_new_text_and_exit_2
+FAILED tests/release_prep/test_docs_sync.py::test_development_gaining_a_line_after_the_prep_commit_passes_entries_kept_with_docs
+FAILED tests/release_prep/test_docs_sync.py::test_a_branch_that_lost_a_carried_line_still_fails_entries_kept_with_docs
+FAILED tests/release_prep/test_docs_sync.py::test_a_failed_branch_point_read_fails_entries_kept_and_never_falls_back_to_the_tip
+FAILED tests/release_prep/test_docs_sync.py::test_the_paths_of_a_docs_commit_pass_the_scope_leg_after_the_merge
+FAILED tests/release_prep/test_docs_sync.py::test_the_pull_request_commits_are_read_between_the_two_parents_of_the_merge
+FAILED tests/release_prep/test_docs_sync.py::test_each_docs_commit_is_read_with_diff_name_only_no_renames
+FAILED tests/release_prep/test_docs_sync.py::test_a_path_changed_by_the_docs_commit_and_a_later_review_fix_passes
+FAILED tests/release_prep/test_docs_sync.py::test_a_path_changed_only_by_another_commit_fails_the_scope_leg
+FAILED tests/release_prep/test_docs_sync.py::test_a_docs_commit_path_in_a_protected_folder_fails_and_says_so
+FAILED tests/release_prep/test_docs_sync.py::test_an_unreadable_commit_list_fails_the_scope_leg
+FAILED tests/release_prep/test_docs_sync.py::test_an_unreadable_docs_commit_diff_fails_the_scope_leg
+PASSED tests/release_prep/test_check.py::test_the_table_covers_all_nine_legs
+PASSED tests/release_prep/test_check.py::test_a_prepared_tree_passes_every_leg
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[version_format]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[version_files]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[unreleased_empty]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[section_ok]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[entries_kept]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[tag_absent]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[source_tags]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[notes]
+PASSED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[scope]
+PASSED tests/release_prep/test_check.py::test_a_missing_file_fails_its_leg_and_never_passes_silently
+PASSED tests/release_prep/test_check.py::test_a_failed_tag_listing_fails_the_tag_legs
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_prints_the_matching_lines
+PASSED tests/release_prep/test_check.py::test_pr_runs_every_leg_on_the_merge_commit_and_prints_the_sha_on_a_pass
+PASSED tests/release_prep/test_check.py::test_pr_reads_the_merge_commit_not_the_working_tree
+PASSED tests/release_prep/test_check.py::test_a_failing_pr_run_carries_the_fix_pr_text_and_no_sha
+PASSED tests/release_prep/test_check.py::test_an_open_pr_is_refused_by_check
+PASSED tests/release_prep/test_check.py::test_a_pr_closed_without_a_merge_is_refused
+PASSED tests/release_prep/test_check.py::test_a_squash_or_rebase_merged_pr_is_refused
+PASSED tests/release_prep/test_check.py::test_a_two_parent_merge_commit_passes
+PASSED tests/release_prep/test_check.py::test_a_failed_parent_read_is_a_stop
+PASSED tests/release_prep/test_check.py::test_a_staged_notes_file_of_another_version_fails_the_scope_leg
+PASSED tests/release_prep/test_check.py::test_a_staged_task_file_passes_the_scope_leg_with_the_count
+PASSED tests/release_prep/test_check.py::test_a_prep_that_changed_four_of_the_five_paths_passes_the_scope_leg
+PASSED tests/release_prep/test_check.py::test_a_clean_index_passes_the_scope_leg
+PASSED tests/release_prep/test_check.py::test_a_task_folder_lookalike_is_outside_the_scope
+PASSED tests/release_prep/test_check.py::test_a_failed_index_read_fails_the_scope_leg
+PASSED tests/release_prep/test_check.py::test_a_merge_that_touched_a_sixth_path_fails_the_scope_leg_on_pr
+PASSED tests/release_prep/test_check.py::test_a_normal_prep_merge_passes_the_scope_leg_on_pr
+PASSED tests/release_prep/test_check.py::test_check_accepts_base_or_pr_but_not_both
+PASSED tests/release_prep/test_check.py::test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check[]
+PASSED tests/release_prep/test_check.py::test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check[### New\n]
+PASSED tests/release_prep/test_check.py::test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check[<!-- x -->\n]
+PASSED tests/release_prep/test_check.py::test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check[- x\n]
+PASSED tests/release_prep/test_check.py::test_a_fix_pr_that_keeps_every_cut_entry_passes_entries_kept
+PASSED tests/release_prep/test_check.py::test_a_fix_pr_that_drops_a_cut_entry_fails_entries_kept
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_mixed_case_template_placeholders[### [Feature Name]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_mixed_case_template_placeholders[**Impact**: [Brief impact summary - breaking/non-breaking, migration needed, etc.]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_mixed_case_template_placeholders[[SHORT DESCRIPTION]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_links_and_checkboxes
+PASSED tests/release_prep/test_check.py::test_a_pr_merged_into_another_branch_is_refused_by_check
+PASSED tests/release_prep/test_check.py::test_an_archive_only_tag_list_fails_the_tag_legs
+PASSED tests/release_prep/test_check.py::test_a_released_version_in_the_pr_form_does_not_send_the_owner_to_a_fix_pr
+PASSED tests/release_prep/test_check.py::test_a_newer_tag_in_the_pr_form_does_not_send_the_owner_to_a_fix_pr
+PASSED tests/release_prep/test_check.py::test_an_unreadable_tag_list_in_the_pr_form_does_not_say_already_released
+PASSED tests/release_prep/test_check.py::test_the_base_form_keeps_the_plain_repair_text_for_a_tag_leg
+PASSED tests/release_prep/test_check.py::test_a_hand_edited_tuple_that_still_names_the_newest_tag_fails_source_tags[form0]
+PASSED tests/release_prep/test_check.py::test_a_hand_edited_tuple_that_still_names_the_newest_tag_fails_source_tags[form1]
+PASSED tests/release_prep/test_check.py::test_a_regenerated_file_passes_source_tags_with_one_generator_run_over_every_tag[form0]
+PASSED tests/release_prep/test_check.py::test_a_regenerated_file_passes_source_tags_with_one_generator_run_over_every_tag[form1]
+PASSED tests/release_prep/test_check.py::test_the_base_form_reads_the_working_tree_and_names_no_ref
+PASSED tests/release_prep/test_check.py::test_a_generator_that_could_not_run_is_said_apart_from_out_of_date_data
+PASSED tests/release_prep/test_check.py::test_the_failing_detail_says_to_run_the_generator_and_never_edit_by_hand
+PASSED tests/release_prep/test_check.py::test_a_failing_pr_run_does_not_print_the_merge_commit_for_this_leg
+PASSED tests/release_prep/test_check.py::test_a_tuple_without_the_newest_tag_fails_without_running_the_generator
+PASSED tests/release_prep/test_check.py::test_a_listed_name_that_is_not_a_release_tag_fails_without_running_the_generator
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-one-form0]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-one-form1]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-entry-form0]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-entry-form1]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-date-form0]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-date-form1]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-all-form0]
+PASSED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-all-form1]
+PASSED tests/release_prep/test_check.py::test_every_older_section_kept_unchanged_passes_entries_kept[form0]
+PASSED tests/release_prep/test_check.py::test_every_older_section_kept_unchanged_passes_entries_kept[form1]
+PASSED tests/release_prep/test_check.py::test_blank_lines_between_older_sections_are_not_a_change
+PASSED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 2026-11-17-earlier]
+PASSED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 2026-13-45-date]
+PASSED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - x-date]
+PASSED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0]-date]
+PASSED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 12/12/2026-date]
+PASSED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 2026-12-12 (draft)-date]
+PASSED tests/release_prep/test_check.py::test_a_date_not_earlier_than_the_next_older_section_passes[2026-11-18]
+PASSED tests/release_prep/test_check.py::test_a_date_not_earlier_than_the_next_older_section_passes[2026-12-12]
+PASSED tests/release_prep/test_check.py::test_a_lost_duplicate_line_fails_entries_kept
+PASSED tests/release_prep/test_check.py::test_both_duplicate_lines_kept_passes_entries_kept
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[short-id]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[major-release/minor-release/patch-release]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[feature-category]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[path/to/source/document.md]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[source_type]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[path/to/related/doc.md]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[protocol]]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_lowercase_brackets_that_are_not_placeholders[Run `superclaude install [--apply]` now.]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_lowercase_brackets_that_are_not_placeholders[- [x] done]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_lowercase_brackets_that_are_not_placeholders[- [ ] open]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_lowercase_brackets_that_are_not_placeholders[See [text](docs/x.md), [the guide][ref] and [ref]: https://x.test.]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_lowercase_brackets_that_are_not_placeholders[A subscript such as table[key] is not a placeholder.]
+PASSED tests/release_prep/test_check.py::test_the_notes_leg_accepts_lowercase_brackets_that_are_not_placeholders[An empty list: autogen_source: []]
+PASSED tests/release_prep/test_check.py::test_there_are_real_release_notes_to_check
+PASSED tests/release_prep/test_check.py::test_every_real_release_note_passes_the_notes_leg[v5.0.0.md]
+PASSED tests/release_prep/test_check.py::test_every_real_release_note_passes_the_notes_leg[v6.0.0.md]
+PASSED tests/release_prep/test_check.py::test_every_real_release_note_passes_the_notes_leg[v6.1.0.md]
+PASSED tests/release_prep/test_check.py::test_every_real_release_note_passes_the_notes_leg[v6.3.0.md]
+PASSED tests/release_prep/test_check.py::test_every_real_release_note_passes_the_notes_leg[v6.4.0.md]
+PASSED tests/release_prep/test_check.py::test_every_real_release_note_passes_the_notes_leg[v6.4.1.md]
+PASSED tests/release_prep/test_check.py::test_the_repository_changelog_template_fails_the_notes_leg
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[short-id]]
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[major-release/minor-release/patch-release]]
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[feature-category]]
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[path/to/source/document.md]]
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[source_type]]
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[path/to/related/doc.md]]
+PASSED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[protocol]]
+PASSED tests/release_prep/test_docs_sync.py::test_a_prep_without_a_docs_commit_prints_the_protect_line_above_its_last_line
+PASSED tests/release_prep/test_docs_sync.py::test_a_first_parent_docs_commit_of_this_version_makes_the_state_synced
+PASSED tests/release_prep/test_docs_sync.py::test_the_log_read_is_the_first_parent_commits_between_development_and_head
+PASSED tests/release_prep/test_docs_sync.py::test_a_docs_commit_of_another_version_does_not_count
+PASSED tests/release_prep/test_docs_sync.py::test_a_failed_log_read_is_the_git_failed_refusal_not_a_clean_state
+PASSED tests/release_prep/test_docs_sync.py::test_the_synced_line_is_in_the_fixed_shape_and_ends_the_output
+PASSED tests/release_prep/test_docs_sync.py::test_leftovers_of_an_interrupted_docs_update_are_not_dirty_while_no_docs_commit_exists
+PASSED tests/release_prep/test_docs_sync.py::test_the_same_leftovers_are_dirty_once_the_docs_commit_exists
+PASSED tests/release_prep/test_docs_sync.py::test_a_changed_product_file_is_dirty_in_both_states[before]
+PASSED tests/release_prep/test_docs_sync.py::test_a_changed_product_file_is_dirty_in_both_states[after]
+PASSED tests/release_prep/test_docs_sync.py::test_every_protected_folder_stays_dirty_while_no_docs_commit_exists[tests/x.py]
+PASSED tests/release_prep/test_docs_sync.py::test_every_protected_folder_stays_dirty_while_no_docs_commit_exists[.github/x.yml]
+PASSED tests/release_prep/test_docs_sync.py::test_every_protected_folder_stays_dirty_while_no_docs_commit_exists[scripts/x.py]
+PASSED tests/release_prep/test_docs_sync.py::test_a_changed_prep_path_turns_the_state_back_to_uncommitted
+PASSED tests/release_prep/test_docs_sync.py::test_a_resume_needs_a_version_so_a_proposal_run_keeps_the_old_rule
+PASSED tests/release_prep/test_docs_sync.py::test_a_development_tip_that_did_not_touch_the_changelog_does_not_block_a_rerun
+PASSED tests/release_prep/test_docs_sync.py::test_a_development_tip_that_changed_the_changelog_is_refused_with_the_merge_by_hand_text
+PASSED tests/release_prep/test_docs_sync.py::test_without_a_prep_commit_a_development_tip_behind_head_is_refused_as_before
+PASSED tests/release_prep/test_docs_sync.py::test_after_the_docs_commit_a_later_changelog_change_of_development_is_refused
+PASSED tests/release_prep/test_docs_sync.py::test_a_failed_branch_point_read_is_the_git_failed_refusal
+PASSED tests/release_prep/test_docs_sync.py::test_the_docs_flag_with_no_version_exits_2
+PASSED tests/release_prep/test_docs_sync.py::test_an_unknown_flag_exits_2
+PASSED tests/release_prep/test_docs_sync.py::test_the_same_check_without_docs_still_reads_the_moving_tip
+PASSED tests/release_prep/test_docs_sync.py::test_a_docs_commit_of_another_version_does_not_widen_the_scope
+PASSED tests/release_prep/test_docs_sync.py::test_with_no_docs_commit_a_sixth_path_fails_as_before
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[plain]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[newest first in the listing]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[number order and not text order]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[major number of two digits]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[peeled lines are dropped]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[only a peeled line is no tag]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[pre-release names are not release tags]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[four numbers are not a release tag]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[an archive name is not a release tag]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[a nested name is not a release tag]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[an archive-only list holds none]
+PASSED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[an empty list holds none]
+PASSED tests/release_prep/test_parity.py::test_the_tag_table_holds_real_answers
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[plain text]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[an empty page]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[the version token]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[the date token]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a capital bracket]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a capital bracket of two words]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a capital bracket on a later line]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a capital bracket without a final newline]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a link]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a reference link]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a reference label]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a link then a capital bracket]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a single capital in brackets]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a checkbox]
+PASSED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[a non-ASCII capital]
+PASSED tests/release_prep/test_parity.py::test_the_script_alone_refuses_a_lowercase_template_bracket[[feature-category]\n]
+PASSED tests/release_prep/test_parity.py::test_the_script_alone_refuses_a_lowercase_template_bracket[a [source_type] here\n]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[v5.0.0.md]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[v6.0.0.md]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[v6.1.0.md]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[v6.3.0.md]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[v6.4.0.md]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[v6.4.1.md]
+PASSED tests/release_prep/test_parity.py::test_every_notes_page_release_sh_refuses_the_script_refuses_too[changelog_template.md]
+PASSED tests/release_prep/test_parity.py::test_the_repository_template_is_refused_by_both
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[two names]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[one per line]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[no spaces around the equals sign]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[one name]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[text around the tuple]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[no tuple]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[an empty tuple]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[no name in quotes]
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_table_holds_real_answers
+PASSED tests/release_prep/test_parity.py::test_the_source_tags_patterns_equal_those_of_release_sh
+PASSED tests/release_prep/test_parity.py::test_the_skill_stage_line_and_the_script_name_the_same_five_paths
+PASSED tests/release_prep/test_parity.py::test_the_skill_stage_line_and_the_skill_test_name_the_same_five_paths
+PASSED tests/release_prep/test_parity.py::test_the_script_and_the_skill_test_name_the_same_five_paths
+PASSED tests/release_prep/test_parity.py::test_a_path_dropped_from_the_stage_line_makes_the_comparison_fail[CHANGELOG.md]
+PASSED tests/release_prep/test_parity.py::test_a_path_dropped_from_the_stage_line_makes_the_comparison_fail[docs/releases/vX.Y.Z.md]
+PASSED tests/release_prep/test_parity.py::test_a_path_dropped_from_the_stage_line_makes_the_comparison_fail[pyproject.toml]
+PASSED tests/release_prep/test_parity.py::test_a_path_dropped_from_the_stage_line_makes_the_comparison_fail[src/superclaude/__init__.py]
+PASSED tests/release_prep/test_parity.py::test_a_path_dropped_from_the_stage_line_makes_the_comparison_fail[src/superclaude/cli/install_retired_data.py]
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['integration-x']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['A_b-c.d']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['_lead']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['feature/x-1']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['release/6.x']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names[x*255]
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names[x*256]
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['-lead']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['--output=x']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['/lead']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['.hidden']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a..b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a//b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a/']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a.']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a/.b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['x.lock']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['x.lock/y']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a:b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a~b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a^b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a?b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a*b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a[b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a\\\\b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a@{b']
+PASSED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['\xfcn\xef']
+PASSED tests/release_prep/test_parity.py::test_a_bad_role_name_is_refused_and_the_next_text_names_the_role[development]
+PASSED tests/release_prep/test_parity.py::test_a_bad_role_name_is_refused_and_the_next_text_names_the_role[staging]
+PASSED tests/release_prep/test_parity.py::test_a_bad_role_name_is_refused_and_the_next_text_names_the_role[release]
+PASSED tests/release_prep/test_parity.py::test_a_bad_role_name_stops_check_too
+PASSED tests/release_prep/test_parity.py::test_the_two_role_rules_equal_those_of_branch_roles
+PASSED tests/release_prep/test_promote_line4.py::test_the_prep_tree_passes_the_real_check_version_files
+PASSED tests/release_prep/test_promote_line4.py::test_a_different_pyproject_version_is_version_not_ready
+PASSED tests/release_prep/test_promote_line4.py::test_a_non_empty_unreleased_is_version_not_ready
+PASSED tests/release_prep/test_promote_line4.py::test_an_existing_tag_is_version_not_ready
+PASSED tests/release_prep/test_promote_line4.py::test_the_same_prep_tree_passes_the_script_check
+PASSED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[propose_readonly]
+PASSED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[order_of_reads]
+PASSED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[tag_sort]
+PASSED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[merged]
+PASSED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[py310 or readonly or no_branch_name]
+PASSED tests/release_prep/test_proof_selectors.py::test_a_selector_that_names_no_test_matches_nothing
+PASSED tests/release_prep/test_propose.py::test_the_table_covers_all_fifteen_tokens
+PASSED tests/release_prep/test_propose.py::test_refusal_token[no_role]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[origin]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[bad_version]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[not_above]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[tag_exists]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[tag_list_failed]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[open_prep_pr]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[gh_failed]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[role_branch]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[not_merged_back]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[release_pending]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[dirty]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[not_from_development]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[no_entries]
+PASSED tests/release_prep/test_propose.py::test_refusal_token[git_failed]
+PASSED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[ancestry-back]
+PASSED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[ancestry-tip]
+PASSED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[fetch]
+PASSED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[rev-parse]
+PASSED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[status]
+PASSED tests/release_prep/test_propose.py::test_a_failed_fetch_also_stops_check
+PASSED tests/release_prep/test_propose.py::test_an_ancestry_exit_of_one_still_means_not_an_ancestor[merge-base-back]
+PASSED tests/release_prep/test_propose.py::test_an_ancestry_exit_of_one_still_means_not_an_ancestor[merge-base-tip]
+PASSED tests/release_prep/test_propose.py::test_clean_tree_proposes_the_version
+PASSED tests/release_prep/test_propose.py::test_tag_sort_release_tags_sort_by_number_and_ignore_other_names
+PASSED tests/release_prep/test_propose.py::test_order_of_reads_merged_pr_is_found_before_the_tree_is_tested
+PASSED tests/release_prep/test_propose.py::test_open_pr_stops_with_the_merge_instruction
+PASSED tests/release_prep/test_propose.py::test_two_merged_prs_need_a_pinned_number
+PASSED tests/release_prep/test_propose.py::test_a_pinned_pr_number_is_read_with_pr_view
+PASSED tests/release_prep/test_propose.py::test_role_branch_is_refused_but_a_merged_rerun_works_from_it
+PASSED tests/release_prep/test_propose.py::test_a_staging_or_release_branch_is_also_a_role_branch
+PASSED tests/release_prep/test_propose.py::test_untracked_work_files_are_not_dirty
+PASSED tests/release_prep/test_propose.py::test_an_untracked_file_outside_dev_is_dirty
+PASSED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[A  .dev/tasks/x/y.md]
+PASSED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[M  .dev/tasks/x/progress.md]
+PASSED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[ M .dev/tasks/x/progress.md]
+PASSED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[?? .dev/tasks/x/]
+PASSED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[R  .dev/tasks/a/y.md -> .dev/tasks/b/y.md]
+PASSED tests/release_prep/test_propose.py::test_only_the_tasks_folder_is_let_through_when_staged[A  .dev/tasksx/y.md]
+PASSED tests/release_prep/test_propose.py::test_only_the_tasks_folder_is_let_through_when_staged[A  .dev/other/y.md]
+PASSED tests/release_prep/test_propose.py::test_a_task_file_moved_to_a_path_outside_the_tasks_folder_is_dirty
+PASSED tests/release_prep/test_propose.py::test_prep_paths_and_a_notes_file_are_not_dirty
+PASSED tests/release_prep/test_propose.py::test_a_staged_notes_file_of_another_version_is_dirty
+PASSED tests/release_prep/test_propose.py::test_no_notes_file_is_accepted_when_no_version_is_typed
+PASSED tests/release_prep/test_propose.py::test_state_committed_after_the_first_prep_commit
+PASSED tests/release_prep/test_propose.py::test_state_committed_ignores_staged_task_files
+PASSED tests/release_prep/test_propose.py::test_no_state_field_while_prep_edits_are_uncommitted[ M CHANGELOG.md\n]
+PASSED tests/release_prep/test_propose.py::test_no_state_field_while_prep_edits_are_uncommitted[M  pyproject.toml\n]
+PASSED tests/release_prep/test_propose.py::test_no_state_field_while_prep_edits_are_uncommitted[?? docs/releases/v6.2.0.md\n]
+PASSED tests/release_prep/test_propose.py::test_no_state_field_before_the_commit
+PASSED tests/release_prep/test_propose.py::test_no_state_field_when_head_lacks_the_notes_page
+PASSED tests/release_prep/test_propose.py::test_no_state_field_when_head_holds_another_version
+PASSED tests/release_prep/test_propose.py::test_release_pending_reads_the_development_branch_not_the_working_tree
+PASSED tests/release_prep/test_propose.py::test_prep_in_progress_after_a_first_edit
+PASSED tests/release_prep/test_propose.py::test_a_failed_tag_listing_is_a_stop_not_an_empty_list
+PASSED tests/release_prep/test_propose.py::test_propose_readonly_no_version_prints_facts_and_picks_none
+PASSED tests/release_prep/test_propose.py::test_pr_flag_without_a_version_is_a_usage_error
+PASSED tests/release_prep/test_propose.py::test_no_fetch_runs_when_origin_is_the_upstream_project
+PASSED tests/release_prep/test_propose.py::test_no_fetch_runs_when_the_role_file_is_missing
+PASSED tests/release_prep/test_propose.py::test_the_fetch_runs_once_after_the_checks_pass
+PASSED tests/release_prep/test_propose.py::test_an_open_prep_pr_into_another_base_never_gets_the_merge_line
+PASSED tests/release_prep/test_propose.py::test_a_pr_named_by_pr_into_another_base_is_refused[OPEN]
+PASSED tests/release_prep/test_propose.py::test_a_pr_named_by_pr_into_another_base_is_refused[MERGED]
+PASSED tests/release_prep/test_propose.py::test_a_pr_named_by_pr_into_the_development_base_still_passes
+PASSED tests/release_prep/test_propose.py::test_a_pr_merged_into_another_branch_is_not_landed_prep
+PASSED tests/release_prep/test_propose.py::test_a_no_version_rerun_after_the_merge_names_the_version_and_the_pr[work-branch]
+PASSED tests/release_prep/test_propose.py::test_a_no_version_rerun_after_the_merge_names_the_version_and_the_pr[dev-branch]
+PASSED tests/release_prep/test_propose.py::test_a_no_version_rerun_with_the_prep_pr_still_open_prints_pr_open
+PASSED tests/release_prep/test_propose.py::test_a_no_version_rerun_without_a_merged_pr_keeps_release_pending
+PASSED tests/release_prep/test_propose.py::test_a_tagged_newest_heading_starts_no_pr_lookup_for_a_no_version_run
+PASSED tests/release_prep/test_propose.py::test_a_list_of_only_archive_tags_holds_no_release_tag
+PASSED tests/release_prep/test_propose.py::test_an_archive_only_tag_list_is_refused_not_proposed[argv0]
+PASSED tests/release_prep/test_propose.py::test_an_archive_only_tag_list_is_refused_not_proposed[argv1]
+PASSED tests/release_prep/test_script_rules.py::test_every_word_has_a_scenario
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[CHECKED_OK]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[CHECK_FAILED]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[PREP_IN_PROGRESS]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[PREP_MERGED]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[PREP_PR_MERGED]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[PREP_PR_OPEN]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[PROPOSED]
+PASSED tests/release_prep/test_script_rules.py::test_the_last_line_has_the_fixed_shape_and_the_exit_code_of_its_word[REFUSED]
+PASSED tests/release_prep/test_script_rules.py::test_the_shape_accepts_the_state_field_and_rejects_an_unknown_field
+PASSED tests/release_prep/test_script_rules.py::test_a_committed_prep_prints_the_state_field_in_the_fixed_shape
+PASSED tests/release_prep/test_script_rules.py::test_base_is_the_development_branch_read_at_run_time
+PASSED tests/release_prep/test_script_rules.py::test_py310_the_script_parses_as_python_3_10_and_imports_no_tomllib
+PASSED tests/release_prep/test_script_rules.py::test_no_branch_name_the_script_types_no_concrete_branch_name
+PASSED tests/release_prep/test_script_rules.py::test_readonly_the_source_holds_only_read_verbs
+PASSED tests/release_prep/test_script_rules.py::test_the_source_text_names_no_write_verb_not_even_in_a_comment_or_a_string
+PASSED tests/release_prep/test_script_rules.py::test_the_text_scan_catches_a_write_verb_written_as_text[# git push origin]
+PASSED tests/release_prep/test_script_rules.py::test_the_text_scan_catches_a_write_verb_written_as_text[PUSH = "git push origin"]
+PASSED tests/release_prep/test_script_rules.py::test_the_text_scan_catches_a_write_verb_written_as_text[# git -C x commit -m y]
+PASSED tests/release_prep/test_script_rules.py::test_the_text_scan_catches_a_write_verb_written_as_text[# gh pr merge 5]
+PASSED tests/release_prep/test_script_rules.py::test_the_text_scan_catches_a_write_verb_written_as_text[# gh api -X POST x]
+PASSED tests/release_prep/test_script_rules.py::test_git_and_gh_run_in_exactly_one_place
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_a_write_verb_and_a_gh_call_without_repo
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_allows_exactly_the_generator_check_form[argv0]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_allows_exactly_the_generator_check_form[argv1]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_allows_exactly_the_generator_check_form[argv2]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv0]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv1]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv2]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv3]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv4]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv5]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv6]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv7]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv8]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv9]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv10]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv11]
+PASSED tests/release_prep/test_script_rules.py::test_the_runner_refuses_every_other_non_git_non_gh_command[argv12]
+PASSED tests/release_prep/test_script_rules.py::test_the_script_writes_no_file
+PASSED tests/release_prep/test_script_rules.py::test_no_next_text_of_the_two_resume_lines_names_the_order_of_the_waves
+PASSED tests/release_prep/test_script_rules.py::test_no_string_of_the_script_lists_stage_commit_and_open_the_pr_together
+======================== 27 failed, 349 passed in 4.84s ========================

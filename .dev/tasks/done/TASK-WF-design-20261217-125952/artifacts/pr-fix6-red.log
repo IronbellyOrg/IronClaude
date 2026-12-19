@@ -1,0 +1,13 @@
+E   assert 'where `<paths>` are the paths of that `-z` listing, except those under `.dev/`' in "Run the waves in order. `<base>` is the `base=` value of the last line of `propose`. 1. **Wave 0, intake.** The argum...s hand merge. A failed check is not repaired here: print the line. - Exit: `PREP_MERGED` or `CHECK_FAILED` is printed."
+E       t: none`. Before this change a finished run named the post-release command; `next` is now `none` only when the status is `complete`; after a stop or a failed read it holds the reason, and a declined tag leaves the status `partial`, where a separate reply `go merge-back X.Y.Z at <sha8>` alone allows the merge-back merge. When the run needs you, the last line of the message starts with `DECISION NEEDED:` (the go prompt and both `REVIEW` hand-offs, placed after the result block).
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m2_the_overview_never_offers_a_commit_on_the_anchor_route
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m3_the_stage_line_reads_the_same_listing_and_says_how_a_rename_is_staged
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m4_the_prep_command_description_names_the_docs_update_and_the_second_commit
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m5_no_page_says_release_names_the_post_release_line
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m6_the_g06_file_names_the_section_that_shows_the_before_tag_form
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m7_every_heading_of_the_unreleased_section_follows_a_blank_line
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_m9_the_user_guide_names_no_this_change
+FAILED tests/release_prep/test_docs_sync.py::test_a_review_fix_that_edits_a_doc_the_docs_commit_did_not_touch_passes
+FAILED tests/release_prep/test_docs_sync.py::test_a_path_changed_by_a_commit_under_another_docs_title_passes
+FAILED tests/release_prep/test_docs_sync.py::test_a_review_fix_path_in_a_protected_folder_still_fails_and_says_so
+======================== 10 failed, 63 passed in 1.33s =========================

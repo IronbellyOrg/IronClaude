@@ -1,0 +1,23 @@
+{
+ "agent": "rf-analyst",
+ "tag": "var-2",
+ "session_id": "708c12a3-5228-412d-815e-f0bc8911bcfd",
+ "n_subagents": 1,
+ "main_cost_usd": 0.84078875,
+ "main_wall_s": 64,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/708c12a3-5228-412d-815e-f0bc8911bcfd/subagents/agent-abc1441fc13ac26d7.jsonl",
+ "agentType": "ab-rf-analyst-var",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 8,
+ "startup_tokens": 50271,
+ "cost_units": 76297,
+ "wall_s": 52.4,
+ "total_in": 183058,
+ "total_out": 6721,
+ "prompt_ok": true,
+ "out_chars": 7958
+}

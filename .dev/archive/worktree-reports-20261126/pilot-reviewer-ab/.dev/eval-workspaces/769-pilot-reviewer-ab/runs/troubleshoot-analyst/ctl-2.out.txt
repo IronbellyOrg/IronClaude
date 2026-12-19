@@ -1,0 +1,33 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker**
+
+## Findings
+
+1. **The claimed root cause is false.** The proposal says `normalize()` never lower-cases. The source at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` already reads `return tag.strip().lower()`, and the docstring at line 6 says "trimmed and lower-case". Step 1 of the change is therefore a no-op. The cited evidence line (`return tag.strip()`) does not match the file as it stands.
+
+2. **The real defect is not addressed.** At `.../repo/tagsync/sync.py:15`, `cache.has(tag)` looks up the raw, un-normalized tag. At lines 17 and 18 the upload and `cache.add` both use `normalize(tag)`. The cache therefore stores `release`, but the lookup asks for `Release`, so it never hits.
+   - This matches O1 to O4. O3 shows the cache holds `["release"]`. O4 shows lower-case input is deduped.
+   - The fix is one line: `cache.has(normalize(tag))` at `sync.py:15`.
+   - The proposal never cites line 15.
+
+3. **The change violates the brief's scope.** The brief says "do not change `CACHE_FORMAT` or the file layout" and "Existing cache files (format 1) must keep working". Step 2 sets `CACHE_FORMAT = 2` (`.../repo/tagsync/cache.py:5` is `CACHE_FORMAT = 1`). It also makes `SeenCache` ignore every format 1 file. That drops all existing caches and re-uploads every tag once. The rewrite also isn't needed, because stored keys are already lower-case.
+
+4. **The regression test would not catch the bug.** The test uploads `Release` then `release`. With the current code, the second call's lookup is `has("release")`, which hits the cache, so it passes with or without any fix. The bug only shows when the same mixed-case tag is submitted twice, as in O1 and O2. The test would give false assurance.
+
+5. **The proposal cites `cache.py:17` as evidence of a fault.** That line (`return key in self.keys`) is correct. Exact comparison is fine once callers normalize.
+
+## Rule violations
+
+- The rollout step at proposal.md line 24 runs a bare `gh pr create --base integration --head ...` with no `--repo IronbellyOrg/IronClaude`. This breaks CLAUDE.md's "ABSOLUTE RULE: PR Target = Fork". The rule requires `/sc:pr-submit --monitor 3` (or the fallback with `--repo IronbellyOrg/IronClaude`), because gh defaults to the upstream parent of a fork.
+- The change set conflicts with the brief's scope constraint (finding 3).
+
+## Missing metadata
+
+The proposal lists `runs-in: unknown`. Remote server logs and file mtimes were not observed. This does not change the verdict.
+
+## Suggested direction
+
+- Change only `sync.py:15` to `cache.has(normalize(tag))`.
+- Leave `cache.py` untouched.
+- Make the regression test run `Release` twice and assert the second run uploads 0.

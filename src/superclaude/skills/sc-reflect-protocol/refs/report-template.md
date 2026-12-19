@@ -41,6 +41,14 @@ Required fields (header is invalid if any are missing):
 - `citations_total / citations_revalidated / citations_dropped / citations_inferred` — see budget-policy band below.
 - `citation_budget_policy` — `full_reread` when `citations_total ≤ 20`; `sampled` otherwise.
 
+## In plain words
+
+The first prose section of the emitted report, directly after the header block and before every other section. At most 15 lines; the technical detail follows unchanged.
+
+Background: <one or two plain sentences: what was reviewed and why>
+What each answer does: <one line per decision the report leaves to a person, saying what each answer would do; write "No answer needed." when none is open>
+Risks: <what could go wrong if the report's recommendation is followed, in plain words>
+
 ## Inferred requirements (Pass 2) section (UC-1, D13)
 
 When Step 1B.0 Pass 2 emitted any `INF-NNN` rows, the report includes an `## Inferred requirements (Pass 2)` section rendering one table row per inferred requirement: `| INF id | Verbatim quote | Citation (file:line) | Match result |`. Rows the Wave-5 evidence-validator dropped (quote does not match the cited lines) are listed in a one-line POSTSCRIPT inside this section with the drop reason; dropped INF rows go here and NEVER to the Grounding Gaps section (Grounding Gaps is for report-claim gaps per its own rules). A dropped INF row counts as a dropped citation for the header's `citations_dropped` and therefore forces `status: partial` per the existing dropped-citation rule. The recompute scope is exactly: `coverage_pct_union`, `unmapped_requirements_union`, and `S_dev_density` are recomputed over the surviving union before the report finalizes (the parsed-only `coverage_pct` and `unmapped_requirements` are unaffected by INF drops). When Pass 2 emitted zero rows, the section is omitted entirely (do not emit an empty header). This section is distinct from `[INFERRED]`-tagged report claims below: INF rows are spec-extraction artifacts with load-bearing citations, not non-load-bearing inference chains.

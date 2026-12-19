@@ -1,0 +1,3 @@
+outcome: succeeded
+artifacts: src/superclaude/core/WORKER-CONTRACT.md, src/superclaude/skills/sc-issue-protocol/SKILL.md, src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py, src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md, tests/skills/test_issue_orca_worktree.py, tests/skills/test_issue_protocol.py, tests/skills/test_launch_prompt_handoff.py, tests/skills/test_worker_contract.py, .dev/issues/790/design.md, .dev/brainstorms/20261201-c9-handoff-prompt-template/, .dev/tasks/done/TASK-WF-design-20261201-072839/, .dev/tasks/archive/TASK-WF-design-20261201-063935/, .dev/reflect/pre-design-20261201064502/, .dev/reflect/pre-design-20261201073106/
+pull_request: none

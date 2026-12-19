@@ -1,0 +1,930 @@
+{
+ "ALL": {
+  "sessions": 12753,
+  "turns_unique": 299350,
+  "gb": 25.55,
+  "tokens": {
+   "fresh": 535767853,
+   "cache_write": 2172949347,
+   "cache_read": 72834530718,
+   "output": 380508453
+  },
+  "units_M": 12437.9,
+  "cost_share_pct": {
+   "cache_read": 58.6,
+   "cache_write": 21.8,
+   "fresh_input": 4.3,
+   "output": 15.3
+  },
+  "tool_result_tokens_M": 550.04,
+  "tool_result_share_of_units_pct_at_1x": 4.42,
+  "tool_share_pct": {
+   "Read": 77.8,
+   "Bash": 13.2,
+   "Grep": 4.6,
+   "Edit": 0.8,
+   "mcp__codegraph__codegraph_node": 0.6,
+   "Agent": 0.5,
+   "mcp__litellm__Tavily-tavily_extract": 0.5,
+   "mcp__litellm__Tavily-tavily_search": 0.5
+  },
+  "R_by_tool": {
+   "Read": 22.3,
+   "Bash": 32.0,
+   "Grep": 21.1,
+   "Edit": 30.4,
+   "mcp__codegraph__codegraph_node": 7.9
+  },
+  "bash_categories": [
+   {
+    "cat": "grep",
+    "pct_of_all_tool_chars": 1.58,
+    "tokens": 8678366,
+    "R": 26.5
+   },
+   {
+    "cat": "sed",
+    "pct_of_all_tool_chars": 1.37,
+    "tokens": 7518329,
+    "R": 31.6
+   },
+   {
+    "cat": "for",
+    "pct_of_all_tool_chars": 1.12,
+    "tokens": 6173300,
+    "R": 30.9
+   },
+   {
+    "cat": "-d",
+    "pct_of_all_tool_chars": 0.72,
+    "tokens": 3955167,
+    "R": 24.5
+   },
+   {
+    "cat": "echo",
+    "pct_of_all_tool_chars": 0.71,
+    "tokens": 3903206,
+    "R": 27.5
+   },
+   {
+    "cat": "ls",
+    "pct_of_all_tool_chars": 0.65,
+    "tokens": 3585989,
+    "R": 31.0
+   },
+   {
+    "cat": "gh issue",
+    "pct_of_all_tool_chars": 0.51,
+    "tokens": 2789233,
+    "R": 19.0
+   },
+   {
+    "cat": "cat",
+    "pct_of_all_tool_chars": 0.47,
+    "tokens": 2588870,
+    "R": 39.2
+   },
+   {
+    "cat": "&&",
+    "pct_of_all_tool_chars": 0.47,
+    "tokens": 2565609,
+    "R": 46.9
+   },
+   {
+    "cat": "cd",
+    "pct_of_all_tool_chars": 0.43,
+    "tokens": 2387420,
+    "R": 37.8
+   },
+   {
+    "cat": "uv run python",
+    "pct_of_all_tool_chars": 0.39,
+    "tokens": 2133561,
+    "R": 32.4
+   },
+   {
+    "cat": "gh pr",
+    "pct_of_all_tool_chars": 0.38,
+    "tokens": 2098846,
+    "R": 25.1
+   },
+   {
+    "cat": "wc",
+    "pct_of_all_tool_chars": 0.36,
+    "tokens": 1983277,
+    "R": 34.1
+   },
+   {
+    "cat": "git -C",
+    "pct_of_all_tool_chars": 0.24,
+    "tokens": 1330802,
+    "R": 25.0
+   },
+   {
+    "cat": "git show",
+    "pct_of_all_tool_chars": 0.22,
+    "tokens": 1224450,
+    "R": 26.4
+   },
+   {
+    "cat": "jq",
+    "pct_of_all_tool_chars": 0.22,
+    "tokens": 1209234,
+    "R": 28.9
+   }
+  ],
+  "rtk_filterable_bash_tokens_M": 25.199,
+  "rtk_filterable_pct_of_tool_chars": 4.6,
+  "R_filterable": 26.9,
+  "big_writes": {
+   "count": 1567,
+   "full_rewrites_after_short_or_any_gap": 1117,
+   "tokens_M": 471.9,
+   "share_of_all_cache_write_pct": 21.7
+  }
+ },
+ "main_sessions": {
+  "sessions": 2177,
+  "turns_unique": 116883,
+  "gb": 8.36,
+  "tokens": {
+   "fresh": 238188484,
+   "cache_write": 750855869,
+   "cache_read": 40681492957,
+   "output": 109225592
+  },
+  "units_M": 5791.0,
+  "cost_share_pct": {
+   "cache_read": 70.2,
+   "cache_write": 16.2,
+   "fresh_input": 4.1,
+   "output": 9.4
+  },
+  "tool_result_tokens_M": 112.65,
+  "tool_result_share_of_units_pct_at_1x": 1.95,
+  "tool_share_pct": {
+   "Read": 66.2,
+   "Bash": 23.4,
+   "mcp__codegraph__codegraph_node": 2.5,
+   "Grep": 2.2,
+   "Agent": 2.0,
+   "Edit": 1.3,
+   "Write": 0.5,
+   "WebFetch": 0.3
+  },
+  "R_by_tool": {
+   "Read": 35.8,
+   "Bash": 47.5,
+   "mcp__codegraph__codegraph_node": 6.4,
+   "Grep": 55.4,
+   "Agent": 71.5
+  },
+  "bash_categories": [
+   {
+    "cat": "grep",
+    "pct_of_all_tool_chars": 2.62,
+    "tokens": 2955995,
+    "R": 35.8
+   },
+   {
+    "cat": "sed",
+    "pct_of_all_tool_chars": 1.98,
+    "tokens": 2231781,
+    "R": 52.5
+   },
+   {
+    "cat": "gh issue",
+    "pct_of_all_tool_chars": 1.26,
+    "tokens": 1418164,
+    "R": 26.3
+   },
+   {
+    "cat": "for",
+    "pct_of_all_tool_chars": 1.14,
+    "tokens": 1280819,
+    "R": 53.9
+   },
+   {
+    "cat": "cd",
+    "pct_of_all_tool_chars": 1.12,
+    "tokens": 1260054,
+    "R": 47.8
+   },
+   {
+    "cat": "echo",
+    "pct_of_all_tool_chars": 1.1,
+    "tokens": 1238402,
+    "R": 32.1
+   },
+   {
+    "cat": "orca orchestration",
+    "pct_of_all_tool_chars": 1.04,
+    "tokens": 1167608,
+    "R": 56.3
+   },
+   {
+    "cat": "gh pr",
+    "pct_of_all_tool_chars": 1.03,
+    "tokens": 1156750,
+    "R": 38.0
+   },
+   {
+    "cat": "&&",
+    "pct_of_all_tool_chars": 0.89,
+    "tokens": 997151,
+    "R": 69.7
+   },
+   {
+    "cat": "ls",
+    "pct_of_all_tool_chars": 0.88,
+    "tokens": 994594,
+    "R": 52.0
+   },
+   {
+    "cat": "cat",
+    "pct_of_all_tool_chars": 0.8,
+    "tokens": 895731,
+    "R": 65.7
+   },
+   {
+    "cat": "orca skills",
+    "pct_of_all_tool_chars": 0.68,
+    "tokens": 770235,
+    "R": 30.6
+   },
+   {
+    "cat": "orca-ide skills",
+    "pct_of_all_tool_chars": 0.65,
+    "tokens": 731208,
+    "R": 32.6
+   },
+   {
+    "cat": "-d",
+    "pct_of_all_tool_chars": 0.57,
+    "tokens": 645820,
+    "R": 28.6
+   },
+   {
+    "cat": "wc",
+    "pct_of_all_tool_chars": 0.43,
+    "tokens": 479920,
+    "R": 57.7
+   },
+   {
+    "cat": "rg",
+    "pct_of_all_tool_chars": 0.41,
+    "tokens": 464779,
+    "R": 13.8
+   }
+  ],
+  "rtk_filterable_bash_tokens_M": 9.598,
+  "rtk_filterable_pct_of_tool_chars": 8.5,
+  "R_filterable": 39.7,
+  "big_writes": {
+   "count": 1173,
+   "full_rewrites_after_short_or_any_gap": 855,
+   "tokens_M": 395.9,
+   "share_of_all_cache_write_pct": 52.7
+  }
+ },
+ "subagent_sessions": {
+  "sessions": 10576,
+  "turns_unique": 182467,
+  "gb": 17.2,
+  "tokens": {
+   "fresh": 297579369,
+   "cache_write": 1422093478,
+   "cache_read": 32153037761,
+   "output": 271282861
+  },
+  "units_M": 6646.9,
+  "cost_share_pct": {
+   "cache_read": 48.4,
+   "cache_write": 26.7,
+   "fresh_input": 4.5,
+   "output": 20.4
+  },
+  "tool_result_tokens_M": 437.39,
+  "tool_result_share_of_units_pct_at_1x": 6.58,
+  "tool_share_pct": {
+   "Read": 80.8,
+   "Bash": 10.6,
+   "Grep": 5.2,
+   "mcp__litellm__Tavily-tavily_extract": 0.6,
+   "Edit": 0.6,
+   "mcp__litellm__Tavily-tavily_search": 0.6,
+   "Glob": 0.5,
+   "WebFetch": 0.4
+  },
+  "R_by_tool": {
+   "Read": 19.4,
+   "Bash": 23.2,
+   "Grep": 17.4,
+   "mcp__litellm__Tavily-tavily_extract": 29.8,
+   "Edit": 18.0
+  },
+  "bash_categories": [
+   {
+    "cat": "grep",
+    "pct_of_all_tool_chars": 1.31,
+    "tokens": 5722371,
+    "R": 21.7
+   },
+   {
+    "cat": "sed",
+    "pct_of_all_tool_chars": 1.21,
+    "tokens": 5286548,
+    "R": 22.8
+   },
+   {
+    "cat": "for",
+    "pct_of_all_tool_chars": 1.12,
+    "tokens": 4892481,
+    "R": 24.9
+   },
+   {
+    "cat": "-d",
+    "pct_of_all_tool_chars": 0.76,
+    "tokens": 3309348,
+    "R": 23.7
+   },
+   {
+    "cat": "echo",
+    "pct_of_all_tool_chars": 0.61,
+    "tokens": 2664804,
+    "R": 25.4
+   },
+   {
+    "cat": "ls",
+    "pct_of_all_tool_chars": 0.59,
+    "tokens": 2591394,
+    "R": 23.0
+   },
+   {
+    "cat": "uv run python",
+    "pct_of_all_tool_chars": 0.39,
+    "tokens": 1702432,
+    "R": 25.4
+   },
+   {
+    "cat": "cat",
+    "pct_of_all_tool_chars": 0.39,
+    "tokens": 1693138,
+    "R": 25.1
+   },
+   {
+    "cat": "&&",
+    "pct_of_all_tool_chars": 0.36,
+    "tokens": 1568458,
+    "R": 32.4
+   },
+   {
+    "cat": "wc",
+    "pct_of_all_tool_chars": 0.34,
+    "tokens": 1503357,
+    "R": 26.6
+   },
+   {
+    "cat": "gh issue",
+    "pct_of_all_tool_chars": 0.31,
+    "tokens": 1371069,
+    "R": 11.3
+   },
+   {
+    "cat": "cd",
+    "pct_of_all_tool_chars": 0.26,
+    "tokens": 1127367,
+    "R": 26.6
+   },
+   {
+    "cat": "gh pr",
+    "pct_of_all_tool_chars": 0.22,
+    "tokens": 942096,
+    "R": 9.3
+   },
+   {
+    "cat": "git -C",
+    "pct_of_all_tool_chars": 0.21,
+    "tokens": 921096,
+    "R": 13.1
+   },
+   {
+    "cat": "git show",
+    "pct_of_all_tool_chars": 0.21,
+    "tokens": 919842,
+    "R": 25.1
+   },
+   {
+    "cat": "awk",
+    "pct_of_all_tool_chars": 0.21,
+    "tokens": 919196,
+    "R": 32.1
+   }
+  ],
+  "rtk_filterable_bash_tokens_M": 15.601,
+  "rtk_filterable_pct_of_tool_chars": 3.6,
+  "R_filterable": 19.0,
+  "big_writes": {
+   "count": 394,
+   "full_rewrites_after_short_or_any_gap": 262,
+   "tokens_M": 76.0,
+   "share_of_all_cache_write_pct": 5.3
+  }
+ },
+ "coordinator_dirs_main": {
+  "sessions": 12,
+  "turns_unique": 966,
+  "gb": 0.04,
+  "tokens": {
+   "fresh": 63315,
+   "cache_write": 11559796,
+   "cache_read": 334552019,
+   "output": 669471
+  },
+  "units_M": 51.3,
+  "cost_share_pct": {
+   "cache_read": 65.2,
+   "cache_write": 28.2,
+   "fresh_input": 0.1,
+   "output": 6.5
+  },
+  "tool_result_tokens_M": 0.39,
+  "tool_result_share_of_units_pct_at_1x": 0.76,
+  "tool_share_pct": {
+   "Read": 57.0,
+   "Bash": 33.5,
+   "Grep": 4.6,
+   "Agent": 2.4,
+   "mcp__litellm__Tavily-tavily_search": 1.1,
+   "Write": 0.7,
+   "Edit": 0.5,
+   "AskUserQuestion": 0.1
+  },
+  "R_by_tool": {
+   "Read": 41.8,
+   "Bash": 24.1,
+   "Grep": 52.5,
+   "Agent": 55.8,
+   "mcp__litellm__Tavily-tavily_search": 32.0
+  },
+  "bash_categories": [
+   {
+    "cat": "for",
+    "pct_of_all_tool_chars": 5.4,
+    "tokens": 20992,
+    "R": 32.7
+   },
+   {
+    "cat": "orca orchestration",
+    "pct_of_all_tool_chars": 4.41,
+    "tokens": 17122,
+    "R": 37.2
+   },
+   {
+    "cat": "jq",
+    "pct_of_all_tool_chars": 2.61,
+    "tokens": 10158,
+    "R": 22.2
+   },
+   {
+    "cat": "cat",
+    "pct_of_all_tool_chars": 1.89,
+    "tokens": 7326,
+    "R": 16.0
+   },
+   {
+    "cat": "grep",
+    "pct_of_all_tool_chars": 1.78,
+    "tokens": 6926,
+    "R": 21.8
+   },
+   {
+    "cat": "sed",
+    "pct_of_all_tool_chars": 1.4,
+    "tokens": 5429,
+    "R": 29.2
+   },
+   {
+    "cat": "ls",
+    "pct_of_all_tool_chars": 1.28,
+    "tokens": 4980,
+    "R": 25.3
+   },
+   {
+    "cat": "echo",
+    "pct_of_all_tool_chars": 1.09,
+    "tokens": 4238,
+    "R": 16.9
+   },
+   {
+    "cat": "uv run python",
+    "pct_of_all_tool_chars": 1.0,
+    "tokens": 3878,
+    "R": 31.2
+   },
+   {
+    "cat": "gh issue",
+    "pct_of_all_tool_chars": 0.99,
+    "tokens": 3855,
+    "R": 12.9
+   },
+   {
+    "cat": "mkdir",
+    "pct_of_all_tool_chars": 0.83,
+    "tokens": 3220,
+    "R": 22.9
+   },
+   {
+    "cat": "git fetch",
+    "pct_of_all_tool_chars": 0.77,
+    "tokens": 2987,
+    "R": 22.0
+   },
+   {
+    "cat": "find",
+    "pct_of_all_tool_chars": 0.75,
+    "tokens": 2898,
+    "R": 4.5
+   },
+   {
+    "cat": "git grep",
+    "pct_of_all_tool_chars": 0.72,
+    "tokens": 2791,
+    "R": 19.6
+   },
+   {
+    "cat": "terminal",
+    "pct_of_all_tool_chars": 0.61,
+    "tokens": 2354,
+    "R": 18.9
+   },
+   {
+    "cat": "orca-ide orchestration",
+    "pct_of_all_tool_chars": 0.58,
+    "tokens": 2246,
+    "R": 10.2
+   }
+  ],
+  "rtk_filterable_bash_tokens_M": 0.032,
+  "rtk_filterable_pct_of_tool_chars": 8.2,
+  "R_filterable": 17.1,
+  "big_writes": {
+   "count": 31,
+   "full_rewrites_after_short_or_any_gap": 18,
+   "tokens_M": 8.5,
+   "share_of_all_cache_write_pct": 73.3
+  }
+ },
+ "non_coordinator_main": {
+  "sessions": 2165,
+  "turns_unique": 115917,
+  "gb": 8.31,
+  "tokens": {
+   "fresh": 238125169,
+   "cache_write": 739296073,
+   "cache_read": 40346940938,
+   "output": 108556121
+  },
+  "units_M": 5739.7,
+  "cost_share_pct": {
+   "cache_read": 70.3,
+   "cache_write": 16.1,
+   "fresh_input": 4.1,
+   "output": 9.5
+  },
+  "tool_result_tokens_M": 112.26,
+  "tool_result_share_of_units_pct_at_1x": 1.96,
+  "tool_share_pct": {
+   "Read": 66.2,
+   "Bash": 23.3,
+   "mcp__codegraph__codegraph_node": 2.5,
+   "Grep": 2.2,
+   "Agent": 2.0,
+   "Edit": 1.3,
+   "Write": 0.5,
+   "WebFetch": 0.3
+  },
+  "R_by_tool": {
+   "Read": 35.8,
+   "Bash": 47.6,
+   "mcp__codegraph__codegraph_node": 6.4,
+   "Grep": 55.4,
+   "Agent": 71.5
+  },
+  "bash_categories": [
+   {
+    "cat": "grep",
+    "pct_of_all_tool_chars": 2.63,
+    "tokens": 2949070,
+    "R": 35.8
+   },
+   {
+    "cat": "sed",
+    "pct_of_all_tool_chars": 1.98,
+    "tokens": 2226352,
+    "R": 52.6
+   },
+   {
+    "cat": "gh issue",
+    "pct_of_all_tool_chars": 1.26,
+    "tokens": 1414309,
+    "R": 26.4
+   },
+   {
+    "cat": "cd",
+    "pct_of_all_tool_chars": 1.12,
+    "tokens": 1259836,
+    "R": 47.8
+   },
+   {
+    "cat": "for",
+    "pct_of_all_tool_chars": 1.12,
+    "tokens": 1259826,
+    "R": 54.2
+   },
+   {
+    "cat": "echo",
+    "pct_of_all_tool_chars": 1.1,
+    "tokens": 1234165,
+    "R": 32.1
+   },
+   {
+    "cat": "gh pr",
+    "pct_of_all_tool_chars": 1.03,
+    "tokens": 1155784,
+    "R": 38.0
+   },
+   {
+    "cat": "orca orchestration",
+    "pct_of_all_tool_chars": 1.02,
+    "tokens": 1150486,
+    "R": 56.6
+   },
+   {
+    "cat": "&&",
+    "pct_of_all_tool_chars": 0.89,
+    "tokens": 996264,
+    "R": 69.8
+   },
+   {
+    "cat": "ls",
+    "pct_of_all_tool_chars": 0.88,
+    "tokens": 989615,
+    "R": 52.2
+   },
+   {
+    "cat": "cat",
+    "pct_of_all_tool_chars": 0.79,
+    "tokens": 888405,
+    "R": 66.2
+   },
+   {
+    "cat": "orca skills",
+    "pct_of_all_tool_chars": 0.69,
+    "tokens": 770235,
+    "R": 30.6
+   },
+   {
+    "cat": "orca-ide skills",
+    "pct_of_all_tool_chars": 0.65,
+    "tokens": 731208,
+    "R": 32.6
+   },
+   {
+    "cat": "-d",
+    "pct_of_all_tool_chars": 0.58,
+    "tokens": 645820,
+    "R": 28.6
+   },
+   {
+    "cat": "wc",
+    "pct_of_all_tool_chars": 0.43,
+    "tokens": 479092,
+    "R": 57.7
+   },
+   {
+    "cat": "rg",
+    "pct_of_all_tool_chars": 0.41,
+    "tokens": 464779,
+    "R": 13.8
+   }
+  ],
+  "rtk_filterable_bash_tokens_M": 9.566,
+  "rtk_filterable_pct_of_tool_chars": 8.5,
+  "R_filterable": 39.7,
+  "big_writes": {
+   "count": 1142,
+   "full_rewrites_after_short_or_any_gap": 837,
+   "tokens_M": 387.4,
+   "share_of_all_cache_write_pct": 52.4
+  }
+ },
+ "non_coordinator_all": {
+  "sessions": 12707,
+  "turns_unique": 298037,
+  "gb": 25.47,
+  "tokens": {
+   "fresh": 534869834,
+   "cache_write": 2158764355,
+   "cache_read": 72466300591,
+   "output": 379469966
+  },
+  "units_M": 12377.3,
+  "cost_share_pct": {
+   "cache_read": 58.5,
+   "cache_write": 21.8,
+   "fresh_input": 4.3,
+   "output": 15.3
+  },
+  "tool_result_tokens_M": 548.93,
+  "tool_result_share_of_units_pct_at_1x": 4.43,
+  "tool_share_pct": {
+   "Read": 77.8,
+   "Bash": 13.2,
+   "Grep": 4.6,
+   "Edit": 0.8,
+   "mcp__codegraph__codegraph_node": 0.6,
+   "Agent": 0.5,
+   "mcp__litellm__Tavily-tavily_extract": 0.5,
+   "mcp__litellm__Tavily-tavily_search": 0.5
+  },
+  "R_by_tool": {
+   "Read": 22.3,
+   "Bash": 32.1,
+   "Grep": 21.1,
+   "Edit": 30.4,
+   "mcp__codegraph__codegraph_node": 7.9
+  },
+  "bash_categories": [
+   {
+    "cat": "grep",
+    "pct_of_all_tool_chars": 1.58,
+    "tokens": 8669967,
+    "R": 26.5
+   },
+   {
+    "cat": "sed",
+    "pct_of_all_tool_chars": 1.37,
+    "tokens": 7512535,
+    "R": 31.6
+   },
+   {
+    "cat": "for",
+    "pct_of_all_tool_chars": 1.12,
+    "tokens": 6152258,
+    "R": 30.9
+   },
+   {
+    "cat": "-d",
+    "pct_of_all_tool_chars": 0.72,
+    "tokens": 3955167,
+    "R": 24.5
+   },
+   {
+    "cat": "echo",
+    "pct_of_all_tool_chars": 0.71,
+    "tokens": 3898969,
+    "R": 27.5
+   },
+   {
+    "cat": "ls",
+    "pct_of_all_tool_chars": 0.65,
+    "tokens": 3576539,
+    "R": 31.1
+   },
+   {
+    "cat": "gh issue",
+    "pct_of_all_tool_chars": 0.5,
+    "tokens": 2767671,
+    "R": 19.1
+   },
+   {
+    "cat": "cat",
+    "pct_of_all_tool_chars": 0.47,
+    "tokens": 2581194,
+    "R": 39.2
+   },
+   {
+    "cat": "&&",
+    "pct_of_all_tool_chars": 0.47,
+    "tokens": 2564722,
+    "R": 47.0
+   },
+   {
+    "cat": "cd",
+    "pct_of_all_tool_chars": 0.43,
+    "tokens": 2387203,
+    "R": 37.8
+   },
+   {
+    "cat": "uv run python",
+    "pct_of_all_tool_chars": 0.39,
+    "tokens": 2129677,
+    "R": 32.4
+   },
+   {
+    "cat": "gh pr",
+    "pct_of_all_tool_chars": 0.38,
+    "tokens": 2093589,
+    "R": 25.1
+   },
+   {
+    "cat": "wc",
+    "pct_of_all_tool_chars": 0.36,
+    "tokens": 1980850,
+    "R": 34.2
+   },
+   {
+    "cat": "git -C",
+    "pct_of_all_tool_chars": 0.24,
+    "tokens": 1326266,
+    "R": 25.1
+   },
+   {
+    "cat": "git show",
+    "pct_of_all_tool_chars": 0.22,
+    "tokens": 1224450,
+    "R": 26.4
+   },
+   {
+    "cat": "jq",
+    "pct_of_all_tool_chars": 0.22,
+    "tokens": 1186445,
+    "R": 29.1
+   }
+  ],
+  "rtk_filterable_bash_tokens_M": 25.125,
+  "rtk_filterable_pct_of_tool_chars": 4.6,
+  "R_filterable": 26.9,
+  "big_writes": {
+   "count": 1536,
+   "full_rewrites_after_short_or_any_gap": 1099,
+   "tokens_M": 463.4,
+   "share_of_all_cache_write_pct": 21.5
+  }
+ },
+ "by_session_length_turns": {
+  "0-20": {
+   "sessions": 9187,
+   "units_share_pct": 19.0
+  },
+  "20-100": {
+   "sessions": 3303,
+   "units_share_pct": 39.2
+  },
+  "100-500": {
+   "sessions": 219,
+   "units_share_pct": 18.1
+  },
+  "500-2000": {
+   "sessions": 39,
+   "units_share_pct": 16.0
+  },
+  "2000-1000000000": {
+   "sessions": 5,
+   "units_share_pct": 7.7
+  }
+ },
+ "top_projects_by_cost": [
+  [
+   "der-workspaces-worktrees-IronClaude-brainstorm-reflect-panel",
+   14.3
+  ],
+  [
+   "-workspaces-worktrees-IronClaude-issue-339-orchestrator-mode",
+   8.0
+  ],
+  [
+   "rkspaces-worktrees-IronClaude-fix-flaky-parallel-thread-test",
+   6.0
+  ],
+  [
+   "-home-coder-workspaces-IronClaude",
+   3.7
+  ],
+  [
+   "-coder-workspaces-worktrees-Coder-auggie-mcp-regNotConnected",
+   3.4
+  ],
+  [
+   "rkspaces-worktrees-IronClaude-issue-331-github-issue-watcher",
+   2.9
+  ],
+  [
+   "-home-coder-workspaces-Coder",
+   2.7
+  ],
+  [
+   "coder-workspaces-worktrees-Ironbrain-ironbrain-alt-b-compose",
+   2.6
+  ],
+  [
+   "der-workspaces-worktrees-Ironbrain-ironbrain-alt-a-platforms",
+   2.5
+  ],
+  [
+   "rkspaces-worktrees-IronClaude-feat-codememory-codegraph-init",
+   2.4
+  ]
+ ]
+}

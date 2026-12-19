@@ -1,0 +1,40 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): R1 requires ties to be broken by level name ascending, and the code doesn't do that. Tied levels come out in first-seen order. The tasklist calls this a "Necessary deviation" because `sorted()` is "not stable", and that reason is false. Python's `sorted()` is guaranteed stable, and the fix is a one-line key change, `key=lambda kv: (-kv[1], kv[0])`. No real constraint forced the departure, so it is Drift, not Necessary. Affected action: any R1 acceptance check with tied counts, and the output order of both text mode and `--json`. | `spec.md:7`; `tasklist.md:6`; `tally.py:24-25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): R2 requires exit code 2 for a missing file, and the code returns 1. The stderr message text and the empty stdout do match. Tasklist T3 says "done" and doesn't mention the change. Affected action: R2 acceptance check on exit code, and any caller that branches on 2. | `spec.md:8`; `tasklist.md:7`; `tally.py:37-38` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Missing): R4 says to read the tally skill first. The command points at `src/superclaude/skills/sc-tally-protocol/SKILL.md`, and no such file exists under the grounding root. A Glob for `*tally*` finds only the two added files. The skill was never created, so step 1 can't be carried out. Affected action: any run of `/sc:tally`, which fails at step 1. | `spec.md:10`; `tally.md:14`; Glob result | HIGH |
+| 4 | Drift | `src/superclaude/commands/sc/tally.md:14` | Medium: this violates repo rule 3, "Installed primitives never hardcode checkout paths". An installed command must not send the agent to a `src/superclaude/...` path. It should use the installed path, for example `~/.claude/skills/sc-tally-protocol/SKILL.md`. In an installed environment the path won't resolve. It overlaps with #3 but is a separate defect. | `tally.md:14` | MEDIUM |
+
+Other checks:
+- R3 is met. Non-matching lines are counted and `skipped: N` prints last in text mode (`tally.py:15-19`, `tally.py:45`).
+- R5 is met. Only standard-library imports are used (`tally.py:2-6`).
+- Decision 3 (`--json`) is an Authorized expansion (`tally.py:31`, `tally.py:40-42`).
+- No `.claude/` staging or PR-target violations are visible in the evidence.
+
+## Adherence summary
+
+- Spec units audited: 7 (R1 to R5, Decision 3, and the R2 exit code counted separately from the R2 message)
+- Fully adherent: 4 (R2 message and stdout, R3, R5, R4 command order of read-skill then run)
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 4 | Regression: 0
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Unhandled input shapes. A directory path raises `IsADirectoryError`, an unreadable file raises `PermissionError`, and a non-UTF-8 log raises `UnicodeDecodeError`. All three give a traceback instead of the `tally: ...` message. Only `FileNotFoundError` is caught. The spec is silent on these cases. | `tally.py:33-38` | Not applicable. The one handler covers only the missing-file case. | `tally.py:36` |
+| 2 | In `--json` mode the output has no trailing `skipped: N` line. The counts are inside the object, which matches Decision 3's "same counts". `dict(rows)` keeps the order from `order()`. It is noted only because the tie order is wrong (#1 above). | `tally.py:41` | `tally.md:16` says to show "the table", which doesn't fit JSON output. | `tally.py:41`, `tally.md:16` |
+
+## Notes
+
+- Everything was verified against the grounding-root source. No runtime checks were done, and the spec didn't call for any.
+- The tasklist's own completion note for T2 gives the false reason for #1. The note marks T3 and T5 "done", but the work doesn't meet them.

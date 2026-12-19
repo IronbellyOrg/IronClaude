@@ -123,11 +123,12 @@ def test_no_source_tree_path_and_no_write_verb():
     assert [verb for verb in WRITE_VERBS if verb in text] == []
 
 
-def test_result_block_next_is_the_post_release_line_only_for_complete():
+def test_result_block_next_is_none_only_for_complete_and_names_no_post_release_line():
     text = _text()
-    assert (
-        "`next` is `/sc:post-release vX.Y.Z` only when the status is `complete`" in text
-    )
+    assert "`next` is `none` only when the status is `complete`" in text
+    assert "which is `none` only when the status is `complete`" in text
+    assert "/sc:post-release vX.Y.Z" not in text
+    assert "the post-release line" not in text
     # The old intro clause promised the post-release line after every stop.
     assert "ending with `next: /sc:post-release vX.Y.Z`" not in text
     assert "also after a stop" in text
@@ -205,3 +206,44 @@ def test_will_not_agrees_with_the_skill_will_not_sentence():
             needle in will_not.lower() or needle.replace("run ", "") in will_not.lower()
         ), phrase
         assert needle in skill.lower(), phrase
+
+
+EXCEPTION = "only the one `DECISION NEEDED:` line of an owner hand-off follows it"
+
+
+def test_outputs_says_only_the_decision_line_follows_the_result_block():
+    outputs = _outputs()
+    assert "printed after everything else the run prints" in outputs
+    assert EXCEPTION in outputs
+    assert "as the last line of the chat message" in outputs
+    assert "printed last" not in outputs
+
+
+def test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block():
+    sentence = next(
+        line for line in _text().splitlines() if line.startswith("Only a person may")
+    )
+    assert "result block after everything else" in sentence
+    assert EXCEPTION in sentence
+    assert "block last" not in sentence
+
+
+def test_user_guide_result_block_paragraph_says_only_the_decision_line_follows_it():
+    guide = (ROOT / "docs/user-guide/commands.md").read_text(encoding="utf-8")
+    paragraph = next(
+        p
+        for p in guide.split("\n\n")
+        if p.startswith("**The result block:** one fixed YAML block")
+    )
+    assert "printed after everything else the run prints" in paragraph
+    assert EXCEPTION in paragraph
+    assert "printed last" not in paragraph
+
+
+def test_the_related_commands_row_says_post_release_has_no_part_in_a_release():
+    related = _text().split("## Related Commands", 1)[1]
+    (row,) = [
+        ln for ln in related.splitlines() if ln.startswith("| `/sc:post-release`")
+    ]
+    assert "Has no part in a release; it only repairs the docs after a tag" in row
+    assert "ends by naming it" not in row

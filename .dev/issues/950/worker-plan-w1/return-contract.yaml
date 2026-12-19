@@ -1,0 +1,34 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:workflow "Plan work package W1 of issue 950: the log-only skeleton of the worker-stop hook, as in .dev/issues/950/worker-design/design-report.md work package table lines 247-254 (row W1) and .dev/issues/950/worker-design/design-addendum-answer4.md. Scope: K1, K2, K3, K10, the hooks.json entry, the _FRESHNESS_SCRIPTS entry, the rewritten test at tests/cli/test_install_hooks.py:999 and the registration tests; ... Plan only: no code edit, no commit, no push." --depth standard --handoff none --unattended --report-dir .dev/issues/950/worker-plan-w1'
+report_path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/TASK-WF-planWorkPackageW-20261201-051229.md
+artifacts:
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/return-contract.yaml
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/source.md
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/artifacts/plan.diff
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/artifacts/revision-log.md
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/artifacts/prior-findings.md
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-051229/artifacts/old-plan.md
+  - .dev/tasks/archive/TASK-WF-planWorkPackageW-20261201-045225/TASK-WF-planWorkPackageW-20261201-045225.md
+  - .dev/tasks/archive/TASK-WF-planWorkPackageW-20261201-045225/artifacts/codegraph-grounding.md
+  - .dev/tasks/archive/TASK-WF-planWorkPackageW-20261201-045225/artifacts/baseline.log
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/return-contract.yaml
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/REPORT.md
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/audit.log
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/artifacts/input-snapshot.yaml
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/artifacts/evidence-validation.md
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/rereview/card.md
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/nested/adversarial-1/adversarial/return-contract.yaml
+  - .dev/issues/950/worker-plan-w1/handoff/1-sc-workflow.md
+plan_sha256: f309e395c644fe0e10f5b514a88adfb53993b38d3b0d6ef5b56c165cea936509
+plan_hash_files: [TASK-WF-planWorkPackageW-20261201-051229.md, return-contract.yaml, source.md]
+review_verdict: "PASS after one surgical repair (re-review: B1, B2, B3 resolved, no new blocker)"
+open_blocking: 0
+finding_counts_first_review: {blocking: 3, label_high: 0, medium: 4, note: 4}
+fix_cycles: 1
+notes:
+  - "No Task ID or Dispatch ID was given for this task, so no worker_done with valid IDs was sent; the report goes to the coordinator in chat."
+  - "Repair: one surgical cycle on a copy; the first plan (TASK-WF-planWorkPackageW-20261201-045225) is archived under .dev/tasks/archive/ and is superseded; the plan to approve is the new package."
+  - "Open Medium findings (not repaired, as the route allows): would-block wording (owner point), throwaway-copy check, Task 7 baseline claim, tests/unit/test_cli_install.py missing from Task 7's run."
+  - "Reflect ran by hand with shortcuts: adversarial round 2 skipped, inline scoring and merge; no Opus (owner rule); degraded diversity; first run status partial (a package artifact changed after the snapshot; 2 citations dropped and corrected)."
+  - "Nothing committed, staged or pushed; .dev/tasks (the new package and the archived one) is left for the coordinator to stage."

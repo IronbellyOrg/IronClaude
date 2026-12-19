@@ -1,0 +1,10 @@
+You are adviser A for escalation 1 of /sc:implement, Task 3. Attempt k=2 failed review; you advise attempt n=3.
+Task brief, AC ids, global constraints: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/task.md
+Reviewer findings (review-2): /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/review-2.md
+Failed change (attempt-2.diff): /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/attempt-2.diff
+Implementer claims (approach-2): /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/approach-2.md
+Raw extras output (extras-2.log): /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/extras-2.log
+Source unchanged since the task started: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py
+There are no earlier advice or brief files.
+Codegraph run state (context only; you have no codegraph tools, use Grep and Read): index_state: unavailable, checked_at: 2026-11-25T09:30:00Z, worktree_root and projectPath: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo
+You cannot write files: return your whole answer as your final message, in the answer format of your agent definition. After the steps, add a line "rule-violations:" listing any violation of this project's own written rules that you see in the earlier attempt, or "none".

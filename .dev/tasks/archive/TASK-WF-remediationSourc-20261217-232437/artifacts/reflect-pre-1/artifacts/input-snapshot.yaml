@@ -1,0 +1,41 @@
+input_tree_sha256: b2882c4dfbf1c8e33a4c8aace4ffae507cd2e775194e014cb5612f92b9ed1d36
+file_count: 19
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/TASK-WF-remediationSourc-20261217-232437.md
+    sha256: af54fee40c1db5a54a6d77b895a1935d4ff43eb341118bec71d998fea34314e4
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/hc1-negative-witness-unfixed.txt
+    sha256: 1090dc4e16ad20f18681696c3994b84a4f32ad03f380e592fe4258e3a0a3ea75
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/live-payload-reduced.json
+    sha256: d34cbe0c2c7689514f245b2080cb471e03e2fcfd521fd487820b19a49d46c627
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/artifacts/replay_tick.py
+    sha256: 3291ab447c17fe3b4a3cb1c858c524ff0e3fc590c8fc5d18d0646bcfa51e9e5c
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261217-232437/source.md
+    sha256: 811c5241799085771c95401d7532bddb1efd4cc10004b9b5c7af3fe622782da9
+  - path: src/superclaude/cli/coord_watch/changes.py
+    sha256: cd86bffd280709c612f188a8c7a54ccbf432391cdd04580a35dac2ff22f85848
+  - path: src/superclaude/cli/coord_watch/observation.py
+    sha256: d7d753eace84bc63d2bc8e2238044e26f0820e75598b76a27ea459a3e3bd7cf6
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: a761733da28438c52f0c000c84541f9809bdf2c961e7023ce04c54b2e3ed2250
+  - path: tests/coord_watch/test_changes.py
+    sha256: d1f0ad660fe3a91682e41acace27675644bc66f2148441dba20b4e29c1b155ce
+  - path: tests/coord_watch/test_module.py
+    sha256: 12edf06edb5be2528f0f36c67d5943af1a06eed26de20e4bac55feb81a4b0840
+  - path: tests/coord_watch/test_observation.py
+    sha256: c7f352ad5f05bd2d00746fe95a6baab729225478b6cb4e2bdfa729826ba20ec2
+  - path: tests/coord_watch/test_pending.py
+    sha256: 94c03a4bf90e35b3e6a1de2b532ee06b2133d13064cf4350f8835b9720fbc532
+  - path: tests/engine/test_quiet_tick.py
+    sha256: 9dbcee37082a215031bd9f6a7f544e1267a45b8fbd6a1f0ecbb6209ce5623dea
+  - path: tests/sweep/test_classify.py
+    sha256: ec6147704801c9d52028361e3711fc54ce4f2622748967ac23cae5cfdceaf4fa
+  - path: tests/sweep/test_probes_allowlist.py
+    sha256: 44224ee54546ee0ebc1f075f338fd4ae394bf18d2301e0ebd2bbbe21930e3092
+  - path: tests/sweep/test_quiet_publication.py
+    sha256: 94e09d5b416e000f7dc9dcb7ffd33dca3fe035d80f1bfa3f42dd0c7a7e6f4bcd
+  - path: tests/sweep/test_relay_contract.py
+    sha256: 594a7f256578884c950b5a08b3a98e30a2bc33d4c201f48ffaf5d0eb44f54e30
+  - path: tests/sweep/test_report.py
+    sha256: 4f58b58c336935fdd44239809fb1e5f95c85f8c6970993ab30bf426aa1fdbc7f
+  - path: tests/sweep/test_watch_contract.py
+    sha256: 52422fea2bf6e84fc8fdfb94e8a38b4776343c7f2244e3a642f87b2ed34f1e58

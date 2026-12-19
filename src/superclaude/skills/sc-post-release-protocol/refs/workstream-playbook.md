@@ -22,7 +22,7 @@ Detailed procedure for each of the three workstreams. SKILL.md gives the summary
 4. **Create** the `missing` artifacts.
 5. **Verify.** Run the workstream's acceptance check (below), and — for decompose-path workstreams — a reflection/verification pass (the project's gate if it has one, else a self-review) over the produced/edited files against the coverage plan.
 
-The feature/capability list that seeds the matrix comes from the release: the version's PRD/TDD, `CHANGELOG.md` for `<version>`, and (additive mode) the `<prev_tag>..<this_tag>` code diff. In ground-up mode with no PRD, derive the capability list by scanning the actual feature surface (CLI commands, public API, entry points, user-facing flags).
+The feature/capability list that seeds the matrix comes from the release: the version's PRD/TDD, `CHANGELOG.md` for `<version>`, and (additive mode) the diff from the diff base to the scanned ref. In ground-up mode with no PRD, derive the capability list by scanning the actual feature surface (CLI commands, public API, entry points, user-facing flags).
 
 ---
 
@@ -93,6 +93,7 @@ The rule is identical across classes: **start from a clean state, follow the doc
 - **VM/e2e:** provision/reset the VM per the runbook (get coordinates from the runbook — never hardcode, never store creds in-repo). Build the release artifact for the tag, run the install script(s) clean-state → working, smoke-test the running service, save the transcript. *Worked example (compiled service, e.g. a Go/Rust binary + systemd):* on a clean host, `make build` (or `go build`/`cargo build`) at the tag → run the repo's `deploy/install.sh` (or the deploy runbook's steps) → confirm the service's `--version` reports `<version>` and its start/pre-flight check passes (e.g. `./svc serve --check`, an SSH/HTTP health probe) → capture the transcript. For an N→N+1 release, follow the repo's **upgrade** runbook (signature-verify → drain → swap binary → migration boundary → rollback path) rather than a fresh install.
 - **Local-deploy:** build/run in a clean container or throwaway directory. *Worked example (Docker service):* `docker build` (or `make docker`) the tagged source → `docker compose up` (or run the image) → smoke via the service's `--version`/health endpoint (and any `make docker-verify`) → tear down → save the transcript.
 - **Package:** create a **fresh** throwaway env (a clean venv / container / temp prefix — *not* the dev environment). Install the package the way a new user would for `<version>` (from the tag/build — `pip`/`pipx install .`, `npm i -g`, `go install`, `cargo install`, as the ecosystem dictates), then exercise the entry point: `--version` (must report `<version>`), `--help`, and one real smoke command. Save the transcript. Validate against the tagged build in an environment that does not inherit the dev install.
+- **Anchor route:** on the anchor route there is no run: see SKILL.md Wave 4.
 - **No-install-surface:** do not fabricate a run. Write an honest gap entry and, where useful, a proposed install-quickstart the maintainers can later make real.
 
 For a **stateful service**, the new-user path includes bringing the schema up — run the repo's migrations the way the deploy path does (a `migrate` step, or in-process auto-migration at boot) and confirm they applied. Missing/broken migrations are a workstream-C failure just like a broken install script.
@@ -100,6 +101,8 @@ For a **stateful service**, the new-user path includes bringing the schema up �
 ### Update & create
 
 Fix install scripts/config that the run proved broken or stale for `<version>` (wrong version pins, missing steps, changed prerequisites). Create the guided-setup doc a new user needs (`deploy.md`/quickstart) if it's missing. Every scripted change must be re-validated by another run — **a change you didn't re-run to green is not done.**
+
+Exception: on the anchor route the change is handed to release testing's install rows, and the report says so.
 
 ### Honesty
 

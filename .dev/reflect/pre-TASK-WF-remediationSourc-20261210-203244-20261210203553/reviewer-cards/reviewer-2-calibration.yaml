@@ -1,0 +1,17 @@
+# Wave 3C blind calibration of reviewer-2-card.yaml (confidence-calibrator, opus class)
+calibration:
+  citation_grounding: 0.88
+  coverage_completeness: 0.85
+  deviation_classification_clarity: 0.62
+  risk_surface_coverage: 0.78
+  recommendation_actionability: 0.75
+  C: 0.78
+  rationale: >-
+    Every cited range checked and matches (test_asks.py:74-84, test_report.py:770-774/783-787/797-801, merged-output.md:26/:41, source.md:37-38).
+    Grades inconsistent (table MEDIUM/Drift while calling F1-F3 Blocking; F4 MAJOR non-blocking). Adherence counts point to an unnamed matrix path;
+    F3/F4 give no concrete check. Card flags a model identity mismatch (self-report ChatGPT, not Haiku).
+  per_finding:
+    F1: 0.90
+    F2: 0.95
+    F3: 0.85
+    F4: 0.75

@@ -1,0 +1,44 @@
+VERDICT: FAIL
+821: PASS - every cited line, the "no pruning on master" claim, the FR-33 and day-cap contradictions and the P3, medium, S and keep-open action hold up; only notes below.
+822: FAIL - the "first-run check already performs a restart test" claim is wrong in code, and the check-config path claim was left UNVERIFIED although it can be settled; both feed the Value, priority rationale and the "added only to check-config" contradiction.
+823: FAIL - the "gate on #774 landing" action and the strong-overlap claim contradict #774's own Out of Scope, and the "no dependency" claim for #442 misses the #717 review text.
+
+## Blocking defects
+
+### 822-B1: the first-run "restart test" does not restart anything, so tmpfs is not caught on the automatic path
+- Evidence: `src/superclaude/cli/issue_watch/first_run.py:292-308` (step 6, "restart") only reloads `record.FileStore(config.state_dir).load()` in the same process, runs a second dry-run and compares `dispatch.json` bytes. Nothing there restarts a workspace or tests persistence. Issue 813 (W5) line 16 asks for a real workspace restart. The #717 review (comment, item 3) says the automatic checks do not automatically close W5's literal requirement, and keeps "W14 before real restart acceptance".
+- The finding's lines "the first-run check performs a restart test in the automatic path (`setup.md:706`)", "caught only by the restart test" and "W5's restart half is already done by the automatic first-run check, so that ordering reason is weaker now" rely on the runbook's name for that step, not on what the code does.
+- Consequence: on the automatic path (the daily path) a `state_dir` on tmpfs or any wiped mount passes config, label, state, dry run, lock and "restart", and nothing catches it until a real restart loses the store. The gap is more real than the finding says, and the W14-before-W5 order in #717 stays valid. P3 and XS can still stand, but the Value and "Without it" text, and the claim that W5's restart half is done, must be corrected.
+
+### 822-B2: the "added only to check-config would not run on the automatic path" contradiction rests on an unverified step that is verifiable and is the opposite
+- Evidence: `cli.py:91-98` `_load_config` calls `cycle.load_config` (line 96), and `check_config_command` at `cli.py:204` calls `_load_config`. `first_run.py:233` calls `cycle.load_config(config_path)` too. The existing network check is inside `load_config` (`cycle.py:293-295`). The finding marked the `_load_config` to `load_config` hop UNVERIFIED and called first_run's use UNVERIFIED.
+- Consequence: a deny-list extension placed next to `NETWORK_FS_TYPES` in `load_config` reaches check-config, the first-run check and `run-all` with no extra work. The "Design direction" contradiction should be dropped. The suggested action should say where the change goes (the `load_config` set, plus a message that is no longer "network filesystem" only).
+- Sizing caveat (note for the same fix): `tests/issue_watch/test_cli_e2e.py:63-72` runs the real CLI as a subprocess on `tmp_path` with the real `/proc/self/mountinfo`. A tmpfs refusal would fail those tests on any host whose TMPDIR is tmpfs, so "XS, a few lines plus two tests" is slightly low (still S at most).
+
+### 823-B1: "gate on #774 landing" and "strong overlap on the same runbook lines" contradict #774's own text
+- Evidence: issue 774 "Out of Scope": "The runbook rewrite after the live test, already planned in #717, item W15. The overlap is the contradiction between sections 14.1 and 17 of `docs/designs/issue-watcher-setup.md`. We suggest W15 owns that rewrite and this issue owns the other lines." Its acceptance criterion says the setup-guide contradiction is "linked to #717, item W15, without taking over its runbook rewrite". Its A.6 edits the status line at `docs/designs/issue-watcher.md:3` and A.8 edits `issue-watcher-zero-setup-coder-handoff.md:23` and `issue-watcher.md:15`, not `issue-watcher-setup.md`. Its "Components Affected" lists setup.md only as "overlap reference ... not a runbook rewrite here".
+- The finding says 774's A.6 and A.8 "cover the same runbook sections 14.1, 17 and the cadence", and suggests action (1) "after issue 774 lands" and (4) "#774 A.6 and A.8 are done inside this item or before it".
+- Consequence: W15 does not need to wait for #774, and gating it on #774 makes a circle (774 points to W15 for the setup.md contradiction). The conflict claim should read: #774 deliberately leaves the 14.1 versus 17 rewrite to W15 and edits other files; W15 owns that text. Suggested action (1) and (4) must change: the gate is a live first-run/enable record only, and W15 should be told it owns the 14.1/17 contradiction (and A.8's cadence statement only where it appears in setup.md).
+
+### 823-B2: "#442: no dependency in the other direction" and "drop `.dev/issues/442/` as a target" miss the #717 review text
+- Evidence: the #717 review comment item 6 says to "account for #442's still-open guard observations" when W15 is retained, and the internal-order line says "Open #442 concerns governed-session observations and W10/W15's evidence boundary". The finding is right that `.dev/issues/442/observation-runbook.md` is the guard observation runbook (title line 1, "OB-H1 ... OB-CTX"; only line 493 mentions a cron job, `handoff-runbook.md` has 0 hits), but the review ties W15 to #442 explicitly.
+- Consequence: the conflict section should record that the #717 review links W15 to #442's evidence, and action (3) should be "ask the owner which 442 text was meant; the guard runbook is not a switch-on/off runbook" rather than a default of dropping it.
+
+## Notes (not blocking)
+
+821
+- `audit.py:108` is `5 * 1024 * 1024` (5 MiB), not a 1 MiB constant. Only `cycle.py:78` (`_APPROVERS_MAX_BYTES`, 1 MiB) is a 1 MiB cap. Wording only.
+- "Master's count is narrower (`dispatch.py:103` `_OPEN_STATES`)" describes the sweep-loop check, not an in-flight cap; master has no `max_in_flight` (grep of `issue_watch/*.py` finds none). The point (FR-33 will change what counts) still holds.
+- #770 (open) states that the claim list is the `claimed` entries in `dispatch.json` and cites the 716 backlog review for that. The finding left #770 as "UNVERIFIED, not read in full". It is a concrete overlap: a prune must not drop `claimed` entries the coordinator still has to adopt. The finding's own action (1) already protects them. #716's body mentions FR-33 only for the worktree rule, so "blocked by #716's definition of store closing" is inferred from the plan, not from #716's items.
+- Verified: `record.py:34-37`, `370-378`, `545`, `668`, `693-722` (also `prune_consumed_log` exists for the log only), `699-703`; `setup.md:678` FU-11, `:543`; SPEC.md:235; techref rows 944, 1965, 1990; no PR or open issue builds pruning (open list of 300 searched; W13 duplicates none).
+
+822
+- Verified: `cycle.py:49-52` (`NETWORK_FS_TYPES`), `:149-183` (`fs_type_of`), `:207-208` is inside `load_config`'s mountinfo-None path (check skipped on None at `:293`), `:293-295` raise; tests `test_cycle.py:396-422` region and `test_cli.py:479-483`; PR 447 merged 2026-11-08 (commit 4c93b6c73); no `tmpfs`, `ramfs` or `overlay` string anywhere under `src/superclaude/cli/issue_watch`; `setup.md:283` (8.3 reference) and `:679` FU-12; no FU-12 decision in the plan files. Note the host here is `overlay` on `/`, so a naive "non-persistent" list could not include overlay; the finding's tmpfs/ramfs-only suggestion is consistent with that.
+- Issues 813 and 717 are correctly cited; no open issue duplicates the check (list searched).
+
+823
+- Verified: setup.md is 713 lines; headings 7 (185), 8 (219), 14 (577), 14.1 (579), 15.3 (662), 16 (685), 17 (701); `:706` first-run step sets `enabled`; `:713` fallback sentence; 14.1 lines 581-583 say no cron and `enabled` false until a live test, which contradicts 17. #450 closed COMPLETED 2026-11-24. PRs 447, 707, 754, 685, 700, 729, 485, 548 exist and are merged with the dates and commits quoted. #774, #716, #777, #813, #442 are open. `docs/designs/issue-watcher-live-test.md` does not exist on master.
+- SPEC.md:45, 69, 325 (FR-68 SUPERSEDED), 326 (FR-69), 355 (L-02), 501 (S17), 569 and DECISIONS.md:80 and :553 read as quoted.
+- "W15 is the last item in #717's build order" is not exact: the review puts W12 after W15 ("W12 seven days after the first enable") and W7/W13 at their triggers.
+- The six-field cron line (`0 */5 * * * *`) is still on master at `setup.md` 8.7 and 15.3 FU-2, so the finding's "must not reintroduce" understates it: nothing has fixed it yet (FR-69 and L-02 are plan rows; #774 does not touch setup.md). W15, as owner of the setup.md rewrite, should carry that fix.
+- Priority P2 and size M are judgment calls; they hold, though P2 sits oddly against a task that cannot start until a live record exists (the finding says so itself).

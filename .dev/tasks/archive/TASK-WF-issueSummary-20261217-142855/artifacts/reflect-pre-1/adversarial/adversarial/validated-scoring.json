@@ -1,0 +1,415 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 2,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.925,
+      "variant_score": 0.8125,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-1-card",
+          "evidence": "Line 13: 'Requirements REQ-1252001 to REQ-1252006 each map to a task, in a sensible order.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-1-card",
+          "evidence": "F1: the off-mode activate exit skips the statusline note; F2: the fresh-session checks are never run.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in reviewer-1-card",
+          "evidence": "Line 11: apply_settings_defaults adds only absent keys, the prerequisite for the no-installer-change constraint; F3 ties Task 5 to Task 4's evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is not met in reviewer-1-card",
+          "evidence": "No evidence found - searched Audit and Findings block; the card has no verdict line or pass rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-1-card",
+          "evidence": "Line 7 'I ran nothing' explicitly excludes runtime checks from the audit and line 15 limits the hook reading to a lead; that is an explicit scope limit.",
+          "verdict": "MET",
+          "pass_1_evidence": "Line 7: 'I read every file; I ran nothing.'; line 15 calls the cached 5.3.3 hooks 'a lead only'.",
+          "pass_2_evidence": "Line 7 states the method, not a scope; no out-of-scope list in Audit or Findings block."
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-1-card",
+          "evidence": "F2 says 'Nothing makes the final report mark them unverified' though plan line 76 requires the artifact to say no session ran (conceded in round2-variant-1 (b)); F5 claims a contradiction the debate dropped.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in reviewer-1-card",
+          "evidence": "A label in Task 4 acceptance is feasible within plan line 71; naming a missing report step is a wording error counted under CORR-1, not an infeasible approach.",
+          "verdict": "MET",
+          "pass_1_evidence": "F1 and F3 point to fixes inside Tasks 4-5 that need no vendor execution (plan line 71).",
+          "pass_2_evidence": "F2's implied remedy is a final report that the plan does not have (round2-variant-1 (b))."
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in reviewer-1-card",
+          "evidence": "One findings-v2 vocabulary: MAJOR/MINOR with missing-requirement, unpassable-check and contradiction.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in reviewer-1-card",
+          "evidence": "No opposing claims across Audit lines 9-20 and findings F1-F5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-1-card",
+          "evidence": "Every finding carries file and line citations; hooks cited at activate 33-36, subagent 20-22, tracker 117.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-1-card",
+          "evidence": "Audit facts precede the findings they support.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-1-card",
+          "evidence": "Two H2 sections, no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in reviewer-1-card",
+          "evidence": "Verified facts (Audit) are kept apart from defects (Findings block).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in reviewer-1-card",
+          "evidence": "Line 20 cross-reference: 'It also exposes a gap (F1 below).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in reviewer-1-card",
+          "evidence": "Ends with '## Findings block', a fenced findings-v2 block of JSON lines and a reviewer_model_self_report line; no MINOR finding is blocking.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is not met in reviewer-1-card",
+          "evidence": "F1 'likely goes stale'; F2 'consumer-unknown' left unexplained.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-1-card",
+          "evidence": "Concrete file:line citations, e.g. defaults line 15, test lines 138 and 205, guide 451, 452, 609.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-1-card",
+          "evidence": "Audit = what holds; Findings block = defects.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-1-card",
+          "evidence": "'consumer-unknown' and 'lead' are not defined; REQ ids are not explained.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is not met in reviewer-1-card",
+          "evidence": "No evidence found - searched Audit and Findings block; no verdict line and no stated next step.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - severities are given per finding, but no probability for three or more risks.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no mitigation stated for any finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in reviewer-1-card",
+          "evidence": "F1 names a failure mode (stale paragraph) but no recovery; searched all findings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in reviewer-1-card",
+          "evidence": "Lines 15-20: the external pinned plugin versus the cached 5.3.3 copy, flagged as a lead and not evidence for v5.4.0.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-1-card",
+          "evidence": "F3 and F4 name the validation checks that cannot be applied or are missing (Task 5 evidence check; full suite, lint and sync).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in reviewer-1-card",
+          "evidence": "No evidence found - no empty or zero-evidence case discussed (searched F1-F5).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in reviewer-1-card",
+          "evidence": "F1: the env mode the installer writes controls the activate hook, which governs the statusline nudge state.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-1-card",
+          "evidence": "F1 cites the off guard at activate lines 33-36 that exits before the nudge.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-1-card",
+          "evidence": "F3: 'Task 4 has only three sections' versus the larger set of behaviors Task 5 asserts.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in reviewer-1-card",
+          "evidence": "F1 (default change combined with the statusline feature) and F5 (Task 2's rule combined with Task 3's edits).",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 1,
+        "Structure": 2,
+        "Clarity": 4,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 15,
+      "denominator": 30,
+      "qual_score": 0.5,
+      "quant_score": 0.7772727272727273,
+      "variant_score": 0.6386363636363637,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in reviewer-2-card",
+          "evidence": "Line 12: 'I checked all six numbered requirements, the five inferred requirements in the supplied coverage matrix'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in reviewer-2-card",
+          "evidence": "F2: Task 4 'can finish without verifying fresh-session silence, subagent silence or manual activation.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no task dependency or prerequisite discussed (searched Audit, Deviations, Notes, Findings block).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in reviewer-2-card",
+          "evidence": "Line 8: '**Verdict**: FAIL, two blocking findings'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in reviewer-2-card",
+          "evidence": "Line 26: 'This was a plan audit, not verification of the plugin's actual behavior.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in reviewer-2-card",
+          "evidence": "Line 20 'Source:16 explicitly requires all four kinds of verification' overstates a worker-estimate line (conceded, round2-variant-2 (a)).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is not met in reviewer-2-card",
+          "evidence": "F2's remedy, live verification, does not fit the plan's no-vendor-execution constraint at plan line 71 (conceded, round2-variant-2 (g)).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in reviewer-2-card",
+          "evidence": "Deviation table uses MEDIUM/LOW and Drift; findings block uses MAJOR/MINOR and missing-requirement/other.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in reviewer-2-card",
+          "evidence": "Header model_class haiku versus self-report 'OpenAI GPT; exact model identifier is not available'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in reviewer-2-card",
+          "evidence": "Each finding cites source and plan lines, e.g. source 25 and 60-61, plan 71-76.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in reviewer-2-card",
+          "evidence": "Verdict, Audit, Deviations, Notes, Findings block in a readable order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in reviewer-2-card",
+          "evidence": "H1 then four H2 sections, no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is not met in reviewer-2-card",
+          "evidence": "The Deviations table and the findings block restate the same three items with conflicting values.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - table rows 1-3 are not linked to F1-F3 and there are no cross-references.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is not met in reviewer-2-card",
+          "evidence": "The brief's format rules are met, but the reflect convention reserves the four-category taxonomy for post-execution audits and lines 20-22 label pre-execution plan gaps 'Drift'; with deviation classification in focus, that breach decides.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Ends with '## Findings block', a fenced findings-v2 block, a self-report line; no MINOR finding is blocking.",
+          "pass_2_evidence": "Applies the post-execution deviation taxonomy ('Drift', lines 20-22) in a pre-execution review."
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in reviewer-2-card",
+          "evidence": "No hedging words (grep for vague indicators found none); 'Blocking (Missing)' is explicit.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in reviewer-2-card",
+          "evidence": "Concrete references: Source:16, Plan:75-76, Brief:16-36.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in reviewer-2-card",
+          "evidence": "Each section has one job: Audit, Deviations, Notes, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in reviewer-2-card",
+          "evidence": "'INF-005' and 'Drift' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in reviewer-2-card",
+          "evidence": "Line 8 verdict and F3 'a coverage-record defect, not missing implementation work' state the decision.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in reviewer-2-card",
+          "evidence": "No evidence found - severities only, no probability for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no mitigation stated for any finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in reviewer-2-card",
+          "evidence": "F2 names a failure mode without a recovery procedure; searched all findings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in reviewer-2-card",
+          "evidence": "No evidence found - vendor plugin availability and fetch failure are not discussed (searched all sections).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in reviewer-2-card",
+          "evidence": "F1 names the missing validation gates: the full test suite, lint and sync checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in reviewer-2-card",
+          "evidence": "F2: Task 4 'permits not checked' and 'can finish without verifying', the zero-evidence case.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no cross-component state discussed (searched all sections).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in reviewer-2-card",
+          "evidence": "F2: the acceptance guard at plan lines 75-76 lets an unverified outcome pass.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in reviewer-2-card",
+          "evidence": "The standard applied to reviewer-1-card INV-4 (three sections versus more behaviors) counts an explicit count comparison between two enumerations; line 20 makes one (four kinds versus one run).",
+          "verdict": "MET",
+          "pass_1_evidence": "Line 20: 'requires all four kinds of verification' versus 'Plan:61 only repeats one installer test run'.",
+          "pass_2_evidence": "A coverage gap, not an off-by-one or range divergence."
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is not met in reviewer-2-card",
+          "evidence": "No evidence found - no interaction between tasks or components discussed (searched all sections).",
+          "verdict": "NOT MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "reviewer-1-card"
+}

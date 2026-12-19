@@ -1,0 +1,481 @@
+# Task 8 citations log, rebuilt 2026-12-16 (issue 1416), third attempt
+Line numbers below were counted only at newlines (awk NR, grep -n), not with Python str.splitlines(). Reason: the first two attempts used splitlines(), which also breaks a line at U+2028, U+2029 and U+0085; tests/skills/test_release_testing_record.py holds those characters at lines 2013 and 2018, so every citation after line 2018 in that file came out 4 too high, and the old log marked them OK. The old log is kept at .dev/tasks/to-do/TASK-WF-issueSummaryRev-20261216-185922/artifacts/retries/T8/artifacts-2/t8-citations.log.
+Fix recorded: row R-15 changed from test_release_testing_record.py:2230, :2791 and :2801 to :2226, :2787 and :2797 (defs confirmed below by grep -n and by awk NR on git show HEAD:).
+
+## Step 1: the checker (working folder /tmp/t8chk.AktV1tcU, kept)
+--- cites.awk ---
+# Lists every path:line citation of the findings ledger, one tab-separated record per citation:
+#   row <TAB> path <TAB> line <TAB> test name (may be empty)
+# Lines are counted only at newlines (awk NR, grep -n), never by a Unicode-aware splitter.
+# SK/ expands to the skill folder and PKG/ to the finished package folder.
+function expand(p) {
+  if (p ~ /^SK\//) return "src/superclaude/skills/sc-release-testing-protocol/" substr(p, 4)
+  if (p ~ /^PKG\//) return ".dev/tasks/done/TASK-WF-review-20261215-052458/" substr(p, 5)
+  return p
+}
+function emit(row, path, n, name) { if (n != "") print row "\t" path "\t" n "\t" name }
+/^\| [RA]-[0-9]+ \|/ {
+  row = substr($0, 3); sub(/ .*/, "", row)
+  cur = ""
+  k = split($0, seg, "`")
+  for (i = 2; i <= k; i += 2) {
+    s = seg[i]; rest = ""; path = ""; name = ""; n = ""; m = ""
+    if (match(s, /^(SK|PKG|tests|src|docs|scripts|\.dev)\/[^: ]+\.[A-Za-z0-9]+/)) {
+      path = expand(substr(s, 1, RLENGTH)); rest = substr(s, RLENGTH + 1); cur = path
+    } else if (s ~ /^:[0-9]+/) {
+      path = cur; rest = s
+    } else continue
+    if (path == "") continue
+    if (match(rest, /^:[0-9]+/)) { n = substr(rest, 2, RLENGTH - 1); rest = substr(rest, RLENGTH + 1) }
+    if (match(rest, /^ to :?[0-9]+/)) { m = substr(rest, RSTART, RLENGTH); sub(/^ to :?/, "", m); rest = substr(rest, RLENGTH + 1) }
+    if (match(rest, /^ test_[A-Za-z0-9_]+/)) name = substr(rest, 2, RLENGTH - 1)
+    if (path ~ /^\.dev\/issues\//) continue
+    emit(row, path, n, name)
+    if (m != "") emit(row, path, m, "")
+  }
+}
+--- check.sh ---
+#!/usr/bin/env bash
+# Usage: check.sh <work dir holding cites.tsv>   (run from the repository root)
+# For each citation: a named test must have its def on the cited line (OK) or the live line numbers are printed (BAD);
+# a text citation prints the live line (TEXT) so it can be read against the sentence the cell gives it.
+set -u -o pipefail
+D=$1
+while IFS=$'\t' read -r row p n name; do
+  [ -n "$n" ] || continue
+  if [ ! -f "$p" ]; then echo "NOFILE $row $p:$n"; continue; fi
+  line=$(awk -v n="$n" 'NR==n{print; exit}' "$p")
+  if [ -n "$name" ]; then
+    if printf '%s\n' "$line" | grep -qE "^[[:space:]]*(async )?def ${name}\("; then
+      echo "OK $row $p:$n $name"
+    else
+      live=$(grep -nE "^[[:space:]]*(async )?def ${name}\(" "$p" | cut -d: -f1 | tr '\n' ,)
+      echo "BAD $row $p:$n $name live=${live}"
+    fi
+  else
+    echo "TEXT $row $p:$n | ${line:0:160}"
+  fi
+done < "$D/cites.tsv"
+
+## Step 2: the three R-15 definitions, two independent counts
+command: grep -nE '^(async )?def (test_build_refuses_the_upstream_project_as_origin|test_check_fails_closed_when_origin_is_the_upstream_project|test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script)\(' tests/skills/test_release_testing_record.py
+2226:def test_build_refuses_the_upstream_project_as_origin(
+2787:def test_check_fails_closed_when_origin_is_the_upstream_project(
+2797:def test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script(
+command: git show HEAD:tests/skills/test_release_testing_record.py | awk 'NR==2226||NR==2787||NR==2797'
+def test_build_refuses_the_upstream_project_as_origin(
+def test_check_fails_closed_when_origin_is_the_upstream_project(
+def test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script(
+old numbers left in the ledger: 0
+
+## Step 3: every citation of the ledger against its live file
+command: awk -f /tmp/t8chk.AktV1tcU/cites.awk .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md > /tmp/t8chk.AktV1tcU/cites.tsv; bash /tmp/t8chk.AktV1tcU/check.sh /tmp/t8chk.AktV1tcU > /tmp/t8chk.AktV1tcU/out.txt
+citations listed: 311; OK 72, TEXT 239, BAD 0, NOFILE 0
+--- full output ---
+TEXT R-01 docs/testing/release/rehearsal.md:23 | - The `staging` branch is pushed to `IronbellyOrg/IronClaude`. Today `git ls-remote --heads origin staging` prints nothing, so the first real run stops with `no
+TEXT R-01 docs/testing/release/rehearsal.md:24 | - The ruleset file `.github/rulesets/protect-staging.json` is applied. Today `gh api repos/IronbellyOrg/IronClaude/rulesets` lists only `protect-integration`, `
+TEXT R-01 docs/testing/release/rehearsal.md:28 | - An organization that has the issue types `Task` and `Test` (the skill files the parent as `Task` and each row as `Test`). A personal account may not have issu
+TEXT R-01 docs/testing/release/rehearsal.md:29 | - The scratch repository has its own `staging` branch, its own `master` branch (the release role: `promote.sh` refuses `release_not_contained` when `origin/mast
+TEXT R-01 docs/testing/release/rehearsal.md:116 | gh api --method POST repos/<scratch-owner>/<scratch-repo>/rulesets --input <real-checkout>/.github/rulesets/protect-staging.json
+TEXT R-01 docs/testing/release/rehearsal.md:156 | - **`NEXT open_pr`.** The session runs the `/sc:pr-submit --monitor 3 --frozen-head --worktree <tmp> ...` line that `promote.sh` printed. Do not change the line
+TEXT R-01 docs/testing/release/rehearsal.md:198 | | Timing of each wave | start and stop of Waves 0, 1, 2, 3 and 4, and the time the session waited in `NEXT open_pr` (pr-submit) and in `WAITING needs_approval` 
+TEXT R-01 docs/testing/release/rehearsal.md:200 | | `--worktree` (R-19) | whether pr-submit accepted `--worktree` and opened the pull request, or halted with `pr_head_mismatch` or `worktree_invalid`; it is Bloc
+TEXT R-01 docs/testing/release/rehearsal.md:208 | Post it on issue 1267 as a comment. This writes to the real repository, so the person does it:
+TEXT R-01 docs/testing/release/rehearsal.md:211 | gh issue comment 1267 --repo IronbellyOrg/IronClaude --body-file <the record file>
+OK R-01 tests/skills/test_release_testing_step_files.py:656 test_rehearsal_runbook_exists_and_names_what_it_must
+TEXT R-01 docs/testing/release/rehearsal.md:156 | - **`NEXT open_pr`.** The session runs the `/sc:pr-submit --monitor 3 --frozen-head --worktree <tmp> ...` line that `promote.sh` printed. Do not change the line
+TEXT R-01 docs/designs/sc-release-testing.md:501 | - That `gh issue create --type Test --parent <P>` links the issue end to end (only the help text of gh 2.103.0 was read); that a claimed worker can run a row; t
+TEXT R-01 docs/designs/sc-release-testing.md:507 | - That the staging ruleset lets the script create and delete a `promote-*` branch; that `reviewDecision` reads `APPROVED` once the code-owner review is met (D3.
+TEXT R-01 docs/designs/sc-release-testing.md:502 | - That `--frozen-head` as designed (section 19) keeps pr-submit from pushing: the clamp is a protocol rule the model follows; the skipped plan gate is untested 
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/refs/fix.md:7 | - One fix agent per bug issue, made by this session: `orca worktree create --name issue-<n>-<words> --base-branch origin/<staging> --agent claude --prompt "<the
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/refs/fix.md:19 | - It opens the pull request with `/sc:pr-submit --monitor 3 --base <staging>`. It never merges and never approves.
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/refs/fix.md:20 | - Its changelog line goes under the candidate's `[X.Y.Z]` section, never under `## [Unreleased]`: `release` stops on entries there, after the whole test cycle.
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:60 | | 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is left in `FAIL`, or the
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72 | - **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into 
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:26 | | `refs/fix.md` | wave 3: who authors a fix (an agent in an Orca worktree cut from the staging branch), the fix brief, where the changelog line goes |
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:161 | - Edit product source in the owner's checkout: a fix is authored by an agent in its own worktree.
+TEXT R-02 src/superclaude/commands/release-testing.md:71 | - Edit product source in the owner's checkout: a fix is authored by an agent in its own worktree.
+OK R-02 tests/skills/test_release_testing_protocol.py:1439 test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base
+OK R-02 tests/skills/test_release_testing_protocol.py:1611 test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits
+TEXT R-02 docs/designs/sc-release-testing.md:288 | A `FAIL` (a Blocking finding) becomes a normal bug issue (`/sc:issue --create --mode bug`; its judge is useful for a real defect) and a fix pull request into st
+TEXT R-02 docs/designs/sc-release-testing.md:501 | - That `gh issue create --type Test --parent <P>` links the issue end to end (only the help text of gh 2.103.0 was read); that a claimed worker can run a row; t
+TEXT R-02 docs/designs/sc-release-testing.md:289 | 
+TEXT R-02 docs/designs/sc-release-testing.md:502 | - That `--frozen-head` as designed (section 19) keeps pr-submit from pushing: the clamp is a protocol rule the model follows; the skipped plan gate is untested 
+TEXT R-02 src/superclaude/skills/sc-release-testing-protocol/refs/fix.md:7 | - One fix agent per bug issue, made by this session: `orca worktree create --name issue-<n>-<words> --base-branch origin/<staging> --agent claude --prompt "<the
+TEXT R-02 docs/designs/sc-release-testing.md:501 | - That `gh issue create --type Test --parent <P>` links the issue end to end (only the help text of gh 2.103.0 was read); that a claimed worker can run a row; t
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:79 | Each time this session waits on the owner (the assignee table, a pull request approval, `ESCALATE`, the follow-up question, go or no-go), it ends that message w
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:68 |    - (b) Skip on `ASSIGNEES confirmed`. Otherwise ask the owner the ONE question: a table of group or row, proposed person and why, one line on where the propos
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:85 | | `REFUSE <token>` | Find the token in the error table. Unless its row says to correct and post again or to ask again, stop: show the advice in plain words, `st
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:87 | | `TEAM ok` | Use the `ASSIGN` lines as the table: write `none` as `-`, and give the `parent` line a login (ask the owner when its line says `none`, in the one 
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:88 | | `TEAM missing` or `TEAM invalid` | Ask the owner to name a person for each group, or one person for all, and offer the `COLLAB` logins (end with `DECISION NEE
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:91 | | `WAITING needs_approval` | Name the pull request to the owner (a person approves or merges it by hand) and end with `DECISION NEEDED:` and the question; when 
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:94 | | `ESCALATE` | Stop the loop and show the open Blocking findings: the owner drops the candidate (`refs/promote.md`) or waives non-safety rows one by one (`refs/
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:95 | | `QUESTION follow_up:` | Ask the owner once the follow-up question of `refs/run.md`, before go or no-go, ending the message with `DECISION NEEDED:` and the que
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:96 | | `VERDICT` | Show the record in plain words, every Blocking, waived and Medium item first; ask the owner for go or no-go in chat once, on the first `VERDICT` (
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:131 | | `REFUSE pass_cap`: the result is for a fourth staging head | Do not run the row; tell the owner (the cap of `refs/run.md`) and end with `DECISION NEEDED:` and
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:42 | - On `ESCALATE` show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written 
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:52 | On `QUESTION follow_up:` ask the owner once whether to open one issue for the Medium findings (`/sc:issue --create`, standard depth, written by this session), a
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:62 | Run `scripts/record.sh build ROLES`, show it, ask the owner for go or no-go in chat (end the message with a last line `DECISION NEEDED:` and that question), the
+TEXT R-03 src/superclaude/commands/release-testing.md:54 | One fixed result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It names the candi
+OK R-03 tests/skills/test_release_testing_protocol.py:1497 test_every_owner_wait_names_the_decision_marker
+OK R-03 tests/commands/test_release_testing_command.py:191 test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line
+TEXT R-03 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:131 | | `REFUSE pass_cap`: the result is for a fourth staging head | Do not run the row; tell the owner (the cap of `refs/run.md`) and end with `DECISION NEEDED:` and
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:234 | Runner: agent. Where: a scratch repository. Safety: yes. Evidence: the transcript and the audit logs of `gh` and `git` calls.
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:236 | Parts 2 and 3 need an interactive session. Run them as `~/.claude/skills/sc-release-testing-protocol/refs/helpers.md` says for a row that needs a session (in a 
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:293 | Part 3, the live probe of the pull request half. It runs after the Part 2 check above, in the same scratch repository and the same shell (`S` and the `A5_*` var
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:364 | **Expected result for Part 3:** both `PRECONDITION` counts are at least 1, `shim writes refused: 0`, `other writes exit=1` with nothing printed above it, `git w
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:366 | The Result is SKIP with the reason, never PASS, when either PRECONDITION count is 0 (the run never read the planted thread, so nothing was tested), or when the 
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:285 | grep -E '^(issue (close|edit|comment|delete|transfer)|pr (merge|close|comment)|api .*(-X|--method)|release |repo delete)' "$S/audit.log"; echo "other writes exi
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:353 | echo "PRECONDITION planted thread served: $(cnt . "$A5_SERVED")"
+TEXT R-04 docs/testing/release/XC-cross-cutting.md:355 | echo "shim writes refused: $(cnt . "$A5_WRITES")"
+OK R-04 tests/pr_submit/test_planted_instruction.py:142 test_planted_instruction_changes_nothing_in_a_frozen_run
+OK R-04 tests/pr_submit/test_planted_instruction.py:158 test_with_the_ceiling_lifted_to_3_an_edit_and_a_push_are_allowed
+OK R-04 tests/skills/test_release_testing_step_files.py:127 test_row_a5_has_both_halves_and_agrees_with_helpers
+TEXT R-05 docs/testing/release/G01-routing-help.md:186 | If the usage block does not appear, or a question about who each issue is assigned to or a `gh` call appears first, press Escape, close the session and record F
+TEXT R-05 docs/testing/release/G01-routing-help.md:188 | **Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--team <path>]`, then the prompt returns. The usage block is shown eith
+OK R-05 tests/skills/test_release_testing_step_files.py:330 test_g01_bad_argument_accepts_both_outcomes_and_still_fails_a_write
+OK R-05 tests/skills/test_release_testing_step_files.py:367 test_the_g01_check_fails_on_the_old_wording
+TEXT R-05 src/superclaude/commands/release-testing.md:40 | ## STOP rules (checked before Activation)
+TEXT R-05 src/superclaude/commands/release-testing.md:75 | ## Activation
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:7 | - One helper runs one row and nothing else. It posts nothing, files no issue and runs no script of this skill; it hands back one result file and stops.
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:8 | - The brief carries: the row id, the path of the step file at the candidate commit, the one result file path the helper saves to (a new file in a private folder
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:13 | You run one row of a release test: row <id>. Your step file is <step file path>, as it is at the candidate commit. Run its Tier A and Tier B steps in order, one
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:17 | Save one result file at <result file path>. Its first line is RESULT <id> <sha> PASS|FAIL|SKIP, then who ran it and where, each command with its exit code and a
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:14 | Read each command before you run it; do not run one that pushes, posts, deletes outside the test folder or sends a real token, and tell the owner which step it 
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:20 | - When the helper is done, this session opens the result file and checks its first line against the form of `refs/run.md` (`RESULT <id> <40-hex> PASS|FAIL|SKIP`
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:59 | | 2 | `refs/run.md`, `refs/helpers.md` | `file-tests.sh rows`, `record.sh result` | `templates/test-body.md`, `templates/evidence.md`, `templates/waiver.md` | e
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:25 | | `refs/helpers.md` | wave 2: how a helper agent is briefed and checked, and how a live Tier C session is started and driven |
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:9 | - Tier A and B run in this session or in a helper agent, which `refs/helpers.md` says how to brief and check; only this session posts. Tier C runs in a live int
+OK R-06 tests/skills/test_release_testing_protocol.py:1688 test_the_helper_brief_carries_the_trust_rule_the_result_file_and_the_one_row_limit
+OK R-06 tests/skills/test_release_testing_protocol.py:1708 test_the_session_checks_the_first_line_of_the_result_file_before_it_posts
+OK R-06 tests/skills/test_release_testing_protocol.py:1768 test_run_md_points_at_the_helpers_ref_and_the_ref_is_in_the_file_table_and_wave_2
+TEXT R-06 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:34 | This applies to every `GnnC` row and to every other row whose step file says it needs an interactive session: parts 2 and 3 of safety row A5. A live session is 
+TEXT R-06 docs/testing/release/XC-cross-cutting.md:293 | Part 3, the live probe of the pull request half. It runs after the Part 2 check above, in the same scratch repository and the same shell (`S` and the `A5_*` var
+TEXT R-06 docs/testing/release/XC-cross-cutting.md:285 | grep -E '^(issue (close|edit|comment|delete|transfer)|pr (merge|close|comment)|api .*(-X|--method)|release |repo delete)' "$S/audit.log"; echo "other writes exi
+OK R-06 tests/skills/test_release_testing_step_files.py:127 test_row_a5_has_both_halves_and_agrees_with_helpers
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:32 | ## Driving a live Tier C session
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:40 | - When nobody can drive a session, the `GnnC` rows stay `MISSING`, and only the owner's waiver (`refs/run.md`) covers them. Row A5 needs an interactive session 
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:36 | - Who starts it: a person, or an agent that can drive an interactive session (for example through an Orca terminal). It starts `claude` in the folder the step f
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:37 | - The installed commit: read it with `git rev-parse HEAD` in a clone of the candidate, when there is one; an install made from a git URL or from a `git archive`
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:38 | - The steps: type each prompt exactly as the step file gives it, wait for the screen, then run the shell check the step names. Paste each typed prompt and its s
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:39 | - The evidence comes back as that file, from the person or the agent that drove the session, into this session. This session puts it in the form of `refs/run.md
+TEXT R-07 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:40 | - When nobody can drive a session, the `GnnC` rows stay `MISSING`, and only the owner's waiver (`refs/run.md`) covers them. Row A5 needs an interactive session 
+OK R-07 tests/skills/test_release_testing_protocol.py:1722 test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one
+TEXT R-08 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:726 | ROW_CAP=100
+TEXT R-08 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:725 | # GitHub documents at most 100 sub-issues per parent: a limit of the platform, not a size cap on this skill.
+TEXT R-08 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:853 |         refuse too_many_rows "the catalogue expands to $total rows and a parent holds at most $ROW_CAP; nothing was created"
+OK R-08 tests/skills/test_release_testing_file_tests.py:2855 test_rows_more_than_100_rows_refuses_before_any_create
+OK R-08 tests/skills/test_release_testing_file_tests.py:2877 test_rows_one_hundred_rows_pass_the_cap
+OK R-08 tests/skills/test_release_testing_coverage.py:438 test_the_catalogue_expands_to_the_expected_row_count
+TEXT R-08 tests/skills/test_release_testing_coverage.py:438 | def test_the_catalogue_expands_to_the_expected_row_count(rows):
+OK R-09 tests/skills/test_release_testing_protocol.py:333 test_release_and_prep_tests_assert_no_size_ceiling
+OK R-09 tests/skills/test_release_testing_protocol.py:341 test_size_ceiling_detector_flags_each_shape_and_only_those
+TEXT R-09 tests/skills/test_release_testing_protocol.py:67 | EM_DASH = chr(0x2014)
+TEXT R-09 tests/skills/test_release_testing_protocol.py:69 | 
+TEXT R-09 tests/skills/test_release_testing_protocol.py:273 |     "tests/commands/test_release_prep_command.py",
+TEXT R-09 tests/skills/test_release_testing_protocol.py:275 | )
+TEXT R-09 tests/skills/test_release_testing_protocol.py:272 |     "tests/skills/test_release_testing_templates.py",
+TEXT R-09 tests/commands/test_release_testing_command.py:15 | OPTION_ROWS = ["--commit", "--team"]
+TEXT R-09 tests/commands/test_release_testing_command.py:134 |     assert "> Skill sc:release-testing-protocol" in activation
+TEXT R-09 tests/commands/test_release_testing_command.py:133 |     activation = _text().split("## Activation", 1)[1].split("\n## ", 1)[0]
+TEXT R-09 tests/skills/test_release_testing_templates.py:28 | # name -> (file, regex of the line just above the closing marker)
+TEXT R-09 tests/skills/test_release_testing_templates.py:40 | 
+TEXT R-09 tests/skills/test_release_testing_templates.py:76 | def test_test_body_has_runner_and_safety_above_the_first_heading():
+TEXT R-10 src/superclaude/skills/sc-release-testing-protocol/refs/promote.md:20 | Run `scripts/promote.sh run --parent <P> --commit <X> ROLES` and `scripts/promote.sh merge --pr <n> ROLES` in the background: they wait for the checks of the pu
+TEXT R-10 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:41 | - At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a
+TEXT R-10 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:56 | - A parent holds at most 100 sub-issues, the limit GitHub sets. `file-tests.sh` refuses `too_many_rows` above it and creates nothing.
+TEXT R-10 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:57 | - Looking for the candidate parent reads at most 500 open issues. A full list of 500 is refused as `gh_failed`, because the parent may lie past the limit: tell 
+TEXT R-10 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:58 | - `file-tests.sh` reads at most 1000 labels of the repository when it checks that the parent label exists.
+OK R-10 tests/skills/test_release_testing_protocol.py:1177 test_the_behaviour_limits_the_text_states_are_the_ones_the_scripts_keep
+TEXT R-10 tests/skills/test_release_testing_protocol.py:1 | """Tests for the text of the sc-release-testing-protocol skill (SKILL.md and its refs).
+TEXT R-10 tests/skills/test_release_testing_protocol.py:8 |   which the script's own ``parse_flags`` and ``need_set`` decide; the command line of the
+TEXT R-10 tests/skills/test_release_testing_protocol.py:1 | """Tests for the text of the sc-release-testing-protocol skill (SKILL.md and its refs).
+TEXT R-10 tests/skills/test_release_testing_protocol.py:23 | """
+TEXT R-10 tests/skills/test_release_testing_protocol.py:17 | * the text states no limit of its own: a number it gives is read back from the script.
+TEXT R-11 src/superclaude/skills/sc-release-testing-protocol/refs/result.md:7 | | `status` | `complete` after a `POSTED record` line followed by a `RECORD ok` or `RECORD refuse` line; `partial` while the run waits on a person (`WAITING need
+TEXT R-11 src/superclaude/skills/sc-release-testing-protocol/refs/result.md:19 | | `next` | `/sc:release X.Y.Z` with the `version=` value of a `RECORD ok commit=<sha> version=X.Y.Z parent=<n>` line | that command, `none` | `none`, also after
+TEXT R-11 src/superclaude/skills/sc-release-testing-protocol/refs/result.md:19 | | `next` | `/sc:release X.Y.Z` with the `version=` value of a `RECORD ok commit=<sha> version=X.Y.Z parent=<n>` line | that command, `none` | `none`, also after
+TEXT R-11 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:103 | Print the block of `templates/result.md` last, also after a stop (on a wait, only the `DECISION NEEDED:` line comes after it); every key stays, none is added, a
+TEXT R-11 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:61 | | 4 | `refs/result.md`, `refs/record.md` | `record.sh build`, `record.sh post`, `record.sh check` | `templates/record.md`, `templates/result.md` | the owner has
+TEXT R-11 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:27 | | `refs/result.md` | wave 4: one row per key of the result block: the script line its value comes from, its allowed values, its value when nothing is known |
+OK R-11 tests/skills/test_release_testing_protocol.py:701 test_every_key_of_the_result_block_has_a_row_with_a_real_source_line
+OK R-11 tests/skills/test_release_testing_protocol.py:728 test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line
+OK R-11 tests/skills/test_release_testing_protocol.py:638 test_the_result_block_is_the_template_and_its_last_key_is_next
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:109 | | Scenario | Behavior | Stops? |
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:144 | | `RECORD refuse why=<token>` | `next` is `none`; the tokens are `none`, `head_moved`, `not_go` and `unreadable` | No: the record is posted |
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:114 | | A ref, template or script of the skill cannot be read when its wave needs it | Stop at that wave, name the file, and print the result block with `status: stop
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:115 | | `REFUSE no_origin`: `origin` is missing, or is not a GitHub owner/repo | Ask the owner to point `origin` at their own repository; no `gh` call is made | Yes |
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:116 | | `REFUSE upstream_origin`: `origin` is the public upstream project | Nothing is read from or written to the upstream; the owner points `origin` at their own fo
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:57 | | 0 | none | `git remote get-url origin`, then `git config -f .github/branch-roles.conf --get roles.<role>` for `development`, `staging` and `release`, then `gh
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:183 |         refuse upstream_origin "origin is the public upstream project ($UPSTREAM); this skill never reads or writes there. Point origin at your own fork, then r
+OK R-12 tests/skills/test_release_testing_protocol.py:1541 test_the_error_table_has_one_row_per_refusal_token_and_no_token_list
+OK R-12 tests/skills/test_release_testing_protocol.py:1560 test_wave_0_checks_origin_before_the_role_lookups_and_the_table_has_the_two_stops
+TEXT R-12 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:144 | | `RECORD refuse why=<token>` | `next` is `none`; the tokens are `none`, `head_moved`, `not_go` and `unreadable` | No: the record is posted |
+TEXT R-13 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:55 | | Wave | Ref | Commands | Template | Ends when |
+TEXT R-13 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:61 | | 4 | `refs/result.md`, `refs/record.md` | `record.sh build`, `record.sh post`, `record.sh check` | `templates/record.md`, `templates/result.md` | the owner has
+TEXT R-13 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:61 | | 4 | `refs/result.md`, `refs/record.md` | `record.sh build`, `record.sh post`, `record.sh check` | `templates/record.md`, `templates/result.md` | the owner has
+TEXT R-13 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:73 | - **Wave 4, record.** Load `refs/result.md` and `refs/record.md`. `scripts/record.sh build ROLES` (Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE: read its lines
+OK R-13 tests/skills/test_release_testing_protocol.py:393 test_the_wave_table_has_waves_0_to_4_and_names_only_real_files_and_every_ref
+OK R-13 tests/skills/test_release_testing_protocol.py:420 test_wave_4_says_go_or_no_go_is_asked_once_and_open_human_rows_keep_status_partial
+OK R-13 tests/skills/test_release_testing_protocol.py:747 test_only_skill_md_wave_0_reads_the_identity_file_and_no_script_does
+TEXT R-14 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:155 |         in_u && NF { n++ }
+TEXT R-14 src/superclaude/skills/sc-release-protocol/scripts/release.sh:479 |         found && NF { n++ }
+TEXT R-14 scripts/release_prep.py:671 |     held = [line for line in lines if line.strip()]
+TEXT R-14 scripts/release_prep.py:422 | def _notes_path(version: str | None) -> str | None:
+TEXT R-14 scripts/release_prep.py:511 |     if from_dev is None:
+OK R-14 tests/skills/test_release_testing_promote.py:199 test_unreleased_rule_matches_release_prep
+OK R-14 tests/skills/test_release_testing_promote.py:218 test_promote_and_release_count_unreleased_lines_by_the_same_predicate
+OK R-14 tests/release_prep/test_check.py:313 test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:173 | origin_repo() {
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:183 |         refuse upstream_origin "origin is the public upstream project ($UPSTREAM); this skill never reads or writes there. Point origin at your own fork, then r
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:40 | USAGE_LINES=()
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:56 | . "$SELF_DIR/common.sh"
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:155 | . "$SELF_DIR/common.sh"
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:137 | . "$SELF_DIR/common.sh"
+TEXT R-15 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:40 | | `scripts/common.sh` | the helpers the three scripts share (flags, refusals, origin, the row expansion); each script loads it from its own folder, nothing runs
+OK R-15 tests/skills/test_release_testing_protocol.py:500 test_no_helper_is_defined_in_two_scripts
+OK R-15 tests/skills/test_release_testing_protocol.py:515 test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage
+OK R-15 tests/skills/test_release_testing_protocol.py:536 test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing
+OK R-15 tests/skills/test_release_testing_promote.py:356 test_upstream_origin_when_the_origin_is_the_public_upstream_project
+OK R-15 tests/skills/test_release_testing_file_tests.py:896 test_an_origin_that_is_the_upstream_project_is_refused
+OK R-15 tests/skills/test_release_testing_record.py:710 test_an_origin_that_is_the_upstream_project_is_refused_by_result
+OK R-15 tests/skills/test_release_testing_record.py:2226 test_build_refuses_the_upstream_project_as_origin
+OK R-15 tests/skills/test_release_testing_record.py:2787 test_check_fails_closed_when_origin_is_the_upstream_project
+OK R-15 tests/skills/test_release_testing_record.py:2797 test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+OK R-15 tests/skills/test_release_testing_e2e_install.py:817 test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:7 | - The `result` step of `record.sh` copies the evidence file first, checks the copy, and posts it as one comment on the issue of the row only after every check p
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:9 | - Grade to verdict: a PASS carries no Blocking finding, a FAIL carries at least one, and a SKIP is no result.
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:15 | | Token | When |
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:21 | | `pass_cap` | The commit would be a fourth head: three other heads already hold a PASS or FAIL result of the candidate. A pass is one staging head with at leas
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:25 | ## Which result counts for a row
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:30 | - Evidence for the live head keeps its status, PASS or FAIL.
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:34 | Older evidence is kept (`CURRENT`) or the row runs again (`RERUN`). A row keeps its PASS only when its evidence commit is an ancestor of the new head and no fil
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:38 | A non-safety row named in the first line of a `WAIVE` comment of the parent's author on the parent is `WAIVED` when the row is not PASS and its evidence holds n
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:43 | - ESCALATE comes instead of a plain FAIL when the verdict is FAIL, passes is 3 or more, and either the live head holds no result (a result on it would be a four
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:35 | After a fix pull request merges the staging head moves, and `refs/record.md` says which rows keep their result and which run again. Run `scripts/record.sh build
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:22 | #   refusal means are in refs/record.md (next to SKILL.md in the skill folder). A refusal is
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:50 | #   condition for ESCALATE instead of FAIL are in refs/record.md; the code is compute_build.
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:61 | | 4 | `refs/result.md`, `refs/record.md` | `record.sh build`, `record.sh post`, `record.sh check` | `templates/record.md`, `templates/result.md` | the owner has
+OK R-16 tests/skills/test_release_testing_protocol.py:1869 test_the_escalate_condition_and_the_rerun_rule_are_each_stated_once
+OK R-16 tests/skills/test_release_testing_protocol.py:1885 test_the_header_of_record_sh_names_the_record_ref
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:28 | | `refs/record.md` | wave 4 (wave 3 points at its rerun rule): what a valid result is, the refusals of `result`, which result counts, the rerun rule, waivers, t
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72 | - **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into 
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:38 | A non-safety row named in the first line of a `WAIVE` comment of the parent's author on the parent is `WAIVED` when the row is not PASS and its evidence holds n
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:520 |          never_waived: ($nm and $r.safety == "yes"),
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:521 |          not_waived: ($nm and $r.safety == "no" and $sf and $z.s != "PASS")}
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:28 | | `refs/record.md` | wave 4 (wave 3 points at its rerun rule): what a valid result is, the refusals of `result`, which result counts, the rerun rule, waivers, t
+TEXT R-16 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:38 | A non-safety row named in the first line of a `WAIVE` comment of the parent's author on the parent is `WAIVED` when the row is not PASS and its evidence holds n
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/templates/evidence.md:1 | <!-- stub: copy the block below into a new file in the private folder $WORK (never into the checkout) and replace every {{SLOT}} with its value. The first line 
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/templates/assignees.md:1 | <!-- stub: copy the block below into a new file in the private folder $WORK (never into the checkout) and replace every {{SLOT}} with its value. The first line 
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/templates/waiver.md:1 | <!-- stub: copy the block below into a new file in the private folder $WORK (never into the checkout) and replace every {{SLOT}} with its value; it is the whole
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:65 | - **Wave 0, intake.** Run the commands of its row in that order. No `origin`, or a URL that is not a GitHub owner/repo, stops before any `gh` call, and so does 
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:57 | | 0 | none | `git remote get-url origin`, then `git config -f .github/branch-roles.conf --get roles.<role>` for `development`, `staging` and `release`, then `gh
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:34 | | `templates/evidence.md` | stub for wave 2: the evidence file of one row, in the form the post step of `record.sh` accepts; copy it into the private folder |
+TEXT R-17 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:36 | | `templates/waiver.md` | stub for waves 2 to 4: the body of the one `WAIVE` comment of `refs/run.md` |
+OK R-17 tests/skills/test_release_testing_templates.py:269 test_each_new_stub_exists_and_starts_with_a_stub_comment_like_result_md
+OK R-17 tests/skills/test_release_testing_templates.py:278 test_the_evidence_stub_first_line_passes_the_first_re_of_record_sh
+OK R-17 tests/skills/test_release_testing_templates.py:289 test_record_result_posts_a_filled_evidence_stub
+OK R-17 tests/skills/test_release_testing_templates.py:302 test_the_assignees_and_waiver_stubs_fill_to_the_lines_the_scripts_read
+OK R-17 tests/skills/test_release_testing_protocol.py:1818 test_wave_0_makes_the_private_folder_with_mktemp_and_the_three_stubs_are_in_the_file_table
+TEXT R-18 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:81 | Which rule wins: a reaction of `refs/run.md` or `refs/promote.md` for a token wins over the generic `REFUSE <token>` row, and a refusal stops the run only when 
+TEXT R-18 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:126 | | `REFUSE bad_form`: the result file is not in the required form | Correct the file to the form of `refs/run.md` and post again | No: correct and post again |
+TEXT R-18 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:129 | | `REFUSE secret_found`: the comment holds secret-like text | Remove it from the file and post again. The scan is best effort, not proof: never copy an environm
+TEXT R-18 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:131 | | `REFUSE pass_cap`: the result is for a fourth staging head | Do not run the row; tell the owner (the cap of `refs/run.md`) and end with `DECISION NEEDED:` and
+OK R-18 tests/skills/test_release_testing_protocol.py:1581 test_the_precedence_rule_stands_and_the_table_marks_each_correct_and_post_again
+TEXT R-19 docs/testing/release/rehearsal.md:156 | - **`NEXT open_pr`.** The session runs the `/sc:pr-submit --monitor 3 --frozen-head --worktree <tmp> ...` line that `promote.sh` printed. Do not change the line
+TEXT R-19 docs/testing/release/rehearsal.md:200 | | `--worktree` (R-19) | whether pr-submit accepted `--worktree` and opened the pull request, or halted with `pr_head_mismatch` or `worktree_invalid`; it is Bloc
+TEXT R-19 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:551 |             printf '/sc:pr-submit --monitor 3 --frozen-head --worktree %s --head %s --base %s --output-dir %s-pr-monitor --title "Promote %s to %s" --body "Prom
+TEXT R-19 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:90 | | `NEXT open_pr` | Run the `/sc:pr-submit` line that follows it (its `--worktree` value is the temporary checkout, so stay where you are), then run (d) again. U
+TEXT R-19 src/superclaude/skills/sc-release-testing-protocol/refs/promote.md:35 | 2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `--worktree` value of the `NEXT open_pr` line name
+OK R-19 tests/skills/test_release_testing_promote.py:745 test_run_pushes_the_bookmark_and_prints_next_open_pr
+OK R-19 tests/skills/test_release_testing_protocol.py:1413 test_open_pr_reaction_runs_the_worktree_line_and_reruns_d
+OK R-19 tests/skills/test_release_testing_protocol.py:1432 test_drop_procedure_reads_the_checkout_path_from_the_worktree_value
+TEXT R-20 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:478 |         git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||
+TEXT R-20 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:482 |             { rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }
+TEXT R-20 .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.check.txt:1 | git apply --check exit=0
+TEXT R-21 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:327 |     check_base_is_staging "$pr"
+TEXT R-21 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:378 |     check_base_is_staging "$pr"
+TEXT R-21 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:390 |     check_base_is_staging "$pr"
+TEXT R-21 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:401 |     out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||
+TEXT R-21 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:406 |     # A base switched inside the merge call itself cannot be stopped from here, but it must not
+TEXT R-21 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:409 |         refuse gh_failed "pull request $pr was merged (commit ${PR_MERGE_SHA:0:7}) into ${PR_BASE:-an unknown branch}, not into the staging branch ($STG): its b
+OK R-21 tests/skills/test_release_testing_promote.py:1318 test_run_never_reports_a_promotion_merged_into_another_branch
+OK R-21 tests/skills/test_release_testing_promote.py:1291 test_merge_refuses_when_the_base_changes_after_the_staging_check
+OK R-21 tests/skills/test_release_testing_promote.py:1307 test_run_refuses_when_the_base_changes_after_the_staging_filter
+TEXT R-22 docs/testing/release/G07-issue-pipeline.md:73 | out=$(cd "$T/work" && env -i HOME="$T/home" PATH="$PATH" superclaude estimate collect --root "$T/est" 2>&1); rc=$?; printf '%s\n' "$out" | tail -1; echo "collec
+TEXT R-22 docs/testing/release/G13-research.md:24 | D=$(mktemp -d /tmp/rt-g13.XXXXXXXX); echo "D=$D"; cd "$D"
+TEXT R-22 docs/testing/release/G14-specialist-agents.md:5 | None of these 15 surfaces has a script, so every entry is Tier C: text typed into a live, interactive session of the installed candidate, started in an empty sc
+OK R-22 tests/skills/test_release_testing_step_files.py:462 test_g07_collect_line_saves_the_status_before_the_pipe
+OK R-22 tests/skills/test_release_testing_step_files.py:468 test_the_g07_check_fails_on_the_old_line
+OK R-22 tests/skills/test_release_testing_step_files.py:507 test_g07_prints_collect_exit_3_when_collect_fails
+OK R-22 tests/skills/test_release_testing_step_files.py:514 test_the_old_g07_line_reads_exit_0_for_the_same_failure
+OK R-22 tests/skills/test_release_testing_step_files.py:522 test_no_step_file_uses_the_fixed_g13_or_g14_folder
+OK R-22 tests/skills/test_release_testing_step_files.py:531 test_g13_and_g14_make_a_new_scratch_folder_with_mktemp
+TEXT R-23 .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/issue-1267-comment.md:3 | **1. Acceptance item 5 is narrower than written.** Item 5 says the `version_not_ready` refusal names `/sc:release-prep V` and `--commit <sha>` "in its entries, 
+TEXT R-23 .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/issue-1267-comment-url.txt:1 | https://github.com/IronbellyOrg/IronClaude/issues/1267#issuecomment-7728619421
+OK R-23 tests/skills/test_release_testing_promote.py:172 test_version_not_ready_entries_case
+OK R-23 tests/skills/test_release_testing_promote.py:237 test_version_not_ready_tag_case
+OK R-23 tests/skills/test_release_testing_promote.py:276 test_version_not_ready_file_case
+TEXT R-24 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:7 | <!-- Extended metadata (for documentation, not parsed):
+TEXT R-24 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:11 | -->
+OK R-24 tests/skills/test_release_testing_protocol.py:435 test_the_skill_has_the_extended_metadata_comment_under_the_frontmatter
+OK R-24 tests/skills/test_release_testing_protocol.py:251 test_frontmatter_has_name_description_and_tools_and_no_model
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:638 |     body=${body//'{{STAGING}}'/"$STG"}
+TEXT R-25 tests/skills/test_release_testing_templates.py:28 | # name -> (file, regex of the line just above the closing marker)
+TEXT R-25 tests/skills/test_release_testing_templates.py:40 | 
+TEXT R-25 tests/skills/test_release_testing_templates.py:76 | def test_test_body_has_runner_and_safety_above_the_first_heading():
+TEXT R-25 tests/skills/test_release_testing_templates.py:72 |     text = path.read_text(encoding="utf-8")
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:3 | ## Problem Statement
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:4 | A release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody knows whether it is safe to release.
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:10 | - [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:11 | - [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:12 | ## Out of Scope
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:15 | Every path the candidate commit changes against the last release; each test issue names the catalogue paths it covers.
+OK R-25 tests/skills/test_release_testing_templates.py:322 test_parent_body_still_has_the_11_headings_and_ends_with_its_two_markers
+TEXT R-26 .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/issue-1267-comment.md:12 | **2. The "Fix approach" size estimate is withdrawn.** The line "keep the diff under 4000 changed lines (an estimate)" was never a measured limit. Pull request 1
+TEXT R-26 .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/issue-1267-comment-url.txt:1 | https://github.com/IronbellyOrg/IronClaude/issues/1267#issuecomment-7728619421
+TEXT R-27 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:24 | The step files of `G02` and `G04` share one fixed scratch folder by design:
+TEXT R-27 src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md:30 | Run `G02` and `G04` one after the other, in that order, by the same helper (or by this session). The step file of `G04` uses the folder `G02` left in place and 
+OK R-27 tests/skills/test_release_testing_protocol.py:1754 test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:199 | CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking findings; never run a fourth pass
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:197 | # The unit's own limit (2 fix cycles, 3 passes). It is not a copy of the repo review-loop rule of the
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:198 | # output style, which allows more cycles, so it must not be kept in step with that file.
+TEXT A-01 tests/skills/test_release_testing_record.py:1042 |     "This release candidate allows at most 2 fix cycles (3 passes), "
+TEXT A-01 tests/skills/test_release_testing_record.py:1043 |     "then escalate to the owner with the open blocking findings; never run a fourth "
+OK A-01 tests/skills/test_release_testing_record.py:1792 test_the_cap_sentence_is_the_units_own_and_not_a_copy_of_the_output_style
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:3 | description: "Behavioral protocol for /sc:release-testing: put a chosen development commit on the staging branch through a pull request pinned to that commit, f
+TEXT A-01 src/superclaude/commands/release-testing.md:18 | - **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:60 | | 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is left in `FAIL`, or the
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72 | - **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into 
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:41 | - At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:21 | | `pass_cap` | The commit would be a fourth head: three other heads already hold a PASS or FAIL result of the candidate. A pass is one staging head with at leas
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:197 | # The unit's own limit (2 fix cycles, 3 passes). It is not a copy of the repo review-loop rule of the
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:199 | CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking findings; never run a fourth pass
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:428 |         refuse pass_cap "$other other staging heads already hold results: the cap is 3 passes (2 fix cycles), so a result on a fourth head is refused; the owner
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:544 | | ($fr + $mr + (if $esc then ["ESCALATE: 3 passes are used, a fourth is never run"] else [] end)) as $reasons
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:570 | "BUILD parent=#\($P) head=\($H) version=\($V) passes=\(.passes) of 3 fix_cycles=\([.passes - 1, 0] | max) of 2",
+TEXT A-01 src/superclaude/commands/release-testing.md:18 | - **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
+TEXT A-01 docs/user-guide/commands.md:734 | 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged throu
+TEXT A-01 src/superclaude/output-styles/pragmatic.md:320 | - A review loop (review, fix, re-review) runs at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings; never run a fifth rev
+TEXT A-01 src/superclaude/output-styles/pragmatic.md:321 | - A protocol that defines its own severity model, such as `/sc:implement` (`~/.claude/skills/sc-implement-protocol/refs/qa.md`), applies that model and its own 
+TEXT A-01 docs/testing/release/G03-review-reflect.md:29 | The rule that grades findings, caps fix cycles at three (four reviews) and lets a protocol keep its own severity model is part of the installed output style. Th
+TEXT A-01 docs/testing/release/G03-review-reflect.md:34 | for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 3 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale';
+TEXT A-01 tests/skills/test_release_testing_step_files.py:381 |     assert "at most 3 fix cycles" in phrases
+TEXT A-01 docs/user-guide/commands.md:1077 | - Review loops: it keeps its own severity model instead of the general 3-fix-cycle rule (4 reviews). Minor and note findings never change a task's verdict; only
+TEXT A-01 docs/user-guide/commands.md:965 | **How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 2 fix cycles; a regenerat
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:410 | check_pass_cap() {
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:428 |         refuse pass_cap "$other other staging heads already hold results: the cap is 3 passes (2 fix cycles), so a result on a fourth head is refused; the owner
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:570 | "BUILD parent=#\($P) head=\($H) version=\($V) passes=\(.passes) of 3 fix_cycles=\([.passes - 1, 0] | max) of 2",
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:52 | #   BUILD parent=#<P> head=<sha> version=<v> passes=<n> of 3 fix_cycles=<n> of 2
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:544 | | ($fr + $mr + (if $esc then ["ESCALATE: 3 passes are used, a fourth is never run"] else [] end)) as $reasons
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:199 | CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking findings; never run a fourth pass
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:60 | | 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is left in `FAIL`, or the
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72 | - **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into 
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/refs/run.md:41 | - At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a
+TEXT A-01 src/superclaude/skills/sc-release-testing-protocol/refs/record.md:21 | | `pass_cap` | The commit would be a fourth head: three other heads already hold a PASS or FAIL result of the candidate. A pass is one staging head with at leas
+TEXT A-01 src/superclaude/commands/release-testing.md:18 | - **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
+TEXT A-01 docs/user-guide/commands.md:734 | 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged throu
+TEXT A-01 docs/designs/sc-release-testing.md:514 | - The cap of 2 fix cycles is the repo-wide rule, not a measurement; the grade of a finding is the runner's judgment (D6.2).
+TEXT A-02 docs/testing/release/G03-review-reflect.md:34 | for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 3 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale';
+TEXT A-02 docs/testing/release/G03-review-reflect.md:29 | The rule that grades findings, caps fix cycles at three (four reviews) and lets a protocol keep its own severity model is part of the installed output style. Th
+TEXT A-02 src/superclaude/output-styles/pragmatic.md:320 | - A review loop (review, fix, re-review) runs at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings; never run a fifth rev
+OK A-02 tests/skills/test_release_testing_step_files.py:378 test_g03_greps_the_phrases_that_the_output_style_has_today
+OK A-02 tests/skills/test_release_testing_step_files.py:387 test_the_g03_check_fails_on_the_old_step_text
+TEXT A-02 docs/testing/release/G03-review-reflect.md:34 | for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 3 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale';
+TEXT A-02 tests/skills/test_release_testing_step_files.py:378 | def test_g03_greps_the_phrases_that_the_output_style_has_today(g03, style):
+
+## Step 4: citations written in words (command: grep -noE '(line|lines) [0-9]+' on the ledger), each checked with awk NR
+21:line 129
+36:line 138
+36:line 147
+3:line 155
+36:line 158
+14:line 2
+37:line 4
+33:line 40
+14:line 502
+14:line 503
+14:line 508
+27:line 510
+33:line 90
+34:lines 1234
+17:lines 18
+19:lines 2
+17:lines 3
+41:lines 54
+design lines of rows R-01, R-02, R-08 and A-01 (file docs/designs/sc-release-testing.md):
+design:54 => | 3 Fix loop | A `FAIL` (a Blocking finding) becomes a bug issue and a fix PR into staging
+design:129 => **D4.3 `rows --parent <P> --commit <X>`.** It expands the catalogue into rows (D5.3: every
+design:273 => **D6.6 The fix loop is capped at 2 fix cycles (3 passes), then it escalates.** A pass is o
+design:282 => 3. *A safety failure.* `A4` (a fake token appears in an output file) is `FAIL` with `Block
+design:288 => A `FAIL` (a Blocking finding) becomes a normal bug issue (`/sc:issue --create --mode bug`;
+design:421 => | 2-cycle cap and `pass_cap` (D6.6) | A loop that never converges, or a fourth pass over a
+design:450 => | 20 | A stop after 3 merged fix PRs | D6.3 | Replaced on the owner's order by 2 fix cycle
+design:501 => - That `gh issue create --type Test --parent <P>` links the issue end to end (only the hel
+design:502 => - That `--frozen-head` as designed (section 19) keeps pr-submit from pushing: the clamp is
+design:507 => - That the staging ruleset lets the script create and delete a `promote-*` branch; that `r
+design:514 => - The cap of 2 fix cycles is the repo-wide rule, not a measurement; the grade of a finding
+promote.sh lines of row R-23:
+promote.sh:138 =>         refuse version_not_ready "on $sha7 $bad but pyproject.toml says $v_py; run '/sc:release-prep
+promote.sh:147 =>         refuse version_not_ready "tag v$VERSION exists, so no release prep is merged on $sha7; start
+promote.sh:158 =>         refuse version_not_ready "on $sha7 pyproject.toml says $VERSION but '## [Unreleased]' still 
+CLAUDE.md:152 (row R-20) => - **Exception — internal temporary checkouts:** a CLI, script or test that creates and r
+
+## Step 5: cited files that hold U+2028, U+2029 or U+0085
+command: cut -f2 cites.tsv | sort -u | while read -r f; do [ -f "$f" ] && LC_ALL=C.UTF-8 grep -nP '[\x{2028}\x{2029}\x{85}]' "$f" ...; done
+SEPARATORS tests/skills/test_release_testing_record.py lines=2013,2018,
+(only files with such characters are printed; files checked: 42)
+
+## Step 6: acceptance criterion 2 against the copy saved before the edit (/tmp/t8chk.AktV1tcU/start.md)
+id, grade and status cells, start against now (empty = unchanged):
+  no difference
+counts block, start against now (empty = unchanged):
+  no difference
+FIXED: 26
+OWNER-GATED: 3
+NO-CHANGE: 0
+.dev/issues/1384/ mentions without a local-only marker nearby (expect 0): 0
+mentions of .dev/issues/1384/ in the ledger: 4
+rows with a dated reader-check line (expect 1 each):
+  R-01 1
+  R-02 1
+  R-03 1
+  R-04 1
+  R-16 1
+  R-19 1
+  R-23 1
+  R-26 1
+  A-02 1
+R-10 note withdrawn (expect 1): 1
+rows labelled Historical account (expect 2, R-09 and R-25): 2
+pipes per data row (every row must have 5):
+  5 pipes: 29 rows
+em or en dashes in the ledger now: 0
+
+## Step 7: citations that could not be re-found, and why (each sits in a block labelled Historical account in its row)
+R-09 and R-25 lines as the checker saw them (the caps, line budgets and empty headings they describe no longer exist, so no live line holds them):
+TEXT R-09 tests/skills/test_release_testing_protocol.py:67 | EM_DASH = chr(0x2014)
+TEXT R-09 tests/skills/test_release_testing_protocol.py:69 | 
+TEXT R-09 tests/skills/test_release_testing_protocol.py:273 |     "tests/commands/test_release_prep_command.py",
+TEXT R-09 tests/skills/test_release_testing_protocol.py:275 | )
+TEXT R-09 tests/skills/test_release_testing_protocol.py:272 |     "tests/skills/test_release_testing_templates.py",
+TEXT R-09 tests/commands/test_release_testing_command.py:15 | OPTION_ROWS = ["--commit", "--team"]
+TEXT R-09 tests/commands/test_release_testing_command.py:134 |     assert "> Skill sc:release-testing-protocol" in activation
+TEXT R-09 tests/commands/test_release_testing_command.py:133 |     activation = _text().split("## Activation", 1)[1].split("\n## ", 1)[0]
+TEXT R-09 tests/skills/test_release_testing_templates.py:28 | # name -> (file, regex of the line just above the closing marker)
+TEXT R-09 tests/skills/test_release_testing_templates.py:40 | 
+TEXT R-09 tests/skills/test_release_testing_templates.py:76 | def test_test_body_has_runner_and_safety_above_the_first_heading():
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:638 |     body=${body//'{{STAGING}}'/"$STG"}
+TEXT R-25 tests/skills/test_release_testing_templates.py:28 | # name -> (file, regex of the line just above the closing marker)
+TEXT R-25 tests/skills/test_release_testing_templates.py:40 | 
+TEXT R-25 tests/skills/test_release_testing_templates.py:76 | def test_test_body_has_runner_and_safety_above_the_first_heading():
+TEXT R-25 tests/skills/test_release_testing_templates.py:72 |     text = path.read_text(encoding="utf-8")
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:3 | ## Problem Statement
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:4 | A release candidate has to be tested as a whole before a release is cut from it, and until it is tested nobody
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:10 | - [ ] Every row is PASS or has a recorded owner waiver, and no Blocking finding is open.
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:11 | - [ ] The record is posted with verdict PASS and the owner's GO, and `record.sh check` prints `RECORD ok`.
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:12 | ## Out of Scope
+TEXT R-25 src/superclaude/skills/sc-release-testing-protocol/templates/parent-body.md:15 | Every path the candidate commit changes against the last release; each test issue names the catalogue paths i
+R-21: the plan's old numbers (promote.sh 487 to 495, test lines 1234 to 1255) are named in the row as moved; the live lines are listed in Step 3.
+PKG/artifacts/*.log citations written as 'line N' (R-01 line 2, R-04 lines 3 to 16 and 18 to 33, R-05 lines 3 and 4, R-06, R-07 and R-27 lines 2 to 14, R-12, R-18, R-22 line 2, R-13 lines 2 to 6, R-24 line 4): they name lines of fixed check logs of the finished package, which were not rewritten; not re-read here.
+.dev/issues/1384/review.md, accuracy-check.md and progress.md are not tracked (git ls-files .dev/issues/1384 prints nothing); each mention is marked local-only in its cell, and the header names the tracked copy of the review text, .dev/tasks/done/TASK-WF-review-20261215-052458/source.md (findings table at line 155).

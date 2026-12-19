@@ -30,7 +30,7 @@ As a <role>, I want <capability>, so that <benefit>. Write "Not known yet" when 
 
 ## Related Issues/PRs
 
-<Related or possibly duplicate issues and pull requests as #number links, each with its state (OPEN, CLOSED or MERGED) and how it overlaps (same file, constrains this work, parent, or context only), or "Not known yet">
+<Only the Overlap, Blocked by and Blocks rulings of related-issues.md, as #number links, each with its state (OPEN or CLOSED) and the work it shares or the order it sets; a Related ruling or a context-only link is never listed. Write "None" when there is no such ruling>
 
 ## Success Metrics
 

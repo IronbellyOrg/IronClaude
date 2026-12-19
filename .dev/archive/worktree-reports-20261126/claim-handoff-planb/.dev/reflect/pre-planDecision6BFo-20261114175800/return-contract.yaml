@@ -1,0 +1,27 @@
+contract_version: "1.8.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/claim-handoff-b/.dev/reflect/pre-planDecision6BFo-20261114175800/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/claim-handoff-b/.dev/reflect/pre-planDecision6BFo-20261114175800/audit.log
+confidence_calibrated: 0.61
+escalation_rule_matched: null
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+citations_total: 9
+citations_revalidated: 9
+citations_dropped: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+needs_human_decision: false
+regression_present: false
+merge_method: null
+adversarial_unavailable: false
+degraded_components: ["tier2-not-run", "env-aliases-not-enumerated"]
+unresolved:
+  - "Tier 2 ensemble not run although the rubric forces it (coverage_degraded: parsed-sparse); calibrated confidence 0.61"

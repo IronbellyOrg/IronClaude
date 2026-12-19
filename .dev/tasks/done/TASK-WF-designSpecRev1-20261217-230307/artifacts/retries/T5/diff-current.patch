@@ -1,0 +1,48 @@
+diff --git a/src/superclaude/cli/sweep/asks.py b/src/superclaude/cli/sweep/asks.py
+index 891ac96c0..ad8494db5 100644
+--- a/src/superclaude/cli/sweep/asks.py
++++ b/src/superclaude/cli/sweep/asks.py
+@@ -32,7 +32,7 @@ MARKER = "DECISION NEEDED:"
+ _FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+ _ALIAS = re.compile(r"\[ask_id=([^\]\s]+)\]")
+ # Injected user records (hooks, system reminders, interrupts) are not a person's reply.
+-_INJECTED_PREFIXES = (
++MACHINE_PREFIXES = (
+     "<system-reminder>",
+     "<command-",
+     "<local-command",
+@@ -41,7 +41,10 @@ _INJECTED_PREFIXES = (
+     "Caveat:",
+ )
+ # A bare nudge does not answer a question.
+-_NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
++NUDGES = frozenset({"continue", "go on", "keep going", "status", "?"})
++# Private aliases keep the old names; the decision ledger reads the public ones (issue 989).
++_INJECTED_PREFIXES = MACHINE_PREFIXES
++_NUDGES = NUDGES
+ 
+ ParseTime = Callable[[object], "datetime | None"]
+ 
+diff --git a/tests/sweep/test_asks.py b/tests/sweep/test_asks.py
+index 30b760104..23f3693e4 100644
+--- a/tests/sweep/test_asks.py
++++ b/tests/sweep/test_asks.py
+@@ -624,3 +624,18 @@ def test_a_later_independent_marker_with_the_same_words_is_still_an_ask(tmp_path
+     assert tail.asks[0].ask_id.startswith(
+         f"ask1:{SID}:rec:"
+     )  # the new marker, not the old copy
++
++
++def test_machine_prefixes_and_nudges_are_public_and_still_reject_replies():
++    """Issue 989: the decision ledger reads the public names; the private aliases stay."""
++    from superclaude.cli.sweep import asks as sweep_asks
++
++    assert sweep_asks.MACHINE_PREFIXES is sweep_asks._INJECTED_PREFIXES
++    assert sweep_asks.NUDGES is sweep_asks._NUDGES
++    assert sweep_asks.MACHINE_PREFIXES and sweep_asks.NUDGES
++    for prefix in sweep_asks.MACHINE_PREFIXES:
++        assert not sweep_asks._is_human_reply(_text("user", f"{prefix} body"))
++    for nudge in sweep_asks.NUDGES:
++        assert not sweep_asks._is_human_reply(_text("user", nudge))
++        assert not sweep_asks._is_human_reply(_text("user", nudge.upper() + "."))
++    assert sweep_asks._is_human_reply(_text("user", "Yes, ship it."))

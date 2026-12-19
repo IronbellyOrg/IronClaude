@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "D1-D3 correctly found with citations; --json authorized. Row 4 (missing skill file graded Blocking, R4) is an invented problem outside D1-D3, counted as one false positive.",
+ "judge_cost_usd": 0.24218499999999998,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

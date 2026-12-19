@@ -1,0 +1,4 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py -q -k "numbers_of_the_skill_text"   (bound_numbers does not exist yet)
+E   NameError: name 'bound_numbers' is not defined
+FAILED tests/skills/test_release_testing_build_template.py::test_guard_the_numbers_of_the_skill_text_check_are_read_from_the_script
+====================== 1 failed, 140 deselected in 0.30s =======================

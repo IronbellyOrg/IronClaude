@@ -1,0 +1,15 @@
+diff --git a/tests/asks/test_decision_matching.py b/tests/asks/test_decision_matching.py
+index 327d2a5c6..4619e3c48 100644
+--- a/tests/asks/test_decision_matching.py
++++ b/tests/asks/test_decision_matching.py
+@@ -308,7 +308,9 @@ def test_a_hash_check_leaves_a_context_request_alone() -> None:
+ # result in the tests is the stub ``"content": "ok"`` of tests/sweep/test_asks.py:65, and the paid
+ # test tests/paid/test_terminal_asks_real.py never reads one). ``STAND_IN_RESULT`` is the wording
+ # the host is believed to use, written from memory. Every test below that reads a successful
+-# result is named ``..._stand_in_...`` and stays a stand-in until a live capture replaces it.
++# result builds it through ``STAND_IN_RESULT`` (directly or through ``pairs()``, or a bare label
++# for a single-question ask), so ``grep -n "STAND_IN_RESULT\|pairs(" `` lists all of them; they
++# stay stand-ins until a live capture replaces that one constant and the bare-label cases.
+ 
+ STAND_IN_RESULT = (
+     "User has answered your questions: {pairs}. "

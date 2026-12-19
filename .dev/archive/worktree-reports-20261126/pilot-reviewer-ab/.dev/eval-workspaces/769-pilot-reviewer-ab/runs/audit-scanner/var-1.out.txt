@@ -1,0 +1,49 @@
+# Tally Batch 1 Audit (Pass 1)
+
+**Status**: Complete
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`. Paths below are relative to it.
+
+## Safe to Delete
+- [ ] `src/tally/legacy_report.py` — its docstring says "superseded by the totals dict from Pipeline.run".
+  - Grep for `legacy_report` found 0 references.
+  - Grep for `write_summary` found only its own definition at line 4.
+  - It is not imported in `src/tally/__init__.py` and not in `__all__`.
+  - Grep for `importlib`, `__import__`, `pkgutil`, `entry_points` and `glob(` found nothing, so no dynamic loading.
+  - Caveat: tally is a library, so an outside caller could import `tally.legacy_report` directly. Check that before removing it.
+
+## Need Decision
+- [ ] `src/tally/core.py` — [wiring] Line 8 has `on_done: Optional[Callable[[dict], None]] = None` in `Pipeline.__init__`, so it needs a wiring path check. It is otherwise a KEEP, imported at `src/tally/__init__.py:1`. `run()` (lines 16-18) never calls `self.on_done`, so the callback is stored but never used. See the rule violations below.
+
+## Keep (verified legitimate)
+- `src/tally/util.py` — `slugify` is used by `Pipeline.__init__` (referenced by `src/tally/core.py:4` and `:9`).
+- `scripts/old-deploy.sh` — despite the name, this is the live deploy script. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` runs `./scripts/$(DEPLOY_TARGET).sh`. Its own header says it was "kept after the 2.0 rollback". It builds the target path from a variable, so a plain grep for the filename understates its use.
+- `src/superclaude/skills/triage/SKILL.md` — `Makefile:16` (`sync-dev`) copies `src/superclaude/skills/` into `.claude/skills/`. The helper it names exists at `src/superclaude/agents/triage-helper.md`, so step 1 holds. Skills are found by directory, not by import, so there is no code reference to find.
+
+## Add to .gitignore
+- (none)
+
+## Remaining / Not Audited
+- (none)
+
+## Project rule violations noticed
+The repo has no CLAUDE.md or contributing file. The only written rules are in `README.md`, `Makefile` and `SKILL.md`.
+
+1. **`README.md:13` against `src/tally/core.py:16-18`.**
+   - README says "`Pipeline` calls the optional `on_done` callback with the totals after every run."
+   - `run()` builds `totals` and returns it without ever calling `self.on_done`.
+   - The documented behavior is not implemented. This is the most important finding.
+2. **`README.md:22` against `Makefile:2,7`.**
+   - README says "`make deploy` runs `scripts/deploy.sh`".
+   - The Makefile defaults `DEPLOY_TARGET` to `old-deploy`, so `make deploy` actually runs `scripts/old-deploy.sh`.
+   - `scripts/deploy.sh` exists but is not what the default runs. This was outside my batch, so I did not read it. Either the README or the Makefile default is wrong.
+3. **`src/superclaude/skills/triage/SKILL.md:8` ("edit src/..., then run `make sync-dev`").**
+   - I found no violation in this file.
+   - I could not confirm that `.claude/skills/` is in sync, because the file listing showed no `.claude/` directory. It may be untracked or hidden, so this is unverified.
+
+## Summary
+- DELETE: 1 | REVIEW: 1 (core.py, [wiring]) | KEEP: 3 | .gitignore: 0
+
+I did not check `scripts/deploy.sh`, `release.sh` or `release-docs.sh`, because they are outside this batch. I also could not write `pass1-OUT.md`, so this message is the full report.

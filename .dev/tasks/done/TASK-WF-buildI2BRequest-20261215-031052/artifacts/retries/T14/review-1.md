@@ -1,0 +1,4 @@
+73e8d37b4febb213f486514d9d9cc10f545f25d9 tree=53d07a9ea8c400e51b5b55507e25b9ec79adcc8b
+T14.AC1 unmet (F1.1: route words are not compared); T14.AC2 met ./artifacts/t14-test.log:12
+F1.1 sev=blocking trigger=B1 ac=T14.AC1 at=tests/skills/test_iteration_plan_protocol.py:446-470 anchor="(route, Pipeline level, Status word)" chk=y,n,n,n family=copied-values-route fix=collect the route words of approve.md and assert they are the launch_routes of the data, with a paired negative first=A1 origin=new: check_copied_values compares the Pipeline levels and the Status words only; a route word copied wrongly into approve.md passes
+F1.2 sev=minor trigger=none ac=T14.AC1 at=tests/skills/test_iteration_plan_protocol.py:1237-1243 anchor="change a copied Status word" chk=n,n,n,n family=copied-values-status-word fix=add a negative that changes a Status word cell first=A1 origin=new: the status negative changes the option cell, not the word, so the word branch has no negative

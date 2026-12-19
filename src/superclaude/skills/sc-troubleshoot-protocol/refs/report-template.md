@@ -29,6 +29,12 @@ The final deliverable of every `/sc:troubleshoot` invocation, regardless of tier
 
 <!-- Render the Diagnosability Caveat banner ONLY when `--depth deep` AND `diagnosability_verdict ∈ {insufficient, partial}`. Otherwise omit the banner block entirely. -->
 
+## In plain words
+
+Background: <one or two plain sentences: what broke and what was found>
+What each answer does: <one line per decision the report leaves to a person, saying what each answer would do; write "No answer needed." when none is open>
+Risks: <what could go wrong if the proposed fix is applied, in plain words>
+
 ## Summary
 
 2–4 sentences. State the symptom and the evidence-supported conclusion. When Diagnosis is UNDETERMINED/inconclusive, say no unique cause is established, name the missing observation and next discriminating action; do not present a candidate as the answer or recommend a causal fix. Otherwise state the supported diagnosis and proposed fix. Lead with limitations for partial, blocked or failed status, preserving the blocking/failure reason and execution restrictions.

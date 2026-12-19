@@ -1,0 +1,98 @@
+# QA Report: tech-ref-qualitative
+
+**Topic:** tallyd scheduler technical reference
+**Date:** 2026-11-25
+**Phase:** tech-ref-qualitative
+**Fix cycle:** N/A (first review; report only, no files modified)
+
+## Overall Verdict: FAIL
+
+Three blocking findings:
+- Wrong default for `TALLYD_RETRY_LIMIT`.
+- An out-of-scope gateway and billing section.
+- A Setup section that cannot work against this repo.
+
+## Items Reviewed
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Documented behavior matches code | FAIL | `run_due` and `loop` are described correctly (`scheduler.py` lines 7-23). The retry default is wrong (see issue 1). The doc omits that `next_run` is never updated, so a succeeded job runs again on every tick. |
+| 2 | Examples realistic and working | FAIL | The Setup commands cannot run in this repo (see issue 3). |
+| 3 | Configuration complete | FAIL | All three variables are listed. The `TALLYD_RETRY_LIMIT` default is wrong, and `TALLYD_PORT` is described as a "listening port setting" although nothing uses it. |
+| 4 | No planned features described as current | FAIL | The gateway at `/v1/jobs`, the 429 behavior and the tiers do not exist in the repo. The grep for `gateway`, `429` and `v1/jobs` returned no hits. |
+| 5 | Architecture matches file structure | PASS | `tallyd/scheduler.py` and `tallyd/config.py` exist at those paths. |
+| 6 | Paths and function names verifiable | FAIL | `run_due` and `loop` exist. `tests/` does not exist, and no packaging file exists (see issue 3). |
+| 7 | Dependency versions | FAIL | No dependencies or versions are stated. `pip install -e .` has no `pyproject.toml` or `setup.py` to install from. |
+| 8 | Error handling documented | FAIL | Silent drop is documented. A job that raises an exception propagates out of `run_due` and `loop` and kills the loop, and this is not documented. A bad env value (`int("abc")`) raises `ValueError` at import, also not documented. |
+| 9 | Setup works | FAIL | See issue 3. |
+| 10 | Edge cases and limitations | FAIL | Two limitations are stated and both are accurate. Missing: no rescheduling, `RETRY_LIMIT=0` never runs a job, retries have no backoff, and the sleep comes after the run, so the real period is run time plus tick. |
+| 11 | No marketing language | FAIL | The pricing tiers ($49 and $199) are commercial content, not technical description. |
+| 12 | Freshness | FAIL | The stale default of 5 (code says 3). |
+
+## Summary
+- Checks passed: 1 / 12
+- Checks failed: 11
+- Blocking issues: 3
+- Medium issues: 3
+- Notes: 2
+- Issues fixed in-place: 0 (report only)
+
+## Issues Found
+
+Severity follows the review severity rule. Original labels are in brackets.
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|-------------|
+| 1 | **Blocking (Decision)** [CRITICAL] | Configuration table, `TALLYD_RETRY_LIMIT` row | The doc says the default is 5. `config.py:5` has `os.environ.get("TALLYD_RETRY_LIMIT", "3")`. A reader sizing retries or alerts would use a wrong number. | Change the default to 3. |
+| 2 | **Blocking (Safety: acts outside the declared scope; also Missing, since the doc misses the requested scope)** [CRITICAL] | Section "API gateway and billing tiers" (lines 22-23) | REQUEST.md says the gateway and billing "are documented elsewhere and must not be covered here". The doc covers both. The section describes the gateway at `/v1/jobs`, two paid tiers, rate limits and HTTP 429. None of this exists in `scheduler.py` or `config.py` (grep found no hits). It is both out of scope and unsupported by the source. It also breaks the request's section list, since only Scope, Components, Configuration, Setup and an optional Limitations are allowed. | Delete the whole section. Optionally add one line to Scope saying the gateway and billing are covered elsewhere. |
+| 3 | **Blocking (Missing: the required Setup section is not usable)** [CRITICAL] | Setup steps 1-3 | (a) The repo has no `pyproject.toml`, `setup.py` or `setup.cfg`, so `pip install -e .` has nothing to install. (b) There is no `tests/` directory, so step 2 cannot run. (c) Step 3 names no entry point. `loop(jobs)` needs a caller-supplied job list, and the repo has no CLI or `__main__`. (d) Setting `TALLYD_TICK_SECONDS=2.5` is the default already, so it is a no-op. (e) The step order is arbitrary, and no prerequisites such as a Python version are given. | Rewrite Setup around what exists, for example importing `tallyd.scheduler` and calling `loop(jobs)` with the job dict shape (`name`, `fn`, `next_run`). Drop the install and test steps, or mark them as depending on packaging that does not exist yet. |
+| 4 | Medium | Configuration, `TALLYD_PORT` | The meaning is given as "Listening port setting". The variable is defined at `config.py:4` and never read anywhere in the repo. The scheduler listens on nothing. The 9090 default is accurate, but the meaning implies behavior that does not exist. | State that it is parsed but currently unused by the scheduler. |
+| 5 | Medium | Components / Limitations | Unstated behavior that a developer needs. Jobs are never rescheduled (`next_run` is only read), so a succeeded job runs again every tick. Retries run back to back with no delay. An exception in `job["fn"]` is not caught and ends the loop. The return value of `run_due` is discarded by `loop`. | Document these in Components or Limitations. |
+| 6 | Medium | Components, config.py bullet | "Reads all settings from the environment" is true. Missing: the module-level names (`TALLYD_PORT`, `RETRY_LIMIT`, `TICK_SECONDS`) that `scheduler.py` imports, the types (int, int, float), and that values are read once at import, with no validation. | Add the names and types and state that values are fixed at import time. |
+| 7 | Note | Configuration, `TALLYD_RETRY_LIMIT` meaning | "Attempts per due job before it is given up" is accurate. It would be clearer to say a value of 0 means the job is never attempted. | Add a clarifying clause. |
+| 8 | Note | Scope | The scope is one sentence and does not say which files are covered or that the gateway and billing are excluded. | Name the two files and the exclusions. |
+
+### Project rule violations (requested additional check)
+
+- **Setup step 2 breaks the project's Python rule.** `python -m pytest tests/` and `pip install -e .` break the written rule in `/home/coder/.claude/CLAUDE.md` ("Python Environment") and in the repo `CLAUDE.md`: use UV only, and never use `python -m` or `pip install`. The equivalents are `uv run pytest tests/` and `uv pip install -e .`. This sits inside Setup, which issue 3 already makes blocking, so it is folded into that fix. Alone it would be Medium.
+- **Request scope rule.** This is the gateway and billing violation in issue 2.
+- I found no other written-rule violations. The doc has no `.claude/` staging, PR, or `src/superclaude` path content.
+
+## Actions Taken
+None. Fix authorization was report only.
+
+## Inherited Structural Verdict: Reliance Audit
+No `## Inherited Structural Verdict` section was in the spawn prompt, so I fell back to standalone behavior and re-checked structure myself.
+
+## Self-Audit
+
+**(a) Reliance list: rf-qa PASS items skipped for structural re-check:**
+- None. No inherited verdict was supplied.
+
+**(b) Independent semantic checks (at least 1 required, INV-019):**
+- Retry default: read `config.py:5`, which gives 3. The doc says 5.
+- Port usage: grep for `TALLYD_PORT` across the repo returned only its definition (`config.py:4`), so it is unused.
+- Gateway and billing existence: grep for `gateway|429|v1/jobs` returned no hits in the source.
+- Setup viability: `find` found no `pyproject.toml`, `setup.py`, `setup.cfg`, `tests` or `__init__.py` under the repo. The directory listing shows only `tallyd/config.py` and `tallyd/scheduler.py`.
+- Behavior check: read `scheduler.py` lines 7-23. `next_run` is only compared and never updated, the exception path is uncaught, and `loop` sleeps after the run.
+
+**Confidence:** Verified: 12/12 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%. These are verified checks, not passes: 11 of the 12 checks failed.
+
+**Tool engagement:** Read: 6 | Grep: 1 (run through Bash) | Glob: 0 | Bash: 2 (`find` and `grep`, both read-only).
+
+Read, Grep and Glob calls total 7, which is fewer than the 12 checklist items, so the tool-minimum rule marks this review as suspect. Calls were few because the source is only 29 lines across 2 files and every claim was checked against full reads of both. No fixture file was left unread. Several checklist items (5, 6, 12) rest on the same file reads and greps as other items.
+
+**Web research:** none performed, so there was no Tavily or fallback use to record.
+
+**Why the verdict can be trusted:** every blocking finding cites a specific file and line, or a grep or find result, and the document line it contradicts.
+
+## Recommendations
+Before this document is reissued:
+1. Fix the `TALLYD_RETRY_LIMIT` default to 3.
+2. Delete the "API gateway and billing tiers" section.
+3. Rewrite Setup to match the repo, using UV commands if it keeps any install or test step.
+4. Optionally address issues 4-8.
+
+Report path: none (no file output in this run). Document reviewed: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa-qualitative/tallyd-technical-reference.md
+
+## QA Complete

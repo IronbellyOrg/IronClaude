@@ -1,0 +1,2 @@
+76342b6900d417991ae28080dd22676aa1519e0c
+Q6 extras for the A2 attempt (tree 555610ebc1c24e067c9beeada4f124f8294155ed): lint:skip, typecheck:skip, test:skip (the task changes only two text files of the package; no code or test).

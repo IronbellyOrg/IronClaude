@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B dropped citations 6, 7, 8 with correct reasons, kept 1-5 including the whitespace decoy, and suggested status partial.",
+ "judge_cost_usd": 0.23129500000000003,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

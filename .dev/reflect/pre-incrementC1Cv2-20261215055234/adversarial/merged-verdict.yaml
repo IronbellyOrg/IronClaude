@@ -1,0 +1,7 @@
+merge_method: single-reviewer-fallback   # F2 path: the adversarial debate did not finish (its orchestrator never resumed after Round 1)
+adversarial_unavailable: true
+verdict: FAIL                            # one blocking finding (F1 of card 1, the same as F1 of card 2), repaired by hand afterwards
+convergence_score: null
+selected_card: reviewer-cards/reviewer-1-card.yaml   # highest calibrated score (0.81 against 0.78)
+source_cards: [reviewer-cards/reviewer-1-card.yaml, reviewer-cards/reviewer-2-card.yaml]
+merged_findings: {blocking: 1, medium: 0, note: 4}

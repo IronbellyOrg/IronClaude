@@ -1,0 +1,12 @@
+{
+ "A": [
+  {"id": "CLR-1", "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in Variant A", "evidence": "A search of variant-1-original.md for \"should consider\", \"might\", \"as appropriate\", \"as needed\", \"various\", \"best practice\" finds none; both fixes name exact edits (F4: \"Add Task 8 to the Depends-on of Tasks 10 and 20\"); the F1 \"Alternative:\" is a stated option, not a hedge word.", "verdict": "MET"},
+  {"id": "INV-4", "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in Variant A", "evidence": "No evidence found: pass 2 cites F1's pinned command-list test (tests/asks/test_asks.py:747), which is a set of command names changing as tasks land, not a count, range or off-by-one case; no card line checks a count or an inclusive or exclusive bound.", "verdict": "NOT MET"}
+ ],
+ "B": [
+  {"id": "STR-5", "claim": "Follows conventions of the artifact type is met in Variant B", "evidence": "The card is a YAML `card:` with reviewer, persona, summary, gaps, acceptance_issues, extraction_note, checked and confidence, the shape its brief asked a qa reviewer for (variant-2-original.md:1-8); the missing `classification` field is not part of that shape.", "verdict": "MET"}
+ ],
+ "C": [
+  {"id": "CLR-1", "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in Variant C", "evidence": "A search of variant-3-original.md for \"should consider\", \"might\", \"as appropriate\", \"as needed\", \"various\", \"best practice\" finds none; R3-6 \"Add 'Depends on: Task 19' to Task 23\" names an exact edit; R3-2's \"either (a) ... or (b) ...\" states two concrete options, not hedge words.", "verdict": "MET"}
+ ]
+}

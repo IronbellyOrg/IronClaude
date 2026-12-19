@@ -1,0 +1,284 @@
+diff --git a/docs/testing/release/a6-baseline.md b/docs/testing/release/a6-baseline.md
+index aaccb7db9..bb9fc3788 100644
+--- a/docs/testing/release/a6-baseline.md
++++ b/docs/testing/release/a6-baseline.md
+@@ -24,9 +24,9 @@ src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
+ src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:669
+ src/superclaude/skills/sc-issue-protocol/refs/prepare.md:48
+ src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:72
+-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:239
+-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:243
+-src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:249
++src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:266
++src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:270
++src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:276
+ src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:172
+ src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:515
+ src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:617
+diff --git a/src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh b/src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+index 07a82c2eb..103b637df 100644
+--- a/src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
++++ b/src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+@@ -37,6 +37,11 @@ DECISION=""
+ FOLLOW_ARG=""
+ REPO_ARG=""
+ HEAD_ARG=""
++CODER_REPO_ARG=""
++CODER_WORKFLOW_ARG=""
++CODER_REF_ARG=""
++NO_REPEAT=""    # a script sets 1 to make parse_flags refuse a flag given twice (default: last value wins)
++SEEN_FLAGS=""   # the flag names parse_flags has seen in the current call
+ USAGE_LINES=()
+ 
+ # Set by origin_repo, find_candidates, make_work and read_subs.
+@@ -84,9 +89,10 @@ refuse() {
+ parse_flags() {
+     local allowed=" $1 " name value
+     shift
++    SEEN_FLAGS=" "
+     while [ $# -gt 0 ]; do
+         case "$1" in
+-            --development | --staging | --release | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up) ;;
++            --development | --staging | --release | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
+             *) usage_error "unknown argument: $1" ;;
+         esac
+         name=${1#--}
+@@ -94,11 +100,17 @@ parse_flags() {
+             *" $name "*) ;;
+             *) usage_error "$1 is not an option of $SUBCMD" ;;
+         esac
++        if [ "$NO_REPEAT" = 1 ]; then
++            case "$SEEN_FLAGS" in
++                *" $name "*) usage_error "$1 is given twice" ;;
++            esac
++            SEEN_FLAGS="$SEEN_FLAGS$name "
++        fi
+         [ $# -ge 2 ] || usage_error "$1 needs a value"
+         value=$2
+         [ -n "$value" ] || usage_error "$1 needs a value"
+         case "$name" in
+-            development | staging | release)
++            development | staging | release | coder-ref)
+                 [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$value" != -* ]] && [[ "$value" != *..* ]] ||
+                     usage_error "the value of $1 is not a branch name"
+                 ;;
+@@ -128,6 +140,15 @@ parse_flags() {
+             repo)
+                 [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "--repo needs owner/repo"
+                 ;;
++            coder-repo)
++                [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "--coder-repo needs owner/repo"
++                [ "${value,,}" != "$UPSTREAM" ] ||
++                    usage_error "--coder-repo is the public upstream project ($UPSTREAM); this skill never reads or writes there"
++                ;;
++            coder-workflow)
++                [[ "$value" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml$ ]] ||
++                    usage_error "--coder-workflow needs a workflow file name (ending .yml or .yaml)"
++                ;;
+             head)
+                 [[ "$value" =~ ^[0-9a-f]{40}$ ]] || usage_error "--head needs a 40-digit lowercase hex commit sha"
+                 ;;
+@@ -147,6 +168,9 @@ parse_flags() {
+             repo) REPO_ARG=$value ;;
+             head) HEAD_ARG=$value ;;
+             follow-up) FOLLOW_ARG=$value ;;
++            coder-repo) CODER_REPO_ARG=$value ;;
++            coder-workflow) CODER_WORKFLOW_ARG=$value ;;
++            coder-ref) CODER_REF_ARG=$value ;;
+         esac
+         shift 2
+     done
+@@ -163,6 +187,9 @@ need_set() {
+             commit) v=$COMMIT ;;
+             parent) v=$PARENT_ARG ;;
+             pr) v=$PR ;;
++            coder-repo) v=$CODER_REPO_ARG ;;
++            coder-workflow) v=$CODER_WORKFLOW_ARG ;;
++            coder-ref) v=$CODER_REF_ARG ;;
+             *) v="" ;;
+         esac
+         [ -n "$v" ] || usage_error "missing --$n"
+diff --git a/tests/skills/test_release_testing_build_template.py b/tests/skills/test_release_testing_build_template.py
+new file mode 100644
+index 000000000..2d848fd31
+--- /dev/null
++++ b/tests/skills/test_release_testing_build_template.py
+@@ -0,0 +1,178 @@
++"""Tests for ``scripts/build-template.sh`` of the sc-release-testing-protocol skill.
++
++The script starts the Coder test template build for a promoted commit and reads the run
++back. Every test here uses the fake ``gh`` of ``tests/skills/release_testing_fakes.py`` and
++reads only tracked files: no workflow is ever dispatched and nothing touches the network.
++
++This file grows with the plan tasks: Task 1 (the three Coder flags and the repeat guard of
++``parse_flags``), Task 2 (the defaults in the skill parameter table), Task 3 (the argument
++rules of the script), then the look-first scan, the dispatch and the guard tests.
++"""
++
++from __future__ import annotations
++
++import subprocess
++from pathlib import Path
++
++import pytest
++
++from tests.skills.release_testing_fakes import BASH
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-release-testing-protocol"
++SCRIPTS_DIR = SKILL_DIR / "scripts"
++COMMON = SCRIPTS_DIR / "common.sh"
++
++pytestmark = pytest.mark.skipif(BASH is None, reason="bash is needed to run the scripts")
++
++ALLOWED = "commit coder-repo coder-workflow coder-ref"
++GOOD_COMMIT = "0123456789abcdef0123456789abcdef01234567"
++
++
++def sh(body: str) -> subprocess.CompletedProcess[str]:
++    """Run ``body`` in a bash that has sourced ``common.sh`` (its path is ``$1``)."""
++    prelude = '. "$1"; USAGE_LINES=("usage: test-script run"); SUBCMD=run; '
++    return subprocess.run(
++        [str(BASH), "-c", prelude + body, "sh", str(COMMON)],
++        text=True,
++        capture_output=True,
++        stdin=subprocess.DEVNULL,
++        timeout=60,
++    )
++
++
++def parse(*args: str, allowed: str = ALLOWED, no_repeat: bool = False):
++    """Call ``parse_flags`` and print the three Coder values and the commit."""
++    setup = "NO_REPEAT=1; " if no_repeat else ""
++    quoted = " ".join("'" + a.replace("'", "'\\''") + "'" for a in args)
++    return sh(
++        f"{setup}parse_flags '{allowed}' {quoted}; "
++        'printf "%s|%s|%s|%s\\n" "$COMMIT" "$CODER_REPO_ARG" "$CODER_WORKFLOW_ARG" "$CODER_REF_ARG"'
++    )
++
++
++def refused(res: subprocess.CompletedProcess[str], text: str) -> None:
++    assert res.returncode == 2, (res.stdout, res.stderr)
++    assert res.stdout == ""
++    assert text in res.stderr, res.stderr
++    assert "usage: test-script run" in res.stderr
++
++
++# ---------------------------------------------------------------------------
++# Task 1: the three Coder flags of parse_flags
++# ---------------------------------------------------------------------------
++
++
++def test_each_coder_flag_accepts_a_good_value_and_stores_it() -> None:
++    res = parse(
++        "--commit",
++        GOOD_COMMIT,
++        "--coder-repo",
++        "acme/tools.v2",
++        "--coder-workflow",
++        "build-it.yaml",
++        "--coder-ref",
++        "stage/ref-1",
++    )
++    assert res.returncode == 0, res.stderr
++    assert res.stdout == f"{GOOD_COMMIT}|acme/tools.v2|build-it.yaml|stage/ref-1\n"
++    yml = parse("--coder-workflow", "one.two_three-4.yml")
++    assert yml.returncode == 0 and yml.stdout.split("|")[2] == "one.two_three-4.yml"
++
++
++@pytest.mark.parametrize(
++    "repo",
++    ["acme", "acme/", "/tools", "acme/too/many", "ac me/tools", "acme/tools;x", "a b/c"],
++)
++def test_a_malformed_coder_repo_is_refused(repo: str) -> None:
++    refused(parse("--coder-repo", repo), "--coder-repo needs owner/repo")
++
++
++@pytest.mark.parametrize(
++    "workflow",
++    ["a/b.yml", "build", "build.yml.txt", "build.json", ".yml", "-x.yml", "a b.yml", "x.yml;y"],
++)
++def test_a_malformed_coder_workflow_is_refused(workflow: str) -> None:
++    refused(parse("--coder-workflow", workflow), "--coder-workflow needs a workflow file name")
++
++
++@pytest.mark.parametrize("ref", ["a..b", "..", "-x", "a b", "a;b", "a~1"])
++def test_a_malformed_coder_ref_is_refused(ref: str) -> None:
++    refused(parse("--coder-ref", ref), "the value of --coder-ref is not a branch name")
++
++
++@pytest.mark.parametrize(
++    "flag",
++    ["--coder-repo", "--coder-workflow", "--coder-ref"],
++)
++def test_a_value_that_starts_with_a_dash_is_refused_for_each_coder_flag(flag: str) -> None:
++    res = parse(flag, "--commit")
++    assert res.returncode == 2 and res.stdout == "", (res.stdout, res.stderr)
++
++
++def test_the_upstream_project_is_refused_as_coder_repo_in_any_letter_case() -> None:
++    for value in (
++        "superclaude-org/superclaude_framework",
++        "SuperClaude-Org/SuperClaude_Framework",
++        "SUPERCLAUDE-ORG/SUPERCLAUDE_FRAMEWORK",
++        "superClaude-org/superclaude_Framework",
++    ):
++        refused(parse("--coder-repo", value), "--coder-repo is the public upstream project")
++
++
++def test_a_repeated_flag_is_refused_only_when_no_repeat_is_on() -> None:
++    twice = ("--coder-ref", "one", "--coder-ref", "two")
++    refused(parse(*twice, no_repeat=True), "--coder-ref is given twice")
++    kept = parse(*twice)
++    assert kept.returncode == 0, kept.stderr
++    assert kept.stdout.split("|")[3] == "two\n"
++    # every flag of the list counts, not only the new ones
++    refused(parse("--commit", GOOD_COMMIT, "--commit", GOOD_COMMIT, no_repeat=True), "--commit is given twice")
++
++
++def test_the_seen_list_is_reset_at_the_start_of_every_call() -> None:
++    res = sh(
++        "NO_REPEAT=1; "
++        "parse_flags 'coder-ref coder-repo' --coder-ref one --coder-repo acme/tools; "
++        "parse_flags 'coder-ref coder-repo' --coder-ref two --coder-repo acme/other; "
++        'printf "%s %s\\n" "$CODER_REF_ARG" "$CODER_REPO_ARG"'
++    )
++    assert res.returncode == 0, res.stderr
++    assert res.stdout == "two acme/other\n"
++
++
++def test_names_not_in_the_allowed_list_are_refused_as_unknown_options() -> None:
++    for flag, value in (
++        ("--coder-repo", "acme/tools"),
++        ("--coder-workflow", "build.yml"),
++        ("--coder-ref", "stage"),
++    ):
++        refused(parse(flag, value, allowed="commit parent pr"), f"{flag} is not an option of run")
++
++
++def test_need_set_knows_the_three_coder_names() -> None:
++    for name, flag, value in (
++        ("coder-repo", "--coder-repo", "acme/tools"),
++        ("coder-workflow", "--coder-workflow", "build.yml"),
++        ("coder-ref", "--coder-ref", "stage"),
++    ):
++        refused(sh(f"need_set {name}"), f"missing --{name}")
++        ok = sh(f"parse_flags '{ALLOWED}' {flag} {value}; need_set {name}; echo fine")
++        assert ok.returncode == 0 and ok.stdout == "fine\n", (name, ok.stderr)
++
++
++def test_the_other_flags_and_scripts_keep_their_behaviour_without_no_repeat() -> None:
++    res = sh(
++        "parse_flags 'development commit' --development a --commit abc1234 --development b; "
++        'printf "%s %s\\n" "$DEV" "$COMMIT"'
++    )
++    assert res.returncode == 0, res.stderr
++    assert res.stdout == "b abc1234\n"
++
++
++def test_common_sh_gains_no_jq_check_and_no_refuse_line_for_the_new_flags() -> None:
++    text = COMMON.read_text(encoding="utf-8")
++    assert "command -v jq" not in text
++    assert "jq --version" not in text
++    new_block = text[text.index("parse_flags()") : text.index("need_set()")]
++    assert "refuse " not in new_block

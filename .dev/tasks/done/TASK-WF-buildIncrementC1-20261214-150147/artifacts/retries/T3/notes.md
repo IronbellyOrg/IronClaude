@@ -1,0 +1,2 @@
+f638d274e8f575301f9a7a75af018d88e5a3b046
+F1.1 medium (follow-up candidate): src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/config.py:219 `math.isfinite(value)` raises OverflowError for an integer literal of about 310 or more digits in min_interval_seconds, so load() leaks it instead of E-CLK-CONFIG-INVALID. Reviewer read, not run. No AC names it and no value is echoed. Fix: test value <= 0 first and catch OverflowError. Not fixed here (non-blocking).

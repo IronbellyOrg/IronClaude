@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-c1EPlanSourceR2-20261215-204730
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 0, "note": 2}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 58c5090fa9ac853faf8fb751f17d140f7244cb59db6021bae68bd9ee78995153
+status: success
+slug: TASK-WF-c1EPlanSourceR2-20261215-205838
+plan_path: ./TASK-WF-c1EPlanSourceR2-20261215-205838.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261210-iteration-clickup-skill/c1e-plan-source-r2.md
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-c1EPlanSource-20261215202935/REPORT.md
+handoff_requested: none
+handoff_status: not-requested
+unresolved:
+  - "plan review ran without the adversarial merge and without panel manifest stages (see .dev/reflect/pre-c1EPlanSource-20261215202935/REPORT.md, Deviations of the run)"
+  - "the third review (review: 3 of 3) passed; two Note findings (R1-F2 list-read answer that is not JSON is E-CLK-LIST; R1-F3 awaiting-approval condition in Task 8) were not repaired by design"

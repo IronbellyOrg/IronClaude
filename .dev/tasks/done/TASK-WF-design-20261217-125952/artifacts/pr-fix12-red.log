@@ -1,0 +1,2 @@
+FAILED tests/skills/test_release_prep_ends_at_open_pr.py::test_recheck_2_no_guide_still_says_the_default_is_the_development_tip
+========================= 1 failed, 11 passed in 0.16s =========================

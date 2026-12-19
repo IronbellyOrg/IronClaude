@@ -1,0 +1,109 @@
+merge_method: adversarial
+verdict: FAIL
+verdict_basis: 7 Blocking findings (any Blocking finding fails a review)
+convergence_score: 1.0
+convergence_basis: 24 of 24 diff points (18 content, 7 contradictions folded into them) carry a joint disposition after Round 2; C-014 and C-015 rest on one advocate plus one verifying read each
+base_variant: V2 (reviewer-2 qa card; haiku-class advocate)
+combined_scores:
+  V1: 0.7854
+  V2: 0.9079
+  V3: 0.9062
+tiebreaker: 'level 1, debate performance: points won V2 7, V3 6, V1 3'
+source_cards:
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-1-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-2-card.md
+- /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/reviewer-cards/reviewer-3-card.md
+card_calibrated_confidence:
+  reviewer-1: 0.83
+  reviewer-2: 0.84
+  reviewer-3: 0.85
+judge_identity: unknown
+judge_class_collision: unknown
+invariant_adjudication: no HIGH unaddressed probe item (see invariant-probe.md)
+finding_counts_merged:
+  blocking: 7
+  medium: 7
+  note: 2
+  not-a-defect: 0
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-2/nested/adversarial-1/merged-review-card.md
+findings:
+- id: M-F1
+  claim: Existing tests pin the old claim and contract wording that Tasks 12, 13 and 15 rewrite, and no task updates them.
+  evidence: tests/skills/test_issue_protocol.py:574,585-601,722,926,1362-1393; tests/skills/test_worker_contract.py:3710; plan:181,190,215
+  grade: Blocking (Missing)
+  class: blocking
+- id: M-F2
+  claim: The plugin mirror of the launch-level guard must stay byte-identical, but Task 17 and the Constraints cover `src/` only.
+  evidence: tests/hooks/test_launch_level_guard_l2_tokens.py:149-151; tests/hooks/test_launch_level_guard.py:4750-4753; plan:21,239
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F3
+  claim: 'Task 4 acceptance 1 (AC-10, "a second mark returns `intent-exists`") is ambiguous: the plan does not say which call reaches `intent-exists`.'
+  evidence: plan:63,69,78,81-83
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F4
+  claim: '`handoff-create` has no flags for the `worktree` object (status, first_tab, warnings), but Task 1 requires them and Task 12 tells the claim to pass them.'
+  evidence: plan:35,94,178; src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:238,588
+  grade: Blocking (Missing)
+  class: blocking
+- id: M-F5
+  claim: Task 13's edit list leaves lines in SKILL.md that still say the claim launches an agent, so its own acceptance cannot pass.
+  evidence: plan:190,194; src/superclaude/skills/sc-issue-protocol/SKILL.md:3,17,162,187,191
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F6
+  claim: Task 13's first acceptance line depends on a test that Task 18 creates later.
+  evidence: plan:188,193,248,250; source.md:309
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F7
+  claim: Task 1 requires a non-empty `worktree_key` for a ready handoff, but a successfully created worktree has a null match key.
+  evidence: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py:549,737-745; plan:35,94,178; source.md:81
+  grade: Blocking (Decision)
+  class: blocking
+- id: M-F8
+  claim: The INV-015 equality check (stored Dispatch id equals Orca's row) is not in Task 12's observation list and has no record-side carrier line.
+  evidence: plan:85,178,215; source.md:220,312
+  grade: Medium
+  class: medium
+- id: M-F9
+  claim: Failed-record ids may collide, because `claim_started_at` is required only for ready records but is part of the id.
+  evidence: plan:35,94
+  grade: Medium
+  class: medium
+- id: M-F10
+  claim: The closed vocabularies for `reason` and `error_code` are never listed.
+  evidence: plan:35,94
+  grade: Medium
+  class: medium
+- id: M-F11
+  claim: Nothing settles a record stuck at `handed-off` after `adopt-create` or at `start-reserved` with zero Dispatches.
+  evidence: plan:63,67; source.md:239-242
+  grade: Medium
+  class: medium
+- id: M-F12
+  claim: The contract's liveness text keys on `Command:` lines that a governed agent does not have.
+  evidence: src/superclaude/core/WORKER-CONTRACT.md:168,182,197; plan:228 [INFERRED from Tier 1 and reviewer 2, not re-read by reviewer 1]
+  grade: Medium
+  class: medium
+- id: M-F13
+  claim: Task 6's concurrency results omit `lock-held`, which the record code can return.
+  evidence: plan:114; tests/issue_pipeline/test_approval_concurrency.py:15-24,76
+  grade: Medium
+  class: medium
+- id: M-F14
+  claim: The governed brief keeps head lines that forbid commit and outward actions, and Task 19's "one boolean plus approval of A5" claim understates what enabling `full-submit` needs.
+  evidence: src/superclaude/cli/issue_pipeline/templates/worker-brief.txt:13,16; plan:263
+  grade: Medium
+  class: medium
+- id: M-F15
+  claim: 'Form defects: Task 15 lacks `Depends on: Task 8`; Task 5 cites a helper (`test_launch_level_guard_worker.py:253`) as a test.'
+  evidence: plan:102,213; tests/hooks/test_launch_level_guard_worker.py:253
+  grade: Note
+  class: note
+- id: M-F16
+  claim: An adoption row keyed by issue and stage blocks any second governed start.
+  evidence: src/superclaude/cli/issue_pipeline/approval_record.py:126-129,247-253; source.md:239
+  grade: Note
+  class: note

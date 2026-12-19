@@ -9,9 +9,10 @@ The first line is the run status. The run writes this file as a stub when the RU
 
 # Post-Release Report — `<version>`
 
-- **Version / tag:** `<version>` (`<tag>`)
-- **Baseline (last post-released tag):** `<prev_tag>` (or `none, ground-up run`)
+- **Version / anchor:** `<version>` at `<anchor_commit>` (tag: `<tag>`)
+- **Baseline (diff base: the stored anchor, `--since`, or the tag):** `<prev_tag>` (or `none, ground-up run`)
 - **Run mode:** `<ground-up | additive>` — evidence: `<manifest path found, or "no prior manifest → ground-up">`
+- **Needs the tag:** `<what this run could not prove before a tag exists, or none>`
 - **Install-surface class:** `<vm-e2e | local-deploy | package | no-install-surface>`
 - **Date:** `<YYYY-MM-DD>`
 - **Branch:** `<feature-branch>`
@@ -51,7 +52,7 @@ The first line is the run status. The run writes this file as a stub when the RU
 
 - **Surface class:** `<class>` — evidence: `<what was found>`
 - **E2E target:** `<VM coordinates (no secrets) / clean container / fresh venv / n-a>`
-- **Result:** `<GREEN | RED | carried-forward | n-a>`
+- **Result:** `<GREEN | RED | carried-forward | n-a | n-a: proof owned by release testing (anchor route)>`
 - **Transcript:** `<path to saved transcript (secrets scrubbed)>`
 - **Updated/created scripts:** `<files + re-validation note>`
 
@@ -79,5 +80,7 @@ The first line is the run status. The run writes this file as a stub when the RU
 - E2E transcript(s): `<path(s)>`
 
 ## Suggested next step
+
+On the anchor route: Nothing to run: the caller commits these edits.
 
 <Paste-ready commit/PR command, or "review the gap list before committing." Follow the skill's guardrails for THIS repo: feature branch off the auto-detected default branch; PR to the repo's own origin (resolve from `git remote -v`, never assume an owner/name); respect the host repo's own staging conventions for generated/vendored dirs; commit only when asked.>

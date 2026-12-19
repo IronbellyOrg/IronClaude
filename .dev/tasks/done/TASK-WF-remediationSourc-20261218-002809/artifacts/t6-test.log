@@ -1,0 +1,4 @@
+tests/sweep/test_quiet_publication.py ............................       [ 99%]
+tests/engine/test_quiet_tick.py ............                             [100%]
+
+============================ 1484 passed in 27.92s =============================

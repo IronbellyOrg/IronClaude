@@ -1,0 +1,8 @@
+extras for T1 attempt 4 (Q6): lint=skip typecheck=skip test=skip (new Markdown research file; no linter, type checker or test covers it)
+step 8 checks on artifacts/baseline.md:
+ (a) prose lines outside tables and headings, pattern ^[^|#\s]: 0 matches
+ (b) data rows with a tag in their own cell: 50 of 50 data rows
+ (c) tag occurrences anywhere: 50 = number of data rows
+ (d) a second sentence in a claim cell: 0 matches
+ (e) each of the 15 test literals, 2 prefixes and the workflow regex (plus the template-offer lines): found once in its source file and in baseline.md, in a section-5 row
+ (f) lower-case not applicable claimed at line 21: 0; row 5.6 says a capitalised line starting Not applicable at line 21

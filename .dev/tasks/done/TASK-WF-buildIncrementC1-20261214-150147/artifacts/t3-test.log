@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 563 items
+
+tests/skills/iteration_clickup/test_api_facts.py ....................... [  4%]
+.............                                                            [  6%]
+tests/skills/iteration_clickup/test_clickup_api.py ..................... [ 10%]
+........................................................................ [ 22%]
+.....................................                                    [ 29%]
+tests/skills/iteration_clickup/test_config.py .......................... [ 34%]
+........................................................................ [ 46%]
+........................................................................ [ 59%]
+........................................................................ [ 72%]
+..                                                                       [ 72%]
+tests/skills/iteration_clickup/test_data_files.py ...................... [ 76%]
+.................                                                        [ 79%]
+tests/skills/iteration_clickup/test_guard.py ................            [ 82%]
+tests/skills/iteration_clickup/test_lib_isolation.py ......              [ 83%]
+tests/skills/iteration_clickup/test_live_smoke.py s...........           [ 85%]
+tests/skills/iteration_clickup/test_probe_read.py ...................... [ 89%]
+.........................................                                [ 96%]
+tests/skills/iteration_clickup/test_request_parity.py .................  [100%]
+
+======================== 562 passed, 1 skipped in 1.70s ========================
+rc=0

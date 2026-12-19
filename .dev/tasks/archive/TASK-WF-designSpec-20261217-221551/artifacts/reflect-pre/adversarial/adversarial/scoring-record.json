@@ -1,0 +1,822 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "reviewer-1-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in this candidate",
+          "evidence": "No evidence found for REQ-1298001, REQ-1298002 or REQ-1298004 or for the matrix, changed-files gate and submission topics (C-009, C-010, C-011) - searched card keys findings_from_t1_card, new_findings, checked_no_defect and findings F1-F8; only REQ-1298003 is referenced (F1, F2).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in this candidate",
+          "evidence": "F1: live logs in the frozen set mean the unchanged-hash and identical-rerun criteria of Tasks 1, 2 and 4 can fail; F3: a top placement in issue-summary.md breaks the pinned lines 8-10.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in this candidate",
+          "evidence": "F1: blocking Tasks 22, 23 and 27 which depend on Task 4; F8 cites spec 343-345 slice ordering.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in this candidate",
+          "evidence": "verdict: FAIL with the stated reason slice 0 hash checks (Tasks 1, 2, 4) can fail; checked_no_defect lists the criteria verified as met, e.g. helper-size 9,597 under 9,600.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in this candidate",
+          "evidence": "No evidence found - searched all card keys and findings F1-F8 for a statement of what the review did not cover; checked_no_defect lists what was checked, not what was excluded.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in this candidate",
+          "evidence": "F8 claims the spec puts the constants before B's fixture (source.md:343-345), but spec line 345 says slice 0 comes before the final constants and before B's fixture; the V1 advocate conceded this misreading (round2-variant-1 line 14).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in this candidate",
+          "evidence": "F6 proposes a concrete workaround, the executor may need to run the tests by directory, which is technically feasible.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in this candidate",
+          "evidence": "Severity vocabulary differs for the same finding: card says F2: upheld (medium) and F8 ... Medium, while the findings block gives severity MAJOR for F2 and F8.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in this candidate",
+          "evidence": "Verdict reason names only the F1 hash checks and F1 is the only blocking:true finding; F4 and F8 both say the hook is not last and alone. No opposing claims found (IC = 1.0).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in this candidate",
+          "evidence": "Every finding F1-F8 carries citations with plan or spec line ranges, e.g. F1 cites plan lines 34, 41, 51, 74 and source.md 286-288.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in this candidate",
+          "evidence": "Order: identity header, verdict, findings_from_t1_card, new_findings, checked_no_defect, self-report, calibration; earlier-card dispositions precede new findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in this candidate",
+          "evidence": "Two-level YAML hierarchy throughout (key then F-id entries); findings block has one H2, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in this candidate",
+          "evidence": "Separate keys for findings_from_t1_card, new_findings and checked_no_defect.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in this candidate",
+          "evidence": "findings_block_ref: ../panel/cards/reviewer-1.md cross-references the full findings; finding ids F1-F8 link card lines to block entries.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in this candidate",
+          "evidence": "Follows the reviewer-card form: reviewer, persona, model_class, model, model_observed, mode, verdict, dispositions, new_findings, reviewer_model_self_report, findings_block_ref, calibration; findings in a findings-v2 JSONL block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in this candidate",
+          "evidence": "Hedged language: F6 says verification commands may be refused and the executor may need to run the tests by directory; F8 says possibly the hook tests.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in this candidate",
+          "evidence": "checked_no_defect: helper-size arithmetic (9,486 + 2 + 109 = 9,597, under 9,600); WC-20 pins at tests/skills/test_worker_contract.py:334-336.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in this candidate",
+          "evidence": "Key names state each section's purpose: findings_from_t1_card, new_findings, checked_no_defect.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in this candidate",
+          "evidence": "Undefined terms on first use: WC-20 pins, slice C, B's fixture, blocking Decision - searched card and findings block for definitions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in this candidate",
+          "evidence": "F1: upheld (blocking, Decision) marks the decision point; F6 names an action, run the tests by directory.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in this candidate",
+          "evidence": "Eight findings each with severity (impact: CRITICAL, MAJOR, MINOR) and a per-finding calibrated probability (calibration per_finding F1 0.80 ... F6 0.35).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in this candidate",
+          "evidence": "No mitigation given for F1, F3, F4, F5, F7 or F8 - searched findings block claims; only F6 suggests a workaround.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in this candidate",
+          "evidence": "F4: the design's promise that the hook is last and alone in its own commit and revertible with one git revert is not carried by the plan (recovery procedure).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in this candidate",
+          "evidence": "F1: logs of other live sessions under ~/.claude/projects change while frozen; F6: launch guard refusal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in this candidate",
+          "evidence": "checked_no_defect lists validations run: 35-path count, helper-size arithmetic, WC-20 pins, test_launch_prompt_handoff.py:240-243.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in this candidate",
+          "evidence": "checked_no_defect: helper-size 9,597 under 9,600 (maximum size bound); F1: the 50 most recently modified logs.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in this candidate",
+          "evidence": "F1: log state written by other sessions crosses the Task 1 freeze and the Task 2 and 4 hash checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in this candidate",
+          "evidence": "F2: natural test files are not on the 35-path allowed list that Task 29 enforces; F3: test_issue_estimate_claim_wiring.py pins lines 8-10.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in this candidate",
+          "evidence": "checked_no_defect: the 35-path allowed list count and 9,486 + 2 + 109 = 9,597, under 9,600 (exclusive bound).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in this candidate",
+          "evidence": "F8: Task 27 edits ask_format.py and possibly the hook tests after the hook tasks, so slice C cannot be last and alone.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in this candidate",
+          "evidence": "Rechecked in reverse order: the findings block refs list only REQ-1298003; Task 29's changed-path rule and Task 30's submission coverage (REQ-1298004) are never examined - searched findings F1-F8 and checked_no_defect.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in this candidate",
+          "evidence": "Rechecked: F1 failure scenario (live logs change hash) and F6 failure scenario (launch guard refusing Task 25 commands).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in this candidate",
+          "evidence": "Rechecked: F5 notes the red-run rule names Tasks 9, 12 and 13 while Task 10 writes the helper sentence (a prerequisite gap).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in this candidate",
+          "evidence": "Rechecked: blocking true only on F1 defines what must change for a pass; checked_no_defect states passing criteria such as the 35-path allowed list count.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in this candidate",
+          "evidence": "No evidence found - rechecked card and findings block; no out-of-scope or not-checked statement.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in this candidate",
+          "evidence": "Rechecked: F8's attributed spec dependency does not exist at source.md:345; F6 asserts a possible launch-guard refusal the card itself marks unverified and the debate dropped.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in this candidate",
+          "evidence": "No feasible approach is stated for the blocking F1 or for F4; the only stated approach (F6, run tests by directory) rests on an unverified refusal, and F8 demands an ordering the spec does not impose.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in this candidate",
+          "evidence": "Rechecked: card F1-F7 use blocking/medium/note while the findings block uses CRITICAL/MAJOR/MINOR for the same ids.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in this candidate",
+          "evidence": "Rechecked: dispositions F1-F7 match the findings block blocking flags (only F1 true); no claim opposes another.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in this candidate",
+          "evidence": "F6 is self-described as unverified which token matches, and F8's cited source.md 343-345 does not state its claim.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in this candidate",
+          "evidence": "Rechecked: the findings block follows the card and holds F1-F8 then calibration per_finding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in this candidate",
+          "evidence": "Rechecked: no orphaned subsection; every nested entry sits under findings_from_t1_card, new_findings or checked_no_defect.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in this candidate",
+          "evidence": "Rechecked: dispositions, new findings and verified non-defects are each in their own key.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in this candidate",
+          "evidence": "Rechecked: findings_block_ref and per-finding ids act as cross-references.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in this candidate",
+          "evidence": "Rechecked: each findings-v2 entry has id, severity, blocking, category, lens, claim, refs, citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in this candidate",
+          "evidence": "Rechecked: may and possibly appear in F6 and F8 claims.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in this candidate",
+          "evidence": "Rechecked: F2 names tests/sweep/test_report.py and the 35-path allowed list; F3 names lines 8-10.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in this candidate",
+          "evidence": "Rechecked: each key can be summarised in one sentence (dispositions, new defects, verified items).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in this candidate",
+          "evidence": "No definition found for WC-20 or slice C - searched card and findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in this candidate",
+          "evidence": "Rechecked: blocking flag on F1 and verdict FAIL identify what must be decided before execution.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in this candidate",
+          "evidence": "Calibration values measure confidence that a finding is valid, not the probability the risk occurs; no likelihood of occurrence is stated.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in this candidate",
+          "evidence": "Rechecked: most findings state the defect only; no per-risk mitigation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in this candidate",
+          "evidence": "Rechecked: F1 failure mode (hash change blocks Tasks 22, 23, 27) and F4 recovery by one git revert.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in this candidate",
+          "evidence": "Rechecked: F7 and F1 address the external ~/.claude/projects logs as an input that can change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in this candidate",
+          "evidence": "Rechecked: F2 names Task 29's allowed-list check as the detection mechanism.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in this candidate",
+          "evidence": "Rechecked: maximum-size boundary of the helper (under 9,600) verified.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in this candidate",
+          "evidence": "Rechecked: F1 links the frozen hash state to Tasks 22, 23 and 27.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in this candidate",
+          "evidence": "Rechecked: F3 identifies the missing placement guard in Task 12.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in this candidate",
+          "evidence": "Rechecked: count of allowed paths (35) and arithmetic bound verified.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in this candidate",
+          "evidence": "Rechecked: F3 interaction of the new section with the pinned estimate block.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in this candidate",
+          "evidence": "Reconciled NOT MET: comparing both passes, F6's workaround addresses a refusal the card marks unverified and the debate dropped (round2-variant-1 line 15, spec line 304 restricts only the probe), so it is not an approach to a stated constraint; no other technical approach appears in the card or findings.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F6 proposes a concrete workaround, the executor may need to run the tests by directory, which is technically feasible.",
+          "pass_2_evidence": "No feasible approach is stated for the blocking F1 or for F4; the only stated approach (F6, run tests by directory) rests on an unverified refusal, and F8 demands an ordering the spec does not impose."
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in this candidate",
+          "evidence": "Reconciled NOT MET: comparing pass 1 (citations exist) with pass 2 (two claims unsupported), the cited span source.md 343-345 contradicts F8 (spec 345 orders slice 0 before both constants and fixture) and F6 has no supporting evidence by its own wording; citations present are not support.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Every finding F1-F8 carries citations with plan or spec line ranges, e.g. F1 cites plan lines 34, 41, 51, 74 and source.md 286-288.",
+          "pass_2_evidence": "F6 is self-described as unverified which token matches, and F8's cited source.md 343-345 does not state its claim."
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in this candidate",
+          "evidence": "Reconciled MET: comparing both passes, each risk (finding) carries an impact grade and a numeric probability (calibration per_finding, e.g. F1 0.80, F6 0.35); in the reviewer-card convention that probability is the likelihood the defect is real, which is the risk probability for a plan review. Eight risks exceed the minimum of 3.",
+          "verdict": "MET",
+          "pass_1_evidence": "Eight findings each with severity (impact: CRITICAL, MAJOR, MINOR) and a per-finding calibrated probability (calibration per_finding F1 0.80 ... F6 0.35).",
+          "pass_2_evidence": "Calibration values measure confidence that a finding is valid, not the probability the risk occurs; no likelihood of occurrence is stated."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 1,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.8612500000000001,
+      "variant_score": 0.780625,
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in this candidate",
+          "evidence": "Dispositions for all seven Tier 1 findings F1-F7 with reasons; findings refs REQ-1298002 (F5), REQ-1298003 (F9), REQ-1298004 (F10); F8 cites spec spans 75-201, 206-279, 285-319, 325-349.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in this candidate",
+          "evidence": "F1: any selected session that continues changes its hash and blocks the proof; F9: the gate rejects required private working files.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in this candidate",
+          "evidence": "F5: the final gate depends on Task 10; F1: blocks the proof and dependent tasks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in this candidate",
+          "evidence": "The card verdict lists only failures (unstable log-hash proof, no commit boundaries, incomplete inventory, changed-files gate, submission gaps); no pass condition is stated.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in this candidate",
+          "evidence": "No evidence found - searched card keys and findings F1-F10 for what the review did not cover; F7's rejection concerns the plan's scope, not the review's.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in this candidate",
+          "evidence": "Spot-checked claims hold: F9 matches plan line 403 (every changed path is in the list above or is the task package); F1 matches plan lines 34, 51, 74; F10 matches plan line 412 Covers REQ-1298004 for a text-only task; the INF-003 and INF-006 mapping errors F8 names were confirmed by the other advocate (round2-variant-1 line 26).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in this candidate",
+          "evidence": "F1 states the missing approach, no stable-byte snapshot is defined, which the other advocate called the best statement of the repair (round2-variant-1 line 79).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in this candidate",
+          "evidence": "Card and findings block use the same severity terms (MAJOR, MINOR) and blocking classes (Decision, Missing) for each finding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in this candidate",
+          "evidence": "The verdict's five reasons match the five blocking findings F1, F4, F8, F9, F10; no opposing claims found (IC = 1.0).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in this candidate",
+          "evidence": "Each finding cites plan or spec lines, e.g. F10 cites plan 406-417 and source.md 397, which states REQ-1298004.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in this candidate",
+          "evidence": "Order: identity header, verdict, t1_findings_dispositions, new_findings, self-report, findings block, calibration.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in this candidate",
+          "evidence": "Two-level YAML hierarchy throughout; findings block has one H2, Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in this candidate",
+          "evidence": "Separate keys t1_findings_dispositions and new_findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in this candidate",
+          "evidence": "findings_block_ref: ../panel/cards/reviewer-2.md; card F8 says spans listed in the card, pointing to F8's citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in this candidate",
+          "evidence": "Follows the reviewer-card form: identity fields, verdict, dispositions, new_findings, self-report, findings_block_ref, calibration; findings-v2 JSONL entries with id, severity, blocking, category, lens, claim, refs, citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in this candidate",
+          "evidence": "No hedges (might, may, possibly, as appropriate) in card or findings claims; F10: No step requires the owner's typed go.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in this candidate",
+          "evidence": "F9: Task 29 requires every changed path to be on the allowed list; F10: Task 30 only writes the pull request text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in this candidate",
+          "evidence": "Key names state purpose: t1_findings_dispositions, new_findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in this candidate",
+          "evidence": "Undefined on first use: INF-019 (F4 refs), blocking (Decision) and (Missing) classes - searched card and findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in this candidate",
+          "evidence": "Each new finding carries a blocking class (Decision or Missing), and dispositions give a reason, e.g. F2 rejected because existing allowed test files can hold the tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in this candidate",
+          "evidence": "Six findings with severity (MAJOR, MINOR) and per-finding calibrated probability (calibration per_finding F1 0.85, F8 0.55, F10 0.75).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in this candidate",
+          "evidence": "No mitigation given for F4, F5, F8, F9 or F10 - searched findings block claims; F1 only names the missing snapshot.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in this candidate",
+          "evidence": "F4: the final hook-only commit needed for one-revert removal (recovery procedure); F1 failure mode blocks the proof.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in this candidate",
+          "evidence": "F1: any selected session that continues (external writer) changes its hash; F10: owner's typed go, monitored submission and returned URL.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in this candidate",
+          "evidence": "F9: lacks an explicit staged-file inventory check; F10: no step verifies the returned URL.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in this candidate",
+          "evidence": "No evidence found - searched findings F1-F10 for empty, single or maximum-size collection cases; F8's 26-entry matrix is about inventory completeness, not a boundary.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in this candidate",
+          "evidence": "F1: the proof freezes names and hashes but rereads live originals (state crosses the freeze and the later check).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in this candidate",
+          "evidence": "F9: omits an explicit staged-file inventory check; F10: no step verifies the returned URL.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in this candidate",
+          "evidence": "No evidence found - searched findings for off-by-one or range errors; F8 addresses which contracts are inventoried, not a count bound.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in this candidate",
+          "evidence": "F4: a later task still changes the shared module after the hook tasks; F9: earlier tasks' required files collide with the final gate.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in this candidate",
+          "evidence": "Rechecked: t1_findings_dispositions covers F1-F7 and new findings F8-F10 cover the matrix, changed-files gate and submission topics.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in this candidate",
+          "evidence": "Rechecked: F10 failure scenario, the submission requirement can remain undone after every task passes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in this candidate",
+          "evidence": "Rechecked: F4 notes a later task still changes the shared module after the hook tasks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in this candidate",
+          "evidence": "F10 defines completion for delivery: the owner's typed go, the monitored submission and a check of the returned URL (REQ-1298004).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in this candidate",
+          "evidence": "No evidence found - rechecked; no out-of-scope statement in card or findings block.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in this candidate",
+          "evidence": "Rechecked: F5's statement that Task 10 adds the helper sentence matches plan line 140; dispositions F2, F3, F6, F7 were each confirmed in the debate (round2-variant-1 lines 12-16).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in this candidate",
+          "evidence": "Rechecked: F4 names the final hook-only commit for one-revert removal, a feasible commit-split approach.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in this candidate",
+          "evidence": "Rechecked: F1, F4, F8, F9, F10 labelled MAJOR blocking in both card and block; F5 MINOR in both.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in this candidate",
+          "evidence": "Rechecked: F5 note says reference error rather than final-gate failure, consistent with blocking false.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in this candidate",
+          "evidence": "Rechecked: F9 cites plan 401-404 and source.md 396; each disposition gives a reason.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in this candidate",
+          "evidence": "Rechecked: earlier-card dispositions precede new findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in this candidate",
+          "evidence": "Rechecked: no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in this candidate",
+          "evidence": "Rechecked: dispositions and new defects are separate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in this candidate",
+          "evidence": "Rechecked: finding ids link card lines to block entries.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in this candidate",
+          "evidence": "Rechecked: same card form as the other candidate, with a findings-v2 block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in this candidate",
+          "evidence": "Rechecked: claims are declarative, e.g. F9 the final gate requires every changed path to be allowed.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in this candidate",
+          "evidence": "Rechecked: F8 names the 26-entry matrix and the omitted contract kinds.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in this candidate",
+          "evidence": "Rechecked: each key is summarisable in one sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in this candidate",
+          "evidence": "No definition found for INF-019 or the Decision and Missing classes.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in this candidate",
+          "evidence": "Rechecked: verdict FAIL with blocking findings identifies the decision points.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in this candidate",
+          "evidence": "Calibration values measure confidence that a finding is valid, not the probability the risk occurs; no likelihood of occurrence is stated.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in this candidate",
+          "evidence": "Rechecked: findings state defects; no per-risk mitigation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in this candidate",
+          "evidence": "Rechecked: F1 and F4 cover failure mode and rollback.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in this candidate",
+          "evidence": "Rechecked: F10 names the external submission and URL check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in this candidate",
+          "evidence": "Rechecked: F9 and F10 each name a missing detection mechanism.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in this candidate",
+          "evidence": "No evidence found - rechecked; no collection boundary case.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in this candidate",
+          "evidence": "Rechecked: F9 private working files created by earlier tasks meet the final gate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in this candidate",
+          "evidence": "Rechecked: F9 missing staged-file guard.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in this candidate",
+          "evidence": "F8: its coverage fraction is not whole-spec coverage, a denominator divergence between the 26 entries and the design's contracts.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in this candidate",
+          "evidence": "Rechecked: F4 interaction of Task 27 with the hook slice.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in this candidate",
+          "evidence": "Reconciled MET: comparing both passes, F10's claim states the three conditions that complete the submission requirement and F4 states the final hook-only commit needed for one-revert removal; these are explicit completion criteria even though the verdict line lists failures.",
+          "verdict": "MET",
+          "pass_1_evidence": "The card verdict lists only failures (unstable log-hash proof, no commit boundaries, incomplete inventory, changed-files gate, submission gaps); no pass condition is stated.",
+          "pass_2_evidence": "F10 defines completion for delivery: the owner's typed go, the monitored submission and a check of the returned URL (REQ-1298004)."
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in this candidate",
+          "evidence": "Reconciled MET: comparing both passes, each risk carries an impact grade and a numeric probability (calibration per_finding, e.g. F1 0.85, F8 0.55); in the reviewer-card convention that is the risk probability for a plan review. Six risks exceed the minimum of 3.",
+          "verdict": "MET",
+          "pass_1_evidence": "Six findings with severity (MAJOR, MINOR) and per-finding calibrated probability (calibration per_finding F1 0.85, F8 0.55, F10 0.75).",
+          "pass_2_evidence": "Calibration values measure confidence that a finding is valid, not the probability the risk occurs; no likelihood of occurrence is stated."
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in this candidate",
+          "evidence": "Reconciled NOT MET: comparing both passes, F8's point is inventory completeness of the review instrument (the debate classed it a review-quality note, round2-variant-2 line 34), not an off-by-one or inclusive/exclusive range in the plan; the real count divergence (commit count, INV-009 in invariant-probe.md) is not raised.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched findings for off-by-one or range errors; F8 addresses which contracts are inventoried, not a count bound.",
+          "pass_2_evidence": "F8: its coverage fraction is not whole-spec coverage, a denominator divergence between the 26 entries and the design's contracts."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.9700000000000001,
+      "variant_score": 0.9016666666666667,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "reviewer-2-card"
+}

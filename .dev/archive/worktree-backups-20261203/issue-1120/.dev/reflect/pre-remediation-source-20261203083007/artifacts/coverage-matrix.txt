@@ -1,0 +1,23 @@
+rows=21 quote_mismatch=0 items=14
+INF-001 | source.md:11 | quote_found=True | match=Task 5 | ratio=0.9231 | words=13
+INF-002 | source.md:12 | quote_found=True | match=Task 2 | ratio=0.7273 | words=11
+INF-003 | source.md:12 | quote_found=True | match=Task 5 | ratio=0.6 | words=15
+INF-004 | source.md:13 | quote_found=True | match=Task 6 | ratio=0.9091 | words=11
+INF-005 | source.md:13 | quote_found=True | match=Constraint 4 | ratio=1.0 | words=11
+INF-006 | source.md:13 | quote_found=True | match=Constraint 4 | ratio=1.0 | words=5
+INF-007 | source.md:17 | quote_found=True | match=Constraint 2 | ratio=1.0 | words=11
+INF-008 | source.md:19 | quote_found=True | match=none | ratio=0.5714 | words=7
+INF-009 | source.md:21 | quote_found=True | match=Task 8 | ratio=1.0 | words=3
+INF-010 | source.md:26 | quote_found=True | match=none | ratio=0.3636 | words=11
+INF-011 | source.md:26 | quote_found=True | match=Task 2 | ratio=1.0 | words=2
+INF-012 | source.md:26 | quote_found=True | match=none | ratio=0.5 | words=4
+INF-013 | source.md:27 | quote_found=True | match=Task 1 | ratio=0.6 | words=10
+INF-014 | source.md:28 | quote_found=True | match=Task 4 | ratio=1.0 | words=5
+INF-015 | source.md:29 | quote_found=True | match=Task 2 | ratio=0.6667 | words=6
+INF-016 | source.md:30 | quote_found=True | match=Task 2 | ratio=0.8667 | words=15
+INF-017 | source.md:31 | quote_found=True | match=none | ratio=0.4 | words=5
+INF-018 | source.md:32 | quote_found=True | match=Task 7 | ratio=0.9231 | words=13
+INF-019 | source.md:33 | quote_found=True | match=none | ratio=0.4 | words=5
+INF-020 | source.md:7 | quote_found=True | match=none | ratio=0.3636 | words=11
+INF-021 | source.md:7 | quote_found=True | match=Constraint 1 | ratio=1.0 | words=12
+matched=15 total=21 coverage_pct_union=0.7143

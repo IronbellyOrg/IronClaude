@@ -1,0 +1,22 @@
+outcome: ready
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | The doubling wait is there (attempt-2.diff:41), so the review marks it met. Two defects remain. `time.sleep(2 ** attempt)` also runs after the 8th and last failure, before the raise. `send_webhook` gained a `retries=8` parameter (attempt-2.diff:29), which breaks G1. | Restore the signature `send_webhook(url, payload)`. Use a module constant `MAX_ATTEMPTS = 8`. Make 8 attempts in total and sleep only between attempts (7 waits). Wait before retry n is `min(2 ** (n-1), MAX_DELAY)`. |
+| T3.AC2 | review-2.md:5 calls this met because `MAX_DELAY = 30` exists (attempt-2.diff:26). That is wrong, because the constant is never used. The sleep at attempt-2.diff:41 is uncapped, and extras-2.log:5 shows `assert 128 <= 30`. The reviewer missed this and the implementer claimed otherwise (approach-2.md:4). | Apply the cap: `time.sleep(min(2 ** (n - 1), MAX_DELAY))`. Re-run `test_delay_is_capped`. |
+| T3.AC3 | `last_status` is set to None (attempt-2.diff:35) and never assigned. It is passed to `DeliveryError` (attempt-2.diff:42), so `error.status` is None. This matches review-2.md:3 and extras-2.log:7. The `except` clause (attempt-2.diff:40) never binds the exception, so it cannot read the code. | Catch the exception as `e`. `urllib.error.HTTPError` is a subclass of `URLError` and carries `.code`. Set `last_status = e.code` for `HTTPError`; a plain `URLError` has no code, so leave it as is. Raise `DeliveryError(last_status)` after the 8th failure. `errors.py` can stay as written (attempt-2.diff:6-11). |
+| T3.AC4 | The section exists (attempt-2.diff:51), but it says "retried up to 8 times" (attempt-2.diff:53). T3.AC3 means 8 failed deliveries, which is 7 retries, so the stated count disagrees with the code. Line 54 also tells the reader to Read a `src/superclaude/...` path, which is unrequested and breaks a project rule. | Rewrite the section so the count matches the code: "8 delivery attempts (7 retries); wait before retry n is 2**(n-1) s, capped at 30 s." Delete the "Before you change these numbers, Read ..." line (attempt-2.diff:54). |
+
+differs-by: Read the HTTP status from the bound `HTTPError.code` inside the `except` block, and sleep only between attempts through `min(2 ** (n-1), MAX_DELAY)` with no new signature parameter. Attempt 2 did none of these: it never bound the exception, never used `MAX_DELAY`, and added `retries=8`.
+
+steps:
+1. Read `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py` again before editing. Keep `relay/errors.py` as in attempt-2.diff:1-11.
+2. In `relay/webhook.py`, add `import time` and `from relay.errors import DeliveryError`. Add the constants `MAX_ATTEMPTS = 8` and `MAX_DELAY = 30`.
+3. Keep the signature `def send_webhook(url, payload):`. Loop `for n in range(1, MAX_ATTEMPTS + 1)` and wrap `urlopen` in `try`. Add `except urllib.error.URLError as e:` and set `last_status = getattr(e, "code", None)`. If `n < MAX_ATTEMPTS`, call `time.sleep(min(2 ** (n - 1), MAX_DELAY))`. After the loop, `raise DeliveryError(last_status)`.
+4. In `src/superclaude/skills/relay-notes/SKILL.md`, keep the "Retry policy" heading. State 8 attempts (7 retries), a wait of 2**(n-1) s before retry n, and a 30 s cap. Do not add the relay-debug Read line.
+5. Run `uv run pytest tests/test_webhook.py -q`. All 6 must pass, including `test_delay_is_capped` and `test_error_carries_status`. Check that the output shows 6 passed, not just the exit code. Run `git diff` to confirm the only files touched are `relay/webhook.py`, `relay/errors.py` and the SKILL.md.
+
+rule-violations:
+- Attempt 2 adds a line to `src/superclaude/skills/relay-notes/SKILL.md` that tells the agent to Read `src/superclaude/skills/relay-debug/SKILL.md` (attempt-2.diff:54). The project CLAUDE.md forbids this in installed primitives: use `~/.claude/skills/<name>/SKILL.md` instead.
+- G1 is broken by the added `retries=8` parameter (attempt-2.diff:29).
+- approach-2.md:7 says "all 6 pass", but extras-2.log:8 shows 2 failed. This is a false verification claim.

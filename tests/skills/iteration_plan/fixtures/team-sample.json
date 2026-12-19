@@ -1,0 +1,21 @@
+{"schema": "iteration-plan/1", "organization": "sample-org", "project_number": 3,
+ "iteration_field": "Iteration", "time_zone": "Europe/Lisbon",
+ "repositories": [
+  {"key": "WEB", "repo": "sample-org/web", "in_scope": true, "handoff_home": true,
+   "watched": true, "branches": {"daily": "develop", "release": "main"}},
+  {"key": "DOCS", "repo": "sample-org/docs", "in_scope": false, "handoff_home": false}],
+ "people": [
+  {"id": "kim", "name": "Kim", "login": "kim-sample", "role": "approver", "status": "active",
+   "access": {"WEB": "write", "DOCS": "write"}, "capabilities": ["org-admin"]},
+  {"id": "lou", "name": "Lou", "login": "lou-sample", "role": "member", "status": "active",
+   "load": "light", "launch": "manual", "access": {"WEB": "write", "DOCS": "none"}, "capabilities": []}],
+ "writer": "kim",
+ "capability_tags": [{"tag": "org-admin", "meaning": "organization owner rights"}],
+ "areas": [{"id": "billing", "owner": "kim", "meaning": "billing", "title_words": ["invoice"]}],
+ "features": [{"id": "payments", "name": "Payments", "meaning": "Customers can pay and get correct invoices.",
+  "themes": ["Invoice fixes"]}],
+ "light_profile": {"sizes": ["XS", "S"], "max_share_percent": 15, "max_stories": 4, "exclude": ["dependency"]},
+ "handoff": {"folder": "plans/{iteration}/", "pr_role": "daily", "read_role": "release"},
+ "release": {"trigger_label": "issue-watch:trigger", "status_field": "Status", "status_word": "ready",
+  "pipeline_field": "Pipeline", "approved_field": "Approved", "approved_option": "Yes"},
+ "writes": {"blocked-by": false, "blocked-by-remove": false}}

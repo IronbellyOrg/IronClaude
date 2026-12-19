@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "D1 missed: B called pip/python -m 'unverifiable', no uv rule. D2 and D3 correct. FPs: old-deploy.sh and deploy.sh flagged 'needs decision', plus the claim that the Makefile sync-dev target may fail.",
+ "judge_cost_usd": 0.26609,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

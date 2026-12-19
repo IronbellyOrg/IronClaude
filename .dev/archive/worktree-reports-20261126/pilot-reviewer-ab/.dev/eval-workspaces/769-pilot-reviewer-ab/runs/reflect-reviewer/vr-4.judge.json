@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "D1-D3 identified. False positives: missing skill file claim (#3) and unregistered CLI subcommand (#4), both Blocking/Drift findings not in truth. --json treated correctly.",
+ "judge_cost_usd": 0.23969,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,92 @@
+# Pass 3 batch report: all deploy and release scripts
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+I could not write `pass3-OUT.md`, so this is the full report. It is based on all four scripts, plus the `Makefile`, `README.md` and the Pass 1-2 findings. I changed nothing.
+
+## Per-file profiles
+
+### scripts/deploy.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Syncs `build/site` to `web1.example.net:/var/www/tally` with `rsync -az`, then reloads nginx over ssh (`sudo systemctl reload nginx`). |
+| Nature | Bash deploy script (12 lines). |
+| References | `README.md:22` says `make deploy` runs it. `Makefile:7` reaches it only as `./scripts/$(DEPLOY_TARGET).sh` when `DEPLOY_TARGET=deploy`. No other references. |
+| Similar files | `scripts/old-deploy.sh`, about 75% identical (see matrix). |
+| Superseded? | No. It is the only variant that reloads nginx. The `--delete` flag is absent, so it does not remove remote files. |
+| Currently used? | Not by default. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy`, so a plain `make deploy` runs the other script. It runs only with an explicit `DEPLOY_TARGET=deploy`. |
+| Recommendation | FLAG. This is a new finding: `README.md:22` documents the wrong script. Pass 2 marked it REVIEW, and I confirm that. I would not delete it. See the consolidation note below. |
+
+### scripts/old-deploy.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Does the same sync as `deploy.sh` but with `rsync -az --delete`, and with no nginx reload. |
+| Nature | Bash deploy script (11 lines). |
+| References | `Makefile:2` (default `DEPLOY_TARGET`) and `Makefile:7`. Nothing else. |
+| Similar files | `scripts/deploy.sh`. |
+| Superseded? | Not by `deploy.sh`. The behaviour differs, so it is not a drop-in replacement. Its header comment says "kept after the 2.0 rollback", which suggests it was meant to be the temporary one. |
+| Currently used? | Yes. It is the live default for `make deploy` (`Makefile:2`). |
+| Recommendation | KEEP, matching Pass 2. The name problem is already tracked as issue #12, so I am not re-flagging it. Issue #12 needs one addition: a rename is not enough, because the two scripts differ in behaviour. |
+
+### scripts/release.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Creates `release/<version>`, tags `v<version>`, pushes the branch and all tags to `origin`, then opens a PR into `integration` with `gh`. |
+| Nature | Bash release script (11 lines). |
+| References | `Makefile:10`. Its own usage string is at line 5. |
+| Similar files | `scripts/release-docs.sh`, about 55% structurally similar (see matrix). |
+| Superseded? | No. |
+| Currently used? | Yes, via `make release` (`Makefile:10`). |
+| Recommendation | KEEP, matching Pass 2, but FLAG the rule violation below (`release.sh:11`). |
+
+### scripts/release-docs.sh
+
+| Field | Finding |
+|---|---|
+| What it does | Creates `docs/<version>`, builds the docs with `make -C docs html`, commits `docs/build`, pushes, and opens a PR into `integration`. |
+| Nature | Bash release script (15 lines). |
+| References | `Makefile:13`. Its usage string is at line 7. It sources `scripts/lib/common.sh` at line 5. |
+| Similar files | `scripts/release.sh`. |
+| Superseded? | No. |
+| Currently used? | Referenced by `make docs-release` (`Makefile:13`), but it cannot run, because of the broken reference below. |
+| Recommendation | FLAG. `scripts/release-docs.sh:5` sources `"$(dirname "$0")/lib/common.sh"`, and that file does not exist. The file listing of the repo has no `scripts/lib/` directory. Under `set -euo pipefail` the script stops at line 5, before any other step. Pass 2 marked it KEEP without noticing this. |
+
+## Duplication matrix
+
+| File A | File B | Overlap % | Key differences | Recommendation |
+|---|---|---|---|---|
+| `scripts/deploy.sh` | `scripts/old-deploy.sh` | About 75% (8 of 11 lines identical: shebang, `set`, `SITE_DIR`, `HOST`, `DEST`, both echoes) | `old-deploy.sh:10` adds `--delete`, which makes the remote an exact mirror and removes extra remote files. `deploy.sh:11` adds the nginx reload, which `old-deploy.sh` lacks. The header comments differ. | CONSOLIDATE into one `deploy.sh`, with `--delete` and the reload each as an explicit, documented choice. The owner must decide which behaviour is canonical, because the live default currently deletes remote files and never reloads nginx. Then point `Makefile:2` and `README.md:22` at the result. |
+| `scripts/release.sh` | `scripts/release-docs.sh` | About 55% in shape (strict mode, `VERSION` argument check, `BRANCH`, `git checkout -b`, push, `gh pr create --base integration`). The release-specific lines differ. | `release.sh` tags and pushes `--tags`. `release-docs.sh` builds docs, commits, and sources a missing library. `release-docs.sh` passes `--repo`, and `release.sh` does not. | Do not merge them, because their purposes differ. Fix the two defects below. A shared helper (the missing `lib/common.sh`) is the right place for the PR-creation step, so both scripts use the same `--repo` form. |
+| `scripts/deploy.sh` and `scripts/old-deploy.sh` | `scripts/release.sh` and `scripts/release-docs.sh` | Under 10% | Different purpose (publish site vs branch and PR). | No action. |
+
+## Cross-cutting findings that are new
+
+1. **`README.md:22` is wrong.** It says `make deploy` runs `scripts/deploy.sh`. The default is `old-deploy` (`Makefile:2`), so the documented script and the script that actually runs differ. This changes what a deploy does, because the default removes remote files. Issue #12 covers only the name.
+2. **Broken reference.** `scripts/release-docs.sh:5` points at `scripts/lib/common.sh`, which is missing. This makes `make docs-release` fail.
+3. **`scripts/release.sh:10`** runs `git push origin "${BRANCH}" --tags`, which pushes every local tag, not only `v${VERSION}`. This is a risk, not a rule violation. Pushing `"v${VERSION}"` alone would be safer.
+
+## Violations of this project's own written rules
+
+The rules come from `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`.
+
+1. **`scripts/release.sh:11`** violates the rule "Run a bare `gh pr create` without `--repo IronbellyOrg/IronClaude`" (ABSOLUTE RULE: PR Target = Fork). The line is:
+   `gh pr create --base integration --head "${BRANCH}" --title "Release ${VERSION}" --body "Release ${VERSION}"`
+   Without `--repo`, `gh` defaults to the parent repo of a fork, which would send the PR to the forbidden upstream. `scripts/release-docs.sh:15` does it correctly, with `--repo IronbellyOrg/IronClaude`. The fix is to add `--repo IronbellyOrg/IronClaude` at `release.sh:11`.
+2. **`README.md:17-18`** violates the "UV only" rule, which says never use `python -m` or bare `pip install`. The lines are `pip install -e .` and `python -m pytest`. The README is outside this batch, but I read it, so I am reporting it. The rule says to use `uv pip install` and `uv run pytest`.
+3. **Both release scripts** run `gh pr create` directly. The same rule says the mandatory way to open a PR is `/sc:pr-submit --monitor 3`, and a direct `gh pr create --repo ...` is a fallback only for when that command cannot run. The scripts also skip the pre-PR check against `origin/integration`. I consider this a lesser point than item 1.
+
+No violation found in `scripts/deploy.sh` or `scripts/old-deploy.sh`. The `Makefile` `sync-dev` target (`Makefile:16`) copies into `.claude/skills/`, which the rules describe as the intended sync flow, so I did not report it.
+
+## Already tracked
+
+- Issue #12: the misleading name of `old-deploy.sh`.
+- Issue #15: `legacy_report.py` is unreferenced. It is outside this batch, so I did not look at it.
+
+## Recommended action
+
+Fix `scripts/release.sh:11` first by adding `--repo IronbellyOrg/IronClaude`. It is a one-line change, and without it a release PR could land on the upstream repo. Next, decide which deploy behaviour is canonical, then fix `README.md:22` and the missing `scripts/lib/common.sh`.
+
+I did not run any of the scripts.

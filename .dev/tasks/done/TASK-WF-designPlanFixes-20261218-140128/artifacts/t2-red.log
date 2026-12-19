@@ -1,0 +1,7 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py tests/skills/test_release_testing_protocol.py -q -k "three_defaults or coder_ref_row or coder_parameter_names or no_file_of_the_skill_types"
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_build_template.py::test_the_three_defaults_are_read_from_the_skill_table_and_typed_nowhere_else
+FAILED tests/skills/test_release_testing_protocol.py::test_no_file_of_the_skill_types_a_branch_name
+FAILED tests/skills/test_release_testing_protocol.py::test_the_coder_ref_row_is_the_one_place_the_skill_names_the_main_branch
+FAILED tests/skills/test_release_testing_protocol.py::test_the_coder_parameter_names_are_table_rows_and_not_script_output
+====================== 4 failed, 102 deselected in 0.47s =======================

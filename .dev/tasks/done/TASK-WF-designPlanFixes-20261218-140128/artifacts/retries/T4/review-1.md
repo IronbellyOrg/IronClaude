@@ -1,0 +1,4 @@
+e870f8659026cdb092a28ca6040d391c42e7f3bf tree=42e90d86f60b48789418243f238b1fac99fd74d3
+AC marks: T4.AC1 met, T4.AC2 met, T4.AC3 met, T4.AC4 met (reviewer reply); finding F1.1 is attached to scope
+F1.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/build-template.sh:165 anchor="a timeout or another failure for a scheduled run is not skipped" chk=n,n,n,y family=timeout-not-skipped fix=add a check that the exit code is not 124 to the skip condition and add a test where the read of an old scheduled run times out with the words log not found in its partial output covers="a timeout or another failure for a scheduled run is not skipped" first=A1 origin=new: the skip decision reads only the text of the answer and never the timeout exit code, so a timed-out read whose partial output holds log not found would be skipped
+F1.1 resolved

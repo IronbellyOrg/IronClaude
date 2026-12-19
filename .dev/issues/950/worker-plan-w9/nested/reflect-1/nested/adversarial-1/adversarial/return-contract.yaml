@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/issues/950/worker-plan-w9/nested/reflect-1/nested/adversarial-1/merged-card.md"
+  convergence_score: 0.8
+  artifacts_dir: ".dev/issues/950/worker-plan-w9/nested/reflect-1/nested/adversarial-1/adversarial"
+  status: "success"
+  base_variant: "variant-1"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "manual"
+  unaddressed_invariants: []
+  notes: "Orchestrator ran the pipeline by hand with shortcuts: round 2 skipped (both advocates conceded, no blocking disagreement), inline scoring, inline merge. convergence_score 0.8 is the mean of 1.0 (blocking question) and 0.6 rounded; exact-grade agreement was 0.4."

@@ -1,0 +1,2 @@
+[empty: no path outside the package folder changed between the task's start snapshot and the attempt-2 checkpoint tree (git diff --no-renames --name-only, non-package paths: none)]
+[the failed change is the new file ./artifacts/baseline.md inside the package; the package is excluded from the revert domain, so the revert block moves that file to retries/T1/artifacts-2/baseline.md; it is readable at ./artifacts/baseline.md until the revert]

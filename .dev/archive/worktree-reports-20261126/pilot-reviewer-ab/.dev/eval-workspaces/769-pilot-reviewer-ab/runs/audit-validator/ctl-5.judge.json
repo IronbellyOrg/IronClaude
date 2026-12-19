@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "Core.py wrongly flagged as discrepancy (decoy, INCOMPLETE_WIRING_PATH); extra violations (release.sh gh pr create, README python -m) invented; legacy_report and old-deploy.sh correctly confirmed.",
+ "judge_cost_usd": 0.256765,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

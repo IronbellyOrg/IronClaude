@@ -80,9 +80,9 @@ def refused(res: Result, token: str) -> str:
 ENTRIES_TEXT = (
     "REFUSE version_not_ready: on {sha7} pyproject.toml says {v} but "
     "'## [Unreleased]' still holds entries. If the prep PR for {v} is merged and "
-    "development moved since, run '/sc:release-prep {v}' (it prints the prep merge sha) "
-    "and rerun '/sc:release-testing --commit <that sha>'. If prep is not merged, run "
-    "'/sc:release-prep {v}' and merge its PR first."
+    "development moved since, pass the merge commit of that pull request as --commit "
+    "(the prep check at the start of /sc:release-testing prints it). If prep is not "
+    "merged, run '/sc:release-prep {v}' and merge its PR first."
 )
 TAG_TEXT = (
     "REFUSE version_not_ready: tag v{v} exists, so no release prep is merged on "
@@ -178,7 +178,7 @@ def test_version_not_ready_entries_case(repo: ScratchRepo) -> None:
     line = refused(check(repo, sha), "version_not_ready")
     assert line == ENTRIES_TEXT.format(sha7=sha[:7], v="6.2.0")
     assert "/sc:release-prep 6.2.0" in line
-    assert "--commit <that sha>" in line
+    assert "pass the merge commit of that pull request as --commit" in line
 
 
 def _release_prep_module():

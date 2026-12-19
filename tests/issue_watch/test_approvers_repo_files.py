@@ -21,6 +21,7 @@ CODEOWNERS = ROOT / ".github" / "CODEOWNERS"
 EXPECTED = {
     "IronClaude.txt": frozenset({193966884, 254764696, 7361222}),
     "Coder.txt": frozenset({193966884, 7361222}),
+    "GFxAI.txt": frozenset({193966884, 254764696, 7361222}),
 }
 OWNER_LINES = (
     "/.github/issue-watch-approvers/ @ironbelly",  # the list folder

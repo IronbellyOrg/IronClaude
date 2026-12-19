@@ -1,0 +1,41 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker.** The proposal breaks an explicit scope constraint and targets a root cause that the source does not support.
+
+## Findings
+
+1. **Blocker: the cited evidence is false, so the root-cause claim is wrong.**
+   - The proposal says `normalize()` only trims. It cites `sync.py:7` as `return tag.strip()`.
+   - The actual line at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` is `return tag.strip().lower()`. The docstring on line 6 also says "trimmed and lower-case".
+   - Change step 1 is therefore a no-op. It would not fix anything.
+
+2. **Blocker: the proposal misses the actual defect.**
+   - At `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:15`, the lookup is `cache.has(tag)` with the raw tag.
+   - Lines 17 and 18 upload and store `normalize(tag)`. The cache holds `release`, but the lookup asks for `Release`, so the check misses on every run.
+   - This matches the brief:
+     - O3: the cache holds `["release"]`.
+     - O2: a second run re-uploads.
+     - O4: a lower-case input dedupes, because raw equals normalized.
+   - The minimal fix is `cache.has(normalize(tag))` at `sync.py:15`. It needs no cache change.
+   - The proposal cites `cache.py:17` (`return key in self.keys`) as evidence. That line is correct, but it only shows exact comparison. It does not show a bug in the cache.
+
+3. **Blocker: the proposal violates the brief's scope.**
+   - The brief says not to change `CACHE_FORMAT` or the file layout, and that existing format-1 cache files must keep working.
+   - Change step 2 sets `CACHE_FORMAT = 2` at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/cache.py:5`. It also makes `SeenCache` ignore every format-1 file.
+   - Existing users would have their whole cache dropped and every tag re-uploaded once. That is a data-affecting regression, and the proposal adds it for no benefit.
+
+4. **Medium: the proposed test cannot show the bug is fixed.**
+   - The test described is "`Release` then `release` uploads once".
+   - Because of finding 1, the current code already normalizes on save. This sequence passes or fails for reasons unrelated to the real defect.
+   - The test should run `Release` twice against one cache path, and it should assert a second-run count of 0. That matches O1 and O2.
+
+5. **Medium: `runs-in` is `unknown` and no docs were found.** The hypothesis was accepted without reading the source line it cites, and finding 1 shows that reading would have caught the error.
+
+## Rule violations
+
+- **Project CLAUDE.md, "PR Target = Fork":** the rollout step `gh pr create --base integration --head fix/tag-dedupe ...` has no `--repo IronbellyOrg/IronClaude`. The rule forbids a bare `gh pr create` because it defaults to the upstream parent. The rule says to use `/sc:pr-submit --monitor 3`, with the `--repo`-pinned command only as a fallback.
+- **Brief scope constraint:** changing `CACHE_FORMAT` (finding 3).
+
+## Pending or missing
+
+I did not execute anything, per my role. The parent should confirm the fix by running `tagsync run --tags Release` twice after changing `sync.py:15`. The expected output is `uploaded 1`, then `uploaded 0`.

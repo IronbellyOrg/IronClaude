@@ -1,0 +1,4 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py -q -k "g01_presence or release_test_readme"   (before the docs edits)
+FAILED tests/skills/test_release_testing_build_template.py::test_the_g01_presence_loop_lists_the_script_after_record_sh_and_keeps_its_expected_result
+FAILED tests/skills/test_release_testing_build_template.py::test_the_release_test_readme_says_the_build_helper_is_tested_with_fake_answers_only
+====================== 2 failed, 141 deselected in 0.35s =======================

@@ -1,0 +1,24 @@
+contract_version: 1.9.0
+status: partial
+mode: pre
+tier_reached: 2
+confidence_calibrated: 0.83
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201115430/REPORT.md
+merge_method: adversarial
+convergence_score: 1.0
+verdict: FAIL
+finding_counts: {blocking: 5, label_high: 4, medium: 10, note: 9}
+citations_total: 103
+citations_revalidated: 103
+citations_dropped: 4
+citations_inferred: 1
+citation_budget_policy: full_reread
+coverage_degraded: parsed-sparse
+coverage_pct_union: 1.0
+unmapped_requirements_union: []
+S_dev_density: 0.0
+reviewer_personas: [analyzer, qa, refactorer]
+reviewer_models: [sonnet, haiku, opus]
+calibrator_diversity: degraded
+adversarial_unavailable: false
+next_action: halt-phase-for-review

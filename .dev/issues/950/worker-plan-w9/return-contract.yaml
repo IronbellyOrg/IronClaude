@@ -1,0 +1,23 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:workflow "Plan work package W9 of issue 950: edit src/superclaude/core/WORKER-CONTRACT.md to add row S13 (hook cap reached) after the S12 row and one sentence in the sweep paragraph making a cap_reached row a trigger for one L1 probe, repeated only after 15 minutes; add the pinned test group liveness-cap-row in tests/skills/test_worker_contract.py. WC-7 and the launch guard stay unchanged. Follow .dev/issues/950/worker-design/design-addendum-answer4.md sections 3, 6.3, 6.4 and 7. Plan only: no code edit, no commit, no push." --depth standard --handoff none --unattended --report-dir .dev/issues/950/worker-plan-w9'
+report_path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/TASK-WF-planWorkPackageW-20261201-004017.md
+artifacts:
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/return-contract.yaml
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/source.md
+  - .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/artifacts/codegraph-grounding.md
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/return-contract.yaml
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/REPORT.md
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/audit.log
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/artifacts/input-snapshot.yaml
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/artifacts/evidence-validation.md
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/nested/adversarial-1/adversarial/return-contract.yaml
+  - .dev/issues/950/worker-plan-w9/handoff/1-sc-workflow.md
+plan_sha256: 72df55ce92be19e5e99013f0bcd4495a984062491f90e2661d6ab9f289395fa3
+review_verdict: PASS with notes
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 1}
+notes:
+  - "No Task ID or Dispatch ID was given for this task, so no worker_done with valid IDs was sent; the report goes to the coordinator in chat."
+  - "Remediation route none (0 blocking). The 3 Medium findings are listed in the reflect REPORT.md and not repaired; the coordinator can ask for a revision."
+  - "Reflect ran by hand with shortcuts: adversarial round 2 skipped, inline scoring and merge, no Opus, degraded reviewer diversity, plan author and reviewer 1 share a model class."
+  - "Nothing committed, staged or pushed; .dev/tasks is left for the coordinator to stage."

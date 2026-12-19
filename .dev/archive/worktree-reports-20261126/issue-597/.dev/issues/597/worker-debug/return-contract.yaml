@@ -1,0 +1,69 @@
+# Worker contract schema: ~/.claude/WORKER-CONTRACT.md WC-4
+worker_contract_version: "1"
+worker_status: blocked
+command: '/sc:troubleshoot "issue 597 @.dev/issues/597/issue-summary.md" --unattended --report-dir .dev/issues/597/worker-debug'
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-597/.dev/issues/597/worker-debug/REPORT.md
+artifacts:
+  - .dev/issues/597/worker-debug/audit.log
+  - .dev/issues/597/worker-debug/REPORT.md.draft
+  - .dev/issues/597/worker-debug/doc-context.md
+  - .dev/issues/597/worker-debug/diagnosability-context.md
+  - .dev/issues/597/worker-debug/diagnosability-tasklist.md
+  - .dev/issues/597/worker-debug/diagnosability-rounds.json
+  - .dev/issues/597/worker-debug/execution-locus.md
+  - .dev/issues/597/worker-debug/producers.md
+  - .dev/issues/597/worker-debug/tier1-callers.md
+  - .dev/issues/597/worker-debug/tier1-observation.md
+  - .dev/issues/597/worker-debug/wave1_5-branch-A.md
+  - .dev/issues/597/worker-debug/wave1_5-branch-B.md
+  - .dev/issues/597/worker-debug/wave1_5-branch-C.md
+  - .dev/issues/597/worker-debug/wave1_6-branch-A.md
+  - .dev/issues/597/worker-debug/wave1_6-branch-B.md
+  - .dev/issues/597/worker-debug/update-round.py
+  - .dev/issues/597/worker-debug/evidence-validation.md
+  - .dev/issues/597/worker-debug/handoff/1-troubleshoot.md
+  - .dev/troubleshoot/diagnosability-rounds.json
+  - .dev/troubleshoot/diagnosability-rounds.lock
+blocked_question: 'Can the original session transcript, with effective tools, delegate and first tool/error events, be supplied, or a separate current captured run be authorized?'
+status: blocked
+tier_reached: 1
+confidence: 0.0
+confidence_provenance: 'Unestablished causal confidence; no hypothesis/calibration on hard-stop path.'
+reason: 'Historical tool/delegate event sequence unavailable in supplied artifacts; capture-capability stop, not a claim that future capture is impossible.'
+test_is_wrong: false
+test_file_path: null
+behavior_is_documented: false
+doc_context_card_path: .dev/issues/597/worker-debug/doc-context.md
+diagnosability_verdict: insufficient
+diagnosability_context_card_path: .dev/issues/597/worker-debug/diagnosability-context.md
+diagnosability_tasklist_path: .dev/issues/597/worker-debug/diagnosability-tasklist.md
+diagnosability_hard_stop: true
+contract_version: 1.2.0
+execution_locus_card_path: /home/coder/workspaces/worktrees/IronClaude/issue-597/.dev/issues/597/worker-debug/execution-locus.md
+verdict_source: null
+hypothesis_cards: []
+remediation_route: null
+plan_path: null
+remediation_offered: false
+remediation_accepted: false
+recommended_escalation: halt
+tasklist_insertion_path: null
+remediation_target: none
+root_cause_summary: ''
+solution_summary: ''
+pipeline_hardening_applicable: false
+pipeline_hardening_verdict: not_applicable
+pipeline_hardening_assessment: 'HC0 not run; applicability unassessed. Default enum is not a closure finding.'
+waiver_status: none
+backtest_status: not_run
+off_path_review_decision: not_required
+runtime_entrypoint_card_path: null
+contract_ledger_path: null
+unmask_sweep_path: null
+effective_input_card_path: null
+known_escapes_caught: []
+validation_verdict: PASS
+validation_scope: 'Publication validity only, seven evidence items verified; no routing-correctness or causality certification.'
+plan_approval: not_reached
+outward_actions: none
+local_commit: not_authorized

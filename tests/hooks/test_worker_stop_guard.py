@@ -123,6 +123,26 @@ def test_script_text_names_only_the_worker_list_verb_and_no_transcript():
         assert f"orca orchestration {verb}" not in text
 
 
+NONCE = "0123456789abcdef0123456789abcdef"
+
+
+def test_the_stop_text_asks_for_worker_done_and_the_brief_shows_the_call():
+    """Issue 1446: the report the Stop text asks for is a call the launch brief documents."""
+    from superclaude.cli.issue_pipeline import brief
+
+    block = re.search(r"^WSG_BLOCK_TEXT='(.*)'$", HOOK.read_text(), re.M)
+    assert block is not None
+    assert "send worker_done when you are finished." in block.group(1)
+    assert "If worker_done was already sent, answer with one line and stop." in (
+        block.group(1)
+    )
+    text = brief.build(9, "plan", None, NONCE, "full-submit")
+    report = [line for line in text.splitlines() if line.startswith("Report:")]
+    assert len(report) == 1
+    spans = re.findall(r"`(orca orchestration send --from [^`\n]*)`", report[0])
+    assert len(spans) == 1 and "--type worker_done" in spans[0]
+
+
 # --- filters: nothing is written ---------------------------------------------
 
 

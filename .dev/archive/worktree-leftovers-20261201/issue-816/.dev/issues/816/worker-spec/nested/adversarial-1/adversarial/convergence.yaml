@@ -1,0 +1,43 @@
+# Convergence result for the issue 816 requirements-spec debate (standard depth, blind, Mode B)
+convergence_debated: 1.00
+coverage: 0.90
+strict: 0.90
+agreed: 72
+debated: 72
+total: 80
+status: BLOCKED_BY_INVARIANTS
+blocking_invariants:
+  - INV-001
+  - INV-025
+warning_invariants:
+  - INV-019
+  - INV-027
+unresolved_points: []
+undebated_points:
+  - S-007
+  - S-008
+  - S-011
+  - S-012
+  - C-019
+  - C-024
+  - C-026
+  - C-031
+per_level:
+  L1:
+    debated: 5
+    agreed: 5
+  L2:
+    debated: 30
+    agreed: 30
+  L3:
+    debated: 37
+    agreed: 37
+# Added by the orchestrator after reading the scoring matrix: points counted as agreed (2 of 3)
+# that carry a written objection from the third advocate. They stay visible as unresolved conflicts.
+dissent_points:
+  - C-012
+  - X-013
+  - C-015
+  - C-016
+  - X-006
+convergence_note: "1.00 is the 2-of-3 rule over debated points only; 8 points were never debated; the five dissent points above and the two HIGH invariants (INV-001, INV-025) keep the result from being a clean convergence."

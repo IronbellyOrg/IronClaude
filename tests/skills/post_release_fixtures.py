@@ -125,6 +125,21 @@ def run_resolve(cwd: Path, *args: str) -> tuple[str, str, dict, int]:
     return parts[1], parts[2], fields, result.returncode
 
 
+def run_resolve_lines(cwd: Path, *args: str) -> tuple[list[str], int]:
+    """Run the resolver; returns (every non-empty output line, exit code).
+
+    For the one subcommand that prints a list, `drift`: `run_resolve` asserts one line per call.
+    """
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        cwd=cwd,
+        env=env(),
+        text=True,
+        capture_output=True,
+    )
+    return [ln for ln in result.stdout.splitlines() if ln.strip()], result.returncode
+
+
 def snapshot(repo: Path) -> tuple[str, str]:
     """Every ref and every tag name: what a read-only subcommand must leave alone."""
     return (

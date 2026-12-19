@@ -1,0 +1,28 @@
+{
+  "repo": "IronbellyOrg/IronClaude",
+  "issue": 1319,
+  "project_id": null,
+  "items": [
+    {
+      "item": "assignee",
+      "state": "already",
+      "detail": "assignee @ironbelly"
+    },
+    {
+      "item": "label",
+      "state": "already",
+      "detail": "label issue-watch:trigger"
+    },
+    {
+      "item": "Status",
+      "state": "not set",
+      "detail": "Status Spec: issue is already approved"
+    },
+    {
+      "item": "Pipeline",
+      "state": "not set",
+      "detail": "Pipeline Full Submit: issue is already approved"
+    }
+  ],
+  "prepare": "partial"
+}

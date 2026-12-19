@@ -1,0 +1,11 @@
+$ uv run pytest tests/commands/test_release_testing_command.py tests/skills/test_release_testing_protocol.py -q   (before the SKILL.md and command edits)
+FAILED tests/commands/test_release_testing_command.py::test_frontmatter_fields
+FAILED tests/commands/test_release_testing_command.py::test_options_table_lists_exactly_the_four_arguments
+FAILED tests/commands/test_release_testing_command.py::test_options_agree_with_the_skill_text
+FAILED tests/commands/test_release_testing_command.py::test_stop_rules_come_before_activation
+FAILED tests/commands/test_release_testing_command.py::test_the_two_coder_options_name_the_skill_settings_and_type_no_value
+FAILED tests/commands/test_release_testing_command.py::test_the_opening_list_names_the_template_build_after_the_promotes_bullet
+FAILED tests/commands/test_release_testing_command.py::test_the_boundaries_carry_the_template_build_and_its_exceptions
+FAILED tests/commands/test_release_testing_command.py::test_the_outputs_say_the_result_block_is_unchanged_and_the_build_is_said_in_plain_words
+FAILED tests/skills/test_release_testing_protocol.py::test_the_build_template_exception_is_in_both_files_and_no_sentence_hides_it
+========================= 9 failed, 86 passed in 2.81s =========================

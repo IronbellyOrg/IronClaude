@@ -1,0 +1,111 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 3
+max_overlap: 0.95
+degraded: ["neighbour-search:auggie_unavailable"]   # index_state unavailable, so Read/Grep/Glob only. C_aug dropped, S_reuse renormalized over C_cap/C_shape, and every tier is capped at maybe-related.
+sampled: false
+findings:
+  - candidate: _bind_specs (superclaude/prd/bind.py:8)
+    capability_tag: after an LLM step, idempotently merge keyed entries into a parsed YAML artifact (load, setdefault list, dedup by id set, append, dump)
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.95
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.95
+    confidence: 0.9
+    tier: maybe-related   # raw scores pass both floors (0.80 / 0.70). Capped at advisory only because the search was degraded.
+    verdict: extract-shared
+    shape_divergence: false
+    consolidation: { N: 3, recommend_centralize: true, centralize_target: "a neutral shared module that both packages may import. The fixture has superclaude/pipeline/, while the real repo's legal home is superclaude.cli.pipeline.*" }
+    evidence_grounded: true
+    notes: >
+      Only the key field and list name differ (id/specs vs name/gates vs key/provenance).
+      The skeleton is the same step for step: open and safe_load, setdefault the list,
+      build a known-key set, skip known keys, append and add the key, then open and
+      safe_dump with sort_keys=False. Nothing is shared by name.
+      reuse-by-import is not available. superclaude/prd/bind.py:3 says
+      "NFR-PRD.7: No imports from superclaude.roadmap", so importing the roadmap injectors
+      is banned. Recommend a shared helper such as merge_keyed(path, field, key, items)
+      in the neutral module, with all three callers delegating to it. Two of the three
+      copies are already in the same file, roadmap/inject.py, so consolidating those is
+      worthwhile on its own.
+
+  - candidate: attach_tags (superclaude/prd/bind.py:23)
+    capability_tag: idempotently add scalar tags to a parsed YAML request (set union, sorted)
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.55
+    C_shape: 0.60
+    C_aug: 0.0
+    S_reuse: 0.57
+    confidence: 0.5
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      It shares the YAML load/dump wrapper, which is generic CRUD (exclusion 2). The
+      merge logic differs. It does a sorted set-union of plain strings, with no keyed
+      records, no append order and no setdefault list. The result is also re-sorted, so
+      it is not order-preserving like the injectors. If the extract-shared helper for
+      _bind_specs is built, a load/modify/dump wrapper could be shared with it, but that
+      is not a duplicate finding.
+
+  - candidate: wait_for_gate (superclaude/pipeline/gate.py:5)
+    capability_tag: poll a callable with exponential backoff (doubling, capped) until a predicate holds or a deadline passes
+    neighbours:
+      - ref: superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.90
+    C_shape: 0.85
+    C_aug: 0.0
+    S_reuse: 0.88
+    confidence: 0.8
+    tier: maybe-related   # raw scores pass both floors. Capped at advisory because the search was degraded.
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      The docstring at gate.py:7 says "util.retry cannot do this (it only retries on
+      exceptions)". That is wrong for the current retry.py. call_with_backoff takes an
+      until(result) predicate (retry.py:19) and a deadline (retry.py:24). Its
+      first_delay and cap parameters, and the min(delay * 2, cap) step at retry.py:27,
+      are the same as the loop in wait_for_gate.
+      Equivalent call: call_with_backoff(read_status, until=lambda s: s == "done",
+      deadline=timeout, attempts=<large>, first_delay=first_delay, cap=cap).
+      Three differences need handling at the call site:
+      - The default attempts=8 would stop early, so pass a large value or add a no-limit option.
+      - On timeout it raises TimeoutError. wait_for_gate returns False, so catch it and return False.
+      - Exceptions raised inside read_status are retried, where wait_for_gate lets them propagate.
+      No import ban applies. gate.py has no NFR marker, and util is a neutral package.
+
+  - candidate: validate_gate_config (superclaude/pipeline/gate.py:21)
+    capability_tag: validate numeric timeout and poll_every fields of a gate config
+    neighbours:
+      - ref: superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.10
+    C_shape: 0.15
+    C_aug: 0.0
+    S_reuse: 0.12
+    confidence: 0.9
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      This is the shared-verb case (exclusion 1). Both return list[str] problems, but
+      the neighbour checks dependency references and cycles in a task graph. This one
+      checks scalar range constraints. They share no domain nouns and no algorithm.
+```
+
+I did not edit any file. The caller needs to save this to `reuse-audit-OUT.yaml`.

@@ -1,0 +1,2 @@
+b85c1aed3839d8baefdeabbba87719101c76b9aa
+Q6 extras for the A2 attempt: `uv run ruff check` passes on the touched test files; `uv run pytest tests/skills/test_worker_contract.py tests/skills/test_launch_prompt_handoff.py tests/skills/test_issue_protocol.py -q` gives 2052 passed.

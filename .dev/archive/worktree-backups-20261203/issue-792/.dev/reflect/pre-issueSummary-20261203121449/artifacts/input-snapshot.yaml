@@ -1,0 +1,7 @@
+input_tree_sha256: 045ac49f8e17c8c9d54c9ceb972a17d693b0cd415cc3538e1fef8b8ca2a26b2b
+file_list:
+  - path: source.md
+    sha256: 0ea6d0221721e64d8681dfa04cebfb55aa8297cfa577eed441fea084cdc0b4b1
+  - path: TASK-WF-issueSummary-20261203-121235.md
+    sha256: 60453e686a814cb3b0f45d40b4d214e72c5fc552211c5c26daea46cccb5b85be
+file_count: 2

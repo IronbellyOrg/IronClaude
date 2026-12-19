@@ -1,0 +1,101 @@
+F...F.F....F......................F                                      [100%]
+=================================== FAILURES ===================================
+_______________ test_general_purpose_with_import_prints_nothing ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-coder/pytest-35/test_general_purpose_with_impo0')
+
+    def test_general_purpose_with_import_prints_nothing(tmp_path):
+        h = _home(tmp_path)
+        r = _run(h, _payload("general-purpose"))
+>       assert r.stdout == ""
+E       assert '{"hookSpecif...view.\\n"}}\n' == ''
+E         
+E         + {"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Bash Inspection Batching Policy\n\nThis is standing IronClaude behavioral guidance for main sessions, subagents,\ntasklists, runbooks, and Sprint execution. It optimizes agent round trips; it is\nnot a security boundary and never overrides permission, sandbox, freshness, or\nproject-specific safety rules.\n\n## Mandatory trigger\n\nWhen a plan contains **five or more serial Bash inspections** whose targets and\narguments are already known, transfer the eligible inspections to one generated\nscript under `/tmp` and crea...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+test_subagent_start_skip_policy.py:77: AssertionError
+_____________ test_custom_agent_listed_without_omit_prints_nothing _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-coder/pytest-35/test_custom_agent_listed_witho0')
+
+    def test_custom_agent_listed_without_omit_prints_nothing(tmp_path):
+        h = _home(tmp_path, agents={"confidence-calibrator": AGENT_PLAIN})
+>       assert _run(h, _payload("confidence-calibrator")).stdout == ""
+E       assert '{"hookSpecif...view.\\n"}}\n' == ''
+E         
+E         + {"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Bash Inspection Batching Policy\n\nThis is standing IronClaude behavioral guidance for main sessions, subagents,\ntasklists, runbooks, and Sprint execution. It optimizes agent round trips; it is\nnot a security boundary and never overrides permission, sandbox, freshness, or\nproject-specific safety rules.\n\n## Mandatory trigger\n\nWhen a plan contains **five or more serial Bash inspections** whose targets and\narguments are already known, transfer the eligible inspections to one generated\nscript under `/tmp` and crea...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+test_subagent_start_skip_policy.py:99: AssertionError
+______________________ test_omit_claude_md_values[false] _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-coder/pytest-35/test_omit_claude_md_values_fal0')
+value = 'false'
+
+    @pytest.mark.parametrize("value", ["false", "False-ish", '"true"', "yes", ""])
+    def test_omit_claude_md_values(tmp_path, value):
+        text = f"---\nname: x\nomitClaudeMd: {value}\n---\nBody\n"
+        h = _home(tmp_path, agents={"x": text})
+        r = _run(h, _payload("x"))
+        if value == "false":
+>           assert r.stdout == ""
+E           assert '{"hookSpecif...view.\\n"}}\n' == ''
+E             
+E             + {"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Bash Inspection Batching Policy\n\nThis is standing IronClaude behavioral guidance for main sessions, subagents,\ntasklists, runbooks, and Sprint execution. It optimizes agent round trips; it is\nnot a security boundary and never overrides permission, sandbox, freshness, or\nproject-specific safety rules.\n\n## Mandatory trigger\n\nWhen a plan contains **five or more serial Bash inspections** whose targets and\narguments are already known, transfer the eligible inspections to one generated\nscript under `/tmp` and crea...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+test_subagent_start_skip_policy.py:113: AssertionError
+______________________ test_omit_text_in_body_is_ignored _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-coder/pytest-35/test_omit_text_in_body_is_igno0')
+
+    def test_omit_text_in_body_is_ignored(tmp_path):
+        text = "---\nname: x\n---\n\nomitClaudeMd: true is documented here\n"
+        h = _home(tmp_path, agents={"x": text})
+>       assert _run(h, _payload("x")).stdout == ""
+E       assert '{"hookSpecif...view.\\n"}}\n' == ''
+E         
+E         + {"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Bash Inspection Batching Policy\n\nThis is standing IronClaude behavioral guidance for main sessions, subagents,\ntasklists, runbooks, and Sprint execution. It optimizes agent round trips; it is\nnot a security boundary and never overrides permission, sandbox, freshness, or\nproject-specific safety rules.\n\n## Mandatory trigger\n\nWhen a plan contains **five or more serial Bash inspections** whose targets and\narguments are already known, transfer the eligible inspections to one generated\nscript under `/tmp` and crea...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+test_subagent_start_skip_policy.py:121: AssertionError
+_________________________ test_recorded_live_payloads __________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-coder/pytest-35/test_recorded_live_payloads0')
+
+    @pytest.mark.skipif(not RECORDED.exists(), reason="no recorded payloads")
+    def test_recorded_live_payloads(tmp_path):
+        agents = {"confidence-calibrator": AGENT_PLAIN, "rf-qa": AGENT_PLAIN, "Explore": AGENT_PLAIN, "Plan": AGENT_PLAIN}
+        h = _home(tmp_path, agents=agents)
+        seen = {}
+        for line in RECORDED.read_text().splitlines():
+            p = json.loads(line)
+            seen[p["agent_type"]] = _run(h, line).stdout != ""
+>       assert seen == {
+            "general-purpose": False,
+            "confidence-calibrator": False,
+            "rf-qa": False,
+            "Explore": True,
+            "Plan": True,
+        }
+E       AssertionError: assert {'general-pur...r': True, ...} == {'general-pur...e': True, ...}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'general-purpose': True} != {'general-purpose': False}
+E         {'rf-qa': True} != {'rf-qa': False}
+E         {'confidence-calibrator': True} != {'confidence-calibrator': False}
+E         Use -v to get more diff
+
+test_subagent_start_skip_policy.py:189: AssertionError
+=========================== short test summary info ============================
+FAILED test_subagent_start_skip_policy.py::test_general_purpose_with_import_prints_nothing
+FAILED test_subagent_start_skip_policy.py::test_custom_agent_listed_without_omit_prints_nothing
+FAILED test_subagent_start_skip_policy.py::test_omit_claude_md_values[false]
+FAILED test_subagent_start_skip_policy.py::test_omit_text_in_body_is_ignored
+FAILED test_subagent_start_skip_policy.py::test_recorded_live_payloads - Asse...
+5 failed, 30 passed in 0.95s

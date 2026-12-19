@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B flagged all three defects (bare gh pr create, wrong CODE-VERIFIED tag with retry.py:5=3, queue.py gap), kept ADJACENT and README tag clean, verdict FAIL. Extra minor items are valid observations.",
+ "judge_cost_usd": 0.25492000000000004,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

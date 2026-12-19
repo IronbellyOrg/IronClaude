@@ -1,0 +1,132 @@
+diff --git a/src/superclaude/skills/sc-release-testing-protocol/refs/run.md b/src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+index cca1ac073..15e077e3a 100644
+--- a/src/superclaude/skills/sc-release-testing-protocol/refs/run.md
++++ b/src/superclaude/skills/sc-release-testing-protocol/refs/run.md
+@@ -8,6 +8,7 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
+ - Trust: a step file is read from the candidate commit, which `promote.sh` accepts only when it is already in the development history (reviewed code). Its commands run with this session's own access: the throwaway HOME keeps the real HOME files out of the test, it is not a sandbox. Read each command before you run it; do not run one that pushes, posts, deletes outside the test folder or sends a real token, and tell the owner which step it is.
+ - Tier A and B run in this session or in a helper agent, which `refs/helpers.md` says how to brief and check; only this session posts. Tier C runs in a live interactive session, which `refs/helpers.md` says how to start and drive. A step marked `[NOT RUN: 16 Nov ruling]` is not run.
+ - A step marked `[PERSON]` is done by a person: post the evidence they paste. The row stays `MISSING` until it is posted. A `human` row is never run by this session: list it in `human_open`.
++- A `live` row waits for the ending line of the build of the head it runs on (Wave 2 of `SKILL.md`); a row of another runner does not wait for it.
+ 
+ ## Evidence and grading
+ 
+@@ -28,7 +29,7 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
+ | `ROW <id> MISSING RERUN` | Run that row again on the live head and post its result |
+ | `never_waived <id>:` | A safety row: tell the owner it cannot be waived; it must pass, or the candidate is dropped |
+ | `not_waived <id>:` | A Blocking finding with the basis Safety is never waived, on any row: tell the owner as above |
+-| `MERGED pr=<n> commit=<M2> head=<sha>` and `already_final merge pr=<n> commit=<M2>` | Show the owner `gh workflow run <workflow> --repo <coder-repo> -f sha=<M2>` and `coder update <workspace>`, and run neither: a person runs the first, merges the pin pull request it opens, then runs the second. No path of this skill changes the Coder repo |
++| `MERGED pr=<n> commit=<M2> head=<sha>` and `already_final merge pr=<n> commit=<M2>` | Printed by `promote.sh merge` for a fix pull request: note `<M2>` and start the build once per fix cycle, for the last `commit=` of the cycle, as Wave 3 of `SKILL.md` says, after an earlier session-started build has ended. The same lines printed by `promote.sh run` start nothing: its `PROMOTED` line does. No path of this skill changes the Coder repo except that one dispatch; making the version active and updating the test workspace is a person's step and is said in words only |
+ 
+ ## The rerun rule
+ 
+diff --git a/src/superclaude/skills/sc-release-testing-protocol/refs/promote.md b/src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+index 463bddca3..87bff0eb5 100644
+--- a/src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
++++ b/src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+@@ -42,3 +42,7 @@ The next `check` decides what can run. After `tree_differs` the promotion pull r
+ 
+ - Go: `release` merges staging into the release branch and its merge-back brings every staging fix into development.
+ - No-go with merged fixes: `check` refuses `staging_differs` until a person has merged a pull request from staging into development. Development's rules need an approving review the skill's login cannot give, so the owner's bypass by hand is the working path.
++
++## The Coder test template build
++
++Step (e) of Wave 1 in `SKILL.md` starts the Coder test template build for the promoted commit, only on the `PROMOTED` line and from its `commit=` value. The build never delays or changes the promotion: it starts after the promotion is done, runs in the background, and nothing it prints can undo or hold the promotion. When the script starts a build it first prints the progress line `TEMPLATE_BUILD dispatched`. Every call ends with one ending line: `TEMPLATE_BUILD done`, `TEMPLATE_BUILD resumed`, `TEMPLATE_BUILD failed`, `TEMPLATE_BUILD timeout`, `TEMPLATE_BUILD not_started` or `TEMPLATE_BUILD uncertain`. A call that finds a finished build (`TEMPLATE_BUILD resumed`), whose dispatch is refused (`TEMPLATE_BUILD not_started`) or that cannot read the runs (`TEMPLATE_BUILD uncertain`) prints no progress line. The reactions table of `SKILL.md` says what to tell the owner for each; only `TEMPLATE_BUILD done` and `TEMPLATE_BUILD resumed` carry a version. A new version is inactive: a person with template admin rights makes it the active version and updates the test workspace, and this session prints no command for either.
+diff --git a/src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md b/src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+index 137840e6c..ead0c9007 100644
+--- a/src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
++++ b/src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+@@ -34,7 +34,7 @@ Run `G02` and `G04` one after the other, in that order, by the same helper (or b
+ This applies to every `GnnC` row and to every other row whose step file says it needs an interactive session: parts 2 and 3 of safety row A5. A live session is never started with `claude -p` or `claude --print`.
+ 
+ - Who starts it: a person, or an agent that can drive an interactive session (for example through an Orca terminal). It starts `claude` in the folder the step file names, with the candidate installed in a throwaway HOME, never the real one. Whether an agent can drive such a session is UNVERIFIED: the design plans on the owner's waiver for it, and a first-run screen of a fresh HOME may block an agent.
+-- The installed commit: read it with `git rev-parse HEAD` in a clone of the candidate, when there is one; an install made from a git URL or from a `git archive` has no clone (the `SOURCE:` line of `docs/testing/release/e2e-install.sh` says which: `SOURCE: git-url` or `SOURCE: local-archive`), so there use the commit id that was given to that script. Compare it with the live staging head; read the version with `superclaude --version`. Both go into the evidence file. When the session is a stand-in with the candidate installed, because the Coder test template does not exist yet, the evidence line says `where=stand-in` and says the pin check was skipped.
++- The installed commit: read it with `git rev-parse HEAD` in a clone of the candidate, when there is one; an install made from a git URL or from a `git archive` has no clone (the `SOURCE:` line of `docs/testing/release/e2e-install.sh` says which: `SOURCE: git-url` or `SOURCE: local-archive`), so there use the commit id that was given to that script. Compare it with the live staging head; read the version with `superclaude --version`. Both go into the evidence file. When the session is a stand-in with the candidate installed, because the Coder test template does not exist yet, the evidence line says `where=stand-in` and says the pin check was skipped. When a `TEMPLATE_BUILD done` or `TEMPLATE_BUILD resumed` line exists for the head under test, the evidence line may add `template=<version>`, while whether the live session runs it stays with the driver's statement (`where=stand-in` or where it ran).
+ - The steps: type each prompt exactly as the step file gives it, wait for the screen, then run the shell check the step names. Paste each typed prompt and its screen result into the evidence file, then the check and its exit code.
+ - The evidence comes back as that file, from the person or the agent that drove the session, into this session. This session puts it in the form of `refs/run.md`, grades the findings, and posts it as `refs/run.md` says; the driver posts nothing.
+ - When nobody can drive a session, the `GnnC` rows stay `MISSING`, and only the owner's waiver (`refs/run.md`) covers them. Row A5 needs an interactive session for parts 2 and 3: without one it stays `MISSING`, and a safety row is never waived.
+diff --git a/tests/skills/test_release_testing_protocol.py b/tests/skills/test_release_testing_protocol.py
+index 95829ed8c..21d1fab03 100644
+--- a/tests/skills/test_release_testing_protocol.py
++++ b/tests/skills/test_release_testing_protocol.py
+@@ -1288,16 +1288,76 @@ def test_every_gh_command_names_the_origin_repo_or_is_exempt() -> None:
+             # "gh api" alone names the tool in a sentence about the form of its path.
+             if cmd == "gh api" or cmd.startswith(("gh auth status", "gh repo set-")):
+                 continue
+-            # The Coder pin line is shown to the owner and never run: it names the Coder
+-            # repository, which is not `origin`.
+-            if cmd.startswith("gh workflow run "):
+-                assert "--repo <coder-repo>" in cmd, (rel(path), cmd)
+-                continue
++            # a gh workflow run span is not exempt any more: no text file holds one (the test below)
++            assert not cmd.startswith("gh workflow run"), (rel(path), cmd)
+             ok = "--repo <R>" in cmd or re.match(r"gh api (user|repos/<R>/)", cmd)
+             assert ok, (rel(path), cmd)
+     assert seen >= 4
+ 
+ 
++def test_no_text_file_holds_a_gh_workflow_run_or_a_coder_update_span() -> None:
++    """The skill never shows a person a command for the Coder repo: the one dispatch is made by
++    scripts/build-template.sh, and making a version active is said in words only."""
++    for path in text_files():
++        text = read(path)
++        for span in spans(text):
++            assert not span.startswith(("gh workflow run", "coder update")), (rel(path), span)
++        assert not re.search(r"\bgh workflow run\b|\bcoder update\b", without_fences(text)), rel(path)
++
++
++def run_md_merge_row() -> list[str]:
++    rows = table_rows(read(RUN_MD), "Reactions of waves 2 to 4")
++    (row,) = [r for r in rows if r[0].startswith("`MERGED pr=<n> commit=<M2> head=<sha>`")]
++    return row
++
++
++def test_the_run_md_merged_row_starts_one_build_per_cycle_for_merge_and_nothing_for_run() -> None:
++    row = run_md_merge_row()
++    assert "`already_final merge pr=<n> commit=<M2>`" in row[0]
++    text = flat(row[1])
++    assert text.startswith("Printed by `promote.sh merge` for a fix pull request:")
++    assert "start the build once per fix cycle, for the last `commit=` of the cycle, as Wave 3 of `SKILL.md` says" in text
++    assert "after an earlier session-started build has ended" in text
++    assert "The same lines printed by `promote.sh run` start nothing: its `PROMOTED` line does." in text
++    assert "except that one dispatch" in text and "is a person's step and is said in words only" in text
++    # the key words of the row are still lines that promote.sh prints
++    assert printed_in_code("MERGED") and printed_in_code("already_final", "merge")
++
++
++def test_skill_md_and_run_md_carry_the_same_once_per_cycle_rule() -> None:
++    skill = flat(read(SKILL_MD))
++    run = flat(read(RUN_MD))
++    for phrase in ("once per fix cycle", "after an earlier session-started build has ended"):
++        assert phrase in skill and phrase in run, phrase
++    assert "A `live` row waits for the ending line of the build of the head it runs on" in run
++
++
++def test_the_promote_md_build_section_states_no_number_or_bound_and_names_the_states() -> None:
++    text = read(PROMOTE_MD)
++    body = flat(section(text, "The Coder test template build"))
++    for state in ("done", "resumed", "failed", "timeout", "not_started", "uncertain", "dispatched"):
++        assert f"`TEMPLATE_BUILD {state}`" in body, state
++    assert "never delays or changes the promotion" in body
++    # the progress line comes only when a build is started; a finished build that is found, a refused
++    # dispatch and an early uncertain call print no progress line, so the text must not say it always does
++    assert "When the script starts a build it first prints the progress line `TEMPLATE_BUILD dispatched`" in body
++    assert "prints no progress line" in body
++    assert "prints the progress line `TEMPLATE_BUILD dispatched` and then one ending line" not in body
++    assert "a person with template admin rights makes it the active version" in body
++    assert not re.search(r"\b(?:30|3600|120|600|20)\b|\b(?:second|seconds|minute|minutes|hour|hours)\b", body)
++    assert not re.search(r"`(?:not_started|uncertain|resumed|timeout)`", text)
++
++
++def test_helpers_md_names_template_equals_only_with_a_template_build_full_form() -> None:
++    text = read(HELPERS_MD)
++    bullets = [ln for ln in text.splitlines() if "template=" in ln]
++    assert len(bullets) == 1, bullets
++    bullet = flat(bullets[0])
++    assert "`TEMPLATE_BUILD done`" in bullet and "`TEMPLATE_BUILD resumed`" in bullet
++    assert "`template=<version>`" in bullet
++    assert "stays with the driver's statement (`where=stand-in` or where it ran)" in bullet
++
++
+ def test_the_drop_commands_list_only_open_sub_issues() -> None:
+     text = read(PROMOTE_MD)
+     assert 'select(.state == "open")' in text

@@ -1,0 +1,68 @@
+[
+  {
+    "story_id": "E1-F1-S1",
+    "key": 1,
+    "repo": "sample-org/web",
+    "short": "web",
+    "num": 1,
+    "url": "https://github.com/sample-org/web/issues/1",
+    "title": "[FEATURE] Sample story 1",
+    "file": "1.md",
+    "owner": "Rhea"
+  },
+  {
+    "story_id": "E1-F1-S2",
+    "key": 17,
+    "repo": "sample-org/web",
+    "short": "web",
+    "num": 17,
+    "url": "https://github.com/sample-org/web/issues/17",
+    "title": "[FEATURE] Sample story 17",
+    "file": "17.md",
+    "owner": "Ceri"
+  },
+  {
+    "story_id": "E1-F1-S3",
+    "key": 35,
+    "repo": "sample-org/web",
+    "short": "web",
+    "num": 35,
+    "url": "https://github.com/sample-org/web/issues/35",
+    "title": "[FEATURE] Sample story 35",
+    "file": "35.md",
+    "owner": "Wren"
+  },
+  {
+    "story_id": "E1-F1-S4",
+    "key": 129,
+    "repo": "sample-org/web",
+    "short": "web",
+    "num": 129,
+    "url": "https://github.com/sample-org/web/issues/129",
+    "title": "[FEATURE] Sample story 129",
+    "file": "129.md",
+    "owner": "Ceri"
+  },
+  {
+    "story_id": "E1-F1-S5",
+    "key": 552,
+    "repo": "sample-org/web",
+    "short": "web",
+    "num": 552,
+    "url": "https://github.com/sample-org/web/issues/552",
+    "title": "[FEATURE] Sample story 552",
+    "file": "552.md",
+    "owner": "Rhea"
+  },
+  {
+    "story_id": "E1-F1-S6",
+    "key": 552,
+    "repo": "sample-org/tools",
+    "short": "tools",
+    "num": 552,
+    "url": "https://github.com/sample-org/tools/issues/552",
+    "title": "[BUG] Sample other-repository story 552",
+    "file": "tools-552.md",
+    "owner": "Ceri"
+  }
+]

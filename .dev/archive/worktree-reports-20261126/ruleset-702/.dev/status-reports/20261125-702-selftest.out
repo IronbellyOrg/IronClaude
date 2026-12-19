@@ -1,0 +1,46 @@
+== date 2026-11-25T14:07:36Z
+== create branch zz-ruleset-selftest from 4e35750e7
+To https://github.com/IronbellyOrg/IronClaude
+ * [new branch]          HEAD -> zz-ruleset-selftest
+== create selftest ruleset
+ruleset id=28081787
+{"bypass":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"enforcement":"active","include":["refs/heads/zz-ruleset-selftest"],"name":"ruleset-702-selftest","rules":["deletion","non_fast_forward","pull_request"],"target":"branch"}
+== rules in force on zz-ruleset-selftest
+deletion non_fast_forward pull_request
+== T1 direct push of a new commit (expect refused)
+remote: 
+remote: - Changes must be made through a pull request.        
+remote: 
+To https://github.com/IronbellyOrg/IronClaude.git
+ ! [remote rejected]   HEAD -> zz-ruleset-selftest (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/IronbellyOrg/IronClaude.git'
+exit=1
+== T2 force push of a rewritten history (expect refused)
+remote: 
+remote: - Changes must be made through a pull request.        
+remote: 
+To https://github.com/IronbellyOrg/IronClaude.git
+ ! [remote rejected]   24dc15df0bb82e6fac2f3991163d42faa565755c -> zz-ruleset-selftest (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/IronbellyOrg/IronClaude.git'
+exit=1
+== T3 branch delete (expect refused)
+remote: 
+remote: - Cannot delete this branch        
+remote: 
+To https://github.com/IronbellyOrg/IronClaude.git
+ ! [remote rejected]   zz-ruleset-selftest (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/IronbellyOrg/IronClaude.git'
+exit=1
+== T4 pull request path (expect works)
+To https://github.com/IronbellyOrg/IronClaude.git
+ * [new branch]        HEAD -> zz-selftest-pr
+https://github.com/IronbellyOrg/IronClaude/pull/830
+state=CLEAN mergeable=MERGEABLE
+pr state=MERGED
+== remote tip after tests
+babd9283ee3250175cec62cda400743e62eb9bf6	refs/heads/zz-ruleset-selftest
+== CLEANUP
+ruleset 28081787 deleted
+To https://github.com/IronbellyOrg/IronClaude.git
+ - [deleted]           zz-ruleset-selftest
+ - [deleted]           zz-selftest-pr

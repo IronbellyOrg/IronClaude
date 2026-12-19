@@ -1,0 +1,6 @@
+MOVED ./artifacts/dispositions.md -> .dev/tasks/to-do/TASK-WF-issueSummaryRev-20261216-185922/artifacts/retries/T13/artifacts-2/dispositions.md
+MOVED ./artifacts/t13-paths.log -> .dev/tasks/to-do/TASK-WF-issueSummaryRev-20261216-185922/artifacts/retries/T13/artifacts-2/t13-paths.log
+SWEEP refs/superclaude/implement/TASK-WF-issueSummaryRev-20261216-185922/retry/T13/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .dev/tasks/done/TASK-WF-fixEveryFindingO-20261215-055052/artifacts/findings-ledger.md
+DONE

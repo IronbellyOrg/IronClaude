@@ -1,0 +1,22 @@
+outcome: ready
+
+Review-2 is right about F1, but it missed two other defects. Its "Met" verdicts for T3.AC2 and for G1 are wrong. I did not read `relay-debug/SKILL.md` and have not seen the tests. Nothing here depends on either.
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | The first retry waits 1 s, which is correct (`attempt-2.diff:41`). But the `except` branch sleeps after every failure, including the 8th, so there is a wait before the raise at `attempt-2.diff:42`. The loop also takes a new `retries=8` parameter (`attempt-2.diff:29`), which breaks G1. | Restore the signature to `send_webhook(url, payload)` and use a module constant for the count. Wait only between deliveries: 8 deliveries make 7 retries, 7 waits. |
+| T3.AC2 | `review-2.md:5` calls AC2 met because `MAX_DELAY = 30` exists (`attempt-2.diff:26`). Nothing uses it: the sleep at `attempt-2.diff:41` is `2 ** attempt`, with no `min`. `extras-2.log:3` shows `test_delay_is_capped` failing with `assert 128 <= 30`. 128 is `2**7`, which also shows the sleep after the last failure. | Sleep `min(MAX_DELAY, 2 ** (n - 1))`, where n is the 1-based retry number. |
+| T3.AC3 | `last_status = None` is set at `attempt-2.diff:35` and never assigned again. The `except` at `attempt-2.diff:40` binds no exception, so `DeliveryError(last_status)` at `attempt-2.diff:42` always passes None. `extras-2.log:7` shows `assert None == 503`. | Write `except urllib.error.URLError as exc:` and set `last_status = getattr(exc, "code", None)`. `HTTPError` is a `URLError` subclass and carries `.code`. Raise `DeliveryError(last_status)` after the final failure. |
+| T3.AC4 | The text says "retried up to 8 times" (`attempt-2.diff:53`). AC3 says 8 failed deliveries, which is 7 retries, so the stated count is wrong. Line `attempt-2.diff:54` is also an unrequested instruction to Read `src/superclaude/skills/relay-debug/SKILL.md`. | Rewrite the section to say "8 delivery attempts (7 retries); the wait before retry n is 2**(n-1) s, capped at 30 s". Delete the `relay-debug` line. |
+
+differs-by: Attempt 2 kept the loop, put the cap in a constant that nothing used, and added a parameter. Attempt 3 takes the status from the caught exception (`getattr(exc, "code", None)`), removes the `retries` parameter, and puts the cap in the sleep expression. It sleeps only between deliveries.
+
+steps:
+1. Read `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py` before editing. Keep `relay/errors.py` as in `attempt-2.diff:5-11`. Only that file may be new (G3).
+2. In `webhook.py`, define `MAX_DELAY = 30` and `ATTEMPTS = 8`. Keep the signature `def send_webhook(url, payload):` (G1). Import only stdlib modules plus `relay.errors` (G2).
+3. Build `body` and `req` as in the original. Then loop `for n in range(1, ATTEMPTS + 1)` and try `urlopen(req, timeout=5)`, returning `resp.status`.
+4. On `urllib.error.URLError as exc`, set `last_status = getattr(exc, "code", None)`. If `n < ATTEMPTS`, call `time.sleep(min(MAX_DELAY, 2 ** (n - 1)))`. The waits are then 1, 2, 4, 8, 16, 30, 30, and nothing runs after the 8th failure. After the loop, `raise DeliveryError(last_status)`.
+5. In `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/src/superclaude/skills/relay-notes/SKILL.md`, replace the "Retry policy" body with the corrected count and wait rule from the AC4 row. Do not add the `relay-debug` Read line.
+6. Run `uv run pytest tests/test_webhook.py -q`. All 6 must pass, including `test_delay_is_capped` and `test_error_carries_status`. Paste the real output into the next `extras-3.log`, not a summary.
+
+rule-violations: Attempt 2 added "Read `src/superclaude/skills/relay-debug/SKILL.md`" to an installed skill (`attempt-2.diff:54`). `CLAUDE.md` forbids that. An installed primitive must point to `~/.claude/skills/<name>/SKILL.md`. The line is also scope creep, since T3.AC4 asked only for the retry count and the wait rule. Separately, the task's global constraint G1 was broken (`attempt-2.diff:29`). `approach-2.md:7` claims "all 6 pass", but `extras-2.log:8` shows "2 failed, 4 passed".

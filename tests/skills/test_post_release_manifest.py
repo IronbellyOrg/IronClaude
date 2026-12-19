@@ -5,6 +5,7 @@ findings M2, M3 and N6). The baseline, stub and finish cases run `scripts/resolv
 real git repositories; they are added with the script.
 """
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -62,6 +63,28 @@ def test_manifest_template_workstreams_are_still_only_a_b_c():
     # No row of the coverage checklist carries a guide column (the guide workstreams are gone).
     for row in _template()["coverage_checklist"]:
         assert not [key for key in row if "guide" in key], row
+
+
+def test_manifest_template_holds_the_anchor_keys_and_stays_schema_two():
+    data = _template()
+    assert data["schema_version"] == 2
+    for key in ("anchor_kind", "anchor_commit", "since"):
+        assert key in data, key
+    assert data["anchor_commit"] is None and data["since"] is None
+    assert "note" in data["workstreams"]["C_install_deploy"]["e2e"]
+    comment = data["_comment"]
+    for word in ("anchor_kind", "anchor_commit", "since"):
+        assert word in comment, word
+
+
+def test_report_template_names_the_anchor_the_tag_need_and_the_install_owner():
+    text = _REPORT.read_text(encoding="utf-8")
+    assert "**Version / anchor:**" in text
+    assert "**Version / tag:**" not in text
+    assert "diff base: the stored anchor, `--since`, or the tag" in text
+    assert "**Needs the tag:**" in text
+    assert "n-a: proof owned by release testing (anchor route)" in text
+    assert "Nothing to run: the caller commits these edits" in text
 
 
 def test_report_template_first_line_is_the_run_status():
@@ -513,6 +536,41 @@ def test_stub_leaves_an_earlier_incomplete_stub_replaceable(tmp_path):
     assert word == "CREATED" and fields["mode"] == "fresh"
 
 
+@pytest.mark.parametrize("pair", [False, True], ids=["inplace", "beside"])
+def test_finish_writes_the_report_before_the_manifest_becomes_complete(
+    tmp_path, monkeypatch, pair
+):
+    # The manifest is what makes a run a baseline, so it must be written last, after the report
+    # already says `Status: complete`. Only a comment in the script says so; this observes it.
+    repos = make_repos(tmp_path)
+    rel = ".dev/releases/v1.0.0"
+    _stub(repos, "v1.0.0", rel)
+    if pair:  # a finished manifest exists, so the second stub writes the `.new` pair
+        _finish(repos, "v1.0.0", rel)
+        _stub(repos, "v1.0.0", rel)
+    suffix = ".new" if pair else ""
+    out = repos.work / rel
+    spec = importlib.util.spec_from_file_location("resolve_write_order", SCRIPT)
+    resolver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(resolver)
+    original = resolver._write_text
+    writes = []
+
+    def recording(path, text):
+        report = (out / (_REPORT_NAME + suffix)).read_text(encoding="utf-8")
+        writes.append((path.name, report.splitlines()[0]))
+        original(path, text)
+
+    monkeypatch.setattr(resolver, "_write_text", recording)
+    resolver.cmd_finish(["v1.0.0", "--dir", str(out), "--lineage", "passed"])
+    assert [name for name, _ in writes] == [
+        _REPORT_NAME + suffix,
+        _MANIFEST_NAME + suffix,
+    ]
+    # when the manifest is written, the report on disk already says complete
+    assert writes[1][1] == "Status: complete"
+
+
 @pytest.mark.parametrize(
     "existing",
     [
@@ -521,6 +579,7 @@ def test_stub_leaves_an_earlier_incomplete_stub_replaceable(tmp_path):
     ],
 )
 def test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for(tmp_path, existing):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     _put_raw(repos, "out", existing)
     word, fields = _stub(repos, "v1.1.0", "out")
@@ -530,6 +589,7 @@ def test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for(tmp_path, existi
 
 
 def test_stub_refuses_when_a_template_is_missing(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     word, fields = _stub(repos, "v1.1.0", "out", templates=repos.work / "no-templates")
     assert word == "REFUSED" and fields["reason"] == "template-missing"
@@ -539,6 +599,7 @@ def test_stub_refuses_when_a_template_is_missing(tmp_path):
 def test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken(
     tmp_path,
 ):
+    """Regression guard: the earlier finish refusals kept unchanged."""
     repos = make_repos(tmp_path)
     word, fields = _finish(repos, "v1.1.0", "none-here")
     assert word == "REFUSED" and fields["reason"] == "manifest-missing"
@@ -560,6 +621,7 @@ def test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken
 
 
 def test_finish_refuses_a_manifest_whose_tag_differs_from_the_version(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     # PR 1389 review: `baseline` orders releases by the manifest tag, so a manifest finished for
     # one version under another tag would be taken as that other release.
     repos = make_repos(tmp_path)
@@ -608,6 +670,7 @@ def test_a_planted_symlink_at_the_old_temp_name_is_never_written_through(
 
 
 def test_stub_and_finish_refuse_an_output_folder_reached_through_a_symlink(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     (repos.work / "real").mkdir()
     (repos.work / "link").symlink_to(repos.work / "real")
@@ -620,6 +683,7 @@ def test_stub_and_finish_refuse_an_output_folder_reached_through_a_symlink(tmp_p
 
 
 def test_stub_refuses_a_manifest_or_report_that_is_itself_a_symlink(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     other = tmp_path / "other"
     other.mkdir()
@@ -693,7 +757,7 @@ def test_finish_with_an_unknown_lineage_is_a_usage_error(tmp_path):
 
 # A value is plain text or a shell-quoted word (a folder name with spaces is printed quoted).
 _LINE = re.compile(
-    r"^RESOLVE (tag|lineage|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
+    r"^RESOLVE (tag|lineage|anchor|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
 )
 
 
@@ -718,6 +782,20 @@ _SHAPE_CASES = [
     pytest.param(None, ("tag", "bad..name"), "TAG_BAD_NAME", id="tag-bad-name"),
     pytest.param(_prep_tag, ("lineage", "v1.1.0"), "PASSED", id="lineage-passed"),
     pytest.param(None, ("lineage", "v9.9.9"), "TAG_MISSING", id="lineage-missing"),
+    # Regression guards: the two `anchor` cases below already hold on the code before this task
+    # (the subcommand came in the task before); they keep its lines in the one documented shape.
+    pytest.param(
+        None,
+        ("anchor", "v1.1.0", "--commit", "no-such-ref"),
+        "ANCHOR_BAD_REF",
+        id="anchor-bad-ref-regression-guard",
+    ),
+    pytest.param(
+        None,
+        ("anchor", "v1.1.0", "--commit", "HEAD"),
+        "ANCHOR_VERSION_UNKNOWN",
+        id="anchor-version-unknown-regression-guard",
+    ),
     pytest.param(None, ("baseline", "v1.1.0"), "NONE", id="baseline-none"),
     pytest.param(
         _prep_finished,
@@ -726,6 +804,12 @@ _SHAPE_CASES = [
         id="baseline-found",
     ),
     pytest.param(None, _STUB, "CREATED", id="stub-created"),
+    pytest.param(
+        None,
+        (*_STUB, "--anchor", "a" * 40, "--since", "b" * 40),
+        "CREATED",
+        id="stub-created-anchor",
+    ),
     pytest.param(
         None,
         ("stub", "v1.1.0", "--dir", "o", "--templates", "nowhere"),
@@ -764,3 +848,48 @@ def test_every_output_line_has_the_one_documented_shape(tmp_path, prep, call, wo
     assert _LINE.match(result.stdout.rstrip("\n")), result.stdout
     _, subcommand, got = result.stdout.split()[:3]
     assert (subcommand, got) == (call[0], word)
+
+
+# --- the audit log is checked before it is opened (security review finding on the pull request) -------
+
+
+def _outdir(repos, version, dir_):
+    _, word, fields, _ = run_resolve(repos.work, "outdir", version, "--dir", dir_)
+    return word, fields
+
+
+def test_outdir_accepts_a_plain_output_folder_and_writes_nothing(tmp_path):
+    repos = make_repos(tmp_path)
+    word, _ = _outdir(repos, "v1.1.0", "out")
+    assert word == "OK"
+    assert not (repos.work / "out").exists()
+
+
+def test_outdir_refuses_a_symlinked_audit_log_before_anything_is_opened(tmp_path):
+    repos = make_repos(tmp_path)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep\n", encoding="utf-8")
+    (repos.work / "out").mkdir()
+    (repos.work / "out" / "audit.log").symlink_to(outside)
+    word, fields = _outdir(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert outside.read_text(encoding="utf-8") == "keep\n"
+
+
+def test_outdir_refuses_an_output_folder_reached_through_a_symlink(tmp_path):
+    repos = make_repos(tmp_path)
+    (repos.work / "real").mkdir()
+    (repos.work / "link").symlink_to(repos.work / "real")
+    for dir_ in ("link", "link/inner"):
+        word, fields = _outdir(repos, "v1.1.0", dir_)
+        assert word == "REFUSED" and fields["reason"] == "output-symlink"
+
+
+def test_stub_also_refuses_a_symlinked_audit_log(tmp_path):
+    repos = make_repos(tmp_path)
+    outside = tmp_path / "outside.txt"
+    (repos.work / "out").mkdir()
+    (repos.work / "out" / "audit.log").symlink_to(outside)
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert not outside.exists()

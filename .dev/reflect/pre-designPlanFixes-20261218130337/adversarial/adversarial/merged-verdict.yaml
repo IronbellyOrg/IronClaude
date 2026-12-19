@@ -1,0 +1,173 @@
+# Merged verdict of the adversarial debate (Mode A, --compare) over two reviewer cards.
+# Subject audited by the cards: plan .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md
+# against spec .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md
+# Plan paths below use PLAN = .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md
+# and SPEC = .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md, written out in full in each evidence line.
+merge_method: adversarial
+verdict: FAIL   # three Blocking (Decision) findings remain in the plan; grading rule in merged-review.md
+convergence_score: 0.80   # 12 of 15 diff points agreed (threshold 0.80); status CONVERGED at the threshold, no HIGH UNADDRESSED invariant
+base_variant: variant-2-original   # reviewer-2 card (haiku:qa), chosen by tiebreaker level 1 (debate points 5 to 4)
+source_cards:
+  - .dev/reflect/pre-designPlanFixes-20261218130337/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-designPlanFixes-20261218130337/reviewer-cards/reviewer-2-card.yaml
+merged_review: .dev/reflect/pre-designPlanFixes-20261218130337/adversarial/merged-review.md
+counts:
+  blocking: 3
+  blocking_missing: 0
+  blocking_decision: 3
+  blocking_safety: 0
+  medium: 3
+  note: 1
+  total: 7
+  dropped: 2
+citation_corrections:
+  note: >-
+    Reviewer 1 cites plan lines 29 above the real plan (187 lines). Corrected in every evidence line below.
+  mapping: {"170": 141, "215": 186, "93": 64, "199": 170, "114": 85, "81": 52}
+invariant_gate:
+  status: CLEAR   # count(HIGH and UNADDRESSED) = 0; four MEDIUM UNADDRESSED probe items logged as warnings
+  unaddressed_invariants: []
+unresolved_conflicts:
+  - id: C-004 / X-001 / A-002
+    note: >-
+      Grade of the Task 4 PATH list (merged finding MR-4): the Variant 1 advocate said Medium, the Variant 2 advocate
+      said Blocking (Decision); both held after Round 2. The orchestrator graded it Medium by the rule (the correction is
+      mechanical and changes no named decision, behavior, required output or acceptance check).
+merged_findings:
+  - id: MR-1
+    merges: [V1.F1]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 8 changes SKILL.md line 44 (the gh api rule line), but tests/skills/test_worker_contract.py classifies that line
+      by its exact stripped text, so the new line is an unclassified write-verb hit and the old entry is stale; the test
+      file is in no task and not in the spec section 8 allowed set, and only Task 11's full suite runs it. Holds if the
+      sentence stays on line 44; a separate physical line with no write verb avoids it.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:141"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:146"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:186"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:110"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:202"
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:44"
+      - "tests/skills/test_worker_contract.py:3234-3245"
+      - "tests/skills/test_worker_contract.py:3275-3296"
+      - "tests/skills/test_worker_contract.py:4827-4831"
+      - "tests/skills/test_worker_contract.py:5221-5222"
+      - "tests/skills/test_worker_contract.py:5225-5229"
+    debate_evidence: >-
+      C-001: unique to Variant 1; mechanism confirmed by both advocates and the probe (INV-001, INV-002); no skip marks.
+      Both advocates ended Blocking (Decision) with the same-line condition (the Variant 2 advocate moved from Missing);
+      Safety not in play because the plan text does not itself act outside scope. Probe INV-002: the audit scans every
+      file under skills, commands and agents, so no new line may match gh api, gh pr or the git write verbs.
+  - id: MR-2
+    merges: [V2.F1]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 4's tests pin the interim state ("the interim line, and no workflow run call yet") while Task 5 removes the
+      interim line and requires the whole test file to pass; Task 5 only adds tests and never retires or revises the
+      Task 4 ones, so its acceptance cannot pass as written.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:83"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:85"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:97"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:99"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:102"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:105"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:213"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:218"
+    debate_evidence: >-
+      C-005: unique to Variant 2 (Variant 1 missed it). Both advocates Blocking (Decision) after the Variant 2 advocate
+      conceded the subtype (the spec names no separate deliverable; the fix changes a named test expectation and a
+      named acceptance check). Confidence 95%.
+  - id: MR-3
+    merges: [V2.F3]
+    grade: Blocking (Decision)
+    claim: >-
+      Task 11's gate reads "all pass, or every full-suite failure is also present on a clean checkout", so the base
+      comparison can excuse a failing make lint or make verify-sync; the spec limits the base comparison to full-suite
+      failures, so the "or" must attach only to the full-suite item.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:186"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:198"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:217"
+    debate_evidence: >-
+      C-006 and X-002: unique to Variant 2. Both advocates Blocking (Decision) after Round 2; the scope was narrowed
+      (a new focused-test failure also fails the full suite and is absent on the base, so it cannot escape; lint and
+      verify-sync can). Caveat from probe INV-010 (unverified): the spec has no rule for a lint or verify-sync failure
+      that also exists on the base.
+  - id: MR-4
+    merges: [V1.F4, V2.F2]
+    grade: Medium
+    claim: >-
+      Task 4's test that hides timeout builds a PATH folder from a listed set (bash, jq, sed, awk, tr, date, sleep)
+      that omits dirname (the SELF_DIR line), cut (clip) and the fake gh, so the list as written cannot load common.sh.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:85"
+      - "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:190"
+      - "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:54"
+      - "tests/skills/test_release_testing_protocol.py:532"
+      - "tests/skills/release_testing_fakes.py:430-437"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:236"
+    debate_evidence: >-
+      C-004, X-001, A-002: same defect in both cards, grade split (V1 Minor, advocate Medium; V2 Blocking (Decision)).
+      Advocates split after Round 2; the orchestrator applied the rule: the governing clause "the tools the script
+      needs" is correct, the list is parenthetical, and correcting it changes no named decision, behavior, required
+      output or acceptance check. Probe INV-007 adds the fake gh to the omissions.
+  - id: MR-5
+    merges: [V1.F3]
+    grade: Medium
+    claim: >-
+      From Task 3 (the script exists) to Task 10, tests/skills/test_release_testing_e2e_install.py asserts exactly four
+      installed scripts and fails, and no acceptance check of Tasks 3 to 9 runs it, so the tree is red for six tasks.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:60-64"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:75"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:170"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:195"
+      - "tests/skills/test_release_testing_e2e_install.py:817-832"
+      - "src/superclaude/cli/install_skill.py:52"
+    debate_evidence: >-
+      C-003: unique to Variant 1; both advocates Medium in both rounds; the spec places the install-test change without
+      naming a task, so no named decision or acceptance check is wrong; the weakness is the red window.
+  - id: MR-6
+    merges: [V1.F5]
+    grade: Medium
+    claim: >-
+      SKILL.md line 40, the Files-table row of common.sh, says "the three scripts"; Task 3 adds a fourth script that
+      loads common.sh, Task 7 rewords lines 17 and 71 only, so no task rewords line 40 and the row becomes false
+      (the comment at common.sh:9 has the same phrase).
+    evidence:
+      - "src/superclaude/skills/sc-release-testing-protocol/SKILL.md:40"
+      - "src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:9"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:68"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:125"
+    debate_evidence: >-
+      C-008 (count part): Variant 1 card graded the group Note; its advocate said Medium; the Variant 2 advocate
+      conceded Medium in Round 2 (a false factual description, but no named decision or acceptance check depends on it).
+  - id: MR-7
+    merges: [V1.F5]
+    grade: Note
+    claim: >-
+      Task 2 says the NOT_OUTPUT set spans lines 81 to 93 of the protocol test; it runs to line 102 (the spec says
+      81-93 as well), so this is form only.
+    evidence:
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md:52"
+      - "tests/skills/test_release_testing_protocol.py:81-102"
+      - ".dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md:221"
+    debate_evidence: >-
+      C-008 (range part): Note in both rounds by both advocates.
+dropped_findings:
+  - id: D-1
+    from: V1.F2
+    reason: >-
+      Task 11 baseline made with git worktree add under mktemp -d is not a defect: the owner's brief (as relayed in the
+      invocation; not in the task package on disk) asks for exactly this method; spec section 7 says only "a clean
+      checkout" (source.md:198); the same method has precedent (.dev/issues/1385/progress.md:49); the project CLAUDE.md
+      ban concerns project worktrees and has an exception for internal temporary checkouts; the Variant 1 advocate
+      conceded in Round 2. The cleanup, fetch and detach steps it then suggested are not required by the spec or CLAUDE.md.
+  - id: D-2
+    from: V2.F4
+    reason: >-
+      Coverage extraction omissions concern the review's own input record (artifacts/inferred-rows.json), not the plan;
+      the plan covers script layout (plan:64), the gh operation limits (plan:76, plan:111) and the file boundary
+      (plan:24); the Variant 2 advocate withdrew it in Round 2.

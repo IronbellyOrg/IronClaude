@@ -1,0 +1,61 @@
+{
+  "approval_event_id": "1797131106",
+  "branch": "ironbelly/issue-1319",
+  "claim": {
+    "operation_id": null,
+    "session_id": null,
+    "started_at": "2026-12-13T03:05:40Z",
+    "terminal": null
+  },
+  "cleanup": {
+    "at": null,
+    "by": null,
+    "claim": "blocked",
+    "reason": "claim-handle-unknown"
+  },
+  "coordinator_id": null,
+  "created_at": "2026-12-13T03:11:27Z",
+  "error_code": null,
+  "execution": {
+    "dispatch_id": "ctx_67aa07e26999",
+    "nonce": "0acbca0ebabaf105e6217c08332d102d",
+    "run_id": "run_0fa9528f505c",
+    "start_intent_id": "941bd41945b1da4ca677acdd655fb31b",
+    "terminal": "term_94efd221-403c-4eef-95b0-91f3132e5a69"
+  },
+  "handoff_id": "941bd41945b1da4ca677acdd655fb31b",
+  "handoff_sha256": "ee91d555e5c3c53db7e510b21a0c5bf1ed383748bf24c3194bf6d6bc32778de9",
+  "inputs": {
+    "issue-summary.md": {
+      "path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/1319/issue-summary.md",
+      "sha256": "50e851c1b4e34da868179c2da5e16e9efa55410d453a887f84b41918d3d61423"
+    },
+    "launch-prompt.md": {
+      "path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/1319/launch-prompt.md",
+      "sha256": "7f3c0efade79abb6d04793e087ad4140d950421e816bc5583567d5feb9c80916"
+    },
+    "next-steps.md": {
+      "path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/1319/next-steps.md",
+      "sha256": "538fa31db570e5cb019eeb240934d4f693ff590503fe8e27069451669c648443"
+    }
+  },
+  "issue": 1319,
+  "level": "full-submit",
+  "outcome": "ready",
+  "reason": null,
+  "repo": "IronbellyOrg/IronClaude",
+  "revision": 6,
+  "schema": "sc-handoff/v1",
+  "stage": "spec",
+  "state": "cleaned-up",
+  "updated_at": "2026-12-13T04:32:28Z",
+  "worktree": {
+    "first_tab": "unknown",
+    "status": "reused",
+    "warnings": [
+      "W-WORKTREE-COPY-FAILED"
+    ]
+  },
+  "worktree_key": "marker",
+  "worktree_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1319"
+}

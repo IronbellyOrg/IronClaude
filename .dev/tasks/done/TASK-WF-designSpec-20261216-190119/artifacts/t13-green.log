@@ -1,0 +1,12 @@
+........................................................................ [ 83%]
+...............................................................          [ 95%]
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================= 525 passed in 9.00s ==============================
+rc=0
+# numstat since the Task 13 start (added, deleted)
+1	0	plugins/superclaude/rules/prompts/document_review_loop_prompts.md
+1	0	src/superclaude/rules/prompts/document_review_loop_prompts.md
+# the bullet in both copies (line numbers)
+src/superclaude/rules/prompts/document_review_loop_prompts.md:63:- `repeat_of`, `/sc:workflow` plan re-reviews only: on 
+plugins/superclaude/rules/prompts/document_review_loop_prompts.md:63:- `repeat_of`, `/sc:workflow` plan re-reviews only:
