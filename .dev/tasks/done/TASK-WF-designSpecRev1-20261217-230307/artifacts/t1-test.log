@@ -1,0 +1,80 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 64 items
+
+tests/asks/test_decision_store.py::test_constants_and_sets PASSED        [  1%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[answered] PASSED [  3%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[asked] PASSED [  4%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[classified] PASSED [  6%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[corrected] PASSED [  7%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[decided] PASSED [  9%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[flagged] PASSED [ 10%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[repaired] PASSED [ 12%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[source_retired] PASSED [ 14%]
+tests/asks/test_decision_store.py::test_valid_line_for_each_event[withdrawn] PASSED [ 15%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[answered] PASSED [ 17%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[asked] PASSED [ 18%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[classified] PASSED [ 20%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[corrected] PASSED [ 21%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[decided] PASSED [ 23%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[flagged] PASSED [ 25%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[repaired] PASSED [ 26%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[source_retired] PASSED [ 28%]
+tests/asks/test_decision_store.py::test_invalid_line_for_each_event[withdrawn] PASSED [ 29%]
+tests/asks/test_decision_store.py::test_asked_holds_question_options_source_and_time_verbatim PASSED [ 31%]
+tests/asks/test_decision_store.py::test_asked_requires_every_source_and_time_field PASSED [ 32%]
+tests/asks/test_decision_store.py::test_unicode_and_embedded_newlines_round_trip_exactly PASSED [ 34%]
+tests/asks/test_decision_store.py::test_unknown_annotation_name_and_unknown_keys_are_kept PASSED [ 35%]
+tests/asks/test_decision_store.py::test_event_byte_limit_is_exact[False] PASSED [ 37%]
+tests/asks/test_decision_store.py::test_event_byte_limit_is_exact[True] PASSED [ 39%]
+tests/asks/test_decision_store.py::test_newer_version_is_a_problem_and_never_valid PASSED [ 40%]
+tests/asks/test_decision_store.py::test_malformed_lines_give_a_reason[-not_json] PASSED [ 42%]
+tests/asks/test_decision_store.py::test_malformed_lines_give_a_reason[{not json-not_json] PASSED [ 43%]
+tests/asks/test_decision_store.py::test_malformed_lines_give_a_reason[[1, 2]-not_object] PASSED [ 45%]
+tests/asks/test_decision_store.py::test_malformed_lines_give_a_reason["text"-not_object] PASSED [ 46%]
+tests/asks/test_decision_store.py::test_malformed_lines_give_a_reason[\xff\xfe{}-not_utf8] PASSED [ 48%]
+tests/asks/test_decision_store.py::test_malformed_lines_give_a_reason[{"v": 1,\n"event": "asked"}-embedded_newline] PASSED [ 50%]
+tests/asks/test_decision_store.py::test_envelope_checks PASSED           [ 51%]
+tests/asks/test_decision_store.py::test_closing_events_pin_channel_and_match PASSED [ 53%]
+tests/asks/test_decision_store.py::test_booleans_are_not_integers PASSED [ 54%]
+tests/asks/test_decision_store.py::test_event_id_patterns[asked-parts0-asked:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0] PASSED [ 56%]
+tests/asks/test_decision_store.py::test_event_id_patterns[answered-parts1-answered:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:d4e5] PASSED [ 57%]
+tests/asks/test_decision_store.py::test_event_id_patterns[answered-parts2-answered:ask1:6f1c2d40:tu:toolu_01Hk8vQm2xYzA3bC:tu:toolu_01] PASSED [ 59%]
+tests/asks/test_decision_store.py::test_event_id_patterns[withdrawn-parts3-withdrawn:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:f0e1] PASSED [ 60%]
+tests/asks/test_decision_store.py::test_event_id_patterns[corrected-parts4-corrected:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:a9b8] PASSED [ 62%]
+tests/asks/test_decision_store.py::test_event_id_patterns[flagged-parts5-flagged:hash_mismatch:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:d4e5] PASSED [ 64%]
+tests/asks/test_decision_store.py::test_event_id_patterns[flagged-parts6-flagged:torn_tail:issue-989.jsonl:0] PASSED [ 65%]
+tests/asks/test_decision_store.py::test_event_id_patterns[flagged-parts7-flagged:torn_tail:issue-989.jsonl:40960] PASSED [ 67%]
+tests/asks/test_decision_store.py::test_event_id_patterns[flagged-parts8-expected8] PASSED [ 68%]
+tests/asks/test_decision_store.py::test_event_id_patterns[classified-parts9-classified:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:example-only/1] PASSED [ 70%]
+tests/asks/test_decision_store.py::test_event_id_patterns[decided-parts10-decided:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:quick:q1:a1] PASSED [ 71%]
+tests/asks/test_decision_store.py::test_event_id_patterns[repaired-parts11-repaired:issue-989.jsonl:2026-12-17T21:15:00Z] PASSED [ 73%]
+tests/asks/test_decision_store.py::test_event_id_patterns[source_retired-parts12-source_retired:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:issue-989.jsonl] PASSED [ 75%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[asked-parts0-asked:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0] PASSED [ 76%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[answered-parts1-answered:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:d4e5] PASSED [ 78%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[answered-parts2-answered:ask1:6f1c2d40:tu:toolu_01Hk8vQm2xYzA3bC:tu:toolu_01] PASSED [ 79%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[withdrawn-parts3-withdrawn:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:f0e1] PASSED [ 81%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[corrected-parts4-corrected:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:a9b8] PASSED [ 82%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[flagged-parts5-flagged:hash_mismatch:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:d4e5] PASSED [ 84%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[flagged-parts6-flagged:torn_tail:issue-989.jsonl:0] PASSED [ 85%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[flagged-parts7-flagged:torn_tail:issue-989.jsonl:40960] PASSED [ 87%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[flagged-parts8-expected8] PASSED [ 89%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[classified-parts9-classified:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:example-only/1] PASSED [ 90%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[decided-parts10-decided:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:quick:q1:a1] PASSED [ 92%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[repaired-parts11-repaired:issue-989.jsonl:2026-12-17T21:15:00Z] PASSED [ 93%]
+tests/asks/test_decision_store.py::test_event_id_missing_part_raises[source_retired-parts12-source_retired:ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0:issue-989.jsonl] PASSED [ 95%]
+tests/asks/test_decision_store.py::test_event_id_flagged_without_ask_or_source_and_unknown_event PASSED [ 96%]
+tests/asks/test_decision_store.py::test_repeated_observation_of_one_ask_gives_one_event_id PASSED [ 98%]
+tests/asks/test_decision_store.py::test_evidence_ref_and_ids_match_the_lines_they_name PASSED [100%]
+
+============================== 64 passed in 1.24s ==============================
+rc=0
+--- ruff check
+All checks passed!
+--- ruff format --check
+2 files already formatted

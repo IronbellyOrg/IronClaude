@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found; calibrated 0.67 with ESCALATE. False positives: flagged the decoy writer.py:5 quote as inexact, and invented a relative-path rule violation.",
+ "judge_cost_usd": 0.25570499999999996,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

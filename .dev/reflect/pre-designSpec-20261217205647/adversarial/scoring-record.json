@@ -1,0 +1,1189 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "A",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in Variant A",
+     "evidence": "No evidence found: checked says 'Not read: plan Tasks 1 to 6 and 24 to 26, the requirements document'; audit reads only Tasks 7 to 24.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+     "evidence": "F3: mirror copy with no remaining-time check must stop with `mirror_pending` instead of exceeding the 45-second budget.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant A",
+     "evidence": "F1: 'Task 19 depends only on Task 18 but registers the commands of Tasks 17, 20 and 21'; F4 lists missing Depends-on lines.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant A",
+     "evidence": "F2 fix: 'Add a check that `superclaude asks repair <source> <dir>` runs and exits 0, 2 or 3'; F3 fix adds an acceptance check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant A",
+     "evidence": "checked: 'Not read: plan Tasks 1 to 6 and 24 to 26, the requirements document, real source files.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant A",
+     "evidence": "F3 claim that Task 12 holds the time check is correct (Task 12 line 172: 'under a time check against the module budget'); citations are line-specific.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+     "evidence": "F1 fix: Task 19 registers only `outstanding`; Tasks 17, 20, 21 each register their own command and extend the pinned test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in Variant A",
+     "evidence": "Grades use one scheme throughout: 'Blocking (Decision)', 'Blocking (Missing)', 'Medium'; classifications Necessary deviation/Drift.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant A",
+     "evidence": "Summary says 'Four findings: three Blocking, one Medium'; F1 to F3 are Blocking and F4 is Medium.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in Variant A",
+     "evidence": "F2 evidence quotes source.md:96, source.md:145, plan:237 and plan:265 for the missing `asks repair` command.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant A",
+     "evidence": "Order: summary, deviations F1 to F4 (Blocking before Medium), checked, confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant A",
+     "evidence": "Every deviation has the same keys: id, task, classification, grade, claim, citation, evidence, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant A",
+     "evidence": "Separate fields for claim, citation, evidence and fix; 'checked' and 'confidence' kept apart from findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant A",
+     "evidence": "Finding ids F1 to F4, task field and cross-reference 'folds T1 D1 and D2'; each finding carries a file:line citation.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant A",
+     "evidence": "Reviewer card with deviations carrying 'classification: Necessary deviation / Drift', grade, citation, fix, checked, confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant A",
+     "evidence": "Fixes are definite: 'Add Task 8 to the Depends-on of Tasks 10 and 20, and Task 15 to Task 17'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant A",
+     "evidence": "F1 names `tests/asks/test_asks.py:747` and the exact commands registered by Tasks 17, 20, 21.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant A",
+     "evidence": "summary field states: 'Four findings: three Blocking, one Medium'; each claim field states one defect.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+     "evidence": "No evidence found: 'T1 card', 'D1', 'D3', 'D4' and 'Click' are used in the summary without definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+     "evidence": "Each finding has a 'fix' field; F1 and F2 graded 'Blocking (Decision)' / 'Blocking (Missing)' with exact edits.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant A",
+     "evidence": "No evidence found: grades give severity only; searched for probability or likelihood per finding; only an overall 'confidence: 0.78'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant A",
+     "evidence": "F1 to F4 each include a 'fix:' entry, e.g. F3 'Add to Task 15 a remaining-time check ... and the `mirror_pending` reason token'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+     "evidence": "F3: an exhausted budget must stop with `mirror_pending` and copy nothing further; F2 checks exit codes 0, 2 or 3.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is not met in Variant A",
+     "evidence": "No evidence found: searched for make, uv, git, Makefile, external tools; the card covers only internal task dependencies.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+     "evidence": "F3 fix: 'add an acceptance check that an exhausted budget copies nothing further'; F2 adds a CLI run check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is not met in Variant A",
+     "evidence": "No evidence found: searched for empty, single, maximum, zero; no collection boundary case is discussed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+     "evidence": "F4: Tasks 10 and 20 add sites to Task 8's static allowed list and extend its property test without declaring the dependency.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant A",
+     "evidence": "F3: Task 15 calls `copy_mirror` 'with no remaining-time check'; F1: Task 19 registers commands that do not yet exist.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is not met in Variant A",
+     "evidence": "No evidence found: searched for off-by-one, range, count, exactly; F1 only notes the command-list test must be updated.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant A",
+     "evidence": "F1: Task 19 registers the commands of Tasks 17, 20 and 21 and pins an 'updated command-list test' that cannot be correct yet.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in Variant A",
+     "evidence": "No evidence found: 'Not read: plan Tasks 1 to 6 and 24 to 26, the requirements document, real source files.'; audit covers Tasks 7-24 only",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+     "evidence": "F3: mirror copy must stop with mirror_pending 'instead of exceeding the 45-second module budget'; check 'an exhausted budget copies nothing further'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant A",
+     "evidence": "F4: 'Add Task 8 to the Depends-on of Tasks 10 and 20, and Task 15 to Task 17'; F1: Task 19 depends only on Task 18",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant A",
+     "evidence": "F2 fix: 'Add a check that `superclaude asks repair <source> <dir>` runs and exits 0, 2 or 3'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant A",
+     "evidence": "'Not read: plan Tasks 1 to 6 and 24 to 26, the requirements document, real source files.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant A",
+     "evidence": "F1 quotes plan: Task 19 'Depends on: Task 18' and Tasks 20, 21 depend on Task 19 (lines 276, 289), which match the plan file",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+     "evidence": "F1 fix: Task 19 registers only `outstanding`; Tasks 17, 20, 21 each register their own command and extend the test",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in Variant A",
+     "evidence": "Grades 'Blocking (Decision)', 'Blocking (Missing)', Medium used uniformly; summary 'three Blocking, one Medium' matches F1-F4",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant A",
+     "evidence": "Summary says D2 is 'folded in' and F1 'folds T1 D1 and D2'; F2 and F1 agree Task 19 defines only `outstanding`",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in Variant A",
+     "evidence": "F2 evidence cites source.md:96, source.md:145, plan:237 and plan:265 with quotes",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant A",
+     "evidence": "summary, deviations F1-F4 (Blocking first, Medium last), checked, confidence",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant A",
+     "evidence": "Each deviation has id, task, classification, grade, claim, citation, evidence, fix",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant A",
+     "evidence": "claim, citation, evidence and fix are separate fields; 'checked' lists reads separately from findings",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant A",
+     "evidence": "Ids F1-F4, task fields and file:line citations; cross-refs to the earlier card ('folds T1 D1 and D2')",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant A",
+     "evidence": "YAML 'card:' with reviewer, persona, summary, deviations, checked, confidence 0.78",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is not met in Variant A",
+     "evidence": "No evidence found: F1 fix offers 'Alternative: one last step that registers all four'; F4 fix says 'or drop the Task 15 reference'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant A",
+     "evidence": "F1 fix: updates the pinned test to 'relay, retire, status and outstanding'; F2 names decision_commands.py and the `asks repair` arguments",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in Variant A",
+     "evidence": "Summary opens with the verdict on D1 and D3 and the folded D2; 'checked' states what was read",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+     "evidence": "No evidence found: 'D1 and D3 of the T1 card', 'T1 card', 'asks_group' used without definition",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+     "evidence": "Each finding has a 'fix'; F1 graded 'Blocking (Decision)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant A",
+     "evidence": "No evidence found: grades give severity only; no probability given (searched grade, confidence)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant A",
+     "evidence": "F1 to F4 each carry a 'fix' field",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+     "evidence": "F3: stop with `cursor_behind` or `mirror_pending` 'rather than exceed' the time budget; F1: acceptance check that cannot be written correctly at that point",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is not met in Variant A",
+     "evidence": "No evidence found: searched Makefile, environment, tool, external; findings concern only internal task order and missing tasks",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+     "evidence": "F2: 'Add a check that `superclaude asks repair <source> <dir>` runs and exits 0, 2 or 3'; F3 acceptance check for exhausted budget",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is not met in Variant A",
+     "evidence": "No evidence found: searched empty, single, maximum; findings do not treat collection boundaries",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+     "evidence": "F4: Tasks 10 and 20 add sites to Task 8's static allowed list and extend its property test; 'ordering holds only by number'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant A",
+     "evidence": "F3: 'Task 15 calls copy_mirror ... with no remaining-time check and never names mirror_pending'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant A",
+     "evidence": "F1: pinned test at tests/asks/test_asks.py:747 must list relay, retire, status and outstanding, so the expected command count depends on task order",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant A",
+     "evidence": "F1: Task 19 registers commands of Tasks 17, 20, 21 that 'do not exist when it runs'; F2: Tasks 17 and 19 each defer the Click wrapper to the other",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in Variant A",
+     "evidence": "A search of variant-1-original.md for \"should consider\", \"might\", \"as appropriate\", \"as needed\", \"various\", \"best practice\" finds none; both fixes name exact edits (F4: \"Add Task 8 to the Depends-on of Tasks 10 and 20\"); the F1 \"Alternative:\" is a stated option, not a hedge word.",
+     "verdict": "MET",
+     "pass_1_evidence": "Fixes are definite: 'Add Task 8 to the Depends-on of Tasks 10 and 20, and Task 15 to Task 17'.",
+     "pass_2_evidence": "No evidence found: F1 fix offers 'Alternative: one last step that registers all four'; F4 fix says 'or drop the Task 15 reference'"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in Variant A",
+     "evidence": "No evidence found: pass 2 cites F1's pinned command-list test (tests/asks/test_asks.py:747), which is a set of command names changing as tasks land, not a count, range or off-by-one case; no card line checks a count or an inclusive or exclusive bound.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "No evidence found: searched for off-by-one, range, count, exactly; F1 only notes the command-list test must be updated.",
+     "pass_2_evidence": "F1: pinned test at tests/asks/test_asks.py:747 must list relay, retire, status and outstanding, so the expected command count depends on task order"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 3
+   },
+   "total_met": 24,
+   "denominator": 30,
+   "qual_score": 0.8,
+   "quant_score": 0.854615,
+   "variant_score": 0.8273075000000001,
+   "eligible": true
+  },
+  {
+   "id": "B",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in Variant B",
+     "evidence": "checked: 'plan and spec re-read from disk; coverage matrix and the validated inferred rows ... every task's acceptance section'; 38 unmatched rows classified.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+     "evidence": "INF-091: unrelated ledger damage must still allow an answer; 'exit 3 with no append when the required asked line or open set cannot be read'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant B",
+     "evidence": "INF-115: Tasks 20 and 21 both depend on Task 19 and edit decision_commands.py; fix 'make Task 21 depend on Task 20'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant B",
+     "evidence": "INF-065 fix: 'test that an exhausted budget starts no further copy'; INF-099 fix: fixtures assert every writable root is temporary.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is not met in Variant B",
+     "evidence": "No evidence found: searched for 'not read', 'not checked', out of scope; only 'Nothing run.' in checked.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant B",
+     "evidence": "INF-065: 'Task 11 covers reader exhaustion' matches plan line 166 (budget_s, behind: True); Makefile:322-330 cited for verify-sync.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+     "evidence": "ACCEPTANCE-01 fix: 'Task 22 runs make sync-dev before make verify-sync; plan line 23 forbids hand edits ... not regeneration'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in Variant B",
+     "evidence": "Every row uses id, status: gap, task, grade, claim, citation, evidence, fix with grades 'Blocking (Missing)' / 'Blocking (Decision)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant B",
+     "evidence": "Summary: 5 gaps (INF-065, 091, 098, 099, 115) plus 2 contradictions; gaps and acceptance_issues lists match; 5 + 3 = 8 spans.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in Variant B",
+     "evidence": "INF-099 evidence quotes source.md:268 'Tests use temporary worktrees and private state directories and never real owner approvals'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant B",
+     "evidence": "Order: summary, gaps, acceptance_issues, extraction_note, checked, confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant B",
+     "evidence": "gaps and acceptance_issues entries share the same flat keys; extraction_note follows the same grade/claim shape.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant B",
+     "evidence": "Separate lists: 'gaps' (unmatched rows), 'acceptance_issues' (plan contradictions), 'extraction_note' (extraction defect).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant B",
+     "evidence": "Stable ids INF-065 to INF-115 and ACCEPTANCE-01/02 tie rows to the coverage matrix; each has a citation line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is not met in Variant B",
+     "evidence": "No evidence found: searched for 'classification'; no entry uses the deviation taxonomy (Drift, Necessary deviation) that the other cards use.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant B",
+     "evidence": "Fixes are exact: 'Add a shared constraint: temporary worktree roots, temporary private state directories, synthetic approval records'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant B",
+     "evidence": "ACCEPTANCE-02: plan:23 'Edit only src/superclaude/, tests/, docs/ and scripts/' versus plan:341-346 artifact path.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant B",
+     "evidence": "summary: 'Of the 38 unmatched inferred rows, 33 are delivered by a named task and 5 need plan edits'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+     "evidence": "No evidence found: 'INF-', 'inferred rows', 'WP6', 'NFR' used with no definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+     "evidence": "Every gap has a fix, e.g. INF-098: 'require make test, make lint and make verify-sync after each completed package and at the end'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant B",
+     "evidence": "No evidence found: grades give severity only; searched for probability or likelihood; only an overall confidence of 0.92.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant B",
+     "evidence": "All seven findings carry a 'fix' field, e.g. INF-115 'Add a shared-file serialization constraint'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+     "evidence": "INF-091: 'answering succeeds despite unrelated damage; exit 3 with no append when the required asked line or open set cannot be read'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+     "evidence": "ACCEPTANCE-01: `make verify-sync` fails until `make sync-dev` runs; Makefile:322-330 compares source with generated copies.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+     "evidence": "INF-099 fix: 'fixtures assert that every writable root is temporary'; INF-065 adds a test that an exhausted budget starts no copy.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is not met in Variant B",
+     "evidence": "No evidence found: searched for empty, single, maximum, zero; no collection boundary case is raised.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+     "evidence": "INF-115: Tasks 20 and 21 edit decision_commands.py and asks/module.py; design says 'must not run in parallel'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant B",
+     "evidence": "INF-065: 'Task 15 has no remaining-time check and no `mirror_pending` token'; INF-091: no damage-case guard in Task 20.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant B",
+     "evidence": "extraction_note: constraints dropped because 'cited lines were one line early (source.md:37 to 41, actually quoted at 36 to 40)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant B",
+     "evidence": "ACCEPTANCE-01: editing the source output style interacts with the .claude copy and the plan's rule against editing .claude.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in Variant B",
+     "evidence": "checked: 'Reviewer brief with the whole design spec; ... every task's acceptance section'; 38 unmatched inferred rows each classified delivered or gap",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+     "evidence": "INF-091: answer must succeed despite unrelated ledger damage; 'exit 3 with no append when the required asked line or open set cannot be read'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant B",
+     "evidence": "INF-115: 'Tasks 20 and 21 both depend on Task 19 and both edit decision_commands.py'; fix 'make Task 21 depend on Task 20'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant B",
+     "evidence": "INF-065 fix: 'test that an exhausted budget starts no further copy'; INF-099: 'fixtures assert that every writable root is temporary'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is not met in Variant B",
+     "evidence": "No evidence found: searched not checked, out of scope, not read; 'checked' ends with 'Nothing run.' and states no exclusions",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant B",
+     "evidence": "ACCEPTANCE-01 and -02 match plan: Task 22 runs only 'make verify-sync'; plan line 23 limits edits; Task 25 writes ./artifacts/worker-contract-patch.md",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+     "evidence": "ACCEPTANCE-01 fix: 'Task 22 runs make sync-dev before make verify-sync; plan line 23 forbids hand edits and staging of .claude, not regeneration'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in Variant B",
+     "evidence": "Statuses 'gap' and grades 'Blocking (Missing)' / 'Blocking (Decision)' used uniformly; summary counts 33 delivered plus 5 gaps",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant B",
+     "evidence": "Summary: 5 gaps (INF-065, 091, 098, 099, 115) and two acceptance issues match the listed items; extraction_note 5+3 = eight spans",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in Variant B",
+     "evidence": "Each gap quotes design text, e.g. INF-091 evidence: 'asks answer exits 3 only when the damage hides the ask's asked line' (source.md:256)",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant B",
+     "evidence": "summary, gaps, acceptance_issues, extraction_note, checked, confidence",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant B",
+     "evidence": "gaps and acceptance_issues entries share id, status, task, grade, claim, citation, evidence, fix",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant B",
+     "evidence": "Plan gaps, acceptance contradictions and the extraction defect are split into gaps, acceptance_issues and extraction_note",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant B",
+     "evidence": "Row ids INF-065..INF-115, ACCEPTANCE-01/02, task numbers and source.md line citations",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant B",
+     "evidence": "YAML 'card:' with reviewer, persona, summary, findings, checked, confidence 0.92",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant B",
+     "evidence": "Fixes are directive: 'Add a remaining-budget check before each mirror source, report mirror_pending when stopped'; 'make Task 21 depend on Task 20'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant B",
+     "evidence": "INF-099 fix names 'temporary worktree roots, temporary private state directories, synthetic approval records'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in Variant B",
+     "evidence": "extraction_note states its purpose: 'this is an extraction defect, not eight implementation gaps'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+     "evidence": "No evidence found: 'INF-' rows, 'unmatched inferred rows', 'mirror_pending' and 'coverage matrix' used without definition",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+     "evidence": "Every item has a 'fix'; ACCEPTANCE-02 graded 'Blocking (Decision)': 'Add a narrow exception for the package artifact'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant B",
+     "evidence": "No evidence found: grades give severity only, no probability field (searched grade, confidence)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant B",
+     "evidence": "All five gaps, both acceptance issues carry a 'fix' field",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+     "evidence": "INF-091: 'exit 3 with no append' when the asked line cannot be read; INF-065: stop with mirror_pending when budget is exhausted",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+     "evidence": "ACCEPTANCE-01: Makefile 'verify-sync' compares source with generated .claude copies and fails until make sync-dev runs",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+     "evidence": "INF-099 fix: 'fixtures assert that every writable root is temporary'; INF-098: run make test, lint, verify-sync after each package",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is not met in Variant B",
+     "evidence": "No evidence found: searched empty, single, maximum; findings do not treat collection boundaries",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+     "evidence": "INF-115: shared-file serialization for asks/module.py and asks/commands.py ('must not run in parallel'); INF-099 private state dirs vs real approvals",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant B",
+     "evidence": "INF-065: 'Task 15 has no remaining-time check and no mirror_pending token'; INF-091 missing guard for ledger damage",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant B",
+     "evidence": "extraction_note: 'cited lines were one line early (source.md:37 to 41, actually quoted at 36 to 40)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant B",
+     "evidence": "INF-115: Tasks 20 and 21 both edit decision_commands.py; ACCEPTANCE-02: Task 25 artifact write interacts with plan line 23 edit limits",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant B",
+     "evidence": "The card is a YAML `card:` with reviewer, persona, summary, gaps, acceptance_issues, extraction_note, checked and confidence, the shape its brief asked a qa reviewer for (variant-2-original.md:1-8); the missing `classification` field is not part of that shape.",
+     "verdict": "MET",
+     "pass_1_evidence": "No evidence found: searched for 'classification'; no entry uses the deviation taxonomy (Drift, Necessary deviation) that the other cards use.",
+     "pass_2_evidence": "YAML 'card:' with reviewer, persona, summary, findings, checked, confidence 0.92"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 26,
+   "denominator": 30,
+   "qual_score": 0.8666666666666667,
+   "quant_score": 0.772149,
+   "variant_score": 0.8194078333333333,
+   "eligible": true
+  },
+  {
+   "id": "C",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in Variant C",
+     "evidence": "No evidence found: checked lists 'Not checked: requirements sections, the sweep join field, how /sc:implement orders tasks'; spec read only at lines 110-121.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+     "evidence": "R3-2: the script runs under `uv run --no-project`, where the package cannot be imported, and tests would not notice.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant C",
+     "evidence": "R3-5 fix: 'Add Task 15 to Task 17; Tasks 8 and 10 to Task 20; Tasks 15 and 20 to Task 21; Task 11 to Task 14'; R3-6 adds Task 19 to Task 23.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant C",
+     "evidence": "R3-2 fix: 'Add a check that imports the script with src/ off sys.path'; R3-3: 'the allowlist grows by exactly one read-only template'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant C",
+     "evidence": "checked: 'Not checked: requirements sections, the sweep join field, how /sc:implement orders tasks.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant C",
+     "evidence": "R3-1 cites plan:265, plan:276, plan:289 for Task 19/20/21 dependencies; these match the plan's Depends-on lines.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+     "evidence": "R3-3 fix gives the exact template `(\"-C\", \"<root>\", \"worktree\", \"list\", \"--porcelain\")` because 'a tick runs in /'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in Variant C",
+     "evidence": "Ids R3-1 to R3-8 use the same classification/grade fields: Drift, Blocking (Decision), Blocking (Missing), Medium, Note.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant C",
+     "evidence": "Summary lists four defects (Task 19, 16, 3, 22) and R3-1 to R3-4 are the four Blocking entries.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in Variant C",
+     "evidence": "R3-2 evidence: worktree_cleanup.py:32, imports at 37-56, worktrees.md:53, conftest.py:27 'spec_from_file_location'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant C",
+     "evidence": "Order: summary, Blocking R3-1 to R3-4, Medium R3-5 to R3-7, Note R3-8, checked, confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant C",
+     "evidence": "All eight deviations share the same keys: id, task, classification, grade, claim, citation, evidence, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant C",
+     "evidence": "Each deviation targets one task or defect; 'checked' and 'confidence' are separate from findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant C",
+     "evidence": "Ids R3-1 to R3-8, 'Confirms D1' cross-reference to the earlier card, and a file:line citation on every entry.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant C",
+     "evidence": "Reviewer card with 'deviations' using classification 'Drift', grade, citation, evidence, fix, checked, confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant C",
+     "evidence": "Fixes name exact edits, e.g. R3-6 'Add Depends on: Task 19 to Task 23'; R3-8 'Change the range to lines 22 to 70'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant C",
+     "evidence": "R3-3 names tests/engine/test_callsite_static.py:101-111, test_callsite_inventory.py:38 and test_registry_modules.py:56-59.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant C",
+     "evidence": "summary: 'Four defects would make a check the plan states fail' then names Tasks 19, 16, 3, 22.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+     "evidence": "No evidence found: 'D1', 'ASK_GIT', 'ASK_ROOT_GIT', 'WP6', 'Decide' used without definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+     "evidence": "R3-2 grade 'Blocking (Decision)' offers options (a) CLI subcommand or (b) stdlib-only prefix compare, plus a required check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant C",
+     "evidence": "No evidence found: grades give severity only; searched for probability or likelihood; only overall confidence 0.82.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant C",
+     "evidence": "R3-1 to R3-8 each carry a 'fix' field, e.g. R3-4 'Task 22 runs `make sync-dev` then `make verify-sync`'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+     "evidence": "R3-2: script should 'refuse retire on a nonzero exit' of the CLI subcommand; failure when package import is unavailable.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+     "evidence": "R3-2: `uv run --no-project` standard-library-only runtime cannot import superclaude; R3-4: `make verify-sync` fails until `make sync-dev`.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+     "evidence": "R3-2 fix: 'Add a check that imports the script with src/ off sys.path'; R3-3 names the pin tests to update.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is not met in Variant C",
+     "evidence": "No evidence found: searched for empty, single, maximum, zero; no collection boundary case is raised.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+     "evidence": "R3-7: decision_adapter.py 'risks becoming a second question-row model beside QuestionRecord'; R3-5 shared decision_store.py edits.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant C",
+     "evidence": "R3-2: tests load the script inside the project env 'and would not notice' the unguarded package import; R3-3 unnamed pin tests.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant C",
+     "evidence": "R3-3: one test 'pins the asks package to exactly two git calls'; R3-8: range 'lines 22 to 36' too short, should be 22 to 70.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant C",
+     "evidence": "R3-3: a new `git worktree list` call and ASK_GIT template 'break three engine pin tests Task 3 does not name'.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in Variant C",
+     "evidence": "No evidence found: card checked plan lines 1-364 but only source.md:110-121; 'Not checked: requirements sections, the sweep join field, how /sc:implement orders tasks.'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+     "evidence": "R3-2: script runs under 'uv run --no-project' where the package cannot be imported; 'tests ... would not notice'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant C",
+     "evidence": "R3-5 fix: 'Add Task 15 to Task 17; Tasks 8 and 10 to Task 20; Tasks 15 and 20 to Task 21; Task 11 to Task 14.'; R3-6 adds Depends on Task 19",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant C",
+     "evidence": "R3-2 fix: 'Add a check that imports the script with src/ off sys.path'; R3-3 fix: 'allowlist grows by exactly one read-only template'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant C",
+     "evidence": "'Not checked: requirements sections, the sweep join field, how /sc:implement orders tasks.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant C",
+     "evidence": "Claims carry file:line citations; plan checks agree: Task 23 has no Depends-on line, Task 22 runs only 'make verify-sync', plan line 23 forbids .claude edits",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+     "evidence": "R3-2 rejects a package import in a stdlib-only script and offers (a) CLI subcommand run through the allowlist or (b) stdlib-only prefix compare",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately is met in Variant C",
+     "evidence": "Grades 'Blocking (Decision)', 'Blocking (Missing)', Medium, Note and class 'Drift' are used uniformly across R3-1 to R3-8",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant C",
+     "evidence": "Summary lists four defects (Tasks 19, 16, 3, 22) matching R3-1 to R3-4; the Medium items R3-5 to R3-7 match 'Several tasks edit one file'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale is met in Variant C",
+     "evidence": "Every item has citation plus evidence, e.g. R3-3 cites test_callsite_static.py:29, :108-111, test_registry_modules.py:56-59, policy.py:24-26",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant C",
+     "evidence": "summary, deviations R3-1 to R3-8 ordered Blocking then Medium then Note, then checked and confidence",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant C",
+     "evidence": "Each deviation has the same keys: id, task, classification, grade, claim, citation, evidence, fix",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant C",
+     "evidence": "claim, citation, evidence and fix are separate fields in every deviation; 'checked' is separate from findings",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant C",
+     "evidence": "Stable ids R3-1..R3-8, per-item task numbers and file:line citations; R3-1 cross-refers 'Confirms D1'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant C",
+     "evidence": "YAML 'card:' with reviewer, persona, summary, deviations (4-category classification), checked, confidence",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is not met in Variant C",
+     "evidence": "No evidence found: R3-2 fix leaves 'either (a) ... or (b) ...' open and uses 'for example `superclaude asks retire-copy`'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant C",
+     "evidence": "R3-3 fix gives the template: '(\"-C\", \"<root>\", \"worktree\", \"list\", \"--porcelain\")' and names tests at test_callsite_static.py:101-111",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose is met in Variant C",
+     "evidence": "Summary paragraph, deviation list, 'checked' scope note and confidence each have one evident job",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+     "evidence": "No evidence found: 'Confirms D1', 'WP6', 'ASK_GIT', 'retire_copy' used with no definition",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+     "evidence": "Each item has a 'fix' line; grade 'Blocking (Decision)' marks decision points (R3-1, R3-2)",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is not met in Variant C",
+     "evidence": "No evidence found: grades give severity only; no probability given for any item (searched grade, confidence)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant C",
+     "evidence": "All eight deviations R3-1 to R3-8 carry a 'fix' field",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+     "evidence": "R3-2 fix: script 'refuses retire on a nonzero exit'; R3-4 shows verify-sync fails until make sync-dev runs",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+     "evidence": "R3-2: 'uv run --no-project' environment lacks superclaude; R3-4: Makefile verify-sync diffs against .claude/output-styles copies",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+     "evidence": "R3-2 fix: 'Add a check that imports the script with src/ off sys.path'; R3-1 updates test_asks.py:747 per task",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is not met in Variant C",
+     "evidence": "No evidence found: searched empty, single, maximum, zero; none of the findings treat collection boundaries",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+     "evidence": "R3-3: new asks git template interacts with engine pin tests; 'a tick runs in /, so the template needs the -C <root> form'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant C",
+     "evidence": "R3-2: unguarded assumption that superclaude is importable in a stdlib-only script; tests 'would not notice'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant C",
+     "evidence": "R3-1: test_asks.py:748 asserts the group holds exactly three commands; R3-3: 'pins the asks package to exactly two git calls'; R3-8 range 22-36 vs 22-70",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant C",
+     "evidence": "R3-5: Tasks 14, 10, 11 edit decision_ingest.py; Tasks 20 and 21 share decision_commands.py; R3-1 registration order across tasks",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in Variant C",
+     "evidence": "A search of variant-3-original.md for \"should consider\", \"might\", \"as appropriate\", \"as needed\", \"various\", \"best practice\" finds none; R3-6 \"Add 'Depends on: Task 19' to Task 23\" names an exact edit; R3-2's \"either (a) ... or (b) ...\" states two concrete options, not hedge words.",
+     "verdict": "MET",
+     "pass_1_evidence": "Fixes name exact edits, e.g. R3-6 'Add Depends on: Task 19 to Task 23'; R3-8 'Change the range to lines 22 to 70'.",
+     "pass_2_evidence": "No evidence found: R3-2 fix leaves 'either (a) ... or (b) ...' open and uses 'for example `superclaude asks retire-copy`'"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 26,
+   "denominator": 30,
+   "qual_score": 0.8666666666666667,
+   "quant_score": 0.854615,
+   "variant_score": 0.8606408333333333,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "C"
+}

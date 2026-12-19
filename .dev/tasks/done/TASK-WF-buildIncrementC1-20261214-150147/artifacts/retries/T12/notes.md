@@ -1,0 +1,5 @@
+849fac0ceeac304d18dd6dff22782e7788786466
+F1.1 medium (follow-up): src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/texts.py:237 _fragments cuts the text between the two markers of a block at the first newline, so a what_why with a line break is split early and the rest lands in the acceptance fragment; the not-on-one-line branch at texts.py:284 can never run. The form limits still hold. Worker output is untrusted text, so a later fix is worthwhile.
+F1.2 medium (follow-up, task 19 to check): texts.py:489 fill_prompt puts a value holding the double-at marker in as is (pinned by test_texts.py:497), so a story title with such a marker leaves it in the filled prompt; if task 19 prepare scans the filled prompt for a leftover marker, such a title makes it refuse.
+F1.3 note: texts.py:509 rules_text writes "a error code" and "a invariant code" (article before a vowel).
+UNVERIFIED (as decided in the plan): the real planning worker verb does not take the C-1 arguments; worker_step is tested only against a fake driver; carried in the texts.py docstring and deviations.md:76.

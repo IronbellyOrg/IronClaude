@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 179 items
+
+tests/docs/test_branch_protection_rulesets.py ....s....................  [ 13%]
+tests/docs/test_chrome_devtools_mcp_removed.py .                         [ 14%]
+tests/docs/test_onboarding_deck.py ...                                   [ 16%]
+tests/docs/test_post_release_docs.py .......                             [ 20%]
+tests/docs/test_private_repo_protection_decision.py .................... [ 31%]
+....                                                                     [ 33%]
+tests/docs/test_release_procedure.py ................................... [ 53%]
+...................................................                      [ 81%]
+tests/docs/test_retired_docs_absent.py ..                                [ 82%]
+tests/docs/test_tavily_doc_alignment.py .....                            [ 85%]
+tests/docs/test_watcher_docs_wording.py .......                          [ 89%]
+tests/docs/test_watcher_runbook_unified.py ........                      [ 93%]
+tests/skills/test_release_prep_runs_post_release.py ...........          [100%]
+
+======================== 178 passed, 1 skipped in 3.46s ========================

@@ -1,0 +1,43 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/impact/return-contract.yaml
+input: {mode: symbols, symbols: [load_pr, cmd_evidence, cmd_entry, cmd_task], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: cli
+  index_state: stale
+  checked_at: 2026-12-01T22:34:06Z
+  cli_version: 1.6.2
+  pin: null
+  pin_match: null
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1030
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1030
+  worktree_relation: own
+advisory: true
+degraded: [graph:empty, graph:provenance_unproven, graph:stale, graph:unlisted]
+symbols:
+  - {name: load_pr, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, start_line: 759, end_line: 769, mapped_by: grep, prod: {shown: 2, total: 2}, test: {shown: 2, total: 2}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 0}, truncated: false}
+  - {name: cmd_evidence, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, start_line: 921, end_line: 1078, mapped_by: grep, prod: {shown: 2, total: 2}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 0}, truncated: false}
+  - {name: cmd_entry, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, start_line: 1084, end_line: 1137, mapped_by: grep, prod: {shown: 2, total: 2}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 0}, truncated: false}
+  - {name: cmd_task, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, start_line: 1158, end_line: 1253, mapped_by: grep, prod: {shown: 2, total: 2}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 0}, truncated: false}
+ambiguous: []
+unmapped_files: []
+dependents:
+  - {symbol: load_pr, caller: cmd_issue, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: 771, call_site_line: 801, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: load_pr, caller: cmd_audit, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: 848, call_site_line: 875, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: cmd_evidence, caller: main, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 1265, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: cmd_entry, caller: main, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 1266, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: cmd_task, caller: main, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 1267, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: cmd_evidence, caller: main, file: plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 1193, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: cmd_entry, caller: main, file: plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 1194, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: cmd_task, caller: main, file: plugins/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 1195, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: load_pr, caller: source_scan_test, file: tests/skills/test_closeout_protocol.py, def_line: null, call_site_line: 4100, resolution: unresolved, partition: test, hop: 1, source: grep}
+  - {symbol: load_pr, caller: source_scan_test, file: tests/skills/test_closeout_protocol.py, def_line: null, call_site_line: 4104, resolution: unresolved, partition: test, hop: 1, source: grep}
+dependents_omitted: 0
+call_sites: {verified: 0, unresolved: 10, dropped: 0, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: ["codegraph query for load_pr returned unrelated rows (load_prereg); cmd_evidence and cmd_entry returned []; cmd_task returned an unrelated variable (_ALL)"]

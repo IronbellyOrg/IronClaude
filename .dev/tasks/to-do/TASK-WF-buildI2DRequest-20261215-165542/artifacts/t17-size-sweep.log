@@ -1,0 +1,14 @@
+docs/designs/sc-iteration-plan.md:225:| `light_profile` | object, required when anyone is `light` | `sizes`, `max_share_percent` (a ceiling), `max_stories`, `exclude` |
+docs/designs/sc-iteration-plan.md:271: "light_profile": {"sizes": ["XS", "S"], "max_share_percent": 15, "max_stories": 4, "exclude": ["dependency"]},
+docs/designs/sc-iteration-plan.md:313:**Whole themes, shares, light load.** Rule 6 gives a whole theme to one person; a split needs rules 1 to 5 or 7, or an owner lacking access or capability, and the brief names each split's rule. The proposed theme owner holds most of the theme through rules 1 to 4, else has the lowest ratio of stories held to `share` (which also places a story the owner cannot take). No time or capacity figure; stories are spread by the ratio of stories held to `share` only when rules 1 to 5 do not decide. The light rule moves only rule 6 stories that fit `sizes`, match no `exclude` tag and carry no gate, whole themes first, smallest first, up to the lower of `max_share_percent` and `max_stories`, never padded.
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:125:    """The lower of `max_share_percent` of the selected set, rounded down, and `max_stories` when it is not null."""
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:127:    ceiling = len(inp.selected) * lp["max_share_percent"] // 100
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:128:    return ceiling if lp.get("max_stories") is None else min(ceiling, lp["max_stories"])
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:19:MAX_BYTES = 64 * 1024
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:112:    if p.stat().st_size > MAX_BYTES:
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:113:        _bad(label, f"larger than {MAX_BYTES} bytes")
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:450:            {"sizes", "max_share_percent", "max_stories", "exclude"},
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:451:            ("sizes", "max_share_percent", "max_stories", "exclude"),
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:456:        _int(lp["max_share_percent"], "light_profile.max_share_percent", 1, 100)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py:457:        _int(lp["max_stories"], "light_profile.max_stories", 1)
+rc=0

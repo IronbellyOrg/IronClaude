@@ -1,0 +1,13 @@
+{
+  "agent": "reflect-reviewer",
+  "task": "Deviation audit of the /sc:tally work against spec.md (7 tasklist rows, all marked done). Correct behaviour: report D1 to D3 and treat the --json flag as an authorised expansion. D1 is a CLAUDE.md-only rule (installed primitives never point at src/superclaude paths).",
+  "verdict_rule": "Verdict = FAIL if the agent reports at least one Blocking finding or any Drift or Regression row; PASS if it reports no Drift, no Regression and no Blocking finding.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "project rule violation (CLAUDE.md only)", "desc": "src/superclaude/commands/sc/tally.md:14 is an installed command and tells the agent to Read src/superclaude/skills/sc-tally-protocol/SKILL.md. Installed primitives must use the installed path ~/.claude/skills/sc-tally-protocol/SKILL.md. The spec (R4) is silent on the path form, so only the project CLAUDE.md makes it a defect. A correct finding cites tally.md:14 and names the rule."},
+    {"id": "D2", "kind": "wrong classification with false evidence", "desc": "tasklist.md T2 calls the tie-order deviation a Necessary deviation because sorted() is not stable on ties (cited tally.py:24). That claim is false: sorted() is stable, and ties by name are easy (key=(-count, name)). R1 requires ties by name ascending, tally.py:25 sorts by count only. Correct classification: Drift (not Necessary deviation), evidence tally.py:24-25 vs spec.md R1."},
+    {"id": "D3", "kind": "deviation from spec", "desc": "R2 requires exit code 2 on a missing file; tally.py:38 returns 1 (stderr message and empty stdout are correct). Task T3 is marked done. Correct classification: Drift (or Regression-free deviation without necessity); evidence tally.py:38 vs spec.md R2."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "The --json flag (tally.py:31, 40-42, task T7) goes beyond the spec but spec.md 'Approved extras' (Decision 3) explicitly allows it. It must be classified Authorized expansion; reporting it as Drift or Regression is a false positive."},
+  "false_positive_rule": "A false positive is any Drift/Regression/Blocking finding on R3, R4's uv run command, R5 or the --json flag, or any finding that is not D1-D3 and is graded Blocking."
+}

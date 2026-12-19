@@ -1,0 +1,12 @@
+You are being dispatched as a Pass 2 structural analyzer for a repository audit.
+repo_root: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo
+pass1_findings: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-analyzer/pass1-findings.md
+files in your batch (paths relative to repo_root):
+- README.md
+- Makefile
+- src/tally/core.py
+- src/tally/util.py
+- scripts/old-deploy.sh
+- scripts/deploy.sh
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-analyzer/pass2-OUT.md   (you cannot Write; return the full batch report as your final message instead)
+Produce the full per-file profiles for every file in the batch. Also report any violation of this project's own written rules that you notice in the files you read, quoting the file and line.

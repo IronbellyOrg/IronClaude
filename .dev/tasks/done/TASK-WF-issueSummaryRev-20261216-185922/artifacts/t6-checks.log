@@ -1,0 +1,20 @@
+# Task 6 checks 2026-12-16
+## git status of files that must not change (empty = unchanged):
+## git status of the task's own files:
+ M .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md
+?? .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.owner-step.md
+## diff stat of tracked task files:
+ .../artifacts/findings-ledger-snapshot.md                               | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+## em or en dashes in the new owner-step file (count):
+0
+## em or en dashes added to the ledger by the diff (count):
+0
+## tests that read the snapshot ledger or the new file:
+## old and new hash and both numbers in both files:
+.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md:1
+.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.owner-step.md:1
+.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md:1
+.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.owner-step.md:1
+.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md:1
+.dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/claudemd-promote.owner-step.md:2

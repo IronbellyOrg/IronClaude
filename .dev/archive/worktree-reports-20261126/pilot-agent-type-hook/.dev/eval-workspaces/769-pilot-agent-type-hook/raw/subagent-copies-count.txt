@@ -1,0 +1,5 @@
+agent-a2bceb3771b9a3e97 type=confidence-calibrator policy_title_occurrences=7 claude_md_marker=2
+agent-a3eda7153d531c7fe type=general-purpose policy_title_occurrences=7 claude_md_marker=2
+agent-a62779d6f2ce78c07 type=Explore policy_title_occurrences=0 claude_md_marker=0
+agent-a77609427098145b8 type=rf-qa policy_title_occurrences=7 claude_md_marker=2
+agent-a897fbb9dbb093a22 type=Plan policy_title_occurrences=0 claude_md_marker=0

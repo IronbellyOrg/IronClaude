@@ -1,0 +1,6 @@
+E   AssertionError: assert 'the release-prep skill and command gain the stop codes `E-SYNC`, `E-PROTECT` and `E-DOCS-COMMIT`' in '## [Unreleased]\n\n### Changed: release prep runs the docs update before the merge, with no tag needed\n\n- `/sc:rele...check --docs`, the state `synced`, the `protect:` line and the stop codes `E-SYNC`, `E-PROTECT` and `E-DOCS-COMMIT`.\n'
+=========================== short test summary info ============================
+FAILED tests/docs/test_post_release_docs.py::test_user_guide_prep_row_and_scope_sentence_name_the_docs_update
+FAILED tests/docs/test_post_release_docs.py::test_user_guide_release_section_keeps_its_related_line_and_the_history_sentence
+FAILED tests/docs/test_post_release_docs.py::test_the_changelog_entry_names_the_right_owner_of_the_stop_codes
+========================= 3 failed, 14 passed in 0.19s =========================

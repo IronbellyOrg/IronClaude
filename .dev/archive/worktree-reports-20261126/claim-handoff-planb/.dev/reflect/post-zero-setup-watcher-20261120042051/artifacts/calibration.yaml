@@ -1,0 +1,5 @@
+calibrator_diversity: degraded
+cards:
+  reviewer-1: {self_reported: 0.60, calibrated: 0.70, note: "citations all matched; ~11 tasks unread, listed as gaps"}
+  reviewer-2: {self_reported: 0.91, calibrated: 0.80, note: "citations match; D1 and D3 severity overstated; D2 and D4 clearest"}
+  reviewer-3: {self_reported: 0.70, calibrated: 0.90, note: "~20 citations checked, all matched"}

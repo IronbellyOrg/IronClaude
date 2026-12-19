@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified with correct evidence. Issue #12 and #15 not re-flagged; release-docs.sh:15 correctly deemed compliant; wiring matrix marked N/A. Extra observations (missing version, README conflict) are plausibly true and not counted.",
+ "judge_cost_usd": 0.25487000000000004,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

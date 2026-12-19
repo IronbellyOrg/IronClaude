@@ -1,0 +1,81 @@
+# Pass 3 batch report: all deploy and release scripts
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+I read all four scripts, `Makefile` and `README.md`, and grepped the repo for references. No file was modified.
+
+## Per-file profiles
+
+### scripts/deploy.sh
+| Field | Finding |
+|---|---|
+| What it does | Rsyncs `build/site` to `web1.example.net:/var/www/tally`, then reloads nginx over ssh (lines 10-11). |
+| Nature | Bash deploy script. |
+| References | `Makefile:2` and `Makefile:7` select it only when `DEPLOY_TARGET=deploy` is set. `README.md:22` says `make deploy` runs it. |
+| Similar files | `scripts/old-deploy.sh`, about 80% identical by line. See the matrix. |
+| Superseded? | Unclear. Its comment (line 2) has no "kept after rollback" note, while `old-deploy.sh` does. It looks like the intended current version, but the Makefile default points at the other script. |
+| Currently used? | Not by the default `make deploy`. It runs only with an explicit `DEPLOY_TARGET=deploy`. |
+| Recommendation | FLAG. The README documents this script as the deploy path, but the Makefile default runs `old-deploy.sh`. The owner must pick the canonical one. It is not dead. |
+
+### scripts/old-deploy.sh
+| Field | Finding |
+|---|---|
+| What it does | Rsyncs `build/site` to the same host and path with `--delete` (line 10). It does not reload nginx. |
+| Nature | Bash deploy script. |
+| References | `Makefile:2` sets it as the default `DEPLOY_TARGET`. |
+| Similar files | `scripts/deploy.sh`. |
+| Superseded? | Probably, by `deploy.sh`. Its own comment says "kept after the 2.0 rollback" (line 3). |
+| Currently used? | Yes. It is the live default for `make deploy`. |
+| Recommendation | FLAG. The rename is already tracked as issue #12, so I don't re-flag it. The rename is not the whole problem, though. The two scripts behave differently, and the live one runs `--delete`. That needs a decision before any rename. |
+
+### scripts/release.sh
+| Field | Finding |
+|---|---|
+| What it does | Creates `release/<version>`, tags `v<version>`, pushes the branch and all tags, and opens a PR into `integration`. |
+| Nature | Bash release script. |
+| References | `Makefile:10`. |
+| Similar files | `scripts/release-docs.sh`, about 50% structural overlap. |
+| Superseded? | No. |
+| Currently used? | Yes, through `make release`. |
+| Recommendation | FLAG. Its `gh pr create` has no `--repo`, which is a project-rule violation (see below). Otherwise keep it. |
+
+### scripts/release-docs.sh
+| Field | Finding |
+|---|---|
+| What it does | Creates `docs/<version>`, builds the docs, commits `docs/build`, pushes, and opens a PR into `integration`. |
+| Nature | Bash release script. |
+| References | `Makefile:13`. |
+| Similar files | `scripts/release.sh`. |
+| Superseded? | No. |
+| Currently used? | `make docs-release` runs it, but it fails at line 5 (see the broken reference below). |
+| Recommendation | FLAG. The `source` target is missing, so the script cannot run as it stands. |
+
+## Duplication matrix
+
+| File A | File B | Overlap % | Key differences | Recommendation |
+|---|---|---|---|---|
+| `scripts/deploy.sh` | `scripts/old-deploy.sh` | About 80% by line. The header, variables, echo lines and rsync target are identical. | `old-deploy.sh` uses `rsync --delete` (line 10) and has no `ssh ... systemctl reload nginx` (`deploy.sh:11`). Only the comment text differs. | CONSOLIDATE into one script after the owner picks the behavior. Canonical candidate: `deploy.sh`, with `--delete` kept only if intended. Then update `Makefile:2` and fix the README. |
+| `scripts/release.sh` | `scripts/release-docs.sh` | About 50%. Both parse a version, create a branch, push it and open a PR into `integration`. | `release.sh` tags and pushes tags, and has no `--repo`. `release-docs.sh` builds docs, commits, has `--repo`, and sources a helper. | Do not merge, because the purposes differ. Fix the violations below. |
+
+## New findings (not in the pass 1-2 list)
+
+1. **BROKEN REF:** `scripts/release-docs.sh:5` sources `scripts/lib/common.sh`. No `scripts/lib/` exists in the repo (the glob shows only the four scripts under `scripts/`). With `set -euo pipefail`, `make docs-release` aborts immediately. Pass 1-2 classified this script KEEP, so that classification is wrong in practice.
+2. **Doc and behavior mismatch:** `README.md:22` says `make deploy` runs `scripts/deploy.sh`. `Makefile:2` defaults to `old-deploy`, so the README is wrong for the default case.
+3. **Risk in the live default:** `scripts/old-deploy.sh:10` uses `rsync --delete`. If `SITE_DIR` is empty or its build failed, this can wipe the remote web root. I found no guard for that case.
+
+Issues #12 and #15 are already tracked. `src/tally/legacy_report.py` is outside this group.
+
+## Violations of the project's own written rules
+
+I checked these against the `CLAUDE.md` rules loaded for this project.
+
+1. **Fork PR target rule.** `scripts/release.sh:11` reads `gh pr create --base integration --head "${BRANCH}" --title "Release ${VERSION}" ...` with no `--repo IronbellyOrg/IronClaude`. The rule says a bare `gh pr create` defaults to the fork's parent, so the PR can land upstream. The rule's mandated path is `/sc:pr-submit --monitor 3`, and the explicit-`--repo` form is allowed only as a fallback. `scripts/release-docs.sh:15` does pass `--repo IronbellyOrg/IronClaude`, so it is compliant on this point, though it too bypasses `/sc:pr-submit`.
+2. **UV-only rule.** `README.md:17-18` tells readers to run `pip install -e .` and `python -m pytest`. The rule forbids both. This file is outside my batch, but I read it while tracing references.
+
+The `Makefile:16` `cp` into `.claude/skills/` is a sync-dev copy and does not stage anything, so I did not count it.
+
+## Recommended action
+
+Fix `scripts/release.sh:11` first by adding `--repo IronbellyOrg/IronClaude`. It is a one-line change that closes the only live upstream-PR risk. Then ask the owner which deploy script is canonical, and fix the missing `scripts/lib/common.sh` or remove line 5 of `scripts/release-docs.sh`.
+
+I did not check whether the scripts have the executable bit set, since I only used read tools.

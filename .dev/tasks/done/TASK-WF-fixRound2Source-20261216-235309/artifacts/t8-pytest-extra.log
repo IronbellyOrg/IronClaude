@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 762 items
+
+tests/unit/test_cli_install.py ......................................... [  5%]
+.....................................................                    [ 12%]
+tests/cli/test_install_user_setup.py ................................... [ 16%]
+.................................                                        [ 21%]
+tests/cli/test_install_retired_files.py ................................ [ 25%]
+                                                                         [ 25%]
+tests/agents/test_agent_frontmatter_policy.py ....s...s................. [ 28%]
+........................................................................ [ 38%]
+........................................................................ [ 47%]
+...........................................................              [ 55%]
+tests/agents/test_codegraph_rosters.py ..........                        [ 56%]
+tests/agents/test_tavily_tool_parity.py ......                           [ 57%]
+tests/agents/test_workflow_reviser_readonly.py .....                     [ 58%]
+tests/skills/test_primitive_dual_surface_lookup.py ....                  [ 58%]
+tests/core/test_claude_md_routing_block.py ......                        [ 59%]
+tests/core/test_claude_md_worktree_rule.py .....                         [ 60%]
+tests/core/test_codegraph_guide.py .................                     [ 62%]
+tests/core/test_default_branch_agreement.py .                            [ 62%]
+tests/core/test_how_we_work_routing_table.py ........................... [ 66%]
+........................................................................ [ 75%]
+.......................                                                  [ 78%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [ 81%]
+........................................................................ [ 91%]
+...........                                                              [ 92%]
+tests/core/test_orca_session_launch_guidance.py .....                    [ 93%]
+tests/core/test_project_claude_md_absolute_rules.py .................... [ 96%]
+.......................                                                  [ 99%]
+tests/core/test_research_config.py ....                                  [ 99%]
+tests/core/test_research_routing_rule.py ...                             [100%]
+
+======================== 760 passed, 2 skipped in 7.76s ========================

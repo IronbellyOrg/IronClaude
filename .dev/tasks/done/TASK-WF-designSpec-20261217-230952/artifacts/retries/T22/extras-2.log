@@ -1,0 +1,2 @@
+65e40644763515adc311d68252d0882a097ae8f6
+Q6 extras for the A2 attempt (tree 5fd4c63115a0d82e50732b6ad0d545adc5193667): lint:pass (uv run ruff check tests/sweep/test_asks.py: All checks passed!), typecheck:skip, test:pass (uv run pytest tests/sweep/test_asks.py -q: 101 passed).

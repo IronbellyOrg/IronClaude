@@ -1,0 +1,23 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/issues/819/brainstorm/adversarial/merged-output.md"
+  convergence_score: 0.96
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-819/.dev/issues/819/brainstorm/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 1   # C-010 (legacy unknown entries): no advocate majority; settled by the orchestrator's definition in debate-transcript.md
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    # HIGH and UNADDRESSED after the merge. INV-016 (prompt not bound to the id) is closed in the merged text as a requirement (FR-3, section 3.2).
+    - id: INV-030
+      category: sufficiency_challenge
+      assumption: "Exactly one session holds after an Implement launch that ends unknown and later reaches claimed (seen_status was restored to the source Status, so the next cycle can re-arm and launch again). Exists in today's code without any replay."
+      severity: HIGH
+      note: "Merged text states the prerequisite (FR-15, section 4.2) and keeps the gate closed; the fix itself needs an owner decision (OQ-IMPL)."
+    - id: INV-031
+      category: sufficiency_challenge
+      assumption: "Orca's replay never starts a second session, including across an Orca restart (the host may admit an unseen id under 24 hours old as a new operation)."
+      severity: HIGH
+      note: "Cannot be closed by text; needs the live test FU-1 step U9."
+  status_reason: "partial because 2 HIGH invariants need an owner decision or live evidence; every other step passed"

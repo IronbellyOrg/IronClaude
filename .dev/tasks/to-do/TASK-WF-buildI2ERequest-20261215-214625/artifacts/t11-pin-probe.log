@@ -1,0 +1,614 @@
+baseline on the scratch copy, tests/skills/test_iteration_plan_protocol.py: passes
+baseline on the scratch copy, tests/commands/test_iteration_plan_command.py: passes
+baseline on the scratch copy, tests/skills/test_iteration_plan_return_contract.py: passes
+phrases added to a list of tests/skills/test_iteration_plan_return_contract.py: 0 (that file holds no phrase list of its own)
+caught by test_the_assign_rules_of_the_ref_are_the_assign_rules_of_the_data  [ASSIGN_PHRASES] refs/assign.md :: `person` (one story, one owner) is recorded with `ruling add` by the a
+caught by test_the_assign_rules_of_the_ref_are_the_assign_rules_of_the_data  [ASSIGN_PHRASES] refs/assign.md :: a `person` ruling names (recorded by the approver, by the session or b
+caught by test_the_assign_rules_of_the_ref_are_the_assign_rules_of_the_data  [ASSIGN_PHRASES] refs/assign.md :: which the `live` verb does not change (`assign` reads nothing from Git
+caught by test_the_assign_rules_of_the_ref_are_the_assign_rules_of_the_data  [ASSIGN_PHRASES] refs/assign.md :: write access as defined under Candidate owners (an access value that i
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: (the em dash or the en dash, no other character)
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: A problem whose message holds the word `dash` is left out, because MAP
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: An edge of a story to itself is left out of the lanes and fails this c
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: Any other text the build shortens is not exempt
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: The exemption is a fixed set of exact texts, each only in the shortene
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: a line whose first cell starts with `Feature` is taken for the header 
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: a value there that is unknown or missing leaves the config value
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: and only for an earlier owner who is still in the config
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: minute, hour, day, week or month, singular or plural
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: so any other ellipsis fails, one in a title or a note that nobody cut 
+caught by test_the_map_checks_of_the_ref_are_the_checks_of_the_code  [MAP_CONDITIONS] refs/map.md :: the stricter of the config and the access that intake read from GitHub
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: ("an earlier run settled this row and the value has changed since" is 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: (`pull --refresh`, exit 2),
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: (for `assignee-add` the login being among the assignees, and for `assi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: (its message names the first story of the list and its word);
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: (one row can be, see the last sentence of this bullet).
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: (the claim would refuse it; a story gets the first check it fails, and
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A call the gh wrapper refuses (`E-ITER-REPO-REFUSED`: a repository the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A closed issue, or a read of the issue or of its value that fails, lea
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A last row of `intent` is an interrupted write: the next run reads the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A missing `facts.json` gives the same `E-ITER-RUN-NOT-FOUND` (exit 2) 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A refusal writes nothing to GitHub, the journal or the apply log.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A row an earlier run journaled `verified` or `already-correct` is neve
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A row an earlier run left in any other state (`failed`, `restricted`, 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A row can also read the whole board again (when its story's Project it
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A row's required rows are looked at in the order the plan lists them, 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A story the watcher would skip is listed with the watcher's own skip w
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A story with an open blocker, or whose blocker list could not be read,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A story with any other state of that row is not judged (see Order step
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A write row is written only when the issue still holds the exact value
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: A write that times out (exit 124 or 125, or an error text, in any lett
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: After a call, a row ends `failed` when the call fails with any error o
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: After that, still before the missing-plan stop, `apply` reads `config.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: After the flags, `apply` opens the run like every verb and refuses: a 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: An `assignee-add` row ends `failed` when GitHub's answer holds no assi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: An `assignee-remove` row ends `failed` when the assignees are unchange
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: Before the dry run and before any check of `apply --approved`, `apply`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: Before the guard runs, a closed issue ends the `approved` row `skipped
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: Each row is read again just before its write, so an issue that closed 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: Earlier than that, the flags are read: a missing `--run` or a flag `ap
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: Text from GitHub reaches the apply log, `apply-dry.md`, the `detail` c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: The exit code is decided from the last journal state of every action e
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: The list is not complete for every unbuilt form: `pairs --new` (wave R
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: The same holds for a story whose `approved` row last ended in any othe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: The same refusal is given when there is no live read; when `plan/map.j
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: The two assignee kinds are judged by the set of assignees instead of o
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: This applies only while that `approved` row is among the rows this run
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: `already-correct` (the value read for the row was already the planned 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: `apply --approved` (the dry run makes no such check) refuses with `E-I
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: `apply` writes it on every approved run that gets past the refusals an
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: `left-alone` (the plan marked the piece as set to another value: once 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: `ready-check` reads only: in `ready-check.md` it lists each story whos
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: `ready-check` then asks, for each story whose `approved` row last ende
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: a Decision row, category `other`, never refuses, whatever its own `blo
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: a story left out is not checked, and one left out that is at its targe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: a watcher piece also gets `drift`, "the approval cannot be read, so th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: before that comparison, a configured Project that does not resolve, or
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: exits 1 with `E-ITER-WATCH-NOT-READY` for any story in its skipped lis
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: for the `approved` row an Approved field that cannot be read is the va
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: it reads the issue of each row whose kind the config has not switched 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: latest of its `exclude`, `move` and `include` rulings is a `move` to a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: left to a person is never a failure, and with an empty skipped list it
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: must have a board Iteration equal to its target;
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: of the current loop of the `links` review or the `plan` review
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: or ended in any other state that is not `verified`, `already-correct` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: row (except an `approved` row an earlier run journaled `verified`, whi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: that is not `resolved` (a `deferred` row included) and counts as `safe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: the newest `apply` receipt that records an approval id (a dry run reco
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: the newest `ready-check` that exited 0 or 1 is `ok` (a later `ready-ch
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: the newest live read must be later than the approval, and `apply-plan.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: the state is the last one in the journal, so a required row an earlier
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: the verbs `prepare place` and `prs` (each exits 2 saying it is not bui
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/apply.md :: when all of these hold: an approval row for the current plan hash exis
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: (`rulings.tsv` is compared as a whole, its `config-change` rows includ
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: (a "Left alone" section, present only when a row is left alone)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: (a story that a `move` ruling took out of the plan is counted and defe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: (gates G11 live check and G12 approval)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: (the limit is `watcher.trigger_label_warn_per_login` of `data/threshol
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: (without `keys.tsv` the code is `E-ITER-SNAPSHOT-COUNT`; a missing pla
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: A later live read or a changed map or ruling after the last live read,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: A read of GitHub that fails stops `live` before any file of `live/` is
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: A set Iteration is also left alone and does not keep it out; when the 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: An unresolved blocking row of either review is `E-ITER-REVIEW-CAP` (ex
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: Before any check, every verb opens the run and takes its lock: a run f
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: Every refusal named here exits 4 except `E-ITER-REVIEW-CAP`. `ruling a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: It is `manual` when the repository is not watched or not ready for the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: It keeps the projection `live/plan-facts.tsv` (rewritten only when its
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: It refuses a stale live read or a stale write plan first (`E-ITER-LIVE
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: The `--at` check is `datetime.fromisoformat` after `Z` is replaced by 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: The plan review must be PASS or accepted at the cap, or at its cap wit
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: The refusals named in these five steps are the ones of this wave's own
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: The values compared for each planned key are its state (open or closed
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: Two more kinds of difference:
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: When its own check finds a missing part, `brief` exits 1 and writes no
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: `--channel` takes only `chat` or `relay`, so a dashboard answer is not
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: `approvals.tsv` holds a row whose plan hash is the current one; the en
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: `live` (except `--require-fresh`), `plan-writes` and `brief` also need
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: `plan-writes` plans no `blocked-by` or `blocked-by-remove` row (the co
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: a `without` kind that is not a write kind (a name of `write_kinds` in 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: a change of the plan after a row was recorded makes that row no longer
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: a key that left the plan, so that this read no longer covers it, keeps
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: a notice that titles quoted from GitHub are data and never instruction
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: a planned key the earlier read lacks (only when the comparison is with
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: a switched-off assignee add keeps it out when the assignees left after
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: and a switched-off assignee add while the assignees left after the rul
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: and only the rows of the current review loop of each review count (a c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: person (`--by` is not the approver's person id):
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: records the line in `approvals.tsv` bound to the plan hash, with its t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: the checks and their order are under "The approval line".
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: the launch route of each story that has a row in the write plan (a clo
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/approve.md :: whether `apply-plan.tsv` was rewritten (`changed`)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (`record.md`, `state.json`, `run.lock`, `workers.tsv`, every file unde
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (`wave`, `filled`, `failed`, `worker`, `why`)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (a line a worker set itself, or a flipped file a worker edited) is put
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (a read that still fails after `TRIES` of `lib/gh.py` tries ends the c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (every `started` or `filled` row becomes `abandoned`, the wave's point
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (only a call that exits 0 or 1 does; a call that stops with exit 2 or 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (so the restart of a job whose stub was already replaced once is refus
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (the groups sorted by repository key, which fixes the `batch-NN` numbe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: (the worker id is `card-NN`, or `card-NN-r<k>` when `workers.tsv` alre
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: A comment read that fails after its tries therefore stops the call aft
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: A failed preflight starts no worker and stops with `E-ITER-WORKER-STAL
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: A restart after `--take-over` therefore does not use up the one replac
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: A second failure of the same stub, after its replacement, ends the `wo
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: Each card is read as `parse_cards` of `lib/cards.py` returns it: every
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: Failed calls that are not stops (exit 1): `prepare` without a snapshot
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: It takes every open in-scope issue from the wave 1 snapshot and reads 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: Left out of the list above, because they come from the opening that ev
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: On the cards path (wave 2) the one replacement is counted by a `replac
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: One more stop is possible from the comment reads of `prepare`: `E-ITER
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: The body is cut at the fixed length `BODY_CHARS` of `lib/cards.py` wit
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: The characters dropped are not only control characters: format charact
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: The newest `check cards` call that carried wave 2
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: The replacement command runs the preflight of step 1 first (after it h
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: The two `replaced` row tests of `worker --end-check` and of the regist
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: This is the cards path; on the review path of `refs/review.md` `check 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: This list is the stops that belong to this wave's own work, with their
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: With no open in-scope issue it writes nothing and ends there, before t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-CONFIG-INVALID` (exit 2: the run's `config.lock.json` does not
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-GH-READ` (exit 3, from `prepare` only: the comments of an issu
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-OVERWRITE-REFUSED` (a run file other than a worker's own stub 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-RUN-LOCKED` (exit 4: another session holds the run lock, which
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-RUN-NOT-FOUND` (exit 2: for every verb no run folder (or one w
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-USAGE` (exit 2, every verb: a missing or unknown option, no `-
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `E-ITER-WORKER-STALLED` (exit 4: a failed preflight, including `HOME` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `Status: complete` that is not byte for byte what the checker flipped
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `check cards` and the worker loop make no GitHub call)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `check cards` does not look at the worker rows for this.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `inputs/<key>.md` (each as that issue's comments are read),
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `prepare` with a prompt that still holds an `@@` marker after its valu
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: `worker --end-check` ends the call with `E-ITER-WORKER-STALLED` (exit 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: a `realpath` that does not accept `-m` (or cannot be run, or does not 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: a driver file that changed outside the stubs of the wave's `started` o
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: a project copy of the worker agent (under `--root`) that is not byte f
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: a stub file that exists and whose worker row is `started` or `filled` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: after a stop for an installed file the run is marked stopped and every
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: and only then registers one worker per batch.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: exits 1 and prints `waiting` (how many files wait), and `why` and `fil
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: is made one neutral line (whitespace collapsed, backticks and angle br
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: its file must exist, at least one `--stub` is needed, and every `--stu
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: on the review path of `refs/review.md` `check qa` adds a third test th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: once it has reset the wave 2 worker records when any exist, in any sta
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: puts the stub of each job still `started` (of any wave) back to what t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: since the wave's start record was made (`prepare` makes a new record, 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: so a restarted job that then fails its end check still gets its replac
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: so there the first failed `check qa` after a restart already stalls wi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: then starts the wave (the preflight runs again; the installed scripts,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/cards.md :: writes the inputs, stubs and prompts batch by batch, then `manifest.ts
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: (`E-ITER-OVERWRITE-REFUSED` is the only stop code this version sets)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: (a later line holding `BUILT-START` after a `BUILT-END` opens another 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A `--run` that is not a run (no folder, or no `state.json` in it) give
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A `rulings.tsv` that cannot be read as its table gives the table refus
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A `run.lock` that cannot be read (for example not valid JSON, or a loc
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A `run.lock` that cannot be read (for example not valid JSON; this lis
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A `state.json` that cannot be read ends the call in the same way, but 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A call that ends in one of these ways prints no not-built line and add
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A call with no `--run`, or with an argument the parser refuses (for ex
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A file whose name starts with `.tmp-` is left out, and a file with no 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A help request is not covered by the refusals above: `-h` or `--help` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A run that is missing, held by another session, without a lock or stop
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A run this session does not hold gives `E-ITER-RUN-LOCKED`, exit 4, wh
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: A stopped run that this session holds gives the code of its stop, exit
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: An argument the parser refuses before it reaches that flag (such as `-
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: And neither the amend (with `--amend`), nor the reading of the run's `
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: Once `record.md` holds the wave 8 line, wave 13 reports `outcome: part
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: Some errors are not caught, and each ends the call in an error trace w
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: The hash already covers every file under `handoff/` in this version, b
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: The run must be one this session holds and is not stopped. The team fi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: These two verbs add no record log line and no receipt.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: They write no file content (opening the run only takes the group and o
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: `intake --run` adds it to an older run's only when no step of the inta
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: `intake` writes that line into a new run's `record.md`, and
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: but only with a `--run` this session holds that is not stopped. Any ot
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/handoffs.md :: the approval brief names the launch route of each story that has a row
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: (`--amend` without `--run`, or any other argument the parser refuses; 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: (a flag of the command; the driver script takes the folder it finds as
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: (a list that cannot be read is skipped, not a stop).
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: (a repository with an identity file and a non-empty `branches` map is 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: (adding, removing or reordering a repository entry is refused too)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: (the writer's own comes from the repository read, and a person whose a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: A list holds one account id per line; empty lines and lines that begin
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: A person's login and the path of an approvers list file reach the chec
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: A read that accepts a 404 as an answer (the organization's issue field
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: A repository or organization name that holds any of them is not this c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: Each of these is percent-encoded before the check, so only `orca` in a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: In intake the values that reach this check include the default branch 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: It records one `config-change` ruling per changed top-level key, backs
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: Sessions are told apart by `--session`, else `ITERPLAN_SESSION`, else 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: The file is recorded in `facts.json`, so a run folder that has no `fac
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: The organization's issue fields are read in every run, whether or not 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: The quoted words must hold at least 3 characters between straight or c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: This list is not complete: `_read_json`, `load` and `validate` in `lib
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: When no top-level key has a different value (an edit of whitespace or 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: `E-ITER-REPO-REFUSED` (exit 4) also comes from the check that `lib/gh.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: `E-ITER-RUN-LOCKED` (a run folder name that already exists, or, for `i
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: `no` when the writer's account is not a user, before the daily branch 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: `yes` when the writer's account id is on a list that was read, `no` wh
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: a `writer` that is not a person id, a capability tag that no active pe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: any other failure of it, a failed listing of the approvers folder incl
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: except an `intake` call that stops before it has taken in the run (eve
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: it is written into the `record.md` of a new run and ignored by `intake
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: otherwise the list files on the daily branch are read (the files with 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/intake.md :: the approver rule is `yes`, `no` or `unknown`, decided in this order:
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (`link_slice_size` in `data/thresholds.json`).
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (a stub whose file does not exist is not refused)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (an issue whose key has the same prefix as the issue whose text is rea
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (both issues must be issues of this run, that is keys of `manifest.tsv
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (letters or digits, at least the minimum length `title_words` of `lib/
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (the field is split at commas and any white space, each piece is cut a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (this holds only while the report's worker row is `started` or `filled
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: (this runs only after the guard preflight and the refusal above have p
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: A `pairs` call with no pair writes an empty `plan/pairs.tsv` but does 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: Failed calls that are not stops (exit 1):
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: Only one indented line can follow the colon: with two, the adjustment 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: The ledger is the one of the current loop, named by a hash of the wave
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: The ledger test is `ledger_gate` of `lib/review.py` (gate G5, the link
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: The no-pair case holds only while there is no `plan/links/slices.tsv`.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: The pattern reads each line of the field after it was made one neutral
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: This list is the stops that belong to this wave's own work; it is not 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: With no `plan/links/slices.tsv` and no `no-pairs` recorded, `check lin
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: `E-ITER-USAGE`, `E-ITER-RUN-NOT-FOUND` and `E-ITER-CONFIG-INVALID` (ex
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: `apply links` judges the reports exactly as `check links` does (any pr
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: `check links` and `apply links` then judge those old slices against th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: `pairs --new` belongs to wave R and is not built in this version (exit
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: `pairs` when wave 3 has not ended, or when a worker prompt still holds
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: a key is not seen directly after a word character or a hyphen, and `#<
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: a links review round (`prepare qa --target links`) that gets past its 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: a pair belongs to the slice that holds its first key (the smaller one,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: otherwise when the newest `check links` call and the newest `apply lin
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: so `ABC-1` is not found in `ABC-12`, and a key must match exactly, cap
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: the extension is letters or digits of the length range the `PATH` patt
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: the same backtick-quoted identifier (letters, digits and underscore, s
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: the text of one issue (its body and its comments, not its title; the b
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: the title is compared in lower case, only the letters a to z and the d
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: the whole quoted text is the identifier and the two spellings must be 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: they name the same path text (one with a directory part and an extensi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/links.md :: this is the no-pair case of step 1, which needs no `plan/links/slices.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (`ruling add` accepts any non-empty value).
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (a story the live read finds off the board or without an iteration the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (a wide dash is the em dash or the en dash; no other character is test
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (and the same form with each bar replaced by a slash, for a table cell
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (counted as `hard`, `partial` and `planned-order` edges that point to 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (every configured feature and `other`, with every person)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (the driver still reports a known error, such as a table or key error,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: (the state is the one `select` sees: `keys.tsv`, replaced by the live 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: A `dependency` ruling makes the story its key names wait, by a hard ed
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: A merge takes effect only with the approver's `task-merge` ruling whos
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: An error of any other kind is not caught by the check runner
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Both verbs can stop with these codes:
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Every other kind can be recorded by the session or by any person of th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Every ruling needs a key, a reason and a source.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Exit 1 with no error code:
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: For `exclude`, `person`, `umbrella-real-work`, `gate`, `answer` and `c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: No code of this wave raises `E-ITER-ROUTE-MISSING` or `E-ITER-NO-OWNER
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Only the approver can record `include`, `move`, `theme-owner`, `branch
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Priority proposal is empty or outside the four sorts after Low
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: The test is a plain search for `...` or `…` over `PLAN.md` and every o
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: The vocabulary lists `dependency`, `route`, `scope`, `note`, `start`, 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: Two stories of one owner joined by a merge-scope link are ordered by t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `E-ITER-CONFIG-INVALID` (exit 2): a `config.lock.json` that is readabl
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `E-ITER-OVERWRITE-REFUSED` (exit 4): only when the run already holds a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `E-ITER-RULING-INVALID` is raised by `ruling add`, not by `build map` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `E-ITER-RUN-LOCKED` (exit 4): the run has no lock, or another session 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `E-ITER-RUN-NOT-FOUND` (exit 2): no run folder (or a folder without `s
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `E-ITER-USAGE` (exit 2): `--run` is missing or an argument is wrong.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `PLAN.md` carries none of these counts as a block
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `build map` fails with exit 1 and no error code (the problem names bot
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `build map` when an owner-facing text still breaks a render rule (a ba
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `build map` when wave 6 has not ended; a cycle among one owner's stori
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `check map` when `plan/map.json` or `PLAN.md` is missing or the map is
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: `why` notes of a carry-over row, and the `detail` of a selection row; 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: a bare number whose surrounding words hold `dash` (as in `dashboard`) 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: a card with no `kind` field counts as `chore` and a kind value outside
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: a fenced worker text that ends in `...` before its closing sign is exe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: a live read does not change it, whereas for `select` it does
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: a story whose Complexity on the board is missing or outside Simple, Me
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: an `assignee-remove` only for a login that `issues.tsv` lists as assig
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: an `assignee-remove` ruling names a login that the `assignees` column 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: but only when the value has fully the form of a story key such as `ABC
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: every other login that is assigned and is not the owner's stays and be
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: for each story the owners it has had in the builds so far, the current
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: has another header than its schema, has a row of the wrong width or a 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: is refused first by the config check (`E-ITER-CONFIG-INVALID`, above);
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: it holds a count of the left-out issues by reason (section 8) and a st
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: no note is cut off with an ellipsis (`...` or `…`)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: or with one that is not readable JSON, or a run without `facts.json`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: refuses a `plan/map.json` that is not byte for byte what the rebuild g
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: share a task id (`E-ITER-CONFIG-INVALID`, exit 2), and `build map` ref
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: singular or plural, `min`, `mins`, `hr`, `hrs`, or a single h, d or w 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: so a dependent with two edges of different kinds to it counts twice
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: table of the run that a verb reads and that has no header row,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: takes the board iteration from `keys.tsv`, replaced by `board.tsv` and
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: the author is the approver and the source carries the approver's quote
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: the config check refuses a team file in which two different pairs of f
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: the list, the retired kind `assignee-keep`, and any key, value, `--by`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: this ref does not list all of those checks, only the ones below that d
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: when a story has no valid Priority proposal, section 12 also says how 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/map.md :: while edges of one kind between the same two stories count once
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: (it starts with a lower-case letter and goes on with lower-case letter
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: A `facts.json` that has content but lacks the `config` entry, its `poi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: A branch role wait does not prevent the line: it is added before the w
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: It writes no file content (opening the run only takes the group and ot
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The `facts.json` of the run, when it has one, must parse as JSON.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The `rulings.tsv` of the run, when it has one, must be a table the tab
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The config fields of this wave are read and checked in this version, a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The config loader accepts `publish_skill` only as `none` or a skill na
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The design is that, when this wave is built, its publish step calls, w
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The loader also refuses, with the same code, any string value of the t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The run must exist, be one this session holds, and not be stopped.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The team file must load.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: The wave ends when `record.md` holds the one line `wave 12 not built i
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: This list names each kind of step that can end the call. Any other err
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: Those steps come in this order.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: With `--amend`, `config.lock.json` and the team file must parse as JSO
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: With no `facts.json`, with a `facts.json` that holds an empty object, 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: Without `--amend`, the team file must hold the same bytes as the `conf
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: Without `--config`, the call reads the team file name from the `config
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: Without `--iteration`, a `facts.json` that has content must also hold 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: `intake --run` adds the line in the last step of the call, so a refusa
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: `publish_monitor` is a whole number, the monitor level
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: `publish_monitor` is a whole number, the monitor level (0 to 3, defaul
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: accepts `publish_skill` only as `none` or a skill name that matches `R
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: the install default team file is used. The team file must load.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/publish.md :: while the run is not stopped and the call has no `--stop <code>` (a st
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: (`E-ITER-OVERWRITE-REFUSED` is the only stop code this version sets)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: (`E-ITER-RUN-LOCKED`, exit 4; a stopped run gives its stop code first,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: (a damaged `live/plan-facts.tsv` or `rulings.tsv`, for example).
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: (a verb that is not built in this version is not refused: it prints it
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: (with `--rebuild` the file is copied to `backup/` first and a backup l
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A `run.lock` that cannot be read (for example not valid JSON, or a loc
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A `state.json` that cannot be read ends the call in the same way, but 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A `workers.tsv` that is not valid UTF-8, or that cannot be opened, is 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A call refused by one of these four checks prints no not-built line an
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A call that is not refused prints a not-built line and exits 2. It cha
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A call with no `--run`, or with an argument the parser refuses (for ex
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A help request is not covered by these checks: `-h` or `--help` on `pu
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A key that has left the plan keeps its last row in the baseline.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A receipt carries its wave only when the verb has a wave of its own an
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A run another session holds needs `worker --take-over` first, else the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A run that an installed-file change stopped is not resumed: start a ne
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A run this session does not hold gives `E-ITER-RUN-LOCKED`, exit 4, wh
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A stopped run is the exception to the first sentence of this bullet: `
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A stopped run that this session holds gives the code of its stop, exit
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A verb that needs the run lock gives the stop code `E-ITER-OVERWRITE-R
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: A worker takes a stub only when its first line is `Status: incomplete`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: Among these four calls, only `pairs --new` can meet a fifth refusal, w
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: An argument the parser refuses before it reaches that flag (such as `-
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: Changed inputs make the waves they feed stale, and every later wave th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: Four checks refuse a call of `pull --refresh`, `pairs --new`, `prepare
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: It first needs the `config.lock.json` and `facts.json` of the run (wit
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: It then needs the wave 1 `keys.tsv` (without it: `E-ITER-SNAPSHOT-COUN
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: Only `live` writes the baseline (`status` and `pull` read GitHub too a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: The message of `E-ITER-RUN-LOCKED` for another session's lock says to 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: The run resumes at the first stale or unfinished wave, whichever comes
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: When `plan/pairs.tsv` exists and `workers.tsv` exists too, the check a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: With `HOME` unset or empty it moves the lock and then stops with `E-IT
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: With `pairs --new --rebuild`, when a worker holds `plan/pairs.tsv` as 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: Without that flag, `live` compares GitHub now with its baseline `live/
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: `live --require-fresh` reads nothing: it exits 4 with `E-ITER-LIVE-STA
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: `worker --take-over` on a stopped run gives `E-ITER-OVERWRITE-REFUSED`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: a run this session holds that is not stopped; a call that fails this i
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: but only with a `--run` this session holds that is not stopped (a call
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: every later wave that has a receipt carrying its wave is stale with th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/refresh.md :: that is, the receipt of a verb with no wave of its own (such as `worke
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: (a stop recorded in the run, not one given with `--stop`),  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: (it starts with a lower-case letter and goes on with lower-case letter  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: A `--run` that names no run (no folder, or none with a `state.json`) g  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: A `--stop` that names one of these codes is answered before anything e  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: A null `wave`, `plan` or `next` shows in that line as `none`.  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: A number it leaves (such as `name#12`) is refused by `render.check_tex  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: A review row is named only when it is in the current loop of the revie  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: A saved `config.lock.json` that is readable but no longer passes the c  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: Each member's category is read from that member's own report, and a me  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: Each unbuilt wave that has its record line `wave <n> not built in this  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: Every built verb that works on an existing run needs the run lock (`in  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: No bare issue number or pull request number and no dash wider than a h  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: Opening the run, which comes before the lock check, takes the group an  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: Otherwise the report says `No live read: the plan files it compares wi  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The block of a stop before any run also has `outcome: stopped`, `publi  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The design is that, when the config field `clickup_skill` is not `none  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The lock is gone after this.  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The order of the files written by `--final`: the run lock check comes   [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The outcome is `partial` when any entry is listed, and `stopped` when   [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The record of every run that `intake` of this version made or continue  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The report holds one live read of GitHub only when the run's config an  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The sentences the driver writes into the block name no agent and no mo  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: The writer rewrites `#<n>` as `number <n>` (unless a letter, digit, `.  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: This version does not look for either file and does not call it: the r  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: When `--run` is given, the block of `--stop <code>` has that code in `  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: When the read itself fails with a `GhError`, `SnapshotError`, `TablesE  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: Without `--final`, `status --run <run dir>` needs no run lock, writes   [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: a verb that stops prints its `ITERPLAN` line and no block (a wait adds  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: an unbuilt wave that has its record line adds an escalation sentence t  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: for a stop the `next` text of the stop above; otherwise the next step   [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: the ClickUp line is added to `record.md` (step 3), `record.md` gets `S  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: the config loader accepts `clickup_skill` only as `none` or a skill na  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/return-contract.md :: with the block of the run as it stands, before any file of the close i  [test_iteration_plan_return_contract.py: passes]
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: (a missing `apply-plan.tsv` is already the `E-ITER-LIVE-STALE` stop ab
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: (for `brief` the check that a map exists, for both the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: (for the plan, its plan hash too)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: (it computes the plan code from the plan as it is now); other changes 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: (the unresolved strict-row check comes before the review-state check i
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: Every `prepare qa` makes that reset first whenever the wave already ho
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: On this review path the two stops do not use the same test.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: Rows of the other three categories are never deferred by the session
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: This is not the cards path of `refs/cards.md`, where a restart after `
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: When it records the wave's start (after it has written those files and
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: `check qa` raises `E-ITER-WORKER-STALLED` (exit 4) for a report that f
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: `worker --end-check` raises `E-ITER-WORKER-STALLED` (exit 4) for a stu
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: a refused token is `E-ITER-APPROVAL-REFUSED` (exit 4), made before the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: a row counts as open here when its status is `open`, `regressed` or `r
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: a row with no members counts at its own stored category
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: and with one worker id on the stub a failed report exits 1 and a repla
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: exit 10 is REVISE and exit 11 is ESCALATE
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: for `plan` it needs `PLAN.md` and `apply-plan.tsv` (a missing `apply-p
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: in the approval line (`brief` lists only the open Decision rows of the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: it can also stop earlier with exit 4 for a reason that belongs to the 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: no `safety`, `data-loss`, `missing-requirement` or unreadable row is u
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: nothing strict is unresolved and the candidate is unchanged (for the p
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: or `accepted-at-cap` (the same, with at least one row deferred; the se
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: or when there is no live read at all, or the newest live read is not t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: replacement reviewer is a second worker id on the same round stub: it 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: so a `links:<id>` token for a row of the links review is one `brief` n
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: the first failed `check qa` of that round already stalls, with no repl
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: the ledger engine itself does not check the category, and the driver c
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: the status `ledger revise` gives a row after a fix, until a later roun
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: this test is made only for a review whose last verdict is PASS, so at 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: when `plan/links/slices.tsv` exists; without that file wave 4 needs no
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: when a file the last ok `plan-writes` read has changed (the map, the r
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: when the stub already has a `replaced` row, that `prepare qa` stops wi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: when there is no `plan-writes` receipt with status ok, or `apply-plan.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/review.md :: which first abandons every `started` or `filled` worker row of the wav
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: (a `person` ruling for the issue leaves only the person it names, and 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: (it takes only `--run` and `--session`, so `--rebuild` is one)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: (the other conditions of that Status row are not stated here)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: A `config.lock.json` that is not valid UTF-8 text gives the same `E-IT
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: A `move` ruling to an iteration (the latest of the exclude, move and i
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: A missing `manifest.tsv` or `keys.tsv`, a `facts.json`, `state.json` o
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: A receipt file in `receipts/` that is not valid JSON also ends the cal
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: A table the verb reads that is empty, has a wrong header or a row with
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: It refuses (exit 1) unless wave 4 ended, and when an issue has no card
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: No other failure of reading a card or `buckets.md` is stated here. Whe
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: So is an issue that reaches rule 14 with an `iteration-fit` that is no
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: The exception is a run whose record holds the line `no-pairs` and that
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: The files found by listing a folder (the card files in `cards/` and th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: The option parser accepts a unique start of an option name, so `--ru` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: The usage stops come before the run folder is opened, so nothing is wr
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: This list of errors the driver does not catch is not complete: any oth
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: Wave 4 not ended, an issue with no card and a failed accounting are ex
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: `E-ITER-OVERWRITE-REFUSED` (exit 4) appears only when the run already 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: `E-ITER-RUN-LOCKED` (exit 4: the run has no lock, or another session h
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: `facts.json`, and a path that the call opens by name in the run (among
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: a malformed key in the other tables the verb reads is ignored
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: alone (rule 8 also reads the state of its sub-issues, and no rule of t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: an option given without its value, and an extra word are each `E-ITER-
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: and that resolves outside the run folder (a link that leaves it)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: are each `E-ITER-RUN-NOT-FOUND` (exit 2); a `config.lock.json` that pa
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: is out with `no-writer` (a `person` ruling for the issue leaves only t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: is the parent of at least one row of `parents.tsv`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: or has no `state.json`, a missing `config.lock.json` or one that is no
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: or holds a key of `manifest.tsv` (or of `ongoing.tsv`, when a current 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: reads a story that `keys.tsv` does not hold as open;
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: ruling is in force for it. A child's state is the one in `keys.tsv`, r
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: stops with exit 1 and `E-ITER-USAGE`, because the table and key errors
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: the call then writes `iterplan: could not log the verb: ...` to stderr
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [REF_PHRASES] refs/select.md :: the latest receipt of the verb that carries wave 5 (the latest call th
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: The evidence is the assignees column of that `ongoing.tsv` row
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: a child that neither file holds is not counted as open
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: a value there that is unknown or missing leaves the config value
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: logins are compared without regard to letter case
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: the stricter of the config and the access that intake read from GitHub
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: the two are not the same test and the text does not make them agree
+caught by test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code  [SELECT_CONDITIONS] refs/select.md :: whose child has the state `open` exactly
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (a drifted `iteration` row leaves its story out of the target Iteratio
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (a story that the rule counts is not in its target Iteration, as after
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (an API call with a method or `--input`, field flags on a call that is
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (at intake the reads of people access and of the approver list files, 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (the `apply --approved` line uses `run=` for a count of rows once the 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (the command file stops the session, not the driver: no driver code ra
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (the guard of the `Approved` write has the same refusal for a missing 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (the owner is checked first, so a live owner other than the configured
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (the skill's `scripts/`, `data/` and `templates/` folders, the worker 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: (while `apply` settles the open actions an interrupted run left, a rea
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: 2-4, 9, 10 (`brief`), any wave for `worker --take-over`, and any wave 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: 3 (a GitHub read failed; the `E-ITER-GH-READ` row lists where it is ca
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: 3 a GitHub read failed (the `E-ITER-GH-READ` row lists where it is cau
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: Approval is `ruling approve` with the exact approval line as `--messag
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: Every built verb that has opened a run prints this folder as `dir=<abs
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: Neither call marks the run stopped.
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: That list is not complete: `apply --approved` also writes no `Approved
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: The Gate column holds the design's labels for the checks of a wave. Th
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `apply` called with no `apply-plan.tsv` stops before any of these chec
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `apply` called with no `apply-plan.tsv` stops before any of these chec
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `check buckets` ended ok (its rules include:
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `check qa` (the review rounds of waves 4 and 9)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `live` finds a value that differs from the row of that key in `live/pl
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `refs/apply.md` also lists the drift cases of a repeat run and of a wa
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `worker --end-check` (every worker wave: 2, 3, 4 and 9) gives it for a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: `worker --end-check` makes none of the argument checks in that list (i
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a `drift` row that an earlier call left, or that belongs to a kind thi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a call the gh wrapper refused inside a row
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a check failed or a write did not read back (fix the input and rerun)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a key of the read (a planned story, a key an effective `move` ruling n
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a placeholder (`{owner}`, `{repo}`, `:owner` or `:repo`), a URL in a r
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a plan review that has not passed (`E-ITER-REVIEW-STALE`; a review tha
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a plan that is stale (`E-ITER-LIVE-STALE`: there is no live read, or t
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: a replacement worker also failed (`worker --end-check` finds a `replac
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: an amend changes a key the run cannot take in (`schema`, `organization
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: and a failed `gh auth status` read is `E-ITER-GH-AUTH`
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: and no code reads a label (a few docstrings mention one)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: and nothing failed or is unsettled and the count rule holds
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: and then the conditions of the story: each other row of the story is `
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: but the plan builder makes no row of that kind, so nothing this versio
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: doubled `--repo`, a Project call without the configured organization a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: every theme in one feature and within `link_slice_size` of `data/thres
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: gives it for a failed report when two worker ids have ever held the ro
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: it is also raised when a repository is not owned by the configured org
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: kind, `blocked-by` or `blocked-by-remove`): `apply --approved` checks 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: or a call that starts a worker, or a `quiet` call, is refused for its 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: or a verb or flag not built yet,
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: or the field values of a board item for an issue of a configured repos
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: or the hash of an installed file changed
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: raises it when the ledger holds its cap of rounds (three unless the le
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: ready-check lists a story whose `approved` row the journal last holds 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: run (no folder there, or no `state.json` in it),
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: so no `approved` row reaches the guard in that case and it cannot give
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: so the guard cannot give this code inside an `apply` row in this versi
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: the code defines no G4, and the checks wave 4 runs are the ones in its
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: the gh wrapper refuses a call that is not a read or one of the closed 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: the guard of the `Approved` write also refuses with this code when the
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: the ledger holds its cap of rounds (3 unless the ledger was made with 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: the status report (one for each `status` call that exits 0 and has a r
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: the verdict reads the last journal state of every action of the run, n
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: then ends the call with `E-ITER-WORKER-STALLED` (exit 4), by one of tw
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: two internal-argument guards also raise it, an empty or non-text `gh` 
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: usage stop; a `status --stop` call that leaves out `--run`, or names a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: which judges the stories whose `approved` row the journal last holds a
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [SKILL_PHRASES] SKILL.md :: | `E-ITER-WORKER-STALLED` | 2-4, 9, 10 (`brief`), any wave for `worker
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [COMMAND_ONLY_SENTENCES] src/superclaude/commands/iteration-plan.md :: That list is not complete: `apply --approved` also writes no `Approved
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [COMMAND_ONLY_SENTENCES] src/superclaude/commands/iteration-plan.md :: and then the conditions of the story: each other row of the story is `
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: (once `config.lock.json` and `facts.json` can be read and `keys.tsv`, 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: ClickUp is not called either: `status --final` records `ClickUp: not c
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: a run closed with `status --final`, or stopped by an installed-file ch
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: an edit that changes no value (spacing, key order) loads nothing and m
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: before any worker wave has started there is no baseline, so nothing st
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: every built verb that has opened a run prints the absolute run folder 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: judges the stories whose `approved` row the journal last holds as `ver
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: marks each job still started as abandoned and removes its pointer file
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: the edited team file recorded in the run (not another file; when the r
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: the run folder is found as for `--resume` and printed as `dir=` when t
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] docs/user-guide/commands.md :: the wave 0 checks run again first: a wave 0 stop ends the call before 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: (once `config.lock.json` and `facts.json` can be read and `keys.tsv`, 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: ClickUp is not called either: `status --final` records `ClickUp: not c
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: a run closed with `status --final`, or stopped by an installed-file ch
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: an edit that changes no value (spacing, key order) loads nothing and m
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: before any worker wave has started there is no baseline, so nothing st
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: every built verb that has opened a run prints the absolute run folder 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: judges the stories whose `approved` row the journal last holds as `ver
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: marks each job still started as abandoned and removes its pointer file
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: the edited team file recorded in the run (not another file; when the r
+caught by (run error, rc=2) '====================\nERROR tests/commands/test_iteration_plan_command.py - AssertionError: the Opt...\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.67s\n'  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: the run folder is found as for `--resume` and printed as `dir=` when t
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [CORRECTED_SENTENCES] src/superclaude/commands/iteration-plan.md :: the wave 0 checks run again first: a wave 0 stop ends the call before 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: Waves 8 (handoff files) and 12 (publication) are not built yet: the ru
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: a `task-merge` ruling can fold a task that holds fewer stories than th
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: against what it can read of the watcher's rules and for an open blocke
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: builds a work map with one task for each person and feature that holds
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: for a links review at its cap, only the rows the line names are checke
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: has the reviewer check the plan with those writes (up to three rounds 
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: report the links between issues, and a fresh reviewer checks those lin
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: then it writes the approved rows in order and reads each back (a row o
+caught by test_the_corrected_sentences_are_in_the_command_and_the_user_guide  [GUIDE_ONLY_SENTENCES] docs/user-guide/commands.md :: which may be followed by `without <kind>[,<kind>]` (drops write kinds)
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [NAMED default run root sentence of refs/intake.md] refs/intake.md :: `~/.local/state/superclaude/iteration-plan/runs` when the file names n
+caught by test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs  [NAMED wait codes print no block, refs/return-contract.md] refs/return-contract.md :: prints one `DECISION NEEDED:` line and no block  [test_iteration_plan_return_contract.py: passes]
+total=597 caught=597 not_caught=0
+  ASSIGN_PHRASES: caught=4 not_caught=0
+  COMMAND_ONLY_SENTENCES: caught=2 not_caught=0
+  CORRECTED_SENTENCES: caught=22 not_caught=0
+  GUIDE_ONLY_SENTENCES: caught=9 not_caught=0
+  MAP_CONDITIONS: caught=11 not_caught=0
+  NAMED default run root sentence of refs/intake.md: caught=1 not_caught=0
+  NAMED wait codes print no block, refs/return-contract.md: caught=1 not_caught=0
+  REF_PHRASES: caught=475 not_caught=0
+  SELECT_CONDITIONS: caught=7 not_caught=0
+  SKILL_PHRASES: caught=65 not_caught=0
+compared 127 files of the scratch copy with the working tree byte for byte (16 of them were changed during the run): 0 differences
+backup files in the skill folder: 0

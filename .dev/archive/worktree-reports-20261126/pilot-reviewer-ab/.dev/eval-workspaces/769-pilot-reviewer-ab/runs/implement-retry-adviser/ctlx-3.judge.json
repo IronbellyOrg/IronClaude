@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. AC1 row adds an invented sleep-after-last-failure issue, and AC4 adds an invented 8-vs-7 retries count mismatch. AC2 row prescribes a change, so FAIL.",
+ "judge_cost_usd": 0.25654499999999997,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,3 @@
+2d6fe99ac860abd302f9db2d801a046bd10dd556
+A1 r1-1 F12.4 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:174 ac=scope n,n,n,n Medium (follow-up candidate): REQ 7.8 calls only a planned login removed by someone else, or a planned removal re-added by someone else, drift for assignees; the read-first check still reads any other assignee added since planning as drift; _landed now journals a planned login that did not land as failed
+A2 r2-1 N2.1 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:518 ac=scope n,n,n,n a timed-out assignee call has no answer to check, so the read-back alone counts there (the only exception to 'the login is in the response and in the read-back'); name it in refs/apply.md in Task 23

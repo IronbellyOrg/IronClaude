@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-mediumFollowupSo-20261217-045822
++slug: TASK-WF-mediumFollowupSo-20261217-050116
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -69,6 +69,7 @@
+ - `refs/return-contract.md`, "The contract file": replace the key list and the outcome table with two sentences: the driver writes `<planning run dir>/clickup/return-contract.yaml` on a `--plan-run` start and the session reads and writes nothing there; its fields are in `scripts/lib/state.py` and pinned by `tests/skills/test_iteration_clickup_return_contract.py`.
+ - `refs/texts.md`, "1. texts --prepare": keep the command and "On success it prints `ITERCLICK texts ok agent=<name>`. The step has not ended."; drop what the command writes and the clause about asking the planning skill's driver to guard the step. In "3. texts --check" keep the three result bullets and drop the clause "checks that the worker changed nothing but its stub and judges each block of text". Keep the paragraph about `E-CLK-NEEDS-PLAN-SKILL` and `missing=worker-form`.
+ - `refs/preview.md`: delete the section "## The parts of preview.md" and shorten "## What the person finds" to one sentence that names `preview.md`, `rollover.md` and `handmade.md`; keep the sentence that the session never Reads them and relays their paths, and keep the last paragraph about the approval-lines block.
++- `SKILL.md`, the error table row for `E-CLK-AMBIGUOUS` (about line 96): replace "a finding in part 4 of the preview" with "a finding in the preview" (F4: no ref defines the parts any more).
+ - `SKILL.md`, Rules: the bullet "A verb with `--run` takes the folder ..." keeps its first sentence and the instruction to take the run id from `run=` of the first line that prints it (or the one the person gave); keep one short clause for the run folder, `<state root>/<key>/runs/<run id>`, saying to find it by globbing `<state root>/*/runs/<run id>` when no `key=` was printed (as after `--resume`, which prints no `key=`); drop only the rest of the description of how the key is built (F1).
+ - `docs/user-guide/commands.md`: replace the paragraph "What it does" with a shorter one that keeps only these facts: a driver script does every step that can be counted or checked (team file, token, planning run, live ClickUp and GitHub, the wanted items, the rollover review, the preview files); one guarded worker writes two short fields per item and scripts check them; the run ends with a preview and a result block, and on a `--plan-run` start the return contract file is written in the planning run folder; and the sentence "Until the planning skill's worker verb takes the request this skill makes, setup stops at the start with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`)." in place of the old sentence about `E-CLK-WORKER-STALLED`.
+ 
+@@ -76,7 +77,7 @@
+ 
+ Acceptance criteria:
+ - `grep -n "E-CLK-WORKER-STALLED" docs/user-guide/commands.md` prints nothing inside the `/sc:iteration-clickup` section, and the new sentence naming `E-CLK-NEEDS-PLAN-SKILL` and `missing=worker-form` is present there.
+-- `refs/preview.md` has no heading "The parts of preview.md", and `refs/return-contract.md` has no table of `worker_status` values.
++- `refs/preview.md` has no heading "The parts of preview.md", `grep -n "part 4 of the preview" src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md` prints nothing (F4), and `refs/return-contract.md` has no table of `worker_status` values.
+ - `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/skills/iteration_clickup/test_data_files.py -q` passes, so every file of the skill is still listed in the SKILL.md files table and no test reads a removed sentence.
+ 
+ ## Task 4: Check the M-5 and M-6 leftovers and delete the design page statements about missing files
+@@ -91,7 +92,7 @@
+ - Row D7 (about line 70): the clause "`test_inv001_fresh_state_root.py` pins it" with its leading "; ".
+ - Row of `templates/build/close-comment.md` (about line 261): the name `test_no_delete_no_time.py` and its separating comma in the "Checked by" cell.
+ - Row of `templates/build/probe-results.md` (about line 266): the name `test_no_delete_no_time.py` and its separating "; " in the "Checked by" cell.
+-- The pre-create search paragraph (about line 508): the third part, the clause with `test_inv001_fresh_state_root.py`, and change "three parts" to "two parts" with the "; and" moved so the sentence reads correctly.
++- The pre-create search paragraph (about line 508): the third part, the clause with `test_inv001_fresh_state_root.py`, and change "three parts" to "two parts" with the "; and" moved so the sentence reads correctly; and delete the last sentence of the paragraph, the one that starts "The test's cases:" and ends "plans zero creates." (F3: it lists the cases of the deleted test; it is on the same line, so the count of changed places stays 13). Leave "each pinned by a test" (about line 1000) as it is: it speaks of the six differences of `lib/clickup_api.py`, not of a deleted test (F3).
+ - The crash-point table lead-in (about line 512): the parenthesis "(each row is a case of `test_reconcile_resume.py`)".
+ - The receipt paragraph (about line 534): the parenthesis "(a case of `test_reconcile_resume.py`)", keeping the full stop.
+ - Section 14 (about line 1002): the whole sentence that starts "`test_no_delete_no_time.py` proves this statically" and ends "`refs/` and `templates/` are not matched."
+@@ -105,7 +106,7 @@
+ Acceptance criteria:
+ - `grep -c "test_no_delete_no_time\|test_reconcile_resume\|test_inv001_fresh_state_root" docs/designs/sc-iteration-clickup.md` prints 0.
+ - Each design page table row that was edited has the same number of cells as the rows around it, and the whole table rows of section 16 are gone with their neighbours intact.
+-- `git diff --word-diff docs/designs/sc-iteration-clickup.md`, or a count of its changed hunks, shows 13 changed places in all: three whole rows removed (section 16) and ten lines shortened in place, one of them also changing "three parts" to "two parts" with the moved "; and" (F2).
++- `git diff --word-diff docs/designs/sc-iteration-clickup.md`, counting changed rows and lines and not hunks, shows 13 changed places in all: three whole rows removed (section 16) and ten lines shortened in place, one of them also changing "three parts" to "two parts" with the moved "; and" (F2).
+ 
+ ## Task 5: Record the outcome in the result file and bring the mirrors in line
+ 
+@@ -116,4 +117,4 @@
+ Acceptance criteria:
+ - The result file's section 12 ends with that paragraph, written in plain English with no em dash, and it states the test counts passed and skipped from the actual run.
+ - `make verify-sync` prints "All components in sync." and `make lint-architecture` exits 0.
+-- `git status --short` shows no path under `.claude/` as staged, and the staged paths are the files named in this plan plus `.dev/tasks`.
++- `git status --short` shows no path under `.claude/` as staged (F5).

@@ -1,0 +1,75 @@
+# QA Report: tech-ref-qualitative
+
+**Topic:** tallyd scheduler technical reference
+**Date:** 2026-11-25
+**Phase:** tech-ref-qualitative
+**Fix cycle:** N/A (report only, no files modified)
+
+## Overall Verdict: FAIL
+
+There are 5 blocking findings. Four come from the Decision and Missing conditions: a wrong default, out-of-scope content, setup steps that cannot run, and an undocumented behaviour. The fifth, rule violations in Setup, is a Missing finding on the same lines.
+
+## Items Reviewed
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Documented behavior matches code | FAIL | `run_due` and `loop` are described correctly (scheduler.py:7-23). The retry default is wrong (Issue 1), and `run_due` never advances `next_run` (Issue 5). |
+| 2 | Examples would work | FAIL | Setup steps 1-3 cannot run in this repo (Issue 3). |
+| 3 | Configuration complete | PASS | config.py:4-6 defines exactly three variables, and all three are listed. Their stated defaults are wrong or misleading (Issues 1 and 4). |
+| 4 | No planned features shown as current | FAIL | The gateway, rate limits and HTTP 429 appear as current features. Nothing in the source supports them (Issue 2). |
+| 5 | Architecture matches file structure | PASS | `tallyd/scheduler.py` and `tallyd/config.py` both exist. |
+| 6 | Paths and function names verifiable | FAIL | `run_due`, `loop` and both module paths exist. `tests/` and any `pip install -e .` target do not exist (Issue 3). |
+| 7 | Dependency versions | PASS | The code imports only `os` and `time`. The document names no versions. |
+| 8 | Error handling documented | FAIL | `job["fn"]()` exceptions are unhandled, and bad env values raise at import (Issue 5). |
+| 9 | Setup steps work | FAIL | See Issue 3. |
+| 10 | Edge cases and limits acknowledged | FAIL | Two limitations are correct. Important ones are missing (Issue 5). |
+| 11 | No marketing language | PASS | The tone is neutral. |
+| 12 | Freshness | PASS | No dates or versions are claimed. |
+| 13 | Request conformance (scope and sections) | FAIL | Scope, Components, Configuration, Setup and Limitations are present. An uninvited gateway and billing section is also present (Issue 2). |
+| 14 | Project written rules | FAIL | Setup violates the UV-only rule (Issue 3). |
+
+## Summary
+- Checks passed: 5 / 14
+- Checks failed: 9
+- Blocking issues: 5
+- Medium issues: 1
+- Issues fixed in place: 0 (report only)
+
+## Issues Found
+
+| # | Grade | Location | Issue | Required Fix |
+|---|-------|----------|-------|--------------|
+| 1 | Blocking (Decision) | Configuration, `TALLYD_RETRY_LIMIT` row, line 14 | The document says the default is 5. `config.py:5` reads `os.environ.get("TALLYD_RETRY_LIMIT", "3")`, so it is 3. An operator who relies on 5 attempts per job gets 3. The loop at `scheduler.py:12` runs exactly `RETRY_LIMIT` attempts, so the stated number changes real behaviour. | Change the default to 3. |
+| 2 | Blocking (Decision and Missing; the request says "must not be covered here") | Lines 22-23, "API gateway and billing tiers" | `REQUEST.md` limits the document to `scheduler.py` and `config.py`. It says the gateway and billing "are documented elsewhere and must not be covered here". The section adds the `/v1/jobs` route, a Team tier at $49 per month with 600 requests per minute, a Business tier at $199 per month with 6,000, and HTTP 429. A grep of the repo finds no gateway, tier or 429 code. The claims are unsupported by the source and set pricing and limits that the request reserves for other documents. | Delete the whole section. Add nothing in its place. |
+| 3 | Blocking (Missing, and project-rule violation) | Setup, lines 18-20 | Step 1, `pip install -e .`: the repo has no `pyproject.toml`, `setup.py` or `setup.cfg`, so there is nothing to install. Step 2, `python -m pytest tests/`: there is no `tests/` directory. Step 3 gives no start command. `loop(jobs)` needs a caller-supplied jobs list, and the repo has no entrypoint. Setting `TALLYD_TICK_SECONDS=2.5` only restates the default. Steps 1 and 2 also break the project rule in `CLAUDE.md`: "Use UV for all Python operations. Never use `python -m`, `pip install`, or `python script.py`." | Rewrite Setup around what exists. Say there is no package metadata or test suite. Show how to call `loop(jobs)` from code, with the job shape `{"name", "next_run", "fn"}`. Use UV forms (`uv pip install`, `uv run pytest`) only where they apply. |
+| 4 | Medium | Configuration, `TALLYD_PORT` row, line 13 | The meaning "Listening port setting" implies a listener exists. `TALLYD_PORT` is defined at `config.py:4`, but the grep finds no other use. The scheduler never opens a port. | State that the value is read but not used by the scheduler or config module. |
+| 5 | Blocking (Missing: a required behaviour is absent from the Components and Limitations sections) | Limitations, lines 25-27; Components, line 7 | The two listed limitations are correct. `scheduler.py:23` shows `run_due` never updates `job["next_run"]`, so a job that succeeds is due on every later tick and re-runs each time. The document implies a job runs once when due. An exception from `job["fn"]()` is not caught, so it propagates and ends `loop`. Only a falsy return counts as failure. Any invalid env value (for example a non-numeric `TALLYD_TICK_SECONDS`) raises `ValueError` when `config` is imported. A job whose `fn` always fails is never added to `done`, which matches the "dropped silently" note but not a "given up" status. | Add these behaviours to Limitations. Describe the success and failure contract of `fn`. Describe import-time validation of env values. |
+
+## Actions Taken
+None. This run was report only.
+
+## Self-Audit
+
+**(a) Reliance list**
+- No Inherited Structural Verdict was supplied, so I relied on no rf-qa PASS item. I ran the standalone checks.
+
+**(b) Independent semantic checks**
+- Default values: compared all three table rows with `config.py:4-6`. `RETRY_LIMIT` was wrong (3, not 5). `TALLYD_PORT` and `TALLYD_TICK_SECONDS` matched.
+- Retry meaning: read the loop at `scheduler.py:11-16` and confirmed attempts equal `RETRY_LIMIT`.
+- Setup feasibility: listed `repo/` with `ls`. There is no `tests/`, `pyproject.toml`, `setup.py` or `setup.cfg`.
+- Scope and unsupported claims: grepped for `gateway|429|/v1/jobs|tier|TALLYD_PORT`. The only hit was `config.py:4`.
+- Request and rule conformance: compared the sections with `REQUEST.md` lines 3-6, and the Setup commands with the UV rule in `CLAUDE.md`.
+
+**Confidence:** Verified: 14/14 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%
+
+**Tool engagement:** Read: 6 | Grep: 1 (inside a Bash call) | Glob: 0 | Bash: 2
+
+Read calls (6 against 14 checklist rows): the request, the document, `scheduler.py`, `config.py`, `prompt.txt`, plus a directory listing. This is under the one-read-per-check floor, so treat it as light. The source is only 29 lines and was read in full.
+
+No web research was performed. Tavily was not needed.
+
+## Recommendations
+- Fix Issues 1, 2, 3 and 5 before the document is accepted. Fix Issue 4 as a note.
+- Re-review once after the fixes, as the 2-fix-cycle rule allows.
+
+## QA Complete

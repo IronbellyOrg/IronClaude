@@ -1,0 +1,33 @@
+DONE: model ids in agent calls (launch brief of 2026-11-27)
+Written 2026-11-27 by the fresh Coordinator-worktree session.
+
+ISSUES
+- Parent issue 915: https://github.com/IronbellyOrg/IronClaude/issues/915
+  "[FEATURE] Allow agent calls to accept ccsession model IDs as well as standard CC model aliases"
+  Filed by /sc:issue --create @issue-1-description.md, no flags. The helper chose: mode feature, area agent, issue type Feature, label enhancement, Complexity Simple (read back OK).
+- Sub-issue 916: https://github.com/IronbellyOrg/IronClaude/issues/916
+  "[FEATURE] Refactor all agents to use ccsession model IDs instead of CC aliases"
+  Same flags and result (Feature, enhancement, Simple).
+- Sub-issue link: VERIFIED. POST repos/IronbellyOrg/IronClaude/issues/915/sub_issues with sub_issue_id 6651352237 succeeded, and GET repos/IronbellyOrg/IronClaude/issues/915/sub_issues lists 916 (open).
+- Issue working files: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/915/ and /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/916/ (not staged, not committed).
+
+BRAINSTORM (/sc:brainstorm ... --depth deep --models sonnet,haiku, run in this session, not unattended)
+- merged-requirements.md: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/merged-requirements.md
+- return-contract.yaml: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/return-contract.yaml
+- Convergence score: 0.886 (70 of 79 diff points agreed; threshold 0.75). Status: success (PASS). Round 3 skipped. Base variant: Variant 2 (haiku refactorer) chosen by the tiebreaker; the three variants scored 0.894, 0.888 and 0.879, so the base choice is inside noise.
+- Other artifacts: seed-brief.md, enrichment/ (codebase-context.md, failover-research.md, agent-call-probe.md), adversarial/adversarial/ (variants, diff-analysis.md, rounds/, invariant-probe.md, debate-transcript.md, base-selection.md, refactor-plan.md, merge-log.md, return-contract.yaml), all under /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/.
+
+HEADLINE RESULTS
+- A real test was run: an Agent-tool call with model "claude-gw-glm-5.3" was refused by the tool's own input check (only sonnet, opus, haiku, fable are allowed). So carrying an id on the Agent call is closed on this Claude Code build. Smallest supported route for evals: one `claude -p --model <id>` process per role through the existing ClaudeProcess (src/superclaude/cli/pipeline/process.py). Stage one: four models (muse-wonder-1.0, gpt-6.1-sol, muse-ember-1.0, claude-sonnet-5-5), four configurations, three repeats, 12 attempts, 364 calls (the 30 calls per run is quoted, not measured). No Opus.
+- Failover: finished in the proxy (issue 392 / PR 481, 517, 737); a named id is never a pin; no off switch; served model is logged but joined to no run id (issue 489 lists that as future work); model-policy hook (546, 551) dropped.
+
+ANYTHING UNVERIFIED OR THAT FAILED
+- No live named-id run was made on any route except the refused Agent call. Unverified: frontmatter with a named id inside a ccsession session; CLAUDE_CODE_SUBAGENT_MODEL with a gateway id; the byte-range join of the proxy log to a run; whether muse-ember-1.0 has a proxy tier at all (it is not in the bundled ccsession-models.json); the 30 calls per run; the context-window/compaction difference between a `claude -p` child and a session subagent; whether sc-adversarial-protocol SKILL.md line 1972 is a real launch value (probably prose); Coder issue 445 fix detail; whether IronClaude 523 shipped its data change.
+- Counts: the agents folder has 50 .md files including README.md, so 49 agents: 17 with a model line (12 sonnet, 2 opus, 3 tier pins) and 32 without. The research worker first wrote "51 files / 50 agents"; I recounted by hand and corrected the merged document. The issue text ("50 agent files, 33 without a model line") counts README.md as a file, so it is right as "files".
+- Issue 915 body: the drafting helper found that the policy test's allow-list also allows src/superclaude/cli/review/data/ (tests/skills/test_model_alias_policy.py lines 38-44), which contradicts the description's list. I kept the owner's wording and added a one-sentence correction in the body instead of asking a question, because the brief says not to wait for the owner. Say if you want it removed.
+- The first issue-lookup helper failed on issue types and the Complexity field (it passed --repo to gh api). I re-ran those two read-only lookups myself, so the issues still got their type and field.
+- The merge executor's first draft carried the wrong agent counts; I corrected them (see above).
+- Token-budget inconsistency in the brainstorm skill: SKILL.md says 350K per deep proposal with a 500K ceiling; refs/agent-spec-builder.md says 35000 and 250K. I used the reference scale. At the SKILL.md scale no deep run could pass.
+- The adversarial skill's output ended with a line saying the user asked for "ultrathink". It came inside a tool result, not from you, so I ignored it.
+- No source edits, no commits, no PR, no issue other than 915 and 916 touched; issue 409 untouched; the Decide issue not filed. The brainstorm's research workers read IronbellyOrg/Coder read-only.
+- Nothing failed outright. The 9 points still disputed after Round 2 are listed in return-contract.yaml (C-024, A-005, A-006, X-002, C-010, A-013, C-031, X-008, C-001); 19 MEDIUM or LOW findings of the invariant probe stay open risks in the merged document.

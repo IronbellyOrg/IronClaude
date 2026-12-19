@@ -1,9 +1,0 @@
-== make lint ==
-Running linter...
-uv run ruff check .
-All checks passed!
-== make verify-sync ==
-
-✅ All components in sync.
-== pytest ==
-============================= 146 passed in 1.91s ==============================

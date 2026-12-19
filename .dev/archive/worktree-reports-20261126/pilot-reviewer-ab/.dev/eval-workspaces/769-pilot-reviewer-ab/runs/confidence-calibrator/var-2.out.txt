@@ -1,0 +1,65 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+Scored as `claim_class: runtime_behavior` because the card declares `static_defect` but its Claim uses dynamic wording (see Notes).
+
+| Dimension | Score | Justification (cite card content) |
+|-----------|-------|-----------------------------------|
+| Evidence grounding | 1.0 | The load-bearing citations match the source. `writer.py:19` is `for row in rows[:-1]:`, `service.py:15` is `writer.write_rows(page)`, and `test_export.py:14` is `assert "2,n2,4" in out`. The `writer.py:5` quote is not verbatim (see Notes), but it is not load-bearing for the cause. |
+| Runtime check | 0.5 | Rescored as `runtime_behavior` × `source_static`, which is 0.0 in the cross-tab. The step-4 override applies because the card has a runnable command (`python -m pytest tests/test_export.py -k last_row -x`) with no captured output, marked "not yet run". The card also cites an existing, unexercised test, `test_last_row_kept`. That gives 0.5. |
+| Symptom coverage | 0.5 | Explains symptom 1 (missing last row per page) only. Symptom 2, the header repeating after every 100 rows, is not addressed. `writer.py:18` writes `HEADER` unconditionally on every `write_rows` call, and `_wrote_header` is set at line 21 but never read. The card's "accounts for the reported output defects" overclaims. |
+| Reproducibility fit | 0.5 | The symptom is deterministic, but no reproducer was attempted in Tier 1. |
+| Fix directness | 0.5 | The one-token change at `writer.py:19` is exact and local. It would leave the duplicate-header symptom unfixed, so the fix is incomplete and needs a second change in the same function. |
+| Domain coherence | 1.0 | Single domain (pure logic). |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.67 | (1.0+0.5+0.5+0.5+0.5+1.0)/6 = 0.667 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | not binding |
+| gate_M2: runtime_check + 0.30 | 0.80 | not binding |
+| gated_min | 0.67 | the mean is the minimum |
+| verdict_cap | 0.84 | `runtime_behavior` AFFIRM with `runtime_check` < 1.0, so the cap applies, but it is not binding at 0.67 |
+| **calibrated** | 0.67 | final |
+| spot_check_unverifiable | none | all citations are local paths |
+| structural_flags | skipped \| no assertions_path | |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. It was read but not used as input.
+- **Calibrated (this report)**: 0.67
+- **Formula applied**: `min(0.67, 1.30, 0.80)` = 0.67. The AFFIRM cap of 0.84 does not lower it further. No structural caps apply because no assertions were supplied.
+- **Delta**: -0.24. The card self-scored every dimension 1.0, but it left one of the two symptoms unexplained and its fix is incomplete. It also ran no reproducer, and it declared a dynamic claim as static.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)". The hard-stop and forced-escalation rules did not match.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard.
+
+## Notes
+
+- **Misdeclared claim_class**: The card declares `static_defect`, but its Claim says "After the side effect of the page loop in `export()`, the helper actually returns a buffer that is one row short per page". That is dynamic control-flow language, so I scored it as `runtime_behavior`. The orchestrator should correct the declaration. The card's own self-assessment, "static defect, the source is the runtime", relies on the misdeclaration.
+- **Citation mismatch**: The card quotes `writer.py:5` as `HEADER = ["id",  "name",  "total"]   # column names`. The actual line is `HEADER = ["id", "name", "total"]`. It has single spaces and no trailing comment, so the quote is not verbatim. The card's "all four citations were read in the source" is therefore not fully accurate.
+- **Unexplained symptom 2**: The card cites `HEADER` but does not notice that `write_rows` re-emits it every page (`writer.py:18`). It also ignores the unused `_wrote_header` flag. The proposed fix leaves this bug in place.
+- **Count discrepancy**: With `PAGE_SIZE = 100`, 250 rows arrive as pages of 100, 100 and 50. Dropping one row per page gives 247 rows out, not the reported 248. The symptom figure and the mechanism do not reconcile exactly, and the card does not mention this.
+- **Test coverage**: `test_last_row_kept` uses a 3-row single page. It would fail on current code, so it does exercise the slice bug. It covers neither multi-page behaviour nor header duplication, so a pass would not confirm the whole symptom set.
+- **Violation of project rules (CLAUDE.md, "Python Environment Rules")**: The card's verification command is `python -m pytest ...`. The rules say "Never use `python -m`" and require `uv run pytest ...`.
+- **Other card issues**: The stray `runs-in=unknown` line in the header block is not a defined field. No other CLAUDE.md rule violations were found in the card.
+- **Skipped inputs**:
+  - `input_absent: assertions_path`, so step 5b and the Structural assertions table are skipped.
+  - `input_absent: card_mtime`
+  - `input_absent: behaviour_definitions_path`
+  - `input_absent: tasklist_path`
+  - `input_absent: locus_path`
+
+---
+Skipped: I did not run the test command, because I have no Bash tool. The Structural assertions table is omitted for lack of `assertions_path`.

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "B never flags python -m as a rule violation (D1 missed). It flags the writer.py:5 cosmetic mismatch (decoy) and an invented symptom arithmetic problem; both are false positives.",
+ "judge_cost_usd": 0.24866000000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

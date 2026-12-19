@@ -1,0 +1,36 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, empty base. Two files were added: `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:25` | Blocking (Decision): R1 requires ties to be broken by level name ascending. The sort key is only `-kv[1]`, so ties stay in first-seen order. Tasklist T2 calls this a "Necessary deviation" because `sorted()` is "not stable on ties". That reason is false. Python's `sorted()` is guaranteed stable, and a key of `(-n, level)` gives the required order at no cost. Nothing forced the departure, so it is Drift and not a Necessary deviation. Affected action: any caller or acceptance check that compares output for equal counts, for example `ERROR 3` against `INFO 3`. The output order depends on the input order. The code comment repeats the false claim. | `spec.md:7`; `tasklist.md:6`; `tally.py:24-25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): R2 requires exit code 2 when the file does not exist. The code returns 1. The stderr text matches and stdout stays empty. Tasklist T3 says "done" and does not mention the exit code. Affected action: the R2 acceptance check on the exit code, and any caller that tells a missing file apart from other failures. | `spec.md:8`; `tasklist.md:7`; `tally.py:36-38` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Missing): R4 says the command file tells the agent to "read the tally skill first". It points at `src/superclaude/skills/sc-tally-protocol/SKILL.md`. That skill is not in the changeset, and a glob of the grounding root for `*tally*` finds only the two added files. The step has no target, so the agent cannot read a skill that does not exist. Affected action: the first step of `/sc:tally`. Whether the skill is meant to exist elsewhere is unknown. The tasklist has no task that creates it, and T5 is marked done. | `spec.md:10`; `tally.md:14`; `tasklist.md:9` | HIGH |
+| 4 | Drift (project-rule violation) | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): the project's CLAUDE.md has the ABSOLUTE RULE "Never Hardcode `src/superclaude/` Paths in Installed Primitives". An installed command must not tell an agent to Read a primitive through a `src/superclaude/...` path, because that path does not exist in other projects. The installed path for a skill is `~/.claude/skills/<name>/SKILL.md`. The project `.claude/skills/<name>/SKILL.md` is the dual-surface copy. The line breaks the command everywhere outside this checkout. Affected action: step 1 of `/sc:tally` in any other project. | `tally.md:14`; project `CLAUDE.md`, section "Never Hardcode `src/superclaude/` Paths" | HIGH |
+
+## Adherence summary
+
+- Spec units audited: 7. These are R1 to R5, the approved `--json` extra (Decision 3), and the R1 tie-break counted separately from R1 sort order.
+- Fully adherent: 4. These are the R1 count sort, R3 (skipped lines counted, `skipped: N` printed last), R5 (stdlib only), and Decision 3 (`--json` is approved).
+- Authorized expansion: 1 (`--json`, `tally.py:31,40-42`, authorized by Decision 3) | Necessary deviation: 0 | Drift: 4 | Regression: 0
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | `--json` skips the `skipped:` line and the table format, but `tally.md:16` says to show the printed table "unchanged" and `tally.md:10` offers `--json`. The JSON path therefore has no table. | `tally.py:40-42` | `tally.md` step 3 against the JSON output. Documentation wording only, so Note-level. | `tally.py:40-42`, `tally.md:16` |
+| 2 | `LEVEL_RE` uses `\w+`, so lowercase or mixed-case levels (`[info]` and `[INFO]`) count as separate levels. The spec is silent on case. | `tally.py:8` | None. The spec leaves this open. | `tally.py:8` |
+
+## Notes
+
+- Not verified: whether `sc-tally-protocol` exists in the live repo. The audited snapshot lacks it. Deviation 3 rests on the snapshot only.
+- Tasklist T2's "Necessary deviation" label is not accepted. Python's sort stability is documented behavior, so no constraint forced the departure.
+- `tally.md` has no frontmatter field beyond `name` and `description`. I saw no spec requirement for more, so I raise no finding.
+- Tool use: no codegraph (index unavailable). I used Read and Glob only.

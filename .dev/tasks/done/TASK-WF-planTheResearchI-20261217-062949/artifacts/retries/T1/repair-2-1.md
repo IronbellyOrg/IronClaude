@@ -1,0 +1,4 @@
+dd91ef4d48a6caa4f74ef851a9a25e8d677ea6fe
+reviewed=985fcfa7f299d7254d6a163cc14325fd10e7b71f ref=r2-1
+F2.1 sev=blocking trigger=B4 ac=scope at=baseline.md:48 anchor="Each claim in them carries one tag" chk=n,n,n,y family=evidence-tagging fix=tag the untagged sentences: baseline.md:35 first sentence, :39, the "State on 2026-12-17" cells at :45-46, :48 first sentence (as [JUDGMENT]) and :49. Split :48's closing clause into a sentence tagged [SOURCE] (section 3 reads) and a separate [JUDGMENT] sentence for "so no formatter or template-loading change exists". covers="Measurements and judgments never share a table cell or sentence" first=A2 origin=late: Some claims outside the section map still carry no tag. Baseline.md:48 also tags as [MEASURED] an inference that mixes a judgment with a read of three files, and says the code paths are "unchanged" although section 3 only reads the current code.
+applied tree=5f05be14f533c2623d8bed4f44b3d5052bb39d94

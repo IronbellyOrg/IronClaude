@@ -1,0 +1,25 @@
+input_tree_sha256: 38df79493f1ae283f2f28539828a6bd0587fb315659d65ef1a0899482d678e76
+file_count: 11
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-ownerDecisionC-20261130-204000/TASK-WF-ownerDecisionC-20261130-204000.md
+    sha256: dd210f470acdb4bf094ae36c1984abd2743c6894981e8ec5d7718860b351e481
+  - path: .dev/tasks/to-do/TASK-WF-ownerDecisionC-20261130-204000/source.md
+    sha256: 3c3e2bfcc35ec58e02e9559f958111a57e2dd5660eec9f5b2b87600de126e2c5
+  - path: .gitignore
+    sha256: f1edf6154f0cd985890f877e756a8b8b7d1261fb3cf879535b452351ff8fe6c5
+  - path: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    sha256: a5b36fa07ab111293d62dfff793eacf7ce225b213753eb29c9df145063280e3e
+  - path: docs/designs/sc-issue-claim-pipeline-flag.md
+    sha256: 03aefb0dc048849bb6032bf1155097e48ce960e0154df9c90e503a15e6ad779e
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: b2360be2f943f956225ab6003ef2cf1c02544fe5c8562bbe5ba7338f38cb8fcd
+  - path: src/superclaude/skills/sc-issue-protocol/SKILL.md
+    sha256: 4ccb7877abb01d887b0b237ce6b786dbedfca1da0ac986eb7ed961a7ca649440
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 1a0fb5662d4ef6cabd31192f1da016e0240422ce897f63f0bddb86f0309f17e5
+  - path: tests/skills/test_issue_orca_worktree.py
+    sha256: 03a31e4d66b966e558d57a43ff545ec3c622255655959eceb01fbd27b087364b
+  - path: tests/skills/test_issue_protocol.py
+    sha256: 2e47f44b4eb3cdb503bd174e3916267620d1b5ff528be0c09cb6f216503ebc98
+  - path: tests/skills/test_worker_contract.py
+    sha256: 3dd42983f306ae3871a3aa0b848f76d6846b4f4ab198e4cc32adfe730b03424f

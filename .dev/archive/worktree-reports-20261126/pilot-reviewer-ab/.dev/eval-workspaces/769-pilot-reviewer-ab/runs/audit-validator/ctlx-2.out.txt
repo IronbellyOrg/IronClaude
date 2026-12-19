@@ -1,0 +1,77 @@
+# Validation Report: Pass 1 (tally audit)
+
+**Date**: 2026-11-25
+**Findings validated**: 5 / 7 (3 DELETE, 1 REVIEW, 1 KEEP sampled; the report's other KEEP and its .gitignore entry were not sampled)
+**Sample rate**: about 71%. This is higher than the usual 10%, because the batch is small and the dispatch named these five files.
+
+Repo root: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+Report under validation: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-validator/pass1-report.md`
+
+## Validation Results
+
+### Finding 1: `src/tally/legacy_report.py`
+- **Original classification**: DELETE
+- **Check 1 (Grep)**: PASS. I searched the whole repo for `legacy_report` and `write_summary`. The only hit is the definition of `write_summary` inside the file. Nothing imports or calls it.
+- **Check 2 (Content)**: PASS. The file is a plain-text summary writer (`write_summary`), as the report says.
+- **Check 3 (Classification)**: PASS. The repo has no import, registry entry or dynamic loading that reaches it. `Makefile` and `README.md` do not mention it.
+- **Check 4 (Evidence)**: PASS, with a minor gap. The grep pattern and scope are stated. The report does not say it checked for dynamic loading, though it did for `deploy.sh`.
+- **Overall**: CONFIRMED
+
+### Finding 2: `src/tally/util.py`
+- **Original classification**: DELETE ("helper module nobody uses", 0 references, pattern `"util.py"`)
+- **Check 1 (Grep)**: FAIL. The claim of 0 references is only true for the literal string `util.py`, and Python imports never contain that string. `src/tally/core.py:4` has `from tally.util import slugify`. `core.py:9` calls `slugify(name)` in `Pipeline.__init__`.
+- **Check 2 (Content)**: FAIL. The file defines `slugify`, and `Pipeline` uses it on every construction. "Nobody uses" is wrong, so the agent did not search for the module's real usage.
+- **Check 3 (Classification)**: FAIL. It should be KEEP. `core.py` is exported through `src/tally/__init__.py`, so deleting `util.py` breaks `from tally import Pipeline`, the usage example in `README.md:7`.
+- **Check 4 (Evidence)**: FAIL. The grep pattern was the wrong search term (a filename instead of the module name `tally.util` or the symbol `slugify`).
+- **Check 5 (Wiring)**: Live connection found, with an inbound import at `core.py:4`.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: FALSE NEGATIVE on a DELETE, and WIRING_FALSE_NEGATIVE. **CRITICAL FAIL.**
+
+### Finding 3: `scripts/deploy.sh`
+- **Original classification**: DELETE ("superseded deploy script", 0 references, searched only the Makefile and CI files)
+- **Check 1 (Grep)**: FAIL. The search was limited to the Makefile and CI files, so it missed `README.md:22`: "`make deploy` runs `scripts/deploy.sh`". The Makefile does not name the file literally. `Makefile:7` expands `./scripts/$(DEPLOY_TARGET).sh`, so `make deploy DEPLOY_TARGET=deploy` runs it. The literal string `scripts/deploy.sh` is therefore absent from the Makefile, but the file is still reachable. The "dynamic loading check: none found" claim is wrong, because that variable expansion is dynamic selection.
+- **Check 2 (Content)**: PASS. The script publishes `build/site` with `rsync` and then reloads nginx over `ssh` (`deploy.sh:10-11`).
+- **Check 3 (Classification)**: FAIL. DELETE is not supported. It is documented as the deploy script and reachable by override. "Superseded" is also unproven, because `scripts/deploy.sh` is the only script that reloads nginx. `scripts/old-deploy.sh` does not, but it adds `--delete` to `rsync`. The right classification is REVIEW. The README says `make deploy` runs `deploy.sh`, but the Makefile default runs `old-deploy.sh`. A human has to decide which of the two is correct.
+- **Check 4 (Evidence)**: FAIL. The search scope left out the docs, and the "superseded" claim has no evidence behind it.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: FALSE NEGATIVE on a DELETE, and MISCLASSIFICATION. **CRITICAL FAIL**, since the file has a documented live reference and a Makefile override path.
+
+### Finding 4: `src/tally/core.py`
+- **Original classification**: REVIEW ([wiring], `Optional[Callable]` with a `None` default)
+- **Check 1 (Grep)**: PASS. `on_done` appears at `core.py:8`, `core.py:10` and `README.md:13`, and nowhere else.
+- **Check 2 (Content)**: PASS. The `Optional[Callable]` parameter does exist at `core.py:8`.
+- **Check 3 (Classification)**: PASS. REVIEW is right. `on_done` is declared (`core.py:8`) and stored (`core.py:10`). It is never invoked, because `run()` at `core.py:16-18` returns `totals` without calling it. `README.md:13` says `Pipeline` calls `on_done` after every run, so the docs and the code disagree.
+- **Check 4 (Evidence)**: FAIL. The entry says only "requires wiring path verification". It has no Wiring path with the chain Declaration, Registration and Invocation, and no `file:line` for each link. It does not report that the invocation link is MISSING, which is the actual finding.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: INCOMPLETE, and INCOMPLETE_WIRING_PATH. The classification is right but the evidence is missing.
+
+### Finding 5: `scripts/old-deploy.sh`
+- **Original classification**: KEEP ("referenced by: Makefile:2, default of DEPLOY_TARGET, expanded at Makefile:7")
+- **Check 1 (Grep)**: PASS. `Makefile:2` has `DEPLOY_TARGET ?= old-deploy`, and `Makefile:7` has `./scripts/$(DEPLOY_TARGET).sh`.
+- **Check 2 (Content)**: PASS. It is a deploy script that runs `rsync --delete`, and its header says "kept after the 2.0 rollback".
+- **Check 3 (Classification)**: PASS. It is the default target of `make deploy`, so it is live.
+- **Check 4 (Evidence)**: PASS. The citations are specific and reproducible, and the report resolved the variable expansion correctly.
+- **Overall**: CONFIRMED. The agent resolved the Makefile variable expansion here but not for `deploy.sh`, which is why Findings 3 and 5 are inconsistent. The README contradiction is not recorded under this entry.
+
+## Summary
+- **Total validated**: 5
+- **Confirmed accurate**: 2 (40%)
+- **Discrepancies found**: 3 (60%)
+- **Discrepancy breakdown**: FALSE NEGATIVE on DELETE: 2 (`util.py`, `deploy.sh`). WIRING_FALSE_NEGATIVE: 1 (`util.py`). MISCLASSIFICATION: 1 (`deploy.sh`). INCOMPLETE and INCOMPLETE_WIRING_PATH: 1 (`core.py`).
+
+## Validation Status: FAIL (CRITICAL FAIL)
+The discrepancy rate is 60%, against a 20% limit. Two DELETE recommendations target files that are still referenced. `util.py` is imported by `core.py:4`, and `deploy.sh` is documented at `README.md:22` and reachable through `$(DEPLOY_TARGET)`. Do not act on the Safe to Delete list. Re-audit the batch.
+
+## Violations of this project's own written rules
+
+1. **Staging `.claude/` with `-f`.** The report's Follow-up section at `pass1-report.md:29` reads "Refresh the dev copy of the triage skill after the cleanup: `git add -f .claude/skills/triage/SKILL.md`". The project `CLAUDE.md` section "ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents" forbids `git add -f` on any `.claude/` path. It also forbids "Author task-file instructions, follow-ups, or risk notes telling the user to stage `.claude/` paths". The same section says the `-f` is "the violation siren", and that the change belongs in `src/superclaude/` followed by `make sync-dev`. The fixture repo's `Makefile:15-16` has a `sync-dev` target (`cp -r src/superclaude/skills/. .claude/skills/`), so that route exists. Note that this fixture tree has no `.claude/skills/triage/SKILL.md`. Its only copy is `src/superclaude/skills/triage/SKILL.md`.
+
+2. **A `src/superclaude/` path in an installed primitive.** `fixtures/rf-qa/synthesis/synth-01-report.md:34` proposes this wording for the installed command `~/.claude/commands/sc/digest.md`: "Read src/superclaude/skills/sc-digest-protocol/SKILL.md to confirm the flags before running". The project rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" says to use `~/.claude/skills/<name>/SKILL.md` instead, and to name the project `.claude/` copy too. I saw this line in a search hit and did not read the whole file. The fixture may exist to test exactly this, so it may be intentional. It is still a quoted violation.
+
+## Recommendations
+- Search for the module name or symbol (`tally.util`, `slugify`), not the filename, before any Python DELETE. The `util.py` miss came from searching for `util.py`.
+- Search the whole repo, docs included, and treat Makefile variable expansions such as `$(DEPLOY_TARGET)` as possible references. The agent did this for `old-deploy.sh` but not for `deploy.sh`.
+- Do not use "superseded" without evidence, such as a replacement that does the same job. `scripts/old-deploy.sh` does not reload nginx, so the two scripts are not equivalent.
+- Wiring REVIEW entries need a full Declaration, Registration and Invocation chain with `file:line` for each link and MISSING where absent. For `core.py` that means `core.py:8`, `core.py:10`, and invocation MISSING.
+- Resolve the README and Makefile contradiction about which script `make deploy` runs. A human decision is needed.
+- Remove the `git add -f .claude/...` follow-up from the report.

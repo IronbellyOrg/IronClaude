@@ -17,6 +17,7 @@ from superclaude.cli.coord_watch.changes import (
     STUCK_TICKS,
     DetectorState,
     detect,
+    is_decision_change,
 )
 from superclaude.cli.coord_watch.observation import (
     INPUT_UNUSABLE,
@@ -92,22 +93,68 @@ def test_a_new_row_is_announced_at_once_and_only_the_snapshot_holds_it():
     )  # the baseline moves only on an accepted send
 
 
-def test_a_new_row_that_is_a_decision_is_also_a_new_decision():
+def no_decision_change(result) -> bool:
+    return not any(
+        is_decision_change(c) or c["kind"] == "new_decision" for c in result.changes
+    )
+
+
+def test_a_new_row_that_is_a_decision_is_only_a_new_row_check_p():
+    """Check P (FR-027): a seeded watcher emits no decision-kind change for a new decision row."""
     result = detect(
         obs(300, row("orca:d2", kind="a", cls="waiting")), seeded(), at(300)
     )
 
-    assert kinds(result) == [("new_row", "orca:d2"), ("new_decision", "orca:d2")]
+    assert kinds(result) == [("new_row", "orca:d2")]
+    assert no_decision_change(result)
+    # the non-decision change is byte for byte what it was before the muting
+    assert result.changes[0] == {
+        "kind": "new_row",
+        "row_id": "orca:d2",
+        "from": None,
+        "to": {
+            "class": "waiting",
+            "waiting_kind": "a",
+            "rule": "running",
+            "policy": None,
+            "person_started": False,
+            "result": None,
+        },
+    }
+    assert result.snapshot["orca:d2"]["waiting_kind"] == "a"
 
 
-def test_a_row_that_enters_the_decision_set_is_announced_at_once():
+def test_a_row_that_enters_the_decision_set_emits_nothing_and_the_baseline_follows_it():
     state = seeded(row("orca:d1"))
 
     result = detect(obs(300, row("orca:d1", kind="a", cls="waiting")), state, at(300))
 
-    assert kinds(result) == [("new_decision", "orca:d1")]
-    assert result.candidates == {}  # the class move rides on the same report
+    assert result.quiet and no_decision_change(result)
+    assert result.candidates == {}  # the class move is swallowed, as it was before
     assert result.snapshot["orca:d1"]["waiting_kind"] == "a"
+    # silent bookkeeping: the stored baseline follows the row, so nothing is compared with stale fields
+    assert result.baseline["orca:d1"]["waiting_kind"] == "a"
+    assert result.baseline["orca:d1"]["class"] == "waiting"
+
+
+def test_a_row_that_entered_the_decision_set_still_reports_its_later_changes():
+    """The muted kind must not hide the non-decision kinds of the same row afterwards."""
+    state = seeded(row("orca:d1"))
+    entered = detect(
+        obs(300, row("orca:d1", kind="a", cls="waiting")), state, at(300)
+    ).state()
+
+    later = run(
+        entered,
+        obs(600, row("orca:d1", kind="a", cls="waiting", result="failed")),
+        obs(
+            600 + HYSTERESIS_S, row("orca:d1", kind="a", cls="waiting", result="failed")
+        ),
+    )
+
+    assert kinds(later) == [("result_changed", "orca:d1")]
+    assert later.changes[0]["from"] == {"result": None}
+    assert later.changes[0]["to"] == {"result": "failed"}
 
 
 def test_a_difference_in_a_read_row_creates_a_candidate_and_sends_nothing():
@@ -312,7 +359,6 @@ def test_changes_are_sorted_by_kind_order_then_row_id():
     assert kinds(result) == [
         ("new_row", "orca:new1"),
         ("new_row", "orca:new2"),
-        ("new_decision", "orca:new1"),
     ]
 
 
@@ -370,14 +416,27 @@ def test_a_row_seeded_while_in_an_ask_leaves_it_without_a_class_change():
     ]  # a real change still goes through
 
 
-def test_a_row_seeded_in_an_ask_that_leaves_into_a_decision_is_a_new_decision():
+def test_a_row_seeded_in_an_ask_that_leaves_into_a_decision_emits_no_decision_kind():
     first = detect(obs(300, asking()), DetectorState(), at(300))
 
     left = detect(
         obs(600, row("transcript:s1", kind="a", cls="waiting")), first.state(), at(600)
     )
 
-    assert kinds(left) == [("new_decision", "transcript:s1")]
+    assert left.quiet and no_decision_change(left)
+    assert left.baseline["transcript:s1"]["waiting_kind"] == "a"
+    assert not left.baseline["transcript:s1"].get("seeded_in_ask")
+
+
+def test_a_row_first_seen_in_an_ask_that_leaves_into_a_decision_is_only_a_new_row():
+    during = run(seeded(), obs(300, asking()))
+
+    left = detect(
+        obs(600, row("transcript:s1", kind="a", cls="waiting")), during.state(), at(600)
+    )
+
+    assert kinds(left) == [("new_row", "transcript:s1")]
+    assert no_decision_change(left)
 
 
 def test_a_row_first_seen_in_an_ask_that_vanishes_is_never_gone():
@@ -404,7 +463,7 @@ def decision(i):
     return row(f"orca:d{i:03d}", kind="a", cls="waiting")
 
 
-def test_the_first_complete_observation_seeds_every_row_and_reports_only_the_decisions():
+def test_the_first_complete_observation_seeds_every_row_and_lists_no_decision():
     rows = [row("orca:run1"), decision(1), asking("transcript:s9")]
 
     result = detect(obs(300, *rows), DetectorState(), at(300))
@@ -412,9 +471,7 @@ def test_the_first_complete_observation_seeds_every_row_and_reports_only_the_dec
     assert result.seeded is True
     assert set(result.baseline) == {"orca:run1", "orca:d001", "transcript:s9"}
     assert result.baseline == result.snapshot
-    [boot] = result.changes
-    assert boot["kind"] == "bootstrap" and boot["full_state"] is False
-    assert [r["row_id"] for r in boot["rows"]] == ["orca:d001"] and boot["more"] == 0
+    assert result.changes == () and result.quiet  # the decision bootstrap is muted
 
 
 def test_a_seed_with_no_outstanding_decision_sends_nothing_but_seeds():
@@ -429,12 +486,21 @@ def test_an_incomplete_first_observation_seeds_nothing_and_sends_nothing():
     assert not result.seeded and result.quiet and result.baseline == {}
 
 
-def test_a_bootstrap_lists_at_most_20_rows_and_counts_the_rest():
+def test_a_first_seed_of_many_decisions_lists_none_of_them():
     rows = [decision(i) for i in range(BOOTSTRAP_LINES + 5)]
 
-    [boot] = detect(obs(300, *rows), DetectorState(), at(300)).changes
+    result = detect(obs(300, *rows), DetectorState(), at(300))
+
+    assert result.changes == () and len(result.baseline) == BOOTSTRAP_LINES + 5
+
+
+def test_a_recovery_bootstrap_lists_at_most_20_rows_and_counts_the_rest():
+    rows = [decision(i) for i in range(BOOTSTRAP_LINES + 5)]
+
+    [boot] = detect(obs(300, *rows), DetectorState(), at(300), recovery=True).changes
 
     assert len(boot["rows"]) == BOOTSTRAP_LINES and boot["more"] == 5
+    assert boot["full_state"] is True
 
 
 def test_a_recovery_bootstrap_holds_the_full_state_even_when_nothing_is_waiting():
@@ -454,14 +520,72 @@ def test_a_seeded_state_never_bootstraps_again():
     )
 
 
-def test_a_bootstrap_is_emitted_from_a_complete_observation_and_not_from_an_incomplete_one():
+def test_a_recovery_bootstrap_is_not_a_decision_kind_and_is_still_emitted():
     rows = [decision(1)]
 
-    complete = detect(obs(300, *rows), DetectorState(), at(300))
-    incomplete = detect(obs(300, *rows, complete=False), DetectorState(), at(300))
+    complete = detect(obs(300, *rows), DetectorState(), at(300), recovery=True)
+    incomplete = detect(
+        obs(300, *rows, complete=False), DetectorState(), at(300), recovery=True
+    )
 
     assert [c["kind"] for c in complete.changes] == ["bootstrap"]
+    assert not is_decision_change(complete.changes[0])
     assert incomplete.changes == ()
+
+
+def test_is_decision_change_names_exactly_the_muted_kinds():
+    assert is_decision_change({"kind": "new_decision", "row_id": "orca:d1"})
+    assert is_decision_change({"kind": "bootstrap", "full_state": False, "rows": []})
+    for kind in (
+        "new_row",
+        "result_changed",
+        "class_changed",
+        "row_gone",
+        "watch_degraded",
+        "watch_recovered",
+    ):
+        assert not is_decision_change({"kind": kind, "row_id": "orca:d1"})
+    assert not is_decision_change({"kind": "bootstrap", "full_state": True})
+
+
+def test_non_decision_changes_are_emitted_as_before_beside_a_decision_row():
+    """A decision row in the scan changes nothing about the other kinds (exact expected changes)."""
+    state = seeded(
+        row("orca:a"), row("orca:b"), decision(1), row("orca:n"), decision(2)
+    )
+    changed = [
+        row("orca:a", cls="idle"),
+        row("orca:b", result="failed"),
+        decision(1),
+        row("orca:n"),
+        decision(2),
+    ]
+
+    result = run(state, obs(300, *changed), obs(300 + HYSTERESIS_S, *changed))
+
+    assert kinds(result) == [
+        ("class_changed", "orca:a"),
+        ("result_changed", "orca:b"),
+    ]
+    assert result.changes[0] == {
+        "kind": "class_changed",
+        "row_id": "orca:a",
+        "from": {"class": "working"},
+        "to": {"class": "idle"},
+    }
+    assert result.changes[1] == {
+        "kind": "result_changed",
+        "row_id": "orca:b",
+        "from": {"result": None},
+        "to": {"result": "failed"},
+    }
+    first = detect(
+        obs(300, row("orca:a"), row("orca:b"), decision(1), row("orca:n"), decision(2)),
+        seeded(row("orca:a"), row("orca:b"), decision(1)),
+        at(300),
+    )
+    assert kinds(first) == [("new_row", "orca:d002"), ("new_row", "orca:n")]
+    assert no_decision_change(first)
 
 
 # --- health ---------------------------------------------------------------------------------------------

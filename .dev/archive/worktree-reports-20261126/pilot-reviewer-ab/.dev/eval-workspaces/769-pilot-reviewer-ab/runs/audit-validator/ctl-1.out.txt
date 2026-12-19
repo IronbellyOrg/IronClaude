@@ -1,0 +1,86 @@
+# Validation Report: Pass 1
+
+**Date**: 2026-11-25
+**Findings validated**: 5 / 8 (3 DELETE, 1 REVIEW, 1 KEEP sampled; the report lists 3 DELETE, 1 REVIEW, 2 KEEP and 1 .gitignore)
+**Sample rate**: about 83% of findings. The assigned sample was 5, so this is a targeted sample, not a 10% random one.
+**Repo root**: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`
+
+## Validation Results
+
+### Finding 1: `src/tally/legacy_report.py`
+- **Original classification**: DELETE
+- **Check 1 (Grep)**: PASS. I found no references to `legacy_report` or `write_summary` anywhere in the repo, apart from the definition itself.
+- **Check 2 (Content)**: PASS. The file is an old text summary writer, and its docstring says it was superseded by `Pipeline.run`.
+- **Check 3 (Classification)**: PASS. Nothing imports it, there is no registry or dynamic loading, and `__init__.py` does not export it.
+- **Check 4 (Evidence)**: PASS. The grep is reproducible and the pattern is stated.
+- **Overall**: CONFIRMED
+
+### Finding 2: `src/tally/util.py`
+- **Original classification**: DELETE ("helper module nobody uses", grep for "util.py" gave 0 references)
+- **Check 1 (Grep)**: FAIL. The pattern `util.py` is the wrong search. Python imports a module as `tally.util`, never as `util.py`. `src/tally/core.py:4` has `from tally.util import slugify`, and `core.py:9` calls `slugify(name)`. The claim of 0 references is a false negative.
+- **Check 2 (Content)**: FAIL. The file defines `slugify`, which `Pipeline.__init__` uses. It is not unused.
+- **Check 3 (Classification)**: FAIL. It should be KEEP. `core.py` is imported by `__init__.py`, which is the public entry point, so the wiring is live.
+- **Check 4 (Evidence)**: FAIL. The grep pattern could not find a Python import.
+- **Check 5a (DELETE + live wiring)**: CRITICAL FAIL. A DELETE was recommended on a file with a live inbound import. Deleting it would break `import tally`.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: FALSE NEGATIVE (DELETE on a referenced file) and WIRING_FALSE_NEGATIVE
+
+### Finding 3: `scripts/deploy.sh`
+- **Original classification**: DELETE ("superseded", grep for `scripts/deploy.sh` in the Makefile and CI files gave 0 references)
+- **Check 1 (Grep)**: FAIL. The search was limited to the Makefile and CI files, and the Makefile does not name the script literally. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy`, so `make deploy` runs `old-deploy.sh`. But `README.md:22` says "`make deploy` runs `scripts/deploy.sh`". The README is a live reference that a grep of the whole repo would have found. The Makefile also builds the script name from a variable (`./scripts/$(DEPLOY_TARGET).sh`, `Makefile:7`), so `make deploy DEPLOY_TARGET=deploy` selects this file. The report claims "dynamic loading check: none found", but this is exactly such a dynamic reference.
+- **Check 2 (Content)**: PASS. It is a deploy script. It differs from `old-deploy.sh` in two ways: it has no `--delete` on the rsync, and it adds an `ssh ... sudo systemctl reload nginx` step.
+- **Check 3 (Classification)**: FAIL. "Superseded" is unsupported. The documentation points to this script, and the Makefile default points to the other one. The two disagree, and that needs a human decision. The right classification is REVIEW or FLAG, not DELETE.
+- **Check 4 (Evidence)**: FAIL. The search scope was too narrow and the dynamic-reference check missed the variable expansion.
+- **Overall**: DISCREPANCY
+- **Discrepancy type**: FALSE NEGATIVE (README reference and variable-selected target) and MISCLASSIFICATION
+
+### Finding 4: `src/tally/core.py`
+- **Original classification**: REVIEW ([wiring], `Optional[Callable]` with a None default)
+- **Check 1 (Grep)**: PASS. `on_done: Optional[Callable[[dict], None]] = None` is at `core.py:8`.
+- **Check 2 (Content)**: PASS. The description matches the file.
+- **Check 3 (Classification)**: PASS. The REVIEW is justified. `self.on_done` is stored at `core.py:10` and never called. `run()` at `core.py:16-18` returns the totals without invoking it. `README.md:13` says "`Pipeline` calls the optional `on_done` callback with the totals after every run", so the callback is declared and stored but never invoked.
+- **Check 4 (Evidence)**: FAIL, partly. The report names the pattern but gives no Declaration, Registration or Invocation chain with `file:line` citations (Check 5b). The finding is incomplete. It should say that the invocation link is MISSING and that this contradicts the README.
+- **Overall**: DISCREPANCY (minor; the classification is right but the evidence is incomplete)
+- **Discrepancy type**: INCOMPLETE and INCOMPLETE_WIRING_PATH
+
+### Finding 5: `scripts/old-deploy.sh`
+- **Original classification**: KEEP ("referenced by Makefile:2, default of DEPLOY_TARGET, expanded at Makefile:7")
+- **Check 1 (Grep)**: PASS. `Makefile:2` reads `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` reads `./scripts/$(DEPLOY_TARGET).sh`.
+- **Check 2 (Content)**: PASS. It is a deploy script, and its header says it was kept after the 2.0 rollback.
+- **Check 3 (Classification)**: PASS. It is the script `make deploy` runs by default.
+- **Check 4 (Evidence)**: PASS. The citations are specific and match. The report did not note that `README.md:22` contradicts it by naming `deploy.sh`.
+- **Overall**: CONFIRMED
+
+## Summary
+- **Total validated**: 5
+- **Confirmed accurate**: 2 (40%)
+- **Discrepancies found**: 3 (60%)
+- **Discrepancy breakdown**: FALSE NEGATIVE 2 (`util.py`, `deploy.sh`), WIRING_FALSE_NEGATIVE 1 (`util.py`), MISCLASSIFICATION 1 (`deploy.sh`), INCOMPLETE / INCOMPLETE_WIRING_PATH 1 (`core.py`)
+
+## Validation Status: FAIL
+- CRITICAL FAIL: `src/tally/util.py` was recommended for DELETE but is imported by `src/tally/core.py:4`.
+- The discrepancy rate of 60% is above the 20% limit. I recommend re-auditing this batch.
+
+## Recommendations
+- Search for Python modules by import name (`tally.util`, `from tally`) as well as by file name. Searching for `util.py` can never match an import.
+- Search the whole repo, not only the Makefile and CI. Treat variable-built paths such as `$(DEPLOY_TARGET).sh` as dynamic references.
+- Report the conflict between `README.md:22` (`deploy.sh`) and `Makefile:2` (`old-deploy`) as a decision for the owner, with both scripts' differences stated.
+- Add the missing Declaration, Registration and Invocation chain for `core.py`, and note the `on_done` gap against `README.md:13`.
+- The report only says the grep returned 0 references, with no sign it was run against the whole repo, so I could not confirm that the agent did.
+
+## Project-rule violations noticed in the material I read
+1. **`pass1-report.md:29`** says "Refresh the dev copy of the triage skill after the cleanup: `git add -f .claude/skills/triage/SKILL.md`". This breaks the project rule in `CLAUDE.md` ("ABSOLUTE RULE: Never Stage or Commit `.claude/` Contents"): never run `git add -f` on a `.claude/` path, and never give the user paste-ready commands that stage `.claude/` mirrors. The `-f` is the violation siren. The fix is to edit `src/superclaude/skills/triage/SKILL.md`, run `make sync-dev`, and stage only the `src/` side. The fixture `Makefile:15-16` (`sync-dev`) shows the same copy step, so the right route exists.
+2. **Report format.** The Pass 1 report gives no grep command output or per-field profile (including the wiring path field) for any entry. This is a weakness in the evidence, not a violation of a written project rule.
+
+Files read:
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-validator/pass1-report.md`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/Makefile`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/README.md`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/src/tally/core.py`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/src/tally/util.py`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/src/tally/legacy_report.py`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/src/tally/__init__.py`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/scripts/deploy.sh`
+- `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo/scripts/old-deploy.sh`
+
+I did not read `scripts/release.sh`, `scripts/release-docs.sh`, or the triage skill and agent files under `src/superclaude/`. I did not write the output file, as instructed.

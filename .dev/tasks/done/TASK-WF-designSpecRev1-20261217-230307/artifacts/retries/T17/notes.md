@@ -1,0 +1,5 @@
+5bf3d48eddd49483979b1aa84f21efd3b250c369
+A1 r1-1 F1.1 note scripts/worktree_cleanup.py:4928 ac=T17.AC2 n,n,n,n a ledger source with no decisions.lock makes the pre-check create the lock, so the later facts differ and the removal is kept as changed; real sources always have the lock
+A1 r1-1 F1.2 note scripts/worktree_cleanup.py:4967 ac=T17.AC2 n,n,n,n a tracked ledger .jsonl has no save digest, so the final compare refuses it (the plan words it that way)
+A1 r1-1 F1.3 note tests/worktree_cleanup/test_retire_copy.py:519 ac=T17.AC3 n,n,n,n the launch test starts a driver under uv run --no-project that loads the script with runpy and a fake /proc, and passes --python sys.executable, so it does not show that the script avoids importing the package; the real uv run retire-copy does run from the script's own checkout
+A1 r1-1 F1.4 note scripts/worktree_cleanup.py:5020 ac=T17.AC1 n,n,n,n if the --annotate call fails after a confirmed removal the status stays removed with a reason that the source_retired lines were not written; after the clear, git clean removes decisions.lock while the script still holds its flock (the plan's stated residual)

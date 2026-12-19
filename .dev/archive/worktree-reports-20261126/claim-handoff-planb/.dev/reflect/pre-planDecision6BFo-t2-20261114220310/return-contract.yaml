@@ -1,0 +1,35 @@
+contract_version: "1.8.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/claim-handoff-b/.dev/reflect/pre-planDecision6BFo-t2-20261114220310/REPORT.md
+confidence_calibrated: 0.84
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: true
+coverage_degraded: parsed-sparse
+citations_total: 15
+citations_revalidated: 15
+citations_dropped: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/claim-handoff-b/.dev/reflect/pre-planDecision6BFo-t2-20261114220310/artifacts/input-snapshot.yaml
+input_drift_detected: true   # intentional: the plan was edited after review to apply the confirmed findings
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: adversarial/adversarial
+adversarial_convergence_score: 0.53   # the orchestrator's own measure, not a debate result
+adversarial_unavailable: false
+merge_method: null   # MALFORMED per Wave 4: advocates and merge-executor were not dispatched; single adjudicator
+t2_model_class_diversity: full
+calibrator_diversity: degraded
+executor_class_resolved: false
+needs_human_decision: false
+regression_present: false
+degraded_components: ["merge-not-adversarial", "calibrator-not-disjoint", "env-aliases-not-enumerated"]
+unresolved:
+  - "Wave 4 adversarial debate did not run with advocates; merge was a single adjudicator (merge_method null)."
+  - "The plan was revised after this review (19 tasks); the revision was not reviewed."

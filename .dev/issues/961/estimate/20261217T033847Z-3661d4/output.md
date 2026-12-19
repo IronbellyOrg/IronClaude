@@ -1,0 +1,6 @@
+- p1 | research | 1 hours |  | Baseline the current PR template, human and automated authoring, and shipped issue-template conventions; assume research remains requested and the latest closure comment rejects adding the related workflow-enforcement issue to acceptance, rather than cancelling this research
+- p2 | research | 1 hours |  | Compare several maintained public or approved internal PR templates, link sources, and identify useful reviewer aids and conventions that do not fit this repository
+- p3 | design | 1 hours |  | Draft at least three variants, including minimal and size-aware versions, preserving required checklists, truthful verification, missing-evidence cases and references that do not close unfinished work
+- p4 | evaluation | 2 hours |  | Render the incumbent and variants against the merged example PR's recorded current body, a small fix and a larger change; preserve evidence and compare measured lookup steps, author effort and unnecessary text
+- p5 | docs | 1.5 hours |  | Post the baseline, rendered examples, comparison, tradeoffs and exact recommended template diff for review; explain automated use and the formatter boundary, with no repository edits, rollout or changes to old PRs before review
+- Total: 6.5 hours

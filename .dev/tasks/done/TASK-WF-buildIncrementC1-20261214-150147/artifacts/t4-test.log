@@ -1,0 +1,31 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 629 items
+
+tests/skills/iteration_clickup/test_api_facts.py ....................... [  3%]
+.............                                                            [  5%]
+tests/skills/iteration_clickup/test_clickup_api.py ..................... [  9%]
+........................................................................ [ 20%]
+.....................................                                    [ 26%]
+tests/skills/iteration_clickup/test_config.py .......................... [ 30%]
+........................................................................ [ 41%]
+........................................................................ [ 53%]
+........................................................................ [ 64%]
+..                                                                       [ 65%]
+tests/skills/iteration_clickup/test_data_files.py ...................... [ 68%]
+.................                                                        [ 71%]
+tests/skills/iteration_clickup/test_guard.py ................            [ 73%]
+tests/skills/iteration_clickup/test_lib_isolation.py ......              [ 74%]
+tests/skills/iteration_clickup/test_live_smoke.py s...........           [ 76%]
+tests/skills/iteration_clickup/test_probe_read.py ...................... [ 80%]
+.........................................                                [ 86%]
+tests/skills/iteration_clickup/test_request_parity.py .................  [ 89%]
+tests/skills/iteration_clickup/test_state_root.py ...................... [ 93%]
+............................................                             [100%]
+
+======================== 628 passed, 1 skipped in 2.53s ========================
+rc=0

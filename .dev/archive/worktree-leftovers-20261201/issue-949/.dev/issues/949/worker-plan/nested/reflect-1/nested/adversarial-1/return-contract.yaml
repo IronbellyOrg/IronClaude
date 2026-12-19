@@ -1,0 +1,18 @@
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:adversarial-protocol --unattended --compare /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/reviewer-cards/reviewer-1-card.md,/home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/reviewer-cards/reviewer-2-card.md,/home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/reviewer-cards/reviewer-3-card.md --depth standard --focus correctness,coverage,deviation-classification --output /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/"
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/merged-review-card.md
+reason: "own status partial: invariant gate cleared by judge adjudication, no further debate round; 3 structural diff points without an advocate position"
+artifacts:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/return-contract.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/merged-verdict.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/variant-1-original.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/variant-2-original.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/variant-3-original.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/diff-analysis.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/debate-transcript.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/invariant-probe.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/quant-scores.json
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/base-selection.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/refactor-plan.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-949/.dev/issues/949/worker-plan/nested/reflect-1/nested/adversarial-1/adversarial/merge-log.md

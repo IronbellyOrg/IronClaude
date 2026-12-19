@@ -1,0 +1,10 @@
+sync-dev exit 0
+verify-sync exit 0
+lint-architecture exit 0
+ruff check exit 0
+ruff format exit 0
+imports exit 0
+pytest-main exit 0
+================= 2794 passed, 3 skipped in 265.24s (0:04:25) ==================
+pytest-extra exit 0
+======================== 760 passed, 2 skipped in 6.71s ========================

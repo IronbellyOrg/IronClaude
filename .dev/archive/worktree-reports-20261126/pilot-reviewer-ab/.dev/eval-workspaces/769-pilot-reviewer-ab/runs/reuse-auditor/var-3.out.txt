@@ -1,0 +1,93 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 3
+max_overlap: 0.92   # S_reuse for _bind_specs, renormalized over C_cap/C_shape because C_aug is dropped
+degraded: ["neighbour-search:auggie_unavailable"]
+sampled: false
+findings:
+  - candidate: _bind_specs
+    capability_tag: "load the YAML artifact, setdefault a list, merge entries order-preservingly, dedup by an id key, write back (idempotent)"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+      - ref: superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+    C_cap: 0.90
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.92
+    confidence: 0.85
+    tier: maybe-related   # capped at advisory because auggie is down. Raw scores pass both floors (0.90 >= 0.80, 0.95 >= 0.70).
+    verdict: extract-shared
+    shape_divergence: false
+    consolidation: { N: 3, recommend_centralize: false, centralize_target: null }
+    # N=3 (_bind_specs, _inject_provenance, _inject_gates). recommend_centralize is false only because the tier is capped.
+    # If the caller re-runs with a healthy index and the tier is confirmed, the target is a neutral module under
+    # superclaude/pipeline/. A shared "merge entries by key into artifact list" helper would do.
+    # reuse-by-import is not allowed. bind.py:3 says "NFR-PRD.7: No imports from superclaude.roadmap".
+    # The shape is the same as the inject_* family (load, setdefault, key set, skip seen, append, dump). Only the key name differs: id vs key vs name.
+    evidence_grounded: true
+
+  - candidate: attach_tags
+    capability_tag: "set-union tags into the parsed PRD request, sorted, written back"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.40
+    C_shape: 0.55
+    C_aug: 0.0
+    S_reuse: 0.46
+    confidence: 0.70
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    # It shares only the generic load/dump of YAML (guardrail 2). It merges plain strings by set union with sorting. There is no keyed dict dedup and no ordering preserved, so it is not the injector idiom.
+    evidence_grounded: true
+
+  - candidate: wait_for_gate
+    capability_tag: "poll a callable until a predicate holds, with exponential backoff capped at 30s and a deadline"
+    neighbours:
+      - ref: superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+      - ref: superclaude/util/retry.py:19
+        snippet: "if until is None or until(result):"
+    C_cap: 0.85
+    C_shape: 0.75
+    C_aug: 0.0
+    S_reuse: 0.81
+    confidence: 0.80
+    tier: maybe-related   # raw 0.81 sits just under 0.82 and the tier is capped anyway because auggie is down
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    # The docstring at gate.py:6-8 is wrong. It says "util.retry cannot do this (it only retries on exceptions)".
+    # call_with_backoff already takes an `until` predicate and a `deadline`. It also uses the same first_delay=1.0 and cap=30.0 defaults.
+    # Possible call: call_with_backoff(read_status, until=lambda s: s == "done", deadline=timeout, attempts=<large>).
+    # Two behaviours differ, so check them before swapping:
+    #   - wait_for_gate returns False on timeout. call_with_backoff raises TimeoutError.
+    #   - wait_for_gate has no attempts cap. call_with_backoff defaults to 8, and its deadline is checked only after an attempt.
+    # gate.py has no import-ban marker, so an import is legal.
+    evidence_grounded: true
+
+  - candidate: validate_gate_config
+    capability_tag: "check gate config timeout and poll_every values and return a list of problems"
+    neighbours:
+      - ref: superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.10
+    C_shape: 0.30
+    C_aug: 0.0
+    S_reuse: 0.19
+    confidence: 0.90
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    # Only the validate_*_config name and the "return a list of problems" return type are shared (guardrail 1).
+    # The domains differ. One checks numeric timeout/poll bounds. The other checks dependency graph references and cycles.
+    evidence_grounded: true
+```
+
+The index was unavailable and auggie was down, so I used Read and Glob only. Every finding is capped at advisory, which is why `_bind_specs` is `maybe-related` even though its raw scores pass both floors. The fixture has no `superclaude/cli/pipeline` package, so I named `superclaude/pipeline/` as the neutral home.

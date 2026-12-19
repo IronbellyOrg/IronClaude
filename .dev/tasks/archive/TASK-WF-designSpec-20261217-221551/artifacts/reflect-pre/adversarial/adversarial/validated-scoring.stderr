@@ -1,0 +1,1 @@
+warning: `--no-sync` has no effect when used alongside `--no-project`

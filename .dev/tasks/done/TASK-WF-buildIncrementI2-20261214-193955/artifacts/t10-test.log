@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 61 items
+
+tests/skills/iteration_plan/test_apply.py .....................          [ 34%]
+tests/skills/iteration_plan/test_driver.py .............                 [ 55%]
+tests/skills/iteration_plan/test_state.py ...........................    [100%]
+
+============================== 61 passed in 1.96s ==============================

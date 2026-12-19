@@ -1,0 +1,615 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "A",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 27,
+      "denominator": 30,
+      "qual_score": 0.9,
+      "quant_score": 0.765769,
+      "variant_score": 0.8328845,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in Variant A",
+          "evidence": "checked: 'Brief; whole plan (26 tasks); source.md sections 3, 4, 5.5, 11, 14'; fixes_checked lists M-1 through M-8, each with plan lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+          "evidence": "R1-2: copy_mirror skips a source with mirror_pending, 'which would make retire-copy exit 2 for ever'; R1-3: after removal 'the source is gone'; R1-4 asks for separate exit 0/2/3 cases.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in Variant A",
+          "evidence": "Summary: 'in executable order; no forward dependency found'; R1-1 ties Task 20 to Task 3 (coordinator_checkout needs git worktree list); R1-2 ties Task 17 to Task 15.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in Variant A",
+          "evidence": "R1-4 fix: 'a damaged source gives exit 0, a source that is not damaged gives exit 2 and changes nothing, an unwritable evidence directory or a held lock gives exit 3'; R1-6 fix names the checks that must pass.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in Variant A",
+          "evidence": "checked: 'Not checked: the requirements beyond lines grepped; nothing run.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant A",
+          "evidence": "Spot-checked: plan line 294 does say 'no Orca call, no git call'; plan line 244 is the only plan line containing retire_copy (grep count 1); line 251 says 'exits 0, 2 or 3'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+          "evidence": "R1-1 fix keeps the read-only 'worktree list' lookup and asserts it 'with a fake runner that records argv'; R1-2 fix adds retire_copy to decision_store.py using Task 15's copy with a no-skip budget.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in Variant A",
+          "evidence": "Uses plan terms (copy_mirror, retire_copy, mirror_pending, coordinator_checkout) and the same grade and classification fields on every deviation R1-1..R1-7.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in Variant A",
+          "evidence": "Summary 'One new blocking defect' matches the single Blocking grade (R1-1); fixes_checked 'M-8 present (plan:287, 295) but contradicted by the no git call acceptance (R1-1)' agrees with R1-1.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in Variant A",
+          "evidence": "Every deviation has citation, evidence quoting plan and source.md lines, for example R1-1 evidence quotes line 294 and line 287 and Task 3 plan:57.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in Variant A",
+          "evidence": "Order: summary, deviations (Blocking first, then Medium, then Note), fixes_checked, checked, confidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in Variant A",
+          "evidence": "All seven deviations R1-1..R1-7 carry the identical keys id, task, classification, grade, claim, citation, evidence, fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in Variant A",
+          "evidence": "New defects in 'deviations', confirmed prior fixes in 'fixes_checked', reviewed scope in 'checked'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in Variant A",
+          "evidence": "fixes_checked cross-references findings: 'acceptance wording weak (R1-4)', 'gaps R1-2, R1-3', 'contradicted by ... (R1-1)'; each finding gives a plan line citation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in Variant A",
+          "evidence": "Card has reviewer, persona, summary, deviations with classification (Drift or Necessary deviation), grade, citation, evidence, fix, checked, confidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in Variant A",
+          "evidence": "Fixes are directives: 'Replace the parenthesis with ...', 'Edit Task 17: ...', 'Rewrite as three cases: ...'. No should-consider or might wording.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in Variant A",
+          "evidence": "R1-1 fix gives exact replacement text; R1-7 gives 'MIRROR_RESERVE_S = 5.0'; R1-5 names test file tests/asks/test_module_relay.py and the command line to add.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant A",
+          "evidence": "Summary gives three sentences stating verdict per area; each deviation opens with a one-sentence claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+          "evidence": "No evidence found of definitions: 'T1 card D1', 'NFR-006 figure', 'registered-source fold', 'torn tail' style tokens and 'M-2'/'M-5' labels are used without explanation beyond 'eight blocking fixes (M-1 to M-8)'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+          "evidence": "Each deviation ends with a fix, and R1-1 is graded 'Blocking (Decision)' to flag the decision point.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability or impact is met in Variant A",
+          "evidence": "R1-1 'the check cannot pass as written'; R1-2 'would make retire-copy exit 2 for ever'; R1-4 'an implementation that always exits 0 passes'; each graded Blocking or Medium.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation for each identified risk is met in Variant A",
+          "evidence": "Every deviation R1-1..R1-7 has a 'fix:' field with concrete replacement text or added test.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+          "evidence": "R1-3: retire-copy --annotate after removal must 'read the source name and open asks from the mirror ... and is not reported as missing_source'; R1-4 fix defines exit 3 for unwritable directory or held lock.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in Variant A",
+          "evidence": "R1-1: git worktree list dependency of coordinator_checkout versus 'no git call'; R1-4: 'an unwritable evidence directory or a held lock gives exit 3'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+          "evidence": "R1-1 fix: 'Assert that with a fake runner that records argv'; R1-6 fix: 'a test greps both'; R1-3: 'Add a test.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in Variant A",
+          "evidence": "No evidence found: searched deviations R1-1..R1-7, fixes_checked and checked for empty, single-element or maximum-size cases.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+          "evidence": "R1-5: 'No check shows that mirror_pending and the other mirror tokens reach the module's single reason slot and ledger_reasons' (Task 15 store to Task 12 module).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in Variant A",
+          "evidence": "R1-4: 'exits 0, 2 or 3' where the spec says 'and'; 'an implementation that always exits 0 passes'. R1-6: token listing required but no criterion checks it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in Variant A",
+          "evidence": "No evidence found: searched all deviations for off-by-one, inclusive/exclusive or count mismatches; R1-7 notes the 5-second floor but no boundary case.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in Variant A",
+          "evidence": "R1-2: 'copy_mirror skips a source with mirror_pending when time is short, which would make retire-copy exit 2 for ever'; R1-1: answer command combined with coordinator_checkout git use.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "B",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.907692,
+      "variant_score": 0.8871793333333333,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in Variant B",
+          "evidence": "checked: 'whole plan and whole spec; coverage matrix and quotes; ... all 26 acceptance sections; package gates in Tasks 4, 8, 14, 17, 21, 25, 26'; summary accounts for all 30 unmatched rows (28 delivered, 1 gap, 1 label-only).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+          "evidence": "A01: Task 2 acceptance flags interior corruption as torn_tail; A02: one allowed exit passes; fix covers 'an injected lock or filesystem failure returns exit 3 without acknowledging success'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in Variant B",
+          "evidence": "checked: 'every Depends-on points backward'; C13 names the missing coordinator-side step that Task 20 depends on.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in Variant B",
+          "evidence": "A02 fix: 'three isolated command tests: a damaged source repairs with exit 0; ... exit 2 without mutation; ... exit 3 without acknowledging success; verify source and evidence-copy bytes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in Variant B",
+          "evidence": "No evidence found: checked ends 'Nothing run.' and omitted_spans_note says seven details are 'Coverage-record notes only'; no list of what was not read or not reviewed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant B",
+          "evidence": "Spot-checked: plan line 48 does say 'a torn first, interior and final line each produce the torn_tail flag'; plan line 251 says 'exits 0, 2 or 3'; source.md:173 holds the quoted Dispatch-reply sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+          "evidence": "A01 fix: final fragment without LF gets LF plus torn_tail flag; interior malformed lines 'stay unacknowledged reader problems' until operator repair, consistent with plan:43.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in Variant B",
+          "evidence": "Uses plan and spec terms (torn_tail, Dispatch reply, Decide, mirror copy) and the same grade vocabulary 'Blocking (Missing)', 'Blocking (Decision)', 'Note'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in Variant B",
+          "evidence": "Summary counts (30 rows: 28 delivered, one gap INF-049, one label-only INF-096) match the 28 ids listed in C-delivered and the C13 and C25 entries; two acceptance issues match A01 and A02.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in Variant B",
+          "evidence": "Each entry has citation and evidence, e.g. A01 cites plan:48, plan:43, source.md:204, merged-requirements.md:404 and :408.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in Variant B",
+          "evidence": "Order: summary, gaps (coverage rows), acceptance_issues, omitted_spans_note, checked, confidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is not met in Variant B",
+          "evidence": "Both passes compared. Pass 1 is right: variant-2-original.md lines 10-31 keep a `gaps` list whose entries C13 and C25 carry requirement, status, task, grade, claim, citation, evidence and fix, while the third entry `C-delivered` (line 29-31) carries only id, status and a note, and `acceptance_issues` (lines 32-50) uses a third key set. Pass 2 compared only the C13/C25 and A01/A02 entries.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "The 'gaps' list mixes finding entries (C13, C25) with an aggregate entry 'C-delivered' that has only id, status, note and no claim, citation or grade; acceptance_issues entries use a different key set again.",
+          "pass_2_evidence": "gaps and acceptance_issues entries share id, requirement, status, task, grade, claim, citation, evidence, fix."
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in Variant B",
+          "evidence": "Coverage gaps, acceptance-check defects, omitted-span note and scope are separate top-level keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in Variant B",
+          "evidence": "Summary cross-refers to row ids that appear in entries: 'one is a real gap (INF-049) and one is a label-only gap (INF-096)'; entries carry 'requirement' ids and plan/source line citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in Variant B",
+          "evidence": "Both passes compared. Pass 2 is right: the card has the shared reviewer-card keys `reviewer`, `persona`, `model_requested`, `summary`, `checked`, `confidence` (variant-2-original.md lines 2-8, 52-53) and graded findings with claim, citation, evidence and fix; the brief for the qa persona does not prescribe a `deviations` list or a `classification` field, so their absence is not a departure from the artifact type.",
+          "verdict": "MET",
+          "pass_1_evidence": "Entries use 'status: gap' and no 'classification' field (Drift, Necessary deviation etc.) and a 'gaps' / 'acceptance_issues' layout instead of the 'deviations' list the other cards use.",
+          "pass_2_evidence": "Card schema with reviewer, persona, summary, graded findings with claim/citation/evidence/fix, checked and confidence."
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in Variant B",
+          "evidence": "Fixes are directive: 'Replace the clause with two cases: ...', 'Append the finding labels N-1 (Tasks 10, 14, 20, 21), N-2 (Task 23) and N-3 (Task 26)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in Variant B",
+          "evidence": "C25 fix names exact labels per task; C13 fix: 'add a check that the recording command completes while Decide and mirroring are unavailable'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant B",
+          "evidence": "Three-sentence summary of results; each entry opens with a claim sentence; omitted_spans_note says seven details are 'delivered ... Coverage-record notes only'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+          "evidence": "No evidence found of definitions: 'INF-049', 'inferred rows', 'Decide', 'torn_tail', 'coverage matrix' are used without explanation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+          "evidence": "Every gap and acceptance issue has a fix; grades 'Blocking (Decision)' and 'Blocking (Missing)' mark the decision points.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability or impact is met in Variant B",
+          "evidence": "A01: 'would let the damaged-source check stop failing without operator repair'; A02: 'one observed allowed exit passes'; C13: no step sends the waiting reply; graded Blocking.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation for each identified risk is met in Variant B",
+          "evidence": "A01, A02, C13 and C25 each have a 'fix:' field with replacement wording or an added check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+          "evidence": "A01 fix: malformed lines 'make the outstanding command fail until operator repair'; A02 fix: lock or filesystem failure 'returns exit 3 without acknowledging success'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+          "evidence": "C13 fix: 'a check that the recording command completes while Decide and mirroring are unavailable'; A02 fix: 'an injected lock or filesystem failure'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+          "evidence": "A02 fix: 'three isolated command tests ... verify source and evidence-copy bytes'; C13 fix adds a check run with Decide unavailable.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in Variant B",
+          "evidence": "A01 fix: 'a one-line file's first fragment counts as a tail only when it is also final' (single-element case) plus first, interior and final line cases.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+          "evidence": "C13: Task 20's recording command and the coordinator-side step that 'sends the waiting reply after recording'; the human answer must not wait on 'Decide, scoring or the mirror copy'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in Variant B",
+          "evidence": "A01: flagging interior corruption as torn_tail would bypass the damaged-source guard; A02: 'exits 0, 2 or 3' lets one allowed exit pass.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in Variant B",
+          "evidence": "No evidence found: searched gaps, acceptance_issues and omitted_spans_note for off-by-one or inclusive/exclusive range issues; counts of rows are the card's own tallies.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in Variant B",
+          "evidence": "C13: 'the human answer never waits for Decide, scoring or the mirror copy' versus Task 20 forbidding Orca calls in the command, so the combined flow has no sender.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "C",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 4,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.750769,
+      "variant_score": 0.8087178333333334,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in Variant C",
+          "evidence": "Summary: 'All 17 earlier findings (M-1 to M-11, N-1 to N-6) are in the new plan. Every Depends-on line points to an earlier task'; checked: 'the whole new plan; source.md sections 3-14'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+          "evidence": "R3-2: 'A removal whose read-back fails reports failed even though the worktree is gone, so the annotation is skipped'; R3-3: a tick can append between the hook and the removal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in Variant C",
+          "evidence": "Summary: 'Every Depends-on line points to an earlier task'; R3-1: 'Task 15 adds only copy_mirror and Task 16 only repair'; R3-6 import dependency between relay and decision_ingest.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in Variant C",
+          "evidence": "R3-4 fix: 'Add one acceptance line that a remaining time just under the reserve skips the source'; R3-1 fix: 'tests those three results'; R3-2 defines what counts as a confirmed removal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in Variant C",
+          "evidence": "checked: 'Not read: test_allowlist_asks.py, test_allowlist_isolation.py, coord_watch/changes.py, pragmatic.md anchors, observe file internals, the requirements beyond the retire lines. Nothing run.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in Variant C",
+          "evidence": "Spot-checked: R3-1 is true (plan line 244 is the only plan line with retire_copy; line 217 adds only copy_mirror); R3-4 quote of plan:217 matches the plan text 'a constant stated in the task'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+          "evidence": "R3-6 fix puts the lookup in decision_store.py 'which imports nothing from relay', or a local import 'as module.py:101-103 does'; R3-2 splits retire-copy into a copy call and an --annotate --mirror call.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+          "evidence": "Uses plan names consistently (retire_copy, copy_mirror, mirror_pending, mirror_diverged, ledger_reasons) and one grade vocabulary Medium/Note across R3-1..R3-8.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is not met in Variant C",
+          "evidence": "Both passes compared. Pass 1 is right: the summary (variant-3-original.md line 9) says 'No blocking findings: each defect is caught by a stated acceptance check or bounded by later ticks', while R3-3 (line 31) says 'retire can still succeed with source and mirror unequal' and calls that the requirements' falsifier, and R3-5 (line 47) says 'No check proves those tokens reach ledger_reasons'. A defect with no catching check contradicts the summary sentence. Pass 2 compared only the grade counts.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Summary: 'each defect is caught by a stated acceptance check or bounded by later ticks', but R3-5 says 'No check proves those tokens reach ledger_reasons' and R3-3 says retire can succeed 'with source and mirror unequal'.",
+          "pass_2_evidence": "summary 'No blocking findings' agrees with grades: R3-1 to R3-6 Medium, R3-7 and R3-8 Note; summary list of defects in Tasks 14, 15, 17 matches the entries."
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in Variant C",
+          "evidence": "R3-2 cites worktree_cleanup.py:4377-4379 and 4394-4396 and plan:217; R3-3 cites 4143-4157, 4172-4188, 4193-4220 and merged-requirements.md:193 and :414.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in Variant C",
+          "evidence": "Order: summary, deviations R3-1..R3-8 (Medium then Note), checked, confidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in Variant C",
+          "evidence": "All eight deviations R3-1..R3-8 carry the same keys id, task, classification, grade, claim, citation, evidence, fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in Variant C",
+          "evidence": "Findings in 'deviations', code and docs actually read and not read in 'checked', headline in 'summary'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is not met in Variant C",
+          "evidence": "No evidence found: searched summary, deviations and checked for an index or links between findings; summary names 'Tasks 14, 15 and 17' but not R3-n ids, and the per-fix plan lines are 'listed in the reviewer's reply', not in the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in Variant C",
+          "evidence": "Card has reviewer, persona, summary, deviations with classification (Drift), grade, claim, citation, evidence, fix, checked and confidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in Variant C",
+          "evidence": "Fixes are directive: 'Split the step: the first call retire-copy <worktree> prints the mirror file name ...', 'Put the code lookup in decision_store.py'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in Variant C",
+          "evidence": "R3-7 fix names the lines (61 to 62, test at line 70) and the policy '-C <root> worktree list --porcelain'; R3-4 gives 'MIRROR_RESERVE_S = 10.0'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in Variant C",
+          "evidence": "Summary gives three short paragraphs: earlier fixes present, new defects in Tasks 14, 15 and 17, no blockers; each deviation opens with a one-sentence claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+          "evidence": "No evidence found of definitions: 'INV-006', 'NFR-006 figure', 'hidden token defect M-3', 'check_allowed entry' appear without explanation (only 'M-1 to M-11, N-1 to N-6' are glossed as earlier findings).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+          "evidence": "Each deviation has a fix; R3-3 states the choice: 'Either record this as a necessary deviation from design section 14.1, or keep the call in _apply_removal and run retire-copy a second time'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability or impact is met in Variant C",
+          "evidence": "R3-3: 'A tick can append to the source in that window, so retire can still succeed with source and mirror unequal'; R3-2: annotation skipped; R3-6 import cycle; each graded Medium.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation for each identified risk is met in Variant C",
+          "evidence": "R3-1..R3-8 each have a 'fix:' field, e.g. R3-3 'Move the retire-copy call into remove_worktree after the save and before the re-check'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+          "evidence": "R3-2: removal whose read-back fails reports 'failed' though the worktree is gone; fix: 'State what counts as a confirmed removal' and read open asks from the mirror by name.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+          "evidence": "Both passes compared. Pass 2 is right: R3-2 (variant-3-original.md lines 19-25) describes the failure of an external operation, a removal that deletes the folder and then fails its read-back (scripts/worktree_cleanup.py 4377-4379), and R3-3 names the stale-copy window between the hook and the removal; the script runs under a separate standard-library environment (`uv run --no-project`) from the package it must reach, which R3-8 states. Pass 1 looked only at R3-8.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found: R3-8 only mentions 'two runtime environments' and a 5,000-line standard-library script as size; no failure scenario for an external dependency is described.",
+          "pass_2_evidence": "R3-2/R3-3 on scripts/worktree_cleanup.py (stdlib-only script that cannot import the package): it removes the folder, then returns 'failed'; R3-6 import cycle relay <-> decision_ingest."
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+          "evidence": "R3-4 fix: 'Add one acceptance line that a remaining time just under the reserve skips the source'; R3-5 fix adds test_module_relay.py to the acceptance command with named cases.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in Variant C",
+          "evidence": "No evidence found: searched all R3 deviations and checked for empty, single-element or maximum-size cases; plan:63 'empty ledger' is only quoted as evidence, not examined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+          "evidence": "R3-5: AsksRelayModule.output 'holds a single reason slot' while mirror_pending and mirror_diverged come from Task 15; fix states the order: 'a relay reason plus mirror_diverged keeps the relay reason in reason'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in Variant C",
+          "evidence": "R3-4: reserve 'never gives its name or value'; R3-7: the Task 3 pin list misses test_callsite_static.py lines 61-62 so the new -C literal fails the fit check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in Variant C",
+          "evidence": "R3-4 fix: 'a remaining time just under the reserve skips the source' (boundary of the at-least-reserve rule, below versus at the 5 s floor).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in Variant C",
+          "evidence": "R3-3: the hook runs before remove_worktree, which 'saves the archive, closes terminals and re-checks'; a tick appending in that window defeats retire-copy. R3-6: relay and decision_ingest import cycle.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "B"
+}

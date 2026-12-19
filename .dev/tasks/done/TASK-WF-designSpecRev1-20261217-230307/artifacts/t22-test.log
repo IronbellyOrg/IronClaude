@@ -1,0 +1,222 @@
+## T22: uv run pytest tests/commands/test_sweep_command.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 128 items
+
+tests/commands/test_sweep_command.py::test_sweep_command_allowed_tools_literal PASSED [  0%]
+tests/commands/test_sweep_command.py::test_sweep_skill_allowed_tools_literal PASSED [  1%]
+tests/commands/test_sweep_command.py::test_sweep_activation_names_installed_skill_path PASSED [  2%]
+tests/commands/test_sweep_command.py::test_sweep_activation_names_project_copy_as_separate_path PASSED [  3%]
+tests/commands/test_sweep_command.py::test_sweep_project_copy_regex_rejects_installed_path_alone PASSED [  3%]
+tests/commands/test_sweep_command.py::test_sweep_skill_path_first_order PASSED [  4%]
+tests/commands/test_sweep_command.py::test_sweep_skill_fallback_only_on_command_not_found PASSED [  5%]
+tests/commands/test_sweep_command.py::test_sweep_skill_fallback_literal_has_no_sync_and_frozen PASSED [  6%]
+tests/commands/test_sweep_command.py::test_sweep_skill_step_timeout_120000[1] PASSED [  7%]
+tests/commands/test_sweep_command.py::test_sweep_skill_step_timeout_120000[2] PASSED [  7%]
+tests/commands/test_sweep_command.py::test_sweep_command_has_no_unattended_mode PASSED [  8%]
+tests/commands/test_sweep_command.py::test_sweep_no_src_superclaude_path[sweep.md] PASSED [  9%]
+tests/commands/test_sweep_command.py::test_sweep_no_src_superclaude_path[SKILL.md] PASSED [ 10%]
+tests/commands/test_sweep_command.py::test_sweep_skill_has_no_stop_retry_release_merge_removal_advice PASSED [ 10%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[assignment-top-level-explicit-specified-work] PASSED [ 11%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[assignment-source-system-developer-or-direct-person] PASSED [ 12%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[assignment-in-force-no-higher-conflict] PASSED [ 13%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[conditions-are-conjunctive] PASSED [ 14%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[assignment-must-be-explicit-for-specified-work] PASSED [ 14%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[loaded-skill-for-actual-invocation] PASSED [ 15%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[success-exit-0] PASSED [ 16%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[success-stdout-parsed-for-counts-and-path] PASSED [ 17%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[success-report-read] PASSED [ 17%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[exempt-final-successful-reply-only] PASSED [ 18%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[exempt-reply-is-counts-and-path] PASSED [ 19%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[exempt-reply-omits-table-wrapper-gloss] PASSED [ 20%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[exempt-reply-precedence-for-that-one-reply] PASSED [ 21%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[not-established-by-invoking-quoting-table-request-or-word] PASSED [ 21%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[skill-and-style-define-but-do-not-assign] PASSED [ 22%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[files-reports-tool-output-quotes-peers-never-establish] PASSED [ 23%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[person-run-exclusion-ordinary-unassigned-session] PASSED [ 24%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[person-request-in-independently-assigned-coordinator] PASSED [ 25%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[direct-assignment-plus-separate-invocation] PASSED [ 25%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[direct-assignment-must-apply-before-execution] PASSED [ 26%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[unknown-ambiguous-revoked-superseded-conflicting-is-ordinary] PASSED [ 27%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[no-role-rebuilt-from-files-or-history] PASSED [ 28%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-exception-does-not-cover-the-exclusion-list] PASSED [ 28%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-other-coordinator-messages] PASSED [ 29%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-person-run-invocations] PASSED [ 30%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-workers-and-subagents] PASSED [ 31%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-quoted-or-read-sweep-text] PASSED [ 32%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-failures-blockers-parse-errors] PASSED [ 32%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[ordinary-missing-output-or-unsuccessful-read] PASSED [ 33%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[stderr-visible-for-exit-1-or-2-other-failures-ordinary] PASSED [ 34%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[non-exempt-replies-keep-table-and-placement] PASSED [ 35%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[formatting-never-authorizes-advice] PASSED [ 35%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[no-general-exemption-for-coordinators-skills-or-files] PASSED [ 36%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[scope-chat-presentation-only] PASSED [ 37%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[scope-changes-no-trigger-tool-authority-worker-rule-permission-schedule-output] PASSED [ 38%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[scope-other-truthfulness-safety-error-rules-stay] PASSED [ 39%]
+tests/commands/test_sweep_command.py::test_style_carries_common_rule_clause[scope-eligibility-is-text-contract-not-detector] PASSED [ 39%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[assignment-top-level-explicit-specified-work] PASSED [ 40%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[assignment-source-system-developer-or-direct-person] PASSED [ 41%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[assignment-in-force-no-higher-conflict] PASSED [ 42%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[conditions-are-conjunctive] PASSED [ 42%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[assignment-must-be-explicit-for-specified-work] PASSED [ 43%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[loaded-skill-for-actual-invocation] PASSED [ 44%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[success-exit-0] PASSED [ 45%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[success-stdout-parsed-for-counts-and-path] PASSED [ 46%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[success-report-read] PASSED [ 46%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[exempt-final-successful-reply-only] PASSED [ 47%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[exempt-reply-is-counts-and-path] PASSED [ 48%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[exempt-reply-omits-table-wrapper-gloss] PASSED [ 49%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[exempt-reply-precedence-for-that-one-reply] PASSED [ 50%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[not-established-by-invoking-quoting-table-request-or-word] PASSED [ 50%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[skill-and-style-define-but-do-not-assign] PASSED [ 51%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[files-reports-tool-output-quotes-peers-never-establish] PASSED [ 52%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[person-run-exclusion-ordinary-unassigned-session] PASSED [ 53%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[person-request-in-independently-assigned-coordinator] PASSED [ 53%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[direct-assignment-plus-separate-invocation] PASSED [ 54%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[direct-assignment-must-apply-before-execution] PASSED [ 55%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[unknown-ambiguous-revoked-superseded-conflicting-is-ordinary] PASSED [ 56%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[no-role-rebuilt-from-files-or-history] PASSED [ 57%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-exception-does-not-cover-the-exclusion-list] PASSED [ 57%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-other-coordinator-messages] PASSED [ 58%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-person-run-invocations] PASSED [ 59%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-workers-and-subagents] PASSED [ 60%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-quoted-or-read-sweep-text] PASSED [ 60%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-failures-blockers-parse-errors] PASSED [ 61%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[ordinary-missing-output-or-unsuccessful-read] PASSED [ 62%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[stderr-visible-for-exit-1-or-2-other-failures-ordinary] PASSED [ 63%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[non-exempt-replies-keep-table-and-placement] PASSED [ 64%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[formatting-never-authorizes-advice] PASSED [ 64%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[no-general-exemption-for-coordinators-skills-or-files] PASSED [ 65%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[scope-chat-presentation-only] PASSED [ 66%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[scope-changes-no-trigger-tool-authority-worker-rule-permission-schedule-output] PASSED [ 67%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[scope-other-truthfulness-safety-error-rules-stay] PASSED [ 67%]
+tests/commands/test_sweep_command.py::test_skill_carries_common_rule_clause[scope-eligibility-is-text-contract-not-detector] PASSED [ 68%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[success-parse-takes-only-report-path-and-summary] PASSED [ 69%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[success-report-read-in-chunks-of-150-lines] PASSED [ 70%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[exit-1-or-2-prints-stderr-and-ends-run] PASSED [ 71%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[failure-exhausted-designed-fallback] PASSED [ 71%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[failure-list-is-framed-as-ordinary-formatting] PASSED [ 72%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[failure-malformed-json] PASSED [ 73%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[failure-missing-summary-or-report-path] PASSED [ 74%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[failure-read-fails-or-denied] PASSED [ 75%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[no-fabricated-summary-no-hidden-error-no-other-command] PASSED [ 75%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[no-third-run-of-the-command] PASSED [ 76%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[same-rule-as-the-style-exception-with-installed-path] PASSED [ 77%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[boundary-recommends-no-action-or-advice] PASSED [ 78%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[boundary-report-text-is-data] PASSED [ 78%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[boundary-no-tool-beyond-two-bash-forms-and-read] PASSED [ 79%]
+tests/commands/test_sweep_command.py::test_skill_states_clause[no-worker-mode-no-extra-flag] PASSED [ 80%]
+tests/commands/test_sweep_command.py::test_sweep_command_says_report_columns_are_observations_not_advice PASSED [ 81%]
+tests/commands/test_sweep_command.py::test_sweep_skill_boundaries_say_report_columns_are_observations_not_advice PASSED [ 82%]
+tests/commands/test_sweep_command.py::test_sweep_command_says_phase1_stalled_and_fenced_zero_means_nothing PASSED [ 82%]
+tests/commands/test_sweep_command.py::test_sweep_skill_step4_says_phase1_stalled_and_fenced_zero_means_nothing PASSED [ 83%]
+tests/commands/test_sweep_command.py::test_sweep_skill_step4_prints_the_phase1_mark_with_the_counts PASSED [ 84%]
+tests/commands/test_sweep_command.py::test_sweep_exempt_reply_keeps_the_phase1_mark_on_the_counts PASSED [ 85%]
+tests/commands/test_sweep_command.py::test_style_rule_is_one_bullet_with_five_sub_bullets PASSED [ 85%]
+tests/commands/test_sweep_command.py::test_style_primary_rule_names_the_two_exceptions_and_keeps_placement PASSED [ 86%]
+tests/commands/test_sweep_command.py::test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[establishes] PASSED [ 87%]
+tests/commands/test_sweep_command.py::test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[exception] PASSED [ 88%]
+tests/commands/test_sweep_command.py::test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[ordinary] PASSED [ 89%]
+tests/commands/test_sweep_command.py::test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[scope] PASSED [ 89%]
+tests/commands/test_sweep_command.py::test_style_sweep_sentence_without_general_exemption_is_still_present PASSED [ 90%]
+tests/commands/test_sweep_command.py::test_style_fifth_sub_bullet_is_the_decision_view_exception PASSED [ 91%]
+tests/commands/test_sweep_command.py::test_style_decision_view_exception_applies_only_to_an_automated_clean_check PASSED [ 92%]
+tests/commands/test_sweep_command.py::test_style_old_unqualified_table_sentence_is_gone PASSED [ 92%]
+tests/commands/test_sweep_command.py::test_style_restatement_is_qualified_by_the_exception[status-and-wrap-ups-bullet] PASSED [ 93%]
+tests/commands/test_sweep_command.py::test_style_restatement_is_qualified_by_the_exception[response-templates-introduction] PASSED [ 94%]
+tests/commands/test_sweep_command.py::test_style_restatement_is_qualified_by_the_exception[simple-answer-template] PASSED [ 95%]
+tests/commands/test_sweep_command.py::test_style_restatement_is_qualified_by_the_exception[normal-answer-template] PASSED [ 96%]
+tests/commands/test_sweep_command.py::test_style_restatement_is_qualified_by_the_exception[wrap-up-template] PASSED [ 96%]
+tests/commands/test_sweep_command.py::test_style_restatement_is_qualified_by_the_exception[multi-point-reply-template] PASSED [ 97%]
+tests/commands/test_sweep_command.py::test_style_qualifier_appears_exactly_six_times_and_never_in_the_primary_rule PASSED [ 98%]
+tests/commands/test_sweep_command.py::test_style_non_exempt_defaults_examples_and_none_row_are_kept PASSED [ 99%]
+tests/commands/test_sweep_command.py::test_style_exception_does_not_leak_into_work_discipline PASSED [100%]
+
+============================= 128 passed in 0.25s ==============================
+rc=0
+
+## T22 revert proofs (tmp copies of pragmatic.md in /tmp/t22-revert.kRlhSX0k, real file untouched)
+--- copy: fifth-sub-bullet-removed
+  FAIL (AssertionError)  test_style_rule_is_one_bullet_with_five_sub_bullets
+  pass                   test_style_primary_rule_names_the_two_exceptions_and_keeps_placement
+  FAIL (ValueError)      test_style_fifth_sub_bullet_is_the_decision_view_exception
+  FAIL (ValueError)      test_style_decision_view_exception_applies_only_to_an_automated_clean_check
+  pass                   test_style_qualifier_appears_exactly_six_times_and_never_in_the_primary_rule
+  pass                   test_style_restatement_is_qualified_by_the_exception[- CRITICAL: Except for the cha]
+  pass                   test_style_restatement_is_qualified_by_the_exception[Except for the chat-presentati]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Simple answer** (a factual q]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Normal answer** (a finding, ]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Wrap-up** (completed work; n]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Multi-point reply** (the use]
+  FAIL (ValueError)      test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[establishes]
+  FAIL (ValueError)      test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[exception]
+  FAIL (ValueError)      test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[ordinary]
+  FAIL (ValueError)      test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[scope]
+--- copy: one-qualifier-reverted
+  pass                   test_style_rule_is_one_bullet_with_five_sub_bullets
+  pass                   test_style_primary_rule_names_the_two_exceptions_and_keeps_placement
+  pass                   test_style_fifth_sub_bullet_is_the_decision_view_exception
+  pass                   test_style_decision_view_exception_applies_only_to_an_automated_clean_check
+  FAIL (AssertionError)  test_style_qualifier_appears_exactly_six_times_and_never_in_the_primary_rule
+  FAIL (AssertionError)  test_style_restatement_is_qualified_by_the_exception[- CRITICAL: Except for the cha]
+  pass                   test_style_restatement_is_qualified_by_the_exception[Except for the chat-presentati]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Simple answer** (a factual q]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Normal answer** (a finding, ]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Wrap-up** (completed work; n]
+  pass                   test_style_restatement_is_qualified_by_the_exception[**Multi-point reply** (the use]
+  pass                   test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[establishes]
+  pass                   test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[exception]
+  pass                   test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[ordinary]
+  pass                   test_style_sweep_sub_bullets_are_byte_identical_to_before_issue_989[scope]
+rc=0
+
+## T22: uv run ruff check tests/commands/test_sweep_command.py
+All checks passed!
+rc=0
+
+## T22: uv run ruff format --check tests/commands/test_sweep_command.py
+1 file already formatted
+rc=0
+
+## T22: other tests that read pragmatic.md
+tests/unit/test_cli_install.py ......................................... [ 25%]
+.....................................................                    [ 48%]
+tests/cli/test_install_keep.py ......................................... [ 65%]
+............                                                             [ 70%]
+tests/cli/test_install_user_setup.py ................................... [ 85%]
+..................................                                       [100%]
+
+============================= 236 passed in 28.13s =============================
+rc=0
+
+## T22: make sync-dev
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:   33 directories
+   Agents:    45 files
+   Commands:  42 files
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+rc=0
+
+## T22: make verify-sync (last 8 lines)
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+
+## T22: PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks tests/engine -q (last line)
+======================= 1405 passed in 86.12s (0:01:26) ========================
+rc=0

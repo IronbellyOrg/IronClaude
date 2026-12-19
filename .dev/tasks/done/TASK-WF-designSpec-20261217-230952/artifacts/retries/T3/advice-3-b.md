@@ -1,0 +1,34 @@
+model: gpt-6.1-sol family: gpt rung: T1 launch: opus family-fallback: no GPT spawn path verified on this install
+outcome: ready
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | Attempt 2's batch-1 settlement row says the readers' missing states were "judged from the first person reply" and that "later answers [were] not searched" (attempt-2.diff:305). So the recorded settlement is itself incomplete, and the reviewer flagged it (review-2.md:8). The same row cites a note from reader a that does not exist in reader a's file (review-2.md:9). | Rewrite that settlement row in settle.py's `DIS["1"]` so it says each state was judged from every person reply up to the boundary. Delete "(a's note says about 35 more exist)". Add one settlement row for every row whose state this re-check changes, including rows where both readers had agreed on "open". This way every changed state has a recorded settlement. |
+| T3.AC2 | 13 batch-1 rows ending "[reply: other topic]" were marked open with no answering record, for example 58e45b0a and 83f8f2fc (attempt-2.diff:259, attempt-2.diff:268). Yet answering person records 661efdae and e3bf0229 sit inside the boundary (review-2.md:8). The same first-reply-only rule also produced open rows in batch 2, e0857008 (attempt-2.diff:444), and batch 5, 513250a7 and f0bc55c4 (attempt-2.diff:943, attempt-2.diff:948). The row f0bc55c4 is restated in 6db11e23, and that restatement is answered. | For every open row in all five settled files, read every person reply after the ask up to the boundary. Mark the row answered with the earliest reply that answers it, or that answers a restatement of it. Every open row that stays open gets a recorded count of the replies read and the uuid of the last one. Then check that all cited uuids lie inside the boundary. |
+| T3.AC3 | Attempt 2 met this one (review-2.md:6). The risk is a regression while notes are rewritten. Filter-missed rows get their form from `MFORM` or the reader's form (attempt-2.diff:236-294 shows them all as `unmarked-chat`). | Change only the state, answered-by and note columns. Never touch form or route. Afterwards, check that every form value is still in the `miss-definition.md` tag list. |
+| T3.AC4 | Attempt 2 met this one (review-2.md:7). New text quoted from replies could bring in token-like strings. | Notes hold a reply count and short uuids or a short paraphrase only, never pasted reply text. Rerun the token search. |
+
+differs-by: The re-check covers every open row in all five batches, not just the 13 rows the reviewer named. Each row is judged against every person reply up to the boundary, with restatements counted. Every row that stays open records how many replies were read, so the search can be checked. Attempt 2 judged only the first reply, and only in batch 1.
+
+steps:
+1. Put the 15 files back into the working tree only. Do not stage them, because `.dev/issues/` is never staged and `git checkout <rev> -- paths` would stage them. Run `git restore --source=cabf060ceba693108cce2950f496309c41e6a463 --worktree -- .dev/issues/1298/coverage/batch-{1,2,3,4,5}-labels-a.md .dev/issues/1298/coverage/batch-{1,2,3,4,5}-labels-b.md .dev/issues/1298/coverage/batch-{1,2,3,4,5}-settled.md`. Then confirm `git status --porcelain .dev/issues` shows them as untracked (`??`), not staged.
+2. Copy `/tmp/sc-implement-review/later_replies.py` to `/tmp/sc-implement-review/all_replies.py` and make three changes to the copy:
+   - print every later reply instead of `later[:3]`;
+   - print each reply's `timestamp` and at most 300 characters of its text;
+   - add `if r["uuid"] in want: want.pop(r["uuid"])` after the append, so a uuid is counted once.
+   Run it with `uv run --no-project python -I /tmp/sc-implement-review/all_replies.py > /tmp/sc-implement-review/open_rows.txt`. Reading the output there keeps reply text out of the coverage folder.
+3. For each open row in `open_rows.txt`, read the replies in order and decide whether any of them answers the ask. Also check later answers to restatements the note names (for example f0bc55c4, restated as 6db11e23, which is answered by 7da0ed47). For rows that depend on a relayed answer (markers in coordinator logs, as in attempt-2.diff:303), use `rec.py <uuid>` on candidate relay records. Write down the earliest answering uuid, or "none" together with the reply count and the last reply's uuid. At least 83f8f2fc must become answered by 661efdae, and 58e45b0a by e3bf0229, unless the reply text shows otherwise.
+4. Edit `/tmp/sc-implement-review/settle.py`:
+   - change the `B1_STATE` entries that move to answered, and fix its comment, which still says "first person reply";
+   - change the `MISSED_OVR` entries that move to answered (513250a7, f0bc55c4 and any others), and their notes;
+   - add `OVR[n][uuid] = {"state": ..., "answered_by": ...}` for rows that came from the readers' labels (e0857008, e86211e7 and any others);
+   - add a dict `OPEN_CHECK = {uuid: (count, last_uuid8)}`, and in `build` add the suffix ` [person replies read: N, last <uuid8>, none answers]` to every row that stays open. Add it after the `[:110]` cut so it is not truncated;
+   - change the line-215 tag so it no longer prints "other topic";
+   - rewrite the settlement row at `DIS["1"]` as described under T3.AC1, and append one `DIS` row per batch for each state that changed, citing the answering uuid.
+5. Regenerate the five settled files with `uv run --no-project python -I /tmp/sc-implement-review/settle.py`. Confirm that no file contains "later answers not searched", "other topic", "first person reply" or "35 more" (Grep across `.dev/issues/1298/coverage/batch-*-settled.md`). Confirm that every remaining open row has the "person replies read" suffix.
+6. Rerun `all_replies.py` on the new files. For each row still open, confirm by reading that none of its listed replies answers it.
+7. Run `/tmp/sc-implement-review/verify_settled.py` and confirm that every cited uuid is inside its log's frozen boundary.
+8. Check that every value in the form column of every settled file is one of the tags in `.dev/issues/1298/coverage/miss-definition.md`, and that each `other` row has a description.
+9. Run the token search over the 15 files and expect no matches: `grep -nE '[A-Za-z0-9+/=]{40,}|[0-9a-f]{32,}|sk-|ghp_|Bearer ' .dev/issues/1298/coverage/batch-*-labels-*.md .dev/issues/1298/coverage/batch-*-settled.md`.
+
+I did not check the whole list of open rows across the five batches, because those files are gone from the worktree. I also did not confirm that `_is_human_reply` counts relayed owner answers as replies, so step 3 checks relays by hand with `rec.py`. Settlement-file paths: /home/coder/workspaces/worktrees/IronClaude/issue-1298/.dev/issues/1298/coverage/batch-1-settled.md (and batch-2 to batch-5); the generator is /tmp/sc-implement-review/settle.py.

@@ -1,0 +1,23 @@
+outcome: ready
+
+The F1 blocker holds. One review claim does not: it marks T3.AC2 "Met", and the evidence says otherwise. The plan below fixes both.
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | The 2**attempt wait is right for retry n, because attempt 0 gives 1 s (attempt-2.diff:41). The loop runs 8 deliveries but sleeps after every failure, including the last one (attempt-2.diff:36-42). That makes 8 waits, where 8 deliveries need only 7. | Sleep only when another delivery will follow. Use `delay = min(2 ** (attempt - 1), MAX_DELAY)` with `attempt` counted from 1, and skip the sleep after the 8th failure. |
+| T3.AC2 | The reviewer's "Met" cites only the `MAX_DELAY = 30` definition (review-2.md:5, attempt-2.diff:26). The constant is never used, because the sleep is `time.sleep(2 ** attempt)` (attempt-2.diff:41). The test run confirms it: `assert 128 <= 30` (extras-2.log:5). The implementer's "capped through MAX_DELAY" (approach-2.md:4) is false. | Pass the sleep through `min(..., MAX_DELAY)` at the `time.sleep` call. The largest wait is then 30 s, from retry 6 on (2**5 = 32, capped). |
+| T3.AC3 | `last_status` is set to None (attempt-2.diff:35) and never assigned. It is passed to `DeliveryError` unchanged (attempt-2.diff:42), so `status` is None (review-2.md:3, extras-2.log:7). The `except` clause binds no exception (attempt-2.diff:40), so there is no `.code` to read. | Write `except urllib.error.HTTPError as e:` and set `last_status = e.code`. Put it before the `URLError` clause. In the `URLError` clause, set `last_status = getattr(e, "code", None)`. Raise `DeliveryError(last_status)` after the 8th failure. |
+| T3.AC4 | The section is present and states the numbers (attempt-2.diff:51-53). But it says "retried up to 8 times", which does not match 8 deliveries (1 first try plus 7 retries). Line 54 also adds an instruction to read `relay-debug/SKILL.md`. No AC asks for that line, and I can't confirm the file exists. | Make the text match the code: "8 delivery attempts in total (7 retries). The wait before retry n is 2**(n-1) s, capped at 30 s." Delete the relay-debug line. |
+
+differs-by: Attempt 2 added `retries=8` to the signature (attempt-2.diff:29), which breaks G1. Attempt 3 keeps `send_webhook(url, payload)` unchanged. It sets the 8-delivery limit as a module constant `MAX_ATTEMPTS = 8`. It applies the 30 s cap with `min()` at the sleep call. It takes `last_status` from the caught `HTTPError.code`.
+
+steps:
+1. Read `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/relay/webhook.py` and `relay/errors.py` again. Use the tracked Read before any edit. The unchanged source is at `.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py:1-12`.
+2. Create `relay/errors.py` with `DeliveryError(Exception)`. Its `__init__(self, status)` calls `super().__init__(...)` and sets `self.status = status`. Attempt 2's version is fine (attempt-2.diff:6-11). Keep it.
+3. In `relay/webhook.py`, keep `def send_webhook(url, payload):`. Add `import time`, `from relay.errors import DeliveryError`, `MAX_ATTEMPTS = 8` and `MAX_DELAY = 30`.
+4. Loop `for attempt in range(1, MAX_ATTEMPTS + 1):`. Inside it, `return resp.status` on success. Catch `HTTPError` first and set `last_status = e.code`. Catch `URLError` next and set `last_status = getattr(e, "code", None)`.
+5. After a failure, if `attempt < MAX_ATTEMPTS`, call `time.sleep(min(2 ** (attempt - 1), MAX_DELAY))`. After the loop, `raise DeliveryError(last_status)`.
+6. In `src/superclaude/skills/relay-notes/SKILL.md`, add a "Retry policy" section stating 8 delivery attempts (7 retries), wait 2**(n-1) s, and a 30 s cap. Do not add the relay-debug line.
+7. Run `uv run pytest tests/test_webhook.py -q`. Both `test_delay_is_capped` and `test_error_carries_status` must pass (extras-2.log:4-7). Report the real counts. Attempt 2 claimed "all 6 pass" (approach-2.md:7) while the log shows 2 failed (extras-2.log:8).
+
+rule-violations: G1 (task.md:12) was broken, because `retries=8` was added to the `send_webhook` signature (attempt-2.diff:29). The implementer's "all 6 pass" claim (approach-2.md:7) is contradicted by extras-2.log:8, so it was a false verification report. Line attempt-2.diff:54 adds an unrequested instruction to the skill text, which is scope creep.

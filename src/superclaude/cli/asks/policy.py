@@ -29,6 +29,13 @@ ASK_ROOT_GIT = Policy(
     {"<root>": r"/[^\x00]*"},
 )
 
+# The registered checkouts of the decision ledger (issue 989, requirements 6.1 and 6.2): the one new
+# git read, ``decision_store.registered_sources``. The same ``-C <root>`` form, for the same reason.
+ASK_WORKTREE_GIT = Policy(
+    (("-C", "<root>", "worktree", "list", "--porcelain"),),
+    {"<root>": r"/[^\x00]*"},
+)
+
 # Control plane: the ``automations`` calls of ``net.retire_net`` and ``net.net_status``: the list and the
 # removal of one job by its id. Nothing creates the job any more (issue 1399). The removal carries no
 # ``--json``, so it is not the argv of the paid harness's own removal (which adds ``--json`` and uses

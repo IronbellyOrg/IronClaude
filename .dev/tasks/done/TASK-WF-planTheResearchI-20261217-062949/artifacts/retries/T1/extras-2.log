@@ -1,0 +1,2 @@
+extras for T1 attempt 2 (Q6): lint=skip typecheck=skip test=skip
+The touched file is a new Markdown research file; no linter, type checker or test covers it, so no extra was run. (The two template tests were run once inside the task as task content: 3 passed in 1.15s.)

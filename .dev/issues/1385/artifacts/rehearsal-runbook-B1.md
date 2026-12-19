@@ -4,7 +4,7 @@ Who must act: the person who runs the rehearsal, with a GitHub account that can 
 
 Why this is not a code change: the rehearsal needs a private scratch repository on GitHub with a third long-lived `staging` branch, live `gh` access, and a person who types the hand merges that stand in for the owner's bypass. No test in this repository can create that repository or type those merges, so no change to `release.sh`, `SKILL.md` or the tests can close the finding. What this repository can do, and now does, is the stub tests of every stop code and of the hand-merge resume (`tests/skills/test_release_protocol.py`).
 
-The source of this runbook is `.dev/issues/1385/design.md` section 12 (lines 183 to 193).
+The five cycles below are the full procedure: nothing outside this page is needed to run them. They were first written in section 12 of the design of `/sc:release`, which is history here. The design copy lives on the branch `clayphi/release-skill` (file `.dev/designs/20261210-release/design.md`, not on `integration`) and is not needed to run this.
 
 ## Setup
 

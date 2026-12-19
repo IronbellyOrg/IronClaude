@@ -1,0 +1,20 @@
+merge_method: adversarial
+verdict: PASS
+convergence_score: 0.8889
+convergence_status: CONVERGED
+base_variant: variant-1 (analyzer card, sonnet class)
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_card: adversarial/merged-verdict-card.md
+artifacts_dir: adversarial/adversarial
+unresolved_conflicts: [C-006]
+invariant_gate: {high_unaddressed: 0, medium_unaddressed: 3}
+findings:
+  - {id: M-1, grade: "Medium", label: HIGH, origin: "variant-2 QA-1, regraded from Blocking (Decision) after INV-006"}
+  - {id: M-2, grade: "Note", label: MEDIUM, origin: "variant-2 QA-2"}
+  - {id: F-1, grade: "Note", label: LOW}
+  - {id: F-2, grade: "Note", label: LOW}
+  - {id: F-3, grade: "Note", label: LOW}
+  - {id: F-4, grade: "Note", label: LOW}
+finding_counts: {blocking: 0, label_high: 1, medium: 1, note: 5}

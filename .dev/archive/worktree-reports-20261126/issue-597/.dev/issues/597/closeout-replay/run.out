@@ -1,0 +1,7 @@
+{"name": "D1-docs-after-r1", "state": "finished", "exit_code": 0, "duration_sec": 16.104}
+{"name": "T1-current-after-r1", "state": "finished", "exit_code": 0, "duration_sec": 23.07}
+{"name": "G1-natural-guide-before-r1", "state": "finished", "exit_code": 0, "duration_sec": 17.172}
+{"name": "G1-natural-guide-after-r1", "state": "finished", "exit_code": 0, "duration_sec": 18.861}
+{"name": "G2-subagent-guide-before-r1", "state": "finished", "exit_code": 0, "duration_sec": 87.233}
+{"name": "G2-subagent-guide-after-r1", "state": "finished", "exit_code": 0, "duration_sec": 16.958}
+{"finished": true}

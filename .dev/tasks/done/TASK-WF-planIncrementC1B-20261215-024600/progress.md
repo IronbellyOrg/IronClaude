@@ -1,0 +1,24 @@
+# implement ledger — source: ./TASK-WF-planIncrementC1B-20261215-024600.md — created: 2026-12-15T02:59:04Z
+PLAN: sha256=243a5ed377a8b20d31fb4ce9de4b7e98a028bd769eaab9e7cdcee90cffdc071a source_sha256=8ca621d097a9c70f629d0ca608f3f5d34c8443c3600c09a3883b93cc7f23f805
+T1: start sha=68a4ce30f651e14745a11fafa657392dc0721855
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:15,T1.AC2@src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:19,T1.AC3@src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:103,T1.AC4@src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:99,T1.AC5@src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:126,notes@./artifacts/retries/T1/notes.md:1-2 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+T2: start sha=9508e802cbc62508261427012b96760c199a3c6d
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@src/superclaude/skills/sc-iteration-clickup-protocol/refs/errors.md:5,T2.AC2@src/superclaude/skills/sc-iteration-clickup-protocol/data/error-codes.json:61,T2.AC3@src/superclaude/skills/sc-iteration-clickup-protocol/data/error-codes.json:266 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/skills/sc-iteration-clickup-protocol/refs/errors.md,src/superclaude/skills/sc-iteration-clickup-protocol/data/error-codes.json
+T3: start sha=7d4f3cff1cb8844508240ec7f4c59efdb0d9a67b
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2 evidence=T3.AC1@src/superclaude/skills/sc-iteration-clickup-protocol/refs/files.md:3,T3.AC2@src/superclaude/skills/sc-iteration-clickup-protocol/refs/rollover.md:3 extras=lint:skip,typecheck:skip,test:skip files=src/superclaude/skills/sc-iteration-clickup-protocol/refs/files.md
+T4: start sha=1e9bbc761632713e5d4c66275f74cd5799a96434
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2 evidence=T4.AC1@src/superclaude/commands/iteration-clickup.md:41,T4.AC2@src/superclaude/commands/iteration-clickup.md:1 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/commands/iteration-clickup.md
+T5: start sha=7a48e9acbacc63d1c5eb0c6085a30ef2831a78ce
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@tests/skills/test_iteration_clickup_protocol.py:46,T5.AC2@tests/skills/test_iteration_clickup_protocol.py:168,T5.AC3@tests/skills/test_iteration_clickup_protocol.py:28,notes@./artifacts/retries/T5/notes.md:1-1 extras=lint:skip,typecheck:skip,test:pass files=tests/skills/test_iteration_clickup_protocol.py
+T6: start sha=7bcff7aad33e75a1a2a11418edde5ba23c9e262e
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2 evidence=T6.AC1@tests/commands/test_iteration_clickup_command.py:312,T6.AC2@tests/commands/test_iteration_clickup_command.py:187,notes@./artifacts/retries/T6/notes.md:1-2 extras=lint:skip,typecheck:skip,test:pass files=tests/commands/test_iteration_clickup_command.py
+T7: start sha=44683622fa3371862743bb07ec3e73f290eafb83
+T8: start sha=44683622fa3371862743bb07ec3e73f290eafb83
+T9: start sha=44683622fa3371862743bb07ec3e73f290eafb83
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2 evidence=T7.AC1@.dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md:64,T7.AC2@.dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md:127 extras=lint:skip,typecheck:skip,test:skip files=.dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2 evidence=T8.AC1@docs/designs/sc-iteration-clickup.md:65,T8.AC2@docs/designs/sc-iteration-clickup.md:125 extras=lint:skip,typecheck:skip,test:skip files=docs/designs/sc-iteration-clickup.md
+T9: complete verdict=compliant ac=T9.AC1 evidence=T9.AC1@docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:712 extras=lint:skip,typecheck:skip,test:skip files=docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+T10: start sha=31dfe940ef25301943cc2ad1e9b9bcf6f72983e7
+T10: complete verdict=compliant ac=T10.AC1,T10.AC2,T10.AC3 evidence=T10.AC1@.dev/tasks/to-do/TASK-WF-planIncrementC1B-20261215-024600/artifacts/t10-tests.log:130,T10.AC2@.dev/tasks/to-do/TASK-WF-planIncrementC1B-20261215-024600/artifacts/t10-tests.log:130,T10.AC3@.dev/tasks/to-do/TASK-WF-planIncrementC1B-20261215-024600/artifacts/t10-tests.log:130 extras=lint:skip,typecheck:skip,test:pass files=tests/skills/test_iteration_clickup_protocol.py
+FINAL: pass evidence=src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:15,src/superclaude/skills/sc-iteration-clickup-protocol/refs/errors.md:5,tests/skills/test_iteration_clickup_protocol.py:168,tests/commands/test_iteration_clickup_command.py:187,./artifacts/t10-tests.log:130 state=579a36ecb18d39bb22761aa72869a3dd03ce9c525197f89ea5f70d9dfb0c1a11
+ARCHIVE: start id=TASK-WF-planIncrementC1B-20261215-024600 token=559bf00faddd3f9b

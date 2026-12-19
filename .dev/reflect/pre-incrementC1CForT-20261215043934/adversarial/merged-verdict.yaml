@@ -1,0 +1,12 @@
+merge_method: adversarial
+verdict: FAIL                      # 4 blocking findings (M1 to M4)
+convergence_score: 0.955
+base_variant: sonnet:analyzer
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_findings_path: adversarial/merged-review.md
+merged_findings: {blocking: 4, medium: 9, note: 6}
+unresolved_conflicts: 1            # C-007, resolved to a Note (M15)
+judge_identity: unknown            # the adversarial return contract names no judge
+judge_class_collision: unknown

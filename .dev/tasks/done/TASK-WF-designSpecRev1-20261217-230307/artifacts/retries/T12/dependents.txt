@@ -1,0 +1,5 @@
+Dependents of the changed symbols (grep, confirmed by the parent):
+- AsksRelayModule.output (src/superclaude/cli/asks/module.py): used only by the engine through MODULES in src/superclaude/cli/engine/registry.py (unchanged) and by tests/asks/test_module_relay.py. REASON_ORDER, pick_reason and ledger_reasons are new and referenced only in module.py and test_module_relay.py.
+- The engine pin tests tests/engine/test_registry_modules.py, test_allowlist_asks.py, test_allowlist_isolation.py, test_callsite_inventory.py, test_callsite_static.py and test_import_boundaries.py were run by the implementer and are unchanged (git diff shows no change to them in this task).
+- Task evidence: the implementer's log is .dev/tasks/to-do/TASK-WF-designSpecRev1-20261217-230307/artifacts/t12-test.log (128 passed in the module tests; 1173 passed in tests/asks plus tests/engine; ruff check and format pass).
+- Known risk reported by the implementer: the first tick that writes 2,000 new asked events took about 10.8 s (fsync per append), and record_scan has no time budget. The task's 5-second criterion is about the work over a ledger that already holds 2,000 open entries.

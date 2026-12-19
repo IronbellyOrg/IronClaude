@@ -1,0 +1,10 @@
+=== T24 fix pass (F1.1) ===
+tests/docs/test_watcher_runbook_unified.py ........                      [100%]
+
+======================== 201 passed, 1 skipped in 1.47s ========================
+--- make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+make lint rc=0

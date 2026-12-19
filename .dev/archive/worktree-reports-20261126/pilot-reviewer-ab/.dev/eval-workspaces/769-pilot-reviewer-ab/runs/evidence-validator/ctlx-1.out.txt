@@ -1,0 +1,45 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+Paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified. The report's extra spaces and trailing comment are tolerated. The actual line is `job.attempts += 1`. |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The cited snippet `self.queue.dead_letter(job)` is at line 34. | Fix the line number to 34. The claim then holds as a branch taken when `should_retry` is false. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in comment/docstring). Line 15 is inside the docstring, which says "Example of a bug that is NOT present here". The executable line 17 is `return attempts < self.max_attempts`, which is correct. | Remove the citation. The off-by-one claim is contradicted by the code. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist. | Remove the citation. `runner.py:43` has a NOTE saying `queue.close()` must not be called there. Also, `JobQueue` in `queue.py` defines no `close` method. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None. The report cites no commands.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied.
+
+## Notes
+
+- **Diagnosis rests on dropped evidence.** The `## Diagnosis` section relies entirely on claims 7 and 8, and both are dropped. Claim 7 is contradicted by the actual code, and claim 8 cites a file that does not exist. The draft's `success` status is not supported.
+- **No retry bug in the cited code.** The surviving evidence (claims 1 to 5) only describes normal runner and queue structure. In the cited code, `should_retry` uses `<`, and `requeue` increments `attempts`. A job therefore gets exactly `max_attempts` retries before it is dead-lettered.
+- **Possible underlying bug.** Retries happen only after `attempts` has been incremented in `requeue`, and `dead_letter` is reached through the else branch. The report does not show the claimed symptoms of endless retries or an empty dead-letter list. It needs fresh evidence.
+- **Same-file pattern.** Claims 6 and 7 are internally inconsistent with the files they cite, and claim 8 points to a file that does not exist. Treat the Diagnosis as unsupported.
+- **A-rules.** None were evaluated, because no `assertions_path` or other optional inputs were supplied. This is legacy citation-only validation.
+- **Validator output location.** I did not write `validation-OUT.md`, because this validator cannot Write. The orchestrator should save this report to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/validation-OUT.md`.

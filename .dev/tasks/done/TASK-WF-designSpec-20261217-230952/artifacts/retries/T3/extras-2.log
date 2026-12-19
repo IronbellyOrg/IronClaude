@@ -1,0 +1,2 @@
+9eb5f19679d88767c4fa32ed1e0e7b0e4b8589c8
+Q6 extras for the A2 attempt: lint skip, typecheck skip, test skip (the task changes only working files under .dev/issues/1298/coverage/; no product code or test exists to run).

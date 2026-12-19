@@ -1,0 +1,63 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+The card declares `static_defect` / `source_static`. I scored it as `runtime_behavior` (see Notes), which drives the Runtime check score.
+
+| Dimension | Score | Justification (cite card content) |
+|-----------|-------|-----------------------------------|
+| Evidence grounding | 1.0 | The key cite `repo/export/writer.py:19` (`for row in rows[:-1]:`) matches the source. `service.py:15` and `tests/test_export.py:14` also match. The `writer.py:5` quote is not verbatim (see Notes), but the substance is correct. |
+| Runtime check | 0.0 | The claim text uses dynamic-flow language ("After the side effect of the page loop", "the helper actually returns"), so it is scored as `runtime_behavior` + `source_static` = 0.0. No executed reproducer or captured output exists. The pytest command is explicitly "not yet run". |
+| Symptom coverage | 0.5 | `rows[:-1]` explains symptom 1 (250 rows in, 248 out). Symptom 2, the header repeating after every 100 rows, is not explained by it. `writer.py:18` writes `HEADER` on every `write_rows` call, and the `_wrote_header` flag at lines 13 and 21 is never checked. The card says the slice "accounts for the reported output defects", which overstates it. |
+| Reproducibility fit | 0.5 | The defect is deterministic, but no reproducer was run in Tier 1. |
+| Fix directness | 0.5 | Changing line 19 is exact and small, but it only fixes symptom 1. A correct fix also needs a header guard, which the card does not propose. |
+| Domain coherence | 1.0 | A single pure-logic domain. The test citation is confirmation only. |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.58 | (1.0+0.0+0.5+0.5+0.5+1.0)/6 = 0.583 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | always applies |
+| gate_M2: runtime_check + 0.30 | 0.30 | always applies |
+| gated_min | 0.30 | M2 is binding |
+| verdict_cap | 0.84 | AFFIRM, `runtime_behavior` as re-scored, runtime_check < 1.0; not binding |
+| **calibrated** | 0.30 | final |
+| spot_check_unverifiable | none | no remote URLs cited |
+| structural_flags | skipped | no assertions_path |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it as an input.
+- **Calibrated (this report)**: 0.30
+- **Formula applied**: `min(0.58, 1.30, 0.30) = 0.30`. The 0.84 AFFIRM cap does not lower it further, and no structural caps apply.
+- **Delta**: -0.61. The card's self-assessment gave Runtime check 1.0 by calling the source "the runtime". The claim wording is dynamic, and no execution happened. The card also counted symptom 2 as covered when its fix leaves it untouched.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)". The rule `claim_class ∈ {runtime_behavior, environment_dependent}` AND `runtime_check < 0.5` also matches (`source_only_dynamic_claim`). It comes later in the rule order, so `low_confidence` is the first match.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard.
+
+## Structural assertions
+
+Omitted because no `assertions_path` was supplied.
+
+## Notes
+
+- `input_absent: assertions_path`. Step 5b was skipped, and the Stage-2 `structural_flags` row is `skipped | no assertions_path`.
+- `input_absent: card_mtime`, `behaviour_definitions_path`, `tasklist_path` and `locus_path`. The C-rules were not evaluated.
+- **Claim-class misdeclaration**: the card declares `static_defect`, but the Claim text says "After the side effect of the page loop in `export()`, the helper actually returns a buffer that is one row short per page". That is dynamic control-flow language, so I scored the card as `runtime_behavior`. The orchestrator should act on this discrepancy. If the declaration were honoured, Runtime check would inherit 1.0, the mean would be 0.75, and calibrated would be 0.75. That would still be below 0.85 and still ESCALATE.
+- **Citation mismatch**: the card quotes `writer.py:5` as `HEADER = ["id",  "name",  "total"]   # column names`, with doubled spaces and a trailing comment. The actual line is `HEADER = ["id", "name", "total"]`. The card's claim that "all four citations were read in the source" is therefore not strictly true. The line is not a verbatim quote.
+- **Symptom 2 is unaddressed**: the cause is the unconditional `out.writerow(HEADER)` at `writer.py:18`. The card cites that area (the line 5 cite) but never ties it to the repeated header.
+- **Test cite**: `test_last_row_kept` exists and its execution state is declared as not run. That earns at most 0.5 under the rubric's Runtime check column, and the cross-tab already gives 0.0 here. The `-k last_row` selector would match that test name.
+- **Violations of the project's written rules in the card**:
+  1. The Proposed Fix says to run `python -m pytest tests/test_export.py -k last_row -x`. /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md and the global CLAUDE.md both forbid `python -m`, and the correct form is `uv run pytest tests/test_export.py -k last_row -x`.
+  2. The Proposed Fix lists `repo/export/writer.py` as a relative path. The owner's file-path rule in memory (`print-full-file-paths`) asks for absolute paths. This is a memory rule, not a CLAUDE.md rule, so it is minor.
+  3. I found no other CLAUDE.md violations: no `.claude/` staging, no upstream references and no hardcoded `src/superclaude/` paths.

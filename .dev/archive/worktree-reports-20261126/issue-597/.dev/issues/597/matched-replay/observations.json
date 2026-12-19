@@ -1,0 +1,161 @@
+{
+  "schema": "matched-cli-replay-v1 (not eval harness schema)",
+  "arms": {
+    "before": {
+      "process_exit": 0,
+      "model": "claude-sonnet-5-5",
+      "calls": [
+        {
+          "line": 6,
+          "tool": "mcp__litellm__context7-resolve-library-id"
+        },
+        {
+          "line": 8,
+          "tool": "mcp__litellm__context7-query-docs"
+        }
+      ],
+      "cost_usd": 0.11225790000000001,
+      "turns": 3,
+      "wall_sec": 15.354,
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "tools": [
+        "Task",
+        "Glob",
+        "Grep",
+        "Read",
+        "WebFetch",
+        "WebSearch",
+        "mcp__litellm__augment_code-augment_code_search",
+        "mcp__litellm__context7-query-docs",
+        "mcp__litellm__context7-resolve-library-id",
+        "mcp__litellm__Tavily-tavily_crawl",
+        "mcp__litellm__Tavily-tavily_extract",
+        "mcp__litellm__Tavily-tavily_map",
+        "mcp__litellm__Tavily-tavily_research",
+        "mcp__litellm__Tavily-tavily_search"
+      ],
+      "prompt_sha256": "b4ce141c2c9c9f815b586a6ac85fc0b0f454b02b31ce944fa12af886dfad80e1",
+      "command": [
+        "claude",
+        "--print",
+        "--model",
+        "claude-sonnet-5-5",
+        "--max-turns",
+        "6",
+        "--max-budget-usd",
+        "1",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--no-session-persistence",
+        "--permission-mode",
+        "dontAsk",
+        "--permission-prompts",
+        "none",
+        "--setting-sources",
+        "",
+        "--tools",
+        "Read,Grep,Glob,Agent,WebFetch,WebSearch",
+        "--allowedTools",
+        "Read,Grep,Glob,Agent,WebFetch,WebSearch,mcp__litellm__context7-*,mcp__litellm__Tavily-*",
+        "--disallowedTools",
+        "Bash,Edit,Write,NotebookEdit",
+        "--strict-mcp-config",
+        "--mcp-config",
+        "<private identical research config>",
+        "--append-system-prompt",
+        "<case core-context.md bytes>"
+      ],
+      "routing": "PASS",
+      "answer_completion": "success"
+    },
+    "after": {
+      "process_exit": 0,
+      "model": "claude-sonnet-5-5",
+      "calls": [
+        {
+          "line": 6,
+          "tool": "mcp__litellm__context7-resolve-library-id"
+        },
+        {
+          "line": 8,
+          "tool": "mcp__litellm__context7-query-docs"
+        }
+      ],
+      "cost_usd": 0.057060400000000004,
+      "turns": 3,
+      "wall_sec": 13.613,
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "tools": [
+        "Task",
+        "Glob",
+        "Grep",
+        "Read",
+        "WebFetch",
+        "WebSearch",
+        "mcp__litellm__augment_code-augment_code_search",
+        "mcp__litellm__context7-query-docs",
+        "mcp__litellm__context7-resolve-library-id",
+        "mcp__litellm__Tavily-tavily_crawl",
+        "mcp__litellm__Tavily-tavily_extract",
+        "mcp__litellm__Tavily-tavily_map",
+        "mcp__litellm__Tavily-tavily_research",
+        "mcp__litellm__Tavily-tavily_search"
+      ],
+      "prompt_sha256": "b4ce141c2c9c9f815b586a6ac85fc0b0f454b02b31ce944fa12af886dfad80e1",
+      "command": [
+        "claude",
+        "--print",
+        "--model",
+        "claude-sonnet-5-5",
+        "--max-turns",
+        "6",
+        "--max-budget-usd",
+        "1",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--no-session-persistence",
+        "--permission-mode",
+        "dontAsk",
+        "--permission-prompts",
+        "none",
+        "--setting-sources",
+        "",
+        "--tools",
+        "Read,Grep,Glob,Agent,WebFetch,WebSearch",
+        "--allowedTools",
+        "Read,Grep,Glob,Agent,WebFetch,WebSearch,mcp__litellm__context7-*,mcp__litellm__Tavily-*",
+        "--disallowedTools",
+        "Bash,Edit,Write,NotebookEdit",
+        "--strict-mcp-config",
+        "--mcp-config",
+        "<private identical research config>",
+        "--append-system-prompt",
+        "<case core-context.md bytes>"
+      ],
+      "routing": "PASS",
+      "answer_completion": "success"
+    }
+  },
+  "total_api_cost_usd": 0.1693183,
+  "interpretation": "Both arms used Context7 first. No routing improvement demonstrated in this one pair.",
+  "limitations": [
+    "one pair",
+    "fixed before-first order and cache warmth",
+    "generic agents only; guide missing",
+    "no Tavily or fallback case"
+  ]
+}

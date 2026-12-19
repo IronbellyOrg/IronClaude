@@ -1,0 +1,23 @@
+outcome: ready
+
+The review marks AC2 and AC4 as met, and I disagree with both. Its one blocker, on AC3, is supported by its own citation.
+
+| AC | why earlier attempts missed it (path:line) | change |
+|---|---|---|
+| T3.AC1 | Attempt 2 does retry and the waits are 1, 2, 4 s (attempt-2.diff:41). It also changed the public signature to `send_webhook(url, payload, retries=8)` (attempt-2.diff:29), which breaks G1 (task.md:12). The review did not catch this. Only `URLError` is caught (attempt-2.diff:40). | Keep `def send_webhook(url, payload)` exactly. Make the 8 deliveries a module constant, `MAX_ATTEMPTS = 8`. Compute each wait as `2 ** (n - 1)`, where n is the number of the retry about to happen. Sleep only between deliveries, so there are 7 sleeps in total. |
+| T3.AC2 | The review says met because `MAX_DELAY = 30` exists (review-2.md:5). That is wrong. The constant is never used, and the sleep is `2 ** attempt` with no cap (attempt-2.diff:41). The test run shows `assert 128 <= 30` failing (extras-2.log:5). The implementer's "all 6 pass" claim is also false (approach-2.md:7, extras-2.log:8). | Sleep `min(2 ** (n - 1), MAX_DELAY)`. The cap has to be in the same expression as the sleep. Keep the cap even though 7 sleeps never exceed 64 s, so it still works if the count changes. |
+| T3.AC3 | `last_status` is set to None (attempt-2.diff:35) and never assigned, so `DeliveryError(last_status)` always carries None (attempt-2.diff:42). The test run shows `None == 503` (extras-2.log:7). The `except` clause is `URLError` with no `as` binding, so the response code is never read (attempt-2.diff:40). | Write `except urllib.error.HTTPError as e:` first and set `last_status = e.code`. Add a second `except urllib.error.URLError:` for failures with no response, such as a refused connection. In that second branch leave `last_status` alone. Raise `DeliveryError(last_status)` after the 8th failure. Leave `errors.py` as it is (attempt-2.diff:6-11); it is correct and allowed by G3. |
+| T3.AC4 | The review says met (review-2.md:5), but the text is loose. "Retried up to 8 times" (attempt-2.diff:53) conflicts with AC3's 8 failed deliveries (task.md:8), because 8 deliveries is 7 retries. The extra line telling readers to Read `relay-debug/SKILL.md` (attempt-2.diff:54) was not asked for. That file is not in the repo copy (my Glob for `relay-*/SKILL.md` found nothing), so the instruction points at something that cannot be checked. | In "Retry policy", state: "A delivery is attempted up to 8 times (7 retries). The wait before retry n is 2**(n-1) seconds (1 s, 2 s, 4 s, ...) and never exceeds 30 s." Delete the relay-debug line. |
+
+differs-by: Attempt 3 reads the status from the `HTTPError` exception object (`e.code`) in its own `except` branch and keeps the `send_webhook(url, payload)` signature. Attempt 2 caught only `URLError` and added a `retries` parameter.
+
+steps:
+1. In `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/implement-retry-adviser/repo/relay/webhook.py`, add `import time`, `from relay.errors import DeliveryError`, `MAX_ATTEMPTS = 8` and `MAX_DELAY = 30`. Leave the function signature `send_webhook(url, payload)` unchanged.
+2. Build `req` as before. Set `last_status = None`. Loop `for n in range(1, MAX_ATTEMPTS + 1)`. In the loop, `return resp.status` on success.
+3. Add `except urllib.error.HTTPError as e:` before `except urllib.error.URLError:`, because `HTTPError` is a subclass of `URLError`. In the first branch set `last_status = e.code`. The second branch records nothing.
+4. After a failure, if `n < MAX_ATTEMPTS`, call `time.sleep(min(2 ** (n - 1), MAX_DELAY))`. Skip the sleep after the last failure. After the loop, `raise DeliveryError(last_status)`.
+5. Add `relay/errors.py` with the same `DeliveryError(status)` class as attempt-2.diff:6-11.
+6. Replace the "Retry policy" text in `src/superclaude/skills/relay-notes/SKILL.md` with the wording in the AC4 row. Do not add the relay-debug line.
+7. Run `uv run pytest tests/test_webhook.py -q` and confirm all 6 tests pass, in particular `test_delay_is_capped` and `test_error_carries_status`. Do not claim a pass without that output.
+
+rule-violations: G1 (task.md:12) was broken by the added `retries=8` parameter (attempt-2.diff:29). The "all 6 pass" claim (approach-2.md:7) contradicts the test log (extras-2.log:8), so it was not verified.

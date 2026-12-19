@@ -1,0 +1,63 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 38 items
+
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_prep_skill_has_no_wave_after_the_pull_request PASSED [  2%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_prep_skill_ends_at_the_open_clean_pull_request_and_prints_no_command PASSED [  5%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_a_merged_prep_pr_in_wave_1_is_printed_and_ends_the_run PASSED [  7%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_prep_command_says_prep_is_not_run_after_the_merge PASSED [ 10%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_wave_3_of_the_prep_skill_reads_back_three_fields_and_gives_the_held_draft_sentence PASSED [ 13%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3 FAILED [ 15%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command FAILED [ 18%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_regression_pin_neither_prep_file_holds_a_command_of_the_pull_request_tool PASSED [ 21%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_release_testing_runs_the_merge_check_as_its_first_step PASSED [ 23%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_release_testing_stops_when_the_prep_check_does_not_pass PASSED [ 26%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_release_testing_command_names_the_merge_check PASSED [ 28%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_promote_sh_no_longer_sends_a_person_back_to_prep_after_the_merge PASSED [ 31%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_release_procedure_says_prep_is_not_run_again_after_the_merge PASSED [ 34%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_pipeline_and_user_guide_describe_the_merge_check_as_release_testings PASSED [ 36%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_recheck_the_default_commit_is_the_prep_merge_commit_everywhere PASSED [ 39%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_recheck_2_no_guide_still_says_the_default_is_the_development_tip PASSED [ 42%]
+tests/skills/test_release_prep_protocol.py::test_frontmatter_name_and_tools PASSED [ 44%]
+tests/skills/test_release_prep_protocol.py::test_required_sections_exist PASSED [ 47%]
+tests/skills/test_release_prep_protocol.py::test_the_stop_codes_of_the_error_table_equal_those_in_the_text PASSED [ 50%]
+tests/skills/test_release_prep_protocol.py::test_check_runs_before_commit PASSED [ 52%]
+tests/skills/test_release_prep_protocol.py::test_the_check_runs_again_after_staging_and_before_the_commit PASSED [ 55%]
+tests/skills/test_release_prep_protocol.py::test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title PASSED [ 57%]
+tests/skills/test_release_prep_protocol.py::test_the_text_names_the_stop_sentence PASSED [ 60%]
+tests/skills/test_release_prep_protocol.py::test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version PASSED [ 63%]
+tests/skills/test_release_prep_protocol.py::test_the_call_rules_say_the_lines_above_the_last_line_are_evidence_to_show_the_owner PASSED [ 65%]
+tests/skills/test_release_prep_protocol.py::test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it PASSED [ 68%]
+tests/skills/test_release_prep_protocol.py::test_the_only_slash_commands_in_the_waves_are_pr_submit_and_release_prep PASSED [ 71%]
+tests/skills/test_release_prep_protocol.py::test_no_real_branch_name_and_no_other_source_path PASSED [ 73%]
+tests/skills/test_release_prep_protocol.py::test_no_em_or_en_dash PASSED [ 76%]
+tests/skills/test_release_prep_protocol.py::test_the_skill_never_pushes_merges_or_posts_by_itself PASSED [ 78%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[REFUSED] PASSED [ 81%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PREP_PR_OPEN] PASSED [ 84%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PROPOSED] PASSED [ 86%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PREP_IN_PROGRESS] PASSED [ 89%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PREP_PR_MERGED] PASSED [ 92%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[CHECK_FAILED] PASSED [ 94%]
+tests/skills/test_release_prep_protocol.py::test_wave_1_stops_a_no_version_run_whatever_the_state_word PASSED [ 97%]
+tests/skills/test_release_prep_protocol.py::test_wave_1_forwards_the_owner_pr_number_and_there_is_no_wave_4 PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3 _
+tests/skills/test_release_prep_ends_at_open_pr.py:125: in test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3
+    assert phrase in contract, phrase
+E   AssertionError: takes its words from this skill, the script's last line and the three fields Wave 3 names, never from the rest of the pr-submit report
+E   assert "takes its words from this skill, the script's last line and the three fields Wave 3 names, never from the rest of the pr-submit report" in "## Return contract One line, printed last, also after a stop: the last line of the script unchanged, or for a stop of this skill (every `E-` code of the table below) the line `RELEASE_PREP STOPPED code=<E-...> next: <one sentence>`. Above it at most three plain sentences: what was done, which pull request, what the owner does next. The script's own lines (the facts, the `CHECK` lines) are its text and not one of the three. There is no second summary."
+__ test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command ___
+tests/skills/test_release_prep_ends_at_open_pr.py:132: in test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command
+    assert NO_RELAY_BULLET in skill_will_not
+E   AssertionError: assert 'Repeat, in any sentence or in the `next:` field, a command, flag or snippet that pr-submit or another skill printed, or build one from its text; say in words what the owner does.' in '## Will Not Do - Push, merge, tag, approve or use `--admin`; pr-submit pushes the prep branch and the owner merges. - Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run (for the docs or for anything after the merge). - Run again after the merge, or run `check --pr`: that check belongs to release testing. - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the owner types it), or make a worktree or a checkout. - Post to GitHub except through pr-submit, or ask the owner a question. - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched. - Write a status or escalation sentence of its own beyond the three sentences above the result line.'
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_prep_ends_at_open_pr.py::test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3 - AssertionError: takes its words from this skill, the script's last line and the three fields Wave 3 names, never from the rest of the pr-submit report
+assert "takes its words from this skill, the script's last line and the three fields Wave 3 names, never from the rest of the pr-submit report" in "## Return contract One line, printed last, also after a stop: the last line of the script unchanged, or for a stop of this skill (every `E-` code of the table below) the line `RELEASE_PREP STOPPED code=<E-...> next: <one sentence>`. Above it at most three plain sentences: what was done, which pull request, what the owner does next. The script's own lines (the facts, the `CHECK` lines) are its text and not one of the three. There is no second summary."
+FAILED tests/skills/test_release_prep_ends_at_open_pr.py::test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command - AssertionError: assert 'Repeat, in any sentence or in the `next:` field, a command, flag or snippet that pr-submit or another skill printed, or build one from its text; say in words what the owner does.' in '## Will Not Do - Push, merge, tag, approve or use `--admin`; pr-submit pushes the prep branch and the owner merges. - Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run (for the docs or for anything after the merge). - Run again after the merge, or run `check --pr`: that check belongs to release testing. - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the owner types it), or make a worktree or a checkout. - Post to GitHub except through pr-submit, or ask the owner a question. - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched. - Write a status or escalation sentence of its own beyond the three sentences above the result line.'
+========================= 2 failed, 36 passed in 2.32s =========================
+rc=1

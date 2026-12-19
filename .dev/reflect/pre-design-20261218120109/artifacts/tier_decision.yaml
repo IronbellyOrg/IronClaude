@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: null   # table-wide pre-filter, no STOP row may fire
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "inferred_count (42) > parsed_count (0): parse-density guard forbids the Tier 1 stop; also S_domains >= 3 (code, tests, docs) would fire rule 4"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

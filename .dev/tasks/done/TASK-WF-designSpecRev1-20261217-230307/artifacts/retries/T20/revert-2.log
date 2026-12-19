@@ -1,0 +1,10 @@
+SWEEP refs/superclaude/implement/TASK-WF-designSpecRev1-20261217-230307/retry/T20/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/reference/decision-ledger.md
+RESTORED docs/user-guide/cli-groups.md
+RESTORED src/superclaude/cli/asks/commands.py
+RESTORED src/superclaude/cli/asks/decision_commands.py
+RESTORED tests/asks/test_asks.py
+RESTORED tests/asks/test_decision_authority.py
+RESTORED tests/asks/test_decision_matching.py
+DONE

@@ -1,0 +1,43 @@
+# Task 25 log (2026-12-18): held worker-contract patch; no repository source changed
+## 1. every OLD/NEIGHBOUR quote of worker-contract-patch.md occurs exactly once in the live contract (script, not in the repo)
+OK   OLD count=1 live-line=157 | A pending ask is re-reported every 15 minutes.
+OK   OLD count=1 live-line=165 | Every coordinator start, wake and wait timeout runs `supercl
+OK   NEIGHBOUR count=1 live-line=196 | - A duplicate ack is a no-op. An ack does not prove the answ
+OK   NEIGHBOUR count=1 live-line=198 | The typed copy is one line:
+OK   NEIGHBOUR count=1 live-line=49 | The coordinator's liveness `stat` reads only the worker's ow
+OK   NEIGHBOUR count=1 live-line=158 | - **Never an ask:** a grey suggestion, the startup placehold
+OK   OLD count=1 live-line=167 | sends one `status` wake whose first body line is `[SWEEP-CHA
+OK   OLD count=1 live-line=390 | Neither job runs "The sweep." or updates heartbeat records: 
+OK   OLD count=1 live-line=183 | re-report every 15 minutes while open; one relay per ask id,
+blocks: 9
+6b in design: 1 design-line: 686
+6b in test file (python-escaped single quoted): 1
+forbidden 'empty-decision' 0
+forbidden 'empty decision' 0
+forbidden 'No outstanding decisions' 0
+rc=0
+## 2. git diff --stat -- src/superclaude/core/WORKER-CONTRACT.md (expected: nothing)
+rc=0
+## 3. PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/skills/test_worker_contract.py -q
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+........................................................................ [ 81%]
+........................................................................ [ 86%]
+........................................................................ [ 90%]
+........................................................................ [ 95%]
+...................................................................      [100%]
+
+============================= 1542 passed in 4.22s =============================
+rc=0
+## 4. regression: PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/asks tests/engine -q (last line)
+======================= 1405 passed in 86.89s (0:01:26) ========================
+rc=0
+## 5. ruff: no .py or other source file was created or changed by this task (only the .md artifact and this log), so ruff has nothing to check
+## 6. final git diff --stat -- src/superclaude/core/WORKER-CONTRACT.md (expected: nothing)
+rc=0

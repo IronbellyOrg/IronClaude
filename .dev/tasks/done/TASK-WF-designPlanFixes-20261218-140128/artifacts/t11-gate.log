@@ -1,0 +1,21 @@
+$ uv run pytest tests/skills/test_release_testing_*.py tests/commands/test_release_testing_command.py -q
+tests/skills/test_release_testing_templates.py ....................      [ 98%]
+tests/commands/test_release_testing_command.py ......................    [100%]
+
+======================= 1258 passed in 405.86s (0:06:45) =======================
+exit=0
+$ make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+lint-exit=0
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+sync-exit=0
+gate-done

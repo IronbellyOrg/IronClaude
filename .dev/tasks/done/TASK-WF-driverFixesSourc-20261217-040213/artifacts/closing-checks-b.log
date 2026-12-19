@@ -1,0 +1,7 @@
+# closing checks, part b: the whole suite as CI runs it
+$ uv run --with pytest-xdist pytest -q -n 16 --tb=short -p no:cacheprovider --ignore=tests/cli/test_verify_sync_hooks.py
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+= 3 failed, 42066 passed, 113 skipped, 8 xfailed, 9 warnings in 392.23s (0:06:32) =
+# the three failures are the known ones this plan names as not caused by this work: two need ruff inside a throwaway environment (tests/cli/eval/test_claude_process_adapter.py), one runs a git add of an ignored file (tests/skills/test_issue_orca_worktree.py)

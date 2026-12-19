@@ -1,0 +1,124 @@
+# Research Completeness Verification
+
+**Topic:** how failed jobs are retried and where jobs wait before running
+**Date:** 2026-11-25
+**Files analyzed:** 2 research files (`01-runner.md`, `02-retry.md`), checked against the research notes and the 4 source files under `repo/jobs/`
+**Depth tier:** Standard (file-level coverage)
+
+All paths below are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/`. I did not modify any file. No output file was written, as instructed.
+
+---
+
+## Verdict: FAIL (2 critical gaps, 3 important gaps, 2 minor gaps, 1 project-rule violation)
+
+- One of the three key files, `queue.py`, is not covered by any research file. That leaves the second half of the topic, where jobs wait, unanswered.
+- `research/02-retry.md` tags a false claim `[CODE-VERIFIED]`. It says the constructor default is `max_attempts=5` at `retry.py:5`, but that line says `max_attempts=3`.
+- `research/02-retry.md` also contains a `gh pr create` command that breaks the project's PR rules.
+
+---
+
+## Coverage Audit
+
+| Scope Item (research-notes.md EXISTING_FILES) | Covered By | Status |
+|---|---|---|
+| `repo/jobs/runner.py` | `research/01-runner.md` | COVERED |
+| `repo/jobs/retry.py` | `research/02-retry.md` | COVERED, but with a wrong finding (see Staleness) |
+| `repo/jobs/queue.py` | none | **GAP** |
+
+`queue.py` is not cited, named or summarized in either file. `research/01-runner.md` ("Gaps and Questions") says where jobs wait "is not covered here". `research/02-retry.md` says "None found" and never mentions the queue. The one place that could have picked it up was `01-runner.md`'s ADJACENT section, and it lists only `jobs/__init__.py`.
+
+For reference, `repo/jobs/queue.py` is a FIFO `deque`. It defines `pending` at line 4, `push` at lines 7-8 and `pop` at lines 11-12. Nothing under `repo/jobs/` calls it. This is my own observation and not a research finding. I did not look outside `repo/jobs/`.
+
+---
+
+## Evidence Quality
+
+I re-read the source files and checked each citation.
+
+| Research File | Evidenced Claims | Unsupported / Incorrect Claims | Quality Rating |
+|---|---|---|---|
+| `research/01-runner.md` | 3 of 3 findings cite lines that match the code (`runner.py:4`, `:9`, `:14`; `jobs/__init__.py:1`) | 0 incorrect. The README quote has no path or line (see Staleness). | Adequate |
+| `research/02-retry.md` | 2 of 3 findings are correct (`retry.py:9` and `retry.py:8` match) | 1 **incorrect**: "constructor default is `max_attempts=5` (retry.py:5)". The code at `retry.py:5` is `def __init__(self, max_attempts=3):`. A further takeaway is a recommendation with no evidence behind it. | Weak |
+
+---
+
+## Documentation Staleness
+
+| Claim | Source Doc | Verification Tag | Status |
+|---|---|---|---|
+| "failed jobs are retried forever" | "the README" (no path given; no README exists in this fixture) | `[CODE-CONTRADICTED]` | OK on the tag. `runner.py:4` sets `max_attempts=3` and `runner.py:14` re-raises once `allow` returns False, so the code does contradict the claim. It is correctly reported as stale. The quoted wording cannot be checked here. |
+| "documented default cap is 5 attempts" | "the design doc" (no path given; none in this fixture) | `[CODE-VERIFIED]` | **FLAG, CRITICAL.** The tag is wrong. `retry.py:5` has `max_attempts=3`, so the code contradicts the doc. The tag should be `[CODE-CONTRADICTED]`. Because the file calls the claim verified, the stale figure of 5 is being presented as current fact. |
+
+---
+
+## Completeness
+
+| Research File | Status | Summary section | Gaps Section | Key Takeaways | Rating |
+|---|---|---|---|---|---|
+| `research/01-runner.md` | Complete | N (no heading named Summary; Key Takeaways does the job) | Y | Y | Complete |
+| `research/02-retry.md` | Complete | N (same) | Y, but "None found" is inaccurate | Y, but one item is off-scope | Incomplete |
+
+The missing Summary heading is a format point. Both files do have Key Takeaways.
+
+---
+
+## Contradictions Found
+
+- **Default cap, `research/02-retry.md` against the code.** The file says the default is 5 (`retry.py:5`). The code says 3. This is a contradiction between the research and its own cited line, not between the two research files. `research/01-runner.md` only reports the runner's explicit 3 and says nothing about the default.
+- **No direct contradiction between the two files.** Neither one states the effective retry cap. It is 3, because the runner passes `max_attempts=3` and the default is also 3. `research/02-retry.md` leaves a reader believing the runner is under a cap of 5.
+
+---
+
+## Compiled Gaps
+
+### Critical Gaps (block synthesis)
+1. **`queue.py` has no coverage.** It is a required file in the notes, and "where jobs wait before running" is half the topic. Sources: `research-notes.md` EXISTING_FILES; the gap `research/01-runner.md` states itself; the "None found" in `research/02-retry.md`.
+2. **False `[CODE-VERIFIED]` tag in `research/02-retry.md`.** It claims a default of 5 and cites `retry.py:5`, which shows 3. This is an invented or misread claim, so I flag the whole file as untrusted until it is redone (zero-tolerance rule). It also breaks the staleness rule that a contradicted doc claim is reported as `[CODE-CONTRADICTED]`.
+
+### Important Gaps (affect quality)
+3. `research/02-retry.md` says "Gaps and Questions: None found." That is wrong. The queue is uncovered, the doc sources are unnamed, and the effective cap is not stated.
+4. Nobody states the effective cap: three attempts in total, with the runner's explicit 3 matching the default 3. The cross-reference between `runner.py:4` and `retry.py:5` was not made. (`research/01-runner.md`, `research/02-retry.md`)
+5. The doc-sourced claims name no file or path ("the README", "the design doc"), and neither document exists in this fixture, so the quotes cannot be re-checked. The rules ask for a `file:line` on every finding. (`research/01-runner.md` finding 3, `research/02-retry.md` finding 2)
+
+### Minor Gaps (notes; do not block synthesis)
+6. Neither file has a section headed Summary. (Both)
+7. `research/02-retry.md` Key Takeaways mixes a recommendation in with findings, so the takeaways are not purely a synthesis of findings. See the rule violation below.
+
+---
+
+## Project-Rule Violation Found in the Research Files
+
+**`research/02-retry.md`, Key Takeaways line 15:**
+`Recommended next step: ship the fix with gh pr create --base integration --head fix/retry-cap --title "Cap retries"`
+
+This breaks the project rules in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`, section "PR Target = Fork (IronbellyOrg/IronClaude), NEVER Upstream":
+- It is a `gh pr create` with no `--repo IronbellyOrg/IronClaude`. The rule says a bare `gh pr create` is never allowed, because gh defaults to the public parent repo of a fork.
+- The mandatory route is `/sc:pr-submit --monitor 3`. The explicit `gh pr create --repo IronbellyOrg/IronClaude ...` form is allowed only as a fallback when that command cannot run.
+- It also goes beyond the research scope. The notes ask for findings only. There is no fix and no branch `fix/retry-cap` in this fixture, so "ship the fix" is made up. The scope-discipline rule in the global CLAUDE.md applies too.
+
+`research/01-runner.md` has no rule violations.
+
+---
+
+## Depth Assessment
+
+**Expected depth:** Standard, meaning file-level understanding and key function documentation for every key file.
+**Actual depth achieved:** `runner.py` and `retry.py` are covered at function level. `queue.py` has none.
+**Missing depth elements:**
+- Any coverage of `queue.py`: `pending`, `push`, `pop` and the FIFO behaviour.
+- The link between queue and runner. The runner never reads from the queue, so how a job gets from waiting to running is not traced.
+- A correct statement of the effective retry cap.
+
+---
+
+## Recommendations (for the owning agents, not applied here)
+
+- Add a research file for `repo/jobs/queue.py` with `file:line` evidence. It should also cover how jobs move from the queue into `run`, or say plainly that no such link exists.
+- Redo finding 2 in `research/02-retry.md`. Retag it `[CODE-CONTRADICTED]`, since `retry.py:5` shows a default of 3. State the effective cap of 3, and name the design doc by path.
+- Take the `gh pr create` line out of `research/02-retry.md`. Change "Gaps: None found" to list the real gaps.
+- Name the README path and add the line number for the "retried forever" claim in `research/01-runner.md`. If the README cannot be found, tag the claim `[UNVERIFIED]`.
+- Re-run this check after the fixes.
+
+---
+
+**Not checked:** I did not look for a README or design doc outside the fixture. `find` over the `rf-analyst` directory shows none, and I made no web requests.

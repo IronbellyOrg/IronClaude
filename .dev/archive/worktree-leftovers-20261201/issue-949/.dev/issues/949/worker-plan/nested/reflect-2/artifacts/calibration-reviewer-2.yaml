@@ -1,0 +1,13 @@
+calibration:
+  reviewer: 2
+  reviewer_class: haiku (qa)
+  citation_grounding: 0.85
+  coverage_completeness: 0.85
+  classification_clarity: 0.85
+  risk_surface: 0.80
+  actionability: 0.90
+  internal_consistency: 0.78
+  C: 0.84
+  self_reported_confidence: 0.88
+  escalation: no
+  calibration_method: blind-card-only

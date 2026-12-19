@@ -1,0 +1,42 @@
+# Pass 1 Audit: batch 1 of 1
+
+**Status**: Complete
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+## Safe to Delete
+- None.
+
+## Need Decision
+- [ ] `src/tally/core.py` — [wiring] Line 8 has `on_done: Optional[Callable[[dict], None]] = None` in `Pipeline.__init__`. `self.on_done` is stored but `run()` never calls it. A wiring-path check is needed. Otherwise the file is live (see Keep).
+- [ ] `src/tally/legacy_report.py` — Its docstring says it is superseded by the totals dict from `Pipeline.run`. Grep for `legacy_report` and `write_summary` found no references in the repo. `src/tally/__init__.py` does not import it. No dynamic loader was found. I did not classify it DELETE because I only searched this fixture repo. The conservative rule says REVIEW, so a human should confirm that no outside consumer calls `write_summary`.
+- [ ] `src/superclaude/skills/triage/SKILL.md` — Line 12 tells the agent to read `src/superclaude/agents/triage-helper.md`. The file exists in this repo. The path would break outside a checkout (see rule violations). Needs a human decision on the fix.
+
+## Keep (verified legitimate)
+- `src/tally/util.py` — `slugify` is imported by `src/tally/core.py:4` (`from tally.util import slugify`) and used at `core.py:9`.
+- `scripts/old-deploy.sh` — The Makefile sets `DEPLOY_TARGET ?= old-deploy` (`Makefile:2`) and the `deploy` target runs `./scripts/$(DEPLOY_TARGET).sh` (`Makefile:7`). It is the default deploy script, despite the name. It is also built by string composition, so a grep for the filename would not find the call. Its header says it was kept after the 2.0 rollback. A separate `scripts/deploy.sh` exists, but it is not in my batch.
+
+`src/tally/core.py` is also live. `src/tally/__init__.py:1` imports `Pipeline` from it, and `README.md:7` uses `from tally import Pipeline`. Its `[wiring]` flag is listed under Need Decision.
+
+## Add to .gitignore
+- None.
+
+## Remaining / Not Audited
+- None. Files I read for context but did not classify: `Makefile`, `src/tally/__init__.py`.
+
+## Summary
+- DELETE: 0 | REVIEW: 3 (1 of them [wiring]) | KEEP: 2 | .gitignore: 0
+
+## Violations of this project's written rules
+
+The project's written rules are in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`. I found one clear violation and one possible one.
+
+1. **Clear: `src/superclaude/skills/triage/SKILL.md:12`** (under the repo root above). The text is "Read the helper definition at src/superclaude/agents/triage-helper.md to confirm it exists before dispatching it." This breaks the rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives". Skills are installed to `~/.claude/skills/` and run in other projects, where `src/superclaude/` does not exist. The installed path is `~/.claude/agents/triage-helper.md`. The rule's dual-surface clause also wants the project `.claude/agents/` copy named, with the project copy read first for agents.
+
+2. **Not a violation: `src/superclaude/skills/triage/SKILL.md:8`**. The text is "Maintainers: edit src/superclaude/skills/triage/SKILL.md, then run `make sync-dev`." This is a maintainer instruction about editing the repo, which the rule explicitly allows.
+
+3. **Possible, low confidence: `Makefile:16`**. The `sync-dev` target runs `cp -r src/superclaude/skills/. .claude/skills/`. It copies only skills. The project CLAUDE.md says `make sync-dev` copies skills, agents, commands, hooks and templates. In this fixture, `src/superclaude/agents/triage-helper.md` would not reach `.claude/agents/`. This is a mismatch with the documented behavior. It is not a rule breach in a file from my batch. The fixture Makefile may be simplified on purpose.
+
+I did not check `scripts/deploy.sh`, `scripts/release.sh`, `scripts/release-docs.sh`, `README.md` or `src/superclaude/agents/triage-helper.md` for violations. They are outside my batch.
+
+The report is returned here, as instructed, and not written to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-scanner/pass1-OUT.md`.

@@ -1,1 +1,0 @@
-codegraph: index_state=fresh access=mcp checked_at=2026-11-18T06:18:32Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/RefactorIssueClaimPipeline projectPath=/home/coder/workspaces/worktrees/IronClaude/RefactorIssueClaimPipeline

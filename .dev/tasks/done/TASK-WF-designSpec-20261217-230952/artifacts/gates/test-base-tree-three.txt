@@ -1,0 +1,17 @@
+command: the three tests run on a clean export of the start commit aa218cd154bd126da834dfb2ef6d9deec42ba60b (git archive, no changes of this work), with PYTHONPATH on the export's src/ (superclaude imported from <export>/src/superclaude/__init__.py)
+exit=1
+
+============================= test session starts ==============================
+=================================== FAILURES ===================================
+E   AssertionError: Expected TID251 ban-api violation in ruff output; got: ''
+E   assert 'TID251' in ''
+E    +  where '' = CompletedProcess(args=['<real-tree>/.venv/bin/python', '-m', 'ruff', 'check...1, stdout='', stderr='<real-tree>/.venv/bin/python: No module named ruff\n').stdout
+E   AssertionError: adapter module trips its own ban rule: '' '<real-tree>/.venv/bin/python: No module named ruff\n'
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['<real-tree>/.venv/bin/python', '-m', 'ruff', 'check...1, stdout='', stderr='<real-tree>/.venv/bin/python: No module named ruff\n').returncode
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-1212/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+============================== 3 failed in 8.43s ===============================

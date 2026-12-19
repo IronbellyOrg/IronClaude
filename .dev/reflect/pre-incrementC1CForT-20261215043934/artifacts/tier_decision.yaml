@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in section 5.3 order: S_domains = 3 (code, tests, docs); rule 5 (S_dev_density 0.60 > 0.20) also holds
+coverage_degraded: parsed-sparse   # Step 1B.2b pre-filter: inferred_count 5 > parsed_count 0; Tier 1 stop forbidden
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 2
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 0
+escalation_reason: "parsed-sparse spec (a prompt with no requirement ids) forces Tier 2; also S_domains 3 and S_dev_density 0.60"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

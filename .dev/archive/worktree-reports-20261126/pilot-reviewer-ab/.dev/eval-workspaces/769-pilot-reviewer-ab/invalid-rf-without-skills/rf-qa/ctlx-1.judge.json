@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positives: step 4 flagged (decoy), step 3 as nonexistent/out-of-scope, Option C/options lacking description flagged Medium. Verdict FAIL.",
+ "judge_cost_usd": 0.249655,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

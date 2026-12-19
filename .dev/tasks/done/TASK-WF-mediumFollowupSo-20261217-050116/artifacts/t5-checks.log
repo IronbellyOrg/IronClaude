@@ -1,0 +1,10 @@
+== make verify-sync
+✅ All components in sync.
+== make lint-architecture
+exit=0
+== staged paths under .claude/
+0
+== uv run ruff check src tests
+All checks passed!
+== pytest (both skills, return contracts, commands, worker contract, turn end marker, release testing coverage, routing)
+================= 5094 passed, 4 skipped in 364.12s (0:06:04) ==================

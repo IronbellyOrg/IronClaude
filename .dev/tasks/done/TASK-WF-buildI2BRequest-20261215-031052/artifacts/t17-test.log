@@ -1,0 +1,9 @@
+tests/pr_submit/test_conflict_sync_protocol.py ..                        [  4%]
+tests/pr_submit/test_merge_guard_protocol.py ..                          [  9%]
+tests/swarm/test_e2e_user_guide.py ..................................... [ 95%]
+..                                                                       [100%]
+
+=============== 43 passed, 1 skipped, 37331 deselected in 51.48s ===============
+.....                                                                    [100%]
+
+======================== 161 passed, 1 skipped in 2.11s ========================

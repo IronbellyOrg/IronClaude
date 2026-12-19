@@ -1,0 +1,135 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/audit.log
+confidence_calibrated: 0.78
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.781
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: ["INF-001", "INF-002", "INF-003", "INF-007", "INF-010", "INF-012", "INF-013", "INF-016", "INF-022", "INF-024", "INF-041", "INF-043", "INF-049", "INF-056", "INF-058", "INF-070", "INF-072", "INF-077", "INF-079", "INF-080", "INF-081", "INF-086", "INF-094", "INF-095", "INF-096", "INF-107", "INF-117", "INF-124", "INF-125", "INF-131"]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class:
+  authorized: 0
+  necessary: 1
+  drift: 23
+  regression: 0
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: spec-and-tasklist-absent
+reuse_sweep_ran: false
+reuse_audit_path: null
+reuse_miss_blocking: 0
+reuse_miss_advisory: 0
+reuse_verdict_count_by_type: {reuse_by_import: 0, mirror_shape: 0, extract_shared: 0, distinct: 0}
+reuse_grounding_gap_count: 0
+neighbour_search_sampled: false
+neighbour_search_degraded: false
+max_overlap_score: null
+input_sha256:
+  tasklist: 8af8711d619bf3145bc99ddc1956a27d34d632ad20c7205e2beedf64887fd19f
+  spec: 3d7d1ff8172dd42591d6b31405d98498f86d3c6e4970103eb0a7efde49540971
+input_tree_sha256: 000c15cc233e72046e16ec89eeaf4c8259bf7e547928897f29fbba96c5ab85b8
+input_tree_file_count: 37
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 202
+citations_revalidated: 202
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/reviewer-cards/reviewer-2-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/reviewer-cards/reviewer-3-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/reflect/pre-designSpecRev1-20261217220005/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 4, label_high: 0, medium: 9, note: 11}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+reviewer_models: [sonnet, haiku, opus]
+reviewer_personas: [analyzer, qa, refactorer]
+reviewer_vendors: [anthropic-gateway, anthropic-gateway, anthropic-gateway]
+degraded_components: [env-aliases, calibrator-diversity, vendor-diversity]
+fallback_path: null
+executor_class_source: unknown
+executor_class_resolved: false
+executor_exclusion_degraded: false
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: gateway
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false

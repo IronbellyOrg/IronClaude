@@ -1,0 +1,10 @@
+Q-plan-1: Every planned story has an owner who is a person of the config and who holds access to the story's repository in the live access file.
+Q-plan-2: Every planned issue is open in the live issue file, and every assignee shown there is accounted for by the plan: the owner, a leaving person with a recorded ruling, or an outside assignee the plan names.
+Q-plan-3: For a sample of cards whose questions carry a recommended answer, read the issue's comments live and confirm the question was not already answered there; record the keys sampled.
+Q-plan-4: Every pull request a card names is read in the live pull request file, and its state matches what the card and the plan say about it.
+Q-plan-5: Recount the plan record's totals from the run files instead of copying them: stories, themes and the stories of each owner.
+Q-plan-6: Every row of the write plan names a story of the plan, and a value the live files show set to something else is left alone, never planned over.
+Q-plan-7: Every issue the plan leaves out or holds back has one closed reason in the selection file, and the plan record explains it in plain words.
+Q-plan-8: Each hard prerequisite of a story is planned before it or has the same owner, or it is closed; nothing is planned ahead of a prerequisite that is still open.
+Q-plan-9: Owner-facing text names every issue as repository, number and title, and holds no dash wider than a hyphen.
+Q-plan-10: Anything the plan says that you cannot confirm from a run file or a live file is reported as a finding anchored on the text that says it.

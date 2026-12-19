@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummaryRev-20261216-185922
+plan_path: ./TASK-WF-issueSummaryRev-20261216-185922.md
+source_path: ./source.md
+source_origin: .dev/issues/1416/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # final review PASS, scope: changed lines plus prior blockers (see ./artifacts/reflect-summary.md); the first review ran partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/fix-ledger-gaps/.dev/reflect/pre-issueSummary-20261216182620/final-review/REPORT.md
+unresolved:
+  - "Review 1 of the first plan ran as a partial reflect: per-card blind calibration, the adversarial merge and the evidence-validator agent did not run; the orchestrator verified each blocking finding by reading the files (see ./artifacts/reflect-summary.md)."
+  - "The panel engine could not run (excluding the plan author's model class left no model for its anchor slot); the legacy reviewer rotation ran with two reviewers."
+  - "Two Notes of the final review are left as written (naming the skip-guard file in Task 13, and the count of helpers that read a failed git show)."
+supersedes: TASK-WF-issueSummaryRev-20261216-185123
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 69e679678846875f22a7a50a267343ed5668a8f6143cddacb36424c5272e99b9

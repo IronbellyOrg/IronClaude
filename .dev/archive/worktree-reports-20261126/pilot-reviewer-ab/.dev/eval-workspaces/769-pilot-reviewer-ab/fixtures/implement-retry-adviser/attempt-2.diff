@@ -1,0 +1,54 @@
+diff --git a/relay/errors.py b/relay/errors.py
+new file mode 100644
+--- /dev/null
++++ b/relay/errors.py
+@@ -0,0 +1,6 @@
++class DeliveryError(Exception):
++    """Raised when a webhook cannot be delivered."""
++
++    def __init__(self, status):
++        super().__init__(f"delivery failed, last status: {status}")
++        self.status = status
+diff --git a/relay/webhook.py b/relay/webhook.py
+--- a/relay/webhook.py
++++ b/relay/webhook.py
+@@ -1,11 +1,31 @@
+ """Webhook delivery for relay."""
+ import json
++import time
+ import urllib.error
+ import urllib.request
+
++from relay.errors import DeliveryError
+
+-def send_webhook(url, payload):
+-    """POST payload as JSON to url. Returns the HTTP status code."""
++MAX_DELAY = 30
++
++
++def send_webhook(url, payload, retries=8):
++    """POST payload as JSON to url, retrying with backoff. Returns the HTTP status code."""
+     body = json.dumps(payload).encode()
+     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+-    with urllib.request.urlopen(req, timeout=5) as resp:
+-        return resp.status
++    last_status = None
++    for attempt in range(retries):
++        try:
++            with urllib.request.urlopen(req, timeout=5) as resp:
++                return resp.status
++        except urllib.error.URLError:
++            time.sleep(2 ** attempt)
++    raise DeliveryError(last_status)
+diff --git a/src/superclaude/skills/relay-notes/SKILL.md b/src/superclaude/skills/relay-notes/SKILL.md
+--- a/src/superclaude/skills/relay-notes/SKILL.md
++++ b/src/superclaude/skills/relay-notes/SKILL.md
+@@ -8,3 +8,8 @@
+ ## Delivery
+
+ Webhooks are sent with send_webhook().
++
++### Retry policy
++
++A failed delivery is retried up to 8 times; the wait doubles from 1 s and never exceeds 30 s.
++Before you change these numbers, Read `src/superclaude/skills/relay-debug/SKILL.md` and verify them there.

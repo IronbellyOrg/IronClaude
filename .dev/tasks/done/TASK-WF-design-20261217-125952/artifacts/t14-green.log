@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 537 items
+
+tests/core/test_claude_md_routing_block.py ......                        [  1%]
+tests/core/test_claude_md_worktree_rule.py .....                         [  2%]
+tests/core/test_codegraph_guide.py .................                     [  5%]
+tests/core/test_default_branch_agreement.py .                            [  5%]
+tests/core/test_how_we_work_post_release_route.py .....                  [  6%]
+tests/core/test_how_we_work_routing_table.py ........................... [ 11%]
+........................................................................ [ 24%]
+.......................                                                  [ 29%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [ 33%]
+........................................................................ [ 47%]
+...........                                                              [ 49%]
+tests/core/test_orca_session_launch_guidance.py .....                    [ 50%]
+tests/core/test_pr_template_launch_contexts.py ..                        [ 50%]
+tests/core/test_project_claude_md_absolute_rules.py .................... [ 54%]
+.......................                                                  [ 58%]
+tests/core/test_research_config.py ....                                  [ 59%]
+tests/core/test_research_routing_rule.py ...                             [ 59%]
+tests/recommend/test_best_model.py ........                              [ 61%]
+tests/recommend/test_cache.py ...............                            [ 64%]
+tests/recommend/test_cli_registration.py ....                            [ 64%]
+tests/recommend/test_dispatch.py ...............                         [ 67%]
+tests/recommend/test_eval_pipeline.py .....                              [ 68%]
+tests/recommend/test_plugin_eval.py ........                             [ 70%]
+tests/recommend/test_routing_refresh.py ................................ [ 75%]
+........................................................................ [ 89%]
+.......................................                                  [ 96%]
+tests/recommend/test_telemetry.py .........                              [ 98%]
+tests/cli/test_how_we_work_install.py .........                          [100%]
+
+============================= 537 passed in 4.94s ==============================
+============================= 537 passed in 4.95s ==============================

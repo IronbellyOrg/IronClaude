@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-fixIssue1446AGov-20261218-034308
++slug: TASK-WF-fixIssue1446AGov-20261218-035228
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-18"
+@@ -57,7 +57,7 @@
+ 
+ Covers: REQ-1446001, REQ-1446002, REQ-1446003
+ 
+-In `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt`, replace the single `Report:` line of the `[launch]` section (it stays the last line of a governed brief, after the `Launch prompt:` line) with one line that says: when the result step is done, send one completion call as a single Bash line, shows the call as one inline code span `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/{N}/result.md`, and then states the plain rules: take the handle, task id and dispatch id from the preamble; write subject and body as plain words (the body three short sentences) with no backtick, dollar sign, backslash, double quote or line break and none of the words orca, tmux, screen, ccsession, install_hooks, git, gh or issue-pipeline spelled out as names of tools or commands, and never write the five tokens git commit, git push, /sc:implement, /task or /sc:pr-submit (B1); use `--outcome failed` when the result outcome is failed or blocked; add no `--to`, `--run`, `--environment` or `--pairing-code`, no pipe, chain, redirection or expansion; keep the line under 8000 bytes; the full report stays in `.dev/issues/{N}/result.md`. Update `tests/issue_pipeline/test_brief.py`: keep the head text pin and the line-sequence pin (`Launch prompt:` then `Report:` last), and add a test that every governed level and stage carries exactly one such span on the `Report:` line.
++In `src/superclaude/cli/issue_pipeline/templates/worker-brief.txt`, replace the single `Report:` line of the `[launch]` section (it stays the last line of a governed brief, after the `Launch prompt:` line) with one line that says: when the result step is done, send one completion call as a single Bash line, shows the call as one inline code span `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/{N}/result.md`, and then states the plain rules: take the handle, task id and dispatch id from the preamble; write subject and body as plain words (the body three short sentences) with no backtick, dollar sign, backslash, double quote or line break and none of the words orca, tmux, screen, ccsession, install_hooks, git, gh or issue-pipeline spelled out as names of tools or commands; use `--outcome failed` when the result outcome is failed or blocked; add no `--to`, `--run`, `--environment` or `--pairing-code`, no pipe, chain, redirection or expansion; keep the line under 8000 bytes; the full report stays in `.dev/issues/{N}/result.md`. Update `tests/issue_pipeline/test_brief.py`: keep the head text pin and the line-sequence pin (`Launch prompt:` then `Report:` last), and add a test that every governed level and stage carries exactly one such span on the `Report:` line.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/issue_pipeline/test_brief.py tests/hooks/test_launch_level_guard_worker.py -q` passes, including the Task 2 test that failed before and the existing test that refuses the tokens `git commit`, `git push`, `/sc:implement`, `/task` and `/sc:pr-submit` in a governed brief.

@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-mediumFollowupSo-20261217-045116
++slug: TASK-WF-mediumFollowupSo-20261217-045822
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-17"
+@@ -69,7 +69,7 @@
+ - `refs/return-contract.md`, "The contract file": replace the key list and the outcome table with two sentences: the driver writes `<planning run dir>/clickup/return-contract.yaml` on a `--plan-run` start and the session reads and writes nothing there; its fields are in `scripts/lib/state.py` and pinned by `tests/skills/test_iteration_clickup_return_contract.py`.
+ - `refs/texts.md`, "1. texts --prepare": keep the command and "On success it prints `ITERCLICK texts ok agent=<name>`. The step has not ended."; drop what the command writes and the clause about asking the planning skill's driver to guard the step. In "3. texts --check" keep the three result bullets and drop the clause "checks that the worker changed nothing but its stub and judges each block of text". Keep the paragraph about `E-CLK-NEEDS-PLAN-SKILL` and `missing=worker-form`.
+ - `refs/preview.md`: delete the section "## The parts of preview.md" and shorten "## What the person finds" to one sentence that names `preview.md`, `rollover.md` and `handmade.md`; keep the sentence that the session never Reads them and relays their paths, and keep the last paragraph about the approval-lines block.
+-- `SKILL.md`, Rules: the bullet "A verb with `--run` takes the folder ..." keeps its first sentence and the instruction to take the run id from `run=` of the first line that prints it (or the one the person gave); drop how `<key>` is derived from the run id.
++- `SKILL.md`, Rules: the bullet "A verb with `--run` takes the folder ..." keeps its first sentence and the instruction to take the run id from `run=` of the first line that prints it (or the one the person gave); keep one short clause for the run folder, `<state root>/<key>/runs/<run id>`, saying to find it by globbing `<state root>/*/runs/<run id>` when no `key=` was printed (as after `--resume`, which prints no `key=`); drop only the rest of the description of how the key is built (F1).
+ - `docs/user-guide/commands.md`: replace the paragraph "What it does" with a shorter one that keeps only these facts: a driver script does every step that can be counted or checked (team file, token, planning run, live ClickUp and GitHub, the wanted items, the rollover review, the preview files); one guarded worker writes two short fields per item and scripts check them; the run ends with a preview and a result block, and on a `--plan-run` start the return contract file is written in the planning run folder; and the sentence "Until the planning skill's worker verb takes the request this skill makes, setup stops at the start with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`)." in place of the old sentence about `E-CLK-WORKER-STALLED`.
+ 
+ Then search the three refs for any other sentence that only describes what a driver verb writes or decides, and drop it if it names nothing the session must do or say.
+@@ -105,7 +105,7 @@
+ Acceptance criteria:
+ - `grep -c "test_no_delete_no_time\|test_reconcile_resume\|test_inv001_fresh_state_root" docs/designs/sc-iteration-clickup.md` prints 0.
+ - Each design page table row that was edited has the same number of cells as the rows around it, and the whole table rows of section 16 are gone with their neighbours intact.
+-- `git diff --stat docs/designs/sc-iteration-clickup.md` shows only deletions plus the single "three parts" to "two parts" edit and the moved "; and".
++- `git diff --word-diff docs/designs/sc-iteration-clickup.md`, or a count of its changed hunks, shows 13 changed places in all: three whole rows removed (section 16) and ten lines shortened in place, one of them also changing "three parts" to "two parts" with the moved "; and" (F2).
+ 
+ ## Task 5: Record the outcome in the result file and bring the mirrors in line
+ 

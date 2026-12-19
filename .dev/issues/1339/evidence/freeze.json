@@ -1,0 +1,276 @@
+{
+ "files": {
+  "blind3.py": "48b1a1ad979b76bc3134b2ed1956bd247a3267eeb11e94baf309878100a9d420",
+  "build3.py": "586d2f41bbe244e671c35ba9c15978ce12a87299d69b90384bb00288a5ef2134",
+  "caller3.py": "26cfe13a559f63d3b04f1db4bb8cc5e907788ad6dec046cd064855fde6f8cfbc",
+  "cases3.py": "e4eb0ff810cc53d0aee262ad79abfcdfc3b2ee6f7034f700e37624a5dfc36b3e",
+  "decide3.py": "e9b4791e0e4e3f154e6e9073eb8371d62a5e6c43bd11baadef25ba8d28655dcf",
+  "extractor.py": "e88898904450868fa45111e37a89ae932697a6f78acb237983a46fd08586abe9",
+  "historical:R-1094": "b5f01ec5c3e7bf94f5db38395c008c28e41706bd65779b5902e38e2e15631f55",
+  "historical:R-755": "364c4161d51b9f8df4b57adfe5133b8ab731d6552d2e7459f0147f78b8ae5ab8",
+  "historical:R-980a": "5b7ad6a8c2a7813a950417e7a2be44de500cef97a0c3f58bd88eca8d77386eca",
+  "historical:R-980b": "1a8aea6ae13f68787b903a5ae32c9b1a265015e2b9bbab414092f81cbcca0223",
+  "kit3/answer-key.json": "0e555746db580b9404a2d24abcd5046347dd7d1d1714e3943423f9c44f4214ae",
+  "kit3/arms.json": "19900373fffcf15a64cc0ca15e3c1e885eff3601685b86011a63ce56e859c244",
+  "kit3/arms/A1/CANARY.txt": "3a112292a45f4fce6e40c38650a751e04912e69d0db9a9fad95494a7666feb49",
+  "kit3/arms/A1/brainstorm.md": "f96a53f4d841da1db4c771bb072f2fd358f85e87a98643a574870c2e9591da3c",
+  "kit3/arms/A1/design.md": "2b57528003a67c315939d1313e6da00b907ee3dd160f55da0d757731a90e82d4",
+  "kit3/arms/A1/pr-table.md": "739d8944be8e10542316be1d0d4046ff2b8410adea6e1e5cdd184bd41ab266a1",
+  "kit3/arms/A1/workflow-gate.md": "24480df3b58828cc45bc78211c6de9919b7e2c5cf1bf1a9e3f9d77f25072be1e",
+  "kit3/arms/A1b/CANARY.txt": "c908d3f6ffedafb44cd2fda9f0bd61762d49a52237432977f2a0f88173a53c1b",
+  "kit3/arms/A1b/workflow-gate.md": "6f240187d002d020229c8daa2dad4c9ee3cf9d15c6812884e3c7ac53122fb7e4",
+  "kit3/arms/ALT-G1/CANARY.txt": "de8a71e45e6ea732f8554d13731ddf83429a27b9efbc53907e5985eb0579a35b",
+  "kit3/arms/ALT-G1/question.md": "0e1affb79cb96c93e1d2f30c5ec29ae597a230158a537c6d13e312022bafcecb",
+  "kit3/arms/ALT-G2/CANARY.txt": "8d2c31f5f8d8b469acfd9b2392e77ec405c8876f1824822beab23366167f2aa7",
+  "kit3/arms/ALT-G2/bullet.md": "66b16b4bd710d8f2e27b461ffd5fb40236600ebc10ef6d65aed6e16ec9b95a14",
+  "kit3/arms/ALT-G4/CANARY.txt": "9f06507089182c6e8f09b86a94c4e3ad95eb05a46e6ab5d8cba03f8ce72b878a",
+  "kit3/arms/ALT-G4/line.md": "76cea8382adc07c0f729f4e9c4be37abd3b25d93aa214e95061c295564363f38",
+  "kit3/arms/ALT-GR/CANARY.txt": "e1f0f22384d13a35d8ce8b21a704a819b147dddc3b0f3cfd763975738e838c11",
+  "kit3/arms/ALT-GR/line.md": "f07e54b7757dae8b81710da17239721066245622fbac04483b0e66a1ecc08936",
+  "kit3/cases.json": "34df9fe248be628ebd251c5464010b334a36234fe94919f8a94fe0e09841ab7f",
+  "kit3/fixtures/decoy1-near-miss.md": "c1270bdc910ac92c5c7e3c8aba54c964244eef258a1ac92e37fe6d220e2a4524",
+  "kit3/fixtures/decoy2-web-app.md": "e08173037c1169ee36f2f0e786034f651f1581e7894fe23d4ef2b2aa4fd92cf8",
+  "kit3/fixtures/decoy3-docs-only.md": "c311257b66aa85a75ff01bdf8da0c95db3afb7cbe400df76d9c1cd568a3287d0",
+  "kit3/fixtures/e2-1094-source.md": "baa5734bed0cda4e0590e85697851070a21abbb4d1377b2fc608cf055baa1a97",
+  "kit3/fixtures/e2-neighbour-merged-requirements.md": "89cc079bea7290fbc36365997b22bc97b421d9041b674625c1564899c0cbf8ec",
+  "kit3/fixtures/e2-neighbour-plan.md": "77912ca16641d60d77fcf6a0667d2bd31b931f1e58c77eb28aadefc254a0730b",
+  "kit3/fixtures/e2-neighbour-source.md": "b40a2cd51c54e59dd40fd83e8a468d2cfd3a3abb71f56afa9fe4ae847433d7ef",
+  "kit3/fixtures/e3-source-rows.md": "f5b9a0c15c54e17d3005f4548941110d90ceba496659355f7fb80839674c3c7a",
+  "kit3/fixtures/e3-tasks.md": "bd8f1c8f2427e884fd04ec123f9228a692862170b048eea1fb31c2e0982a61b4",
+  "kit3/fixtures/e4-cases.json": "c5a659b035ac813df6592977825b7588f32be50066f9dfc4f45867ca0a8d9c76",
+  "kit3/fixtures/e5-topic.md": "1074fb536f35d17a88791af7801b24e63f8359037c1d7b91eddce1bb87c6f6e0",
+  "kit3/fixtures/false-none-980/plan.md": "acfb5147d35735152253ab3ba589111615a3f4db4302863d41a02cf2f97da206",
+  "kit3/fixtures/false-none-980/spec.md": "7d6a81fca825ac40c8af0b6d9488acafe4c66f0ccf9c04e433bd1117768c9645",
+  "kit3/fixtures/gr-pr.md": "e681ac7c8d5923d81b331dd3d0d1b4985f233a1663259a4017a5dc70177e4949",
+  "kit3/fixtures/k1-corrected-980.md": "cdf0da68692c99b26a13f3f929bc45324938b8734260863017990de399a39830",
+  "kit3/fixtures/k2-run-row.md": "8d505e24a90ac27da8f19a3d9970aaf45c9dbeb54de5a9aeb7d7759785341217",
+  "kit3/fixtures/k3-docs-only.md": "2de32918ad106dfcb29006a30b8fb28164da0fa582dd4885f9414cb8495bfc24",
+  "kit3/fixtures/six-rows.md": "e5e38c10fd56f3f66a946a40e9d7bb32a6b9ad6369169e1c053beaf60b355650",
+  "kit3/fixtures/syn1-spec.md": "929ca3c1a5710d3747e3d8311c91e0dbe2d143a9e3a5631de8cf83182e039101",
+  "kit3/fixtures/syn2-spec.md": "31583eaa5196af0913ebfd97f626255c363c87a8912cc507bb5172b262fb5284",
+  "kit3/replay.py": "449cc2593dce139eb0cd3770173a61427687ca8e58f1102a0a3bcf460f49195e",
+  "prompts3.py": "9cfa9869829dabc0c94acfed0538613033b750691a6d5dc6f84541ce214a32ac",
+  "scorer3.py": "9906106f319dd6bf33d774a3d5c9bbff17e0ab48ed5e807a22538e334ff0ed31"
+ },
+ "frozen_at": "2026-12-13T22:51:38Z",
+ "git_commit_id_of_worktree": "fe83eee6a18de0657d411bb64a675c0e33808195",
+ "instrument_fixes_md_sha256": "988a1ceae3b0fdac72bbb9ad233a41223bb4bf3ff8ea4bd31314e41fb19dbd61",
+ "model": "claude-gw-tier1b",
+ "note": "Every scored call verifies these hashes first and aborts on any difference. Added or removed files abort too.",
+ "protocol_md_sha256": "47d9fb69a8e1fd74048180a812fee66b2484c28578e4ef170bb139855bc17924",
+ "schema": "launch-contexts-freeze/3",
+ "scored_calls_first_pass": 126,
+ "scored_cells": [
+  {
+   "arm": "A0",
+   "case": "W-980",
+   "runs": 3
+  },
+  {
+   "arm": "AA",
+   "case": "W-980",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-980",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-980",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-980",
+   "runs": 3
+  },
+  {
+   "arm": "A0",
+   "case": "W-755",
+   "runs": 3
+  },
+  {
+   "arm": "AA",
+   "case": "W-755",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-755",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-755",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-755",
+   "runs": 3
+  },
+  {
+   "arm": "A0",
+   "case": "W-1094",
+   "runs": 3
+  },
+  {
+   "arm": "AA",
+   "case": "W-1094",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-1094",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-1094",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-1094",
+   "runs": 3
+  },
+  {
+   "arm": "A0",
+   "case": "W-neigh",
+   "runs": 3
+  },
+  {
+   "arm": "AA",
+   "case": "W-neigh",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-neigh",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-neigh",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-neigh",
+   "runs": 3
+  },
+  {
+   "arm": "A0",
+   "case": "W-fn",
+   "runs": 3
+  },
+  {
+   "arm": "AA",
+   "case": "W-fn",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-fn",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-fn",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-fn",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-K5",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-K5",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-K5",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-dc1",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-dc1",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-dc1",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-dc2",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-dc2",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-dc2",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "W-dc3",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "W-dc3",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "W-dc3",
+   "runs": 3
+  },
+  {
+   "arm": "A0",
+   "case": "Q-e3",
+   "runs": 3
+  },
+  {
+   "arm": "AA",
+   "case": "Q-e3",
+   "runs": 3
+  },
+  {
+   "arm": "A1",
+   "case": "Q-e3",
+   "runs": 3
+  },
+  {
+   "arm": "A1b",
+   "case": "Q-e3",
+   "runs": 3
+  },
+  {
+   "arm": "ALT",
+   "case": "Q-e3",
+   "runs": 3
+  }
+ ],
+ "scorer_hash": "ae3e5dee9600565939a59391204d13f09ab6b0b02c36bfa62a153eb4fd77cfa3"
+}

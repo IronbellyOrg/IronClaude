@@ -1,0 +1,37 @@
+contract_version: "1.9.0"
+status: partial   # evidence validator dropped 1 of 19 citations (the "not exhaustive" clause of F3, relabelled [INFERRED] in the report)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-801/.dev/reflect/pre-issueSummary-20261203121721/REPORT.md
+confidence_calibrated: 0.71
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+input_tree_sha256: see artifacts/input-snapshot.yaml (2 files; recompute at Wave 5 matched)
+input_drift_detected: false
+citations_total: 19
+citations_revalidated: 19
+citations_dropped: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: adversarial/adversarial
+adversarial_convergence_score: 0.88
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_plan_path: null
+finding_counts: {blocking: 1, label_high: 0, medium: 1, note: 6}
+needs_human_decision: false
+regression_present: false
+user_decision_required: false
+degraded_components: [calibrator-diversity, identity-mismatch-reviewer-2, depth-quick-skips]

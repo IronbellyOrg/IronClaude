@@ -1,0 +1,24 @@
+persona: refactorer
+model_class: opus
+model: opus
+(card text as returned by the reviewer; the orchestrator added only these three header lines)
+
+verdict: FAIL. Task 9 tells the coordinator to do two things that cannot work under B1b: it finds a claimed issue through a file a `--pipeline none` claim never writes, and it takes the per-issue lock by creating an approval row whose key needs a plan hash that does not exist yet.
+
+coverage: R1 B1b handoff: T9,T11,T12. R2 G1 and guard-loss acceptance: T8. R3 G2: T13,T14. R4 label and comment inputs, one record key: T2,T3,T4,T5. R5 latency: T18,T16. R6 record helper on record.py: T3. R7 plan hash: T1. R8 stage-status: T4,T5,T6. R9 watcher prompt change: T11. R10 coordinator duties: T9. R11 brief from fixed templates: T7. R12 WORKER-CONTRACT updates: T9,T10. R13 docs: T16,T17,T12 (partial, see F4). R14 merged-spec items: T18. R15 FU-1 a-j: T8. R16 order and tests: all. R17 open decisions from Q35: T18 (all recorded as answered).
+
+findings:
+- F1 | blocking | T9 | plan line 168; src/superclaude/skills/sc-issue-protocol/refs/claim.md:93. T9 says the coordinator adopts a claimed issue by reading the watcher worktree's .dev/issues/<N>/worktree.json or Orca's worktree list, but claim.md:93 says a `--pipeline none` claim writes no worktree.json and creates no worktree; under B1b the coordinator's own orca_worktree.py run creates both, so neither exists at adoption time. Fix: name a discovery source that exists after a none claim (the watcher store's `claimed` entry in dispatch.json, read-only, plus .dev/issues/<N>/issue-summary.md in the watcher worktree) and pin it with a test.
+- F2 | blocking | T9 vs T3 | plan lines 69 and 168; record.py:380-404. T3 keys every row by (issue, stage, plan hash); T9 takes the per-issue lock by creating that row before worker-start, but no plan hash exists before the worker writes the plan; FileStore.lock is held only for one process's with-block so it cannot span adoption. Fix: add a separate per-issue adoption row keyed (issue, stage) written before worker-start, with the plan-hash rows under it, or give T3 a pre-plan state with a nullable hash; add a duplicate-adoption test.
+- F3 | medium | T3 | record.py:391-397. FileStore.lock() raises lock_missing or lock_invalid unless <dir>/lock already exists as a regular file owned by the user; T3 never says who creates it. Fix: name an init step (0700 directory, 0600 lock) and test the missing-lock case.
+- F4 | medium | T11/T16 | docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:261-268 (and :377, seen in Grep only). It says the watcher launches /sc:issue --claim <n> and that its sessions are not supervised workers; after T11 both are false. No task names it. Fix: add it to T16's check list.
+- F5 | medium | T12 | tests/commands/test_issue_command.py:113,174. It pins the `--pipeline` row of issue.md which T12 edits; T12 does not name or run it. Fix: add the file and its pytest line to T12.
+- F6 | medium | T14/T15 | tests/hooks/test_launch_level_guard_l2_tokens.py:149-151. It requires plugins/superclaude/hooks/scripts/launch-level-guard.sh to be byte-identical to the src guard; both tasks edit the guard and name neither the mirror nor the test. Fix: list both in T14 and T15.
+- F7 | medium | T14 | plan line 235; orca_worktree.py:1485,1747,1849-1866. publish_pending lives in a skill script, is called only inside `launch`, and no subcommand exposes it; package code cannot import an installed skill script, so T14 would re-implement the pending-record logic. T14 also bundles the guard allow-list, an unknown release route, brief binding and a coordinator helper, more than one reviewable change. Fix: split T14 into (a) guard allow-list and release and (b) binding; add an `orca_worktree.py pending --level <w>` subcommand that prints the nonce.
+- F8 | medium | T7/T9 | WORKER-CONTRACT.md:296-307. Section 5 is the canonical brief template; its Worktree slot (:304) allows only the shared feature worktree or new-child, not path:<existing issue-N>; T7 adds a second copy of the template text in worker-brief.txt that can drift. Fix: T9 extends the :304 slot to path:<existing worktree>; T7 adds a test that the Guard, Chain and Outward lines equal WORKER-CONTRACT.md section 5.
+- F9 | minor | T5 | github.py:201-225. The comments read should reuse _argv_rest_page as argv_comments does; the plan names argv_events and argv_edits only. Fix: say T5 calls _argv_rest_page(n, "comments", page, <new jq>).
+
+checked with no defect: main.py:563-565; launch.py:33/84/95-132; predicates.py:253-255; guard :318, :347-364, :474-478; orca_worktree.py:681-697; the six chain rows in chains.md; the module-boundary test.
+not checked: the T11 line numbers in test_launch.py and test_security_invariants.py; the "113 mentions in 11 files" count.
+
+confidence: 0.78

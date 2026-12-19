@@ -1,0 +1,7 @@
+t1_card: {calibrated_confidence: 0.84, dimensions: {citation_grounding: 0.88, coverage_completeness: 0.88, classification_clarity: 0.85, risk_surface: 0.80, actionability: 0.80}, escalation_recommendation: escalate_to_t2}
+reviewer_cards:
+  reviewer-1: {persona: analyzer, model_class: sonnet, calibrated_confidence: 0.81}
+  reviewer-2: {persona: qa, model_class: haiku, calibrated_confidence: 0.83}
+  reviewer-3: {persona: refactorer, model_class: opus, calibrated_confidence: 0.85}
+calibrator_model_class: opus
+calibrator_diversity: degraded

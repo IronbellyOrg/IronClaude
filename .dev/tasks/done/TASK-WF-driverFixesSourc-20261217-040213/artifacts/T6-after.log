@@ -1,0 +1,10 @@
+# T6 after the edit
+$ grep -rn "a stopped or closed run" src docs tests plugins (nothing is left)
+0
+$ grep -n "stopped for good by a changed installed file" the two files
+src/superclaude/commands/iteration-plan.md:34:| `--resume` | a run id | none | continues that run at its first
+docs/user-guide/commands.md:589:| `--resume` | a run id | none | Continues that run at its first unfinished or
+$ uv run pytest tests/commands/test_iteration_plan_command.py tests/docs -q
+tests/docs/test_watcher_runbook_unified.py ........                      [100%]
+
+======================== 168 passed, 1 skipped in 1.62s ========================

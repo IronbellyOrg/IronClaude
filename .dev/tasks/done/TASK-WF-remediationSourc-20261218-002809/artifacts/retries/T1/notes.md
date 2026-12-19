@@ -1,0 +1,4 @@
+cb5d5d103b9e3d995bc4c2aef55427008ea76956
+A1 r1-1 F1.3 note tests/coord_watch/test_observation.py:366-385 ac=T1.AC2 amiss=n,false=n,harm=n,constraint=n the live_shaped() helper and settled() hide some inputs (a running row, three duplicate gone sources, lifecycle="settled"); harmless, the payload shape is stated in the helper docstring
+A2 r2-1 F2.1 note tests/coord_watch/test_observation.py:488-491 ac=T1.AC1 amiss=n,false=n,harm=n,constraint=n the live-shaped outside-root witness asserts only that orca:g0 is unread and complete is False, so it cannot tell a fixed run from an unfixed one; the exact-row case is covered by the single-row outside-root case
+A2 r2-1 F2.2 note tests/coord_watch/test_observation.py:366-385 ac=T1.AC1 amiss=n,false=n,harm=n,constraint=n the helper adds a running row orca:w1 and three duplicate gone sources that the task text does not list; harmless

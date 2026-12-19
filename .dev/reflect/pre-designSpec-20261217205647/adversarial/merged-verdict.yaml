@@ -1,0 +1,85 @@
+merged_verdict:
+  merge_method: adversarial
+  verdict: refactor
+  convergence_score: 1.0
+  convergence_basis: disposition agreement of 3 advocates on 22 of 22 diff points after Round 2; invariant gate released after Round 3
+  base_variant: C
+  source_cards:
+    - ../reviewer-cards/reviewer-1-card.yaml
+    - ../reviewer-cards/reviewer-2-card.yaml
+    - ../reviewer-cards/reviewer-3-card.yaml
+  merged_output: merged-output.md
+  finding_counts:
+    blocking: 8
+    label_high: 0
+    medium: 3
+    note: 6
+  findings:
+    - id: M-1
+      title: "Task 19 registration"
+      grade: "Blocking (Decision)"
+      task: "19 (with Tasks 17, 20, 21)"
+    - id: M-2
+      title: "`asks repair` command has no owner task"
+      grade: "Blocking (Missing)"
+      task: "17 / 19"
+    - id: M-3
+      title: "Task 15 has no time check and no `mirror_pending`"
+      grade: "Blocking (Missing)"
+      task: "15 (with Task 12)"
+    - id: M-4
+      title: "Task 22 and every gate: `make sync-dev` before `make verify-sync`"
+      grade: "Blocking (Missing)"
+      task: "22 (and every plan or package gate that runs `make verify-sync`)"
+    - id: M-5
+      title: "Task 16 retire hook"
+      grade: "Blocking (Decision)"
+      task: "16"
+    - id: M-6
+      title: "Task 20 answer under unrelated ledger damage"
+      grade: "Blocking (Missing)"
+      task: "20"
+    - id: M-7
+      title: "Test-isolation rule absent"
+      grade: "Blocking (Missing)"
+      task: "none (plan-wide constraint); Task 12 fixture"
+    - id: M-8
+      title: "`asks answer` does not check the transcript is the coordinator's own"
+      grade: "Blocking (Missing)"
+      task: "20"
+    - id: M-9
+      title: "Task 3 pin tests"
+      grade: "Medium"
+      task: "3"
+    - id: M-10
+      title: "Per-package regression gate"
+      grade: "Medium"
+      task: "none"
+    - id: M-11
+      title: "Task 25 artifact versus plan scope line"
+      grade: "Medium"
+      task: "25"
+    - id: N-1
+      title: "Missing Depends-on lines"
+      grade: "Note"
+      task: "8, 10, 11, 14, 15, 17, 20, 21"
+    - id: N-2
+      title: "Task 23 depends on Task 19"
+      grade: "Note"
+      task: "23"
+    - id: N-3
+      title: "Task 26 read-first list"
+      grade: "Note"
+      task: "26"
+    - id: N-4
+      title: "Policy objects line range in Task 3"
+      grade: "Note"
+      task: "3"
+    - id: N-5
+      title: "Task 22 style-test heading map"
+      grade: "Note"
+      task: "22"
+    - id: N-6
+      title: "Task 2 private folder order"
+      grade: "Note"
+      task: "2"

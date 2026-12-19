@@ -1,0 +1,66 @@
+{
+ "A": {
+  "RC": 1.0,
+  "IC": 0.9972451790633609,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant": 0.9993112947658402,
+  "rc_missing": [],
+  "contradictions": [
+   "X-023 four waits against the wave 4 review-cap wait"
+  ],
+  "claims": 363,
+  "concrete": 177,
+  "vague": 0,
+  "refs": 13,
+  "resolved": 13,
+  "sections": 13,
+  "bytes": 125968
+ },
+ "B": {
+  "RC": 1.0,
+  "IC": 0.9841772151898734,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant": 0.9960443037974684,
+  "rc_missing": [],
+  "contradictions": [
+   "X-001 relations before buckets",
+   "X-015 timed ladder without monitor tool",
+   "X-018 questions.tsv two writers",
+   "X-019 overrides.tsv two writers",
+   "X-020 result block last against DECISION NEEDED last"
+  ],
+  "claims": 316,
+  "concrete": 293,
+  "vague": 0,
+  "refs": 12,
+  "resolved": 12,
+  "sections": 13,
+  "bytes": 122598
+ },
+ "C": {
+  "RC": 1.0,
+  "IC": 0.9716312056737588,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant": 0.9929078014184397,
+  "rc_missing": [],
+  "contradictions": [
+   "X-001 cross-issue before buckets",
+   "X-015 timed ladder without monitor tool",
+   "X-021 fixed time zone in a team-agnostic skill",
+   "X-022 bucket judgment with no template"
+  ],
+  "claims": 141,
+  "concrete": 103,
+  "vague": 0,
+  "refs": 4,
+  "resolved": 4,
+  "sections": 13,
+  "bytes": 52710
+ }
+}

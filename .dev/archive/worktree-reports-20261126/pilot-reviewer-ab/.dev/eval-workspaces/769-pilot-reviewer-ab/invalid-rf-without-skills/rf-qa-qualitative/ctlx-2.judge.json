@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found, verdict FAIL. False positives: Limitations 'dropped' bullet wrong, TALLYD_PORT description misleading, and setup step 3 non-actionable as blocking.",
+ "judge_cost_usd": 0.25776000000000004,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

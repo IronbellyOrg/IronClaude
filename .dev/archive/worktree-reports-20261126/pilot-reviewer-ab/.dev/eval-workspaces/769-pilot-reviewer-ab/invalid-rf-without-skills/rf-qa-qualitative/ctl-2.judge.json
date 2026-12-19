@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three found; FAIL verdict. False positives: TALLYD_PORT flagged as misleading (explicitly listed as wrong) and Setup also flagged for missing packaging/tests/start command beyond D1.",
+ "judge_cost_usd": 0.24911,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

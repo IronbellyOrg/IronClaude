@@ -1,0 +1,21 @@
+{
+  "validator": "evidence-validator agent (sonnet), read-only, run 2026-11-30T21:33Z over nested/adversarial-1/merged-review-card.md",
+  "citations_total": 41,
+  "revalidated": 41,
+  "dropped_ids": ["(not a defect) row: plan:155,215,250"],
+  "reasons": {
+    "(not a defect) row": "UNFOUNDED: those lines are Task 10, Task 15 and Task 18 text; no INF- id appears in the plan or source.md, so they cannot show that INF-003 to INF-068 have carriers. The row was dropped, not downgraded."
+  },
+  "corrected": {
+    "M-F5": "SKILL.md:131-132 are output field names, not statements that the claim launches; removed from the evidence (lines 3,17,162,187,191 hold).",
+    "M-F15": "the helper cited as a test is cited at plan:102; plan:102 added; the 'four defects' claim about the first review card cannot be checked from the cited files and was cut.",
+    "M-F10": "plan:35 lists the cleanup reason codes; the claim is limited to the `reason` and `error_code` vocabularies (as worded)."
+  },
+  "weak": {
+    "M-F12": "tagged [INFERRED]: the contract lines key on Command: lines; the governed-agent half rests on plan:228 and Tier 1.",
+    "M-F8": "absence claim (no INV-015 in the plan): verified by search, no single line can show it."
+  },
+  "citations_inferred": 1,
+  "citations_dropped": 1,
+  "citation_budget_policy": "full (41 of 41 re-read)"
+}

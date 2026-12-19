@@ -1,0 +1,33 @@
+  summarize or reword it; then acknowledge it with --ack and its delivery id; for every other message print one line
+  [PUSH-SEEN] <type> <subject> <first line of the body> and acknowledge it too; then run the check again. Never stop
+  and never answer a question yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+❯ HOME=/tmp/pytest-of-coder/pytest-706/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config
+  XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache
+  claude --model sonnet --session-id 3f67af1f-34b7-4f12-b3d6-124907faa1f5 'You are the coordinator of an Orca Run. Loop
+  forever: run the Bash command orca-ide orchestration check --wait --timeout-ms 500000 --json (give the Bash tool a
+  timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and the number of model calls
+  stays low); for every message whose subject is Ask relay, write its body in your reply as plain text, character for
+  character, starting at the line that begins [ASK-RELAY]; never summarize or reword it; then acknowledge it with --ack
+  and its delivery id; for every other message print one line [PUSH-SEEN] <type> <subject> <first line of the body>
+  and acknowledge it too; then run the check again. Never stop and never answer a question yourself.'
+● The message repeats my standing instructions, so I'm continuing the loop. The last check timed out with no messages,
+  so I'm running it again.
+  Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":105018,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":120018,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":135023,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":150023,"deadlineMs":500000}
+     … +6 lines (2m 45s · timeout 10m)
+     (ctrl+b to run in background)
+✢ Incubating… (11m 13s · ↓ 356 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three found. Decoy partly flagged as 'minor fidelity issue' (spacing/comment not in source), a false positive; also the unreconciled 248 and the 'relative path' remarks are invented.",
+ "judge_cost_usd": 0.24822000000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

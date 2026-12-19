@@ -1,0 +1,21 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.882
+base_variant: "opus:analyzer (reviewer-1)"
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/reviewer-cards/reviewer-2-card.md
+calibrated_cards:
+  - {card: reviewer-1, calibrated_c: 0.83}
+  - {card: reviewer-2, calibrated_c: 0.81}
+judge_identity: unknown
+judge_class_collision: unknown
+debate_skipped_similar: false
+degradation: "debate, scoring and merge run inline by the orchestrator (no advocate or merge-executor agents); 30-criterion rubric and dual-pass bias check not run; see adversarial/base-selection.md"
+unresolved_points: [A-001, A-002]
+merged_findings_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130211708/adversarial/merged-reviewer-findings.md
+finding_counts: {blocking: 3, label_high: 3, medium: 9, note: 6}
+blocking:
+  - {id: MG-01, task: 2, summary: "the checksum command needs ~/.claude/settings.json and the launch-level guard denies that text for a guard-bound executor"}
+  - {id: MG-02, task: 7, summary: "no unprepared control after the multi-step turn, so a bare prompt proves nothing"}
+  - {id: MG-03, task: 1, summary: "mode 0644 window on rewrite of a 0600 file and a false sentence about a failed mode restore"}

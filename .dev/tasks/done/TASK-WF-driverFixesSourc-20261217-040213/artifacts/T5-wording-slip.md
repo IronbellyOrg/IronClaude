@@ -1,0 +1,3 @@
+# T5: the page-wide search of T5.AC1 is a wording slip in the plan
+
+The second half of T5.AC1 says a search of `docs/designs/sc-iteration-plan.md` for "paired negatives" finds nothing. Two other lines of the page (143 and 858) contain the words and are true statements about other tests. The task text says "Change nothing else on the page" and T5.AC2 says exactly two lines change, so no edit satisfies all three. The source item M-17 asks only for the two edits that were made (the R17 row and the coordinator line). The plan is frozen once work has started, so the wording is recorded here and in the ledger Ruling of T5 instead of being edited. Accepted by the user's chat message of 2026-12-17, relayed by the coordinator.

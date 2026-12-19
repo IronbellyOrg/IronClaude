@@ -12,7 +12,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from .callsites import CLI, _consts, shape_ok, tokens
+from .callsites import CLI, STARTERS, _consts, shape_ok, tokens
 from .test_callsite_inventory import (
     CONTROL,
     GIT,
@@ -109,6 +109,49 @@ def test_the_git_call_is_seen_here_and_is_the_only_one():
         ("relay.py", ("git", "remote", "get-url", "origin")),
         ("target.py", ("git", "-C", None, "remote", "get-url", "origin")),
     ]
+
+
+def test_the_decision_ledger_git_runner_checks_its_argv():
+    # The third git read of the asks package (issue 989, ``decision_store.default_git_runner``) is
+    # not a list literal: the runner is handed its argv, so the walker above cannot see it. This
+    # pins what it can see: one process start, in that function, after ``check`` of a policy that
+    # is built from exactly the worktree template and the root template.
+    path = CLI / "asks" / "decision_store.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    runner = next(
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and n.name == "default_git_runner"
+    )
+    calls = [
+        (ast.unparse(c.func), c.lineno)
+        for c in ast.walk(runner)
+        if isinstance(c, ast.Call)
+    ]
+    starts = [line for name, line in calls if name == "subprocess.run"]
+    checks = [line for name, line in calls if name == "check"]
+    assert len(starts) == 1 and len(checks) == 1 and checks[0] < starts[0]
+    assert "_GIT_READS" in ast.unparse(
+        next(
+            c
+            for c in ast.walk(runner)
+            if isinstance(c, ast.Call) and ast.unparse(c.func) == "check"
+        )
+    )
+    policy = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "_GIT_READS"
+    )
+    assert "ASK_WORKTREE_GIT.templates" in ast.unparse(policy)
+    assert "ASK_ROOT_GIT.templates" in ast.unparse(policy)
+    # no other process start in the file, and the file has no git argv literal of its own
+    assert [
+        ast.unparse(c.func)
+        for c in ast.walk(tree)
+        if isinstance(c, ast.Call) and ast.unparse(c.func) in STARTERS
+    ] == ["subprocess.run"]
+    assert argv_literals(path.read_text(encoding="utf-8")) == []
 
 
 def test_the_literals_are_found_at_all():

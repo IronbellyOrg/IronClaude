@@ -1,0 +1,11 @@
+reflection_card:
+  calibrator_model_class: sonnet
+  calibrator_model_alias_slot: ANTHROPIC_DEFAULT_SONNET_MODEL=claude-gw-tier1b[1m]
+  reviewer_model_classes: [haiku, opus]
+  executor_model_class: sonnet
+  executor_class_source: env
+  calibrator_diversity: full
+  executor_calibrator_class_collision: true   # the only class disjoint from the reviewers is the executor's own
+  calibrated_confidence_t1_card: 0.77
+  calibrated_confidence_reviewer_1: 0.79
+  calibrated_confidence_reviewer_2: 0.86

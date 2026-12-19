@@ -560,37 +560,32 @@ def test_plan_rule_check_fails_when_the_carve_out_is_removed(name, tmp_path):
 
 
 # --- the related-issue lookup and its read-only boundary (issue 963) ----------------
-# No worker that holds Bash reads an issue body: the T3 lookup runs two scripts and
-# records their counts. The judgement runs on the Bash-free issue-judge-t* agents
-# (tests/skills/test_issue_judge_agents.py).
+# No worker that holds Bash reads an issue body: the T3 lookup runs one script that
+# reads every issue and records its counts. The screen and the judgement run on the
+# Bash-free issue-judge-t* agents (tests/skills/test_issue_judge_agents.py).
 
 _LOOKUP_NEEDLES = (
-    "scripts/fetch_candidates.py",
-    "--repo <R> --description <D>/description.md --depth <depth> --out <D>",
-    "quick 3",
-    "standard 5",
-    "deep 8",
-    "quick 15",
-    "standard 30",
-    "deep 45",
-    "scripts/candidate_overlap.py",
-    "--new <D>/description.md --candidates <D>/candidates.json",
+    "scripts/fetch_candidates.py --repo <R> --out <D>",
+    "It reads every issue, open and closed, itself (no search and no limit)",
     "You never search for issues or fetch an issue yourself",
-    "you never open `<D>/candidates.json`",
+    "you never open `<D>/candidates.json`, an `index-<k>.txt` part or a `group-<g>` file",
     "`check did not run: <reason>`",
 )
-# What a worker that holds Bash must never be told to do in create mode.
+# What a worker that holds Bash must never be told to do in create mode, and the
+# limits of the first design (a search, a fetch cap, a word-count shortlist).
 _BASH_WORKER_FORBIDDEN = (
     "gh issue list",
     "gh issue view",
     "issues/<M>",
     "read their bodies",
     "Related-issue judgement",
+    "candidate_overlap.py",
+    "quick 15",
 )
 
 
 def t3_lookup_problems(text: str) -> list[str]:
-    """Problems with the T3 create lookup: two scripts, counts recorded, no body read."""
+    """Problems with the T3 create lookup: one script, counts recorded, no body read."""
     line = next(
         (ln for ln in text.splitlines() if ln.startswith("2. **Create lookup")), ""
     )
@@ -611,7 +606,7 @@ def _agent_text(name: str) -> str:
     return (AGENTS / f"{name}.md").read_text(encoding="utf-8")
 
 
-def test_t3_create_lookup_runs_two_scripts_and_reads_no_issue_text():
+def test_t3_create_lookup_runs_one_script_and_reads_no_issue_text():
     assert t3_lookup_problems(_agent_text("issue-worker-t3")) == []
 
 
@@ -717,8 +712,9 @@ _UNTRUSTED_RULE = (
 _NO_ISSUE_READING_RULE = (
     "- **No issue reading in create mode.** In create mode you never read an issue "
     "yourself: no `gh issue view <N> --repo <R>`, no `gh issue list --repo <R>` and "
-    "no `gh api repos/<R>/issues/<M>` call. The lookup scripts fetch the candidates, "
-    "and only the judging agents of Wave 1b, which have no Bash tool, read their text."
+    "no `gh api repos/<R>/issues/<M>` call. The lookup script reads every issue, and "
+    "only the screening and judging agents of Waves 1a and 1b, which have no Bash tool, "
+    "read their text."
 )
 
 

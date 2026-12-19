@@ -1,0 +1,148 @@
+46b7289e2018b20a93d29315198630f46a249e07
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+index 6eb6e25a0..d2c346c8a 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+@@ -410,6 +410,9 @@ def _main(argv: list[str] | None = None) -> int:
+     kv = dict(result.kv)
+     if run:
+         kv.setdefault("run", run.id)
++        kv.setdefault(
++            "dir", str(run.path)
++        )  # the absolute run folder, for a worker prompt
+     emit(name, result.status, kv, result.wait, result.block)
+     try:
+         _finish(run, verb, result, held)
+@@ -2534,6 +2537,7 @@ def _status(ctx: Ctx) -> Result:
+     report = _write_status(ctx, run, values)
+     kv = {
+         "run": run.id,
++        "dir": str(run.path),
+         "outcome": values["outcome"],
+         "wave": "none" if values["wave"] is None else values["wave"],
+         "plan": values["plan"] or "none",
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
+index deae3e6fc..1fdfeeb10 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
+@@ -77,7 +77,8 @@ def iso(dt: datetime) -> str:
+ 
+ class Run:
+     def __init__(self, path: str | os.PathLike):
+-        self.path = Path(path).resolve()
++        # a leading ~ is expanded here: the worker guard refuses a path that starts with ~
++        self.path = Path(os.path.expanduser(str(path))).resolve()
+         self.id = self.path.name
+ 
+     def p(self, *parts: str) -> Path:
+diff --git a/tests/skills/iteration_plan/test_driver.py b/tests/skills/iteration_plan/test_driver.py
+index 9161ebe59..29b8a1c59 100644
+--- a/tests/skills/iteration_plan/test_driver.py
++++ b/tests/skills/iteration_plan/test_driver.py
+@@ -104,6 +104,27 @@ def test_a_verb_of_no_unbuilt_wave_writes_no_wave_line(run, capsys):
+     assert "not built in this version" not in state.record_text(run)
+ 
+ 
++def test_every_line_of_a_verb_with_a_run_names_the_absolute_run_folder_as_dir(
++    run, capsys, monkeypatch
++):
++    code, lines, _ = drive(
++        capsys, "ruling", "list", "--run", str(run.path), "--session", "s1"
++    )
++    assert code == 0 and f" run={run.id} " in lines[0] + " "
++    assert f" dir={run.path}" in lines[0] and "dir=~" not in lines[0]
++    monkeypatch.setenv(
++        "HOME", str(run.path.parent.parent)
++    )  # the run sits at <home>/runs/<id>
++    code, lines, _ = drive(
++        capsys, "ruling", "list", "--run", f"~/runs/{run.id}", "--session", "s1"
++    )
++    assert code == 0 and f" dir={run.path}" in lines[0], lines
++    code, lines, _ = drive(
++        capsys, "status", "--run", f"~/runs/{run.id}", "--session", "s1"
++    )
++    assert f" dir={run.path}" in lines[0] and " status" in lines[0], lines
++
++
+ def test_an_unknown_verb_and_a_bad_flag_are_usage_errors(run, capsys):
+     code, lines, _ = drive(capsys, "frobnicate")
+     assert code == 2 and "E-ITER-USAGE" in lines[0]
+diff --git a/tests/skills/iteration_plan/test_intake.py b/tests/skills/iteration_plan/test_intake.py
+index 0ac99eb28..4d4a0b5e5 100644
+--- a/tests/skills/iteration_plan/test_intake.py
++++ b/tests/skills/iteration_plan/test_intake.py
+@@ -276,6 +276,9 @@ def test_a_clean_intake_leaves_a_lock_facts_a_config_copy_and_a_stub_record(
+     assert code == 0 and " intake ok " in line
+     (run_dir,) = runs(tmp_path)
+     run = state.open_run(run_dir)
++    assert (
++        f" dir={run_dir.resolve()}" in line
++    )  # the absolute run folder a worker prompt needs
+     assert run.p("run.lock").is_file() and state.lock_holder(run)["session"] == "s1"
+     assert (
+         run.p("config.lock.json").read_bytes() == (tmp_path / "team.json").read_bytes()
+diff --git a/tests/skills/iteration_plan/test_state.py b/tests/skills/iteration_plan/test_state.py
+index 93e1f75c9..6c16e85a4 100644
+--- a/tests/skills/iteration_plan/test_state.py
++++ b/tests/skills/iteration_plan/test_state.py
+@@ -90,6 +90,19 @@ def test_create_run_names_the_folder_and_refuses_a_second_one(tmp_path):
+         state.open_run(tmp_path / "runs" / "nope")
+ 
+ 
++def test_a_run_path_that_starts_with_a_tilde_is_expanded_to_an_absolute_path(
++    tmp_path, monkeypatch
++):
++    """The worker guard refuses a path that starts with ~, so the driver expands it before any path reaches a worker."""
++    monkeypatch.setenv("HOME", str(tmp_path))
++    run = make_run(tmp_path)
++    again = state.open_run(f"~/runs/{run.id}")
++    assert again.path == run.path and again.path.is_absolute()
++    assert "~" not in str(again.path) and str(again.p("state.json")).startswith(
++        str(tmp_path.resolve())
++    )
++
++
+ # ---------------------------------------------------------------- the lock
+ def test_lock_is_exclusive_held_by_session_moved_only_by_take_over_and_released_last(
+     tmp_path,
+diff --git a/tests/skills/iteration_plan/test_worker_preflight.py b/tests/skills/iteration_plan/test_worker_preflight.py
+index 2a1a85bb4..19e8adda4 100644
+--- a/tests/skills/iteration_plan/test_worker_preflight.py
++++ b/tests/skills/iteration_plan/test_worker_preflight.py
+@@ -265,6 +265,36 @@ def test_a_refused_preflight_starts_no_worker_and_names_its_cause(box, capsys):
+     assert not box.run.p("workers.tsv").exists()
+ 
+ 
++def test_a_worker_started_with_a_tilde_run_path_gets_an_absolute_run_dir(box, capsys):
++    argv = [
++        "worker",
++        "--id",
++        "w1",
++        "--wave",
++        "2",
++        "--prompt",
++        "prompts/p1.md",
++        "--root",
++        str(box.root),
++        "--stub",
++        "cards/batch-01.md",
++        "--input",
++        "inputs/WEB-12.md",
++        "--run",
++        f"~/../runs/{box.run.id}",  # HOME is <base>/home and the run sits at <base>/runs/<id>
++        "--session",
++        "s1",
++    ]
++    code = iterplan.main(argv)
++    line = [
++        ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("ITERPLAN ")
++    ]
++    assert code == 0 and len(line) == 1, line
++    ptr = json.loads((box.pointer_dir() / f"{box.run.id}-w1.json").read_text())
++    assert ptr["run_dir"] == str(box.run.path) and not ptr["run_dir"].startswith("~")
++    assert f" dir={box.run.path}" in line[0]
++
++
+ def test_a_worker_gets_a_pointer_file_a_row_and_a_wave_snapshot(box, capsys):
+     code, line = box.start(capsys)
+     assert code == 0 and "agent_copy=user" in line

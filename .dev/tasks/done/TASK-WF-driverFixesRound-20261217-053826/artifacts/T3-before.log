@@ -1,0 +1,13 @@
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line, line
+E   AssertionError: ITERPLAN live ok drift=0 keys=2 watchers=2 blockers_unknown=0 changed=no run=iteration-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2103/test_a_ruling_for_another_stor0/runs/iteration-4-20261212-0600
+E   assert (0 == 1)
+_________ test_the_refusal_of_an_unanswered_drift_says_what_answers_it _________
+tests/skills/iteration_plan/test_ongoing_live.py:423: in test_the_refusal_of_an_unanswered_drift_says_what_answers_it
+    assert "a rebuild of the map that changes the file" in line, line
+E   AssertionError: ITERPLAN live failed code=E-ITER-LIVE-STALE message="the last live read found drift (WEB-12: board_value was Iteration 3 and is Iteration 5) and the map and the rulings are unchanged since: rebuild the map or add a ruling, then run live again" run=iteration-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2103/test_the_refusal_of_an_unanswe0/runs/iteration-4-20261212-0600
+E   assert 'a rebuild of the map that changes the file' in 'ITERPLAN live failed code=E-ITER-LIVE-STALE message="the last live read found drift (WEB-12: board_value was Iteratio...on-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2103/test_the_refusal_of_an_unanswe0/runs/iteration-4-20261212-0600'
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_a_ruling_for_another_story_does_not_answer_the_drift_of_this_one
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_the_refusal_of_an_unanswered_drift_says_what_answers_it
+======================= 2 failed, 27 deselected in 1.74s =======================
+rc=0

@@ -1,0 +1,23 @@
+{
+ "agent": "rf-qa",
+ "tag": "ctl-4",
+ "session_id": "dc61108e-0937-4661-8090-7f6970077d88",
+ "n_subagents": 1,
+ "main_cost_usd": 1.1270590000000003,
+ "main_wall_s": 63,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/dc61108e-0937-4661-8090-7f6970077d88/subagents/agent-ac7fc6e2123c0e44d.jsonl",
+ "agentType": "ab-rf-qa-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 4,
+ "tool_calls": 8,
+ "startup_tokens": 69795,
+ "cost_units": 110081,
+ "wall_s": 50.4,
+ "total_in": 333795,
+ "total_out": 7178,
+ "prompt_ok": true,
+ "out_chars": 8195
+}

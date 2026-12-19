@@ -1,0 +1,177 @@
+28cfc4995d4ba3d5cc4149883dddb386448af0f0
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index c75e8614d..609b13e0a 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -67,3 +67,27 @@ Rows added after the second review of Task 7:
+ |---|---|---|---|---|---|
+ | cards.md line 7 | `data/thresholds.json` (`quiet_seconds`: 90), `tests/skills/iteration_plan/test_state.py::test_quiet_timing_comes_from_thresholds_json` | "(`quiet`, 90 seconds)" | the data key is `quiet_seconds` | "(`quiet_seconds` of `data/thresholds.json`, 90 seconds)" | no |
+ | command `argument-hint` (line 9) | the Options table of the same file | lacked `--take-over`, `--amend-config`, `--refresh` | the Usage block and the Options table name all seven flags | the hint lists all seven; `check_options` pins it with a negative per flag | no |
++
++## Section intake.md and snapshot.md (Task 10)
++
++Code read: `scripts/lib/intake.py` (1 to 710), `scripts/lib/config.py` (loader, defaults, closed keys, size and token checks), `scripts/lib/branches.py` (`resolve`, 76 to 112), `scripts/lib/snapshot.py` (1 to 570), `scripts/lib/keys.py`, `scripts/lib/state.py` (run folder, receipts, `ends_0`, `ends_1`), `scripts/iterplan.py` (the `intake` verb 533 to 640, the `pull`, `carryover` and `ongoing` verbs 647 to 770, the not-built path), `data/vocabulary.json`, `data/error-codes.json`. A read-only checker found the candidate drifts; the order of the intake steps, the branch role order and the result line keys were then re-read in the code by the executor (`intake.py:462-500`, `branches.py:76-112`, `iterplan.py:612-629`).
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| intake.md line 3 | `iterplan.py:533-575, 598-600`, `config.py:20` | "the default team file is the install default" | `~/.config/superclaude/iteration-plan.json` for a new run; with `--run` the file recorded in the run; `--session-model` defaults to `ANTHROPIC_MODEL`, else `not reported` | named the default and the flag default | no |
++| intake.md step 1 | `config.py:19, 112-113, 224-229` | closed keys, pointer, shipped example | also an oversized file (the limit is a constant of the loader) and a token-shaped value are refused | added, without stating the number | no |
++| intake.md step 3 | `intake.py:80-139` | a name the config does not list is refused; a renamed repository stops the run | the loop runs over the configured repositories only (`intake.py:86`), so no code refuses an unlisted name; the owner must be the organization and a fork parent of another configured repository is refused (`intake.py:95-101, 131-138`); a resumed run's node id must match (`E-ITER-REPO-RENAMED`) | the unlisted-name clause removed; the other conditions added | no |
++| intake.md step 4 | `intake.py:204-224, 469-470`, `iterplan.py:591` | "the next one by start date" | earliest start strictly after today in the team time zone; none is `E-ITER-NO-ITERATION`; the ending iteration is recorded; `--run` reuses the recorded title | rewritten | no |
++| intake.md steps 5 to 7 (order) | `intake.py:462-500` | engine check was step 7, after roles and watcher facts | the code checks the review engine before it resolves roles and reads watcher facts | the engine check is now step 5, roles step 6, watcher facts and access step 7 | no |
++| intake.md branch roles | `intake.py:355-363, 475-497`, `branches.py:76-112` | "from its identity file" | in-scope repositories only; `daily`, plus the handoff `pr_role` and `read_role` for the handoff home; the identity file `.github/iteration-plan-identity.json`; the team file `branches` only when there is no identity file (both is invalid); a `branch-role` ruling is the last source | rewritten | no |
++| intake.md watcher facts | `intake.py:239-283, 366-450, 498-521` | "watcher facts and the approver rule" | watcher-ready needs the trigger label and the Status, Pipeline and Approved names to resolve; approver rule yes, no or unknown; access only for in-scope repositories; a difference from the team file is recorded | rewritten | no |
++| intake.md result line | `iterplan.py:411-415, 612-629` | five items | count of repositories, approver rule per watched repository, `project_write` (always `unknown`), `run=` and `dir=` | rewritten | no |
++| intake.md ruling command | `iterplan.py:446-453`, `rulings.py:29, 246-259` | `ruling add --kind ... --by <person id>` | `--run` is needed; the key is `<repository key>:<daily\|staging\|release>`; `--source` must hold the approver's own words in double quotes; `--by` is optional and must be the approver | rewritten | no |
++| intake.md amend | `intake.py:654-705`, `vocabulary.json:439-448`, `state.py:578-593` | one ruling per changed key; repository key refused | one ruling per changed top-level key; the old lock is backed up; the first reading wave and every later wave go stale; `schema`, `organization`, `project_number`, `iteration_field`, `run_root` and any repository key but `watched` cannot change; plain `intake --run` on a changed file is invalid; `--amend` needs `--run` | rewritten | no |
++| intake.md stops | `intake.py`, `gh.py:311-315`, `state.py:109-112` | eleven codes | also `E-ITER-GH-READ`, `E-ITER-RUN-NOT-FOUND` and `E-ITER-USAGE` | added | no |
++| intake.md step 8 | `state.py:119-151` | the five files | the folder name (slug and UTC time), `config.lock.json` a byte copy of the resolved file, a taken name is `E-ITER-RUN-LOCKED` | added | no |
++| snapshot.md `pull` | `snapshot.py:76-91, 225-256, 360-380`, `iterplan.py:696-710` | four tsv files and `blocked-by.tsv`; "merged since the ending iteration began"; one live count | seven tsv files in order; the merged cutoff is the start of the iteration holding today (else the target's start, which keeps only open pull requests when the target starts after today); the issue count is per repository and leaves pull requests out, the board count is every item read against the Project's total (`snapshot.py:245, 257`); a mismatch is re-read once before the stop | rewritten | no |
++| snapshot.md `carryover` | `snapshot.py:42-45, 492-570` | copies the "What remains" and "Why" of a closeout note | open issues with the ending iteration on the board; the newest comment with the marker, verdict `not_done` and the full text; list formatting; `needs_route` | rewritten | no |
++| snapshot.md `ongoing` | `snapshot.py:416-488` | "by exact issue number in branch names and pull requests" | an assignee also marks picked up; pull requests close or name by exact number, or by a head branch that holds the branch pattern (`snapshot.py:409-412, 456-473`); branch names only with a `branch_issue_pattern`; the `evidence` column | rewritten | no |
++| snapshot.md keys | `snapshot.py:305-320`, `keys.py:52-53` | every key is `<repository key>-<number>` | a blocker in an unlisted repository is `<owner>/<name>#<number>` | exception added | no |
++| snapshot.md stops | `snapshot.py:185-192, 250-256`, `iterplan.py:647-768`, `state.py:650-723` | four codes | also `E-ITER-RUN-NOT-FOUND`; the extra causes of `E-ITER-SNAPSHOT-COUNT`; a second-page board item gives `E-ITER-GH-READ` with exit 1; `E-ITER-OVERWRITE-REFUSED` only after an earlier stop | rewritten | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+index d2b0d6bb0..56247fd6c 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+@@ -1,22 +1,22 @@
+ # Wave 0: Intake
+ 
+-One verb does the whole wave: `intake [--config <path>] [--iteration "<title>"] [--session-model <model>]`. No run folder exists yet; the verb makes it under the config's `run_root`. The default team file is the install default of the config loader. Nothing is written until every read below has passed.
++One verb does the whole wave: `intake [--config <path>] [--iteration "<title>"] [--session-model <model>]`. No run folder exists yet; the verb makes it under the config's `run_root`. For a new run the default team file is `~/.config/superclaude/iteration-plan.json`, the install default of the config loader; with `--run` it is the file recorded in the run. `--session-model` defaults to the `ANTHROPIC_MODEL` variable, else `not reported`. Nothing is written until every read below has passed.
+ 
+-1. Load and check the team file: closed keys, a pointer file followed one level, the shipped example refused as it stands.
++1. Load and check the team file: closed keys, a file larger than the loader accepts or holding a token-shaped value refused, a pointer file followed one level, the shipped example refused as it stands.
+ 2. Check `gh` is signed in and that its account is the configured writer.
+-3. Read each configured repository live: full name, node id, default branch. A name the config does not list is refused, and a renamed repository stops the run.
+-4. Read the Project, its fields and the target iteration (`--iteration`, else the next one by start date). Record the choice.
+-5. Resolve each repository's branch roles from its identity file. A role never comes from the live default branch.
+-6. Read the watcher facts and the approver rule of each watched repository, and each person's live access.
+-7. Check that `superclaude --version` runs and that `superclaude review --help` lists `merge`, `ledger` and `fixcheck`. The review loop has no fallback.
+-8. Make the run folder: `config.lock.json`, `facts.json`, `record.md` (a stub that lists the unbuilt waves), `state.json` and the run lock.
++3. Read each configured repository live: full name, node id, default branch. The owner must be the configured organization, and a repository that is the fork parent of another configured one is refused (both are `E-ITER-REPO-REFUSED`). A renamed repository stops the run, and so does a node id that differs from the one a resumed run recorded (`E-ITER-REPO-RENAMED`).
++4. Read the Project, its fields and its Iteration field. The target is the exact `--iteration` title, else the iteration with the earliest start after today in the team time zone; none is `E-ITER-NO-ITERATION`. Record the choice, and the ending iteration (the one whose dates hold today) in `facts.json`. On `intake --run` the recorded title is reused when `--iteration` is absent.
++5. Check that `superclaude --version` runs and that `superclaude review --help` lists `merge`, `ledger` and `fixcheck`. The review loop has no fallback.
++6. For each in-scope repository, resolve the `daily` role (and, for the handoff home, the handoff `pr_role` and `read_role`) from the identity file `.github/iteration-plan-identity.json` on the default branch. Only a repository with no identity file uses the `branches` map of the team file (a repository with both is `E-ITER-CONFIG-INVALID`). A role that neither gives is resolved by an approver `branch-role` ruling, and the last ruling for the key wins. A role never comes from the live default branch.
++7. For each watched repository, read the watcher facts and the approver rule: the repository is watcher-ready when the trigger label exists and every configured Status, Pipeline and Approved name resolves live, and the approver rule is `yes`, `no` or `unknown`, read from the approver lists on the daily branch (`unknown` when there is no daily branch or no list can be read). Read each person's live access for the in-scope repositories; a difference from the team file is recorded, not refused.
++8. Make the run folder: `config.lock.json` (a byte copy of the resolved team file), `facts.json`, `record.md` (a stub that lists the unbuilt waves), `state.json` and the run lock. The folder name is a slug of the iteration title and the UTC time; a name that already exists is `E-ITER-RUN-LOCKED`.
+ 
+-Print the result line to the person: iteration, repositories, watcher-ready repositories, approver rule, review engine.
++Print the result line to the person: the iteration, the number of repositories, the watcher-ready repositories, the approver rule of each watched repository, `project_write` (always `unknown`), the review engine, and `run=` and `dir=`.
+ 
+ ## Waits and changes
+ 
+-- A role that resolved nowhere exits 5 with one `DECISION NEEDED:` line naming the repository and the role. The answer is an approver ruling: `ruling add --kind branch-role --key <repository>:<role> --value <branch> --reason <text> --source <the approver's words> --by <person id>`, then `intake --run <run dir>` again.
+-- The team file changed during a run: `intake --run <run dir> --amend`. It records one `config-change` ruling per changed key and marks only the waves those keys feed as stale. A change to a repository key the run cannot take in is `E-ITER-CONFIG-INVALID`.
++- A role that resolved nowhere exits 5 with one `DECISION NEEDED:` line naming the repository and the role. The answer is an approver ruling: `ruling add --run <run dir> --kind branch-role --key <repository key>:<daily|staging|release> --value <branch> --reason <text> --source "<the approver's own words, in double quotes>"` (`--by <approver id>` is optional and, when given, must be the approver), then `intake --run <run dir>` again.
++- The team file changed during a run: `intake --run <run dir> --amend` (`--run` is required; plain `intake --run` on a changed file is `E-ITER-CONFIG-INVALID`). It records one `config-change` ruling per changed top-level key, backs up the old `config.lock.json`, and marks stale the first wave that reads each changed key and every later wave. `schema`, `organization`, `project_number`, `iteration_field`, `run_root` and every repository key other than `watched` cannot change in a run: that is `E-ITER-CONFIG-INVALID`.
+ - `--resume <run-id>` finds the run folder `<run root>/<run-id>`: the run root is the `run_root` of the team file, or `~/.local/state/superclaude/iteration-plan/runs` when the file names none, and `--config` is refused with `--resume`. An unknown id is `E-ITER-RUN-NOT-FOUND`. Every built verb that has a run prints the absolute run folder as `dir=` (a verb not built in this version prints only `message=`); use that value as `<run dir>`. A second session adds `worker --take-over`.
+ 
+ ## Ends when
+@@ -25,4 +25,4 @@ The four files above exist and the `intake` receipt is `ok` (gate G1: config, ac
+ 
+ ## Stops
+ 
+-`E-ITER-CONFIG-MISSING`, `E-ITER-CONFIG-INVALID`, `E-ITER-GH-AUTH`, `E-ITER-WRITER`, `E-ITER-REPO-REFUSED`, `E-ITER-REPO-UNREADABLE`, `E-ITER-REPO-RENAMED`, `E-ITER-PROJECT-FIELD`, `E-ITER-NO-ITERATION`, `E-ITER-NO-REVIEW-ENGINE`, `E-ITER-RUN-LOCKED`. Each prints the result block of `refs/return-contract.md`; `E-ITER-ROLE-UNRESOLVED` is the wait above and prints none.
++`E-ITER-CONFIG-MISSING`, `E-ITER-CONFIG-INVALID`, `E-ITER-GH-AUTH`, `E-ITER-WRITER`, `E-ITER-REPO-REFUSED`, `E-ITER-REPO-UNREADABLE`, `E-ITER-REPO-RENAMED`, `E-ITER-PROJECT-FIELD`, `E-ITER-NO-ITERATION`, `E-ITER-NO-REVIEW-ENGINE`, `E-ITER-RUN-LOCKED`, `E-ITER-GH-READ` (a live read failed three times, exit 3), `E-ITER-RUN-NOT-FOUND` (the `--run` folder is not a run) and `E-ITER-USAGE` (`--amend` without `--run`). Each prints the result block of `refs/return-contract.md`, except `E-ITER-USAGE`; `E-ITER-ROLE-UNRESOLVED` is the wait above and prints none.
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
+index 952f25366..712faab64 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
+@@ -2,11 +2,11 @@
+ 
+ Three verbs, in this order, each with `--run <run dir>`:
+ 
+-1. `pull`: reads every configured repository (open issues, plus the pull requests that are open or were merged since the ending iteration began) and the Project's items, then counts again live. Only when the second count agrees does it write `snapshot/<stamp>/`, `keys.tsv`, `known.tsv`, `board.tsv`, `blocked-by.tsv` and, last, `snapshot/current`. A failed or partial pull leaves the earlier snapshot current. A count that disagrees is `E-ITER-SNAPSHOT-COUNT` (exit 1): run `pull` again.
+-2. `carryover`: from the current snapshot, finds the issues carried over from the ending iteration and writes `carryover.tsv`. For an issue whose comments hold a closeout not-done note, it copies the "What remains" list and the "Why" into the row and marks "needs status note: no". An issue without the note, or one whose marker names another verdict, gets no copy.
+-3. `ongoing`: finds work already picked up, by exact issue number in branch names and pull requests, and writes `ongoing.tsv`.
++1. `pull`: reads every configured repository (open issues, plus the pull requests that are open or were merged on or after the start date of the ending iteration, which is the iteration holding today; when none holds today it is the target iteration's start date, so a target that starts after today keeps only open pull requests) and all the Project's items, then counts again live: for every configured repository the open issues read are compared with a live GraphQL count (pull requests are not counted there), and all the board items read, pull request items included, with the Project's own total. On a mismatch `pull` reads everything once more by itself, and only when that second round also disagrees is it `E-ITER-SNAPSHOT-COUNT` (exit 1): run `pull` again. Only when the counts agree does it write `snapshot/<stamp>/` (four JSON files), then `keys.tsv`, `issues.tsv`, `board.tsv`, `fields.tsv`, `parents.tsv`, `blocked-by.tsv` and `known.tsv` in the run folder, and last `snapshot/current`. `blocked-by.tsv` covers the in-scope repositories only, and a blocker list GitHub refuses to give is recorded as `unknown`, never as no blocker. A failed or partial pull leaves the earlier snapshot current.
++2. `carryover`: from the current snapshot and `board.tsv`, writes `carryover.tsv`, one row per open issue of an in-scope repository whose board Iteration is the ending iteration (no rows when no iteration holds today). The comments are read live. The newest comment that holds the closeout marker with the verdict `not_done` and the full text ("What remains", "Why", "The issue stays open.") supplies the "What remains" list (bullets removed, joined with ` | `) and the "Why", and sets "needs status note" to no. An issue without that comment, or one whose marker names another verdict, gets no copy. The file also records `needs_route`: yes when a merged pull request names the issue.
++3. `ongoing`: for every open issue of an in-scope repository, writes one row to `ongoing.tsv` and marks it picked up when any of three things shows: the issue has an assignee; a pull request of the snapshot closes or names it by exact number (`#12` or `owner/repo#12`, so 12 never matches 123), or has a head branch that holds the repository's branch pattern with the number; or a remote branch name holds the repository's branch pattern with the number put in, followed by `-` or the end of the name. Branch names are read only for a repository that has a `branch_issue_pattern` (the identity file first, then the team file). The `evidence` column says which showed.
+ 
+-Every key in these files is `<repository key>-<number>`, resolved only against its own repository. A key never resolves against another repository.
++Every issue key in these files is `<repository key>-<number>`, resolved only against its own repository. A key never resolves against another repository. The one exception is a blocker in a repository the team file does not list: `blocked-by.tsv` names it `<owner>/<name>#<number>`.
+ 
+ `pull --refresh` belongs to wave R and is not built in this version.
+ 
+@@ -16,6 +16,6 @@ Every key in these files is `<repository key>-<number>`, resolved only against i
+ 
+ ## Stops
+ 
+-`E-ITER-GH-READ` (a read failed three times, exit 3), `E-ITER-SNAPSHOT-COUNT` (exit 1, not a stop), `E-ITER-RUN-LOCKED`, `E-ITER-OVERWRITE-REFUSED`.
++`E-ITER-GH-READ` (a read failed three times, exit 3; a board item whose field values spill onto a second page also gives this code, with exit 1), `E-ITER-SNAPSHOT-COUNT` (exit 1, not a stop; `carryover` and `ongoing` also give it when there is no complete snapshot, `carryover` when the board read is incomplete, and `ongoing` when its row count differs from the open in-scope issues), `E-ITER-RUN-LOCKED`, `E-ITER-RUN-NOT-FOUND` (the run has no `facts.json`: run intake first) and `E-ITER-OVERWRITE-REFUSED` (only when an earlier wave already stopped the run).
+ 
+ Every call of this wave is a read. A write call through the wrapper is refused, and the tests scan the calls.
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index e7e5ea847..49e251cba 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -588,6 +588,37 @@ def check_copied_values(skill: Path) -> None:
+     assert seen_levels and seen_statuses, "the write plan copies no level and no Status"
+ 
+ 
++# -- the checkers: conditions of the refs that the drift sweep read against the code -------------------------
++
++
++# One key phrase per sentence a ref states about what the code enforces (a condition, a default, a stop). Each is a sentence
++# the sweep of I-2c corrected, so a revert or a later edit that drops it fails the ref check. A phrase that is not in its ref
++# fails with the ref name, so the phrase list cannot drift from the text either.
++REF_PHRASES: dict[str, list[str]] = {
++    "intake.md": [
++        "The owner must be the configured organization",
++        "(a repository with both is `E-ITER-CONFIG-INVALID`)",
++        "A role that neither gives is resolved by an approver `branch-role` ruling",
++        "plain `intake --run` on a changed file is `E-ITER-CONFIG-INVALID`",
++        "and every repository key other than `watched` cannot change in a run",
++    ],
++    "snapshot.md": [
++        "On a mismatch `pull` reads everything once more by itself",
++        "`keys.tsv`, `issues.tsv`, `board.tsv`, `fields.tsv`, `parents.tsv`, `blocked-by.tsv` and `known.tsv`",
++        "The newest comment that holds the closeout marker with the verdict `not_done`",
++        "a pull request of the snapshot closes or names it by exact number",
++        "`E-ITER-RUN-NOT-FOUND` (the run has no `facts.json`: run intake first)",
++    ],
++}
++
++
++def check_ref_phrases(skill: Path) -> None:
++    for name, phrases in REF_PHRASES.items():
++        text = (skill / "refs" / name).read_text(encoding="utf-8")
++        for phrase in phrases:
++            assert phrase in text, f"refs/{name} no longer states `{phrase}`"
++
++
+ # -- the checkers: text rules -----------------------------------------------------
+ 
+ 
+@@ -832,6 +863,10 @@ def test_the_levels_and_status_words_the_ref_copies_are_in_the_data() -> None:
+     check_copied_values(SKILL_DIR)
+ 
+ 
++def test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs() -> None:
++    check_ref_phrases(SKILL_DIR)
++
++
+ def test_no_source_tree_path_no_wide_dash_no_orca_command_no_write_verb() -> None:
+     check_text_rules(SKILL_DIR)
+ 
+@@ -1404,6 +1439,18 @@ def test_a_changed_check_range_in_the_code_fails_the_map_check(copy: Path) -> No
+         check_map_table(copy)
+ 
+ 
++@pytest.mark.parametrize(
++    "name,phrase",
++    [(n, p) for n, ps in REF_PHRASES.items() for p in ps],
++)
++def test_a_corrected_sentence_dropped_from_a_ref_fails_the_ref_check(
++    copy: Path, name: str, phrase: str
++) -> None:
++    _edit(copy / "refs" / name, phrase, "")
++    with pytest.raises(AssertionError, match=f"refs/{name} no longer states"):
++        check_ref_phrases(copy)
++
++
+ @pytest.mark.parametrize(
+     "cid,phrase",
+     [(c, p) for c, ps in MAP_CONDITIONS.items() for p in ps],

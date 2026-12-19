@@ -1,0 +1,80 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 62 items
+
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_prep_skill_has_no_wave_after_the_pull_request PASSED [  1%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_prep_skill_ends_at_the_open_clean_pull_request_and_prints_no_command PASSED [  3%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_a_merged_prep_pr_in_wave_1_is_printed_and_ends_the_run PASSED [  4%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_prep_command_says_prep_is_not_run_after_the_merge PASSED [  6%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_wave_3_of_the_prep_skill_reads_back_three_fields_and_gives_the_held_draft_sentence PASSED [  8%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_return_contract_of_the_prep_skill_takes_the_pull_request_words_from_wave_3 PASSED [  9%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command FAILED [ 11%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_regression_pin_neither_prep_file_holds_a_command_of_the_pull_request_tool PASSED [ 12%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_release_testing_runs_the_merge_check_as_its_first_step PASSED [ 14%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_release_testing_stops_when_the_prep_check_does_not_pass PASSED [ 16%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_release_testing_command_names_the_merge_check PASSED [ 17%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_promote_sh_no_longer_sends_a_person_back_to_prep_after_the_merge PASSED [ 19%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_release_procedure_says_prep_is_not_run_again_after_the_merge PASSED [ 20%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_the_pipeline_and_user_guide_describe_the_merge_check_as_release_testings PASSED [ 22%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_recheck_the_default_commit_is_the_prep_merge_commit_everywhere PASSED [ 24%]
+tests/skills/test_release_prep_ends_at_open_pr.py::test_recheck_2_no_guide_still_says_the_default_is_the_development_tip PASSED [ 25%]
+tests/skills/test_release_prep_recovery.py::test_every_item_title_of_the_skill_and_the_ref_is_a_bold_item_title_of_step_2 PASSED [ 27%]
+tests/skills/test_release_prep_recovery.py::test_the_legs_named_in_the_ref_equal_the_legs_of_the_script PASSED [ 29%]
+tests/skills/test_release_prep_recovery.py::test_the_stopped_line_of_the_skill_matches_the_script_shape_for_every_code PASSED [ 30%]
+tests/skills/test_release_prep_recovery.py::test_the_stage_commit_and_pathspec_bullets_equal_the_pinned_strings PASSED [ 32%]
+tests/skills/test_release_prep_recovery.py::test_the_error_table_has_a_row_for_each_scenario PASSED [ 33%]
+tests/skills/test_release_prep_recovery.py::test_the_command_lists_the_same_stop_codes_as_the_skill PASSED [ 35%]
+tests/skills/test_release_prep_recovery.py::test_the_rerun_sentences_agree_with_the_script PASSED [ 37%]
+tests/skills/test_release_prep_recovery.py::test_the_skill_routes_a_committed_prep_to_the_docs_update_and_a_synced_one_to_wave_3 PASSED [ 38%]
+tests/skills/test_release_prep_recovery.py::test_the_scope_leg_decides_the_pathspec_commit PASSED [ 40%]
+tests/skills/test_release_prep_recovery.py::test_the_skill_has_the_extended_metadata_comment_and_no_unused_placeholder PASSED [ 41%]
+tests/skills/test_release_prep_recovery.py::test_wave_3_takes_the_head_branch_from_git_and_stops_on_an_empty_answer PASSED [ 43%]
+tests/skills/test_release_prep_recovery.py::test_the_check_of_the_final_content_is_release_testings_and_not_a_wave_of_prep PASSED [ 45%]
+tests/skills/test_release_prep_recovery.py::test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit PASSED [ 46%]
+tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[version_format] PASSED [ 48%]
+tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[version_files] PASSED [ 50%]
+tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[unreleased_empty] PASSED [ 51%]
+tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[section_ok] PASSED [ 53%]
+tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[entries_kept] PASSED [ 54%]
+tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[tag_absent] PASSED [ 56%]
+tests/skills/test_release_prep_recovery.py::test_the_notes_repair_wording_does_not_call_a_subscript_a_placeholder PASSED [ 58%]
+tests/skills/test_release_prep_recovery.py::test_the_page_tells_a_by_hand_reader_the_path_limited_commit PASSED [ 59%]
+tests/skills/test_release_prep_recovery.py::test_the_commit_row_says_no_prep_commit_exists_and_the_submit_row_says_both_commits_stay PASSED [ 61%]
+tests/skills/test_release_prep_recovery.py::test_the_ref_scope_paragraph_names_the_docs_check_and_the_docs_commit_paths PASSED [ 62%]
+tests/skills/test_release_prep_recovery.py::test_the_ref_says_a_failing_docs_check_is_never_repaired_by_prep PASSED [ 64%]
+tests/skills/test_release_prep_protocol.py::test_frontmatter_name_and_tools PASSED [ 66%]
+tests/skills/test_release_prep_protocol.py::test_required_sections_exist PASSED [ 67%]
+tests/skills/test_release_prep_protocol.py::test_the_stop_codes_of_the_error_table_equal_those_in_the_text PASSED [ 69%]
+tests/skills/test_release_prep_protocol.py::test_check_runs_before_commit PASSED [ 70%]
+tests/skills/test_release_prep_protocol.py::test_the_check_runs_again_after_staging_and_before_the_commit PASSED [ 72%]
+tests/skills/test_release_prep_protocol.py::test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title PASSED [ 74%]
+tests/skills/test_release_prep_protocol.py::test_the_text_names_the_stop_sentence PASSED [ 75%]
+tests/skills/test_release_prep_protocol.py::test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version PASSED [ 77%]
+tests/skills/test_release_prep_protocol.py::test_the_call_rules_say_the_lines_above_the_last_line_are_evidence_to_show_the_owner PASSED [ 79%]
+tests/skills/test_release_prep_protocol.py::test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it PASSED [ 80%]
+tests/skills/test_release_prep_protocol.py::test_the_only_slash_commands_in_the_waves_are_pr_submit_and_release_prep PASSED [ 82%]
+tests/skills/test_release_prep_protocol.py::test_no_real_branch_name_and_no_other_source_path PASSED [ 83%]
+tests/skills/test_release_prep_protocol.py::test_no_em_or_en_dash PASSED [ 85%]
+tests/skills/test_release_prep_protocol.py::test_the_skill_never_pushes_merges_or_posts_by_itself PASSED [ 87%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[REFUSED] PASSED [ 88%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PREP_PR_OPEN] PASSED [ 90%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PROPOSED] PASSED [ 91%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PREP_IN_PROGRESS] PASSED [ 93%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[PREP_PR_MERGED] PASSED [ 95%]
+tests/skills/test_release_prep_protocol.py::test_the_waves_route_by_the_words_of_the_script[CHECK_FAILED] PASSED [ 96%]
+tests/skills/test_release_prep_protocol.py::test_wave_1_stops_a_no_version_run_whatever_the_state_word PASSED [ 98%]
+tests/skills/test_release_prep_protocol.py::test_wave_1_forwards_the_owner_pr_number_and_there_is_no_wave_4 PASSED [100%]
+
+=================================== FAILURES ===================================
+__ test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command ___
+tests/skills/test_release_prep_ends_at_open_pr.py:132: in test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command
+    assert NO_RELAY_BULLET in skill_will_not
+E   AssertionError: assert 'Repeat, in any sentence or in the `next:` field, a command, flag or snippet that pr-submit or another skill printed, or build one from its text; say in words what the owner does.' in '## Will Not Do - Push, merge, tag, approve or use `--admin`; pr-submit pushes the prep branch and the owner merges. - Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run (for the docs or for anything after the merge). - Run again after the merge, or run `check --pr`: that check belongs to release testing. - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the owner types it), or make a worktree or a checkout. - Post to GitHub except through pr-submit, or ask the owner a question. - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched. - Write a status or escalation sentence of its own beyond the three sentences above the result line.'
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_prep_ends_at_open_pr.py::test_both_will_not_lists_and_the_outputs_paragraph_ban_relaying_a_command - AssertionError: assert 'Repeat, in any sentence or in the `next:` field, a command, flag or snippet that pr-submit or another skill printed, or build one from its text; say in words what the owner does.' in '## Will Not Do - Push, merge, tag, approve or use `--admin`; pr-submit pushes the prep branch and the owner merges. - Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run (for the docs or for anything after the merge). - Run again after the merge, or run `check --pr`: that check belongs to release testing. - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the owner types it), or make a worktree or a checkout. - Post to GitHub except through pr-submit, or ask the owner a question. - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched. - Write a status or escalation sentence of its own beyond the three sentences above the result line.'
+========================= 1 failed, 61 passed in 0.49s =========================
+rc=1

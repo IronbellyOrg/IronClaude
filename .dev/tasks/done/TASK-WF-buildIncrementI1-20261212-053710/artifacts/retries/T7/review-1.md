@@ -1,0 +1,4 @@
+14a149d351809595080ea197e6d5f809d777c66a tree=3bb1cd1491c0b01076984b03bc7817178ff6cb19
+AC marks (reviewer): T7.AC1 met (test_shared_code_import.py); T7.AC2 met (test_driver.py); T7.AC3 met (test_rulings.py driver cases).
+F1.1 sev=blocking trigger=B1 ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:178 anchor="`--rebuild` backups" chk=n,n,n,y family=driver-promise-without-code-path first=start origin=new: the driver has no --rebuild flag and never calls state.check_overwrite or state.backup_before
+F1.2 sev=blocking trigger=B1 ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:163 anchor="a hashed receipt per verb" chk=n,n,n,y family=driver-promise-without-code-path first=start origin=new: ruling list, quiet and every refused call write no receipt

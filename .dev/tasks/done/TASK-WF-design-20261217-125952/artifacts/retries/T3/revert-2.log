@@ -1,0 +1,12 @@
+MOVED ./artifacts/t3-green.log -> .dev/tasks/to-do/TASK-WF-design-20261217-125952/artifacts/retries/T3/artifacts-2/t3-green.log
+MOVED ./artifacts/t3-red-fix.log -> .dev/tasks/to-do/TASK-WF-design-20261217-125952/artifacts/retries/T3/artifacts-2/t3-red-fix.log
+MOVED ./artifacts/t3-red.log -> .dev/tasks/to-do/TASK-WF-design-20261217-125952/artifacts/retries/T3/artifacts-2/t3-red.log
+SWEEP refs/superclaude/implement/TASK-WF-design-20261217-125952/retry/T3/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py
+RESTORED src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+RESTORED src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+RESTORED tests/skills/test_post_release_anchor.py
+RESTORED tests/skills/test_post_release_manifest.py
+DONE
+rc=0

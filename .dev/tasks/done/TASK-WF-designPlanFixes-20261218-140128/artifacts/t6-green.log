@@ -1,0 +1,13 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py tests/skills/test_release_testing_baselines.py -q
+.......                                                                  [100%]
+
+============================= 173 passed in 30.39s =============================
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_e2e_install.py tests/skills/test_worker_contract.py -q
+
+============================ 1680 passed in 34.00s =============================
+$ uv run ruff check tests/skills/test_release_testing_build_template.py
+All checks passed!
+$ promote.sh unchanged (empty git diff --stat):
+$ lines of docs/testing/release/a6-baseline.md that name build-template (none):
+0
+done

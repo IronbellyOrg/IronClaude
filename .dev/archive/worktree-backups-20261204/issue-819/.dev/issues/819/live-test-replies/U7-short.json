@@ -1,0 +1,11 @@
+{
+  "id": "local",
+  "ok": false,
+  "error": {
+    "code": "invalid_argument",
+    "message": "Missing required --agent"
+  },
+  "_meta": {
+    "runtimeId": null
+  }
+}

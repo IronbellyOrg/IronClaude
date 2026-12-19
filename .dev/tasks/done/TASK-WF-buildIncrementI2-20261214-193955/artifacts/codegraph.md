@@ -1,0 +1,2 @@
+run state (Wave 0 step 9): index_state=unresolved access=none checked_at=2026-12-14T19:44:28Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2 projectPath=/home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+graph:unresolved codegraph status lists 187370 references from an interrupted index run; no codegraph call this run, the Grep/Read floor serves every step

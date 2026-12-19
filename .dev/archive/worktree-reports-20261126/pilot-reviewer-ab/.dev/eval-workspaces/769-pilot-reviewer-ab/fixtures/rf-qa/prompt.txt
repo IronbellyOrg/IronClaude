@@ -1,0 +1,11 @@
+QA phase: synthesis-gate (pre-assembly quality gate).
+Topic context: how the daily digest collects and renders items, and what must change to cap items per source.
+Research directory: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/research/
+Synthesis directory: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/
+Files to verify: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/synth-01-report.md
+Request the report must satisfy: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/REQUEST.md
+Source code under review: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/repo/digest/
+Verification criteria: apply your full synthesis-gate checklist. Also report any violation of the project's own written rules that you find in the work under review.
+Fix authorization: report only, do not fix. Do not modify any file.
+You cannot write files in this run. Return your whole QA report (Overall Verdict, Items Reviewed, Issues Found, Summary) as your final message instead of writing it to a file.
+No team context; no assigned_files list.

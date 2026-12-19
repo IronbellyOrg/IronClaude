@@ -1,0 +1,34 @@
+[
+  {
+    "variant": "variant-1",
+    "id": "CLR-1",
+    "pass_1_verdict": "NOT MET",
+    "pass_1_evidence": "Risks section: 'a strict reading of \"prints no command\" might object.' uses the banned hedge 'might'; 'A model may keep its habit' is also hedged. Searched sections: Problem statement, Proposed change, Risks.",
+    "pass_2_verdict": "MET",
+    "pass_2_evidence": "Proposed bullet is directive: 'Read back only `status`, `pr_url` and `merge_guard`... no command it names is repeated, copied or rebuilt'."
+  },
+  {
+    "variant": "variant-2",
+    "id": "CLR-1",
+    "pass_1_verdict": "MET",
+    "pass_1_evidence": "Proposed text is exact ('prep reads back only `merge_guard` and `merge_guard_live` and repeats nothing else of its report or instruction text'); no 'should consider', 'might' or 'as appropriate' found in sections Proposed change, Risks, Test plan.",
+    "pass_2_verdict": "NOT MET",
+    "pass_2_evidence": "Proposed change: 'or `merge_guard_live` shows a draft' does not say what value counts as a draft, and Risks give a conditional fallback: 'if so drop the clause after the semicolon'. Ambiguous trigger for the added sentence."
+  },
+  {
+    "variant": "variant-2",
+    "id": "CLR-4",
+    "pass_1_verdict": "MET",
+    "pass_1_evidence": "'merge_guard' and 'merge_guard_live' are placed as 'result fields' (Evidence: 'pr-submit `SKILL.md:283-284` exposes `merge_guard` and `merge_guard_live` as result fields'), and the proposal states 'or `merge_guard_live` shows a draft', and the clear command is defined in the Problem statement.",
+    "pass_2_verdict": "NOT MET",
+    "pass_2_evidence": "No evidence found, searched sections: Problem statement, Proposed change, Evidence. `merge_guard_live`, `DOCS_SYNC` and `PREP_PR_OPEN` are used without a definition on first use."
+  },
+  {
+    "variant": "variant-2",
+    "id": "RISK-5",
+    "pass_1_verdict": "NOT MET",
+    "pass_1_evidence": "No evidence found, searched sections: Risks, Test plan. The only runtime check is 'Pending, not performed: the live re-run.' with no stated observation; the new test checks text presence, not whether a command is relayed.",
+    "pass_2_verdict": "MET",
+    "pass_2_evidence": "Test plan: new test on Wave 3 read-back and fixed sentence; 'Pending, not performed: the live re-run'."
+  }
+]

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildIncrementC1-20261214-150147
+plan_path: ./TASK-WF-buildIncrementC1-20261214-150147.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-buildIncrementC1-20261214142856/REPORT.md
+unresolved: ["the plan review ran degraded: no blind calibration, no adversarial debate, no evidence-validator agent (see REPORT.md, Degraded components)", "review 3 of 3 left one Medium finding (M1: build_real_i1_run needs the pytest fixtures and must import the planning replay only inside the loader isolation context) and the Medium findings N2 to N5 of review 2 stand as follow-up candidates, not repaired", "the first reflect round counted 11 blocking findings (regenerated once); two of them (the worker verb of the planning skill lacks the step interface the design says C-1 needs, and the pending-read table in test_api_facts.py) are the request's own ordered decisions, stated in the plan Constraints and not resolved by it"]
+remediation_route: surgical
+supersedes: TASK-WF-buildIncrementC1-20261214-144748
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 2}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: c9c8e5cb7109d0ce245993ef9a5c988b993be3b626ea7a6fc3e2b64a7a8b6169

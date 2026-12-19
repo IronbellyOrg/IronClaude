@@ -1,0 +1,12 @@
+HC1 negative witness (unfixed code, HEAD b358d1559, captured in the troubleshoot run for issue 1443)
+
+Command: uv run python replay_tick.py live-payload-reduced.json
+(both files are in this folder; replay_tick.py calls the production functions observation.observe and pending.tick with a temporary state folder and a recording sender)
+
+Output on the unfixed code:
+observe -> Observation complete = False
+tick outcome = not_seeded | sends = 0 | state file written = False
+
+Cross-check on the same reduced payload (unfixed code): 13 of 23 rows unread
+(11 settled rows with the contract gap text "worktree removed: contract gone", 2 settled rows with the exit note only).
+The full live payload gave the same result (Run K of the troubleshoot observation file): not_seeded.

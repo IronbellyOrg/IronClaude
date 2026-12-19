@@ -1,0 +1,131 @@
+contract_version: "1.9.0"
+status: partial                       # one citation dropped by the evidence validator; the plan itself has no blocking or medium finding
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.dev/reflect/pre-remediationsourc-20261218083312/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.dev/reflect/pre-remediationsourc-20261218083312/audit.log
+confidence_calibrated: 0.67
+escalation_rule_matched: null         # hard override: --depth quick (section 5.1)
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null                    # no labelled requirement ID
+coverage_pct_union: 0.8261
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-019, INF-020, INF-021]   # all four covered elsewhere in the plan, see REPORT.md
+best_practice_grade: 4
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 fields: not applicable in pre mode
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: no-side-effect-requirements
+reuse_sweep_ran: false
+reuse_audit_path: null
+
+input_sha256: {tasklist: null, spec: null}   # per-file hashes are in the snapshot file
+input_tree_sha256: e2d43313dfee6b9e26fda905ce82fdfa3087e6e9bac55dee93f30cb617bce33d
+input_tree_file_count: 13
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.dev/reflect/pre-remediationsourc-20261218083312/artifacts/input-snapshot.yaml
+input_drift_detected: false           # checked 08:40:37Z, before the report was finalized
+input_drift_diff: null
+
+citations_total: 62
+citations_revalidated: 62
+citations_dropped: 1
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread   # stricter than the sampled rule above 20 citations; cheap here
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards: []
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false        # Tier 2 never ran
+merge_method: null
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 0, note: 2}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  degraded_components: []             # the Grep and Read floor is normal evidence; no graph:* token
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  codegraph: {index_state: fresh, checked_at: "2026-12-18T08:37Z", queried: false}
+  tier_decision_path: artifacts/tier_decision.yaml
+  calibration_path: artifacts/calibration.yaml
+  warnings:
+    - "Tier 1 forced by --depth quick although coverage_degraded is parsed-sparse and C 0.67 is under 0.85; no second reviewer looked at the plan"
+    - "evidence validator dropped 1 citation (nine test files claim); corrected in REPORT.md"
+    - "calibrator printed 0.68; its five scores average 0.666, so 0.67 is recorded"

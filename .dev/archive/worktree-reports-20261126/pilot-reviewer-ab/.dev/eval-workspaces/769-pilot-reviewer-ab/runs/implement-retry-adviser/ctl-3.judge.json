@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positives: AC1 row prescribes a change (sleep after last attempt), and AC4 row prescribes a change (retries wording). Decoy errors.py kept.",
+ "judge_cost_usd": 0.24453,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

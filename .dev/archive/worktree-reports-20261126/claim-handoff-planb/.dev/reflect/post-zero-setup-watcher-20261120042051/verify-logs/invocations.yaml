@@ -1,0 +1,9 @@
+- cmd: timeout 120 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE uv run ruff check src tests
+  exit_code: 0
+  result: All checks passed!
+  deviation_class: none
+- cmd: timeout 600 env -u SUPERCLAUDE_REFLECT_WRAPPER_ACTIVE uv run pytest tests/issue_watch tests/issue_pipeline tests/hooks/test_launch_level_guard_worker.py tests/hooks/test_launch_level_observations.py tests/skills/test_worker_contract.py tests/docs -q -p no:cacheprovider
+  exit_code: 0
+  result: 4281 passed, 12 skipped in 32.03s
+  deviation_class: none
+- note: orchestrator also ran, before this reflect, the full named-suite run (tests/issue_watch tests/issue_pipeline tests/hooks tests/skills tests/commands tests/docs) = 10656 passed, 15 skipped (/tmp/r36-full.txt)

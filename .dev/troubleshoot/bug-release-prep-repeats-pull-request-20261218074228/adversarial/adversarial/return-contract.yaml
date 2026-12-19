@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.dev/troubleshoot/bug-release-prep-repeats-pull-request-20261218074228/adversarial/merged-output.md"
+  convergence_score: 0.875
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/fix-1448-prep-no-relayed-command/.dev/troubleshoot/bug-release-prep-repeats-pull-request-20261218074228/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-3 (fix-3, test-strategy lens; session model, no agent spec)"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    - "depth quick: Round 2, Round 2.5 (invariant probe) and Round 3 skipped by design; unaddressed_invariants is empty because the probe did not run"
+    - "unresolved_conflicts counts C-004 and X-003, which advocates split by letter; both are settled in refactor-plan.md (Change 2 and Change 5)"
+    - "base-selection.md passed validate_scoring.py --report with the original candidate manifest (exit 0, output in validated-scoring.json)"
+    - "after the merge the parent corrected two stale statements in merged-output.md (the SKILL.md:80 pin note and a Tier 1 reference); both edits carry a provenance comment or are plain wording fixes"

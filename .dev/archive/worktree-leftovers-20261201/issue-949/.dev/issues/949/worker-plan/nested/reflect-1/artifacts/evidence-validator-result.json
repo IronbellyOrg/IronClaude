@@ -1,0 +1,16 @@
+{
+  "dropped_ids": ["F025"],
+  "revalidated": 136,
+  "reasons": {"F025": "plan line 104 (Task 6) is the acceptance for two concurrent marks to start-reserved, so it contradicts the claim that no task tests a two-coordinator race as written (M-F6)."},
+  "weak": {
+    "F004 (M-F1)": "plan:85 shows create-time hashing only; the claim is the absence of an H2 recheck, which no line can show.",
+    "F008 (M-F2)": "brief.py:76-78 shows the section lookup; the governed read of sections[\"launch\"] is plan:111, cited in the claim text.",
+    "F030 (M-F8)": "plan:115 is the Task 7 build check; the red-suite statement rests on plan:117, also cited.",
+    "F045 (M-F12)": "plan:77 was the wrong line; corrected to plan:75.",
+    "F048 (M-F13)": "source.md:84 was the wrong line; corrected to source.md:85 (the outcome row).",
+    "F057 (M-F16)": "source.md:239 covers the wider crash window (pending to worker-start); claim reworded and tagged [INFERRED].",
+    "F070 (M-F20)": "source.md:154 covers the coordinator being down only; the claim is tagged [INFERRED].",
+    "F075 (not a defect)": "source.md:189 shows a second attempt writes a new file and the adoption row stays keyed by issue and stage; that a second start is refused follows from approval_record.py behaviour, not cited here."
+  },
+  "nocite": ["M-F19 (tagged [INFERRED])"]
+}

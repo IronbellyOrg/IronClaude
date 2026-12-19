@@ -1,0 +1,14 @@
+diff --git a/src/superclaude/cli/observe/decision_adapter.py b/src/superclaude/cli/observe/decision_adapter.py
+index 4ed57b013..5de972ace 100644
+--- a/src/superclaude/cli/observe/decision_adapter.py
++++ b/src/superclaude/cli/observe/decision_adapter.py
+@@ -180,7 +180,8 @@ def dashboard_rows(
+ 
+     A row holds ``SHARED_FIELDS`` unchanged plus: ``question_line`` (the capped one-line form),
+     ``discovered_at`` (always ``UNAVAILABLE``: an item carries no record time of its ``asked``
+-    event, only ``asked_at``, and requirements 5.2 forbids standing the scan time in for either),
++    event, only ``asked_at``; requirements 5.3 says ``asked_at`` is "never scan time" and gives no
++    rule for a discovered time, so the adapter does not stand the scan time in for it),
+     ``matching_warning`` (the item's flags, candidate words and possible duplicates, as the view
+     holds them), ``source_freshness``, ``source_aliases`` (the Orca question keys the caller has
+     proven for this ask, ``[{"run", "message_id"}]``) and ``detail``.

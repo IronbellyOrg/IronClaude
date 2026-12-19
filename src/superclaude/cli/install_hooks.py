@@ -100,8 +100,15 @@ _FRESHNESS_SCRIPTS = [
     # declared in that agent's frontmatter (command ~/.claude/hooks/...), never
     # registered in settings.json, so it only runs while that agent runs.
     "estimate-agent-guard.sh",
+    # PreToolUse(Read|Grep|Glob|Edit) guard of the `iterplan-worker` agent of the iteration planning
+    # skill. Declared in that agent's frontmatter, never registered in settings.json, so it only runs
+    # while that agent runs.
+    "iterplan-worker-guard.sh",
     # Stop hook of issues 950 and 1305: logs by default, blocks only in enforce, always exit 0.
     "worker-stop-guard.sh",
+    # PreToolUse + Stop + SubagentStop ask format check (issue 1298): warns by default, logs, blocks
+    # only in enforce (owner switch); every failure to check is `unavailable`, always exit 0.
+    "ask-format-check.sh",
 ]
 _LEGACY_SCRIPTS = ["session-init.sh"]
 

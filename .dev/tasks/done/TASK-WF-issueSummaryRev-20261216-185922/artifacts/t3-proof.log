@@ -1,0 +1,62 @@
+# Task 3 proof, 2026-12-16 (issue 1416)
+## Real repository
+tests/docs/test_post_release_docs.py ..                                  [100%]
+
+============================== 2 passed in 0.05s ===============================
+## Lines holding the name in the real docs (count must be 1 each):
+docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:1
+docs/user-guide/orchestrator-mode.md:1
+
+## unmutated copy /tmp/ic1416-t3.Lpxn3RUD (expect 2 passed)
+2 passed in 0.01s
+rc=0
+
+## mutation 1a in /tmp/ic1416-t3.fAGJpJKC: remove the backticked name from the developer-guide list line only (expect N1 fails, N2 passes)
+991c991
+< - The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/s
+---
+> - The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/s
+E       AssertionError: assert '`/sc:post-release`' in '- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator...while decision D3 keeps 
+tests/docs/test_post_release_docs.py:106: AssertionError
+FAILED tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release
+1 failed, 1 passed in 0.04s
+rc=1
+
+## mutation 1b in /tmp/ic1416-t3.2Won3pAD: same removal, and add a new line of its own elsewhere in the copy that names the command (expect N1 still fails)
+991c991
+< - The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/s
+---
+> - The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/s
+2228a2229,2230
+> 
+> - `/sc:post-release` is mentioned here on its own line.
+E       AssertionError: assert '`/sc:post-release`' in '- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator...while decision D3 keeps 
+tests/docs/test_post_release_docs.py:106: AssertionError
+FAILED tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release
+1 failed, 1 passed in 0.04s
+rc=1
+
+## mutation 2a in /tmp/ic1416-t3.umWpoWbg: remove the backticked name from the orchestrator-page list line only (expect N2 fails, N1 passes)
+29c29
+< - Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:co
+---
+> - Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:co
+E       AssertionError: assert '`/sc:post-release`' in '- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, ...overned Full Submit agen
+tests/docs/test_post_release_docs.py:113: AssertionError
+FAILED tests/docs/test_post_release_docs.py::test_orchestrator_page_never_worker_list_names_post_release
+1 failed, 1 passed in 0.04s
+rc=1
+
+## mutation 2b in /tmp/ic1416-t3.dZMnecJw: same removal, plus a new line of its own naming the command (expect N2 still fails)
+29c29
+< - Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:co
+---
+> - Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:co
+147a148,149
+> 
+> - `/sc:post-release` is mentioned here on its own line.
+E       AssertionError: assert '`/sc:post-release`' in '- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, ...overned Full Submit agen
+tests/docs/test_post_release_docs.py:113: AssertionError
+FAILED tests/docs/test_post_release_docs.py::test_orchestrator_page_never_worker_list_names_post_release
+1 failed, 1 passed in 0.04s
+rc=1

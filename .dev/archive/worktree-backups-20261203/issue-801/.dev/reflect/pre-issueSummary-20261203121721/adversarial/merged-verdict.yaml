@@ -1,0 +1,20 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.88
+base_variant: "opus:refactorer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_document: adversarial/adversarial/merged-verdict.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+findings:
+  - {id: F1, grade: blocking, summary: "Task 2 sends every worker question, decisions and approvals included, through four lookups; no exception for decision or approval questions (WC-18 item 5, source.md:12)"}
+  - {id: F2, grade: medium, summary: "Task 3 says 'chat go'; contract accepts non-chat approvals and WC-18 says 'typed go'"}
+  - {id: F3, grade: note, summary: "name WC-16 in WC-21 opening sentence"}
+  - {id: F4, grade: note, summary: "peer question placement inside code and docs checks"}
+  - {id: F5, grade: note, summary: "hold clause beyond source text"}
+  - {id: F6, grade: note, summary: "order test must be limited to the question clause, whole words"}
+  - {id: F7, grade: note, summary: "-k escalate selects only new entries"}
+  - {id: F8, grade: note, summary: "WC-21 must not repeat the WC-16 cap sentence; three other test files unread by reviewers"}
+finding_counts: {blocking: 1, label_high: 0, medium: 1, note: 6}

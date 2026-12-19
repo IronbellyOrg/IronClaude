@@ -1,0 +1,14 @@
+command: reflect
+mode: post
+status: partial
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/reflect/post-closeoutNotMerged-20261201232705/REPORT.md
+degraded_components: [blind-calibration, adversarial-merge, evidence-validator-agent, executor-class-unresolved]
+deviation_count_by_class: {authorized: 0, necessary: 3, drift: 0, regression: 0}
+regression_present: false
+verification_ran: true
+verification_invocations: 1
+verification_failures: 0
+promotion_action: skipped
+promotion_skip_reason: user-flag
+finding_counts: {blocking: 0, label_high: 0, medium: 4, note: 3}

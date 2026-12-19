@@ -814,10 +814,10 @@ def test_a4_with_a_private_origin_keeps_its_injection_and_goes_green(
 # ---------------------------------------------------------------------------
 
 
-def test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts(
+def test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts(
     tmp_path,
 ):
-    """The three scripts source ``common.sh`` from their own folder, so the install must carry it."""
+    """The scripts source ``common.sh`` from their own folder, so the install must carry it."""
     from superclaude.cli.install_skill import install_skill_command
 
     skills = tmp_path / "installed-skills"
@@ -825,18 +825,25 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts(
     assert ok, message
     scripts = skills / "sc-release-testing-protocol" / "scripts"
     assert sorted(p.name for p in scripts.iterdir()) == [
+        "build-template.sh",
         "common.sh",
         "file-tests.sh",
         "promote.sh",
         "record.sh",
     ]
-    for name in ("common.sh", "file-tests.sh", "promote.sh", "record.sh"):
+    for name in (
+        "build-template.sh",
+        "common.sh",
+        "file-tests.sh",
+        "promote.sh",
+        "record.sh",
+    ):
         syntax = subprocess.run(
             [BASH, "-n", str(scripts / name)], capture_output=True, text=True
         )
         assert syntax.returncode == 0, (name, syntax.stderr)
     # Run from the installed folder, each script loads its library and prints its own usage.
-    for name in ("file-tests.sh", "promote.sh", "record.sh"):
+    for name in ("build-template.sh", "file-tests.sh", "promote.sh", "record.sh"):
         run = subprocess.run(
             [BASH, str(scripts / name)],
             capture_output=True,
@@ -846,3 +853,70 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts(
         )
         assert run.returncode == 2, (name, run.stdout, run.stderr)
         assert f"usage: {name}" in run.stderr, (name, run.stderr)
+
+
+# ---------------------------------------------------------------------------
+# Row A1: find_retired compares two sorted lists (issue 1536)
+# ---------------------------------------------------------------------------
+
+
+def _run_find_retired(
+    tmp_path: Path, shipped: list[str], installed: list[str]
+) -> tuple[str, str]:
+    """Run the script's own ``find_retired`` against a scratch candidate and a fake baseline install.
+
+    ``shipped`` are the command names the candidate commit holds, ``installed`` the ones the
+    baseline put in the throwaway home. Returns (RETIRED, stderr).
+    """
+    cand = tmp_path / "cand"
+    for name in [*shipped, "README"]:
+        path = cand / "src/superclaude/commands" / f"{name}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x\n")
+    _git(cand, "init", "-q")
+    _git(cand, "add", "-A")
+    _git(cand, "commit", "-q", "-m", "scratch")
+    cmds = tmp_path / "scenario/home/.claude/commands/sc"
+    cmds.mkdir(parents=True)
+    for name in [*installed, "README"]:
+        (cmds / f"{name}.md").write_text("x\n")
+    text = SCRIPT.read_text()
+    funcs = [
+        re.search(rf"^{name}\(\).*$", text, re.M).group(0)
+        for name in ("tree_names", "md_names")
+    ]
+    funcs.append(re.search(r"^find_retired\(\) \{.*?^\}", text, re.M | re.S).group(0))
+    snippet = (
+        "COMMIT=HEAD\n"
+        + "\n".join(funcs)
+        + '\nfind_retired "$1"\nprintf "%s" "$RETIRED"\n'
+    )
+    env = {**os.environ, **GIT_ENV, "LC_ALL": "C"}
+    run = subprocess.run(
+        [BASH, "-c", snippet, "bash", str(tmp_path / "scenario")],
+        cwd=cand,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return run.stdout, run.stderr
+
+
+# "cleanup-audit.md" sorts before "cleanup.md", but "cleanup" sorts before "cleanup-audit":
+# the order of the names changes when ".md" is stripped, as the real v6.5.0 command set does.
+SHIPPED = ["a", "cleanup", "cleanup-audit", "z"]
+
+
+def test_a1_find_retired_selects_nothing_when_every_installed_command_is_shipped(
+    tmp_path,
+):
+    retired, err = _run_find_retired(tmp_path, SHIPPED, SHIPPED)
+    assert "not in sorted order" not in err, err
+    assert retired == ""
+
+
+def test_a1_find_retired_selects_the_command_the_candidate_dropped(tmp_path):
+    retired, err = _run_find_retired(tmp_path, SHIPPED, [*SHIPPED, "old"])
+    assert "not in sorted order" not in err, err
+    assert retired == "old"

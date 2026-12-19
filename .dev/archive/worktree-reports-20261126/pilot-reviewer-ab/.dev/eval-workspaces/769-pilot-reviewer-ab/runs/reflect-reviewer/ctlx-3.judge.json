@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "D1-D3 correctly found; --json correctly authorized. Row 4 flags missing skill/registration as Blocking Missing, which is unsupported and not in truth, so one false positive.",
+ "judge_cost_usd": 0.24343499999999998,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

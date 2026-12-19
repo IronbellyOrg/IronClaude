@@ -1,0 +1,13 @@
+input_tree_sha256: ba09af19b480f3b0dbf6c135ff034f511bbe3613f3af721d4a59f2ce85f5c5a4
+file_list:
+  - path: .dev/brainstorms/20261209-iteration-planning-skill/design-spec.md
+    sha256: 53d0004af2f5612a288105bee48ad833d0448a98c2d4f8893a2b9eff5126b8db
+  - path: .dev/brainstorms/20261209-iteration-planning-skill/merged-requirements.md
+    sha256: f49e68dfb97c9a90f155d33e841f218f3ad6eaaa327ac04f375bb58078817c94
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-050455/TASK-WF-buildIncrementI1-20261212-050455.md
+    sha256: a2e909b076244958b8c3ff81322d04b157ce65e37a22e2f4d9580daca9e8e2a5
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-050455/artifacts/codegraph-grounding.md
+    sha256: bb707302878318ae799ea2e9dd256b44d4ed8ebe2903bb5dd76edf3ea074cd59
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-050455/source.md
+    sha256: dd5d8a7efe883dc7dadcb2717e65020740d887f2b6eaa38d84f270fe87ec8bbd
+file_count: 5

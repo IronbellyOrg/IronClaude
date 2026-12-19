@@ -14,6 +14,12 @@ Untracked and ignored files under ``.dev/`` are first saved to the evidence repo
 checked against GitHub. Every step fails closed: if anything cannot be read or
 completed, the worktree is kept and the reason is shown.
 
+A worktree whose ``.dev/decisions`` folder holds a ``.jsonl`` file (the decision ledger, issue
+989) is removed only after ``superclaude asks retire-copy`` (run by ``uv`` from this checkout)
+has copied it to the Coordinator checkout and found the copy equal: once before the save, once
+more right before the clear, with the ledger's lock held until the removal is over. The
+``source_retired`` lines are written after the removal.
+
 Verbs (list, retire and prune are dry runs unless --apply is given; archive saves to the
 evidence repo with or without it, and never removes anything):
   list                 table of every worktree of every repo of ours, never removes
@@ -36,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import functools
 import hashlib
 import json
 import os
@@ -126,6 +133,27 @@ def default_landed_paths() -> tuple[str, ...]:
         str(checkout / ".claude" / LANDED_CHECK_RELATIVE),
         str(checkout / "src" / "superclaude" / LANDED_CHECK_RELATIVE),
     )
+
+
+def own_checkout() -> str:
+    """The checkout this script file sits in (found like ``default_landed_paths`` finds its files)."""
+    return str(Path(__file__).resolve().parents[1])
+
+
+# The decision ledger (issue 989): the one folder of a worktree whose files are copied to the
+# Coordinator checkout before the worktree goes, and the lock its writers take.
+LEDGER_DIR = os.path.join(".dev", "decisions")
+LEDGER_LOCK = "decisions.lock"
+# The wait of a ledger writer for the lock; ours too, for a writer that holds it.
+LEDGER_LOCK_WAIT_S = 10.0
+RETIRE_COPY_WORDS = ("--no-sync", "superclaude", "asks", "retire-copy")
+
+
+def retire_copy_argv(worktree: str, annotate: bool = False) -> list[str]:
+    """The one command that runs the ledger's retire copy: this checkout's own ``superclaude``,
+    so an older installed one is never used."""
+    argv = ["uv", "run", "--project", own_checkout(), *RETIRE_COPY_WORDS, worktree]
+    return [*argv, "--annotate"] if annotate else argv
 
 
 # --- the one runner --------------------------------------------------------
@@ -446,6 +474,8 @@ class Runner:
                 raise RefusedCommand("tar is allowed only as: tar -tzf <archive>")
         elif prog == "xargs":
             self._check_xargs(argv[1:], cwd, stdin)
+        elif prog == "uv":
+            self._check_uv(argv[1:])
         elif prog == "bash" and len(argv) == 3 and self._is_landed_check(argv[1]):
             self._check_landed_arg(argv[2])
         elif prog != "bash" and len(argv) == 2 and self._is_landed_check(argv[0]):
@@ -739,6 +769,24 @@ class Runner:
                 "orca terminal close is allowed only as: terminal close --worktree <selector> --all"
             )
         raise RefusedCommand(f"orca {' '.join(args)} is not on the allowlist")
+
+    # uv: the ledger's retire copy -----------------------------------------------
+
+    @staticmethod
+    def _check_uv(args: list[str]) -> None:
+        """Only ``uv run --project <this checkout> --no-sync superclaude asks retire-copy
+        <absolute worktree path> [--annotate]``, nothing broader."""
+        shape = len(args) in (8, 9) and args[:2] == ["run", "--project"]
+        shape = shape and tuple(args[3:7]) == RETIRE_COPY_WORDS
+        shape = shape and (len(args) == 8 or args[8] == "--annotate")
+        if not shape or os.path.realpath(args[2]) != os.path.realpath(own_checkout()):
+            raise RefusedCommand(
+                "uv is allowed only as: uv run --project <this checkout> --no-sync "
+                "superclaude asks retire-copy <worktree> [--annotate]"
+            )
+        path = args[7]
+        if not os.path.isabs(path) or ".." in path.split(os.sep):
+            raise RefusedCommand("retire-copy takes an absolute worktree path")
 
     # xargs git clean ------------------------------------------------------------
 
@@ -4107,12 +4155,18 @@ def remove_worktree(
     proc_root: str = "/proc",
     log: Callable[[str], None] | None = None,
     reason: str | None = None,
+    before_removal: Callable[[str, Mapping[str, str]], str | None] | None = None,
 ) -> RemovalResult:
     """Remove one removable worktree, step by step; every step fails closed (apply only).
 
     Callers run this only under ``--apply``. A worktree that is not removable by the eight
     rules is refused here too, so a tracked edit or a commit after the pull request is never
     archived, never has terminals closed and is never cleared.
+
+    ``before_removal(worktree path, save digests)`` is the one last check of a caller that has
+    something to settle before the worktree goes (the decision ledger's final copy and compare). It
+    runs right after the re-check, before the tracked edits are restored and before the clear, and
+    returns None to go on or the reason to keep the worktree.
 
     ``reason`` is the --as label (``retire`` only; ``prune`` never passes one). With it no
     merged pull request is needed: the save always runs and holds the tracked edits as
@@ -4276,6 +4330,10 @@ def remove_worktree(
             verified=verified,
         )
     steps.append("checked again")
+    if before_removal is not None:
+        refused = before_removal(wt.path, digests)
+        if refused:
+            return RemovalResult("kept", refused, tuple(steps), verified=verified)
 
     # restore the tracked edits, so the worktree can go without --force. Only the verified
     # saved copy is allowed to stand in for them: the live patches must equal it.
@@ -4840,6 +4898,79 @@ def _command_log(runner: Runner) -> list[dict[str, Any]]:
     ]
 
 
+def _has_ledger(worktree: str) -> bool:
+    """True when ``<worktree>/.dev/decisions`` holds a ``.jsonl`` file (the decision ledger)."""
+    try:
+        names = os.listdir(os.path.join(worktree, LEDGER_DIR))
+    except OSError:
+        return False
+    return any(n.endswith(".jsonl") for n in names)
+
+
+def _retire_copy(
+    runner: Runner, worktree: str, cwd: str, annotate: bool = False
+) -> str | None:
+    """None when ``superclaude asks retire-copy`` exits 0, else why it did not. A missing ``uv``
+    (exit 127), a refusal of the runner and every nonzero exit are the same answer: not proven."""
+    try:
+        res = runner.run(retire_copy_argv(worktree, annotate), cwd=cwd)
+    except RefusedCommand as exc:
+        return f"refused: {exc}"
+    if res.returncode == 0:
+        return None
+    try:
+        said = json.loads(res.stdout).get("reason")
+    except (ValueError, TypeError, AttributeError):
+        said = None
+    return f"retire-copy exit {res.returncode}: {said or _first_line(res.stderr) or 'no reason given'}"
+
+
+def _ledger_guard(
+    runner: Runner,
+    cwd: str,
+    held: list[Any],
+    worktree: str,
+    digests: Mapping[str, str],
+) -> str | None:
+    """The final compare of the decision ledger, called by ``remove_worktree`` after its re-check.
+
+    Runs the retire copy again (a line appended after the first call reaches the mirror), and then,
+    with that process finished, takes an exclusive ``flock`` on the ledger's lock file, which every
+    writer takes: a writer now waits ten seconds and gets ``lock_timeout``, so no line reaches a
+    source before the removal. The locks go into ``held`` for the caller to release after the
+    removal. Refuses (returns the reason) unless every ``.jsonl`` file of the folder was saved and is
+    still what was saved. Standard library only; this script cannot import the package.
+    """
+    import fcntl
+
+    why = _retire_copy(runner, worktree, cwd)
+    if why:
+        return f"ledger not copied: {why}"
+    folder = os.path.join(worktree, LEDGER_DIR)
+    lock_path = os.path.join(folder, LEDGER_LOCK)
+    if os.path.lexists(lock_path):
+        handle = open(lock_path, "a")
+        held.append(handle)  # closed by the caller even when the lock is not taken
+        deadline = time.monotonic() + LEDGER_LOCK_WAIT_S
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    return f"ledger lock {lock_path} is held by a writer"
+                time.sleep(0.05)
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".jsonl"):
+            continue
+        rel = os.path.join(LEDGER_DIR, name)
+        if rel not in digests:
+            return f"{rel} was not in the saved copy"
+        if _safe_sha(os.path.join(worktree, rel)) != digests[rel]:
+            return f"{rel} changed after the save"
+    return None
+
+
 def _apply_removal(
     runner: Runner,
     cfg: Mapping[str, object],
@@ -4851,22 +4982,46 @@ def _apply_removal(
 ) -> tuple[str, str, str]:
     """(status, reason, saved copy cell) for one removable worktree under --apply.
 
-    ``reason`` is the --as label of ``retire``; ``prune`` never passes one."""
+    ``reason`` is the --as label of ``retire``; ``prune`` never passes one.
+
+    A worktree whose ``.dev/decisions`` holds a ledger source first has it copied to its mirror
+    in the Coordinator checkout (``superclaude asks retire-copy``); a nonzero exit fails the removal
+    before the save. ``remove_worktree`` makes the final copy and compare (``_ledger_guard``) just
+    before it clears anything, and the ``source_retired`` lines are written after a confirmed removal."""
     if entry.pr is None and reason is None:
         return "failed", "no merged pull request to remove it under", ""
-    if not locks.acquire(entry.inp.facts.worktree.repo_path):
+    wt = entry.inp.facts.worktree
+    if not locks.acquire(wt.repo_path):
         if locks.error:
             return "failed", locks.error, ""
         return "kept", "another run holds the lock", ""
+    ledger = _has_ledger(wt.path)
+    # the ledger locks, kept from the final compare to the end of the removal
+    held: list[Any] = []
+    if ledger:
+        why = _retire_copy(runner, wt.path, wt.repo_path)
+        if why:
+            return "failed", f"ledger not copied: {why}", ""
+    guard = (
+        functools.partial(_ledger_guard, runner, wt.repo_path, held) if ledger else None
+    )
     try:
         done = remove_worktree(
             runner, entry.inp, entry.pr, str(cfg["evidence_dir"]),
-            str(cfg["evidence_repo"]), proc_root, note, reason,
+            str(cfg["evidence_repo"]), proc_root, note, reason, guard,
         )  # fmt: skip
     except (OSError, RefusedCommand) as exc:
         return "failed", f"{type(exc).__name__} while removing", ""
+    finally:
+        for handle in held:
+            handle.close()  # closing drops the lock
     cell = "saved and checked" if done.verified else ""
     reason = done.reason or f"branch {done.branch}"
+    if ledger and done.status == "removed":
+        # the worktree is gone and cannot be put back, so a failed annotation is said, not undone
+        why = _retire_copy(runner, wt.path, wt.repo_path, annotate=True)
+        if why:
+            reason += f"; source_retired lines not written ({why})"
     return done.status, reason, cell
 
 

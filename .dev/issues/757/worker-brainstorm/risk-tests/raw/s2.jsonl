@@ -1,0 +1,9 @@
+{"threads": 1, "calls": 60, "seconds": 12.9, "per_call_s": 0.215, "failed": 0, "answers_digest": "8d426fae25bf"}
+{"threads": 5, "calls": 60, "seconds": 2.7, "per_call_s": 0.045, "failed": 0, "answers_digest": "1c25a5f04d4e"}
+{"threads": 10, "calls": 60, "seconds": 1.8, "per_call_s": 0.03, "failed": 0, "answers_digest": "191c6b26a604"}
+{"threads": 1, "calls": 60, "seconds": 13.7, "per_call_s": 0.228, "failed": 0, "answers_digest": "9532081e2b83"}
+{"threads": 5, "calls": 60, "seconds": 2.8, "per_call_s": 0.047, "failed": 0, "answers_digest": "ca6be106fa9b"}
+{"threads": 10, "calls": 60, "seconds": 1.6, "per_call_s": 0.027, "failed": 0, "answers_digest": "2011ac92b07a"}
+{"threads": 1, "calls": 60, "seconds": 13.4, "per_call_s": 0.223, "failed": 0, "answers_digest": "d43d3f78ff27"}
+{"threads": 5, "calls": 60, "seconds": 2.9, "per_call_s": 0.048, "failed": 0, "answers_digest": "9f041ace3e6c"}
+{"threads": 10, "calls": 60, "seconds": 1.6, "per_call_s": 0.027, "failed": 0, "answers_digest": "08081a85995d"}

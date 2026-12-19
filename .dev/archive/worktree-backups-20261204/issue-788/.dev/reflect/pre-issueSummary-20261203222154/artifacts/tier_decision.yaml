@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 5            # S_dev_density 0.25 > 0.20; the table-wide pre-filter coverage_degraded (parsed-sparse) had already forbidden every Tier-1 STOP row
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 4.0            # recording only
+per_signal_breakdown:
+  scope_size: 0                 # 2 tasks, 1 new file
+  task_count: 0
+  blast_radius: 0               # test-only plan, no source symbol changes
+  spec_density: 2               # 0 labeled ids, 4 inferred rows
+  ambiguity_signals: 2          # 1 of 4 rows unmapped by the matcher
+escalation_reason: "coverage_degraded parsed-sparse (inferred 4 > parsed 0) forbids the Tier-1 stop; S_dev_density 0.25 > 0.20 also escalates (rule 5)"
+confidence_calibrated_t1: 0.68  # blind calibrator, five-dimension mean
+S_scope: 2
+S_domains: 1
+S_dev_density: 0.25
+t2_engine_requested: null       # --t2-engine not passed; default legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

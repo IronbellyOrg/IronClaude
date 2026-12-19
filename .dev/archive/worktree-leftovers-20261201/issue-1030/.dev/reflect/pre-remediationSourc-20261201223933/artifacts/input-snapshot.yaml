@@ -1,0 +1,27 @@
+input_tree_sha256: 94e879fa57daee583a1ca61bff778ccef47a5a2f7a1d6e2d31f1607066759c57
+file_count: 12
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261201-223554/TASK-WF-remediationSourc-20261201-223554.md
+    sha256: ce83a8f22d119d714b640201bdfc81ce75f94789d7324081be308dc588b7d90a
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261201-223554/artifacts/codegraph-grounding.md
+    sha256: e25a62dccbd0644b5674e0d95e93d68c37ef43f526c6040886d097f4b7999203
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261201-223554/source.md
+    sha256: b60418eb6daf5f981b7552ee014ae0464ea2de439b16c86a9b0727fe038bf4cc
+  - path: .dev/troubleshoot/bug-closeout-script-steps-do-not-20261201220240/contract-ledger.md
+    sha256: 422e4e33fcaef5695d00a3f75b0a098b8bcd6da379d905ef2f22c83a4dd11f8a
+  - path: docs/designs/sc-closeout.md
+    sha256: 275e5e42539634c2544ac312e2799bdffebc54c1852de2700243c2e54644d6b3
+  - path: src/superclaude/skills/sc-closeout-protocol/SKILL.md
+    sha256: 232c5ae3e4d309cde7ae36b33313e57cc05ff06a39f7484a4793209a8a293ac2
+  - path: src/superclaude/skills/sc-closeout-protocol/refs/result.md
+    sha256: 402183cd38b97ac09436ab5e188ac404d6cc85d9f01c7b6680ef035b1d6297ac
+  - path: src/superclaude/skills/sc-closeout-protocol/refs/settle.md
+    sha256: 5d08ecb33ebab1e4bf595bda39d0a5545b7316819ede1d2518b922c242d83482
+  - path: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+    sha256: 1df4b4377589cebdb7b5d57584159ff75ed6998f692fc45c99786f1cc0519f69
+  - path: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh
+    sha256: 700af31c400a281c2a9f7c63cb48f05e1c7a8bcf6a0fc7a03ecfb0ffd241bb26
+  - path: src/superclaude/skills/sc-closeout-protocol/templates/result.md
+    sha256: 87b39048b751f7ddf64638d5b0e72120ffbb32516cd94cc50ea667001ad71bb2
+  - path: tests/skills/test_closeout_protocol.py
+    sha256: 101f27389c3bf039d4b460696c1b01e6af091a065e0c4990beaa5b4fa504728c

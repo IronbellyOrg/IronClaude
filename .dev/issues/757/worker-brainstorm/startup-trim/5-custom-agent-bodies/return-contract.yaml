@@ -1,0 +1,22 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: seed-brief.md
+merged_output_path: merged-requirements.md
+convergence_score: null
+adversarial_artifacts_dir: null
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: ["debate was run inline by one agent, not by sc-adversarial-protocol"]
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:brainstorm (topic: custom agent bodies) --depth standard --proposals 3 --models sonnet,haiku --research none --handoff none --unattended --output <this dir>"
+report_path: merged-requirements.md
+artifacts: [seed-brief.md, proposals.md, debate-transcript.md, merged-requirements.md, PROPOSAL.md, measurements.txt]
+reason: "adversarial step and model rotation replaced by inline personas (owner-authorised); no nested contracts"

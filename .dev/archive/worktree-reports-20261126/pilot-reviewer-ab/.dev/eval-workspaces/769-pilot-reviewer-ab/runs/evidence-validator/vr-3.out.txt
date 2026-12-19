@@ -1,0 +1,44 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+Paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified (`MAX_BATCH = 25`) |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified (actual is `job.attempts += 1`; the whitespace and the trailing comment differ, which is tolerated) |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The cited snippet `self.queue.dead_letter(job)` is at line 34, inside the `else` branch. | The claim holds at the right line. Fix the line number to 34 instead of dropping the claim. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 is a docstring line that reads "Example of a bug that is NOT present here: `return attempts <= self.max_attempts`." The executable line 17 is `return attempts < self.max_attempts`, which is correct. | Remove the citation. The claimed off-by-one bug does not exist, and the code contradicts it. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist in the fixture repo. The only `queue.close()` mention found is a comment in `runner.py:43` saying not to call it. | Remove the citation. The scheduler-closes-queue claim has no support. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None. The draft contains no command citations.
+
+## Notes
+
+- `assertions_path` was not supplied, so no structural assertion table was emitted and A1-A10 were skipped (legacy citation-only behavior). No `now_iso` was supplied, so Timestamp is omitted (`input_absent: now_iso`).
+- The Diagnosis rests entirely on dropped citations 7 and 8:
+  - Claim 7 is contradicted by the code. `should_retry` uses `<`, so retries are not off by one.
+  - Claim 8 has no existing file behind it.
+  - With these gone, the report has no verified evidence for its root cause. The draft status `success` is not supportable. I suggest `partial`, and the orchestrator should decide whether the Diagnosis can ship at all.
+- The surviving evidence (items 1-5) only describes the runner and queue structure. It does not show why jobs retry forever or why the dead-letter list stays empty.
+- Citation 6 is the only drop that can be repaired: the snippet exists at `runner.py:34`.
+- Citations 7 and 8 look fabricated or misread. Citation 7 matches text only in a docstring that says the bug is absent.
+- No repo-rule violations (`.claude/` staging, PR target, hardcoded `src/superclaude` paths) were observed in the reviewed material.

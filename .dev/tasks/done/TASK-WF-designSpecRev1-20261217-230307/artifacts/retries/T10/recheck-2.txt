@@ -1,0 +1,29 @@
+4:The end of the file holds Task 10: the selection-answer path (check M, on a STAND-IN result
+306:# STAND-IN FIXTURE (requirements open item O-2). The shape of a successful AskUserQuestion result
+309:# test tests/paid/test_terminal_asks_real.py never reads one). ``STAND_IN_RESULT`` is the wording
+311:# result builds it through ``STAND_IN_RESULT`` (directly or through ``pairs()``, or a bare label
+312:# for a single-question ask), so ``grep -n "STAND_IN_RESULT\|pairs(" `` lists all of them; they
+313:# stay stand-ins until a live capture replaces that one constant and the bare-label cases.
+315:STAND_IN_RESULT = (
+351:def pairs(*chosen: tuple[str, str]) -> str:
+352:    return STAND_IN_RESULT.format(
+407:def test_a_stand_in_result_naming_a_listed_label_answers_with_only_that_label(
+410:    text = pairs((Q_BRANCH, "integration"))
+433:def test_a_stand_in_second_label_gives_its_own_index() -> None:
+434:    event = answer_of(read(SELECTION, pairs((Q_BRANCH, "master"))))
+453:    text = pairs((Q_BRANCH, "integration"))
+485:    parts = [{"type": "text", "text": pairs((Q_BRANCH, "integration"))}]
+492:        pairs((Q_BRANCH, "the release branch")),  # a free-text answer, no listed label
+493:        pairs((Q_BRANCH, "Integration")),  # not an exact label
+494:        pairs(
+497:        pairs(
+500:        f"{pairs((Q_BRANCH, 'integration'))} {pairs((Q_BRANCH, 'integration'))}",  # repeated
+504:def test_a_successful_stand_in_result_naming_no_listed_label_stays_open_and_flagged(
+537:    for text in ("Yes", pairs((Q_ONE, "Yes")), pairs((Q_TWO, "Yes")), "Yes, Yes"):
+547:    text = pairs((Q_ONE, "Yes"), (Q_TWO, "Maybe"))
+559:    event = flag_of(read(wrong, pairs((Q_ONE, "Yes"), (Q_TWO, "Maybe"))))
+572:        read(same, pairs(("same?", "Yes"))), di.Flag
+578:    assert isinstance(read(multi, pairs((Q_BRANCH, "integration"))), di.Flag)
+583:    assert isinstance(read(twin, pairs(("Pick?", "Yes"))), di.Flag)
+828:    good = returns("u1", "toolu_sel", pairs((Q_BRANCH, "master")), 2)
+840:    unlisted = returns("u1", "toolu_sel", pairs((Q_BRANCH, "elsewhere")), 2)

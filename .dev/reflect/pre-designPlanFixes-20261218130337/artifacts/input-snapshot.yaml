@@ -1,0 +1,11 @@
+input_tree_sha256: f92cba1d236702392c00b721b24bcecc128556a78219211a84ccbe88683b2b5b
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/TASK-WF-designPlanFixes-20261218-125911.md
+    sha256: fda8992113ae23b0ed326f683833ded826b4a532d004942b49e5f0d577deba18
+  - path: .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/artifacts/codegraph-grounding.md
+    sha256: 0cbe7a6420247986e67d80d14bcb06c4ce1c841d5844e5d6374fd367de096356
+  - path: .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/return-contract.yaml
+    sha256: 8103016c47cd510e46b53fc1a726f1d7f4394c6bcd0856e5a795cc3cb602b1bb
+  - path: .dev/tasks/to-do/TASK-WF-designPlanFixes-20261218-125911/source.md
+    sha256: e2ed821c7a802c37c4dd1ab2ae6da961392331210942e82fa54a72881c44d079
+file_count: 4

@@ -1,0 +1,6 @@
+$ uv run ruff check tests/skills/test_release_testing_build_template.py
+All checks passed!
+$ uv run pytest tests/skills/test_release_testing_build_template.py -q
+............                                                             [100%]
+
+============================== 32 passed in 5.59s ==============================

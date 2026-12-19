@@ -1,0 +1,274 @@
+== uv run pytest tests/asks/test_spec_examples.py tests/docs -v
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-989/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-989
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.4.1
+collecting ... collected 202 items
+
+tests/asks/test_spec_examples.py::test_document_holds_examples PASSED    [  0%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line151] PASSED [  0%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line152] PASSED [  1%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line153] PASSED [  1%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line154] PASSED [  2%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line155] PASSED [  2%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line156] PASSED [  3%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line157] PASSED [  3%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line158] PASSED [  4%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line159] PASSED [  4%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line160] PASSED [  5%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line161] PASSED [  5%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line167] PASSED [  6%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line168] PASSED [  6%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line169] PASSED [  7%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line170] PASSED [  7%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line171] PASSED [  8%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line172] PASSED [  8%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line173] PASSED [  9%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line174] PASSED [  9%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line175] PASSED [ 10%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line176] PASSED [ 10%]
+tests/asks/test_spec_examples.py::test_example_line_is_true[line177] PASSED [ 11%]
+tests/asks/test_spec_examples.py::test_every_event_name_has_an_example PASSED [ 11%]
+tests/asks/test_spec_examples.py::test_every_written_flag_reason_has_an_example PASSED [ 12%]
+tests/asks/test_spec_examples.py::test_document_states_the_privacy_rule PASSED [ 12%]
+tests/asks/test_spec_examples.py::test_a_clean_example_passes_the_check PASSED [ 13%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[...] PASSED     [ 13%]
+tests/asks/test_spec_examples.py::test_an_ellipsis_fails[\u2026] PASSED  [ 14%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_fails PASSED         [ 14%]
+tests/asks/test_spec_examples.py::test_a_placeholder_hash_fails PASSED   [ 15%]
+tests/asks/test_spec_examples.py::test_an_edited_question_fails PASSED   [ 15%]
+tests/asks/test_spec_examples.py::test_a_wrong_code_fails PASSED         [ 16%]
+tests/asks/test_spec_examples.py::test_a_wrong_event_id_fails PASSED     [ 16%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_on_a_closing_line_fails[answered] PASSED [ 17%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_on_a_closing_line_fails[withdrawn] PASSED [ 17%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_on_a_closing_line_fails[corrected] PASSED [ 18%]
+tests/asks/test_spec_examples.py::test_a_wrong_but_well_formed_hash_in_an_event_conflict_body_fails PASSED [ 18%]
+tests/asks/test_spec_examples.py::test_the_ask_table_is_true PASSED      [ 19%]
+tests/asks/test_spec_examples.py::test_a_wrong_hash_in_a_refused_body_fails PASSED [ 19%]
+tests/docs/test_branch_protection_rulesets.py::test_branch_rulesets[protect-integration-refs/heads/integration] PASSED [ 20%]
+tests/docs/test_branch_protection_rulesets.py::test_branch_rulesets[protect-staging-refs/heads/staging] PASSED [ 20%]
+tests/docs/test_branch_protection_rulesets.py::test_branch_rulesets[protect-master-refs/heads/master] PASSED [ 21%]
+tests/docs/test_branch_protection_rulesets.py::test_owner_command_body_files_are_the_shipped_rulesets[protect-integration] PASSED [ 21%]
+tests/docs/test_branch_protection_rulesets.py::test_owner_command_body_files_are_the_shipped_rulesets[protect-staging] SKIPPED [ 22%]
+tests/docs/test_branch_protection_rulesets.py::test_owner_command_body_files_are_the_shipped_rulesets[protect-master] PASSED [ 22%]
+tests/docs/test_branch_protection_rulesets.py::test_tag_ruleset PASSED   [ 23%]
+tests/docs/test_branch_protection_rulesets.py::test_no_default_branch_token_anywhere PASSED [ 23%]
+tests/docs/test_branch_protection_rulesets.py::test_guide_has_apply_and_check_commands PASSED [ 24%]
+tests/docs/test_branch_protection_rulesets.py::test_other_repos_full_role_derived PASSED [ 24%]
+tests/docs/test_branch_protection_rulesets.py::test_other_repos_mirror_derived PASSED [ 25%]
+tests/docs/test_branch_protection_rulesets.py::test_other_repos_files_match_targets PASSED [ 25%]
+tests/docs/test_branch_protection_rulesets.py::test_guide_has_other_repos_section PASSED [ 26%]
+tests/docs/test_branch_protection_rulesets.py::test_proof_command_is_a_frozen_run_with_the_long_timeout PASSED [ 26%]
+tests/docs/test_branch_protection_rulesets.py::test_proof_no_longer_tells_the_runner_to_stop_a_proposed_fix PASSED [ 27%]
+tests/docs/test_branch_protection_rulesets.py::test_proof_says_the_timeout_leaves_the_silence_window_alone PASSED [ 27%]
+tests/docs/test_branch_protection_rulesets.py::test_proof_names_the_level_3_draft_path_it_does_not_exercise PASSED [ 28%]
+tests/docs/test_branch_protection_rulesets.py::test_proof_tells_the_runner_to_push_the_head_branch PASSED [ 28%]
+tests/docs/test_branch_protection_rulesets.py::test_step_r3_opens_a_new_proof_pull_request_from_a_fresh_head PASSED [ 29%]
+tests/docs/test_branch_protection_rulesets.py::test_parity_runs_name_the_machine_that_runs_the_agents[R5] PASSED [ 29%]
+tests/docs/test_branch_protection_rulesets.py::test_parity_runs_name_the_machine_that_runs_the_agents[R6] PASSED [ 30%]
+tests/docs/test_branch_protection_rulesets.py::test_evidence_p2_says_the_script_compares_the_tests_job_names_for_equality PASSED [ 30%]
+tests/docs/test_branch_protection_rulesets.py::test_evidence_p2_and_p3_name_the_workflow_run_reads_the_script_makes PASSED [ 31%]
+tests/docs/test_branch_protection_rulesets.py::test_evidence_p2_counts_only_the_run_the_pull_request_started PASSED [ 31%]
+tests/docs/test_branch_protection_rulesets.py::test_rename_section_says_where_typed_names_in_installed_text_are_described PASSED [ 32%]
+tests/docs/test_chrome_devtools_mcp_removed.py::test_chrome_devtools_mcp_docs_removed_playwright_remains PASSED [ 32%]
+tests/docs/test_onboarding_deck.py::test_every_deck_command_and_flag_is_in_the_guide PASSED [ 33%]
+tests/docs/test_onboarding_deck.py::test_deck_keeps_its_build_commit_footer PASSED [ 33%]
+tests/docs/test_onboarding_deck.py::test_checks_catch_planted_failures PASSED [ 34%]
+tests/docs/test_post_release_docs.py::test_the_tracked_issue_1386_evidence_cites_only_files_that_are_in_its_own_folder PASSED [ 34%]
+tests/docs/test_post_release_docs.py::test_release_prep_heading_does_not_touch_the_list_above_it PASSED [ 35%]
+tests/docs/test_post_release_docs.py::test_unreleased_entry_names_the_change_in_plain_english PASSED [ 35%]
+tests/docs/test_post_release_docs.py::test_user_guide_says_a_person_runs_it_and_it_is_never_a_worker PASSED [ 36%]
+tests/docs/test_post_release_docs.py::test_user_guide_says_what_it_writes_and_how_a_run_is_resumed PASSED [ 36%]
+tests/docs/test_post_release_docs.py::test_developer_guide_never_as_worker_list_names_post_release PASSED [ 37%]
+tests/docs/test_post_release_docs.py::test_orchestrator_page_never_worker_list_names_post_release PASSED [ 37%]
+tests/docs/test_private_repo_protection_decision.py::test_blocks_are_paired PASSED [ 38%]
+tests/docs/test_private_repo_protection_decision.py::test_not_authorized_sentence_is_first_and_once PASSED [ 38%]
+tests/docs/test_private_repo_protection_decision.py::test_staleness_line_follows_the_sentence PASSED [ 39%]
+tests/docs/test_private_repo_protection_decision.py::test_one_status_with_a_known_value PASSED [ 39%]
+tests/docs/test_private_repo_protection_decision.py::test_decision_line_only_when_confirmed PASSED [ 40%]
+tests/docs/test_private_repo_protection_decision.py::test_confirmed_block_has_its_lines PASSED [ 40%]
+tests/docs/test_private_repo_protection_decision.py::test_open_route_is_followed_by_the_printed_sentence PASSED [ 41%]
+tests/docs/test_private_repo_protection_decision.py::test_recommendation_dependencies_cover_reason_and_options PASSED [ 41%]
+tests/docs/test_private_repo_protection_decision.py::test_sections_are_in_order PASSED [ 42%]
+tests/docs/test_private_repo_protection_decision.py::test_rules_on_strings[decision-while-proposed] PASSED [ 42%]
+tests/docs/test_private_repo_protection_decision.py::test_rules_on_strings[two-compliant-blocks] PASSED [ 43%]
+tests/docs/test_private_repo_protection_decision.py::test_rules_on_strings[unterminated-second-block] PASSED [ 43%]
+tests/docs/test_private_repo_protection_decision.py::test_every_figure_carries_a_label PASSED [ 44%]
+tests/docs/test_private_repo_protection_decision.py::test_every_id_is_defined_by_a_table_row PASSED [ 44%]
+tests/docs/test_private_repo_protection_decision.py::test_no_owner_is_an_assumed_agent PASSED [ 45%]
+tests/docs/test_private_repo_protection_decision.py::test_page_links_resolve_and_never_enter_dev PASSED [ 45%]
+tests/docs/test_private_repo_protection_decision.py::test_guide_and_index_link_to_the_page PASSED [ 46%]
+tests/docs/test_private_repo_protection_decision.py::test_figure_pattern_on_strings[A stale price or seat count drives the money call-False] PASSED [ 46%]
+tests/docs/test_private_repo_protection_decision.py::test_figure_pattern_on_strings[13 seats, unverified as of 2026-12-11-True] PASSED [ 47%]
+tests/docs/test_private_repo_protection_decision.py::test_figure_pattern_on_strings[46 in total, 45 live, 1 archived-True] PASSED [ 47%]
+tests/docs/test_private_repo_protection_decision.py::test_id_pattern_on_strings[REQ-14-False] PASSED [ 48%]
+tests/docs/test_private_repo_protection_decision.py::test_id_pattern_on_strings[REQ-34-False] PASSED [ 48%]
+tests/docs/test_private_repo_protection_decision.py::test_id_pattern_on_strings[Q-14-True] PASSED [ 49%]
+tests/docs/test_private_repo_protection_decision.py::test_owner_rule_ignores_a_longer_word PASSED [ 49%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git fetch --tags] PASSED [ 50%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS   # add --tag] PASSED [ 50%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS --check] PASSED [ 50%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run --no-project python scripts/release_prep.py propose X.Y.Z] PASSED [ 51%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<development>] PASSED [ 51%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[command5] PASSED [ 52%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git commit -m "chore(release): prepare X.Y.Z"] PASSED [ 52%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:pr-submit --monitor 3 --head <branch> --base <development>] PASSED [ 53%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[--base <development> --head <branch>] PASSED [ 53%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr view <p> --repo IronbellyOrg/IronClaude --json reviewDecision,mergeStateStatus] PASSED [ 54%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr merge <p> --repo IronbellyOrg/IronClaude --merge --match-head-commit <prep-head-sha>] PASSED [ 54%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[record.sh check --staging <staging> --repo IronbellyOrg/IronClaude --head <head-sha>] PASSED [ 55%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:pr-submit --monitor 3 --frozen-head --head <staging> --base <release>] PASSED [ 55%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr view <n> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid] PASSED [ 56%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse origin/<release>] PASSED [ 56%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr checks <n> --repo IronbellyOrg/IronClaude --watch] PASSED [ 57%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh api repos/IronbellyOrg/IronClaude --jq] PASSED [ 57%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr merge <n> --repo IronbellyOrg/IronClaude --merge --match-head-commit <reviewed-head-sha>] PASSED [ 58%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[--json state,baseRefName,headRefName,headRefOid,mergeCommit] PASSED [ 58%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse --verify -q <merge-sha>^2] PASSED [ 59%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse --verify -q <merge-sha>^3] PASSED [ 59%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse <merge-sha>^1 <merge-sha>^2] PASSED [ 60%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse <merge-sha>^{tree} <reviewed-head-sha>^{tree}] PASSED [ 60%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git tag --list vX.Y.Z] PASSED [ 61%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git ls-remote --tags origin vX.Y.Z] PASSED [ 61%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git tag -a vX.Y.Z <merge-sha>] PASSED [ 62%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git rev-parse vX.Y.Z^{commit}] PASSED [ 62%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git push origin vX.Y.Z] PASSED [ 63%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git ls-remote origin 'refs/tags/vX.Y.Z^{}'] PASSED [ 63%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git show <merge-sha>:docs/releases/vX.Y.Z.md > <notes-file>] PASSED [ 64%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>] PASSED [ 64%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate] PASSED [ 65%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned"] PASSED [ 65%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh issue close <parent> --repo IronbellyOrg/IronClaude --comment] PASSED [ 66%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git merge-base --is-ancestor <merge-sha> origin/<development>] PASSED [ 66%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:pr-submit --monitor 3 --frozen-head --head <release> --base <development>] PASSED [ 67%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr view <m> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid] PASSED [ 67%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr checks <m> --repo IronbellyOrg/IronClaude --watch] PASSED [ 68%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>] PASSED [ 68%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[git switch -c post-release-vX.Y.Z origin/<development>] PASSED [ 69%]
+tests/docs/test_release_procedure.py::test_required_command_is_on_the_page[/sc:post-release vX.Y.Z] PASSED [ 69%]
+tests/docs/test_release_procedure.py::test_merge_steps_read_the_review_state_before_the_merge[Step 2-<p>] PASSED [ 70%]
+tests/docs/test_release_procedure.py::test_merge_steps_read_the_review_state_before_the_merge[Step 4-<n>] PASSED [ 70%]
+tests/docs/test_release_procedure.py::test_merge_steps_read_the_review_state_before_the_merge[Step 5-<m>] PASSED [ 71%]
+tests/docs/test_release_procedure.py::test_step2_has_its_own_commands PASSED [ 71%]
+tests/docs/test_release_procedure.py::test_step3_has_its_own_ancestry_check PASSED [ 72%]
+tests/docs/test_release_procedure.py::test_step4_warns_that_checks_may_not_be_registered_yet PASSED [ 72%]
+tests/docs/test_release_procedure.py::test_verify_tag_on_the_release_line PASSED [ 73%]
+tests/docs/test_release_procedure.py::test_release_notes_come_from_the_merge_commit_in_step4_only PASSED [ 73%]
+tests/docs/test_release_procedure.py::test_the_tag_is_compared_before_it_is_pushed PASSED [ 74%]
+tests/docs/test_release_procedure.py::test_release_and_merge_back_are_opened_with_pr_submit PASSED [ 74%]
+tests/docs/test_release_procedure.py::test_only_the_prep_fallback_uses_gh_pr_create PASSED [ 75%]
+tests/docs/test_release_procedure.py::test_page_has_the_go_wrong_table PASSED [ 75%]
+tests/docs/test_release_procedure.py::test_step5_says_the_merge_back_is_also_done_after_a_declined_tag PASSED [ 76%]
+tests/docs/test_release_procedure.py::test_the_owner_merges_by_hand_and_runs_the_skill_again[Step 4] PASSED [ 76%]
+tests/docs/test_release_procedure.py::test_the_owner_merges_by_hand_and_runs_the_skill_again[Step 5] PASSED [ 77%]
+tests/docs/test_release_procedure.py::test_prep_stops_here_and_names_the_prep_command PASSED [ 77%]
+tests/docs/test_release_procedure.py::test_stage_and_commit_lines_equal_the_prep_skill PASSED [ 78%]
+tests/docs/test_release_procedure.py::test_the_by_hand_record_line_has_the_form_of_the_contract PASSED [ 78%]
+tests/docs/test_release_procedure.py::test_every_gh_line_names_the_fork PASSED [ 79%]
+tests/docs/test_release_procedure.py::test_banned_merge_options PASSED   [ 79%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[--base master --head <branch>] PASSED [ 80%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[--limit 3] PASSED [ 80%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[Every merge to `master` therefore reaches] PASSED [ 81%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[git switch --detach] PASSED [ 81%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[./update.sh] PASSED [ 82%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[update.sh] PASSED [ 82%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[uv build] PASSED [ 83%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[human-run test guides] PASSED [ 83%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[line 74] PASSED [ 84%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[G1-G9] PASSED [ 84%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[go/no-go gate] PASSED [ 85%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[rides along] PASSED [ 85%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[No workflow, script or Makefile] PASSED [ 86%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[every step. No] PASSED [ 86%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[make sync-dev] PASSED [ 87%]
+tests/docs/test_release_procedure.py::test_removed_text_is_gone[.files | length] PASSED [ 87%]
+tests/docs/test_release_procedure.py::test_step6_names_the_command_output_and_not_the_guides PASSED [ 88%]
+tests/docs/test_release_procedure.py::test_the_page_names_the_agent_path PASSED [ 88%]
+tests/docs/test_release_procedure.py::test_contents_links_resolve PASSED [ 89%]
+tests/docs/test_retired_docs_absent.py::test_retired_files_are_gone PASSED [ 89%]
+tests/docs/test_retired_docs_absent.py::test_no_markdown_link_points_at_a_retired_file PASSED [ 90%]
+tests/docs/test_tavily_doc_alignment.py::test_iter_text_files_is_nonvacuous PASSED [ 90%]
+tests/docs/test_tavily_doc_alignment.py::test_tavily_version_single_pin PASSED [ 91%]
+tests/docs/test_tavily_doc_alignment.py::test_no_stale_mcp_tavily_token PASSED [ 91%]
+tests/docs/test_tavily_doc_alignment.py::test_no_tavily_json_references PASSED [ 92%]
+tests/docs/test_tavily_doc_alignment.py::test_docs_no_default_params_duplication PASSED [ 92%]
+tests/docs/test_watcher_docs_wording.py::test_no_unqualified_watcher_always_none[docs/designs/sc-issue-claim-pipeline-flag.md] PASSED [ 93%]
+tests/docs/test_watcher_docs_wording.py::test_no_unqualified_watcher_always_none[docs/designs/sc-issue-command.md] PASSED [ 93%]
+tests/docs/test_watcher_docs_wording.py::test_no_unqualified_watcher_always_none[docs/user-guide/commands.md] PASSED [ 94%]
+tests/docs/test_watcher_docs_wording.py::test_watcher_design_no_longer_says_never_run_live PASSED [ 94%]
+tests/docs/test_watcher_docs_wording.py::test_how_we_work_qualifies_outward_actions_with_full_submit PASSED [ 95%]
+tests/docs/test_watcher_docs_wording.py::test_watcher_design_status_header_states_rollout_evidence PASSED [ 95%]
+tests/docs/test_watcher_docs_wording.py::test_watcher_cadence_is_every_minute_as_one_host_fact PASSED [ 96%]
+tests/docs/test_watcher_runbook_unified.py::test_runbook_no_longer_carries_the_contradiction_notes[tracked as item W15] PASSED [ 96%]
+tests/docs/test_watcher_runbook_unified.py::test_runbook_no_longer_carries_the_contradiction_notes[neither accepts nor fixes it] PASSED [ 97%]
+tests/docs/test_watcher_runbook_unified.py::test_runbook_no_longer_carries_the_contradiction_notes[`enabled` changes to `true` only in section 8.6] PASSED [ 97%]
+tests/docs/test_watcher_runbook_unified.py::test_automatic_path_comes_before_the_hand_steps PASSED [ 98%]
+tests/docs/test_watcher_runbook_unified.py::test_command_list_names_run_all PASSED [ 98%]
+tests/docs/test_watcher_runbook_unified.py::test_headings_that_other_files_link_to_still_exist[### 8.5 The live-test record] PASSED [ 99%]
+tests/docs/test_watcher_runbook_unified.py::test_headings_that_other_files_link_to_still_exist[### 14.1 The live test (follow-up FU-1)] PASSED [ 99%]
+tests/docs/test_watcher_runbook_unified.py::test_headings_that_other_files_link_to_still_exist[### 14.2 Permissions of the launched session] PASSED [100%]
+
+======================== 201 passed, 1 skipped in 1.79s ========================
+rc=0
+== make lint
+  ✅ [Check 9]: sc-spec-panel-stoprule-protocol ends in -protocol
+  ✅ [Check 9]: sc:swarm-wizard-protocol ends in -protocol
+  ✅ [Check 9]: sc:sweep-protocol ends in -protocol
+  ✅ [Check 9]: sc:task-protocol ends in -protocol
+  ✅ [Check 9]: sc:troubleshoot-protocol ends in -protocol
+  ✅ [Check 9]: sc:validate-tests-protocol ends in -protocol
+  ✅ [Check 9]: sc:workflow-protocol ends in -protocol
+
+=== Check 10: Workspace Suffix Blocklist ===
+  ✅ [Check 10]: no *-workspace directories under .claude/skills/
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+== make sync-dev
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:   33 directories
+   Agents:    45 files
+   Commands:  42 files
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+rc=0
+== make verify-sync
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+== uv run pytest tests/asks tests/engine -q (last line)
+...................                                                      [100%]
+
+======================= 1405 passed in 85.74s (0:01:25) ========================
+rc=0
+== ruff: no Python file was created or changed by Task 24 (only docs/developer-guide/sweep-engine.md)
+
+Found 1 error.
+rc=0
+note: the ad hoc 'ruff check docs' above (N999 in docs/Templates/__init__.py) is not from Task 24 and is outside the project lint scope; Task 24 changed no Python file; the project gate 'make lint' ran 'uv run ruff check .' : All checks passed (rc=0).
+rc=0 (Task 24 final)

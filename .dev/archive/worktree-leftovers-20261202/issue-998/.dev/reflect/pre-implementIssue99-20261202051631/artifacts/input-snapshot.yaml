@@ -1,0 +1,7 @@
+input_tree_sha256: not-computed-as-tree-hash-see-file_list
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-implementIssue99-20261202-051444/TASK-WF-implementIssue99-20261202-051444.md
+    sha256: bb89b8407afdc2bba8294dbea2667b09abe97acc5f0e79ceb0ae8d16e7f4a083
+  - path: .dev/tasks/to-do/TASK-WF-implementIssue99-20261202-051444/source.md
+    sha256: 947bb77327f8101616425aebc691e54b163da29350ff41d87572aa219d862bfe
+file_count: 2

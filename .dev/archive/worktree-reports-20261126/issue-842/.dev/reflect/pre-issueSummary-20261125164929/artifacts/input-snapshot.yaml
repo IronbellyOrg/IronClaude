@@ -1,0 +1,9 @@
+input_tree_sha256: f2a869bd666183a0664580d39b168fa8f8200d6284e83b8a8055bafec64488b4
+file_list:
+  - path: TASK-WF-issueSummary-20261125-164817.md
+    sha256: 96ea2503dab97c07226889e229179b87d236d9f1107ff106c2f420abcba082f9
+  - path: artifacts/codegraph-grounding.md
+    sha256: 77da66c3cad61b34ca530120f8130c1f85f223562af1db439a2840934380b52c
+  - path: source.md
+    sha256: 9831f03a17a7121dc63fa2de80a827d86c9d49f461880c2dd386be6ecf599590
+file_count: 3

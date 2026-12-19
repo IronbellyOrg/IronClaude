@@ -266,11 +266,12 @@ def test_the_owner_merges_by_hand_and_runs_the_skill_again(step):
     assert "`/sc:release X.Y.Z` again" in section, step
 
 
-def test_prep_stops_here_and_names_the_prep_command():
+def test_prep_stops_here_and_is_not_run_again_after_the_merge():
     step2 = _section("Step 2")
     assert "Prep stops here" in step2
     assert "`/sc:release-prep X.Y.Z`" in step2
-    assert "/sc:release-testing --commit <sha>" in step2
+    assert "prep is not run again after the merge" in step2
+    assert "/sc:release-testing --commit <sha>" not in step2
 
 
 def test_stage_and_commit_lines_equal_the_prep_skill():
@@ -381,3 +382,72 @@ def test_contents_links_resolve():
     assert len(headings) == len(expected), headings
     for heading, start in zip(headings, expected):
         assert heading.startswith(start), (heading, start)
+
+
+# --- release prep runs the docs update (issue 1374) --------------------------------------------
+
+_PIPELINE = _REPO / "docs" / "developer-guide" / "release-pipeline.md"
+
+
+def test_step2_says_the_prep_pull_request_carries_the_docs_update_as_a_second_commit():
+    step2 = " ".join(_section("Step 2").split())
+    assert (
+        "carries the version bump, the changelog cut, the release notes and the docs "
+        "update, as a second commit"
+    ) in step2
+    assert "docs(release): sync the docs of X.Y.Z" in step2
+    assert "byte for byte unchanged" in step2
+    assert "check X.Y.Z --base origin/<development> --docs" in step2
+
+
+def test_the_page_gives_no_by_hand_line_for_the_docs_update():
+    for line in _fenced_lines(_section("Step 2")):
+        assert "docs(release)" not in line, line
+        assert "post-release" not in line, line
+        assert "--anchor" not in line, line
+    assert "The page gives no by-hand line for the docs update" in " ".join(
+        _section("Step 2").split()
+    )
+
+
+def test_the_page_no_longer_says_a_release_is_followed_by_post_release():
+    assert "followed by `/sc:post-release`" not in _TEXT
+    assert "and the post-release follow-through" not in _TEXT
+    assert "It runs only after the tag exists" not in _TEXT
+
+
+def test_prep_stops_here_says_both_commits_and_the_next_release_covers_later_merges():
+    step2 = " ".join(_section("Step 2").split())
+    stop = step2[step2.index("Prep stops here") :]
+    assert "carries both commits" in stop
+    assert "stored anchor" in stop and "next release" in stop
+
+
+def test_step6_is_the_repair_path_and_a_repair_run_keeps_the_stored_anchor():
+    step6 = " ".join(_section("Step 6").split())
+    assert "repair" in step6 and "prepped without the docs update" in step6
+    assert "a repair run keeps the anchor an earlier run stored" in step6.lower()
+    # the example of the before-tag form is left out on purpose: a fenced line of it would read
+    # as a by-hand command, and the docs update is the skill's step
+    assert "--anchor" not in "\n".join(_fenced_lines(_section("Step 6")))
+
+
+def test_the_pipeline_drawing_ends_at_release_with_next_none_and_boxes_the_docs_update():
+    text = _PIPELINE.read_text(encoding="utf-8")
+    drawing = (
+        text.split("## The pipeline", 1)[1].split("```text", 1)[1].split("```", 1)[0]
+    )
+    assert "-> next: none" in drawing
+    assert "next: /sc:post-release" not in drawing
+    assert "docs update" in drawing and "drift list" in drawing
+    assert "next: /sc:post-release vX.Y.Z" not in text
+
+
+def test_step6_gives_the_carry_rule_as_the_reason_the_repair_run_keeps_the_anchor():
+    """The kept anchor serves the next release's update, not the repair run's own diff."""
+    step6 = " ".join(_section("Step 6").split())
+    assert (
+        "writes it into its own manifest unchanged, so the next release's update still "
+        "starts from that anchor and not from the tag"
+    ) in step6
+    assert "so it looks at the changes since that anchor" not in step6

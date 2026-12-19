@@ -1,0 +1,7 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-incrementC1Cv2-20261215-055028
+supersedes: TASK-WF-incrementC1CForT-20261215-043640
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 9, "note": 6}
+regenerations: 1

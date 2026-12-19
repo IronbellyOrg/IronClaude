@@ -1,0 +1,4 @@
+SWEEP refs/superclaude/implement/TASK-WF-c1DPlanSource-20261215-175025/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED .dev/brainstorms/20261210-iteration-clickup-skill/c1d-told-audit.md
+DONE

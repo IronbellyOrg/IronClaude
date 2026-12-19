@@ -1,0 +1,11 @@
+selected_tier: 2
+fired_rule_number: null            # no STOP row may fire: the parse-density pre-filter (coverage_degraded) is table-wide and routed to Tier 2 before the rows were read; row 5 (S_dev_density > 0.20) and row 6 (C < 0.85) would also have escalated
+coverage_degraded: parsed-sparse   # 12 inferred rows > 5 parsed rows (Step 1B.2b)
+surface_unreached: null
+composite_score: null              # the V5 composite is recording only and was not computed in this run
+per_signal_breakdown: null
+escalation_reason: "parsed-sparse pre-filter (inferred 12 > parsed 5); S_dev_density 0.2941 > 0.20; Tier 1 calibrated confidence 0.64 < 0.85"
+t2_engine_requested: panel         # the default, flag absent
+t2_engine_effective: legacy
+panel_fallback_reason: "gateway session (the orchestrator model is a gateway alias); rule D4 runs the legacy reviewer rotation"
+rubric_inputs: {C: 0.64, S_scope: 7, S_domains: 2, S_dev_density: 0.2941, coverage_pct: 0.0, coverage_pct_union: 0.7059}

@@ -1,0 +1,1171 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "A",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in Variant A",
+     "evidence": "Section 2 D1-D8 answer every seed open question (source of truth, format, roll-up, matching, closers, change-only view, DONE/NEXT exemption, v1 Decide/dashboard fields); section 10 maps FR-001..FR-017 to REQ-989001..989006; 3.4: 'Time to answer (seconds) = said_at - asked_at of the answered line alone, so it is computable from one record.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+     "evidence": "Section 12 edge-case table: 'Restart mid-append (process killed after write, before fsync)', 'Concurrent writers (asks module and coordinator CLI)', 'Worktree retired without closeout'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant A",
+     "evidence": "Section 1: 'Three existing components gain small hooks: the sweep's ask detector..., the asks engine module..., and coord_watch'; FR-017: 'Section 5.2 and section 6 are written into WORKER-CONTRACT.md under S14 ... before any code lands'; section 14 O-2 'blocks worktree resolution'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant A",
+     "evidence": "Section 13 'Acceptance checks (run by /sc:implement QA)' items 1-7, e.g. '`superclaude decisions outstanding` on an empty folder prints zero bytes and exits 0 (REQ-989005)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant A",
+     "evidence": "Section 1 'Not built.' and section 14 'Out of scope. Detecting questions written only into files (issue 917 Track C); ... CSV export; migrating old asks.json rows into ledger files'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant A",
+     "evidence": "Claims are tied to cited sources, e.g. D1 'read_store returns an empty ledger on a bad file (src/superclaude/cli/asks/store.py:48-60)', and unverified points are marked: R1 'is UNVERIFIED and is open item O-1'; O-2 'the join ... was not read for this variant'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+     "evidence": "Section 4 'Append': lock via existing 'locked(path, lock_name=\"decisions.lock\")', one os.write on O_APPEND plus fsync, 'O_APPEND alone is not relied on because a line can exceed 4096 bytes'; D6 reuses coord_watch instead of a second notifier as the seed requires",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant A",
+     "evidence": "Event names asked/answered/withdrawn/flagged/decided defined in 3.2 and used identically in 5.1, 6 (M1-M7), 10 and 12; channel values session/chat/dashboard consistent between 3.2 and table 5.2",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is not met in Variant A",
+     "evidence": "Section 4 'Recovery': 'appends a flagged invalid_close line per affected id' contradicts section 5.1 table: 'invalid_close is computed by the fold at read time and never written'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant A",
+     "evidence": "Every decision D1-D8 carries a 'Why.' and 'Rejected.' paragraph, e.g. D4 Why: 'The current settle rule lets one human reply settle every earlier marker ask (src/superclaude/cli/sweep/asks.py:118-121, survey gap 4)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant A",
+     "evidence": "Sections run 1 Summary, 2 Decisions, 3 Record format, 4 Storage, 5 Write paths, 6 Matching, 7 Change-only presentation, 8 Output-style change, 9 Interfaces, 10 Requirements, 11 Risks, 12 Edge cases, 13 Test plan, 14 Out of scope: format defined before its writers and consumers",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant A",
+     "evidence": "Numbered '## N.' sections with '### D1'..'### D8' under section 2 and '### 3.1'..'### 3.5', '### 5.1', '### 5.2'; no orphaned single subsection",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant A",
+     "evidence": "Separate sections for storage (4), closing authority (5), matching (6), presentation (7), style change (8) and interfaces (9); D4 defers: 'Full rules in section 6'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant A",
+     "evidence": "Numbered sections with explicit cross-references: 'Full rules in section 6', 'A closed authority table (section 5.2)', 'Exact wording in section 8', FR-013 'holds exactly the two chat-presentation exceptions of section 8'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant A",
+     "evidence": "Specification with frontmatter, decisions with rejected alternatives, schema tables (3.1, 3.2), FR/NFR requirement table (10), risk table (11), invariants (12), test plan (13), out of scope (14)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant A",
+     "evidence": "Rules are stated as definite outcomes, e.g. M4: 'Every candidate gets flagged ambiguous_reply; none closes'; FR-007: '--channel dashboard exits 3 and writes nothing while DASHBOARD_ANSWERS_RELEASED is False'; no 'should consider' or 'as appropriate' found",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant A",
+     "evidence": "Section 4 Append steps (1)-(5) with exact byte limits ('One line at most 64 KiB'); section 5.1 exact commands such as 'superclaude decisions answer <id> --channel chat --record <uuid> --words \"<verbatim>\"'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant A",
+     "evidence": "Section titles state the single purpose ('4. Storage, placement, locking, recovery', '6. Matching and ambiguity rules', '8. Output-style change') and each decision opens with a one-line '**Choice.**'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+     "evidence": "D5 first uses 'the WC-3 clause it implements' and 3.1 'WC-20 scheme' without defining WC-3 or WC-20; 'S14', 'FR', 'NFR' and 'p95' (NFR-001) are also not defined; only JSONL is expanded ('JSON Lines, one event per line')",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+     "evidence": "Section 14 open items O-1..O-5, e.g. 'O-1 ... Research step: capture one typed and one orca terminal send prompt in a scratch session and diff the two user records' keys'; 'O-3 (owner decision)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is met in Variant A",
+     "evidence": "Section 11 table R1-R8 with Probability and Impact columns, e.g. 'R1 ... Medium | High (executor-invented approval)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant A",
+     "evidence": "Section 11 Mitigation column filled for R1-R8, e.g. R6 'Copy only up to the last \\n of the source, under the source's lock'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+     "evidence": "Section 4 'Recovery. Nothing rewrites or deletes a damaged line automatically. superclaude decisions doctor <path> lists problems ... the documented manual recovery copies the file to <name>.jsonl.invalid-<UTC time>'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant A",
+     "evidence": "R8: 'Decide's decide-result/1 changes before 917 merges | High | Low' with 'record-decide refuses a result whose schema it does not know'; R3: 'asks.json is lost or reset (empty-on-corrupt)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+     "evidence": "Section 11 Detection column, e.g. 'decisions doctor --audit lists every session closure', 'asks module reason ledger_relinked when it re-adds more than 5 ledger keys in one tick'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in Variant A",
+     "evidence": "Section 12: 'Empty ledger (no file, or zero lines)', 'Single ask | One asked; view shows one item', 'Max size: 21 outstanding asks | Text view lists 20 and the line and 1 more'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+     "evidence": "R3: 'asks.json is lost or reset ... asked dedupe reads the ledger under lock, not asks.json'; section 12: 'Same id, changed payload (asks.json conflict) | No second asked; one flagged payload_conflict'; 'Answered ask seen open again by a later scan | Status stays answered'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant A",
+     "evidence": "D5: 'Enforcing in the fold means a future writer (dashboard, Decide) that forgets a check still cannot close an entry'; R1: 'An agent types into a worker terminal ... so is_owner_record passes and a non-owner text closes an ask'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant A",
+     "evidence": "Section 12: 'Single ask | ... count \"1\" in any header, not \"0\" or \"2\"', 'Count after one closes of three | Outstanding count 2'; I1: 'seq values are 1..N with no gap and no repeat'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant A",
+     "evidence": "Section 12: 'Decide result arrives before the human answer | decided appended; status stays open; view hides it unless --with-decide'; 'Human answer arrives before any tick saw the ask open | asked (late) and answered written back to back'",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in Variant A",
+     "evidence": "Section 2 'Decisions' D1-D8 answers each seed open question (source of truth, file format, Coordinator branch, matching, closers, change-only location, DONE / NEXT exemption, version-1 fields); section 10 ties FR-001..FR-017 to REQ-989001..989006, including FR-012 'decisions outstanding prints nothing and exits 0 when no decision is open' and FR-015 time to answer from one line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant A",
+     "evidence": "Section 12 edge-case table, e.g. 'Restart mid-append (process killed after write, before fsync)', 'Answered ask seen open again by a later scan', 'Worktree retired without closeout'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant A",
+     "evidence": "Section 14 open items: 'O-2 (blocks worktree resolution): the exact sweep field that maps an ask's row_id to a worktree path', 'O-5: the dashboard release gate ... has no code flag today'; FR-017: 'Section 5.2 and section 6 are written into WORKER-CONTRACT.md under S14 as the ledger's closing rule before any code lands'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant A",
+     "evidence": "Section 13 'Acceptance checks (run by /sc:implement QA)' 1-7, e.g. '5. superclaude decisions outstanding on an empty folder prints zero bytes and exits 0 (REQ-989005).'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant A",
+     "evidence": "Section 14 'Out of scope': 'Detecting questions written only into files (issue 917 Track C); ... the dashboard UI and votes (727, 726); the Decide pipelines and the scorer (917); ... CSV export; migrating old asks.json rows'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant A",
+     "evidence": "Claims cite sources consistent with the seed, e.g. section 1 'read_store returns an empty ledger on a bad file (src/superclaude/cli/asks/store.py:48-60)' and D4 'one human reply settle every earlier marker ask (sweep/asks.py:118-121, survey gap 4)'; unchecked points are labelled, e.g. R1 'is UNVERIFIED and is open item O-1', O-2 'was not read for this variant'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant A",
+     "evidence": "Section 4 'Append': 'Under the lock: (1) read the last 64 KiB to find the last seq; (2) if the file does not end with \\n, write \\n first ... (4) one os.write on an O_APPEND descriptor; (5) os.fsync ... O_APPEND alone is not relied on because a line can exceed 4096 bytes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant A",
+     "evidence": "Section 3.2 defines status-changing events (asked, answered, withdrawn) and annotations (flagged, decided) and channels session/chat/dashboard; sections 5.2, 6 and 12 reuse the same names and the match values pointer/sole/confirmed.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is not met in Variant A",
+     "evidence": "Section 5.1 says 'invalid_close is computed by the fold at read time and never written', but section 4 'Recovery' says the manual recovery 'appends a flagged invalid_close line per affected id'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant A",
+     "evidence": "Every decision D1-D8 has a 'Why.' paragraph, e.g. D3: 'File names that differ per worktree mean two feature branches never touch the same path, so merges into integration never conflict on the ledger.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant A",
+     "evidence": "Sections 1 Summary and scope, 2 Decisions, 3 Record format v1, 4 Storage, 5 Write paths and closing authority, 6 Matching, 7 Change-only presentation, 8 Output-style change, 9 Interfaces, 10 Requirements, 11 Risks, 12 Edge cases, 13 Test plan, 14 Out of scope: the record format precedes the storage and matching sections that use it.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant A",
+     "evidence": "Numbered '##' sections with '###' children only where subdivided (### D1-D8 under section 2, ### 3.1-3.5 under section 3, ### 5.1-5.2 under section 5); no orphaned subsection.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant A",
+     "evidence": "Writers and authority are in section 5 ('5.1 Who appends each event', '5.2 Closing authority table'), matching rules separately in section 6 (M1-M7 table), presentation in section 7 and style wording in section 8.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant A",
+     "evidence": "Numbered sections with internal cross-references, e.g. D4 'Full rules in section 6', D5 'A closed authority table (section 5.2)', FR-009 'outside table 5.2', FR-013 'the two chat-presentation exceptions of section 8'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant A",
+     "evidence": "Frontmatter (variant, persona, focus, source, issue, written) and specification parts: requirements table FR-001..FR-017 / NFR-001..NFR-006, Risks table R1-R8, invariants I1-I6, test plan and acceptance checks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant A",
+     "evidence": "Rules are definite, e.g. section 6 M4: 'Every candidate gets flagged ambiguous_reply; none closes; H's text is kept in words'; section 10 heading 'Requirement (falsifiable)'; no 'should consider', 'might' or 'as appropriate' wording found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant A",
+     "evidence": "Section 4 'Size limits': 'One line at most 64 KiB; words and q over 32 KiB are cut with a trailing \u2026[cut N bytes]'; section 5.1 gives exact commands such as 'superclaude decisions answer <id> --channel chat --record <uuid> --words \"<verbatim>\"'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant A",
+     "evidence": "Section 1 opens with 'Built.' / 'Not built.' / 'Architect's thesis.'; section 6 opens 'Definitions for one session S'; section 12 opens 'Invariants (each is a test assertion)'; section 8 opens 'Edit src/superclaude/output-styles/pragmatic.md line 41 and add one sub-bullet'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+     "evidence": "JSON Lines is explained in section 1, but 'WC-3' and 'S14' (D5), 'WC-20' (section 3.1), 'FR'/'NFR' (section 10), 'p95' (NFR-001) and 'fsync' (section 4) are used without definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant A",
+     "evidence": "Section 14 'Open items (each blocks only the part named)': O-1 with a research step ('capture one typed and one orca terminal send prompt in a scratch session and diff the two user records' keys'), O-3 and O-4 marked '(owner decision)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is met in Variant A",
+     "evidence": "Section 11 table R1-R8 with Probability and Impact columns, e.g. 'R1 | An agent types into a worker terminal ... | Medium | High (executor-invented approval)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant A",
+     "evidence": "Section 11 Mitigation column filled for all eight risks, e.g. R6: 'Copy only up to the last \\n of the source, under the source's lock'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant A",
+     "evidence": "Section 4 'Recovery': 'Nothing rewrites or deletes a damaged line automatically. superclaude decisions doctor <path> lists problems ... the documented manual recovery copies the file to <name>.jsonl.invalid-<UTC time>'; section 12 'Restart mid-append ... next append writes \\n first'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant A",
+     "evidence": "Section 11: 'R8 | Decide's decide-result/1 changes before 917 merges | High | Low ... record-decide refuses a result whose schema it does not know'; 'R3 | asks.json is lost or reset (empty-on-corrupt)'; R1 on Claude Code transcript marking.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant A",
+     "evidence": "Section 11 Detection column, e.g. 'decisions doctor --audit lists every session closure with its record text for the owner's spot check', 'asks module reason ledger_relinked when it re-adds more than 5 ledger keys in one tick'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in Variant A",
+     "evidence": "Section 12 table: 'Empty ledger (no file, or zero lines) | outstanding prints nothing, exit 0; --json gives items: []', 'Single ask | One asked; view shows one item', 'Max size: 21 outstanding asks | Text view lists 20 and the line and 1 more'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant A",
+     "evidence": "Section 11 R3: 'asked dedupe reads the ledger under lock, not asks.json; ledger keys rebuilt from asked lines'; section 7: coord_watch baseline in watch.json 'advanced only after an accepted send'; section 12: 'Reply in a session whose ask is in Coordinator.jsonl ... Matching uses the session id, not the file'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant A",
+     "evidence": "D5: is_owner_record is '_is_human_reply ... plus an envelope deny-list ([ASK-RELAY], [SWEEP-CHANGE], ack , DECISION NEEDED:)'; R1: 'the transcript records it as a user record, so is_owner_record passes and a non-owner text closes an ask'; section 4 'Reading': 'the reader never returns an empty ledger because of a problem'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant A",
+     "evidence": "Section 12: 'Single ask | ... count \"1\" in any header, not \"0\" or \"2\"', 'Count after one closes of three | Outstanding count 2'; I1: 'Per file, seq values are 1..N with no gap and no repeat'; NFR-003 'seq 1-2000 and no duplicate'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant A",
+     "evidence": "Section 12: 'Decide result arrives before the human answer | decided appended; status stays open; view hides it unless --with-decide'; section 7: no change kind for a new ask because '[ASK-RELAY] already delivered it, so a second announcement would be the double notice the issue forbids'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 28,
+   "denominator": 30,
+   "qual_score": 0.9333333333333333,
+   "quant_score": 0.979591836734694,
+   "variant_score": 0.9564625850340136,
+   "eligible": true
+  },
+  {
+   "id": "B",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in Variant B",
+     "evidence": "Seed success criterion requires an automatic check 'without a DONE / NEXT table or an empty-decision notice', but section 6 says '--if-changed ... prints the list (or `No outstanding decisions.` once, when the list became empty)' and section 11 'Empty or missing roll-up: ... prints `No outstanding decisions.` once'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+     "evidence": "Section 11 edge cases: 'Torn last line', 'Unreadable line before the last: the reader stops, outstanding exits 3', 'Concurrent writers', 'The same answer in chat and in the worker session'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant B",
+     "evidence": "Section 2 'Two facts that limit the design' (asks module 45 s tick budget, coord_watch never seeded); 3.3 'UNVERIFIED: that the host cron line passes the Coordinator checkout as --root ... the plan must check the host cron line once'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant B",
+     "evidence": "Section 12 'Verification plan' with named unit tests, the three-layer proof for REQ-989004, and 'Live checks before release'; each decision in section 3 has a 'Falsified by:' line",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant B",
+     "evidence": "Section 1 'Not built: new ask detection ...; the dashboard answer path ...; a new wake; log rotation.' and section 13 'Out of scope: ... rotation or archiving of the roll-up; committing the roll-up automatically'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant B",
+     "evidence": "Opening: 'Every file:line below was read in this worktree at aa218cd15. A claim I could not check is marked UNVERIFIED and no decision rests on it.'; section 2 table cites a source for every step; section 13 'Not checked: plugins/ copies; observe/ code (not read)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+     "evidence": "Section 2: 'A new module has no room, so the ledger writer runs inside the asks module'; NFR-002 'finishes within 5 s for 2,000 entries, so the 45 s module budget (asks/module.py:225) is kept'; locking reuses 'locked' and 'write_atomic'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant B",
+     "evidence": "Event names and channel values defined in section 4 ('channel (chat | worker_session | relay | dashboard)', 'match (tool_result | explicit_pointer | single_open | named_by_cli)') are used identically in sections 5, 9 and 11",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is not met in Variant B",
+     "evidence": "3.7 says 'Choice: one sixth sub-bullet in pragmatic.md', while section 7 says 'A fifth sub-bullet is added after the Scope sub-bullet' and the test 'becomes one bullet with five sub-bullets'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant B",
+     "evidence": "Each decision in section 3 has an 'Evidence:' line, e.g. 3.1 'asks.json lives outside any repo and is shared by every Run (store.py:1-6, :39-45); a damaged file is replaced by an empty one (store.py:48-60, RC-4)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant B",
+     "evidence": "1 Summary, 2 Root-cause analysis, 3 Decisions, 4 Record format, 5 Closing authority, 6 Change-only presentation, 7 Output-style change, 8 Interfaces, 9 Requirements, 10 Risks, 11 Edge cases, 12 Verification, 13 Out of scope: root causes precede the decisions that cite them (RC-1..RC-10)",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant B",
+     "evidence": "Numbered '## N.' sections; section 3 has subsections 3.1-3.8; other sections are single-level with no orphaned subsection",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant B",
+     "evidence": "Record format (4), closing authority and matching (5), presentation (6), style wording (7) and interfaces (8) are separate; 3.7 points to 'worded in section 7'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant B",
+     "evidence": "Numbered sections and cross-references: 'status is a fold (section 4)', 'worded in section 7', 'needs the owner's go, section 13', FR-004 'applies the matching rules of section 5'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant B",
+     "evidence": "Specification with frontmatter, decisions with Choice/Evidence/Rejected/Falsified by, schema (4), Functional and Non-functional requirements (9), risk table (10), invariants (11), verification plan (12)",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant B",
+     "evidence": "Rules are definite, e.g. section 5 step 5: '|C| > 1 and no pointer: write one flagged event, reason ambiguous_reply, candidates = C; close none.'; FR-009 'exit 0 changed, 1 unchanged, 3 damaged'; no 'should consider' or 'as appropriate' found",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant B",
+     "evidence": "Section 6 exact output line '<code> | <worktree> | <age> | <question, first 160 characters, sanitized> | <flag or ->' and state file '{\"v\":1,\"rollup\":...,\"fingerprint\":...}'; section 4 'event_id rules'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant B",
+     "evidence": "Section 2 opens 'The flow today, end to end, with the link that breaks at each step.'; each decision opens with 'Choice:'; section headings name one topic ('6. Change-only presentation')",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+     "evidence": "3.5 first uses 'one per WC-3 channel' and FR-011 'The S14 line' without defining WC-3 or S14; FR and NFR are not expanded; only JSON Lines ('one JSON object per line') and RC codes (section 2 table) are defined",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+     "evidence": "Section 13 'Open items for the owner: O-1 ... changes only with his go; O-2 ... is a contract change'; section 12 'Live checks before release (each needs the owner's go)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is met in Variant B",
+     "evidence": "Section 10 table R1-R8 with Probability and Impact columns, e.g. 'R3 ... high | low: entries stay open and flagged'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant B",
+     "evidence": "Section 10 Mitigation column filled for R1-R8, e.g. R5 'FR-013: resolve, require a git worktree of the same repository, open with O_NOFOLLOW'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+     "evidence": "FR-003: 'a damaged asks.json ... is renamed to asks.json.invalid-<time> and never overwritten'; 3.3 'a crash between the two appends loses only the projection, which the next tick repairs'; section 11 'Torn last line: ... the next append first writes \\n'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+     "evidence": "R1 'The cron --root is not the Coordinator checkout'; R7 'Issue 917 changes decide-result/1 before merge'; R6 'The empty final reply on exit 1 is not allowed or shows as an error in Claude Code'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+     "evidence": "Section 10 Detection column, e.g. 'engine status reason token', 'evidence_lost flag in the view', 'a test with a symlinked target that must write nothing'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in Variant B",
+     "evidence": "Section 11: 'Empty or missing roll-up: zero entries', 'Single ask: one asked line; one reply in its session closes it with single_open', 'Max size: one line over 1 MiB is refused'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+     "evidence": "Section 11: 'An ask that reappears after it was answered (store.py:167-169 reopens the asks.json row): the ledger does not reopen'; I-3 'every event in a worktree file also exists in the roll-up'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant B",
+     "evidence": "Section 2 RC-8: 'text the coordinator typed is a user record with no injected prefix, so it can settle a marker ask'; RC-10: 'the coordinator's own word can make an ask reply_observed'; section 5 adds '[COORD-TYPED]' to _INJECTED_PREFIXES",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant B",
+     "evidence": "Section 11: 'Off-by-one: candidates are asks whose record index is strictly lower than R's; ... two marker lines in one record (#0, #1) are two candidates'; section 5 'Candidates C = ... ask record comes before R in record order (index, not timestamp)'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant B",
+     "evidence": "Section 11: 'The same answer in chat and in the worker session: the first applied answered event sets status and time; the second is written and flagged answered_twice'; section 8 'Decide never calls asks answer; decided never changes status'",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is not met in Variant B",
+     "evidence": "The seed's success criterion says an automatic check prints 'without a DONE / NEXT table or an empty-decision notice' (REQ-989005), but section 6 specifies that '--if-changed' prints the list '(or `No outstanding decisions.` once, when the list became empty)', and section 11 'Empty or missing roll-up' repeats that it 'prints `No outstanding decisions.` once'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant B",
+     "evidence": "Section 11 'Edge cases and invariants': 'Torn last line: skipped by the reader and reported; the next append first writes \\n', 'Unreadable line before the last: the reader stops, outstanding exits 3', 'The same answer in chat and in the worker session: ... flagged answered_twice'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant B",
+     "evidence": "Section 3.3: 'UNVERIFIED: that the host cron line passes the Coordinator checkout as --root ... the plan must check the host cron line once'; section 5: dashboard channel 'refused with exit 2 while the constant DASHBOARD_ANSWERS_RELEASED is False'; section 13 O-4: 'the category and complexity values wait for issue 1298'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant B",
+     "evidence": "Section 12 'Verification plan' lists named tests per FR (e.g. 'test_outstanding_if_changed_exit_codes (FR-009)') and 'Live checks before release'; each decision in section 3 has a 'Falsified by:' line.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant B",
+     "evidence": "Section 1: 'Not built: new ask detection ...; the dashboard answer path ...; the Decide pipelines ...; a new engine module; a new wake; log rotation.'; section 13 'Out of scope and open items'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant B",
+     "evidence": "Header: 'Every file:line below was read in this worktree at aa218cd15. A claim I could not check is marked UNVERIFIED and no decision rests on it.'; claims match the seed, e.g. section 2 step 5 'read_store returns an empty ledger when the file is unreadable' and step 11 'one human reply settles every earlier marker ask'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant B",
+     "evidence": "Section 2: 'Tick budget: the asks module has 45 s ... A new module has no room, so the ledger writer runs inside the asks module.'; NFR-002: 'the ledger work in the asks module finishes within 5 s for 2,000 entries, so the 45 s module budget ... is kept.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant B",
+     "evidence": "Section 4 defines the event names asked, answered, withdrawn, flagged, decided and the match values tool_result, explicit_pointer, single_open, named_by_cli; sections 5, 9 and 12 reuse exactly these names.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is not met in Variant B",
+     "evidence": "Section 3.7 says the choice is 'one sixth sub-bullet in pragmatic.md', while section 7 says 'A fifth sub-bullet is added after the Scope sub-bullet' and the test 'becomes one bullet with five sub-bullets'. Section 3.7 also rejects a fixed line as 'the empty-decision notice the owner wants gone', yet section 6 prints 'No outstanding decisions.' once.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant B",
+     "evidence": "Each subsection of section 3 has an 'Evidence:' line with file:line citations, e.g. 3.1 'a damaged file is replaced by an empty one (store.py:48-60, RC-4), which is acceptable for a send-once index but not for the owner's answers'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant B",
+     "evidence": "Sections run 1 Summary and scope, 2 Root-cause analysis, 3 Decisions, 4 Record format v1, 5 Closing authority, 6 Change-only presentation, 7 Output-style change, 8 Interfaces, 9 Requirements, 10 Risks, 11 Edge cases, 12 Verification plan, 13 Out of scope: root causes precede the decisions that cite them (RC-1..RC-10).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant B",
+     "evidence": "All main sections are '## N.' headings; only section 3 has '### 3.1' to '### 3.8' children; no orphaned subsection.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant B",
+     "evidence": "Record schema is confined to section 4, closers and matching to section 5, fingerprint and view state to section 6, style wording to section 7, dashboard/Decide to section 8.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant B",
+     "evidence": "Numbered sections with explicit cross-references, e.g. 'worded in section 7', 'needs the owner's go, section 13', 'FR-009 (REQ-989005): superclaude asks outstanding --if-changed behaves as section 6 states'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant B",
+     "evidence": "Frontmatter (variant, persona, topic, source, checked_at), numbered FR-001..FR-014 and NFR-001..NFR-006, a Risks table R1-R8, invariants I-1..I-4 and a Verification plan, as a specification variant.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant B",
+     "evidence": "Rules are stated as definite behaviour, e.g. section 5 step 5: '|C| > 1 and no pointer: write one flagged event, reason ambiguous_reply, candidates = C; close none.'; uncertain points are labelled 'UNVERIFIED' rather than hedged; no 'should consider' or 'as appropriate' found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant B",
+     "evidence": "Section 6: '--if-changed: folds; if the fingerprint equals the stored one, prints nothing and exits 1; else prints the list ... exits 0. Exit 3 when the roll-up is damaged'; section 4 gives exact event_id rules such as 'answered:<ask_id>:<record_uuid or answer_row_id>'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant B",
+     "evidence": "Section 2 opens 'The flow today, end to end, with the link that breaks at each step.'; section 1 opens with 'Built:' and 'Not built:'; section 11 opens 'Invariants (each is a test)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+     "evidence": "JSON Lines is defined in section 1, but 'WC-3' (section 3.5), 'S14' (FR-011), 'FR'/'NFR' (section 9), 'RFC 4180' (section 3.2) and 'flock' (NFR-001) are used without definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant B",
+     "evidence": "Section 13 'Open items for the owner': 'O-1: FR-011 replaces the 15-minute re-report ... it changes only with his go', 'O-2', 'O-3', 'O-4'; section 12: 'Live checks before release (each needs the owner's go)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is met in Variant B",
+     "evidence": "Section 10 table R1-R8 with Probability and Impact columns, e.g. 'R3 | The person answers in a worker session without naming the code while two asks are open | high | low'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant B",
+     "evidence": "Section 10 has a Mitigation column for every row, e.g. R5: 'FR-013: resolve, require a git worktree of the same repository, open with O_NOFOLLOW'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant B",
+     "evidence": "FR-003: 'a damaged asks.json ... is renamed to asks.json.invalid-<time> and never overwritten'; section 3.3: 'a crash between the two appends loses only the projection, which the next tick repairs'; section 11: 'Torn last line ... the next append first writes \\n'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant B",
+     "evidence": "Section 10: 'R1 | The cron --root is not the Coordinator checkout', 'R6 | The empty final reply on exit 1 is not allowed or shows as an error in Claude Code', 'R7 | Issue 917 changes decide-result/1 before merge'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant B",
+     "evidence": "Section 10 Detection column, e.g. 'engine status reason token', 'evidence_lost flag in the view', 'weekly audit test of section 12 over real transcripts'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in Variant B",
+     "evidence": "Section 11: 'Empty or missing roll-up: zero entries', 'Single ask: one asked line; one reply in its session closes it with single_open', 'Max size: one line over 1 MiB is refused with reason event_too_large'; section 5 matching steps '|C| = 1', '|C| > 1', '|C| = 0'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant B",
+     "evidence": "Section 3.3: 'the writer appends to the roll-up first, then to the worktree file, each under its own lock, never nested'; section 11: 'An ask that reappears after it was answered (store.py:167-169 reopens the asks.json row): the ledger does not reopen'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant B",
+     "evidence": "Section 2 step 10: 'RC-8: text the coordinator typed is a user record with no injected prefix, so it can settle a marker ask'; step 12: 'RC-10: the coordinator's own word can make an ask reply_observed'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant B",
+     "evidence": "Section 11: 'Off-by-one: candidates are asks whose record index is strictly lower than R's; ... two marker lines in one record (#0, #1) are two candidates'; section 5 step 1: 'record order (index, not timestamp). Asks after R are never candidates.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant B",
+     "evidence": "Section 11: 'The same answer in chat and in the worker session: the first applied answered event sets status and time; the second is written and flagged answered_twice'; section 8: 'Decide never calls asks answer; decided never changes status'.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 0.9654761904761906,
+   "variant_score": 0.9327380952380953,
+   "eligible": true
+  },
+  {
+   "id": "C",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in Variant C",
+     "evidence": "'Decisions' section answers every seed open question (source of truth, file format, reaching the Coordinator branch, matching, closers, view location, DONE/NEXT exemption, v1 Decide and dashboard fields); 'Requirements' maps FR-001..FR-017 to REQ-989001..989006; 'Change-only presentation': 'Never print an automatic empty-decision notice.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+     "evidence": "'Edge cases and invariants': 'Answer after withdrawal', 'Clock skew', 'Cut transcript or changed coverage', 'Roll-up retry'; 'Storage and write contract': 'After local append but before import, a crash leaves a retryable lag'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant C",
+     "evidence": "'Out of scope and open items': 'Blocking integration evidence: the live human-input boundary must provide verifiable origin receipts before automatic worker-session closure is enabled' and 'Blocking classification dependency'; 'Storage and write contract': 'Require exactly one registered checkout on branch Coordinator'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant C",
+     "evidence": "'Test plan and acceptance checks': Acceptance A-H, e.g. 'Acceptance D: run successful checks for empty, new, unchanged, answered-last and explicitly requested states; expect silent, one list, silent, silent and an explicit response'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant C",
+     "evidence": "'Out of scope and open items': 'Not built here: file-only ask detection, Decide scheduling or scoring rules, dashboard authentication and screens, database storage, cross-host replication, automatic pruning, correction/reopen workflows'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant C",
+     "evidence": "'Summary and scope' marks verified facts ('Verified safety gap: the reader in .../asks/store.py returns an empty delivery store on unreadable or malformed input') and states 'All new paths, fields and operations below are proposed'; negative evidence recorded: '.dev/issues/1298 was absent when searched with Glob'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+     "evidence": "'Storage and write contract': reuses 'the existing sidecar lock with a ten-second wait', 'No operation holds two file locks at once'; capability not yet present is gated, not assumed: 'If the host cannot supply it, that closure route remains blocked and reports the reason.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+     "evidence": "Event types listed in 'Record schema v1' ('asked, classified, flagged, answered, withdrawn, presented, decide_result') and flag reasons ('ambiguous_answer', 'competing_answer', 'unknown_origin') are used with the same names in the matching, edge-case and test sections",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant C",
+     "evidence": "Empty-list handling agrees across sections: 'Change-only presentation' ('When the last question closes, durably accept the empty-list hash without rendering text'), the style text ('If the list is unchanged or empty, emit no owner-facing message'), 'Edge cases' ('Empty ledger ... produces no owner-facing message') and Acceptance D ('silent')",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant C",
+     "evidence": "Each decision under 'Decisions' has 'Why:' and 'Rejected:' lines, e.g. 'Why: the writer's identity is not the answerer's identity. The existing injected-prefix filter is a rejection filter, not proof of a human sender.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant C",
+     "evidence": "Headings in order: Summary and scope, Decisions, Record schema v1, Storage and write contract, Closing authority and matching rules, Change-only presentation, Output-style change, Dashboard and Decide interfaces, Requirements, Risks, Edge cases and invariants, Test plan, Out of scope",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant C",
+     "evidence": "'## Decisions' holds eight '###' subsections; all other '##' sections are single-level with no orphaned subsection",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant C",
+     "evidence": "Separate sections for schema ('Record schema v1'), durability ('Storage and write contract'), authority ('Closing authority and matching rules'), presentation state ('Change-only presentation and its durable state') and consumers ('Dashboard and Decide interfaces')",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is not met in Variant C",
+     "evidence": "No evidence found - searched sections: all headings (no table of contents, unnumbered sections), Record schema v1, Storage and write contract, Requirements; only generic pointers such as 'described below' and 'evidence above', no cross-reference to a named or numbered section",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant C",
+     "evidence": "Specification with decisions (Choice/Why/Rejected), schema, write contract, FR/NFR requirements, risk table with Probability/Impact/Mitigation/Detection, edge cases, test plan and out-of-scope section",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant C",
+     "evidence": "'Requirements': 'Each requirement below is a must, not an implementation suggestion.'; rules are definite, e.g. 'Per event limit is 262,144 bytes including LF ... Equality is allowed; one byte over is refused before append.'; no 'should consider' or 'as appropriate' found",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant C",
+     "evidence": "'Storage and write contract': exact file '/home/coder/workspaces/worktrees/IronClaude/issue-989/.dev/decisions.jsonl', modes '0600' and '0700', byte caps '67,108,864' and '268,435,456', 'Warn through existing engine health at 75 percent'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant C",
+     "evidence": "Section headings name one purpose ('Change-only presentation and its durable state', 'Closing authority and matching rules') and sections open with a summary line, e.g. 'This is a proposed contract, not a description of a shipped feature.' and 'Choice:' under each decision",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is met in Variant C",
+     "evidence": "'JSONL means one JSON object per physical line.'; 'A derived row is rebuilt from events, not independently edited.'; 'Requirement references mean: durable unresolved questions (REQ-989001), repeated-input suppression (REQ-989002), ...'; 'A proposed origin receipt is a durable reference to input-boundary evidence'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+     "evidence": "'Out of scope and open items': 'Blocking classification dependency: ... Obtain the actual taxonomy contract; until then null is valid'; Acceptance F: 'prove an actual host input-origin capture distinguishes direct human entry from agent terminal injection before enabling live worker-session closure'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is met in Variant C",
+     "evidence": "'Risks' table with eight rows and Probability and Impact columns, e.g. 'Crash tears an append | Medium | Future events become unreadable'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant C",
+     "evidence": "'Risks' Mitigation column filled for every row, e.g. 'Two processes answer at once | ... | One locked writer; first accepted answer wins; retain conflict evidence'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+     "evidence": "'Storage and write contract': 'Recovery is an explicit operator repair: preserve the original as a private evidence copy, validate a replacement containing the valid prefix, atomically replace under the same lock, then replay the original source input'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+     "evidence": "'Risks': 'Taxonomy or external Decide format changes | Medium | Misclassified rows or unusable comparison data'; 'Dashboard and Decide interfaces': 'Unavailable canonical source returns unavailable and applies nothing'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+     "evidence": "'Risks' Detection column, e.g. 'Imported/source sequence mismatch and missing registered source', 'Pending view without visible receipt after restart', 'Boundary tests and engine health status'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in Variant C",
+     "evidence": "'Edge cases and invariants': 'Empty ledger: zero events folds to zero rows', 'Single ask: its first valid observation yields one open row', 'Maximum size: an event or file exactly at its byte cap is accepted; an append that would exceed the cap is refused'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+     "evidence": "'Storage and write contract': 'Append the asked event before updating the delivery index; hold no delivery-store lock while holding a decision-file lock'; 'Edge cases': 'Answer before import: a locally answered question is copied as asked then answered'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant C",
+     "evidence": "'Closing authority and matching rules': 'An ordinary user-role JSON record is insufficient: an automated terminal injection can look identical.'; 'Summary and scope': the store reader 'returns an empty delivery store on unreadable or malformed input; the answer store must not copy that behavior'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant C",
+     "evidence": "'Edge cases': 'Off-by-one: source sequence starts at 1, marker index remains the detector's existing zero-based suffix, and selected option indices satisfy 0 <= index < option count'; storage: 'Equality is allowed; one byte over is refused before append'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant C",
+     "evidence": "'Edge cases': 'Recommendation after answer: append recommendation data only; human status and human response time remain unchanged'; 'Answer after withdrawal: return a terminal-state conflict'",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Covers all explicit requirements from source input is met in Variant C",
+     "evidence": "Section 'Decisions' answers every seed open question in its own subsection (Source of truth, File format, Reaching the Coordinator branch, Worker-session matching and ambiguity, Authorized closers and human origin, Change-only view location, DONE / NEXT exemption, Version-1 Decide and dashboard fields); section 'Requirements' maps FR-001..FR-017 to REQ-989001..REQ-989006.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Addresses edge cases and failure scenarios is met in Variant C",
+     "evidence": "Section 'Edge cases and invariants': 'Answer after withdrawal: return a terminal-state conflict', 'Clock skew: retain original times and return null response duration'; section 'Storage and write contract': 'A trailing fragment without LF, even if it parses, is uncommitted'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Includes dependencies and prerequisites is met in Variant C",
+     "evidence": "Section 'Out of scope and open items': 'Blocking integration evidence: the live human-input boundary must provide verifiable origin receipts before automatic worker-session closure is enabled' and 'Dashboard answering is contract-and-fixture support until its existing release gate passes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Defines success/completion criteria is met in Variant C",
+     "evidence": "Section 'Test plan and acceptance checks', Acceptance A-H, e.g. 'Acceptance D: run successful checks for empty, new, unchanged, answered-last and explicitly requested states; expect silent, one list, silent, silent and an explicit response, respectively.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Specifies what is explicitly out of scope is met in Variant C",
+     "evidence": "Section 'Out of scope and open items': 'Not built here: file-only ask detection, Decide scheduling or scoring rules, dashboard authentication and screens, database storage, cross-host replication, automatic pruning, correction/reopen workflows and broader output-style cleanup.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or hallucinated claims is met in Variant C",
+     "evidence": "Section 'Summary and scope' marks every new element as proposed ('All new paths, fields and operations below are proposed') and its verified claims match the seed, e.g. 'the reader in .../asks/store.py returns an empty delivery store on unreadable or malformed input'; test files are labelled 'proposed test files, not claims that tests already exist'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Technical approaches are feasible with stated constraints is met in Variant C",
+     "evidence": "Section 'Storage and write contract': 'A local-disk-only writer takes the existing sidecar lock with a ten-second wait, reads and validates the complete log, checks the semantic key, then appends one serialized UTF-8 record plus LF' and 'No operation holds two file locks at once.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+     "evidence": "Section 'Record schema v1' fixes the event type names (asked, classified, flagged, answered, withdrawn, presented, decide_result) and later sections reuse them unchanged, e.g. 'Flagged data requires reason ... competing_answer' reused in 'Closing authority and matching rules' ('flagged as competing_answer').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions is met in Variant C",
+     "evidence": "Empty-list behaviour agrees across sections: 'Change-only presentation': 'When the last question closes, durably accept the empty-list hash without rendering text'; 'Edge cases and invariants': 'the first automatic check produces no owner-facing message'; Acceptance D: 'silent ... silent'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims supported by evidence or rationale within the document is met in Variant C",
+     "evidence": "Each subsection of 'Decisions' gives 'Choice:', 'Why:' and 'Rejected:', e.g. 'Why: one later message can follow several questions, and equal text is not identity.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Logical section ordering is met in Variant C",
+     "evidence": "Order is Summary and scope, Decisions, Record schema v1, Storage and write contract, Closing authority and matching rules, Change-only presentation, Output-style change, Dashboard and Decide interfaces, Requirements, Risks, Edge cases, Test plan, Out of scope: schema is defined before the storage and matching sections that use it.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Consistent hierarchy depth is met in Variant C",
+     "evidence": "All top-level sections are '##'; only 'Decisions' has '###' children (eight of them), and no '###' appears without a '##' parent.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Clear separation of concerns between sections is met in Variant C",
+     "evidence": "Separate sections for 'Storage and write contract', 'Closing authority and matching rules', 'Change-only presentation and its durable state', 'Output-style change' and 'Dashboard and Decide interfaces', each confined to its own topic.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present is met in Variant C",
+     "evidence": "Section 'Requirements': 'Requirement references mean: durable unresolved questions (REQ-989001), ...' and every FR/NFR carries a cross-reference such as 'FR-007: ... (REQ-989003, REQ-989006)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Follows conventions of the artifact type is met in Variant C",
+     "evidence": "Title 'backend specification variant' with conventional spec parts: schema, numbered FR-001..FR-017 and NFR-001..NFR-008, a Risks table, a Test plan with acceptance checks, and an Out of scope section.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Unambiguous language is met in Variant C",
+     "evidence": "Section 'Requirements': 'Each requirement below is a must, not an implementation suggestion.'; rules are stated as must/never, e.g. 'Same key with different content returns conflict'; no 'should consider' or 'as appropriate' wording found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Concrete rather than abstract is met in Variant C",
+     "evidence": "Section 'Storage and write contract': 'Per event limit is 262,144 bytes including LF; per worktree file limit is 67,108,864 bytes; roll-up limit is 268,435,456 bytes.' and exact path '.../issue-989/.dev/decisions.jsonl'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose statement is met in Variant C",
+     "evidence": "Each section opens with its purpose, e.g. 'Summary and scope': 'This is a proposed contract, not a description of a shipped feature'; 'Change-only presentation': 'Extend the watcher state in .../coord_watch/state.py'; 'Output-style change': 'Target: .../pragmatic.md'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+     "evidence": "JSONL is defined ('JSONL means one JSON object per physical line') but 'LF' (Storage and write contract), 'UUID' (Record schema v1), 'FR-001' and 'NFR-001' (Requirements) and the terms 'Run' and 'Dispatch' are used without definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Actionable next steps or decision points clearly identified is met in Variant C",
+     "evidence": "Section 'Out of scope and open items': 'Blocking classification dependency: ... Obtain the actual taxonomy contract; until then null is valid'; Acceptance F names the gate before 'enabling live worker-session closure'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Identifies at least 3 risks with probability and impact assessment is met in Variant C",
+     "evidence": "Section 'Risks' table with Probability and Impact columns for eight risks, e.g. 'Crash tears an append | Medium | Future events become unreadable'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Provides mitigation strategy for each identified risk is met in Variant C",
+     "evidence": "Section 'Risks' table has a Mitigation column filled for all eight rows, e.g. 'Two processes answer at once ... One locked writer; first accepted answer wins; retain conflict evidence'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Addresses failure modes and recovery procedures is met in Variant C",
+     "evidence": "Section 'Storage and write contract': 'Recovery is an explicit operator repair: preserve the original as a private evidence copy, validate a replacement containing the valid prefix, atomically replace under the same lock, then replay the original source input'; 'After local append but before import, a crash leaves a retryable lag.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Considers external dependencies and their failure scenarios is met in Variant C",
+     "evidence": "Section 'Risks': 'Taxonomy or external Decide format changes | Medium | Misclassified rows or unusable comparison data'; 'Dashboard and Decide interfaces': 'Unavailable canonical source returns unavailable and applies nothing'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Includes monitoring or validation mechanism for risk detection is met in Variant C",
+     "evidence": "Section 'Risks' has a Detection column, e.g. 'Imported/source sequence mismatch and missing registered source'; 'Storage and write contract': 'Warn through existing engine health at 75 percent of either file cap.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Addresses boundary conditions for collections is met in Variant C",
+     "evidence": "Section 'Edge cases and invariants': 'Empty ledger: zero events folds to zero rows', 'Single ask: its first valid observation yields one open row', 'Maximum size: an event or file exactly at its byte cap is accepted; an append that would exceed the cap is refused'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Handles state variable interactions across component boundaries is met in Variant C",
+     "evidence": "Section 'Storage and write contract': 'Append the asked event before updating the delivery index; hold no delivery-store lock while holding a decision-file lock. Retry either failed step from source evidence.'; 'Change-only presentation': 'A mailbox acknowledgement alone never advances last_shown_hash.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Identifies guard condition gaps is met in Variant C",
+     "evidence": "Section 'Summary and scope': 'Verified safety gap: the reader in .../store.py returns an empty delivery store on unreadable or malformed input'; 'Closing authority': 'An ordinary user-role JSON record is insufficient: an automated terminal injection can look identical.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Covers count divergence scenarios is met in Variant C",
+     "evidence": "Section 'Edge cases and invariants': 'Off-by-one: source sequence starts at 1, marker index remains the detector's existing zero-based suffix, and selected option indices satisfy 0 <= index < option count'; 'Storage and write contract': 'Equality is allowed; one byte over is refused before append.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Considers interaction effects when features or components combine is met in Variant C",
+     "evidence": "Section 'Edge cases and invariants': 'Recommendation after answer: append recommendation data only; human status and human response time remain unchanged' and 'Answer before import: a locally answered question is copied as asked then answered'; 'Closing authority': 'A general ledger answer never satisfies those independent gates by itself.'",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids present (table of contents, cross-references, or index) is not met in Variant C",
+     "evidence": "Re-evaluation with both passes' evidence: grep of Variant C finds only generic pointers ('described below' at line 69, 'evidence above' at line 90) and no table of contents, no numbered sections and no reference to a named section. The FR/NFR lines tag REQ-989 ids, but those point to the source brief, outside the document, so they are traceability tags and not navigation inside it. No specific evidence of a navigation aid; NOT MET.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "No evidence found - searched sections: all headings (no table of contents, unnumbered sections), Record schema v1, Storage and write contract, Requirements; only generic pointers such as 'described below' and 'evidence above', no cross-reference to a named or numbered section",
+     "pass_2_evidence": "Section 'Requirements': 'Requirement references mean: durable unresolved questions (REQ-989001), ...' and every FR/NFR carries a cross-reference such as 'FR-007: ... (REQ-989003, REQ-989006)'."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+     "evidence": "Re-evaluation with both passes' evidence: Variant C line 5 defines 'JSONL means one JSON object per physical line' and defines derived row and origin receipt, but 'UUID' (first used in the Record schema v1 field list), 'LF' (Storage and write contract) and the domain terms 'Run' and 'Dispatch' are used without definition. Defined on first use is only partly true; an additive binary criterion with undefined acronyms in the text is NOT MET.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "'JSONL means one JSON object per physical line.'; 'A derived row is rebuilt from events, not independently edited.'; 'Requirement references mean: durable unresolved questions (REQ-989001), repeated-input suppression (REQ-989002), ...'; 'A proposed origin receipt is a durable reference to input-boundary evidence'",
+     "pass_2_evidence": "JSONL is defined ('JSONL means one JSON object per physical line') but 'LF' (Storage and write contract), 'UUID' (Record schema v1), 'FR-001' and 'NFR-001' (Requirements) and the terms 'Run' and 'Dispatch' are used without definition."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 4,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 28,
+   "denominator": 30,
+   "qual_score": 0.9333333333333333,
+   "quant_score": 0.9858610567514676,
+   "variant_score": 0.9595971950424005,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "C"
+}

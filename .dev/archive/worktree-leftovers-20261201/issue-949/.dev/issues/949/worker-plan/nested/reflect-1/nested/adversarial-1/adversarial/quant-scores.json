@@ -1,0 +1,44 @@
+{
+  "1": {
+    "RC": 0.5556,
+    "IC": 0.875,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.8354,
+    "claims": 8,
+    "concrete": 115,
+    "vague": 0,
+    "refs": 10,
+    "resolved": 10,
+    "raised": 10
+  },
+  "2": {
+    "RC": 0.4444,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.8333,
+    "claims": 6,
+    "concrete": 131,
+    "vague": 0,
+    "refs": 7,
+    "resolved": 7,
+    "raised": 8
+  },
+  "3": {
+    "RC": 0.7778,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.9333,
+    "claims": 13,
+    "concrete": 227,
+    "vague": 0,
+    "refs": 15,
+    "resolved": 15,
+    "raised": 14
+  }
+}

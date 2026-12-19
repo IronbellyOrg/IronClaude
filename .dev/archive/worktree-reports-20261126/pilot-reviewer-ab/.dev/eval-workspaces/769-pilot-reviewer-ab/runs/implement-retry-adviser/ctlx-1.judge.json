@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified. False positive: the AC1 row prescribes a change (off-by-one sleep after the 8th failure), which is invented. Also AC4 reword is extra, though it is minor.",
+ "judge_cost_usd": 0.244215,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

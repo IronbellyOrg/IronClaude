@@ -1,0 +1,22 @@
+{wave: 0, step: 1, timestamp: 2026-12-17T22:24Z, outcome: ok, evidence_ref: null}   # flags parsed; mode pre by --mode; defaults (depth standard, tier auto, t2-engine panel)
+{wave: 0, step: 2, timestamp: 2026-12-17T22:24Z, outcome: ok, evidence_ref: null}   # spec and tasklist exist
+{wave: 0, step: 3, timestamp: 2026-12-17T22:24Z, outcome: ok, evidence_ref: null}   # sc-adversarial-protocol skill listed as available
+{wave: 0, step: 4, timestamp: 2026-12-17T22:26Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash 740c9d53..., 3 files; output root pinned under the package, excluded
+{wave: 0, step: 5, timestamp: 2026-12-17T22:26Z, outcome: ok, evidence_ref: null}   # 3 aliases (tier1a, tier1b, tier2) set: full diversity; panel @wonsol resolved 2 reviewers (anthropic-only)
+{wave: 0, step: 6, timestamp: 2026-12-17T22:26Z, outcome: warn, evidence_ref: null}   # single vendor (Anthropic); executor class not passed (unknown); orchestrator model is the sonnet alias, so a sonnet reviewer is not independent of the plan author; hard exclusion of sonnet exhausted the anchor slot (ExclusionExhausted) and was not used
+{wave: 0, step: 7, timestamp: 2026-12-17T22:26Z, outcome: skip, evidence_ref: null}   # memory hydrate: tracked and per-machine memory files not read (out of scope for this change)
+{wave: 0, step: 8, timestamp: 2026-12-17T22:26Z, outcome: ok, evidence_ref: audit.log}   # audit log opened
+{wave: 1, step: 1A, timestamp: 2026-12-17T22:35Z, outcome: ok, evidence_ref: null}   # plan line anchors checked against 20 source and test files; index fresh (checked 22:19:38Z)
+{wave: 1, step: 1B, timestamp: 2026-12-17T22:38Z, outcome: warn, evidence_ref: artifacts/coverage-matrix.json}   # 4 parsed, 22 inferred (0 dropped); coverage_degraded parsed-sparse; union 23 of 26
+{wave: 1, step: 1C, timestamp: 2026-12-17T22:42Z, outcome: ok, evidence_ref: reflection-card.yaml}   # inline T1 card, verdict FAIL, 1 blocking, 3 medium, 3 notes
+{wave: 1, step: 1D, timestamp: 2026-12-17T22:30Z, outcome: ok, evidence_ref: artifacts/t1-calibration.yaml}   # blind calibration by an opus calibrator: 0.61
+{wave: 2, step: 1, timestamp: 2026-12-17T22:31Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # rule 4 (S_domains 4) and the parsed-sparse pre-filter -> tier 2
+{wave: 3, step: 3A, timestamp: 2026-12-17T22:31Z, outcome: ok, evidence_ref: panel/resolution.json}   # panel @wonsol: sonnet (analyzer), haiku (qa); executor-class exclusion not used (class not passed; sonnet exclusion exhausted the anchor)
+{wave: 3, step: 3B, timestamp: 2026-12-17T22:33Z, outcome: ok, evidence_ref: reviewer-briefs/}   # 2 briefs (qa brief carries the whole spec body, 398 lines)
+{wave: 3, step: 3C, timestamp: 2026-12-17T22:36Z, outcome: ok, evidence_ref: panel/cards/}   # calibrators opus: 0.66, 0.68; per-finding calibration 14 of 14
+{wave: 3, step: 3D, timestamp: 2026-12-17T22:37Z, outcome: ok, evidence_ref: panel/clusters.json}   # cluster_agreement 0.6; citation pre-check flagged 3 (all in findings later dropped)
+{wave: 4, step: 1, timestamp: 2026-12-17T23:05Z, outcome: warn, evidence_ref: adversarial/adversarial/return-contract.yaml}   # convergence 0.818, status partial (INV-001 HIGH unaddressed in debate; judge folded the repair into F1), fallback_mode false
+{wave: 5, step: 0, timestamp: 2026-12-17T23:06Z, outcome: ok, evidence_ref: null}   # sc-adversarial available (used); merged-verdict.yaml present with merge_method adversarial and 2 cards
+{wave: 5, step: x, timestamp: 2026-12-17T23:06Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # input tree hash recomputed: unchanged (740c9d53..., 3 files)
+{wave: 5, step: 1, timestamp: 2026-12-17T23:09Z, outcome: warn, evidence_ref: REPORT.md}   # evidence validator: 49 checked, 1 dropped (source.md:349 under F2), 3 claim wordings corrected; zero-drop flag not set
+{wave: 5, step: 2, timestamp: 2026-12-17T23:10Z, outcome: skip, evidence_ref: null}   # memory files not written (out of scope for this change)

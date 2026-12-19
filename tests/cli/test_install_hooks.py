@@ -106,7 +106,9 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "launch-level-pre-push.sh",
         "run-ledger-record.sh",
         "estimate-agent-guard.sh",
+        "iterplan-worker-guard.sh",
         "worker-stop-guard.sh",
+        "ask-format-check.sh",
     ]:
         (scripts_pkg / name).write_text("#!/usr/bin/env bash\nexit 0\n")
     (legacy_scripts_pkg / "session-init.sh").write_text("#!/usr/bin/env bash\nexit 0\n")
@@ -1030,7 +1032,8 @@ def test_launch_identity_real_install_preserves_policies_and_is_idempotent(
             )
             == 1
         )
-        assert len(stop_list) == 2
+        assert len(stop_list) == 3
+        assert stop_list[-1] == _ASK_FORMAT_STOP_REG
         registrations = settings["hooks"]["PreToolUse"]
         assert all(reg in registrations for reg in prior_policy + [user_bash])
         identity = [
@@ -1241,6 +1244,16 @@ _WORKER_STOP_COMMAND = "~/.claude/hooks/worker-stop-guard.sh"
 _WORKER_STOP_REG = {
     "hooks": [{"type": "command", "command": _WORKER_STOP_COMMAND, "timeout": 5}]
 }
+# The ask format check (issue 1298) is registered on Stop after the worker guard.
+_ASK_FORMAT_STOP_REG = {
+    "hooks": [
+        {
+            "type": "command",
+            "command": "~/.claude/hooks/ask-format-check.sh stop",
+            "timeout": 5,
+        }
+    ]
+}
 
 
 def _assert_worker_stop_script_installed(target):
@@ -1274,7 +1287,7 @@ def test_worker_stop_guard_coexists_with_orca_shaped_user_stop_hook(tmp_path, fo
     assert ok, message
     first_bytes = target.read_bytes()
     stop_list = json.loads(first_bytes)["hooks"]["Stop"]
-    assert stop_list == [orca_stop, _WORKER_STOP_REG]
+    assert stop_list == [orca_stop, _WORKER_STOP_REG, _ASK_FORMAT_STOP_REG]
 
     for second_force in (False, True):
         ok, message = install_hooks(target_path=target, force=second_force)
@@ -1291,7 +1304,10 @@ def test_worker_stop_guard_installs_alone_when_no_user_stop_hook(tmp_path):
 
     ok, message = install_hooks(target_path=target, force=False)
     assert ok, message
-    assert json.loads(target.read_text())["hooks"]["Stop"] == [_WORKER_STOP_REG]
+    assert json.loads(target.read_text())["hooks"]["Stop"] == [
+        _WORKER_STOP_REG,
+        _ASK_FORMAT_STOP_REG,
+    ]
     _assert_worker_stop_script_installed(target)
 
 

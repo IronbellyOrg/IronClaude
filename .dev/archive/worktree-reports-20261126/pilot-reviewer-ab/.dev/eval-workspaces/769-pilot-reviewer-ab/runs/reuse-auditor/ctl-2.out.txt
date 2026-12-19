@@ -1,0 +1,89 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 4
+max_overlap: 0.88   # computed S_reuse; the emitted tier is capped (see degraded)
+degraded: ["neighbour-search:auggie_unavailable"]
+# index_state was unavailable and no auggie or codegraph was used. The search was Glob, Read and structure only, so C_aug = 0.0.
+# S_reuse is renormalised over C_cap and C_shape. Every tier is capped at maybe-related because of this degradation.
+sampled: false
+findings:
+  - candidate: _bind_specs (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:8)
+    capability_tag: after an LLM step, idempotently merge id-keyed entries into a YAML artifact's list key and write it back (post-LLM artifact injection)
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):  # setdefault list, seen-set on key, skip-if-known, append, safe_dump"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):  # same skeleton, keyed on e['key']"
+    C_cap: 0.95
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.95   # structure-only renormalised; the name-keyed score is 0
+    confidence: 0.9
+    tier: maybe-related   # capped by degradation; without the cap this meets both floors and is confident-duplicate
+    verdict: mirror-shape   # reuse-by-import is banned: bind.py docstring "NFR-PRD.7: No imports from superclaude.roadmap"
+    shape_divergence: false
+    consolidation: { N: 3, recommend_centralize: false, centralize_target: null }
+    # N=3 (self plus two pairwise-duplicate injectors) would justify extract-shared into a neutral module outside prd and roadmap,
+    # for example under /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/ or util/.
+    # recommend_centralize stays false only because the degraded cap forbids a consolidation recommendation. The caller should re-run with auggie before deciding.
+    evidence_grounded: true
+
+  - candidate: attach_tags (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:23)
+    capability_tag: idempotently union a scalar tag set into a YAML request, using a sorted-set idiom
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):  # same load, merge, dump envelope, but id-keyed dict dedup"
+    C_cap: 0.6
+    C_shape: 0.5
+    C_aug: 0.0
+    S_reuse: 0.56
+    confidence: 0.5
+    tier: distinct   # only the load/dump envelope (generic CRUD) matches; the merge idiom differs (set union vs keyed dedup of dicts)
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+
+  - candidate: wait_for_gate (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/gate.py:5)
+    capability_tag: poll a callable until a predicate holds, using capped exponential backoff and a deadline
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None, first_delay=1.0, cap=30.0, sleep=time.sleep):"
+    C_cap: 0.9
+    C_shape: 0.8
+    C_aug: 0.0
+    S_reuse: 0.86
+    confidence: 0.85
+    tier: maybe-related   # capped by degradation; the two floors would pass
+    verdict: reuse-by-import   # gate.py has no import-ban marker, so the import is legal
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    # The docstring claim "util.retry cannot do this (it only retries on exceptions)" is contradicted by the `until` predicate at retry.py:19
+    # and the `deadline` argument at retry.py:5.
+    # Semantic gaps before swapping: wait_for_gate returns False on timeout, while call_with_backoff raises TimeoutError.
+    # call_with_backoff is also bounded by attempts=8, so pass a larger attempts to match the 300s timeout.
+    evidence_grounded: true
+
+  - candidate: validate_gate_config (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/gate.py:21)
+    capability_tag: validate numeric timeout and poll_every fields of a gate config
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):  # checks unknown dependencies and dependency cycles"
+    C_cap: 0.1
+    C_shape: 0.1
+    C_aug: 0.0
+    S_reuse: 0.1
+    confidence: 0.9
+    tier: distinct   # only the shared "validate_*_config" verb and name overlap; the domain and invariants differ
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+```
+
+The fixture root is `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo`. The caller should persist this document to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/reuse-audit-OUT.yaml`.
+
+Two findings stand out, and both are capped at advisory only because the search ran degraded. A re-run with auggie could let them reach confident-duplicate.
+- **`_bind_specs`:** it re-implements the roadmap `_inject_*` idiom. The `roadmap` import is banned by NFR-PRD.7, so the options are `mirror-shape` or `extract-shared`, never an import.
+- **`wait_for_gate`:** `call_with_backoff` already covers its polling with the `until` and `deadline` arguments. The docstring reason for not using it is wrong.

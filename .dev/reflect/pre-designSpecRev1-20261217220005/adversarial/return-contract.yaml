@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpecRev1-20261217220005/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-designSpecRev1-20261217220005/adversarial"
+  status: "success"
+  base_variant: "B (reviewer-2 card)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes:
+    - "convergence is disposition agreement (BLOCKING, MEDIUM, NOTE, REJECT), because the variants are findings lists; the winner-vote figure was 0.750 after round 2"
+    - "2 HIGH invariant findings (INV-001, INV-002) were closed in a forced Round 3 run in parallel; the 7 MEDIUM probe rows INV-003 to INV-009 went into findings M-1, M-5, M-6 and M-10 to M-13"
+    - "base B was selected on the quantitative layer (RC proxy rewards its delivered rows); the qualitative layer ranked A first"

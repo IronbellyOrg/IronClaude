@@ -1,0 +1,106 @@
+The tier caps below come from degraded mode. I had no auggie or codegraph index, only Read, Grep and Glob, so every finding is capped at `maybe-related` or lower. `S_reuse` is renormalized over C_cap and C_shape. The Glob showed five Python files in the fixture repo, and I read all of them.
+
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 4
+max_overlap: 0.97
+degraded: ["neighbour-search:auggie_unavailable"]
+sampled: false
+findings:
+  - candidate: _bind_specs (superclaude/prd/bind.py:8)
+    capability_tag: "read parsed request YAML, order-preserving dedup-merge of id-keyed entries into a list key, write back (idempotent)"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.95
+    C_shape: 1.0
+    C_aug: 0.0
+    S_reuse: 0.97
+    confidence: 0.85
+    tier: maybe-related   # scores clear both confident-duplicate floors; capped because the search ran degraded
+    verdict: mirror-shape
+    shape_divergence: true
+    shape_divergence_text: >-
+      _bind_specs at superclaude/prd/bind.py:8 diverges from the established _inject_* pattern
+      (superclaude/roadmap/inject.py:5-16, 19-31): prefix '_bind_' vs family '_inject_', and it
+      hardcodes the "specs" key and "id" dedup field instead of parameterizing them.
+      Mirror the family shape for cross-pipeline consistency.
+    consolidation: {N: 3, recommend_centralize: false, centralize_target: null}
+    consolidation_note: >-
+      Uncapped scores would give N=3 (_bind_specs, _inject_provenance and _inject_gates all share
+      the same skeleton), which means extract-shared. The caller should re-run with auggie or
+      codegraph to confirm. reuse-by-import is ruled out because bind.py declares
+      "NFR-PRD.7: No imports from superclaude.roadmap". If confirmed, the legal home is a neutral
+      module under superclaude.cli.pipeline.* (not present in this fixture).
+    evidence_grounded: true
+
+  - candidate: attach_tags (superclaude/prd/bind.py:23)
+    capability_tag: "idempotent union of scalar tags into the request YAML, sorted"
+    neighbours:
+      - ref: superclaude/prd/bind.py:8
+        snippet: "def _bind_specs(prd_path, specs):"
+    C_cap: 0.45
+    C_shape: 0.5
+    C_aug: 0.0
+    S_reuse: 0.47
+    confidence: 0.6
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: {N: 1, recommend_centralize: false, centralize_target: null}
+    consolidation_note: >-
+      The shared load/dump skeleton is generic YAML CRUD. attach_tags merges with a scalar set
+      union and sorts the result, while the other functions dedup by id and keep order. This is
+      a different invariant. If the extraction above happens, it could reuse the load/save part.
+    evidence_grounded: true
+
+  - candidate: wait_for_gate (superclaude/pipeline/gate.py:5)
+    capability_tag: "poll a callable until a predicate holds, with exponential backoff capped at 30s and a deadline"
+    neighbours:
+      - ref: superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.85
+    C_shape: 0.8
+    C_aug: 0.0
+    S_reuse: 0.83
+    confidence: 0.75
+    tier: maybe-related   # scores clear both floors; capped because the search ran degraded
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: {N: 2, recommend_centralize: false, centralize_target: null}
+    consolidation_note: >-
+      The docstring at gate.py:8 says util.retry "only retries on exceptions". That is false:
+      call_with_backoff takes an until predicate (retry.py:19), a deadline, and the same
+      first_delay=1.0 and cap=30.0 backoff. gate.py has no import-ban marker, so the import is
+      legal. A replacement would be roughly
+      call_with_backoff(read_status, until=lambda s: s == "done", attempts=<large>, deadline=timeout).
+      Three behavioural differences need a check first.
+        1. The default attempts=8 would give up after about 91s of sleeping, not 300s.
+        2. call_with_backoff raises on timeout, while wait_for_gate returns False.
+        3. call_with_backoff swallows exceptions from read_status, while wait_for_gate lets
+           them propagate.
+    evidence_grounded: true
+
+  - candidate: validate_gate_config (superclaude/pipeline/gate.py:21)
+    capability_tag: "type and range check of timeout and poll_every, returning a list of problems"
+    neighbours:
+      - ref: superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.15
+    C_shape: 0.3
+    C_aug: 0.0
+    S_reuse: 0.21
+    confidence: 0.9
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: {N: 1, recommend_centralize: false, centralize_target: null}
+    consolidation_note: >-
+      The only overlap is the validate_*_config name and the list-of-problems return. The
+      neighbour checks dependency graphs and cycles, while this one checks scalar bounds.
+      Excluded under the shared-verb guardrail.
+    evidence_grounded: true
+```

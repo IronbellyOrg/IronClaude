@@ -559,6 +559,27 @@ def test_the_full_submit_line_sequence_is_pinned() -> None:
     assert order[7] == order[6] + 1 and order[8] == order[7] + 1
 
 
+# --- issue 1446: the one completion call the Report: line documents -------------
+
+COMPLETION_CALL = re.compile(r"`(orca orchestration send --from [^`\n]*)`")
+
+
+@pytest.mark.parametrize("level", GOVERNED_LEVELS)
+@pytest.mark.parametrize("stage", brief.GOVERNED_STAGES)
+def test_the_report_line_documents_one_completion_call(level: str, stage: str) -> None:
+    lines = brief.build(452, stage, None, NONCE, level).splitlines()
+    report = [line for line in lines if line.startswith("Report:")]
+    assert len(report) == 1 and report[0] == lines[-1]
+    spans = COMPLETION_CALL.findall(report[0])
+    assert len(spans) == 1
+    span = spans[0]
+    assert "--type worker_done" in span and "--task-id <task_id>" in span
+    assert "--dispatch-id <dispatch_id>" in span
+    assert span.endswith("--report-path .dev/issues/452/result.md")
+    assert "{" not in report[0] and "}" not in report[0]
+    assert "--to" not in span.split() and "--run" not in span.split()
+
+
 # --- issue 790 follow-up: the hand-back round block ---------------------------
 
 ROUND_LINE = (

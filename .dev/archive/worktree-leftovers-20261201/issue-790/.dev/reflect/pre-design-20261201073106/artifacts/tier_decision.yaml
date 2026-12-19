@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 4            # first match after the table-wide pre-filter
+coverage_degraded: parsed-sparse   # Step 1B.2b: the spec carries no parseable requirement IDs (parsed_count 0), the 48 labelled items D1-D6, E1-E12, T1-T18, B1-B8, C-1 to C-4 are inferred rows (carried from the first review run pre-design-20261201064502; the only addition to the source is the "Revision 1" section, which adds no requirement row)
+surface_unreached: null
+composite_score: 7                 # recording only, same signals as the first run
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: >
+  Table-wide pre-filter coverage_degraded=parsed-sparse forbids a Tier 1 stop; S_domains=3 (code, docs, tests)
+  independently fires rule 4. A Tier 1 card was not written for this re-review: the pre-filter fixes the tier, so a
+  calibrated T1 confidence cannot change the decision (disclosed in REPORT.md).
+signals:
+  S_scope: 11
+  S_domains: 3
+  coverage_pct: null
+  coverage_pct_union: carried-from-first-run (0.75 there; the re-review reviewers re-check coverage by hand)
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

@@ -1,0 +1,378 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 315 items
+
+tests/skills/test_release_protocol.py .................................. [ 10%]
+........................................................................ [ 33%]
+........................................................................ [ 56%]
+.......................................................................F [ 79%]
+.F..............FF.................                                      [ 90%]
+tests/commands/test_release_command.py ........F.........F               [ 96%]
+tests/skills/test_release_prep_runs_post_release.py ..........F          [100%]
+
+=================================== FAILURES ===================================
+___________ test_result_template_has_exactly_the_keys_with_next_last ___________
+tests/skills/test_release_protocol.py:3843: in test_result_template_has_exactly_the_keys_with_next_last
+    assert list(data)[-1] == "next" and data["next"] == "none"
+E   AssertionError: assert ('next' == 'next'
+E     
+E       next and '/sc:post-release vX.Y.Z' == 'none'
+E     
+E     - none
+E     + /sc:post-release vX.Y.Z)
+_ test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_first _
+tests/skills/test_release_protocol.py:3886: in test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_first
+    assert needle in first, needle
+E   AssertionError: next is the literal none only for status complete
+E   assert 'next is the literal none only for status complete' in '<!-- stub: copy the block below, replace every placeholder (the text in angle brackets) with its value, write the fil.../sc:post-release vX.Y.Z only for status complete; for every other status it says what is left or why the run ended -->'
+__ test_skill_result_block_ends_with_next_none_and_names_no_post_release_line __
+tests/skills/test_release_protocol.py:4107: in test_skill_result_block_ends_with_next_none_and_names_no_post_release_line
+    assert "its `next` is `none` only when the status is `complete`" in text
+E   assert 'its `next` is `none` only when the status is `complete`' in '---\nname: sc:release-protocol\ndescription: "Behavioral protocol for /sc:release X.Y.Z: take a tested release candid...s and the one typed merge-back line; retry a refused merge; delete or move a tag; touch the Coder bump pull request.\n'
+____ test_skill_return_contract_defines_the_four_statuses_and_the_next_rule ____
+tests/skills/test_release_protocol.py:4129: in test_skill_return_contract_defines_the_four_statuses_and_the_next_rule
+    assert "`DONE`" in complete and "`next: none`" in complete
+E   AssertionError: assert ('`DONE`' in '- `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: /sc:post-release vX.Y.Z`.' and '`next: none`' in '- `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: /sc:post-release vX.Y.Z`.')
+_ test_result_block_next_is_none_only_for_complete_and_names_no_post_release_line _
+tests/commands/test_release_command.py:128: in test_result_block_next_is_none_only_for_complete_and_names_no_post_release_line
+    assert "`next` is `none` only when the status is `complete`" in text
+E   assert '`next` is `none` only when the status is `complete`' in '---\nname: release\nversion: "1.0.0"\ndescription: "Release a tested candidate: take the staging branch to a merged r...| `/sc:pr-submit` | Opens a pull request and watches its reviews; `/sc:release` calls it for the two pull requests |\n'
+___ test_the_related_commands_row_says_post_release_has_no_part_in_a_release ___
+tests/commands/test_release_command.py:248: in test_the_related_commands_row_says_post_release_has_no_part_in_a_release
+    assert "Has no part in a release; it only repairs the docs after a tag" in row
+E   AssertionError: assert 'Has no part in a release; it only repairs the docs after a tag' in '| `/sc:post-release` | Runs after the tag; `/sc:release` ends by naming it |'
+___ test_case_6_no_installed_text_prints_a_post_release_command_for_a_person ___
+tests/skills/test_release_prep_runs_post_release.py:229: in test_case_6_no_installed_text_prints_a_post_release_command_for_a_person
+    assert "/sc:post-release" not in _without_allowed_sections(text), path.name
+E   AssertionError: SKILL.md
+E   assert '/sc:post-release' not in '---\nname: ...lows it.\n\n'
+E     
+E     '/sc:post-release' is contained here:
+E       next` is `/sc:post-release vX.Y.Z` only when the status is `complete` (see Return contract). When the run needs the owner (the go prompt or a REVIEW hand-off), the result block comes first and one `DECISION NEEDED:` line follows it as the last line of the chat message; the go prompt keeps its own last line. This skill does not run post-release.
+E     ?           ++++++++++++++++
+E       
+E       ## The go
+E       ...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_result_template_has_exactly_the_keys_with_next_last
+FAILED tests/skills/test_release_protocol.py::test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_first
+FAILED tests/skills/test_release_protocol.py::test_skill_result_block_ends_with_next_none_and_names_no_post_release_line
+FAILED tests/skills/test_release_protocol.py::test_skill_return_contract_defines_the_four_statuses_and_the_next_rule
+FAILED tests/commands/test_release_command.py::test_result_block_next_is_none_only_for_complete_and_names_no_post_release_line
+FAILED tests/commands/test_release_command.py::test_the_related_commands_row_says_post_release_has_no_part_in_a_release
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_case_6_no_installed_text_prints_a_post_release_command_for_a_person
+PASSED tests/skills/test_release_protocol.py::test_release_sh_is_executable
+PASSED tests/skills/test_release_protocol.py::test_release_sh_has_no_unnamed_gh_call_and_no_banned_flag
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args0]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args1]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args2]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args3]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args4]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args5]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args6]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args7]
+PASSED tests/skills/test_release_protocol.py::test_bad_arguments_print_the_usage_only[args8]
+PASSED tests/skills/test_release_protocol.py::test_upstream_parent_remote_stops_every_subcommand[state]
+PASSED tests/skills/test_release_protocol.py::test_upstream_parent_remote_stops_every_subcommand[open]
+PASSED tests/skills/test_release_protocol.py::test_upstream_parent_remote_stops_every_subcommand[before]
+PASSED tests/skills/test_release_protocol.py::test_upstream_parent_remote_stops_every_subcommand[merge]
+PASSED tests/skills/test_release_protocol.py::test_upstream_parent_remote_stops_every_subcommand[tag]
+PASSED tests/skills/test_release_protocol.py::test_fork_remote_passes_origin[state]
+PASSED tests/skills/test_release_protocol.py::test_fork_remote_passes_origin[open]
+PASSED tests/skills/test_release_protocol.py::test_fork_remote_passes_origin[before]
+PASSED tests/skills/test_release_protocol.py::test_fork_remote_passes_origin[merge]
+PASSED tests/skills/test_release_protocol.py::test_fork_remote_passes_origin[tag]
+PASSED tests/skills/test_release_protocol.py::test_second_remote_that_is_not_the_parent_passes
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[https://github.com/SuperClaude-Org/SuperClaude_Framework.git-https://github.com/IronbellyOrg/IronClaude.git-fetch_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[https://github.com/IronbellyOrg/IronClaude.git-https://github.com/SuperClaude-Org/SuperClaude_Framework.git-push_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[https://github.com/IronbellyOrg/IronClaude-fork.git-https://github.com/IronbellyOrg/IronClaude.git-fetch_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[https://github.com/evil/IronbellyOrg/IronClaude.git-https://github.com/IronbellyOrg/IronClaude.git-fetch_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[https://github.com/OtherIronbellyOrg/IronClaude.git-https://github.com/IronbellyOrg/IronClaude.git-fetch_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[https://github.com/IronbellyOrg/IronClaude.git-https://evil.example.com/IronbellyOrg/IronClaude.git-push_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_wrong_origin_url_stops[/some/local/path-https://github.com/IronbellyOrg/IronClaude.git-fetch_url_not_fork]
+PASSED tests/skills/test_release_protocol.py::test_a_second_push_url_of_origin_that_is_not_the_fork_stops
+PASSED tests/skills/test_release_protocol.py::test_fork_url_forms_pass_and_no_url_is_printed[https://github.com/IronbellyOrg/IronClaude]
+PASSED tests/skills/test_release_protocol.py::test_fork_url_forms_pass_and_no_url_is_printed[https://github.com/IronbellyOrg/IronClaude.git]
+PASSED tests/skills/test_release_protocol.py::test_fork_url_forms_pass_and_no_url_is_printed[https://github.com/IRONBELLYORG/IRONCLAUDE.git]
+PASSED tests/skills/test_release_protocol.py::test_fork_url_forms_pass_and_no_url_is_printed[git@github.com:IronbellyOrg/IronClaude.git]
+PASSED tests/skills/test_release_protocol.py::test_fork_url_forms_pass_and_no_url_is_printed[ssh://git@github.com/IronbellyOrg/IronClaude.git]
+PASSED tests/skills/test_release_protocol.py::test_fork_url_forms_pass_and_no_url_is_printed[https://x-access-token:canary-url-secret@github.com/IronbellyOrg/IronClaude.git]
+PASSED tests/skills/test_release_protocol.py::test_no_origin_remote_stops
+PASSED tests/skills/test_release_protocol.py::test_origin_is_checked_before_roles
+PASSED tests/skills/test_release_protocol.py::test_missing_roles_file_stops_and_names_the_file
+PASSED tests/skills/test_release_protocol.py::test_missing_role_value_stops[development]
+PASSED tests/skills/test_release_protocol.py::test_missing_role_value_stops[staging]
+PASSED tests/skills/test_release_protocol.py::test_missing_role_value_stops[release]
+PASSED tests/skills/test_release_protocol.py::test_roles_are_read_from_the_file_and_no_branch_name_is_typed
+PASSED tests/skills/test_release_protocol.py::test_record_good_line_reads_commit_version_and_parent_only
+PASSED tests/skills/test_release_protocol.py::test_record_runs_from_the_repo_root_with_staging_repo_and_head
+PASSED tests/skills/test_release_protocol.py::test_record_refuses_a_missing_script
+PASSED tests/skills/test_release_protocol.py::test_record_refuses_an_exit_other_than_zero
+PASSED tests/skills/test_release_protocol.py::test_record_refuses_output_without_a_record_ok_line
+PASSED tests/skills/test_release_protocol.py::test_record_refuses_an_ok_line_with_a_bad_commit
+PASSED tests/skills/test_release_protocol.py::test_record_carries_a_refusal_reason
+PASSED tests/skills/test_release_protocol.py::test_record_prefers_the_installed_copy_then_the_project_copy
+PASSED tests/skills/test_release_protocol.py::test_real_record_script_reaches_record_ok_through_the_helper
+PASSED tests/skills/test_release_protocol.py::test_release_test_record_sh_installs_the_whole_fixture_folder
+PASSED tests/skills/test_release_protocol.py::test_harness_fake_gh_honors_limit_on_a_json_list
+PASSED tests/skills/test_release_protocol.py::test_harness_the_real_record_script_is_the_default_for_unprefixed_tests
+PASSED tests/skills/test_release_protocol.py::test_harness_seed_commits_makes_the_count_in_one_push
+PASSED tests/skills/test_release_protocol.py::test_harness_answers_the_origin_identity_against_the_fixture_clone
+PASSED tests/skills/test_release_protocol.py::test_origin_and_roles_checks_write_no_file_and_make_no_git_write
+PASSED tests/skills/test_release_protocol.py::test_shape_accepts_a_two_parent_merge_of_the_tested_commit
+PASSED tests/skills/test_release_protocol.py::test_shape_stops_on_a_wrong_merge[squash-not_two_parents]
+PASSED tests/skills/test_release_protocol.py::test_shape_stops_on_a_wrong_merge[rebase-not_two_parents]
+PASSED tests/skills/test_release_protocol.py::test_shape_stops_on_a_wrong_merge[tree-tree_differs]
+PASSED tests/skills/test_release_protocol.py::test_shape_stops_on_a_wrong_merge[first_parent-first_parent_not_ancestor]
+PASSED tests/skills/test_release_protocol.py::test_shape_stops_on_a_wrong_merge[side-not_on_release]
+PASSED tests/skills/test_release_protocol.py::test_shape_stops_when_the_second_parent_is_another_commit
+PASSED tests/skills/test_release_protocol.py::test_state_no_pr
+PASSED tests/skills/test_release_protocol.py::test_state_pr_open
+PASSED tests/skills/test_release_protocol.py::test_state_merged_tagged_done_follow_the_steps
+PASSED tests/skills/test_release_protocol.py::test_state_a_leftover_tag_on_an_ordinary_commit_is_no_pr
+PASSED tests/skills/test_release_protocol.py::test_state_a_tag_the_development_branch_already_holds_is_not_done_unless_it_is_the_release_merge
+PASSED tests/skills/test_release_protocol.py::test_state_a_tag_on_an_older_release_merge_is_not_this_release
+PASSED tests/skills/test_release_protocol.py::test_state_a_tag_on_another_merge_that_development_holds_stops_on_the_shape
+PASSED tests/skills/test_release_protocol.py::test_state_a_lightweight_remote_tag_on_the_release_merge_is_refused
+PASSED tests/skills/test_release_protocol.py::test_state_with_a_squash_merge_prints_merged_and_stops_on_the_shape
+PASSED tests/skills/test_release_protocol.py::test_six_older_merges_at_another_version_do_not_match_a_new_version
+PASSED tests/skills/test_release_protocol.py::test_state_is_no_pr_when_staging_moved_after_the_merge
+PASSED tests/skills/test_release_protocol.py::test_state_no_pr_names_the_untagged_merge_when_staging_moved
+PASSED tests/skills/test_release_protocol.py::test_state_no_pr_without_a_merged_release_pull_request_has_no_key
+PASSED tests/skills/test_release_protocol.py::test_before_skips_when_state_names_an_untagged_merge
+PASSED tests/skills/test_release_protocol.py::test_state_go_must_start_the_merged_head
+PASSED tests/skills/test_release_protocol.py::test_state_picks_the_newest_matching_merged_pull_request
+PASSED tests/skills/test_release_protocol.py::test_state_a_failed_gh_read_is_a_fail_not_a_word
+PASSED tests/skills/test_release_protocol.py::test_before_passes_every_check_and_binds_the_record_to_the_staging_tip
+PASSED tests/skills/test_release_protocol.py::test_before_binds_the_record_to_the_open_pull_request_head
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[not_go-kwargs0]
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[none-kwargs1]
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[head_moved-kwargs2]
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[unreadable-kwargs3]
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[go_mismatch-kwargs4]
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[version_differs-kwargs5]
+PASSED tests/skills/test_release_protocol.py::test_before_record_stops_with_no_write[missing_script-kwargs6]
+PASSED tests/skills/test_release_protocol.py::test_before_go_that_starts_the_record_commit_passes
+PASSED tests/skills/test_release_protocol.py::test_before_stops_when_the_release_branch_gained_a_commit
+PASSED tests/skills/test_release_protocol.py::test_before_prep_tag_present[True]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_tag_present[False]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_no_release_tag_listed
+PASSED tests/skills/test_release_protocol.py::test_before_prep_only_a_non_semver_tag_is_tags_none
+PASSED tests/skills/test_release_protocol.py::test_before_prep_unreleased_entries
+PASSED tests/skills/test_release_protocol.py::test_before_prep_unreleased_heading_missing
+PASSED tests/skills/test_release_protocol.py::test_before_prep_source_tags_miss_the_newest_tag
+PASSED tests/skills/test_release_protocol.py::test_before_prep_source_tags_are_compared_with_the_newest_semver_tag
+PASSED tests/skills/test_release_protocol.py::test_before_prep_notes_file_missing
+PASSED tests/skills/test_release_protocol.py::test_before_prep_notes_template_token_left[X.Y.Z]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_notes_template_token_left[YYYY-MM-DD]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_notes_template_token_left[[SHORT DESCRIPTION]]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_notes_template_token_left[[Release title]]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_a_capital_start_link_is_not_a_template_token[See the [Installation guide](docs/x.md) for details.]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_a_capital_start_link_is_not_a_template_token[See [Guide][ref] and table[key] here.]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_a_capital_start_link_is_not_a_template_token[[Note]: https://example.com/note]
+PASSED tests/skills/test_release_protocol.py::test_before_prep_a_leftover_longer_tag_does_not_fire_the_tag_leg
+PASSED tests/skills/test_release_protocol.py::test_before_skips_after_the_merge[MERGED]
+PASSED tests/skills/test_release_protocol.py::test_before_skips_after_the_merge[TAGGED]
+PASSED tests/skills/test_release_protocol.py::test_before_skips_after_the_merge[DONE]
+PASSED tests/skills/test_release_protocol.py::test_before_and_state_make_no_write_call_which_is_what_check_runs
+PASSED tests/skills/test_release_protocol.py::test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error[state]
+PASSED tests/skills/test_release_protocol.py::test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error[open]
+PASSED tests/skills/test_release_protocol.py::test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error[before]
+PASSED tests/skills/test_release_protocol.py::test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error[merge]
+PASSED tests/skills/test_release_protocol.py::test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error[tag]
+PASSED tests/skills/test_release_protocol.py::test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus
+PASSED tests/skills/test_release_protocol.py::test_before_parity_check_fails_when_one_verdict_is_flipped
+PASSED tests/skills/test_release_protocol.py::test_before_the_ledger_is_closed_out_and_every_fixed_line_names_real_tests
+PASSED tests/skills/test_release_protocol.py::test_before_the_ledger_evidence_of_owner_gated_and_no_change_lines_is_real
+PASSED tests/skills/test_release_protocol.py::test_before_no_line_of_release_sh_calls_release_prep
+PASSED tests/skills/test_release_protocol.py::test_open_stops_when_the_caller_is_inside_the_checkout_it_would_remove
+PASSED tests/skills/test_release_protocol.py::test_open_never_resets_a_local_branch_that_holds_unpublished_commits
+PASSED tests/skills/test_release_protocol.py::test_open_may_fast_forward_a_local_branch_that_is_behind_origin
+PASSED tests/skills/test_release_protocol.py::test_open_release_with_no_pull_request_prints_the_two_commands
+PASSED tests/skills/test_release_protocol.py::test_open_back_with_no_pull_request_uses_the_release_head_and_the_development_base
+PASSED tests/skills/test_release_protocol.py::test_open_back_after_an_untagged_merge_prints_the_hand_off
+PASSED tests/skills/test_release_protocol.py::test_open_back_in_tagged_keeps_the_tagged_body
+PASSED tests/skills/test_release_protocol.py::test_open_back_in_merged_skips_when_the_merge_back_is_already_done
+PASSED tests/skills/test_release_protocol.py::test_open_back_after_an_untagged_merge_still_runs_when_staging_moved
+PASSED tests/skills/test_release_protocol.py::test_open_back_after_an_untagged_merge_with_staging_moved_and_back_done_is_wrong_state
+PASSED tests/skills/test_release_protocol.py::test_state_no_pr_has_no_untagged_key_once_the_merge_back_is_done
+PASSED tests/skills/test_release_protocol.py::test_state_no_pr_keeps_the_untagged_key_while_the_release_tip_is_not_merged_back
+PASSED tests/skills/test_release_protocol.py::test_before_runs_its_gates_for_a_fix_forward_after_the_merge_back
+PASSED tests/skills/test_release_protocol.py::test_open_back_with_an_open_release_pull_request_and_an_untagged_merge_outstanding
+PASSED tests/skills/test_release_protocol.py::test_before_skips_in_pr_open_when_state_names_an_untagged_merge
+PASSED tests/skills/test_release_protocol.py::test_open_back_with_an_open_release_pull_request_and_the_merge_back_done
+PASSED tests/skills/test_release_protocol.py::test_skill_keeps_the_title_and_notes_files_in_one_private_folder
+PASSED tests/skills/test_release_protocol.py::test_skill_names_the_by_version_merge_back_route_for_a_moved_staging
+PASSED tests/skills/test_release_protocol.py::test_open_back_with_no_merged_release_pull_request_stays_wrong_state
+PASSED tests/skills/test_release_protocol.py::test_open_back_with_a_stray_tag_and_moved_staging_stays_wrong_state
+PASSED tests/skills/test_release_protocol.py::test_open_with_an_open_pull_request_reports_it_and_removes_its_checkout
+PASSED tests/skills/test_release_protocol.py::test_open_back_with_an_open_pull_request_reports_it
+PASSED tests/skills/test_release_protocol.py::test_open_wrong_state[release-DONE]
+PASSED tests/skills/test_release_protocol.py::test_open_wrong_state[release-TAGGED]
+PASSED tests/skills/test_release_protocol.py::test_open_wrong_state[release-MERGED]
+PASSED tests/skills/test_release_protocol.py::test_open_wrong_state[back-NO_PR]
+PASSED tests/skills/test_release_protocol.py::test_open_wrong_state[back-PR_OPEN]
+PASSED tests/skills/test_release_protocol.py::test_open_without_the_frozen_head_flag_fails
+PASSED tests/skills/test_release_protocol.py::test_open_reads_the_frozen_head_flag_from_the_project_copy
+PASSED tests/skills/test_release_protocol.py::test_open_branch_checked_out_elsewhere
+PASSED tests/skills/test_release_protocol.py::test_open_checkout_failed_on_a_dirty_leftover
+PASSED tests/skills/test_release_protocol.py::test_open_replaces_a_leftover_checkout_that_is_behind_origin
+PASSED tests/skills/test_release_protocol.py::test_open_reuses_a_clean_current_leftover_checkout
+PASSED tests/skills/test_release_protocol.py::test_open_needs_a_kind
+PASSED tests/skills/test_release_protocol.py::test_merge_runs_the_one_pinned_command_in_order
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[missing_script-None--True]
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[poll_failed-None-3-False]
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[poll_failed-not json--False]
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[none_listed-EMPTY--False]
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[pending-polling--False]
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[failed-findings--False]
+PASSED tests/skills/test_release_protocol.py::test_merge_checks_tokens_stop_with_no_merge_call[head_differs-OTHER--False]
+PASSED tests/skills/test_release_protocol.py::test_merge_review_is_the_hand_off[REVIEW_REQUIRED-REVIEW_REQUIRED]
+PASSED tests/skills/test_release_protocol.py::test_merge_review_is_the_hand_off[None-none]
+PASSED tests/skills/test_release_protocol.py::test_merge_review_is_the_hand_off[CHANGES_REQUESTED-CHANGES_REQUESTED]
+PASSED tests/skills/test_release_protocol.py::test_merge_pr_select_stops[two_prs]
+PASSED tests/skills/test_release_protocol.py::test_merge_pr_select_stops[draft]
+PASSED tests/skills/test_release_protocol.py::test_merge_pr_select_stops[cross_repo]
+PASSED tests/skills/test_release_protocol.py::test_merge_pr_select_stops[no_pr]
+PASSED tests/skills/test_release_protocol.py::test_merge_pr_select_stops[head_not_record]
+PASSED tests/skills/test_release_protocol.py::test_merge_record_stops_with_no_merge_call
+PASSED tests/skills/test_release_protocol.py::test_merge_stops_when_the_release_branch_gained_a_commit
+PASSED tests/skills/test_release_protocol.py::test_merge_needs_a_go
+PASSED tests/skills/test_release_protocol.py::test_merge_a_squash_made_by_the_merge_call_stops_on_the_shape
+PASSED tests/skills/test_release_protocol.py::test_merge_a_refused_merge_is_not_retried
+PASSED tests/skills/test_release_protocol.py::test_merge_rerun_after_the_merge_is_already_final_with_no_second_merge
+PASSED tests/skills/test_release_protocol.py::test_merge_pinned_command_is_the_only_merge_form_in_the_script
+PASSED tests/skills/test_release_protocol.py::test_tag_creates_compares_pushes_and_proves_in_that_order
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[changelog_missing]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[notes_missing]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[notes_template_left]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[source_tags_missing]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[source_tags_stale]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[tags_none]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[unreleased_entries]
+PASSED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[unreleased_missing]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[changelog_missing]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[notes_missing]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[notes_template_left]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[source_tags_missing]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[source_tags_stale]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[tags_none]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[unreleased_entries]
+PASSED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[unreleased_missing]
+PASSED tests/skills/test_release_protocol.py::test_before_the_tag_absent_leg_runs_only_where_the_caller_asks_for_it
+PASSED tests/skills/test_release_protocol.py::test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller[merge]
+PASSED tests/skills/test_release_protocol.py::test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller[tag]
+PASSED tests/skills/test_release_protocol.py::test_tag_in_tagged_and_in_done_reads_no_prep
+PASSED tests/skills/test_release_protocol.py::test_tag_a_squash_stops_on_the_shape_with_no_tag_call
+PASSED tests/skills/test_release_protocol.py::test_tag_a_rebase_stops_on_the_shape_with_no_tag_call
+PASSED tests/skills/test_release_protocol.py::test_tag_another_head_stops_on_the_record
+PASSED tests/skills/test_release_protocol.py::test_tag_red_or_empty_checks_stop_with_no_tag_call[failed-findings-]
+PASSED tests/skills/test_release_protocol.py::test_tag_red_or_empty_checks_stop_with_no_tag_call[none_listed-EMPTY-]
+PASSED tests/skills/test_release_protocol.py::test_tag_red_or_empty_checks_stop_with_no_tag_call[pending-polling-]
+PASSED tests/skills/test_release_protocol.py::test_tag_red_or_empty_checks_stop_with_no_tag_call[head_differs-OTHER-]
+PASSED tests/skills/test_release_protocol.py::test_tag_red_or_empty_checks_stop_with_no_tag_call[poll_failed-None-3]
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tag_already_on_the_remote_still_needs_the_record_and_checks
+PASSED tests/skills/test_release_protocol.py::test_tag_stops_with_pr_select_when_no_merged_pull_request_fits
+PASSED tests/skills/test_release_protocol.py::test_tag_the_go_picks_between_an_older_and_a_newer_merged_head
+PASSED tests/skills/test_release_protocol.py::test_tag_the_two_ways_of_finding_the_merge_must_agree
+PASSED tests/skills/test_release_protocol.py::test_tag_resumes_from_a_local_tag_that_was_not_pushed
+PASSED tests/skills/test_release_protocol.py::test_tag_a_plain_local_tag_on_the_merge_is_refused_before_the_push
+PASSED tests/skills/test_release_protocol.py::test_tag_a_one_parent_tag_commit_the_trunk_holds_is_never_done
+PASSED tests/skills/test_release_protocol.py::test_tag_a_local_tag_with_another_peel_stops_and_deletes_nothing
+PASSED tests/skills/test_release_protocol.py::test_tag_a_rerun_after_the_tag_is_pushed_is_already_final
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tagged_run_resumes_when_staging_moved
+PASSED tests/skills/test_release_protocol.py::test_tag_publication_lines_keep_a_hostile_title_literal
+PASSED tests/skills/test_release_protocol.py::test_skill_reads_the_title_from_a_file_and_never_types_it_into_a_command
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_reads_the_parent_from_the_end_of_the_tag_message
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_with_no_parent_text_needs_the_record
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_does_not_need_the_staging_branch
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_still_needs_the_go_and_green_checks
+PASSED tests/skills/test_release_protocol.py::test_tag_a_lightweight_remote_tag_is_refused_before_already_final
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tag_that_appears_between_the_reads_is_a_failed_read
+PASSED tests/skills/test_release_protocol.py::test_tag_a_remote_tag_on_a_side_merge_stops_on_the_shape
+PASSED tests/skills/test_release_protocol.py::test_tag_a_remote_tag_that_peels_to_another_merge_of_the_head_stops_on_the_shape
+PASSED tests/skills/test_release_protocol.py::test_tag_needs_a_go_and_a_clean_title
+PASSED tests/skills/test_release_protocol.py::test_state_the_merged_list_is_read_through_a_window_of_the_newest_fifty[49-MERGED]
+PASSED tests/skills/test_release_protocol.py::test_state_the_merged_list_is_read_through_a_window_of_the_newest_fifty[50-NO_PR]
+PASSED tests/skills/test_release_protocol.py::test_merge_more_than_one_open_pull_request_is_not_exactly_one
+PASSED tests/skills/test_release_protocol.py::test_merge_the_open_list_is_cut_at_fifty
+PASSED tests/skills/test_release_protocol.py::test_state_the_open_list_of_open_is_read_through_a_window_of_twenty
+PASSED tests/skills/test_release_protocol.py::test_before_the_staging_count_is_read_through_a_window_of_one_hundred
+PASSED tests/skills/test_release_protocol.py::test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits[199]
+PASSED tests/skills/test_release_protocol.py::test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits[200]
+PASSED tests/skills/test_release_protocol.py::test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits[201]
+PASSED tests/skills/test_release_protocol.py::test_state_a_missing_jq_is_a_failed_read
+PASSED tests/skills/test_release_protocol.py::test_tag_a_refused_push_is_a_failed_write_with_no_remote_tag
+PASSED tests/skills/test_release_protocol.py::test_tag_a_tag_that_cannot_be_created_is_a_failed_write
+PASSED tests/skills/test_release_protocol.py::test_tag_a_failed_compare_stops_before_the_push
+PASSED tests/skills/test_release_protocol.py::test_tag_a_pushed_tag_that_is_not_annotated_is_a_failed_proof
+PASSED tests/skills/test_release_protocol.py::test_every_stop_code_has_a_seeded_case
+PASSED tests/skills/test_release_protocol.py::test_raw_line_scan_passes_on_the_script_and_fails_on_a_squash
+PASSED tests/skills/test_release_protocol.py::test_page_lines_match_the_script
+PASSED tests/skills/test_release_protocol.py::test_tag_the_only_writers_are_do_merge_and_do_tag
+PASSED tests/skills/test_release_protocol.py::test_result_template_sha_placeholders_say_40_for_the_merge_sha_and_8_for_the_rest
+PASSED tests/skills/test_release_protocol.py::test_skill_names_one_source_for_every_result_key
+PASSED tests/skills/test_release_protocol.py::test_result_template_key_set_fails_when_a_key_is_added_or_removed_by_hand
+PASSED tests/skills/test_release_protocol.py::test_skill_folder_holds_the_skill_the_script_and_the_result_template
+PASSED tests/skills/test_release_protocol.py::test_skill_frontmatter_has_name_description_and_allowed_tools
+PASSED tests/skills/test_release_protocol.py::test_skill_pins_the_go_sentence_and_the_decision_needed_line
+PASSED tests/skills/test_release_protocol.py::test_skill_stop_table_names_exactly_the_eight_codes
+PASSED tests/skills/test_release_protocol.py::test_skill_names_both_cross_skill_scripts_by_installed_and_project_path
+PASSED tests/skills/test_release_protocol.py::test_skill_scan_finds_none_of_the_banned_tokens_and_the_scan_can_fail
+PASSED tests/skills/test_release_protocol.py::test_skill_routes_every_state_word_to_its_wave
+PASSED tests/skills/test_release_protocol.py::test_skill_reads_the_parent_author_before_it_posts_the_evidence
+PASSED tests/skills/test_release_protocol.py::test_skill_never_as_worker_and_no_unattended_switch
+PASSED tests/skills/test_release_protocol.py::test_evidence_posted_once
+PASSED tests/skills/test_release_protocol.py::test_review_message_names_pr_and_rerun
+PASSED tests/skills/test_release_protocol.py::test_release_notes_come_from_the_merge_commit
+PASSED tests/skills/test_release_protocol.py::test_skill_failed_reads_table_has_a_row_for_every_fail_token_of_the_script
+PASSED tests/skills/test_release_protocol.py::test_skill_failed_reads_table_derives_its_tokens_from_the_script_and_can_fail
+PASSED tests/skills/test_release_protocol.py::test_skill_declined_or_unanswered_go_ends_the_run_and_never_waits
+PASSED tests/skills/test_release_protocol.py::test_skill_wave_five_runs_after_a_declined_tag_and_wave_four_skips_the_tag
+PASSED tests/skills/test_release_protocol.py::test_skill_resume_rows_say_where_the_go_and_the_title_come_from
+PASSED tests/skills/test_release_protocol.py::test_skill_review_hand_offs_and_the_result_block_end_with_a_decision_needed_line
+PASSED tests/skills/test_release_protocol.py::test_skill_relayed_go_counts_only_when_it_quotes_the_person_and_names_this_scope
+PASSED tests/skills/test_release_protocol.py::test_skill_names_the_source_of_the_short_description_and_shows_it_in_the_go
+PASSED tests/skills/test_release_protocol.py::test_skill_title_line_reads_the_title_of_a_tag_message
+PASSED tests/skills/test_release_protocol.py::test_skill_title_line_reads_the_short_description_from_the_notes_title
+PASSED tests/skills/test_release_protocol.py::test_skill_reads_the_ci_checks_before_the_merge_back_merge
+PASSED tests/skills/test_release_protocol.py::test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close
+PASSED tests/skills/test_release_protocol.py::test_skill_wave_six_typed_lines_run_in_order_and_a_refused_post_stops_before_any_close
+PASSED tests/skills/test_release_protocol.py::test_skill_wave_six_read_back_line_is_what_the_order_test_stands_on
+PASSED tests/skills/test_release_protocol.py::test_skill_has_a_will_do_list_before_will_not
+PASSED tests/skills/test_release_protocol.py::test_skill_check_route_ends_at_wave_one_with_status_checked_and_writes_nothing
+PASSED tests/skills/test_release_protocol.py::test_the_return_contract_and_will_do_name_the_decision_line_as_the_only_thing_after_the_block
+PASSED tests/commands/test_release_command.py::test_frontmatter_fields
+PASSED tests/commands/test_release_command.py::test_options_table_lists_exactly_the_version_and_check
+PASSED tests/commands/test_release_command.py::test_no_forbidden_option_is_listed_or_mentioned
+PASSED tests/commands/test_release_command.py::test_stop_rules_come_before_activation_and_print_only_the_usage
+PASSED tests/commands/test_release_command.py::test_activation_names_the_skill
+PASSED tests/commands/test_release_command.py::test_decision_needed_line_is_named
+PASSED tests/commands/test_release_command.py::test_never_a_worker_and_no_unattended_section
+PASSED tests/commands/test_release_command.py::test_no_source_tree_path_and_no_write_verb
+PASSED tests/commands/test_release_command.py::test_outputs_names_the_four_statuses_and_the_reason_in_next
+PASSED tests/commands/test_release_command.py::test_outputs_puts_the_decision_needed_line_after_the_result_block
+PASSED tests/commands/test_release_command.py::test_relayed_go_wording_matches_the_skill_word_for_word
+PASSED tests/commands/test_release_command.py::test_boundaries_name_the_go_reply_the_skill_pins
+PASSED tests/commands/test_release_command.py::test_will_not_names_the_one_typed_merge_back_merge_like_the_skill
+PASSED tests/commands/test_release_command.py::test_will_not_agrees_with_the_skill_will_not_sentence
+PASSED tests/commands/test_release_command.py::test_outputs_says_only_the_decision_line_follows_the_result_block
+PASSED tests/commands/test_release_command.py::test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block
+PASSED tests/commands/test_release_command.py::test_user_guide_result_block_paragraph_says_only_the_decision_line_follows_it
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_post_release_command_says_a_protect_path_ending_in_a_slash_is_a_folder
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_post_release_command_options_name_the_new_inputs_and_hold_no_base_flag
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_1_the_prep_skill_has_the_parameter_section_outside_the_waves
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_2_the_waves_name_the_two_parameters_and_never_the_callee_or_its_insides
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_3_the_waves_run_prep_commit_sync_byte_diff_stage_docs_check_docs_commit_then_the_pull_request
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_4_skill_and_command_list_the_three_stop_codes_with_the_same_sentences
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_5_will_not_do_no_longer_bans_post_release_and_will_do_names_the_docs_update
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_9_first_half_every_protected_folder_is_printed_on_the_protect_line_and_the_skill_types_no_list
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_wave_1_routes_staged_docs_paths_to_the_docs_check_and_the_script_agrees
+PASSED tests/skills/test_release_prep_runs_post_release.py::test_case_8_release_testing_has_docs_drift_before_go_and_the_fix_ref_says_four_rules
+=================== 7 failed, 308 passed in 74.45s (0:01:14) ===================

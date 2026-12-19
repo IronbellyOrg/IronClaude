@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 4            # S_domains = 3 (code, tests, docs); the parse-density guard (inferred 15 > parsed 10) also forbids a Tier 1 stop
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown: {scope_size: 1, task_count: 2, blast_radius: 1, spec_density: 2, ambiguity_signals: 0}
+escalation_reason: "S_domains 3 and parsed-sparse spec force Tier 2; second review of a regenerated plan"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

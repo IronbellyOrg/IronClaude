@@ -68,11 +68,11 @@ This installs the package, then framework assets (core files, commands, agents, 
 Back up any skill folder or hook script you edited in `~/.claude/` first: the installer overwrites those without a copy. For a changed command, rule, output-style, core, agent or template file it saves a `.bak.<UTC time>` copy next to the file before it overwrites it, and `settings.json` is backed up on every run (releases up to 6.1.0 save copies of commands, rules and output styles only; from 6.4.0 core, agent and template files are saved too). Then run:
 
 ```bash
-pipx install --force git+https://github.com/IronbellyOrg/IronClaude@v6.4.1
+pipx install --force git+https://github.com/IronbellyOrg/IronClaude@v6.5.0
 superclaude install --force
 ```
 
-Restart Claude sessions afterwards. A plain `superclaude install` keeps framework files that already exist, so use `--force` to refresh them. Do not upgrade with `superclaude update`: it never installs codegraph or retires old MCP registrations. 6.0.0 removed six `superclaude` command groups, twelve slash commands and five skills, and 6.1.0 removed nine more skills and `/sc:tdd`, and 6.4.0 removes nine agents (no 6.2.0 or 6.3.0 was tagged). The install removes the installed copies of removed commands, skills and agents and keeps (and explains) any copy you changed. See [Upgrading](docs/getting-started/upgrading.md) for the full steps, and the [6.4.1 release notes](docs/releases/v6.4.1.md), [6.4.0 release notes](docs/releases/v6.4.0.md), [6.1.0 release notes](docs/releases/v6.1.0.md) and [6.0.0 release notes](docs/releases/v6.0.0.md) for what changed.
+Restart Claude sessions afterwards. A plain `superclaude install` keeps framework files that already exist, so use `--force` to refresh them. Do not upgrade with `superclaude update`: it never installs codegraph or retires old MCP registrations. 6.0.0 removed six `superclaude` command groups, twelve slash commands and five skills, and 6.1.0 removed nine more skills and `/sc:tdd`, 6.4.0 removes nine agents (no 6.2.0 or 6.3.0 was tagged), and 6.5.0 removes two more agents (`issue-judge-t1` and `issue-judge-t3`) and adds `/sc:iteration-plan` and `/sc:iteration-clickup`. The install removes the installed copies of removed commands, skills and agents and keeps (and explains) any copy you changed. See [Upgrading](docs/getting-started/upgrading.md) for the full steps, and the [6.5.0 release notes](docs/releases/v6.5.0.md), [6.4.1 release notes](docs/releases/v6.4.1.md), [6.4.0 release notes](docs/releases/v6.4.0.md), [6.1.0 release notes](docs/releases/v6.1.0.md) and [6.0.0 release notes](docs/releases/v6.0.0.md) for what changed.
 
 ### Install from source for development
 
@@ -97,7 +97,7 @@ Not sure which command to use? Read [How We Work](docs/user-guide/how-we-work.md
 
 - `/sc:impact` lists the definitions of a symbol (or of the symbols a diff touches) and their production and test dependents from the code graph. See [codegraph](docs/user-guide/codegraph.md).
 - `/sc:graph` shows whether the current checkout's code-graph index is ready; `/sc:graph init` builds it. See [codegraph](docs/user-guide/codegraph.md).
-- `/sc:release-prep`, `/sc:release-testing` and `/sc:release`, followed by `/sc:post-release`, run a release in that order. They are for a person, never a worker. See the [release procedure](docs/developer-guide/release-procedure.md).
+- `/sc:release-prep`, `/sc:release-testing` and `/sc:release` run a release in that order; release prep also runs the docs update before its pull request opens, and `/sc:post-release` stays only as the repair after a tag. They are for a person, never a worker. See the [release procedure](docs/developer-guide/release-procedure.md).
 - Session memory lives in `<project>/.superclaude/memory/` as markdown files that `/sc:pm` and the PM agent read and write. See [Session management](docs/user-guide/session-management.md).
 
 ### Core CLI commands

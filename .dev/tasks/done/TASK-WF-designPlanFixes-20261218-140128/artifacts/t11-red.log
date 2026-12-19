@@ -1,0 +1,6 @@
+$ uv run pytest tests/skills/test_release_testing_build_template.py -q -k "user_guide or routing_guide or changelog"   (before the doc edits)
+FAILED tests/skills/test_release_testing_build_template.py::test_the_user_guide_shows_the_two_options_in_the_usage_line_and_the_options_table
+FAILED tests/skills/test_release_testing_build_template.py::test_the_user_guide_no_longer_says_the_command_writes_nothing_to_the_coder_repo
+FAILED tests/skills/test_release_testing_build_template.py::test_the_routing_guide_names_the_two_options_in_its_row_and_its_prose_and_the_plugin_copy_is_identical
+FAILED tests/skills/test_release_testing_build_template.py::test_the_changelog_has_one_changed_entry_for_the_build_under_unreleased
+====================== 4 failed, 143 deselected in 0.41s =======================

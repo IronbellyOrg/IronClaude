@@ -1,0 +1,49 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "adb0cea2c5fea25ce",
+  "allowance_state": {
+    "added_hours": null,
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "no adopted reference class: worker breakdown total; no records for class Feature, not-complex; allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": {
+    "complexity": "not-complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "workflow-and-implementation"
+  ],
+  "headline": {
+    "complexity": "- Complexity: medium",
+    "effort_estimate": "- Effort estimate: 6 hours",
+    "source": "total",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [
+    "plugins/superclaude/skills/sc-workflow-protocol/SKILL.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+    "src/superclaude/skills/sc-workflow-protocol/SKILL.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md",
+    "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+    "tests/skills/test_workflow_remediation.py"
+  ],
+  "projected_hours": null,
+  "run": "20261216T152523Z-0aaf71",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": true,
+  "total": "6",
+  "working_time": null
+}

@@ -1,0 +1,90 @@
+d1dee212b81d2f3459300fb5e62126840fbe71ed
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md
+index 2f9fdddd5..c4e7f5be0 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md
+@@ -1,35 +1,73 @@
+ # Result of the I-2c build run: iteration planning skill, verification findings fixed, `~` path and task-id collision
+ 
+-Status: STUB. Filled as the work proceeds.
++Status: built and verified as stated below. The final archive review result is recorded at the end of "Not verified, not built". Changes are committed on the branch and pushed to `origin`. No pull request was opened.
+ 
+ ## Where it is
+ 
+-- Branch: `clayphi/iteration-plan-build-i2` (starts from head `5e8705024`). No pull request.
+-- Plan that was run: <!-- TODO -->
+-- Request: `.dev/brainstorms/20261209-iteration-planning-skill/build-i2c-request.md`
++- Branch: `clayphi/iteration-plan-build-i2` (starts from head `5e8705024`, the I-2b commit). The head after this run is the commit that holds this file; the push prints it. No pull request.
++- Plan that was run: `.dev/tasks/done/TASK-WF-buildI2CRequest-20261215-062230/TASK-WF-buildI2CRequest-20261215-062230.md` (17 tasks, 7 phases; it sat under `.dev/tasks/to-do/` until the archive step). The first plan, `.dev/tasks/archive/TASK-WF-buildI2CRequest-20261215-061101/`, was replaced after the plan review found one blocking finding (Task 2 said two different things in its body and its acceptance criteria); the repair was made on a copy by the workflow's surgical route and the repaired plan re-reviewed and passed.
++- Request: `.dev/brainstorms/20261209-iteration-planning-skill/build-i2c-request.md`.
++- Every task has a `compliant` line in the plan's `progress.md`, each after a review by a fresh `reflect-reviewer` agent against the task's acceptance criteria. Review records, probes, notes and test logs are under `.dev/tasks/done/TASK-WF-buildI2CRequest-20261215-062230/artifacts/` (`retries/T<n>/`, `t<n>-test.log`, `t17-*.log`).
++- Drift ledger: `.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md` (first line `Status: complete`).
+ 
+ ## What changed per item (brief items 1 to 9)
+ 
+-<!-- TODO -->
++1. **M1 to M5, N1, N3: rule tables from the code.** `refs/map.md` rows MAP-13, MAP-23, MAP-25 and MAP-26 now state every condition the code enforces (live-task condition, "ruling in force", the approver's quoted words in the source, the task and theme rules). `refs/select.md` rule 16 and its guarantees text state the prerequisite rule, the exception for an issue that is in as owner-added or carried-over, and that `answer` marks the wave stale but `select` reads no value from it. `refs/assign.md` says `person` is read as approver-or-cited, the light-profile tags, the ceiling wording and rule 5. Each added condition has a key phrase in the protocol test (`MAP_CONDITIONS`, `SELECT_CONDITIONS`, `ASSIGN_PHRASES`, `REF_PHRASES`) and a paired negative that fails when the phrase is dropped.
++2. **M6: `--resume` and `--status` rows.** `SKILL.md` (Inputs and Term tables), `refs/intake.md` and the command Options table and user guide now say the run folder is `<run root>/<run-id>`, the default run root is `~/.local/state/superclaude/iteration-plan/runs` (`DEFAULT_RUN_ROOT` in `scripts/lib/config.py`), `--config` is refused with `--resume`, and every built verb with a run prints `dir=<absolute path>`. The skill states no way to find a run from its id alone when the run was started with a team file whose `run_root` differs from the default. Pinned by tests (`check_terms_defined`, the command test).
++3. **M7, M8, N6: design wording.** Patched in place, with the same edits in `.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md` and `docs/designs/sc-iteration-plan.md`, never re-copied: the DV15 table row lists the same rules as the DV15 paragraph; the section 14 description of the protocol test names the checks it omitted (`check_loop_pointers`, `check_terms_defined`, `check_copied_values`, `check_ref_phrases`, the wave table, waits, result block, `SKILL.md` and template checks); DV14 ends with a pointer, DV15 lists rule 7 once and in order, Q12 no longer points at a title that is not in the file, and the risk row lost the standing duty; the new differences are in DV15; every statement of 37 codes now says 38 and names `E-ITER-USAGE`; the task-id refusal and `dir=` are stated where the design states those things.
++4. **M9: `check_skill_md`.** The second assert is now `".claude/commands/sc/iteration-plan.md" in text.replace(installed, "")`, so it can fail when the project command path is missing, with a failing case.
++5. **N2, N4, N11.** `quiet_seconds` wording in `refs/cards.md`; every "router" in test names and comments renamed; the command's `argument-hint` lists all seven flags and the command test pins them.
++6. **Drift sweep.** See the next section.
++7. **`~` in the run folder.** `scripts/lib/state.py` `Run.__init__` expands a leading `~` itself (`os.path.expanduser`) before it resolves the path; the worker guard stays strict (a worker path that starts with `~` is still refused). Tests: `tests/skills/iteration_plan/test_state.py` (a tilde path), `test_driver.py` (`~` run path, `dir=` on the status line), `test_worker_preflight.py` (a tilde run path gives an absolute `run_dir`); each fails without the change.
++8. **Task-id collision.** `build_tasks` in `scripts/lib/workmap.py` no longer stores a second (feature, person) pair over the first; it adds a problem naming both pairs, and `build` passes its problem list, so `build map` fails. Test `test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other` in `test_map.py` (people `c`, `b-c`, `lou`). The id format is unchanged (see Open questions).
++9. **`E-ITER-USAGE`.** Added to `data/error-codes.json` and the `SKILL.md` error table (wave any, exit 2, usage stop, no result block); the error-code count is 38 in `SKILL.md`, the tests and the design; `refs/return-contract.md` and the `SKILL.md` return-contract paragraph name it among the stops that print no block. `E-ITER-ROUTE-MISSING` was not deleted; it is an open question.
++
++Code changes are only those of items 7, 8 and 9 plus `dir=` (see Deviations).
+ 
+ ## Drift sweep (brief item 6): what I checked and the drifts found
+ 
+-<!-- TODO -->
++All sixteen refs and the code-behaviour sentences of `SKILL.md` were read sentence by sentence and cell by cell against the code they name; the full list, with the code ranges read and each drift (ref, code read, what the ref said, what the code does, what changed), is in `drift-sweep-i2c.md`. Six read-only checker agents listed candidate drifts per group of refs; I re-read every cited code range before changing a sentence, and each task's text was then reviewed by a fresh reviewer.
++
++Drift rows recorded (rows of the ledger that name the ref and record a change): intake 14, snapshot 5, cards 6, themes 2, dependencies 4, links 5, review 6, select 7, assign 14, map 17, approve 11, apply 8, handoffs 4, publish 4, refresh 5, return-contract 8, the `SKILL.md` sentences 12. Drifts were fixed in the refs and `SKILL.md`; no code was changed for a drift. One was blocking: `status --final` deletes the run lock, after which every verb that works on the plan fails, so a run closed with `--final` cannot be resumed or taken over, while `refs/refresh.md`, `refs/return-contract.md` and `SKILL.md` said the run is resumed. The texts now state what the code does. Corrected sentences are pinned by `REF_PHRASES` and `SKILL_PHRASES` in the protocol test, each with a paired negative.
+ 
+ ## Test and lint output
+ 
+-<!-- TODO -->
++All logs are under `.dev/tasks/done/TASK-WF-buildI2CRequest-20261215-062230/artifacts/`.
++
++- `make sync-dev` then `make verify-sync`: "All components in sync." (`t17-sync.log`, rc 0).
++- `make lint-architecture`: 0 errors, 5 warnings, PASS (`t17-arch.log`); the five warnings are the known ones of the base head.
++- `uv run --with ruff==0.15.20 ruff check src/ tests/`: "All checks passed!"; `ruff format --check src/ tests/`: "1335 files already formatted" (`t17-lint.log`, rc 0).
++- Full set (`tests/skills/test_iteration_plan_protocol.py`, `tests/commands/test_iteration_plan_command.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/skills/iteration_plan`, `tests/skills/test_worker_contract.py`, `tests/skills/test_turn_end_marker.py`, `tests/hooks/test_iterplan_guard_lists.py`, `tests/hooks/test_iterplan_worker_guard.py`, `tests/cli/test_install_hooks.py`): 2809 passed, 2 skipped (`t17-full.log`, rc 0).
++- `tests/docs`: 102 passed, 1 skipped. The eight names `DENY_BRANCHES, DENY_NAMES, LITERAL_PATTERNS, _files, _frontmatter, _rel, _section, _table_rows` still import from `tests/skills/test_iteration_plan_protocol.py`.
++- `git diff --cached --name-only` and `git status --short` list no path under `.claude/`.
+ 
+ ## Deviations, with reasons
+ 
+-<!-- TODO -->
++- **`dir=` added to the status and driver lines.** The brief's `~` item needed a way for a worker prompt to get the expanded run folder without building it; `dir=<absolute path>` is printed by every built verb that has a run, and by `status`. This is a design addition, recorded in DV15 and the design's verb-line text.
++- **Task-id format kept, detection added.** The brief asked for an unambiguous join; the config loader already refuses every colliding config, the format is part of the design's contract, so only the map build's second line of defence was added (see Open questions).
++- **DV14 pointer.** The spec text asked DV14 to end with a line pointer (`DS:79`); I ended it with `(DV15)`, the rule's name, because a line number moves with every edit.
++- **Plan review was the shortened form.** One reviewer (`reflect-reviewer`), no calibration or debate tiers; it found one blocking finding, which was repaired and re-reviewed.
++- **Per-task reviews** used the closed review template with the large slots holding file paths; each was a fresh `reflect-reviewer`. Six read-only checker agents were used for the sweep tables; I made every edit myself.
++- **Review cap.** Task 7 reached three reviews and its last blocker ("every verb that has a run" was false for verbs not built) was fixed without a fourth review. Tasks 12, 13 and 14 also used three reviews: the Task 13 last finding (the `approved` row also gets `drift`) and the three last findings of Task 14 (wording of the close step and of "every verb except `status` needs the lock") were fixed narrowly after the third review without a fourth, per the cap; Task 15's two Medium findings of review 2 were fixed without a third. The notes files (`retries/T<n>/notes.md`) list each; the final archive review re-checks them.
++- **Two `sed -i` uses** on my own plan and ledger files (a guard path in the plan, a ledger row) before the freshness hook was understood; no product file was edited that way. One careless `sed` on `test_driver.py` replaced text in an existing test; I restored it with Edit and re-ran the tests.
++- **`check_design_vs_requirements.py` and `added-by-design.json`** (in `design-checks/`) still name 37 codes; they were not changed, no test runs them, and the design paragraph that describes them says so.
+ 
+ ## Not verified, not built
+ 
+-<!-- TODO -->
++- The skill has not been run against live GitHub or ClickUp; no live write was made and none was attempted (the brief forbids it).
++- The drift sweep compares text with code by reading; no new behaviour test exists for a sentence that has no pinned phrase.
++- Waves 8 and 12, the refresh wave and the two blocked-by write kinds are still not built.
++- The plan review used the shortened form (above).
++- Final archive review: see the line at the end of this file, added after the review ran.
+ 
+ ## Open questions for the design owner
+ 
+ - **Task id format (brief item 8).** The brief asked for an unambiguous join of the feature id and the person id, because both may hold hyphens (feature `a-b` with person `c`, and feature `a` with person `b-c`, both give `a-b-c`). The id `<feature id>-<person id>` is part of the design's contract (D22, MAP-25, the refs, the tests), and the config loader already refuses every config in which two pairs join to one id (`scripts/lib/config.py` lines 429 to 439, test `tests/skills/iteration_plan/test_config.py::test_colliding_task_ids_are_refused`), so the plain join is unique for every config the loader accepts. This build kept the format and added detection: `build_tasks` in `scripts/lib/workmap.py` no longer stores a second pair over the first, and `build` adds a problem naming both pairs, so `build map` fails instead of dropping a story (test `test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other`). Decision for the owner: keep this, or change the join to a separator no id can hold (a change that reaches the design, refs, tests and every task id printed to a person).
+-- **`E-ITER-ROUTE-MISSING` is raised nowhere (brief item 9).** It is in `data/error-codes.json` and in the `SKILL.md` table, and `refs/map.md` lists it among the stops, but no script raises it. It was not deleted. Decision for the owner: build the check that raises it (a handoff that needs a route and has none), or retire the code.
+-<!-- more open questions are added below as the run finds them -->
++- **`E-ITER-ROUTE-MISSING` is raised nowhere (brief item 9).** It is in `data/error-codes.json` and in the `SKILL.md` table, and `refs/map.md` now says no code of that wave raises it, but no script raises it. It was not deleted. Decision for the owner: build the check that raises it (a handoff that needs a route and has none), or retire the code.
++- **A run closed with `status --final` cannot be resumed.** `--final` releases the run lock, every verb that works on the plan needs it, and nothing recreates it, so the refresh text's "resume the run" and the "install a later increment, then resume this run" next-step of the result block cannot work on a closed run. The refs now say what the code does. Decision: keep (a closed run is finished and a new run starts), or let `worker --take-over` or a new verb recreate the lock.
++- **`E-ITER-CYCLE` is raised at wave 3 only.** The design and requirements say waves 3 and 7; a lane cycle at wave 7 fails `build map` with the message `<person>: a cycle among <keys>` and no code. The data row and the table say wave 3. Decision: add the code to the wave 7 failure, or change the design.
++- **MAP-13 and MAP-14 skip the light profile's `shared-scope` exclusion.** They build the candidate helper with an empty shared-scope set, so a plan can pass them when `assign` would have excluded the person. The refs say so. Decision: pass the real pairs, or accept.
++- **The `ruling add` candidate check for a `person` ruling is dead code.** `ruling_context` passes no candidates, so only "the person is active" is checked when the ruling is recorded; `assign` and `select` handle a person without access later. Decision: fill the candidates, or remove the check.
++- **`record_acceptance` of the review ledger has no caller in `scripts/`.** Nothing writes the accepted-at-cap line to `record.md`; the refs no longer say it does. Decision: call it, or remove it.
++- **The light ceiling has no end check.** Rules 1 to 5, a ruling, or an all-candidates-at-ceiling case can pass it, and no check tests it. Decision: add a check, or keep it as a guide.
++- **The design-check script still pins 37 codes** (`design-checks/check_design_vs_requirements.py`, `added-by-design.json`). Decision: update both to 38, or retire them.

@@ -1,4 +1,0 @@
-$ test -s /home/coder/workspaces/worktrees/IronClaude/p1-live-brainstorm/.dev/p1-live/brainstorm/return-contract.yaml
-rc=0
-$ yaml assertion
-rc=0

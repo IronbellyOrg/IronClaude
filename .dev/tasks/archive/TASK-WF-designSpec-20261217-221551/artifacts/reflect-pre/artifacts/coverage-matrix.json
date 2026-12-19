@@ -1,0 +1,287 @@
+{
+ "parsed_total": 4,
+ "parsed_mapped": 4,
+ "coverage_pct": 1.0,
+ "inferred_total": 22,
+ "inferred_mapped": 19,
+ "coverage_pct_union": 0.8846,
+ "unmapped_union": [
+  "INF-006",
+  "INF-013",
+  "INF-019"
+ ],
+ "S_dev_density": 0.1154,
+ "dropped_invalid_quotes": [],
+ "coverage_degraded": "parsed-sparse",
+ "matrix": [
+  {
+   "id": "REQ-1298001",
+   "source": "parsed",
+   "method": "exact",
+   "tasks": [
+    "Task 9"
+   ]
+  },
+  {
+   "id": "REQ-1298002",
+   "source": "parsed",
+   "method": "exact",
+   "tasks": [
+    "Task 8",
+    "Task 28"
+   ]
+  },
+  {
+   "id": "REQ-1298003",
+   "source": "parsed",
+   "method": "exact",
+   "tasks": [
+    "Task 29"
+   ]
+  },
+  {
+   "id": "REQ-1298004",
+   "source": "parsed",
+   "method": "exact",
+   "tasks": [
+    "Task 30"
+   ]
+  },
+  {
+   "id": "INF-001",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "best": "Task 5",
+   "ratio": 0.917,
+   "line": 33
+  },
+  {
+   "id": "INF-002",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 0.857,
+   "line": 33
+  },
+  {
+   "id": "INF-003",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 17"
+   ],
+   "best": "Task 17",
+   "ratio": 0.6,
+   "line": 34
+  },
+  {
+   "id": "INF-004",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 0.923,
+   "line": 35
+  },
+  {
+   "id": "INF-005",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 8"
+   ],
+   "best": "Task 8",
+   "ratio": 0.833,
+   "line": 36
+  },
+  {
+   "id": "INF-006",
+   "source": "inferred",
+   "method": "none",
+   "tasks": [],
+   "best": "Task 6",
+   "ratio": 0.556,
+   "line": 37
+  },
+  {
+   "id": "INF-007",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 24"
+   ],
+   "best": "Task 24",
+   "ratio": 0.765,
+   "line": 39
+  },
+  {
+   "id": "INF-008",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "best": "Task 5",
+   "ratio": 1.0,
+   "line": 67
+  },
+  {
+   "id": "INF-009",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 0.667,
+   "line": 70
+  },
+  {
+   "id": "INF-010",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 0.8,
+   "line": 74
+  },
+  {
+   "id": "INF-011",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 1.0,
+   "line": 217
+  },
+  {
+   "id": "INF-012",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 24"
+   ],
+   "best": "Task 24",
+   "ratio": 0.611,
+   "line": 246
+  },
+  {
+   "id": "INF-013",
+   "source": "inferred",
+   "method": "none",
+   "tasks": [],
+   "best": "Task 3",
+   "ratio": 0.333,
+   "line": 248
+  },
+  {
+   "id": "INF-014",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 14"
+   ],
+   "best": "Task 14",
+   "ratio": 0.6,
+   "line": 281
+  },
+  {
+   "id": "INF-015",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 23"
+   ],
+   "best": "Task 23",
+   "ratio": 0.941,
+   "line": 299
+  },
+  {
+   "id": "INF-016",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 26"
+   ],
+   "best": "Task 26",
+   "ratio": 1.0,
+   "line": 304
+  },
+  {
+   "id": "INF-017",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 1.0,
+   "line": 307
+  },
+  {
+   "id": "INF-018",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 28"
+   ],
+   "best": "Task 28",
+   "ratio": 0.778,
+   "line": 337
+  },
+  {
+   "id": "INF-019",
+   "source": "inferred",
+   "method": "none",
+   "tasks": [],
+   "best": "Task 14",
+   "ratio": 0.333,
+   "line": 343
+  },
+  {
+   "id": "INF-020",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 0.75,
+   "line": 345
+  },
+  {
+   "id": "INF-021",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Constraints"
+   ],
+   "best": "Constraints",
+   "ratio": 0.692,
+   "line": 347
+  },
+  {
+   "id": "INF-022",
+   "source": "inferred",
+   "method": "containment",
+   "tasks": [
+    "Task 30"
+   ],
+   "best": "Task 30",
+   "ratio": 0.8,
+   "line": 349
+  }
+ ]
+}

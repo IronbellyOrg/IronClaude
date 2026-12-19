@@ -1,0 +1,560 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C5",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11"
+  ],
+  "blocking_clusters": 8,
+  "calibration_coverage": {
+    "calibrated_findings": 14,
+    "clustered_findings": 14
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 28,
+    "unresolved": 4
+  },
+  "cluster_agreement": 0.480614973262032,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Tasks 1 and 2 require 'nothing was written' to appear nowhere in the data file and the skill folder, but E-CLK-APPROVAL-STALE and E-CLK-NOT-APPROVED keep it, and Task 1 freezes the other 31 told sentences.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.95
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.95,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 41,
+            "line_start": 37,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.5080213903743315,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 3 requires test_data_files.py to pass after Task 1 but before Task 4 fixes SECOND_FIELDS, which still expects note_in_s9 on E-CLK-RATE-LIMITED and E-CLK-READ, so the file-clean and second-field tests fail at Task 3.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.92,
+        0.85,
+        0.3
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 64,
+            "line_start": 56,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 58,
+            "line_start": 58,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.3,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F7",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 70,
+            "line_start": 58,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.4919786096256684,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 5 acceptance says each test fails when note_in_s9 returns to the data, but tests A and B drive the driver, which never reads note_in_s9; only the data test C can fail on it.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.78
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.78,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 89,
+            "line_start": 82,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.41711229946524064,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 7's rule that a key flagged False must not be named as read collides with plan_hash, flagged False under state.json but True under approvals.tsv, so a name search flags the real ref unless scoped per file, which the plan does not say.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 107,
+            "line_start": 96,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.374331550802139,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 10 forbids any git command in the planning worktree, then its acceptance runs git -C status there and compares with a before-state that no step captures.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.8,
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 145,
+            "line_start": 141,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 156,
+            "line_start": 147,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.8288770053475936,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Necessary deviation: Task 8 rewords the return-contract row of the design page, which the brief does not order; it agrees with page line 957 and is harmless.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "d149c7a6fd384fc7ce2731efcceea717ca6f21bdb7b78560fefce771ab4f535a",
+          "id": "F8",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 120,
+            "line_start": 120,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F8",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.42780748663101603,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Tasks 1 and 2 ban 'nothing was written' across files that must retain two unrelated messages containing it. Their acceptance checks cannot pass within the permitted edits.",
+      "cluster_id": "C7",
+      "disputed": true,
+      "member_scores": [
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "e58880f4406bcd99db4e7bafa2f305766dbbf67713eb9f9bb5471a6af87b1baf",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 41,
+            "line_start": 37,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "F-4"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.48128342245989303,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 3 requires the data tests to pass after Task 1 removes two flags, but Task 4, dependent on Task 3, repairs the flag expectations and the failing case that pops a removed flag.",
+      "cluster_id": "C8",
+      "disputed": true,
+      "member_scores": [
+        0.92
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.92,
+          "fp": "e385472c401dd492b0f0e98d2adf32eda76a0e560519e6c7722f0b43d21137b6",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 35,
+            "line_start": 35,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "F-1",
+            "F-2"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4919786096256684,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The brief requires stopping when the driver disagrees with the design. The plan acknowledges that disagreement but continues, recording a later question and stopping only if the driver differs from Task 1's expected result.",
+      "cluster_id": "C9",
+      "disputed": true,
+      "member_scores": [
+        0.55
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.55,
+          "fp": "bf07b37ad4068e56c03078f0d9aea91ba0ec7f5f54be08c5f3808845f9d041c3",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 24,
+            "line_start": 24,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "F-2"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.29411764705882354,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 10 forbids every Git command in the planning worktree, but its acceptance criterion requires a Git status command there. Both instructions cannot be obeyed.",
+      "cluster_id": "C10",
+      "disputed": true,
+      "member_scores": [
+        0.8
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "3dc07b2172c692808058261d79f3c8f0d69aabb57d5a86aed58f6f6faa5cd843",
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 145,
+            "line_start": 141,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "F-5"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.42780748663101603,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Final acceptance omits overall checks for replacement size limits, protected-file changes, no pull request and complete result-file coverage, including recording F-6 only. These rules appear in prose but lack the required acceptance coverage.",
+      "cluster_id": "C11",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": "f334736b5fdfca2e4d3cc23e22c3238572a8356f9a8948165fbf4a2c9755a392",
+          "id": "F6",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 26,
+            "line_start": 20,
+            "path": ".dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "F-6"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.320855614973262,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

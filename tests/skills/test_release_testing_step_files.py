@@ -593,6 +593,44 @@ INHERITED_VARIABLES = {"HOME", "PATH", "TZ"}
 REPO_NAMED = re.compile(
     r"--repo\s|repos/IronbellyOrg/|repos/<scratch-owner>/|orgs/<scratch-owner>/"
 )
+# The one gh command of the runbook that names its repository in a --url value and takes
+# --owner, not --repo (the settings pass puts the parent issue into the Project by hand).
+PROJECT_ADD = (
+    "gh project item-add <project-number> --owner <scratch-owner> "
+    "--url https://github.com/<scratch-owner>/<scratch-repo>/issues/<P>"
+)
+PROJECT_ADD_LINE = re.compile(
+    r"gh project item-add <project-number> --owner <scratch-owner> "
+    r"--url https://github\.com/<scratch-owner>/<scratch-repo>/issues/<P>$"
+)
+# What the first rehearsal showed the runbook lacked: each addition, with the text that must stay.
+RUNBOOK_ADDITIONS = {
+    "the package step": (
+        "pipx install --force <real-checkout>",
+        "pipx list --short",
+        "worktree_same_repo",
+    ),
+    "the Orca registration": (
+        "orca repo add --path <scratch-clone> --kind git",
+        "W-ORCA-LIST-FAILED",
+    ),
+    "the Project step": (PROJECT_ADD, "issue is not in the Project"),
+    "the rows the seed cannot prove": (
+        "can prove only two rows of the catalogue",
+        "It cannot prove any other row",
+        "`G01` to `G18`",
+        "`G01C` to `G15C` and `G17C`",
+        "`B1`",
+        "`U1` to `U3`",
+        "`A1` to `A6`",
+        "`P1`",
+    ),
+    "the paginated probe": (
+        "gh api --paginate repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues "
+        "--jq '.[].number' | wc -l",
+        "returns 30 items per page",
+    ),
+}
 
 
 def design_section_17() -> str:
@@ -625,6 +663,8 @@ def rehearsal_problems(text: str) -> list[str]:
         )
     if "creates things on GitHub" not in text:
         problems.append("does not say plainly that it creates things on GitHub")
+    for what, needed in RUNBOOK_ADDITIONS.items():
+        problems += [f"does not have {what}: {s}" for s in needed if s not in text]
     if re.search(r"[–—]", text):
         problems.append("holds an em dash or an en dash")
     if "US Central" not in text or "TZ=America/Chicago" not in text:
@@ -638,8 +678,20 @@ def rehearsal_problems(text: str) -> list[str]:
             positional = re.match(
                 r"gh repo (create|view) <scratch-owner>/<scratch-repo>", line
             )
-            if line.startswith("gh ") and not (REPO_NAMED.search(line) or positional):
+            project_add = PROJECT_ADD_LINE.match(line)
+            if line.startswith("gh ") and not (
+                REPO_NAMED.search(line) or positional or project_add
+            ):
                 problems.append(f"a gh command does not name its repository: {line}")
+            if "/sub_issues" in line and line.startswith("gh "):
+                if (
+                    "--paginate" not in line
+                    or "wc -l" not in line
+                    or "'length'" in line
+                ):
+                    problems.append(
+                        f"the sub_issues probe does not count every page (needs --paginate and wc -l): {line}"
+                    )
         assigned = set(SHELL_ASSIGNMENT.findall(block)) | INHERITED_VARIABLES
         for var in sorted(set(SHELL_VARIABLE.findall(block)) - assigned):
             problems.append(
@@ -691,6 +743,58 @@ def test_rehearsal_runbook_exists_and_names_what_it_must(rehearsal):
         (
             lambda t: t.replace("proven only against fakes", "proven"),
             "proven only against fakes",
+        ),
+        # one case per addition of the first rehearsal's findings
+        (
+            lambda t: t.replace("pipx install --force <real-checkout>", "update it"),
+            "does not have the package step",
+        ),
+        (
+            lambda t: t.replace(
+                "orca repo add --path <scratch-clone> --kind git", "register it"
+            ),
+            "does not have the Orca registration",
+        ),
+        (
+            lambda t: t.replace("issue is not in the Project", "a Status error"),
+            "does not have the Project step",
+        ),
+        (
+            lambda t: t.replace(
+                "It cannot prove any other row", "It proves the other rows"
+            ),
+            "does not have the rows the seed cannot prove",
+        ),
+        (
+            lambda t: t.replace(
+                "gh api --paginate repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues "
+                "--jq '.[].number' | wc -l",
+                "gh api repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues --jq 'length'",
+            ),
+            "does not have the paginated probe",
+        ),
+        (
+            lambda t: t.replace(
+                "gh api --paginate repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues "
+                "--jq '.[].number' | wc -l",
+                "gh api repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues --jq 'length'",
+            ),
+            "does not count every page",
+        ),
+        # the one anchored allowance: any other gh line carrying only that URL is still refused
+        (
+            lambda t: t.replace(
+                " --url https://github.com/<scratch-owner>/<scratch-repo>/issues/<P>",
+                "",
+            ),
+            "does not name its repository",
+        ),
+        (
+            lambda t: (
+                t
+                + "\n```bash\ngh issue view https://github.com/<scratch-owner>/<scratch-repo>/issues/<P>\n```\n"
+            ),
+            "does not name its repository",
         ),
     ],
 )
@@ -808,3 +912,120 @@ def test_the_rehearsal_tells_a_person_to_attach_the_record_to_issue_1267(rehears
     assert (
         "gh issue comment 1267 --repo IronbellyOrg/IronClaude --body-file" in rehearsal
     )
+
+
+# -- the runbook additions of the first rehearsal's findings are tied to the code --------------
+
+CATALOGUE_FILE = SK_DIR / "templates" / "catalogue.md"
+EXPECTED_CATALOGUE_IDS = [
+    *[f"G{n:02d}" for n in range(1, 19)],
+    "C1",
+    "B1",
+    "U1",
+    "U2",
+    "U3",
+    *[f"A{n}" for n in range(1, 7)],
+    "P1",
+    "R1",
+]
+
+
+def catalogue_ids() -> list[str]:
+    return re.findall(
+        r"^\| ([A-Z][0-9A-Za-z]*) \|",
+        CATALOGUE_FILE.read_text(encoding="utf-8"),
+        re.M,
+    )
+
+
+def tier_c_group_rows() -> list[str]:
+    """The ``GnnC`` rows the catalogue expands to: a group whose step file holds at least one
+    ``####`` entry under ``### Tier C``."""
+    rows = []
+    for gid in catalogue_ids():
+        if not re.fullmatch(r"G\d\d", gid):
+            continue
+        (step_file,) = STEP_DIR.glob(f"{gid}-*.md")
+        in_c = False
+        for line in step_file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("### "):
+                in_c = line.startswith("### Tier C")
+            elif line.startswith("## "):
+                in_c = False
+            elif in_c and line.startswith("#### "):
+                rows.append(f"{gid}C")
+                break
+    return rows
+
+
+def seed_paragraph(text: str) -> tuple[str, str]:
+    """(the sentence naming the rows the seed proves, the sentence naming those it cannot)."""
+    match = re.search(
+        r"can prove only two rows of the catalogue \((.*?)\): (.*?)\. It cannot prove any "
+        r"other row: (.*?)\. The seed holds",
+        text,
+        re.S,
+    )
+    assert match, "the seed paragraph does not have the shape the test reads"
+    return match.group(2), match.group(3)
+
+
+def expand_ids(sentence: str) -> set[str]:
+    """The row ids a sentence names, each `X` to `Y` range expanded."""
+    ids = set(re.findall(r"`([A-Z]\d+C?)`", sentence))
+    for first, last in re.findall(r"`([A-Z]\d+C?)` to `([A-Z]\d+C?)`", sentence):
+        letter, low = first[0], int(re.sub(r"\D", "", first))
+        high, tier = int(re.sub(r"\D", "", last)), first.endswith("C")
+        ids |= {
+            f"{letter}{n:02d}{'C' if tier else ''}" if letter == "G" else f"{letter}{n}"
+            for n in range(low, high + 1)
+        }
+    return ids
+
+
+def test_the_fsm_and_the_orca_script_hold_the_names_the_runbook_gives(rehearsal):
+    fsm = (REPO_ROOT / "src" / "superclaude" / "pr_submit" / "fsm.py").read_text(
+        encoding="utf-8"
+    )
+    assert re.search(r"^def worktree_same_repo\(", fsm, re.M)
+    orca = (
+        REPO_ROOT
+        / "src"
+        / "superclaude"
+        / "skills"
+        / "sc-issue-protocol"
+        / "scripts"
+        / "orca_worktree.py"
+    ).read_text(encoding="utf-8")
+    assert '"W-ORCA-LIST-FAILED"' in orca
+    assert "worktree_same_repo" in rehearsal and "W-ORCA-LIST-FAILED" in rehearsal
+    assert "src/superclaude/pr_submit/fsm.py" in rehearsal
+    assert (
+        "src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py" in rehearsal
+    )
+
+
+def test_the_catalogue_rows_are_the_ones_the_seed_paragraph_accounts_for(rehearsal):
+    # A new or removed catalogue row fails here until the runbook is updated.
+    assert catalogue_ids() == EXPECTED_CATALOGUE_IDS
+    proven, unproven = seed_paragraph(rehearsal)
+    assert expand_ids(proven) == {"C1", "R1"}
+    named = expand_ids(unproven)
+    assert {i for i in named if not i.endswith("C")} == set(EXPECTED_CATALOGUE_IDS) - {
+        "C1",
+        "R1",
+    }
+    assert {i for i in named if re.fullmatch(r"G\d\dC", i)} == set(tier_c_group_rows())
+
+
+def test_the_sub_issue_probe_counts_every_page(rehearsal):
+    probes = [
+        line
+        for block in fenced_blocks(rehearsal)
+        for line in block.splitlines()
+        if "/sub_issues" in line
+    ]
+    assert probes == [
+        "gh api --paginate repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues "
+        "--jq '.[].number' | wc -l"
+    ]

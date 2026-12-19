@@ -1,0 +1,104 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "a4cf9bad83da4be36",
+  "allowance_state": {
+    "added_hours": {
+      "total": 0
+    },
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "reference class Feature, complex (n=3, p50 6.74, range 4.05-6.74 h, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": "Total 16.5 hours is outside the class range 4.05-6.74 h (p25 to p75 of active hours at 900 s)",
+  "class_key": {
+    "complexity": "complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "framework-core-docs",
+    "repo-governance",
+    "skill-and-command-library",
+    "workflow-and-implementation"
+  ],
+  "headline": {
+    "complexity": "- Complexity: complex",
+    "effort_estimate": "- Effort estimate: 6.74 hours",
+    "source": "class_p50",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": "exact",
+  "modes": [],
+  "overhead": {
+    "downtime": {
+      "hours": {
+        "n": 3,
+        "p50": 0.091944
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.013648
+      }
+    },
+    "human_wait": {
+      "hours": {
+        "n": 3,
+        "p50": 0.103056
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.006621
+      }
+    },
+    "interruption": {
+      "hours": {
+        "n": 3,
+        "p50": 11.870556
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.762603
+      }
+    }
+  },
+  "phase": 3,
+  "predicted_paths": [
+    ".dev/issues/1272/eval-report.md",
+    ".dev/issues/1272/eval/cases.json",
+    ".dev/issues/1272/eval/replay.py",
+    ".dev/issues/1272/eval/results.json",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    "plugins/superclaude/commands/design.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+    "src/superclaude/commands/design.md",
+    "src/superclaude/skills/sc-brainstorm-protocol/SKILL.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/00_mdtm_template_simple_task.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/quality-gates.md",
+    "src/superclaude/templates/workflow/00_mdtm_template_simple_task.md",
+    "tests/commands/test_workflow_command.py",
+    "tests/core/test_default_branch_agreement.py",
+    "tests/skills/test_brainstorm_protocol.py",
+    "tests/skills/test_workflow_criteria_citation.py"
+  ],
+  "projected_hours": 6.736667,
+  "run": "20261212T030027Z-f6d1e1",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": false,
+  "total": "16.5",
+  "working_time": {
+    "active_hours": {
+      "idle_s": 900,
+      "n": 3,
+      "p50": 6.736667
+    },
+    "elapsed_hours": {
+      "clock_end": "merge",
+      "n": 16,
+      "p50": 15.300556
+    }
+  }
+}

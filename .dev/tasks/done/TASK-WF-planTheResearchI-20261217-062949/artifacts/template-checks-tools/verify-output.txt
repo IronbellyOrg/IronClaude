@@ -1,0 +1,42 @@
+script exit: 0
+== recommended copy (variant C template text) ==
+PASS base-branch phrase found
+PASS base-branch value is integration :: integration
+PASS base-branch phrase appears once
+PASS launch-contexts line appears once :: 1
+PASS launch-contexts line holds 'LC- row'
+PASS launch-contexts line holds '`works`'
+PASS launch-contexts line holds '`not run`'
+PASS launch-contexts line holds 'issue #N'
+PASS launch-contexts line holds '`not applicable`'
+PASS launch-contexts line holds 'evidence'
+PASS real-host line appears once :: 1
+PASS real-host line holds 'read-only'
+PASS real-host line holds 'real host'
+PASS real-host line holds 'output pasted'
+PASS real-host line holds 'not applicable'
+INFO template holds 0 Generator-Constraint Considered heading line(s) (the workflow reads the PR body)
+RESULT ALL PASS
+== incumbent (.github/PULL_REQUEST_TEMPLATE.md at the working tree) ==
+PASS base-branch phrase found
+PASS base-branch value is integration :: integration
+PASS base-branch phrase appears once
+PASS launch-contexts line appears once :: 1
+PASS launch-contexts line holds 'LC- row'
+PASS launch-contexts line holds '`works`'
+PASS launch-contexts line holds '`not run`'
+PASS launch-contexts line holds 'issue #N'
+PASS launch-contexts line holds '`not applicable`'
+PASS launch-contexts line holds 'evidence'
+PASS real-host line appears once :: 1
+PASS real-host line holds 'read-only'
+PASS real-host line holds 'real host'
+PASS real-host line holds 'output pasted'
+PASS real-host line holds 'not applicable'
+INFO template holds 0 Generator-Constraint Considered heading line(s) (the workflow reads the PR body)
+RESULT ALL PASS
+Checking patch .github/PULL_REQUEST_TEMPLATE.md...
+Applied patch .github/PULL_REQUEST_TEMPLATE.md cleanly.
+SCRATCH APPLY == RECOMMENDED COPY (byte for byte)
+diff sha256: cd0368528f0b85ff  size: 1707
+changes outside .dev (git status --short): 0
