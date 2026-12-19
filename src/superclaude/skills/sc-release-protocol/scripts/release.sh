@@ -421,7 +421,8 @@ record_gate() {
 # prep_check [--skip-tag]: the PREP checks of the record commit (RC_COMMIT) are coded once, in
 # scripts/release_prep.py (check --at). This runs the copy that the record commit itself holds,
 # in a private detached checkout of it that is removed afterwards, never the working tree's copy
-# (a later commit of the checkout must not run with this operator's environment), and reads its
+# (a later commit of the checkout must not run with this operator's environment), with GH_TOKEN
+# and GITHUB_TOKEN withheld (its checks use git only; a sandbox is not built here), and reads its
 # last line: CHECKED_OK passes, anything else is the PREP stop, with the failing leg (or token)
 # as the why. Design line 109: the tag and the public release page are permanent, so a stale
 # changelog, retire data or notes file stops before the merge and before the tag. `before` runs
@@ -430,7 +431,7 @@ prep_check() {
     local tmp line="" why
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/release-prep.XXXXXXXX" 2>/dev/null) || prep_stop checkout_failed
     if git worktree add --detach "$tmp/checkout" "$RC_COMMIT" >/dev/null 2>&1; then
-        line=$(cd "$tmp/checkout" && uv run --no-project python scripts/release_prep.py check "$VERSION" --at "$RC_COMMIT" "$@" </dev/null 2>/dev/null | tail -n 1)
+        line=$(cd "$tmp/checkout" && env -u GH_TOKEN -u GITHUB_TOKEN uv run --no-project python scripts/release_prep.py check "$VERSION" --at "$RC_COMMIT" "$@" </dev/null 2>/dev/null | tail -n 1)
         # never forced, as in `open`: the check writes nothing, and a checkout that stays is named
         git worktree remove "$tmp/checkout" >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
     fi

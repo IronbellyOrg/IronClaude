@@ -1534,6 +1534,8 @@ def test_before_runs_the_checker_of_the_record_commit_and_not_the_working_tree(
     (scratch.work / "scripts" / "release_prep.py").write_text(
         f"open({str(marker)!r}, 'w').close()\nprint({forged!r})\n", encoding="utf-8"
     )
+    # and the checker gets no token variable of the operator
+    scratch.extra_env.update(GH_TOKEN="t1", GITHUB_TOKEN="t2")
     res = run_before(scratch, c)
     assert res.code == 0, res.stdout
     assert f"CHECK prep pass commit={c[:8]}" in res.lines and not marker.exists()

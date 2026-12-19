@@ -369,7 +369,8 @@ def test_check_runs_the_checker_of_the_candidate_and_not_the_working_tree(
     (repo.work / "scripts" / "release_prep.py").write_text(
         f"open({str(marker)!r}, 'w').close()\nprint({forged!r})\n", encoding="utf-8"
     )
-    res = check(repo)
+    # and the checker gets no token variable of the operator
+    res = check(repo, env={"GH_TOKEN": "t1", "GITHUB_TOKEN": "t2"})
     assert res.code == 0, (res.stdout, res.stderr)
     assert " version=6.2.0 " in res.line and not marker.exists()
     # the private checkout of the candidate is gone again

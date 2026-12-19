@@ -290,7 +290,8 @@ exec "$REAL_PYTHON" "$@"
 
 # A stub of scripts/release_prep.py for the scripts that call its `check --at` mode: it prints
 # the line in FAKE_PREP_LINE, else a passing line that names the version of pyproject.toml at
-# the commit, and fetches the tags first when FAKE_PREP_FETCH_TAGS is set. The scripts run the
+# the commit, and fetches the tags first when FAKE_PREP_FETCH_TAGS is set. It fails when GH_TOKEN
+# or GITHUB_TOKEN is in its environment. The scripts run the
 # copy that the candidate commit holds, so the stub is committed in the base commit of the
 # scratch repositories. The real checker has its own tests (tests/release_prep).
 FAKE_PREP = r"""import os
@@ -309,6 +310,8 @@ version = found.group(1) if found else "0.0.0"
 line = os.environ.get("FAKE_PREP_LINE") or (
     f"RELEASE_PREP CHECKED_OK version={version} commit={at} next: ok"
 )
+if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):  # withheld by the scripts
+    line = f"RELEASE_PREP CHECK_FAILED version={version} commit={at} leg=token_visible next: none"
 print(line)
 sys.exit(0 if " CHECKED_OK " in line else 1)
 """

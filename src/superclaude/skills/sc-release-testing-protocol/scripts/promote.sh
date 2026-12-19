@@ -115,14 +115,15 @@ is_ancestor() {
 # check_prep: line 4 of D3.2. The version, changelog, tag, retire-data and notes checks are
 # coded once, in scripts/release_prep.py. This runs the copy that X itself holds, in a private
 # detached checkout of X that is removed afterwards, and never the working tree's copy (a later
-# commit of the checkout must not run with this operator's environment). It reads the last line
+# commit of the checkout must not run with this operator's environment), with GH_TOKEN and
+# GITHUB_TOKEN withheld (its checks use git only; a sandbox is not built here). It reads the last line
 # of that run and refuses version_not_ready on anything but CHECKED_OK. VERSION comes from it.
 check_prep() {
     local tmp line=""
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/promote-prep.XXXXXXXX" </dev/null 2>/dev/null) ||
         refuse version_not_ready "on ${X:0:7} a temporary folder for the prep check could not be made. Run '/sc:release-prep V' for the intended version V, or pass the merge commit of the merged prep pull request as --commit."
     if git worktree add --detach "$tmp/checkout" "$X" </dev/null >/dev/null 2>&1; then
-        line=$(cd "$tmp/checkout" && uv run --no-project python scripts/release_prep.py check --at "$X" </dev/null 2>/dev/null | tail -n 1)
+        line=$(cd "$tmp/checkout" && env -u GH_TOKEN -u GITHUB_TOKEN uv run --no-project python scripts/release_prep.py check --at "$X" </dev/null 2>/dev/null | tail -n 1)
         # never forced: the check writes nothing, and a checkout that stays is named (stderr only)
         git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
     fi
