@@ -478,7 +478,7 @@ def move_rows(inp: Inputs, key: str, title: str) -> list:
     """The rows of a `move` ruling: the one Iteration write the plan makes over a set value, and the board add it needs when the issue is not on the board.
 
     The story is out of the plan, so it gets no other row and never an `approved` row; its route is `manual`. The plan does not check the title:
-    `apply` finds the iteration by name on the board and journals the row `failed` when none matches."""
+    `apply` finds the iteration by name on the board and logs the row `failed` in `apply-log.tsv` when none matches."""
     enabled = inp.cfg.get("writes", {})
     if not enabled.get("iteration", True):
         return []

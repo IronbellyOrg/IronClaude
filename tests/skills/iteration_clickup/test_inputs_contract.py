@@ -668,20 +668,6 @@ def test_the_open_check_would_catch_a_file_the_contract_does_not_name(run):
         assert not any(fnmatchcase(stray, pattern) for pattern in patterns), stray
 
 
-def test_the_copied_rules_equal_the_planning_skills():
-    vocabulary = json.loads(
-        (PLAN_SKILL / "data/vocabulary.json").read_text(encoding="utf-8")
-    )
-    assert inputs.CONFIG_FIRST_WAVE == vocabulary["config_first_wave"]
-    source = (PLAN_SKILL / "scripts/lib/state.py").read_text(encoding="utf-8")
-    assert f"PLAN_CONFIG_WAVE = {inputs.PLAN_CONFIG_WAVE}" in source
-    listed = re.search(r"PLAN_FILES = \[(.*?)\]", source).group(1)
-    assert tuple(re.findall(r'"([^"]+)"', listed)) == inputs.PLAN_FILES
-    assert vocabulary["unbuilt_wave_line"].format(n=8) == inputs.UNBUILT_LINE.format(
-        n=8
-    )
-
-
 # ---------------------------------------------------------------- the Iteration 4 shaped run
 def test_the_shape_file_holds_no_calendar_year_and_no_real_id():
     raw = planrun.SHAPE_FILE.read_text(encoding="utf-8")

@@ -324,87 +324,11 @@ def test_parent_is_proposed_to_the_approver_only_when_eligible(
     assert who == "none" and "no active approver" in why
 
 
-def test_pointer_file_is_followed_one_level(repo: ScratchRepo, tmp_path: Path) -> None:
-    target = write_team(
-        repo,
-        team([person("kim", role="approver")]),
-        path=tmp_path / "elsewhere" / "team.json",
-    )
-    write_team(repo, {"schema": "iteration-plan-pointer/1", "config_path": str(target)})
-    res = propose(repo)
-    assert f"TEAM ok {target}" in res.lines
-    assert assigns(res)["parent"][0] == "kim-login"
-
-
-@pytest.mark.parametrize(
-    "pointer",
-    [
-        {"schema": "iteration-plan-pointer/1", "config_path": "relative/team.json"},
-        {"schema": "iteration-plan-pointer/1", "config_path": "/x", "extra": 1},
-        {"schema": "iteration-plan-pointer/1", "config_path": "/x/a\nb.json"},
-        {"schema": "iteration-plan-pointer/1", "config_path": "/x/a.json\n"},
-        {"schema": "iteration-plan-pointer/1", "config_path": "/x/a\tb.json"},
-    ],
-)
-def test_bad_pointer_is_invalid(repo: ScratchRepo, pointer: dict) -> None:
-    write_team(repo, pointer)
-    res = propose(repo)
-    assert any(line.startswith("TEAM invalid ") for line in res.lines), res.stdout
-    assert not assigns(res)
-
-
-def test_pointer_path_with_a_space_is_followed(
-    repo: ScratchRepo, tmp_path: Path
-) -> None:
-    target = write_team(
-        repo,
-        team([person("kim", role="approver")]),
-        path=tmp_path / "with space" / "t.json",
-    )
-    write_team(repo, {"schema": "iteration-plan-pointer/1", "config_path": str(target)})
-    res = propose(repo)
-    assert f"TEAM ok {target}" in res.lines, res.stdout
-    assert assigns(res)["parent"][0] == "kim-login"
-
-
-def test_pointer_home_path_with_a_space_is_followed(repo: ScratchRepo) -> None:
-    target = write_team(
-        repo,
-        team([person("kim", role="approver")]),
-        path=repo.home / "my team" / "t.json",
-    )
-    write_team(
-        repo,
-        {"schema": "iteration-plan-pointer/1", "config_path": "~/my team/t.json"},
-    )
-    assert f"TEAM ok {target}" in propose(repo).lines
-
-
 def test_team_flag_with_a_control_character_is_a_usage_error(
     repo: ScratchRepo,
 ) -> None:
     res = propose(repo, "--team", "/x/a\nTEAM ok forged")
     assert res.code == 2 and res.stdout == ""
-
-
-def test_pointer_to_a_pointer_is_invalid(repo: ScratchRepo, tmp_path: Path) -> None:
-    inner = write_team(
-        repo,
-        {"schema": "iteration-plan-pointer/1", "config_path": "/nowhere/x.json"},
-        path=tmp_path / "inner.json",
-    )
-    write_team(repo, {"schema": "iteration-plan-pointer/1", "config_path": str(inner)})
-    res = propose(repo)
-    assert "TEAM invalid a pointer file points at a pointer file" in res.lines
-
-
-def test_pointer_to_a_missing_file_is_missing(
-    repo: ScratchRepo, tmp_path: Path
-) -> None:
-    gone = tmp_path / "gone.json"
-    write_team(repo, {"schema": "iteration-plan-pointer/1", "config_path": str(gone)})
-    res = propose(repo)
-    assert f"TEAM missing {gone}" in res.lines
 
 
 def test_missing_file_lists_collaborators_with_push_and_proposes_nobody(

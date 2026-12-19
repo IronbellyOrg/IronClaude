@@ -183,7 +183,7 @@ grep -m2 -E '^(model|tools):' ~/.claude/agents/iterplan-worker.md
 
 **Expected result:** the two lines `tools: Read, Grep, Glob, Edit` and `model: sonnet` (any order): the worker has no shell and no Write tool.
 
-The worker is not spawned here: its contract is to read the pointer prompt the driver names, fill the one stub the driver wrote and return that stub's path, and a guard hook binds it to that stub by its first `Read`, so a bare smoke task would break its contract. It is run through the skill itself and its behaviour is covered by C1 in the folders named at the top of this file.
+The worker is not spawned here: its contract is to read the pointer prompt the driver names, fill the one stub the driver wrote and return that stub's path, so a bare smoke task would break its contract. It is run through the skill itself and its behaviour is covered by C1 in the folders named at the top of this file.
 
 **Result:** (the runner fills this in)
 

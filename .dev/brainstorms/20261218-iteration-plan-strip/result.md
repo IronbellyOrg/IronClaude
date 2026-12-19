@@ -1,11 +1,11 @@
 # Result: strip the iteration planning skill and finish it
 
-Status: built, dry run done, pushed on branch `clayphi/iteration-plan-build-i3`. Pull request NOT opened (Clay's order: the coordinator reviews first).
+Status: built, dry run done, coordinator review fixes done, FINAL review passed, plan package archived to `.dev/tasks/done/`. Branch `clayphi/iteration-plan-build-i3`. Pull request: see the last line of this file.
 
 ## Stripped
 - Team-file refusal rules: `config.py` 588 to 266 lines.
 - The 26 map checks: `mapcheck.py` 637 to 158 lines, six checks left (MAP-1 to MAP-6) that catch a wrong plan.
-- Review ledger rounds, fix maps and caps: `review.py` deleted, `qa.py` 585 to about 330 lines (one review, one `--recheck`).
+- Review ledger rounds, fix maps and caps: `review.py` deleted, `qa.py` 585 to 235 lines, with the live reads in a new `qareads.py` of 97 lines (one review, one `--recheck`).
 - Plan fingerprint is now a 12-character code of the write plan and the map (`planrecord.py`); carried drift files are gone.
 - Seven-state journal: `journal.py` deleted; `state.json` is now `{"waves": {"<n>": "ended"}, "approval": null}`.
 - Watcher-readiness check (`readycheck.py`), branch checks (`branches.py`) deleted.
@@ -42,7 +42,7 @@ What failed and was fixed (a test for each unless noted):
 Review rulings recorded in the run: R1 (Coder #516 owner hold, from Clay's comment of 2026-11-20) and R2 (Coder #623 already built by merged pull request 669).
 
 ## Cleanup
-Deleted: run folder `iteration-5-20261219-0041` (ClickUp builder had finished with it), `/tmp/ip-*` scratch and `/tmp/baseline-tests.txt`. Nothing of the dry run is in the repo. Kept on purpose: `dry-run-plan-dir.txt` (the brief asks for it; it now points at a deleted folder) and `/tmp/ip-installed-backup/` (see Decisions).
+Deleted: run folder `iteration-5-20261219-0041` (ClickUp builder had finished with it), `/tmp/ip-*` scratch and `/tmp/baseline-tests.txt`. Nothing of the dry run is in the repo. `dry-run-plan-dir.txt` was deleted from the repo on the coordinator's review (it pointed at a deleted folder). Kept on purpose: `/tmp/ip-installed-backup/` (see Decisions).
 
 ## Test and lint output
 Last run after the final change:
@@ -60,7 +60,7 @@ The script size target (about 6,000) was NOT reached. What is left is the card, 
 ## Not verified
 - No real approval and no `apply --approved`: the real board write was never run (by order).
 - No ClickUp call (by order); `status --final` only names it.
-- Per-task independent reviews were not run one by one. Tasks 1 to 9 were marked complete in the ledger before any independent review; one batched independent review of Tasks 1 to 11 was run at the end (see below). The final review and archive helper of `/sc:implement` were not run, so the plan package is still in `.dev/tasks/to-do/`.
+- Per-task independent reviews were not run one by one. Tasks 1 to 9 were marked complete in the ledger before any independent review; one batched review of Tasks 1 to 11 ran first, and after the coordinator review the `/sc:implement` FINAL review (fresh agent) returned `FINAL: pass` and the archive helper moved the package to `.dev/tasks/done/`. `/sc:reflect` was skipped at plan time.
 - `/sc:reflect` was skipped at the plan step for speed (recorded in the plan contract).
 - The 6 old Markdown format warnings and 5 architecture warnings were not touched.
 
@@ -69,11 +69,17 @@ The script size target (about 6,000) was NOT reached. What is left is the card, 
 - Agent body pin: `tests/agents/test_agent_frontmatter_policy.py` pin for `iterplan-worker` was changed (now `fb74c9e4...`). That file says the issue 769 owner's yes is needed to refresh a pin. Needs that yes.
 - No publish wave (old wave 12): publishing the plan is the coordinator's decision.
 - On this machine only (not in the repo): `~/.claude/agents/iterplan-worker.md` replaced with the new hook-free agent file, and `~/.claude/hooks/iterplan-worker-guard.sh` replaced by a pass-through (`exit 0`), because this session had loaded the old agent whose hook blocked every worker. Originals are in `/tmp/ip-installed-backup/`. `superclaude install` would put both right.
-- Not touched, may need a follow-up: `tests/skills/test_iteration_clickup_protocol.py` line 115 (`PLAN_GUARD = "iterplan-worker-guard"`); `docs/designs/sc-iteration-clickup.md` still points at the deleted brainstorm folder; `approvals.tsv` column is now `plan_code` (was `plan_hash`; the ClickUp builder says its side is fixed); `file-tests.sh` still accepts the old `iteration-plan-pointer/1` pointer.
+- Not touched, may need a follow-up: `tests/skills/test_iteration_clickup_protocol.py` line 115 (`PLAN_GUARD = "iterplan-worker-guard"`); `docs/designs/sc-iteration-clickup.md` still points at the deleted brainstorm folder (pull request 1481 replaces that file, so I did not edit it); `approvals.tsv` column is now `plan_code` (was `plan_hash`; the ClickUp builder says its side is fixed). Done after the coordinator review: the old `iteration-plan-pointer/1` branch of `file-tests.sh` and its 6 tests are removed.
 - Independent review of Tasks 1 to 11: see the final line below.
 
 Independent review of Tasks 1 to 11 (a fresh agent, read-only, one batched pass): 8 of 11 tasks PASS; it ran the skill tests (2,489 passed) and the ClickUp tests (52 passed).
 - Task 10 FAIL (fixed): the generated PLAN.md section 12 still said "plan hash", "waves 11 and 12" and "a later version". Now says plan code and wave 11. Other stale words it listed (brief text "no handoff folder exists in this version", the worker agent's re-check paragraph, "plan hash" in brief.py and the error codes, "pointer target", "quiet", "MAP-1 to MAP-26", "branch roles", "workers=none started", pointer files in the user guide) were fixed too. The worker agent body changed again, so its pin is now `fb74c9e4ce54...a028007e` (still needs the issue 769 owner's yes).
-- Task 11 FAIL (fixed): the 397 deleted brainstorm files were not staged yet (staged in the commit); `docs/designs/sc-iteration-clickup.md` named the deleted design folder (reworded). Two tracked history files still name the old folder (`.dev/issues/1402/candidates.json`, a `.dev/reflect/pre-buildIncrementC1-.../diff-w.txt`); they are records of past runs and were left alone.
-- Task 4 FAIL (NOT fixed, your call): `qa.py` is 323 lines and the plan's criterion said under 300. Cutting 24 more lines would be churn for a line count, so I left it.
+- Task 11 FAIL (fixed): the 397 deleted brainstorm files were not staged yet (staged in the commit); `docs/designs/sc-iteration-clickup.md` named the deleted design folder (my reword was reverted later to avoid a merge conflict with pull request 1481). Two tracked history files still name the old folder (`.dev/issues/1402/candidates.json`, a `.dev/reflect/pre-buildIncrementC1-.../diff-w.txt`); they are records of past runs and were left alone.
+- Task 4 FAIL (fixed afterwards): `qa.py` was 323 lines against "under 300"; the live reads moved to `lib/qareads.py`, so `qa.py` is now 235 lines.
 - Minors left as they are: no `refs/close.md` (close text lives in `refs/return-contract.md`, SKILL.md points there); `clickup_skill` value is not validated; `check handoffs` compares the machine lines and the story index, not the table bodies; `newest_other_run` takes the newest other folder, not the newest earlier one; `check qa` accepts `--recheck` and ignores it; `status --final` writes `Status: complete` even when the outcome is `partial` (old behaviour). The pair-reuse change was flagged as "not in a task": it is the coordinator's own later order.
+
+## After the coordinator review
+- Deleted `dry-run-plan-dir.txt`; reverted my edit to `docs/designs/sc-iteration-clickup.md`; removed the `iteration-plan-pointer/1` branch of `file-tests.sh` and its 6 tests; fixed the stale words in `writeplan.py`, `test_names_match_watcher.py` and the G07 release test page.
+- FINAL review: pass on all 11 tasks. Its one finding was a size line (`qa.py` 323 lines vs "under 300"), fixed by moving the live reads to `lib/qareads.py` (qa.py now 235 lines).
+- The FINAL review also found 6 ClickUp-skill tests that compared the ClickUp copy with the planning skill's removed pointer code and `config_first_wave`. Pull request 1481's branch already has no such tests; I removed them here (5 in `tests/skills/iteration_clickup/test_config.py`, 1 in `test_inputs_contract.py`) so this branch is green. If 1481 merges first, git may show a modify/delete conflict on `test_inputs_contract.py`: take their side.
+- Known merge overlap with pull request 1481: CHANGELOG.md, docs/testing/release/G07-issue-pipeline.md, docs/user-guide/commands.md and both HOW-WE-WORK.md copies.

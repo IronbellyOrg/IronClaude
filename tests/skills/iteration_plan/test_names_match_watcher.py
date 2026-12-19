@@ -2,8 +2,7 @@
 
 The skill copies the watcher's words into `data/release-pieces.json` and into the `release` block of the team config. This test compares those
 copies with the watcher (`src/superclaude/cli/issue_watch/`) and with the `/sc:issue --prepare` helper, reading every file as text: nothing
-of the watcher or the helper is imported, run or changed. A copied word that drifts makes `drift()` name it, and the paired negative cases below
-show that each kind of drift is caught in a temporary copy of the data file.
+of the watcher or the helper is imported, run or changed. A copied word that drifts makes `drift()` name it.
 """
 
 import ast

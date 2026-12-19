@@ -6,21 +6,16 @@ read the real home folder.
 """
 
 import ast
-import importlib.util
 import json
-import sys
 
 import pytest
 
 from .idrules import problems
-from .loader import DATA, FIXTURES, REPO, SKILL, load_lib
+from .loader import DATA, FIXTURES, SKILL, load_lib
 
 config = load_lib("config")
 
 FULL = FIXTURES / "config" / "team-full.json"
-PLAN_CONFIG = (
-    REPO / "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py"
-)
 SENTINEL = "pk_sentinel0"
 BAD_TEXT = "bad\nSENTINEL"  # fails every pattern, every one-line rule and every absolute-path rule
 
@@ -565,86 +560,6 @@ def test_the_loader_imports_only_pure_standard_library_modules():
         and "datetime.now" not in text
         and "environ" not in text
     )
-
-
-# ---------------------------------------------------------------- parity with the planning loader (DV-R4)
-def load_planning_config():
-    spec = importlib.util.spec_from_file_location(
-        "iterclick_parity_planning_config", PLAN_CONFIG
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def kind(error):
-    return error.code.rsplit("-", 1)[1]
-
-
-def refusal_kind(loader, path):
-    """Return the kind (``INVALID`` or ``MISSING``) of the refusal a loader gives, or ``None``."""
-    try:
-        loader(str(path))
-    except Exception as error:  # the two loaders have two error classes with a ``code``
-        return kind(error)
-    return None
-
-
-def pointer_cases(tmp_path):
-    team = write(tmp_path, "team.json", raw())
-    inner = write(tmp_path, "inner.json", pointer(team))
-    return {
-        "chain": write(tmp_path, "chain.json", pointer(inner)),
-        "extra key": write(tmp_path, "extra.json", {**pointer(team), "note": "x"}),
-        "relative path": write(tmp_path, "relative.json", pointer("team.json")),
-        "missing target": write(
-            tmp_path, "missing.json", pointer(tmp_path / "gone.json")
-        ),
-    }
-
-
-EXPECTED_KIND = {
-    "chain": "INVALID",
-    "extra key": "INVALID",
-    "relative path": "INVALID",
-    "missing target": "MISSING",
-}
-
-
-def test_the_planning_loader_is_loaded_without_touching_sys_modules():
-    before = {n for n in sys.modules if n == "lib" or n.startswith("lib.")}
-    planning = load_planning_config()
-    assert "iterclick_parity_planning_config" not in sys.modules
-    assert {n for n in sys.modules if n == "lib" or n.startswith("lib.")} == before
-    assert planning.POINTER_SCHEMA == "iteration-plan-pointer/1"
-
-
-@pytest.mark.parametrize("name", list(EXPECTED_KIND))
-def test_the_four_pointer_cases_give_the_same_refusal_kind_from_both_loaders(
-    tmp_path, name
-):
-    planning = load_planning_config()
-    ours = pointer_cases(tmp_path)[name]
-    # the planning loader follows its own pointer schema; the same four shapes with that schema
-    theirs_dir = tmp_path / "planning"
-    theirs_dir.mkdir()
-    team_text = "{}"  # a target that is never reached by these four cases
-    team = write(theirs_dir, "team.json", team_text)
-
-    def plan_pointer(target, **extra):
-        return {"schema": planning.POINTER_SCHEMA, "config_path": str(target), **extra}
-
-    inner = write(theirs_dir, "inner.json", plan_pointer(team))
-    shapes = {
-        "chain": plan_pointer(inner),
-        "extra key": plan_pointer(team, note="x"),
-        "relative path": plan_pointer("team.json"),
-        "missing target": plan_pointer(theirs_dir / "gone.json"),
-    }
-    theirs = write(theirs_dir, "p.json", shapes[name])
-    assert refusal_kind(planning.load, theirs) == EXPECTED_KIND[name]
-    assert refusal_kind(config.load, ours) == EXPECTED_KIND[name]
-    assert refusal_kind(planning.load, theirs) == refusal_kind(config.load, ours)
 
 
 # ---------------------------------------------------------------- the planning names live in DEFAULTS only
