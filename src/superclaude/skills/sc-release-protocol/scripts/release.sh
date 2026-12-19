@@ -908,10 +908,12 @@ read_issue() {
     jq -e '.state' <<<"$VIEW" >/dev/null 2>&1 || fail close why=gh_unreadable "issue=$1"
 }
 
-# has_marker <issue json> <marker>: a comment by the issue's author holds the marker.
+# has_marker <issue json> <marker>: a comment by the issue's author or by a maintainer (the account
+# that runs this script posts the evidence) holds the marker.
 has_marker() {
-    jq -e --arg m "$2" '.author.login as $a | any(.comments[]; .author.login == $a and (.body | contains($m)))' \
-        <<<"$1" >/dev/null 2>&1
+    jq -e --arg m "$2" '.author.login as $a
+        | any(.comments[]; (.author.login == $a or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")))
+              and (.body | contains($m)))' <<<"$1" >/dev/null 2>&1
 }
 
 # back <version>: settles the merge-back pull request that `open --kind back` found or made (head
@@ -921,14 +923,15 @@ has_marker() {
 cmd_back() {
     local list n pr head draft review
     cmd_state
+    # A merge-back already in the development branch is final in every state (after an untagged
+    # merge whose staging moved on, `state` prints NO_PR with no key once the merge-back landed).
+    if [ "$ST_WORD" = DONE ] || git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null; then
+        already_final
+    fi
     case "$ST_WORD" in
-        DONE) already_final ;;
         TAGGED | MERGED) ;;
         *) [ -n "$ST_UNTAGGED" ] || fail back why=wrong_state "state=$ST_WORD" ;;
     esac
-    if git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null; then
-        already_final
-    fi
     # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one.
     list=$(gh pr list --repo "$REPO" --state open --base "$DEV" --head "$REL" --limit 20 \
         --json number,headRefOid,isDraft,reviewDecision 2>/dev/null) || fail back why=gh_failed

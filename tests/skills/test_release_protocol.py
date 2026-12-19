@@ -3321,9 +3321,15 @@ def test_tag_back_rerun_after_the_merge_landed_makes_no_second_merge(
 EVIDENCE_MARKER = f"<!-- sc:release evidence v{VERSION} -->"
 
 
-def issue_json(state: str, posted: bool) -> str:
+def issue_json(state: str, posted: bool, poster: str = "tester") -> str:
     comments = (
-        [{"author": {"login": "tester"}, "body": f"x\n{EVIDENCE_MARKER}\n"}]
+        [
+            {
+                "author": {"login": poster},
+                "authorAssociation": "MEMBER",
+                "body": f"x\n{EVIDENCE_MARKER}\n",
+            }
+        ]
         if posted
         else []
     )
@@ -3333,14 +3339,17 @@ def issue_json(state: str, posted: bool) -> str:
 
 
 def close_ready(
-    scratch: Scratch, state: str = "OPEN", rows: list | None = None
+    scratch: Scratch,
+    state: str = "OPEN",
+    rows: list | None = None,
+    poster: str = "tester",
 ) -> Path:
     """A finished release (state DONE) whose parent issue is 7; the fake gh posts one comment."""
     c, _ = tag_ready(scratch)
     assert run_tag(scratch, c).code == 0
     scratch.seed_merge("trunk", "prod")
     flag = scratch.root / "commented"
-    view = f"if [ -f {flag} ]; then printf '%s\\n' '{issue_json(state, True)}'; else printf '%s\\n' '{issue_json(state, False)}'; fi"
+    view = f"if [ -f {flag} ]; then printf '%s\\n' '{issue_json(state, True, poster)}'; else printf '%s\\n' '{issue_json(state, False)}'; fi"
     scratch.state["answers"] = [
         {"match": "--base trunk", "out": [{"number": 9}]},
         *scratch.state["answers"],
@@ -3409,6 +3418,26 @@ def test_tag_close_does_nothing_for_a_closed_parent_with_no_open_row(
     res = scratch.release("close", VERSION, env=scratch.env())
     assert "CHECK close pass parent=7 rows_closed=0" in res.lines, res.stdout
     assert not issue_calls(scratch, "comment") and not issue_calls(scratch, "close")
+
+
+def test_tag_close_accepts_the_evidence_the_running_account_posted(
+    scratch: Scratch,
+) -> None:
+    close_ready(scratch, poster="maintainer")  # the issue author is another account
+    res = scratch.release("close", VERSION, env=scratch.env())
+    assert "CHECK close pass parent=7 rows_closed=1" in res.lines, res.stdout
+    assert len(issue_calls(scratch, "comment")) == 1
+
+
+def test_tag_back_is_final_once_the_merge_back_landed_even_when_staging_moved_without_a_tag(
+    scratch: Scratch,
+) -> None:
+    tag_ready(scratch)  # the release merge is on the release branch; no tag was made
+    scratch.seed_merge("trunk", "prod")  # the owner merged the merge-back by hand
+    scratch.seed_commit("candidate", None, "staging moved on")
+    res = run_back(scratch)
+    assert res.code == 0 and res.lines[-1] == "CHECK already_final pass", res.stdout
+    assert not any(c[:2] == ["pr", "merge"] for c in scratch.gh_calls())
 
 
 # -- the script pinned by text scans ---------------------------------------------------
