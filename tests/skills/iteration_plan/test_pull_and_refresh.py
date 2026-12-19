@@ -333,3 +333,24 @@ def test_carryover_copies_a_not_done_note_and_marks_no_status_note_needed(
         and noted["assignees"] == "lou-sample"
         and noted["iteration"] == "Iteration 3"
     )
+
+
+def test_a_pull_request_named_with_its_repository_is_read_in_that_repository():
+    from lib import snapshot
+
+    cards_by_key = {
+        "WEB-1": {
+            "Repository": "sample-org/web",
+            "Note": "waits for sample-org/docs PR 5, https://github.com/sample-org/docs/pull/6 and PR 7; other/elsewhere PR 8",
+        }
+    }
+    known = {"sample-org/web", "sample-org/docs"}
+    got = snapshot.named_pull_requests(cards_by_key, known)
+    assert (
+        set(got)
+        == {
+            ("sample-org/docs", 5),
+            ("sample-org/docs", 6),
+            ("sample-org/web", 7),
+        }
+    )  # a bare number is the card's own repository; a repository that is not configured is not read

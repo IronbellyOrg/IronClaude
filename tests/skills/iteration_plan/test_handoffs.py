@@ -127,3 +127,20 @@ def test_check_handoffs_catches_each_kind_of_disagreement(mutate, fragment):
     mutate(files)
     problems = handoffs.check(inp, data, files)
     assert any(fragment in p for p in problems), problems
+
+
+def test_a_partial_dependency_between_owners_keeps_its_scope_in_the_start_check():
+    inp, data, _ = built()
+    story = {
+        "start": {
+            "after": [],
+            "external": [],
+            "between_people": [
+                {"story": "WEB-12", "kind": "partial", "scope": "the form"},
+                {"story": "WEB-13", "kind": "hard", "scope": ""},
+            ],
+        }
+    }
+    got = handoffs.check_commands(inp, story)
+    assert "only" in got[0] and "the form" in got[0] and "does not wait" in got[0]
+    assert got[1].endswith("it must print CLOSED") and "only" not in got[1]

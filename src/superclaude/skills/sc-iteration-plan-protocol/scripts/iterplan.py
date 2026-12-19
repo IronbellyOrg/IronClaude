@@ -518,7 +518,8 @@ def _pull(ctx: Ctx) -> Result:
 def _refresh(ctx: Ctx, cfg: dict, facts: dict, g, old: dict, out: dict) -> Result:
     """`pull --refresh`: the new snapshot becomes current, `refresh.md` says what changed, the carryover and ongoing tables are read again
     from it, and waves 2 and later are not ended: the session reruns from `prepare` (a card whose issue did not change is reused)."""
-    named = snapshot.named_pull_requests(cards.load_cards(ctx.run))
+    known = {r["repo"].lower() for r in cfg["repositories"]}
+    named = snapshot.named_pull_requests(cards.load_cards(ctx.run), known)
     text, counts = snapshot.refresh_text(g, cfg, facts, ctx.run.id, old, out, named)
     snapshot.write_pull(ctx.run, out)
     ctx.run.p("refresh.md").write_text(text, encoding="utf-8")

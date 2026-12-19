@@ -1,6 +1,6 @@
 # Result: strip the iteration planning skill and finish it
 
-Status: built, dry run done, coordinator review fixes done, FINAL review passed, plan package archived to `.dev/tasks/done/`. Branch `clayphi/iteration-plan-build-i3`. Pull request: see the last line of this file.
+Status: pull request open and ready (not merged), all checks green, no open review thread. Pull request: https://github.com/IronbellyOrg/IronClaude/pull/1486
 
 ## Stripped
 - Team-file refusal rules: `config.py` 588 to 266 lines.
@@ -83,3 +83,15 @@ Independent review of Tasks 1 to 11 (a fresh agent, read-only, one batched pass)
 - FINAL review: pass on all 11 tasks. Its one finding was a size line (`qa.py` 323 lines vs "under 300"), fixed by moving the live reads to `lib/qareads.py` (qa.py now 235 lines).
 - The FINAL review also found 6 ClickUp-skill tests that compared the ClickUp copy with the planning skill's removed pointer code and `config_first_wave`. Pull request 1481's branch already has no such tests; I removed them here (5 in `tests/skills/iteration_clickup/test_config.py`, 1 in `test_inputs_contract.py`) so this branch is green. If 1481 merges first, git may show a modify/delete conflict on `test_inputs_contract.py`: take their side.
 - Known merge overlap with pull request 1481: CHANGELOG.md, docs/testing/release/G07-issue-pipeline.md, docs/user-guide/commands.md and both HOW-WE-WORK.md copies.
+
+## End state of the pull request (2026-12-19)
+- Pull request: https://github.com/IronbellyOrg/IronClaude/pull/1486 into `integration`, head `5fb850c18`, ready (not draft), not merged. GitHub shows `REVIEW_REQUIRED`: it waits for a maintainer.
+- Checks on the head: all pass (Test on Python 3.10, Lint/Plugin/Sync, Doctor, both Swarm lanes, Test Summary). The first Python 3.10 run failed on two of my tests and is fixed: the release-testing baseline line numbers moved by the removed pointer branch (renumbered, none added), and the approval brief found the worker agent's model line only in a synced or installed copy (it now also looks in the agent folder beside the skill).
+- Review threads: 8 raised by Augment and Codex over three fix rounds, all replied to and resolved, none open.
+  - Fixed with a test: apply receipts scoped to the plan code (`apply.scope_log`); the re-check allowed after a fix in `PLAN.md` alone and the review gate comparing the candidate text (`qa.reviewed_as_is`); an `Approved` row whose call landed and whose read-back failed is settled on the retry.
+  - Answered, not changed, by the coordinator's rulings: the ClickUp adapter format (merge together with pull request 1481), and the missing worker guard hook (the owner removed it on 18 Dec; stated under "Known risk" in the pull request body).
+  - Left as a follow-up (review cap of three fix rounds reached): the `READ_ERRORS` branch of the approval read-back has no test of its own; the new test seeds the failed row.
+- Known gaps in the receipts fix found by the checker and not fixed (all small): a run folder made before the fix has no `apply-log.code` mark, so its old log is kept once; `status` and the close read the log without the plan-code scoping until the next approved run; an A-to-B-to-A-to-B plan sequence overwrites the first `apply-log.B.tsv`.
+- Pull request body says: merge together with pull request 1481; the agent pin needs the maintainer's yes (issue 769); the overlap files with 1481; no publish wave; not a full finish of issue 1359 because the real approved board write was not run. A "Known risk" section was added.
+- Full local runs: `tests/skills` 11,151 passed; 2 failures in `test_release_testing_build_template.py` come from this machine (script file mode 700 under my umask, and a scan test that passes alone), the same file passes in CI. `test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified` fails here for an environment reason (`git add` of an ignored path) and was left out.
+- This result file was updated after the last push and is not committed (pushing again would restart the checks).

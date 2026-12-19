@@ -570,11 +570,17 @@ def carryover_rows(
 
 
 # ---------------------------------------------------------------- refresh
-PR_NAMED = re.compile(r"(?i)(?:\bPRs?\s*#?|\bpull requests?\s*#?|/pull/)(\d+)")
+_REPO = r"[a-z0-9._-]+/[a-z0-9._-]+"
+PR_NAMED = re.compile(
+    rf"(?i)(?:(?P<a>{_REPO})\s+PRs?\s*#?|github\.com/(?P<b>{_REPO})/pull/"
+    r"|\bPRs?\s*#?|\bpull requests?\s*#?|/pull/)(?P<n>\d+)"
+)
 
 
-def named_pull_requests(cards_by_key: dict) -> dict:
-    """{(repository, pull request number): [card keys]} for every pull request a card names in its judgment lines."""
+def named_pull_requests(cards_by_key: dict, known: set | None = None) -> dict:
+    """{(repository, pull request number): [card keys]} for every pull request a card names in its judgment lines. A reference that
+    names its repository (`owner/repo PR 5`, a pull request URL) keeps that repository, read only when it is one of `known` (the
+    configured repositories, when given); a bare number belongs to the card's own repository."""
     out: dict = {}
     for key, card in cards_by_key.items():
         text = " ".join(
@@ -584,9 +590,10 @@ def named_pull_requests(cards_by_key: dict) -> dict:
             and f != "_line"
         )
         for m in PR_NAMED.finditer(text):
-            out.setdefault((card.get("Repository", ""), int(m.group(1))), []).append(
-                key
-            )
+            repo = m.group("a") or m.group("b") or card.get("Repository", "")
+            if known is not None and repo.lower() not in known:
+                continue
+            out.setdefault((repo, int(m.group("n"))), []).append(key)
     return out
 
 

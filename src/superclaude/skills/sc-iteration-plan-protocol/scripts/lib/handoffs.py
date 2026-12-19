@@ -57,15 +57,28 @@ def edge_line(inp: Inputs, e: dict, other: str) -> str:
 def check_commands(inp: Inputs, story: dict) -> list:
     s = story["start"]
     out = []
-    for k in [*s["after"], *(b["story"] for b in s["between_people"]), *s["external"]]:
+    waits = [
+        *((k, "") for k in s["after"]),
+        *(
+            (b["story"], b["scope"] if b.get("kind") == "partial" else "")
+            for b in s["between_people"]
+        ),
+        *((k, "") for k in s["external"]),
+    ]
+    for k, scope in waits:
         ext = keymod.RE_EXTERNAL.fullmatch(k)
         repo, number = (
             (ext.group(1), ext.group(2))
             if ext
             else (repo_of(inp.cfg, k), keymod.parse_key(k)[1])
         )
+        then = (
+            f"it must print CLOSED before you start only {render.fenced(scope)}; the rest of the story does not wait"
+            if scope
+            else "it must print CLOSED"
+        )
         out.append(
-            f"{mark(k)}: run `gh issue view {number} --repo {repo} --json state`; it must print CLOSED"
+            f"{mark(k)}: run `gh issue view {number} --repo {repo} --json state`; {then}"
         )
     return out
 
