@@ -47,6 +47,8 @@ BASE="origin/$DEV"
 if [ -n "$COMMIT" ]; then
     C=$(git rev-parse --verify --quiet "${COMMIT}^{commit}" </dev/null 2>/dev/null) ||
         refuse not_on_development "$COMMIT is not a commit in this checkout, so it is not on the development branch ($DEV)."
+    git merge-base --is-ancestor "$C" "origin/$DEV" </dev/null 2>/dev/null ||
+        refuse not_on_development "${C:0:7} is not on the development branch ($DEV): pass a commit that a merged pull request put there."
     BASE=$C
 fi
 V=$(git show "$BASE:pyproject.toml" </dev/null 2>/dev/null | sed -n '/^version = "/{s/^version = "\([^"]*\)".*/\1/p;q}')

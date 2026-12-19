@@ -421,6 +421,17 @@ def test_preflight_prints_one_line_for_a_merged_prep_pull_request(
     assert repo.git(repo.work, "worktree", "list").count("\n") == 0
 
 
+def test_preflight_refuses_a_commit_that_is_not_on_the_development_branch(
+    repo: ScratchRepo,
+) -> None:
+    write_roles(repo)
+    repo.gh.on(r"^auth status")
+    side = repo.commit(
+        "side-" + repo.roles.release, {"side.txt": "s\n"}, "side work", start=repo.base
+    )
+    refused(repo.run(PREFLIGHT, "--commit", side), "not_on_development")
+
+
 def test_preflight_refuses_the_public_upstream_before_any_gh_call(
     repo: ScratchRepo,
 ) -> None:
