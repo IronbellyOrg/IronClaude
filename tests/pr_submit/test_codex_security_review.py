@@ -12,7 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from superclaude.pr_submit import DetectionContract, codex_security_review
+from superclaude.pr_submit import (
+    DetectionContract,
+    codex_security_review,
+    last_codex_reviewed_head,
+)
 
 CONTRACT = DetectionContract.load()
 CODEX = "chatgpt-codex-connector"
@@ -215,3 +219,15 @@ def test_a_non_string_body_is_skipped():
         payload(comment(None), comment(["x"]), comment(REAL_SUMMARY)), CONTRACT
     )
     assert got == "answered"
+
+
+def test_the_last_completed_marker_names_the_last_head_codex_reviewed():
+    unfinished = marker('{"headSha":"%s","status":"in_progress"}' % ("c" * 40))
+    comments = (
+        comment(completed(OTHER)),
+        comment(completed(HEAD)),
+        comment(unfinished),
+        comment(completed("d" * 40), login="octocat"),
+    )
+    assert last_codex_reviewed_head(payload(*comments), CONTRACT) == HEAD
+    assert last_codex_reviewed_head(payload(comment(unfinished)), CONTRACT) is None

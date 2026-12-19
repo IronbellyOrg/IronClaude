@@ -1,0 +1,7 @@
+b0e4b028064cb3aa3ff0fbb88163a9d94b4d142e tree=f04a40579c0efbf4a7a583219160a9ded84ff7b0
+T6.AC1 unmet merge-guard.md:149-150 F1.2
+T6.AC2 met merge-guard.md:227
+T6.AC3 met merge-guard.md (no src/superclaude path, no added dash)
+F1.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:194-195 anchor="a finding on a deleted line or on the context line next to a deletion holds like one on an added line" chk=n,n,n,y family=N2-changed-lines fix=add the context-line-next-to-a-deletion case first=A1 origin=new: the changed-lines text leaves out the context line next to a deletion
+F1.2 sev=blocking trigger=B2 ac=T6.AC1 at=src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:149-150 anchor="if its review never arrives the run holds, names that stream as the blocker" chk=n,y,n,n family=stale-hold-claim fix=reword the sentence so a no-response run releases and names the stream covers="The file no longer says that the round cap, no review response or a missing security review holds the draft" first=start origin=inherited: a sentence still says a run with no review response holds
+F1.3 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md:211 anchor=src/superclaude/pr_submit/merge_guard.py:668 chk=n,y,n,n family=notes-vs-code fix=say the reviews_missing line names the streams, the note is one token first=A1 origin=new: the row says each stream is named in the note, but the note is the single token review_unanswered

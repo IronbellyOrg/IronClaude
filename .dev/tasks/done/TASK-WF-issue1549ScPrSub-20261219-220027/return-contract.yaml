@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1549ScPrSub-20261219-215229
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 0}
+fix_cycles: 2
+reviewed_plan_sha256: a1661b2be0bcc5054c216e53d7321e1ca7a8bf7472ff21a23b71acb87ff894f9
+status: success
+slug: TASK-WF-issue1549ScPrSub-20261219-220027
+plan_path: ./TASK-WF-issue1549ScPrSub-20261219-220027.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1549/.dev/reflect/pre-issue1549-20261219212000/re-review-2/REPORT.md
+unresolved:
+  - "Medium findings F3, F4, F5, F7, F8 and N3 and note F9 were not repaired: the Medium pass was skipped because the review reports carry no readable findings block for them (medium-ids: 6 unreadable, ids empty). They are listed in artifacts/trim-note.md for the implementer."
+  - "The first review (Tier 2, 2 reviewers) found 3 blocking, 5 medium, 1 note; two fix cycles repaired F1, F2, F6, N1, N2; review 3 of 4 passed scoped (changed lines plus prior blockers). Reflect reports: .dev/reflect/pre-issue1549-20261219212000/REPORT.md, re-review-1/REPORT.md, re-review-2/REPORT.md."

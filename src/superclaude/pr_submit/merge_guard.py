@@ -556,6 +556,8 @@ class FinalEvidence:
     gate anything.
     """
 
+    # The first two and ``security_review`` never hold the release; they only name what
+    # is missing in the notes of the RELEASE answer. ``None`` still holds (unknown).
     reviews_unanswered: int | None = None  # started reviews with no attributed answer
     rereview_pending: bool | None = None
     threads_blocking: int | None = None  # fix-routed bot threads not resolved
@@ -604,9 +606,11 @@ def final_release_decision(
     """Decide the one final ready call of a guarded run: first matching row wins.
 
     This is the only function that returns ``GuardAction.RELEASE``. It takes no
-    cycle id and no round or cap input: a run that is clean at the last round
-    releases, and a run that halts at the cap never reaches it. A required fact that
-    is unknown (``None``, or a ``security_review`` outside its four values) holds with
+    cycle id and no round or cap input: a run at the last round, or one whose reviewer
+    never answered, releases when CI is green and no thread is open. An unanswered
+    review, a pending re-review and a security review that is not ``answered`` do not
+    hold; the RELEASE answer names each in ``notes``. A required fact that is unknown
+    (``None``, or a ``security_review`` outside its four values) holds with
     ``<field>_unknown``.
     """
     inert = _inert(mode, ordinal, RUN_CYCLE)
@@ -650,16 +654,8 @@ def final_release_decision(
         return GuardDecision(GuardAction.HOLD, "push_unconfirmed")
     if guard.get("ready_calls", 0) >= 1 and not guard.get("progress_since_ready"):
         return GuardDecision(GuardAction.HOLD, "redraft_without_progress")
-    if evidence.reviews_unanswered > 0:  # row 11
-        return GuardDecision(GuardAction.HOLD, "review_pending")
-    if evidence.security_review in ("pending", "unobservable"):
-        return GuardDecision(
-            GuardAction.HOLD,
-            "review_pending",
-            notes=(f"security_review_{evidence.security_review}",),
-        )
-    if evidence.rereview_pending:  # row 12
-        return GuardDecision(GuardAction.HOLD, "rereview_pending")
+    # Rows 11 and 12 (unanswered reviews, pending re-review, security review) no longer
+    # hold: they are named in the notes of the RELEASE answer below.
     if evidence.threads_blocking > 0:  # row 13
         return GuardDecision(GuardAction.HOLD, "threads_blocking")
     if evidence.threads_unanswered > 0:  # row 14
@@ -668,7 +664,16 @@ def final_release_decision(
         not vacuous and evidence.ci_green_sha != expected
     ):  # row 15
         return GuardDecision(GuardAction.HOLD, "head_mismatch")
-    return GuardDecision(GuardAction.RELEASE, "final", cause=PURPOSE_FINAL)  # row 16
+    missing = (
+        ("review_unanswered", evidence.reviews_unanswered > 0),
+        ("rereview_pending", evidence.rereview_pending),
+        (
+            f"security_review_{evidence.security_review}",
+            evidence.security_review in ("pending", "unobservable"),
+        ),
+    )
+    notes = tuple(note for note, is_missing in missing if is_missing)
+    return GuardDecision(GuardAction.RELEASE, "final", PURPOSE_FINAL, notes)  # row 16
 
 
 def checkpoint_decision(

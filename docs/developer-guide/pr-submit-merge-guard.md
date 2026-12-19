@@ -52,19 +52,19 @@ Foreign toggles are found by counting: `classify_toggles` compares the draft and
 
 ### 3. The final decision
 
-`final_release_decision` is the only function that returns `GuardAction.RELEASE` (`merge_guard.py:596-598,663`). It takes no cycle id and no round or cap input (lines 598-603): a run clean at the last round releases, and a run that halts at the cap never reaches it. It is entered only on the path that would send `clean`: reviewers clean or report-only, CI clean, and the Wave 8a `mergeable` re-read not conflicting (`merge-guard.md:181-185`).
+`final_release_decision` is the only function that returns `GuardAction.RELEASE` (`merge_guard.py:598-676`). It takes no cycle id and no round or cap input (lines 598-605): a run that ended at the round cap, or with a reviewer that never answered, releases like a clean one. It is entered only when CI is clean on the newest commit and the Wave 8a `mergeable` re-read is not conflicting, whatever the review end was (`merge-guard.md:180-186`); a run that never reaches a clean CI (a halt, a timeout, a conflict, failing CI) never reaches it.
 
-Order of the answers, first match wins (`merge_guard.py:604-663`):
+Order of the answers, first match wins (`merge_guard.py:616-676`):
 
 1. Inert, already `released`, or `disabled`: `NOOP`.
 2. An unsettled request: `HOLD` `guard_unsettled`. Ownership not proven (`owned_draft` is not true): `HOLD` `ownership_unproven`.
 3. The shared read gate: read failed (`HOLD`), PR not open (`HALT_PR_NOT_OPEN`), unreadable timeline (`HOLD`), foreign toggle (`SKIP_USER_OVERRIDE`) (lines 572-585).
 4. Auto-merge armed: `HOLD` `auto_merge_armed`.
-5. Any required fact unknown (`None`): `HOLD` `<field>_unknown`. The required facts are `reviews_unanswered`, `rereview_pending`, `threads_blocking`, `threads_unanswered`, `pushes_unconfirmed`, `security_review` (outside its four values), the guard's `expected_head`, and `ci_green_sha` unless `ci_vacuous` (lines 623-640).
-6. Then in order: unconfirmed pushes, a re-draft with no progress since the last ready call (`redraft_without_progress`), unanswered reviews, a `security_review` of `pending` or `unobservable` (reason `review_pending` with a note), a pending re-review, blocking threads, unanswered threads, and a head that differs from `expected_head` or a CI-green sha that differs from it (`head_mismatch`) (lines 641-662).
-7. Else `RELEASE` with reason `final` and cause `final`.
+5. Any required fact unknown (`None`): `HOLD` `<field>_unknown`. The required facts are `reviews_unanswered`, `rereview_pending`, `threads_blocking`, `threads_unanswered`, `pushes_unconfirmed`, `security_review` (outside its four values), the guard's `expected_head`, and `ci_green_sha` unless `ci_vacuous` (lines 635-652).
+6. Then in order: unconfirmed pushes, a re-draft with no progress since the last ready call (`redraft_without_progress`), blocking threads, unanswered threads, and a head that differs from `expected_head` or a CI-green sha that differs from it (`head_mismatch`) (lines 653-666). Unanswered reviews, a pending re-review and a `security_review` that is not `answered` no longer hold.
+7. Else `RELEASE` with reason `final` and cause `final`. Its `notes` name each missing review: `review_unanswered`, `rereview_pending`, `security_review_pending` or `security_review_unobservable` (lines 667-676); the skill prints them and posts one pull request comment.
 
-`FinalEvidence.security_review` takes `answered`, `pending`, `unobservable` or `absent` (`merge_guard.py:63-65,565`). `answered` and `absent` pass; `pending` and `unobservable` hold; any other value, or a value that cannot be hashed, holds as `security_review_unknown` (lines 633-634). `unverified_medium_plus_count` and `final_head_reviewed` are disclosure only and never gate (lines 568-569). The facts are computed by the skill from the run log and one live read; the table of sources is `merge-guard.md:194-207`.
+`FinalEvidence.security_review` takes `answered`, `pending`, `unobservable` or `absent` (`merge_guard.py:63-65,567`). None of the four holds: `pending` and `unobservable` become a note on `RELEASE`, after the skill has waited a fresh `--timeout` for the answer. Any other value, or a value that cannot be hashed, holds as `security_review_unknown` (lines 645-646). `unverified_medium_plus_count` and `final_head_reviewed` are disclosure only and never gate. The facts are computed by the skill from the run log and one live read; the table of sources is `merge-guard.md:194-207`.
 
 The ready call takes no head condition, so a push landing between the read and the call is detected afterwards, through `head_matches` of the `--expect-head` answer, not prevented (`merge-guard.md:333-336`). The number of ready calls in one run is bounded by 1 plus the push count (`merge-guard.md:231-233`).
 
