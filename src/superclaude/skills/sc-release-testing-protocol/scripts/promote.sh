@@ -28,7 +28,8 @@
 #   or a REFUSE line. Cleanup problems are warning lines on stderr only.
 # Tokens  : no_staging not_on_development already_on_staging version_not_ready
 #           staging_differs release_not_contained (the six lines of check, in that order);
-#           checks_not_green pr_head_moved tree_differs (run);
+#           checks_not_green (a red check) checks_pending (the checks did not finish within the
+#           bound: the same command is safe to run again) pr_head_moved tree_differs (run);
 #           git_old gh_failed no_origin upstream_origin (generic, shared by every subcommand).
 # Contract: no stdin read, no prompt. check changes no remote and no ref: it runs
 #           git fetch --no-tags origin (remote-tracking copies only), read-only git calls
@@ -43,7 +44,7 @@
 #           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),
 #           then the removal of the bookmark and the checkout. It never approves a pull
 #           request and has no bypass. The checkout and the bookmark stay on NEXT open_pr,
-#           WAITING needs_approval, checks_not_green and pr_head_moved.
+#           WAITING needs_approval, checks_not_green, checks_pending and pr_head_moved.
 # Test-only settings (environment): RELEASE_TESTING_POLL_SCRIPT replaces the search for
 #           poll-ci-checks.sh; RELEASE_TESTING_POLL_BOUND (seconds, default 1800) and
 #           RELEASE_TESTING_POLL_INTERVAL (seconds, default 30) shorten the CI wait.
@@ -120,15 +121,8 @@ is_ancestor() {
 # GITHUB_TOKEN withheld (its checks use git only; a sandbox is not built here). It reads the last line
 # of that run and refuses version_not_ready on anything but CHECKED_OK. VERSION comes from it.
 check_prep() {
-    local tmp line=""
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/promote-prep.XXXXXXXX" </dev/null 2>/dev/null) ||
-        refuse version_not_ready "on ${X:0:7} a temporary folder for the prep check could not be made. Run '/sc:release-prep V' for the intended version V, or pass the merge commit of the merged prep pull request as --commit."
-    if git worktree add --detach "$tmp/checkout" "$X" </dev/null >/dev/null 2>&1; then
-        line=$(cd "$tmp/checkout" && env -u GH_TOKEN -u GITHUB_TOKEN uv run --no-project python scripts/release_prep.py check --at "$X" </dev/null 2>/dev/null | tail -n 1)
-        # never forced: the check writes nothing, and a checkout that stays is named (stderr only)
-        git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
-    fi
-    rmdir "$tmp" 2>/dev/null
+    local line
+    line=$(prep_at "$X" check --at "$X")
     case "$line" in
         "RELEASE_PREP CHECKED_OK "*) VERSION=$(sed -n 's/.* version=\([^ ]*\).*/\1/p' <<<"$line") ;;
         *) refuse version_not_ready "on ${X:0:7} release prep is not ready: ${line:-scripts/release_prep.py of that commit printed no result line (a commit older than the check --at mode has none)}. Run '/sc:release-prep V' for the intended version V, or, if the prep pull request is merged and development moved since, pass the merge commit of that pull request as --commit (the prep check at the start of /sc:release-testing prints it)." ;;
@@ -288,7 +282,8 @@ check_base_is_staging() {
 #     RELEASE_TESTING_POLL_INTERVAL seconds (default 30) and polls again. The bound is only
 #     tested after a poll, so the wait can pass it by up to one interval plus one poll; at
 #     least one poll always happens. Both settings exist so the tests can shorten them.
-#     A red check, or no run of the Tests workflow in time, refuses checks_not_green; a head
+#     A red check refuses checks_not_green; checks still running, or no run of the Tests workflow
+#     listed, when the bound is reached refuse checks_pending (run again later); a head
 #     that is not the expected one (or, with no expected head, not the head first read)
 #     refuses pr_head_moved;
 #   - repeats check first when PRE_MERGE_CHECK is 1 (run does, merge does not);
@@ -343,7 +338,7 @@ wait_and_merge() {
         awk -v e="$elapsed" -v b="$bound" 'BEGIN { exit !(e >= b) }' && break
         sleep "$interval"
     done
-    [ "$green" -eq 1 ] || refuse checks_not_green "$why after waiting $(awk -v e="$elapsed" 'BEGIN { printf "%.0f", e }') seconds (the bound is ${bound}): run again when the Tests workflow has finished."
+    [ "$green" -eq 1 ] || refuse checks_pending "$why after waiting $(awk -v e="$elapsed" 'BEGIN { printf "%.0f", e }') seconds (the bound is ${bound}): the checks have not finished, which is not a failure; the same command is safe to repeat."
     [ "$head" = "$expect" ] ||
         refuse pr_head_moved "the checks ran on ${head:0:7}, not on the head ${expect:0:7} of pull request $pr: a push changed it. Run again."
 
@@ -371,7 +366,7 @@ wait_and_merge() {
         refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Run again."
     if [ "$PR_REVIEW" != "APPROVED" ]; then
         printf 'WAITING needs_approval pr=%s\n' "$pr"
-        printf 'a reviewer or the owner approves or merges %s by hand (this script never approves and has no bypass); then run the same command again.\n' "$PR_URL"
+        printf 'a reviewer or the owner approves or merges %s by hand (this script never approves and has no bypass); the session waits for that and then runs the same command again.\n' "$PR_URL"
         exit 1
     fi
     out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||

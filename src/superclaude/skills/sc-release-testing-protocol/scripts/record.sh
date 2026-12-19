@@ -60,8 +60,7 @@
 #   COVERAGE <G01..G18|X> selected=<n> passed=<n> failed=<n> waived=<n> missing=<n>
 #   FINDINGS blocking_open=<n> medium=<n> note=<n>
 #   BLOCKING <id> <current|stale> <basis> <step ref>: <text>
-#   MEDIUM <id> <step ref>: <text>
-#   QUESTION follow_up: ...                          only when a Medium finding exists
+#   MEDIUM <id> <step ref>: <text>                   a Medium finding never changes the verdict
 #   ESCALATE <the unit's own cap sentence: 2 fix cycles, 3 passes> only when escalating
 #   VERDICT <PASS|FAIL>, then one REASON <text> per cause
 #   RECORD, then the filled record of templates/record.md (the owner fields say pending)
@@ -78,8 +77,8 @@
 #   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags
 #   origin' and reads. It reads no stdin.
 #
-# POST (D9.1): the owner has read the printed record and said go or no-go in chat; only then
-#   post --decision GO|NO-GO. It runs compute_build (the function of build, no copy), then:
+# POST (D9.1): the session posts GO when the printed verdict is PASS (no question is asked), or
+#   NO-GO on the owner's word: post --decision GO|NO-GO. It runs compute_build (the function of build, no copy), then:
 #     not_pass   GO and the computed verdict is not PASS: refused, nothing is posted. NO-GO is
 #                always allowed.
 #     secret_found  the record text fails the secret scan of result (check_secrets).
@@ -91,10 +90,11 @@
 #   the same decision), nothing is posted and the existing record is printed. In every other
 #   case a new record is posted: an older record never makes a post final, so the last decision
 #   the owner gave is always the newest record, the one check reads.
-#   --follow-up <url> (optional) is the URL of the follow-up issue of the Medium findings (D6.8):
-#   exactly https://github.com/<R>/issues/<n> with <R> read from origin and <n> digits, nothing
-#   else (a bad one is a usage error, exit 2); it is the follow_up value of the record, default
-#   none. The already_final test compares nothing about follow_up.
+#   --follow-up <urls> (optional) is the issues the session filed for the Medium findings (D6.8):
+#   one or more URLs separated by commas, each exactly https://github.com/<R>/issues/<n> with <R>
+#   read from origin and <n> digits, nothing else (a bad one is a usage error, exit 2); the list
+#   is the follow_up value of the record, default none. The already_final test compares nothing
+#   about follow_up.
 # Output  : POSTED record #<P> <GO|NO-GO> <40-hex commit>               exit 0
 #           already_final record parent=#<P> commit=<sha> decision=<d>   exit 0, then the
 #                existing record text (control characters removed)
@@ -581,7 +581,6 @@ read -r -d '' PRINT_JQ <<'JQEOF' || true
 "FINDINGS blocking_open=\(.findings.blocking_open) medium=\(.findings.medium) note=\(.findings.note)",
 (.blocking[] | "BLOCKING \(.id) \(if .stale then "stale" else "current" end) \(.basis) \(.ref): \(.text)"),
 (.mediums[] | "MEDIUM \(.id) \(.ref): \(.text)"),
-(if (.mediums | length) > 0 then "QUESTION follow_up: ask the owner once whether to open one issue for the \(.mediums | length) Medium findings above (/sc:issue --create, standard depth, written by the session); yes: its URL goes in the record as follow_up (post --follow-up <url>), no: they stay in the record only" else empty end),
 (if .escalate then "ESCALATE \($cap)" else empty end),
 "VERDICT \(.verdict)",
 (.reasons[] | "REASON \(.)")
@@ -860,17 +859,22 @@ find_existing_record() {
         <<<"$NEWEST" 2>/dev/null) || refuse gh_failed "the comments of #$P are not JSON"
 }
 
-# check_follow_up: FOLLOW_ARG is '' or exactly https://github.com/<R>/issues/<n> (R from origin,
-# n digits, no control character, query, fragment or path part); else a usage error.
+# check_follow_up: FOLLOW_ARG is '' or a comma-separated list of URLs, each exactly
+# https://github.com/<R>/issues/<n> (R from origin, n digits, no control character, query,
+# fragment or path part); else a usage error.
 check_follow_up() {
-    local prefix rest
+    local prefix rest url
+    local -a urls
     [ -n "$FOLLOW_ARG" ] || return 0
     origin_repo
     prefix="https://github.com/$R/issues/"
     [[ "$FOLLOW_ARG" != *[[:cntrl:]]* ]] || usage_error "--follow-up holds a control character"
-    [[ "$FOLLOW_ARG" == "$prefix"* ]] || usage_error "--follow-up must be an issue of this repository: $prefix<number>"
-    rest=${FOLLOW_ARG#"$prefix"}
-    issue_number_ok "$rest" || usage_error "--follow-up must end in the issue number only: $prefix<number>"
+    IFS=, read -r -a urls <<<"$FOLLOW_ARG"
+    for url in "${urls[@]}"; do
+        [[ "$url" == "$prefix"* ]] || usage_error "--follow-up must be issues of this repository: $prefix<number>, separated by commas"
+        rest=${url#"$prefix"}
+        issue_number_ok "$rest" || usage_error "--follow-up must end in the issue number only: $prefix<number>"
+    done
 }
 
 cmd_post() {

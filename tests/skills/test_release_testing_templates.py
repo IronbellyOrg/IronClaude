@@ -190,7 +190,7 @@ def test_key_check_fails_when_next_is_removed_or_not_last(damage, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# The stubs of the files the session writes: evidence, assignees, waiver
+# The stubs of the files the session writes: evidence, waiver
 # ---------------------------------------------------------------------------
 
 from tests.skills.release_testing_fakes import BASH, GIT, JQ  # noqa: E402
@@ -202,7 +202,7 @@ from tests.skills.test_release_testing_record import (  # noqa: E402,F401
 )
 
 RECORD_SH = TEMPLATES.parent / "scripts" / "record.sh"
-STUBS = ("evidence.md", "assignees.md", "waiver.md")
+STUBS = ("evidence.md", "waiver.md")
 SLOT = re.compile(r"\{\{(\w+)\}\}")
 # Waiver first line, as the jq capture of record.sh (read_waivers) reads it.
 WAIVE_LINE = re.compile(
@@ -299,14 +299,7 @@ def test_record_result_refuses_the_evidence_stub_with_its_slots_unfilled(repo): 
     assert res.code == 1 and res.line.startswith("REFUSE bad_form: "), res.stdout
 
 
-def test_the_assignees_and_waiver_stubs_fill_to_the_lines_the_scripts_read():
-    lines = fill(
-        stub_block("assignees.md"),
-        {"LOGIN": "relu", "ROW_ID": "G01", "LOGIN_OR_DASH": "-"},
-    )
-    assert re.fullmatch(r"parent [^ -]\S*", lines[0]) and re.fullmatch(
-        r"[A-Z][0-9A-Za-z]* \S+", lines[1]
-    )
+def test_the_waiver_stub_fills_to_the_line_the_scripts_read():
     values = {
         "ROW_IDS": "G03,G05",
         "HEAD": H1,
