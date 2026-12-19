@@ -5045,6 +5045,16 @@ WRITE_VERB_CLASSIFICATION = {
         'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
     ): ("never-worker", _RT_REASON),
     (
+        _RT_PROMOTE,
+        "git worktree add",
+        'if git worktree add --detach "$tmp/checkout" "$X" </dev/null >/dev/null 2>&1; then',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree remove",
+        'git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf \'warning: the prep checkout %s stays; remove it with git worktree remove\\n\' "$tmp/checkout" >&2',
+    ): ("never-worker", _RT_REASON),
+    (
         _RT_RECORD,
         "gh api",
         "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
@@ -5179,6 +5189,16 @@ WRITE_VERB_CLASSIFICATION = {
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "git worktree remove",
         'git worktree remove "$1" >/dev/null 2>&1 || fail open why=checkout_failed "folder=$1"',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add",
+        'if git worktree add --detach "$tmp/checkout" "$RC_COMMIT" >/dev/null 2>&1; then',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree remove",
+        'git worktree remove "$tmp/checkout" >/dev/null 2>&1 || printf \'warning: the prep checkout %s stays; remove it with git worktree remove\\n\' "$tmp/checkout" >&2',
     ): ("never-worker", _RELEASE_WRITE_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
