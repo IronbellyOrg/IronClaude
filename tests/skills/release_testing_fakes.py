@@ -288,6 +288,34 @@ shift 3
 exec "$REAL_PYTHON" "$@"
 """
 
+# A stub of scripts/release_prep.py for the scripts that call its `check --at` mode: it prints
+# the line in FAKE_PREP_LINE, else a passing line that names the version of pyproject.toml at
+# the commit, and fetches the tags first when FAKE_PREP_FETCH_TAGS is set. It fails when GH_TOKEN
+# or GITHUB_TOKEN is in its environment. The scripts run the
+# copy that the candidate commit holds, so the stub is committed in the base commit of the
+# scratch repositories. The real checker has its own tests (tests/release_prep).
+FAKE_PREP = r"""import os
+import re
+import subprocess
+import sys
+
+at = sys.argv[sys.argv.index("--at") + 1]
+if os.environ.get("FAKE_PREP_FETCH_TAGS"):  # what the real checker does first
+    subprocess.run(["git", "fetch", "origin", "--tags", "--quiet"], check=False)
+text = subprocess.run(
+    ["git", "show", at + ":pyproject.toml"], capture_output=True, text=True
+).stdout
+found = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+version = found.group(1) if found else "0.0.0"
+line = os.environ.get("FAKE_PREP_LINE") or (
+    f"RELEASE_PREP CHECKED_OK version={version} commit={at} next: ok"
+)
+if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):  # withheld by the scripts
+    line = f"RELEASE_PREP CHECK_FAILED version={version} commit={at} leg=token_visible next: none"
+print(line)
+sys.exit(0 if " CHECKED_OK " in line else 1)
+"""
+
 PREPARE_COMPLETE = (
     "prepared: assignee @kim-login\n"
     "prepared: field Complexity Complex\n"
@@ -348,11 +376,13 @@ class FakePrepare:
 
     def uv_calls(self) -> list[list[str]]:
         text = self.uv_log.read_text(encoding="utf-8")
-        return [
+        calls = [
             [a for a in line.split("\x1f") if a != ""]
             for line in text.splitlines()
             if line
         ]
+        # the calls of the settings helper only: the prep check of promote.sh also goes through uv
+        return [c for c in calls if "scripts/release_prep.py" not in c]
 
 
 # ---------------------------------------------------------------------------
@@ -421,6 +451,11 @@ class ScratchRepo:
         wrapper = self.bin_dir / "git"
         wrapper.write_text(GIT_WRAPPER, encoding="utf-8")
         wrapper.chmod(0o755)
+        uv = self.bin_dir / "uv"
+        uv.write_text(FAKE_UV, encoding="utf-8")
+        uv.chmod(0o755)
+        self.uv_log = root / "uv-calls.log"
+        self.uv_log.write_text("", encoding="utf-8")
         self.extra_env: dict[str, str] = {}
         self._build()
         self.gh_staging_exists(True)
@@ -450,6 +485,8 @@ class ScratchRepo:
             "FAKE_ORIGIN_URL": FAKE_ORIGIN_URL,
             # Canary values: no script may print them.
             "GH_TOKEN": "canary-gh-token-0001",
+            "FAKE_UV_LOG": str(self.uv_log),
+            "REAL_PYTHON": sys.executable,
             **self.gh.env(),
         }
         env.update(self.extra_env)
@@ -507,6 +544,7 @@ class ScratchRepo:
         self.git(self.root, "init", "-b", r.release, str(self.seed))
         self.git(self.seed, "remote", "add", "origin", str(self.origin))
         self._write(version_files("6.1.0", previous="6.0.0"))
+        self._write({"scripts/release_prep.py": FAKE_PREP})
         self.git(self.seed, "add", "-A")
         self.git(self.seed, "commit", "-q", "-m", "base: version 6.1.0")
         self.base = self.git(self.seed, "rev-parse", "HEAD")

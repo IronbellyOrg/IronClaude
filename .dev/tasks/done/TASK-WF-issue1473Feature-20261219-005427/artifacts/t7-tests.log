@@ -1,0 +1,1 @@
+1912 passed, 1 failed (tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n: the worktree files are mode 0700 on disk while git tracks 100755; the file is not changed by this work); make lint clean; make sync-dev and make verify-sync in sync
