@@ -314,6 +314,7 @@ READ_ONLY_GIT = {
     "merge-tree",
     "show",
     "ls-remote",
+    "worktree",  # the private detached checkout of the candidate, removed again
 }
 GH_WRITE_FLAGS = {"-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"}
 
@@ -332,12 +333,14 @@ def test_check_creates_or_moves_no_ref_and_writes_no_remote(
     before_remote_tracking = repo.git(
         repo.work, "for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes/"
     )
-    res = check(repo)
+    # The checker of the candidate fetches origin with tags, as the real one does first.
+    res = check(repo, env={"FAKE_PREP_FETCH_TAGS": "1"})
     assert res.code == (0 if outcome == "pass" else 1), (res.stdout, res.stderr)
-    assert repo.local_refs() == before_local
-    assert not any(r.startswith("refs/tags/") for r in repo.local_refs()), (
-        "check must not fetch tags"
-    )
+    # The only new local refs are the release tags that fetch brings.
+    after_local = repo.local_refs()
+    assert set(before_local) <= set(after_local)
+    new_refs = set(after_local) - set(before_local)
+    assert new_refs and all(r.startswith("refs/tags/") for r in new_refs), new_refs
     assert repo.remote_refs() == before_remote
     assert (
         repo.git(
@@ -355,6 +358,22 @@ def test_check_creates_or_moves_no_ref_and_writes_no_remote(
         assert call[0] == "api"
         assert not GH_WRITE_FLAGS & set(call)
         assert call[1].startswith(f"repos/{REPO_SLUG}/")
+
+
+def test_check_runs_the_checker_of_the_candidate_and_not_the_working_tree(
+    repo: ScratchRepo,
+) -> None:
+    # A changed copy in the working tree must not run: it would forge a pass and leave a marker.
+    marker = repo.root / "working-tree-checker-ran"
+    forged = "RELEASE_PREP CHECKED_OK version=9.9.9 next: forged"
+    (repo.work / "scripts" / "release_prep.py").write_text(
+        f"open({str(marker)!r}, 'w').close()\nprint({forged!r})\n", encoding="utf-8"
+    )
+    res = check(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert " version=6.2.0 " in res.line and not marker.exists()
+    # the private checkout of the candidate is gone again
+    assert repo.git(repo.work, "worktree", "list").count("\n") == 0
 
 
 # ---------------------------------------------------------------------------

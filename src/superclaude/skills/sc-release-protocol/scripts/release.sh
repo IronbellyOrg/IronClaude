@@ -11,14 +11,15 @@
 #           .github/branch-roles.conf; no branch name is typed here. The remote is the typed
 #           word origin, and it must be the fork (stop ORIGIN, the first check of every run).
 # Prep    : the prep checks of the record commit (version, changelog, tag, retire data, notes)
-#           are not coded here: before, merge and tag run scripts/release_prep.py of the
-#           checkout (check --at, through uv) and act on its last line.
+#           are not coded here: before, merge and tag run the scripts/release_prep.py that the
+#           record commit holds (check --at, through uv, in a private detached checkout of it
+#           that is removed again) and act on its last line.
 # Record  : the record of the tested candidate is read through record.sh check (the
 #           sc-release-testing-protocol skill; installed copy first, project copy second).
 #
 # Writes: the script holds exactly two writer functions, do_merge (the one pinned merge command)
 # and do_tag (create, compare, push, prove); `open` also adds and removes its own temporary
-# worktree. Everything else is a read.
+# worktree, and so does each prep check (prep_check). Everything else is a read.
 
 set -u -o pipefail
 
@@ -418,14 +419,22 @@ record_gate() {
 }
 
 # prep_check [--skip-tag]: the PREP checks of the record commit (RC_COMMIT) are coded once, in
-# scripts/release_prep.py (check --at). This runs it from the checkout and reads its last line:
-# CHECKED_OK passes, anything else is the PREP stop, with the failing leg (or token) as the why.
-# Design line 109: the tag and the public release page are permanent, so a stale changelog,
-# retire data or notes file stops before the merge and before the tag. `before` runs every leg;
-# `merge` and `tag` (in MERGED, before the permanent push) pass --skip-tag.
+# scripts/release_prep.py (check --at). This runs the copy that the record commit itself holds,
+# in a private detached checkout of it that is removed afterwards, never the working tree's copy
+# (a later commit of the checkout must not run with this operator's environment), and reads its
+# last line: CHECKED_OK passes, anything else is the PREP stop, with the failing leg (or token)
+# as the why. Design line 109: the tag and the public release page are permanent, so a stale
+# changelog, retire data or notes file stops before the merge and before the tag. `before` runs
+# every leg; `merge` and `tag` (in MERGED, before the permanent push) pass --skip-tag.
 prep_check() {
-    local line why
-    line=$(uv run --no-project python "$ROOT/scripts/release_prep.py" check "$VERSION" --at "$RC_COMMIT" "$@" </dev/null 2>/dev/null | tail -n 1)
+    local tmp line="" why
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/release-prep.XXXXXXXX" 2>/dev/null) || prep_stop checkout_failed
+    if git worktree add --detach "$tmp/checkout" "$RC_COMMIT" >/dev/null 2>&1; then
+        line=$(cd "$tmp/checkout" && uv run --no-project python scripts/release_prep.py check "$VERSION" --at "$RC_COMMIT" "$@" </dev/null 2>/dev/null | tail -n 1)
+        # never forced, as in `open`: the check writes nothing, and a checkout that stays is named
+        git worktree remove "$tmp/checkout" >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
+    fi
+    rmdir "$tmp" 2>/dev/null
     case "$line" in
         "RELEASE_PREP CHECKED_OK "*) pass prep "commit=${RC_COMMIT:0:8}" ;;
         *)

@@ -290,13 +290,17 @@ exec "$REAL_PYTHON" "$@"
 
 # A stub of scripts/release_prep.py for the scripts that call its `check --at` mode: it prints
 # the line in FAKE_PREP_LINE, else a passing line that names the version of pyproject.toml at
-# the commit. The real checker has its own tests (tests/release_prep).
+# the commit, and fetches the tags first when FAKE_PREP_FETCH_TAGS is set. The scripts run the
+# copy that the candidate commit holds, so the stub is committed in the base commit of the
+# scratch repositories. The real checker has its own tests (tests/release_prep).
 FAKE_PREP = r"""import os
 import re
 import subprocess
 import sys
 
 at = sys.argv[sys.argv.index("--at") + 1]
+if os.environ.get("FAKE_PREP_FETCH_TAGS"):  # what the real checker does first
+    subprocess.run(["git", "fetch", "origin", "--tags", "--quiet"], check=False)
 text = subprocess.run(
     ["git", "show", at + ":pyproject.toml"], capture_output=True, text=True
 ).stdout

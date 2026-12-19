@@ -1383,8 +1383,20 @@ def ready(scratch: Scratch) -> str:
     return scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
 
 
+def checked_verbs(scratch: Scratch) -> set[str]:
+    """The git verbs of a run, leaving out the private detached checkout of the record commit
+    that each prep check makes and removes again (``prep_check``)."""
+
+    def prep(call: list[str]) -> bool:
+        return call[:3] == ["worktree", "add", "--detach"] or (
+            call[:2] == ["worktree", "remove"] and "release-prep." in call[2]
+        )
+
+    return {c[0] for c in scratch.git_calls() if c and not prep(c)}
+
+
 def assert_no_write_call(scratch: Scratch) -> None:
-    verbs = {call[0] for call in scratch.git_calls() if call}
+    verbs = checked_verbs(scratch)
     banned = verbs & (READ_ONLY_GIT | {"worktree"})
     assert not banned, banned
     assert all(call[:2] == ["pr", "list"] for call in scratch.gh_calls())
@@ -1512,6 +1524,23 @@ def test_before_prep_stops_on_the_result_line_of_the_prep_checker(
     assert f"check\x1f{VERSION}\x1f--at\x1f{c}" in uv and "--skip-tag" not in uv
 
 
+def test_before_runs_the_checker_of_the_record_commit_and_not_the_working_tree(
+    scratch: Scratch,
+) -> None:
+    # A changed copy in the working tree must not run: it would forge a pass and leave a marker.
+    c = ready(scratch)
+    marker = scratch.root / "working-tree-checker-ran"
+    forged = "RELEASE_PREP CHECKED_OK version=9.9.9 next: forged"
+    (scratch.work / "scripts" / "release_prep.py").write_text(
+        f"open({str(marker)!r}, 'w').close()\nprint({forged!r})\n", encoding="utf-8"
+    )
+    res = run_before(scratch, c)
+    assert res.code == 0, res.stdout
+    assert f"CHECK prep pass commit={c[:8]}" in res.lines and not marker.exists()
+    # the private checkout of the record commit is gone again
+    assert len(scratch.git(scratch.work, "worktree", "list").splitlines()) == 1
+
+
 @pytest.mark.parametrize("word", ["MERGED", "TAGGED", "DONE"])
 def test_before_skips_after_the_merge(scratch: Scratch, word: str) -> None:
     c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
@@ -1538,7 +1567,7 @@ def test_before_and_state_make_no_write_call_which_is_what_check_runs(
         assert calls and not any(
             x.startswith(("pr merge", "pr create", "issue")) for x in calls
         )
-        verbs = {call[0] for call in scratch.git_calls() if call}
+        verbs = checked_verbs(scratch)
         assert not (verbs & {"tag", "push", "worktree", "commit", "merge"})
         assert all(call[:2] == ["pr", "list"] for call in scratch.gh_calls())
 
@@ -2599,6 +2628,16 @@ def test_merge_prep_stops_before_the_merge_and_skips_the_tag_leg(
     assert merge_calls(scratch) == []
     names = [x.split(" ")[1] for x in check_lines(res)]
     assert names[-2:] == ["ancestor", "prep"]
+    assert "--skip-tag" in scratch.uv_log.read_text(encoding="utf-8")
+
+
+def test_tag_prep_stops_before_any_tag_is_made(scratch: Scratch) -> None:
+    c, _ = tag_ready(scratch)
+    scratch.extra_env["FAKE_PREP_LINE"] = PREP_FAILED
+    res = run_tag(scratch, c)
+    assert_prep_stop(res, "notes")
+    verbs = git_verbs(scratch)
+    assert "tag" not in verbs and "push" not in verbs
     assert "--skip-tag" in scratch.uv_log.read_text(encoding="utf-8")
 
 

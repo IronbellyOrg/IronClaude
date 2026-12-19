@@ -32,9 +32,10 @@
 #           git_old gh_failed no_origin upstream_origin (generic, shared by every subcommand).
 # Contract: no stdin read, no prompt. check changes no remote and no ref: it runs
 #           git fetch --no-tags origin (remote-tracking copies only), read-only git calls
-#           and one read of a gh api path under repos/<R>/. Its line 4 is one call of
-#           scripts/release_prep.py (check --at), which fetches origin with tags: the
-#           release tags land in local refs/tags, and nothing else changes.
+#           and one read of a gh api path under repos/<R>/. Its line 4 is one call of the
+#           scripts/release_prep.py (check --at) that X holds, run in a private detached
+#           checkout of X under ${TMPDIR:-/tmp} that is removed again; that call fetches
+#           origin with tags: the release tags land in local refs/tags, nothing else changes.
 #           run writes in this order and reads before every write: the branch
 #           promote-<sha7> on origin (a bookmark at X), a temporary checkout of it made by
 #           git worktree add -b (the owner's checkout is never switched), one merge of the
@@ -112,15 +113,23 @@ is_ancestor() {
 # ---------------------------------------------------------------------------
 
 # check_prep: line 4 of D3.2. The version, changelog, tag, retire-data and notes checks are
-# coded once, in scripts/release_prep.py; this runs it on X, reads its last line and refuses
-# version_not_ready on anything but CHECKED_OK. VERSION comes from that line.
+# coded once, in scripts/release_prep.py. This runs the copy that X itself holds, in a private
+# detached checkout of X that is removed afterwards, and never the working tree's copy (a later
+# commit of the checkout must not run with this operator's environment). It reads the last line
+# of that run and refuses version_not_ready on anything but CHECKED_OK. VERSION comes from it.
 check_prep() {
-    local root line
-    root=$(git rev-parse --show-toplevel </dev/null 2>/dev/null) || root=.
-    line=$(cd "$root" && uv run --no-project python scripts/release_prep.py check --at "$X" </dev/null 2>/dev/null | tail -n 1)
+    local tmp line=""
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/promote-prep.XXXXXXXX" </dev/null 2>/dev/null) ||
+        refuse version_not_ready "on ${X:0:7} a temporary folder for the prep check could not be made. Run '/sc:release-prep V' for the intended version V, or pass the merge commit of the merged prep pull request as --commit."
+    if git worktree add --detach "$tmp/checkout" "$X" </dev/null >/dev/null 2>&1; then
+        line=$(cd "$tmp/checkout" && uv run --no-project python scripts/release_prep.py check --at "$X" </dev/null 2>/dev/null | tail -n 1)
+        # never forced: the check writes nothing, and a checkout that stays is named (stderr only)
+        git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
+    fi
+    rmdir "$tmp" 2>/dev/null
     case "$line" in
         "RELEASE_PREP CHECKED_OK "*) VERSION=$(sed -n 's/.* version=\([^ ]*\).*/\1/p' <<<"$line") ;;
-        *) refuse version_not_ready "on ${X:0:7} release prep is not ready: ${line:-scripts/release_prep.py printed no result line}. Run '/sc:release-prep V' for the intended version V, or, if the prep pull request is merged and development moved since, pass the merge commit of that pull request as --commit (the prep check at the start of /sc:release-testing prints it)." ;;
+        *) refuse version_not_ready "on ${X:0:7} release prep is not ready: ${line:-scripts/release_prep.py of that commit printed no result line (a commit older than the check --at mode has none)}. Run '/sc:release-prep V' for the intended version V, or, if the prep pull request is merged and development moved since, pass the merge commit of that pull request as --commit (the prep check at the start of /sc:release-testing prints it)." ;;
     esac
 }
 
