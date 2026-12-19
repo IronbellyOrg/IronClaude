@@ -788,3 +788,8 @@ def test_writer_stops_on_a_hook_error_and_on_a_hook_that_changes_files(
     hook.write_text("#!/bin/sh\necho hooked > docs/hooked.md\n", encoding="utf-8")
     assert w.run("commit", "6.2.0", "--base", w.base) == 1  # a hook wrote a file
     assert "a hook changed files" in capfd.readouterr().err
+    hook.unlink()
+    assert (
+        w.run("commit", "6.2.0", "--base", w.base) == 1
+    )  # a rerun stops on that file too
+    assert "a hook changed files" in capfd.readouterr().err

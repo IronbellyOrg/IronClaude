@@ -136,6 +136,7 @@ def commit(version: str, base: str) -> int:
     if rp.main(["check", version, "--base", base]):
         return 1
     if not _git("status", "--porcelain=v1", "-z", "--", *paths).stdout:
+        _no_hook_changes()  # a rerun still stops on a file an earlier hook left
         print("release_prep_write: the prep is already committed")
         return 0
     _git("add", "--", *paths)
@@ -183,6 +184,7 @@ def commit_docs(version: str, base: str) -> int:
     if done is None:
         return _fail("git log failed, so the state of the docs commit is unknown")
     if done:
+        _no_hook_changes()
         print("release_prep_write: the docs commit already exists")
         return 0
     if _git(
