@@ -17,7 +17,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. Every `r
 | Word | Run |
 |---|---|
 | `NO_PR` | waves 2 to 6. When the state line carries `untagged_merge=<sha8> pr=<n>` (the release merge is on the release branch, no tag exists, staging has moved on and the merge-back is outstanding: the tag can no longer be made), only wave 5; `before` prints a skip |
-| `PR_OPEN` | waves 3 to 6. When the state line carries `untagged_merge=<sha8> untagged_pr=<n>`, wave 5 first, then wave 3 |
+| `PR_OPEN` | the pr-submit run of wave 2 when the pull request has no pr-submit result yet, then waves 3 to 6. When the state line carries `untagged_merge=<sha8> untagged_pr=<n>`, wave 5 first, then wave 3 |
 | `MERGED` | waves 4 to 6 (the pull request is merged: never wait on it) |
 | `TAGGED` | wave 4 (`publish`; `tag` prints `already_final`), then waves 5 and 6 |
 | `DONE` | wave 4 (`publish` makes a missing release page), then wave 6 |
