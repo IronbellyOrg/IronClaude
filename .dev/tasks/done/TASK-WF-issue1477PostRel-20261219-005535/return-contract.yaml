@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1477PostRel-20261219-005155
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 2}
+fix_cycles: 1
+reviewed_plan_sha256: 1aaef28bbb61e49ee076f54950d47f2d5dab0ff0c4374d387d1b3148bd4a183c
+status: success
+slug: TASK-WF-issue1477PostRel-20261219-005535
+plan_path: ./TASK-WF-issue1477PostRel-20261219-005535.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: ./artifacts/reflect-2/REPORT.md
+unresolved:
+  - "reflect ran as one independent reviewer (Tier 1); no blind calibration or separate evidence-validator agent"
