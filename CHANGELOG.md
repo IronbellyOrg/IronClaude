@@ -8,6 +8,17 @@ All notable changes to IronClaude are documented in this file.
 
 - `scripts/run-test.sh` of the skill prints (`plan`) and runs (`run`) the scripted steps of one test row from the step file, captures each command's output and exit code, and writes the evidence file for `record.sh result` with the verdict left for the session. A group row runs in a throwaway HOME with the candidate installed; `docs/testing/release/e2e-install.sh` has a new `INSTALL` scenario for that install.
 
+### Changed: /sc:release-prep makes its fixed edits and commits with a script (issue 1474)
+
+- The new `scripts/release_prep_write.py` sets the version in the two version files, cuts the changelog, regenerates the retire data, and makes the prep commit and the docs commit. The prep skill now calls it, so the session writes only the release notes.
+
+### Changed: release prep checks live in one copy, `scripts/release_prep.py` (issue 1473)
+
+- `scripts/release_prep.py` has a new mode, `check [X.Y.Z] --at <commit> [--skip-tag]`. It reads the files of one commit with `git show` and runs the seven checks that need no base commit (the version files, `[Unreleased]`, the release section, the tag, the retire data and the notes page). With no version typed it reads the version from `pyproject.toml` at the commit. `--skip-tag` leaves out the tag check.
+- `promote.sh` and `release.sh` call that mode and act on its last line, instead of keeping their own copies of those checks; the copies and the tests that only pinned them are removed. Promotion still refuses with `version_not_ready`, and release still stops with `PREP`; the `why` of that stop is now the name of the failing check (for example `notes`).
+- The release gate now also runs the retire-data generator with `--check` (it writes nothing), and `promote.sh check` fetches the release tags through `release_prep.py`, so they land in the local `refs/tags`. Both scripts now need `uv`.
+- The checker that runs is the candidate commit's own `scripts/release_prep.py`, run from a private detached checkout that is removed afterwards, so a later change in the working tree cannot run in its place. `GH_TOKEN` and `GITHUB_TOKEN` are withheld from it (its checks use git only). A candidate commit older than this mode has no `check --at`, so promoting or releasing it ends in `version_not_ready` or `PREP`.
+
 ### Changed: `/sc:iteration-clickup` is rebuilt small and now creates the items (issue 1360)
 
 - `/sc:iteration-clickup` turns one approved iteration plan (made by `/sc:iteration-plan`) into ClickUp items. It reads the plan, the ClickUp list and the GitHub issues, writes a plain-English preview and waits. On the approver's exact line it creates one feature item per feature and one task item per person and feature (one assignee, the iteration's due date, the feature as parent), reads each one back and reports anything that did not read back as planned. It also settles the previous iteration's items only as approved: a comment, a comment then a close, or leave. Hand-made tasks are listed and changed only when their action id is in the line. It never deletes anything and never touches logged time. It is for a person or a coordinator on the person's recorded authorization, never a worker, and has no `--unattended` mode.

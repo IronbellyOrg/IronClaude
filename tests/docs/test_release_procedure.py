@@ -11,7 +11,6 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _PAGE = _REPO / "docs" / "developer-guide" / "release-procedure.md"
-_PREP_SKILL = _REPO / "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
 _TEXT = _PAGE.read_text(encoding="utf-8")
 
 _FORK = "--repo IronbellyOrg/IronClaude"
@@ -272,17 +271,6 @@ def test_prep_stops_here_and_is_not_run_again_after_the_merge():
     assert "`/sc:release-prep X.Y.Z`" in step2
     assert "prep is not run again after the merge" in step2
     assert "/sc:release-testing --commit <sha>" not in step2
-
-
-def test_stage_and_commit_lines_equal_the_prep_skill():
-    # The merged prep skill owns the stage line and the commit line; the page copies both.
-    skill = _PREP_SKILL.read_text(encoding="utf-8")
-    add = re.search(r"`(git add [^`]+)`", skill)
-    commit = re.search(r"`(git commit -m [^`]+)`", skill)
-    assert add and commit, "the prep skill no longer carries its stage and commit lines"
-    lines = _fenced_lines(_section("Step 2"))
-    assert add.group(1) in lines
-    assert commit.group(1) in lines
 
 
 def test_the_by_hand_record_line_has_the_form_of_the_contract():

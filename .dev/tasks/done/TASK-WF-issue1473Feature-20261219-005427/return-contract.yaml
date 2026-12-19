@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1473Feature-20261219-005427
+plan_path: ./TASK-WF-issue1473Feature-20261219-005427.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # one independent reviewer pass, not the full Tier 1 or Tier 2 pipeline; findings applied to the draft before handoff
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1473/.dev/reflect/pre-issue1473-20261219005749/REPORT.md
+unresolved:
+  - "reflect did not run its full pipeline (no labelled requirement ids forced Tier 2, which was not run); the plan was edited in place after one independent review, not through the Wave 4R route"
+  - "Task 6 was approved by the coordinator (msg_712f2857faad) to touch tests/release_prep/test_parity.py and .dev/issues/1385/findings-ledger.md, which are outside the issue's allowed files"

@@ -10,12 +10,16 @@
 # Roles   : the three branch roles (development, staging, release) are read from
 #           .github/branch-roles.conf; no branch name is typed here. The remote is the typed
 #           word origin, and it must be the fork (stop ORIGIN, the first check of every run).
+# Prep    : the prep checks of the record commit (version, changelog, tag, retire data, notes)
+#           are not coded here: before, merge and tag run the scripts/release_prep.py that the
+#           record commit holds (check --at, through uv, in a private detached checkout of it
+#           that is removed again) and act on its last line.
 # Record  : the record of the tested candidate is read through record.sh check (the
 #           sc-release-testing-protocol skill; installed copy first, project copy second).
 #
 # Writes: the script holds exactly two writer functions, do_merge (the one pinned merge command)
 # and do_tag (create, compare, push, prove); `open` also adds and removes its own temporary
-# worktree. Everything else is a read.
+# worktree, and so does each prep check (prep_check). Everything else is a read.
 
 set -u -o pipefail
 
@@ -392,62 +396,6 @@ find_merged_pr() {
     return 1
 }
 
-# The newest remote release tag, read as `_tags()` of scripts/release_prep.py does: only
-# `v<N>.<N>.<N>` names, the peeled `^{}` lines dropped, sorted by version, never the first line
-# printed. Prints nothing when no such tag is listed.
-newest_remote_tag() {
-    local ls
-    ls=$(git ls-remote --tags origin 'v*' 2>/dev/null) || return 1
-    awk '{print $2}' <<<"$ls" | sed -n 's|^refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | sort -V | tail -n 1
-}
-
-# A template token in a release notes file, as `_NOTES_TOKEN` of release_prep.py finds it: the
-# literal X.Y.Z or YYYY-MM-DD, or a bracketed phrase that is not a link or a reference label
-# (`[text](url)`, `[text][ref]`, `[text]:`) and either starts with a capital letter or is a
-# lowercase one of two or more characters that does not follow a word character or a closing
-# bracket (so table[key], a checkbox [x] and the label of [text][ref] pass). Prints the first line
-# number found.
-# shortcut: a word character is read as ASCII (letters, digits, underscore); the Python reads
-# Unicode, so a non-ASCII letter before a lowercase bracket differs; upgrade if a notes page ever
-# needs one.
-notes_token_line() {
-    local text=$1 line rest nxt hit no=0 LC_ALL=C # ASCII capitals only, as [A-Z] in release_prep.py
-    while IFS= read -r line || [ -n "$line" ]; do
-        no=$((no + 1))
-        if [[ "$line" == *X.Y.Z* || "$line" == *YYYY-MM-DD* ]]; then
-            printf '%s' "$no"
-            return 0
-        fi
-        rest=$line
-        while [[ "$rest" =~ \[[[:upper:]][^]]+\] ]]; do
-            hit=${BASH_REMATCH[0]}
-            rest=${rest#*"$hit"}
-            case "${rest:0:1}" in
-                "(" | "[" | ":") ;;
-                *)
-                    printf '%s' "$no"
-                    return 0
-                    ;;
-            esac
-        done
-        rest=$line
-        while [[ "$rest" =~ (^|[^]_[:alnum:]])\[[a-z][^]]+\] ]]; do
-            hit=${BASH_REMATCH[0]}
-            rest=${rest#*"$hit"}
-            nxt=${rest:0:1}
-            rest="]$rest" # the closing bracket still stands before what follows
-            case "$nxt" in
-                "(" | "[" | ":") ;;
-                *)
-                    printf '%s' "$no"
-                    return 0
-                    ;;
-            esac
-        done
-    done <<<"$text"
-    return 1
-}
-
 prep_stop() { # prep_stop <why> [key=value ...]: every PREP stop names the command that fixes it
     local why=$1
     shift
@@ -470,81 +418,31 @@ record_gate() {
     pass record "commit=${RC_COMMIT:0:8}" "version=$RC_VERSION" "parent=$RC_PARENT"
 }
 
-# unreleased_held <changelog text>: the number of non-blank lines under `## [Unreleased]`, or the
-# word `missing` when that heading is absent.
-unreleased_held() {
-    awk '
-        { sub(/\r$/, "") } # a CRLF changelog: Python splitlines() drops the carriage return too
-        /^## \[/ { if (found) exit; if (index($0, "## [Unreleased]") == 1) found = 1; next }
-        found && NF { n++ }
-        END { if (!found) print "missing"; else print n + 0 }' <<<"$1"
-}
-
-# source_tag_names <install_retired_data.py text>: the names in SOURCE_TAGS, each led by a space.
-source_tag_names() {
-    local text=$1 inner names=""
-    if [[ "$text" =~ SOURCE_TAGS[[:space:]]*=[[:space:]]*\(([^\)]*)\) ]]; then
-        inner=${BASH_REMATCH[1]}
-        while [[ "$inner" =~ \"([^\"]+)\" ]]; do
-            names+=" ${BASH_REMATCH[1]}"
-            inner=${inner#*"${BASH_REMATCH[0]}"}
-        done
+# prep_check [--skip-tag]: the PREP checks of the record commit (RC_COMMIT) are coded once, in
+# scripts/release_prep.py (check --at). This runs the copy that the record commit itself holds,
+# in a private detached checkout of it that is removed afterwards, never the working tree's copy
+# (a later commit of the checkout must not run with this operator's environment), with GH_TOKEN
+# and GITHUB_TOKEN withheld (its checks use git only; a sandbox is not built here), and reads its
+# last line: CHECKED_OK passes, anything else is the PREP stop, with the failing leg (or token)
+# as the why. Design line 109: the tag and the public release page are permanent, so a stale
+# changelog, retire data or notes file stops before the merge and before the tag. `before` runs
+# every leg; `merge` and `tag` (in MERGED, before the permanent push) pass --skip-tag.
+prep_check() {
+    local tmp line="" why
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/release-prep.XXXXXXXX" 2>/dev/null) || prep_stop checkout_failed
+    if git worktree add --detach "$tmp/checkout" "$RC_COMMIT" >/dev/null 2>&1; then
+        line=$(cd "$tmp/checkout" && env -u GH_TOKEN -u GITHUB_TOKEN uv run --no-project python scripts/release_prep.py check "$VERSION" --at "$RC_COMMIT" "$@" </dev/null 2>/dev/null | tail -n 1)
+        # never forced, as in `open`: the check writes nothing, and a checkout that stays is named
+        git worktree remove "$tmp/checkout" >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
     fi
-    printf '%s' "$names"
-}
-
-# source_tags_problem <install_retired_data.py text> <newest tag>: returns 0 when the newest tag is
-# in SOURCE_TAGS and every listed name is a release tag (`v<N>.<N>.<N>`), as the source-tags leg of
-# scripts/release_prep.py requires. Returns 1 and prints the reason otherwise. The Python leg then
-# also runs the generator `--check`; this read-only step never runs code (design cut 14).
-source_tags_problem() {
-    local names name
-    local -a listed
-    names=$(source_tag_names "$1")
-    case "$names " in
-        *" $2 "*) ;;
+    rmdir "$tmp" 2>/dev/null
+    case "$line" in
+        "RELEASE_PREP CHECKED_OK "*) pass prep "commit=${RC_COMMIT:0:8}" ;;
         *)
-            printf 'stale'
-            return 1
+            why=$(sed -n 's/.* \(leg\|token\)=\([a-z_]*\) .*/\2/p' <<<"$line")
+            prep_stop "${why:-no_result}"
             ;;
     esac
-    read -r -a listed <<<"$names"
-    for name in "${listed[@]}"; do
-        [[ "$name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-            printf 'not_a_release_tag'
-            return 1
-        }
-    done
-    return 0
-}
-
-# prep_gate <caller> <yes|no>: the PREP checks, read at the record commit (RC_COMMIT): the newest
-# remote release tag, the changelog [Unreleased] entries, SOURCE_TAGS and the notes file. The first
-# argument names the check in a failed-read line (`before`, `merge` or `tag`); the second says
-# whether the tag-absent leg runs. That leg holds only before the tag exists, so `before` runs it
-# and `merge` and `tag` (in MERGED, before the permanent push) do not. Design line 109: the tag and
-# the public release page are permanent, so a stale changelog, SOURCE_TAGS or notes file stops
-# before the merge and before the tag.
-prep_gate() {
-    local caller=$1 tag_leg=$2 newest show held text problem line tag_line
-    if [ "$tag_leg" = yes ]; then
-        tag_line=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail "$caller" why=ls_remote_failed
-        [ -z "$tag_line" ] || prep_stop tag_exists "tag=v$VERSION"
-    fi
-    newest=$(newest_remote_tag) || fail "$caller" why=ls_remote_failed
-    [ -n "$newest" ] || prep_stop tags_none
-    show=$(git show "$RC_COMMIT:CHANGELOG.md" 2>/dev/null) || prep_stop changelog_missing
-    held=$(unreleased_held "$show")
-    [ "$held" != missing ] || prep_stop unreleased_missing
-    [ "$held" = 0 ] || prep_stop unreleased_entries "lines=$held"
-    text=$(git show "$RC_COMMIT:src/superclaude/cli/install_retired_data.py" 2>/dev/null) || prep_stop source_tags_missing
-    problem=$(source_tags_problem "$text" "$newest") ||
-        prep_stop source_tags_stale "newest=$newest" "problem=$problem"
-    text=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null) || prep_stop notes_missing "file=docs/releases/v$VERSION.md"
-    if line=$(notes_token_line "$text"); then
-        prep_stop notes_template_left "file=docs/releases/v$VERSION.md" "line=$line"
-    fi
-    pass prep "newest_tag=$newest"
 }
 
 # ancestor_gate: a fresh release tip must be an ancestor of the record commit (NOT_ANCESTOR).
@@ -587,8 +485,8 @@ cmd_before() {
     fi
     record_gate "$head"
     ancestor_gate
-    # PREP: the tag, the changelog, SOURCE_TAGS and the notes file, all read at the record commit.
-    prep_gate before yes
+    # PREP: the version, tag, changelog, retire data and notes file, all read at the record commit.
+    prep_check
     # Information only, never a stop: the open pull requests into staging.
     # shortcut: the count is capped at the 100 of the window and never decides anything.
     if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then
@@ -823,7 +721,7 @@ cmd_merge() {
     record_gate "$head"
     [ "$RC_COMMIT" = "$head" ] || stop select why=head_not_record_commit "pr=$pr" "head=${head:0:8}" "commit=${RC_COMMIT:0:8}"
     ancestor_gate
-    prep_gate merge no
+    prep_check --skip-tag
     if [ "$review" != APPROVED ]; then
         stop review why="${review:-none}" "pr=$pr" "head=${head:0:8}" \
             "msg=this pull request needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run /sc:release $VERSION again"
@@ -945,7 +843,7 @@ cmd_tag() {
     record_gate "$c"
     [ "$RC_COMMIT" = "$c" ] || stop record why=head_moved "commit=${RC_COMMIT:0:8}" "merged_head=${c:0:8}"
     # The tag is permanent: in MERGED the prep legs (all but the tag-absent leg) stop before the tag.
-    [ "$ST_WORD" != MERGED ] || prep_gate tag no
+    [ "$ST_WORD" != MERGED ] || prep_check --skip-tag
     checks "$MP_NUM" "$MP_HEAD"
     # The remote tag is read last, after the record and CI checks. `state` found no tag in MERGED,
     # so a tag listed now appeared while this run read: that is a failed read, never a go-ahead

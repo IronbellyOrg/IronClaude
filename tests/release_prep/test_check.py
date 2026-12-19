@@ -1,9 +1,5 @@
 """check: the nine legs, the merge-commit read and the PREP_MERGED line."""
 
-import re
-import shutil
-import subprocess
-
 import pytest
 
 from tests.release_prep.conftest import DEV, ROOT, SHA, rp
@@ -293,34 +289,64 @@ def test_check_accepts_base_or_pr_but_not_both(world):
     assert stop.value.code == 2
 
 
-PROMOTE_SH = (
-    ROOT / "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh"
+AT_LEGS = tuple(leg for leg in LEGS if leg not in ("entries_kept", "scope"))
+
+
+def _at_world(world, **over):
+    """A prepared commit SHA; the working tree is emptied, so only the commit can be read."""
+    prep(world, **over)
+    world.working = {}
+
+
+def test_at_passes_a_prepared_commit_on_the_seven_legs_that_need_no_base(world, call):
+    _at_world(world)
+    code, last, out = call("check", "6.2.0", "--at", SHA)
+    assert code == 0 and last.startswith(
+        f"RELEASE_PREP CHECKED_OK version=6.2.0 base={DEV} commit={SHA} "
+    )
+    assert _legs_in(out) == {name: "pass" for name in AT_LEGS}
+    assert world.generator_calls()[-1][-2:] == ["--ref", SHA]
+    # with no version typed it is read from pyproject.toml at the commit
+    assert call("check", "--at", SHA)[1] == last
+
+
+@pytest.mark.parametrize("leg", AT_LEGS)
+def test_at_each_applicable_leg_can_be_the_first_failing_leg(leg, world, call):
+    mutate, over, _base = BREAKS[leg]
+    _at_world(world, **over)
+    if mutate:
+        mutate(world)
+    code, last, out = call("check", "6.2.0", "--at", SHA)
+    assert code == 1 and f" commit={SHA} leg={leg} " in last
+    assert set(_legs_in(out)) == set(AT_LEGS)
+    assert _legs_in(out)[leg] == "fail"
+
+
+def test_at_skip_tag_leaves_out_tag_absent_and_a_taken_tag_fails_it_otherwise(
+    world, call
+):
+    names = 'SOURCE_TAGS = ("v5.0.0", "v6.1.0", "v6.2.0",)\n'
+    _at_world(world, **{"src/superclaude/cli/install_retired_data.py": names})
+    _tag_taken(world)
+    code, last, _ = call("check", "6.2.0", "--at", SHA)
+    assert code == 1 and " leg=tag_absent " in last
+    code, last, out = call("check", "6.2.0", "--at", SHA, "--skip-tag")
+    assert code == 0 and "CHECKED_OK" in last and "tag_absent" not in _legs_in(out)
+
+
+@pytest.mark.parametrize(
+    "pyproject",
+    ["", 'name = "x"\n', 'version = "6.3.0rc1"\n'],
+    ids=["empty", "none", "rc"],
 )
-
-
-def _promote_unreleased_count(changelog):
-    """Run the real Case 1 awk program of promote.sh on ``changelog``; return its count."""
-    text = PROMOTE_SH.read_text(encoding="utf-8")
-    program = re.search(r"CHANGELOG\.md \| awk '\n(.*?)'\)", text, re.S).group(1)
-    out = subprocess.run(
-        ["awk", program], input=changelog, capture_output=True, text=True, check=True
-    )
-    return int(out.stdout)
-
-
-@pytest.mark.skipif(shutil.which("awk") is None, reason="awk is needed")
-@pytest.mark.parametrize("body", ["", "### New\n", "<!-- x -->\n", "- x\n"])
-def test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check(body):
-    """The join test of line 4 of release-testing: the awk program of promote.sh (read from
-    the script, not copied) and _leg_unreleased_empty give the same answer. The refusal
-    itself is tested in tests/skills/test_release_testing_promote.py
-    (test_unreleased_rule_matches_release_prep)."""
-    changelog = GOOD["CHANGELOG.md"].replace(
-        "[Unreleased]\n", f"[Unreleased]\n{body}", 1
-    )
-    ok, _ = rp._leg_unreleased_empty({"get": lambda _path: changelog})
-    assert (_promote_unreleased_count(changelog) == 0) == ok
-    assert ok == (body == "")
+def test_at_without_a_usable_version_ends_in_version_files_before_any_leg(
+    pyproject, world, call
+):
+    _at_world(world)
+    world.at_ref[SHA]["pyproject.toml"] = pyproject
+    code, last, out = call("check", "--at", SHA)
+    assert code == 1 and f" commit={SHA} leg=version_files " in last
+    assert _legs_in(out) == {}
 
 
 POST_CUT = GOOD[
@@ -722,3 +748,74 @@ def test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_le
     for line in lines:
         prep(world, **{"docs/releases/v6.2.0.md": f"# 6.2.0\n{line}\n"})
         assert _legs_in(call("check", "6.2.0")[2])["notes"] == "fail", line
+
+
+# the writer (scripts/release_prep_write.py) on a real repository: see conftest `writer_repo`
+
+
+def _writer_prep(w):
+    """The whole prep: the writer's edit, the notes (the one hand edit), the prep commit."""
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 0
+
+
+def _writer_state(w):
+    return (
+        w.git("rev-parse", "HEAD"),
+        w.git("status", "--porcelain"),
+        [
+            (w.repo / path).read_bytes()
+            for path in (*rp.PREP_PATHS, rp._notes_path("6.2.0"))
+        ],
+    )
+
+
+def test_writer_twice_passes_prep_check(writer_repo):
+    w = writer_repo
+    _writer_prep(w)
+    assert rp.main(["check", "6.2.0", "--base", w.base]) == 0  # all nine legs
+    changelog = (w.repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert (
+        changelog.count("Read the [6.2.0 release notes](docs/releases/v6.2.0.md).") == 1
+    )
+    assert changelog.count("- an entry") == 2
+    done = _writer_state(w)
+    _writer_prep(w)  # a rerun after a stop changes nothing that is done
+    assert _writer_state(w) == done
+
+
+def test_writer_prep_commit_stays_in_scope(writer_repo):
+    w = writer_repo
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    w.put(".dev/tasks/x/x.md", "task\n")
+    w.git("add", ".dev/tasks")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 0
+    committed = set(w.git("show", "--name-only", "--format=", "HEAD").split())
+    assert committed == {*rp.PREP_PATHS, "docs/releases/v6.2.0.md"}
+    assert w.git("diff", "--cached", "--name-only").split() == [".dev/tasks/x/x.md"]
+
+
+def test_writer_stops_on_a_hook_error_and_on_a_hook_that_changes_files(
+    writer_repo, capfd
+):
+    w = writer_repo
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    head = w.git("rev-parse", "HEAD")
+    hook = w.repo / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\necho hook said no >&2\nexit 1\n", encoding="utf-8")
+    hook.chmod(0o755)
+    assert w.run("commit", "6.2.0", "--base", w.base) == 1  # git's own error stops it
+    assert w.git("rev-parse", "HEAD") == head
+    err = capfd.readouterr().err
+    assert "hook said no" in err and "git commit failed" in err
+    hook.write_text("#!/bin/sh\necho hooked > docs/hooked.md\n", encoding="utf-8")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 1  # a hook wrote a file
+    assert "a hook changed files" in capfd.readouterr().err
+    hook.unlink()
+    assert (
+        w.run("commit", "6.2.0", "--base", w.base) == 1
+    )  # a rerun stops on that file too
+    assert "a hook changed files" in capfd.readouterr().err
