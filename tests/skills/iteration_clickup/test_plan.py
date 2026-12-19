@@ -28,6 +28,17 @@ def test_the_iteration_shaped_plan_has_the_counts_of_the_real_one(tmp_path):
     )
 
 
+def test_the_planning_skills_other_feature_is_a_feature_named_other(tmp_path):
+    run = planrun.build_planning_run(tmp_path / "run")
+    path = run / "plan" / "map.json"
+    text = path.read_text(encoding="utf-8").replace('"beta"', '"other"')
+    path.write_text(
+        text, encoding="utf-8"
+    )  # the planning skill puts work that fits no feature there
+    plan = plan_lib.read_plan(run, ID)
+    assert {f["id"]: f["name"] for f in plan["features"]}["other"] == "Other"
+
+
 def test_a_plan_of_another_iteration_or_no_folder_is_refused(tmp_path):
     with pytest.raises(plan_lib.PlanError, match="iteration id"):
         plan_lib.read_plan(planrun.build_planning_run(tmp_path / "run"), "another-id")

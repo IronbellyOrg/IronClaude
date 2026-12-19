@@ -1,8 +1,8 @@
-Status: complete except two open items: the dry run on the planning skill's real plan, and the work package is not archived (final review returned issues about saved review prompts, see "Not verified")
+Status: complete except two open items: the work package is not archived (final review returned issues about saved review prompts), and three bot findings are left open by the cap (see "Pull request" and "Not verified")
 
 # Result: strip the iteration ClickUp skill and finish it
 
-Written by the supervised builder for the general IronFlow coordinator session. Worktree `iteration-clickup-build-c2`, branch `clayphi/iteration-clickup-build-c2`, issue 1360. Brief: `/home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-and-finish-clickup.md`. No pull request is open: the coordinator orders it after review.
+Written by the supervised builder for the general IronFlow coordinator session. Worktree `iteration-clickup-build-c2`, branch `clayphi/iteration-clickup-build-c2`, issue 1360. Brief: `/home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-and-finish-clickup.md`. Pull request 1481 is open (see "Pull request").
 
 ## In plain words
 
@@ -12,7 +12,7 @@ What each answer does: No answer needed. The coordinator reviews, then orders th
 
 Risks: a real create (not a dry run) has never been run against ClickUp, by order. Everything it does is tested on a stateful fake of ClickUp and on a dry run against live reads.
 
-A rerun on the planning skill's real plan follows: when its plan folder exists the coordinator sends it, I run the dry run once on it, amend this file and push again.
+The dry run on the planning skill's real plan is done (see "The dry run and the fixes"): it found one real mismatch (the planning skill's `other` feature), fixed in this pull request.
 
 ## What was stripped
 
@@ -44,6 +44,15 @@ Which run this is: a rehearsal, because the planning builder's real dry-run plan
 - `apply --dry-run`: 44 listed calls (5 creates, then comments and closes), `writes_sent=0`. No ClickUp write and no GitHub write of any kind happened.
 - What it found: the text check refused my one-sentence filler (correct; two sentences passed). Nothing in the scripts failed against live data. Earlier rehearsals and reviews found and fixed these before this run: the task order in the Iteration 4 replay, the Department drop-down compared by option id or order index, the preview now printing the exact approval lines, the result block printed on every stop, `--resend` accepting the key the stop prints, a closed old item with an unresolved story now left alone, and plan refusals naming the story, task or person.
 - Things to expect on the real run: the hand-made list is long (94 offers), and closed older-iteration items that link previous stories get a comment. `due_local_time` (10:00) and the person ids `clay` and `ryan` in the team file are guesses until the real plan shows its time zone and people.
+
+### The dry run on the planning skill's real plan (the one that counts)
+
+Plan: the planning skill's run folder `iteration-plan/runs/iteration-5-20261219-0041` (Iteration 5, id `955c1297`, built on live GitHub, stopped at its approval brief). Followed `SKILL.md` step by step with the real team file and the Iteration 4 handoff folder as the previous iteration. Live reads only. No ClickUp write and no GitHub write. The planning run folder was not changed: a checksum of all its files was the same before and after.
+
+- **First run failed, and that was a real mismatch.** `intake` stopped with `E-CLK-PLAN`: the plan has a feature `other` (2 stories: the planning skill's own bucket for work that fits no feature) that its `config.lock.json` does not list, and my reader refused a feature with no name. Fixed in `plan.py` (that feature is named "Other", the name the planning skill itself uses) with a test (`test_the_planning_skills_other_feature_is_a_feature_named_other`). Nothing else in the planning files mismatched: `facts.json`, `config.lock.json`, `plan/map.json` and `keys.tsv` read as expected.
+- **Rerun, clean:** `intake` 18 features, 27 tasks, 147 issues; `read` 367 ClickUp tasks, 196 GitHub issues, 0 failures; `derive` 45 items to create, 0 already there, 22 old items, 47 hand-made tasks, 0 unresolved stories; the text step passed (I filled the 45 blocks with generic placeholder sentences, so the text is not real content); `preview` waited with the exact approval lines (45 creates, 22 settle actions, 94 hand-made offers, 0 findings); `apply --dry-run` listed 84 calls (45 creates, 22 comments, 17 closes) and sent no write. The due date came out as 4 January 2027 at 10:00 America/Chicago (the plan's time zone), 16:00 UTC; the people `clay` and `ryan` match the team file.
+- **One thing to settle before a real create:** the preview says the items go in the list named "Sprint 4 (7/13 - 7/31)". That is the list id I put in the team file as a guess. It looks like an old sprint list, not an Iteration 5 list. Confirm or change `list_id` in `~/.config/superclaude/iteration-clickup.json` before any real apply.
+- Cleaned up: my dry-run run folder deleted (the state folder is empty), scratch files deleted.
 
 ## Cleanup
 
@@ -98,7 +107,7 @@ What the bots found and what I did (two reviewers: Codex and Augment; the run ma
 - The final reviewer also raised one risk, which I fixed with a test: the lookup of the newest earlier run sorted run folders by name, which starts with the iteration id, so `iteration-9` would have beaten `iteration-10`. It now sorts by the time stamp at the end of the run id.
 
 - A real create (not a dry run) against ClickUp. By order, no write was made; creates, read-back and the lost-reply rerun are tested only on the stateful fake.
-- The dry run on the planning skill's real plan (open, see above). Whether the planning skill's close calls `--plan-run` exactly as written here: I found no call text in the planning skill, so the form is checked only against this skill's own parser.
+- Whether the planning skill's close calls `--plan-run` exactly as written here: I found no call text in the planning skill, so the form is checked only against this skill's own parser. The text of the 45 items in the real-plan dry run was generic filler, so the quality of the written item text is not tested against live GitHub titles.
 - `/sc:reflect` on the plan was skipped for speed by Clay's order (recorded in `return-contract.yaml`). The per-task reviews ran after the build against one start snapshot for all nine tasks (not one snapshot per task), three rounds at most. Minor, non-blocking notes were not written to per-task notes files: T6 (a few unused leftovers in `loader.py`, `fake_clickup.py` and `planrun.py` helpers) and T5 (`E-CLK-RESEND` has no row in the SKILL.md error table; "with none, the run stops" can be misread as `--previous none`).
 - The plan listed a `templates/texts.md`; it was not built because the text-file layout lives in `refs/texts.md` and `SKILL.md` lists exactly the files that exist.
 - `docs/designs/sc-iteration-plan.md` is left untouched (the planning builder removes or replaces it, by the coordinator's order), so it still names the deleted brainstorm folder at two lines until that change lands. `docs/testing/release/G07-issue-pipeline.md` is edited by both builders; the second pull request to merge takes in the first (the coordinator's order).

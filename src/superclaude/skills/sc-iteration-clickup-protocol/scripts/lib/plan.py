@@ -99,6 +99,9 @@ def read_plan(plan_run, iteration_id):
         )
         for f in _get(config, "features", list, "config.lock.json")
     }
+    names.setdefault(
+        "other", "Other"
+    )  # the planning skill's own bucket for work that fits no feature
     plan = _json(run, "plan/map.json")
     repos, rows = _keys(run), _get(plan, "stories", dict, "plan/map.json")
     features = []
