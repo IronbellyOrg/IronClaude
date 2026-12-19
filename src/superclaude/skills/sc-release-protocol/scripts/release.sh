@@ -855,7 +855,7 @@ cmd_close() {
     url=$(release_url) || fail close why=release_failed
     # The merge-back of this release is the oldest merged REL to DEV pull request whose merge commit
     # holds the release merge; a later release's merge-back also holds it but is never the oldest.
-    mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 30 --json number,mergeCommit 2>/dev/null) ||
+    mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 1000 --json number,mergeCommit 2>/dev/null) ||
         fail close why=gh_failed
     mpr=$(printf '%s' "$mpr" | jq -r 'sort_by(.number)[] | "\(.number) \(.mergeCommit.oid // "")"' 2>/dev/null |
         while read -r n oid; do
