@@ -237,4 +237,7 @@ def test_a_group_run_uses_the_throwaway_install_and_leaves_the_real_home(fx):
     )
     assert not Path(install_home).parent.parent.exists()  # the install root is removed
     assert fx.ran.exists() and not fx.mark.exists()  # NOT RUN steps stay unrun
+    evidence = fx.evidence.read_text()  # what the session must still run is listed
+    assert "not run: cmd: second: its reuse: part, the session runs it" in evidence
+    assert "not run: Step 3 - pointer only: no fenced Do block" in evidence
     shutil.rmtree(Path(install_home).parent.parent, ignore_errors=True)
