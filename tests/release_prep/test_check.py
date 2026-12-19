@@ -334,6 +334,21 @@ def test_at_skip_tag_leaves_out_tag_absent_and_a_taken_tag_fails_it_otherwise(
     assert code == 0 and "CHECKED_OK" in last and "tag_absent" not in _legs_in(out)
 
 
+@pytest.mark.parametrize(
+    "pyproject",
+    ["", 'name = "x"\n', 'version = "6.3.0rc1"\n'],
+    ids=["empty", "none", "rc"],
+)
+def test_at_without_a_usable_version_ends_in_version_files_before_any_leg(
+    pyproject, world, call
+):
+    _at_world(world)
+    world.at_ref[SHA]["pyproject.toml"] = pyproject
+    code, last, out = call("check", "--at", SHA)
+    assert code == 1 and f" commit={SHA} leg=version_files " in last
+    assert _legs_in(out) == {}
+
+
 POST_CUT = GOOD[
     "CHANGELOG.md"
 ]  # a base that already holds the [6.2.0] cut (a fix PR's first parent)
