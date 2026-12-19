@@ -32,7 +32,8 @@
 #           git_old gh_failed no_origin upstream_origin (generic, shared by every subcommand).
 # Contract: no stdin read, no prompt. check changes no remote and no ref: it runs
 #           git fetch --no-tags origin (remote-tracking copies only), read-only git calls
-#           and one read of a gh api path under repos/<R>/. Its line 4 is one call of the
+#           and one read of a gh api path under repos/<R>/.
+#           Its line 4 is one call of the
 #           scripts/release_prep.py (check --at) that X holds, run in a private detached
 #           checkout of X under ${TMPDIR:-/tmp} that is removed again; that call fetches
 #           origin with tags: the release tags land in local refs/tags, nothing else changes.
