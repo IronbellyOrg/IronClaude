@@ -16,8 +16,10 @@
 #        cross-cutting entry), each block's output and exit code in files next to the evidence file
 #        (<evidence file>.out/). A group row first installs the candidate with
 #        docs/testing/release/e2e-install.sh --scenario INSTALL and runs every tier with the HOME and PATH of
-#        that install (both under env -i, with only HOME, PATH, LANG and TERM, so no session secret reaches
-#        candidate code); a cross-cutting row runs as written, in the session's environment (its steps
+#        that install (both under env -i, with only HOME, PATH, LANG and TERM, so no exported token, key or
+#        agent socket of the session reaches candidate code; the install script still sees the real HOME,
+#        which it must measure for REAL_HOME_UNCHANGED, and refs/run.md says the throwaway HOME is no
+#        sandbox); a cross-cutting row runs as written, in the session's environment (its steps
 #        carry their own env -i where they need it, and C1 needs the session's gh login).
 #        It writes the evidence file in the form record.sh result accepts, except that line 1 keeps
 #        {{VERDICT}}: the session compares each output with the step's expected result, sets the
@@ -180,7 +182,8 @@ cmd_run() {
         printf 'who: run-test.sh run, %s\n' "$where"
     } >"$WORK/head"
     if [ "$GROUP" = 1 ]; then
-        # The candidate's own install script and its test blocks get only HOME, PATH, LANG and TERM: no token, key or agent socket.
+        # The candidate's install script and its test blocks get no exported token, key or agent socket (only HOME, PATH,
+        # LANG, TERM). The install script keeps the real HOME: it measures it for REAL_HOME_UNCHANGED.
         (cd "$co" && env -i "HOME=$HOME" "PATH=$PATH" LANG=C.UTF-8 TERM=dumb bash docs/testing/release/e2e-install.sh --scenario INSTALL --candidate "$X" </dev/null) >"$out/install.out" 2>&1
         rc=$?
         INSTALL_ROOT=$(sed -n 's/^ROOT=//p' "$out/install.out" | head -n 1)
