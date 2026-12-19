@@ -19,6 +19,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "release_prep.py"
 
+# The script imports its sibling generator by name, as it does when it is run as a file.
+sys.path.insert(0, str(ROOT / "scripts"))
+
 _spec = importlib.util.spec_from_file_location("release_prep", SCRIPT)
 rp = importlib.util.module_from_spec(_spec)
 sys.modules["release_prep"] = rp
@@ -53,7 +56,7 @@ def git_listing(paths: list[str], argv: list[str]) -> str:
     return "".join(f"{quoted(path)}\n" for path in paths)
 
 
-CHANGELOG_PREP_OPEN = "# Changelog\n\n## [Unreleased]\n\n### New\n- an entry\n\n## [6.1.0] - 2026-11-01\n- old\n"
+CHANGELOG_PREP_OPEN = "# Changelog\n\n## [Unreleased]\n\n### New: a thing\n- an entry\n\n## [6.1.0] - 2026-11-01\n- old\n"
 
 
 class World:
@@ -80,6 +83,8 @@ class World:
         # The exit code of the retire-data generator run with --check: 0 up to date, 1 out of
         # date, 2 or more could not run. The fake never runs it; a test sets the code.
         self.generator_exit = 0
+        # The shipped (commands, skills, agents) names per ref; a ref not listed ships nothing.
+        self.shipped: dict[str, tuple[set, set, set]] = {}
         # Paths the index holds (diff --cached) and paths a merge commit changed (diff <c>^1 <c>).
         self.staged: list[str] = []
         self.merge_paths: list[str] = []
@@ -168,6 +173,9 @@ def world(monkeypatch):
     w = World()
     monkeypatch.setattr(rp, "_run", w.run)
     monkeypatch.setattr(rp, "_read", lambda path: w.working.get(path))
+    monkeypatch.setattr(
+        rp, "_shipped", lambda ref: w.shipped.get(ref, (set(), set(), set()))
+    )
     return w
 
 
@@ -221,7 +229,7 @@ def writer_repo(tmp_path, monkeypatch):
     git("branch", STG)
     put(
         "CHANGELOG.md",
-        "# Changelog\n\n## [Unreleased]\n\n### New\n- an entry\n- an entry\n\n"
+        "# Changelog\n\n## [Unreleased]\n\n### New: a thing\n- an entry\n- an entry\n\n"
         "## [6.1.0] - 2026-11-01\n- old\n",
     )
     git("commit", "-qam", "an entry")

@@ -138,7 +138,15 @@ def test_py310_the_script_parses_as_python_3_10_and_imports_no_tomllib():
         )
     }
     assert "tomllib" not in imported and "tomli" not in imported
-    assert imported <= {"argparse", "json", "re", "subprocess", "sys", "__future__"}
+    assert imported <= {
+        "argparse",
+        "json",
+        "re",
+        "subprocess",
+        "sys",
+        "__future__",
+        "gen_retired_install_data",  # the sibling script, standard library as well
+    }
 
 
 def test_no_branch_name_the_script_types_no_concrete_branch_name():

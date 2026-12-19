@@ -1,8 +1,10 @@
 """propose: the fifteen refusal tokens, the order of reads and the resume words."""
 
+import subprocess
+
 import pytest
 
-from tests.release_prep.conftest import DEV, REL, rp
+from tests.release_prep.conftest import DEV, REL, ROOT, rp
 
 REFUSAL_TOKENS = (
     "no_role",
@@ -363,19 +365,72 @@ def test_a_failed_tag_listing_is_a_stop_not_an_empty_list(world, call):
     assert "token=tag_list_failed" in call("propose", "6.2.0")[1]
 
 
-def test_propose_readonly_no_version_prints_facts_and_picks_none(world, call):
-    world.working["CHANGELOG.md"] = (
-        "## [Unreleased]\n### New: a\n- x\n### Breaking: b\n- y\n## [6.1.0] - x\n### Breaking: old\n"
-    )
+def test_propose_readonly_no_version_picks_one_by_the_rule_and_prints_why(world, call):
+    world.shipped["v6.1.0"] = ({"tdd"}, set(), set())  # a command users type is gone
     code, last, out = call("propose")
     assert code == 0
-    assert "current version: 6.1.0" in out and "newest release tag: v6.1.0" in out
-    assert (
-        "1 Breaking, 1 New, 2 in all" in out
-    )  # the Breaking heading of 6.1.0 is not counted
-    assert "candidates: 6.1.1 (patch), 6.2.0 (minor), 7.0.0 (major)" in out
-    assert last.startswith("RELEASE_PREP PROPOSED base=" + DEV)
-    assert last.endswith("run /sc:release-prep X.Y.Z")
+    assert "proposed 7.0.0 (part X): removed commands tdd" in out
+    assert last.startswith("RELEASE_PREP PROPOSED version=7.0.0 base=" + DEV)
+
+
+def test_an_unlabelled_heading_is_named_and_no_version_is_picked(world, call):
+    world.at_ref[f"origin/{DEV}"]["CHANGELOG.md"] = (
+        "## [Unreleased]\n### Added: x\n- y\n## [6.1.0] - x\n"
+    )
+    code, last, out = call("propose")
+    assert code == 1 and " token=unlabelled_heading " in last
+    assert "### Added: x" in out and "proposed" not in out and "version=" not in last
+
+
+@pytest.mark.parametrize(
+    ("newest", "then", "now", "heads", "expect"),
+    [
+        ((6, 1, 0), ({"a"}, set(), set()), (set(),) * 3, [], ("7.0.0", "X")),
+        ((6, 1, 0), (set(), set(), {"a"}), (set(),) * 3, [], ("6.2.0", "Y")),
+        ((6, 1, 0), (set(),) * 3, (set(),) * 3, ["### Fixed: a"], ("6.1.1", "Z")),
+        # no roll over: a minor part after 6.9.0 is 6.10.0
+        ((6, 9, 0), (set(),) * 3, (set(),) * 3, ["### New: a"], ("6.10.0", "Y")),
+        # the cutoff: 19 headings that are not Fixed give Y, 20 give X
+        ((6, 1, 0), (set(),) * 3, (set(),) * 3, ["### New: a"] * 19, ("6.2.0", "Y")),
+        ((6, 1, 0), (set(),) * 3, (set(),) * 3, ["### New: a"] * 20, ("7.0.0", "X")),
+    ],
+)
+def test_pick_raises_the_part_the_rule_gives(newest, then, now, heads, expect):
+    assert rp._pick(newest, then, now, heads)[:2] == expect
+
+
+# (release, the release before it, the ref of the release, the part the rule gives, a reason).
+# Past headings carry no labels, so a heading counts unless it starts with Fixed. The rule differs
+# from what shipped for 6.1.0 (shipped as a minor), 6.4.0 (shipped as a minor) and 6.4.1 (shipped
+# as a patch). 6.5.0 is read at its prep commit because its tag is not made yet; 5.0.0 follows v3.9
+# because there is no tag for 4.3.5.
+REPLAY = [
+    ("5.0.0", "v3.9", "v5.0.0", "X", "1 Breaking heading"),
+    ("6.0.0", "v5.0.0", "v6.0.0", "X", "removed commands"),
+    ("6.1.0", "v6.0.0", "v6.1.0", "X", "removed commands tdd"),
+    ("6.4.0", "v6.1.0", "v6.4.0", "X", "3 Breaking heading"),
+    ("6.4.1", "v6.4.0", "v6.4.1", "Y", "added commands handoff"),
+    (
+        "6.5.0",
+        "v6.4.1",
+        "52558486afbb39c5121f05ac8253f997058fe8a2",
+        "Y",
+        "added commands iteration-clickup",
+    ),
+]
+
+
+@pytest.mark.parametrize(("version", "before", "ref", "part", "reason"), REPLAY)
+def test_the_rule_replayed_on_past_releases(
+    version, before, ref, part, reason, monkeypatch
+):
+    monkeypatch.chdir(ROOT)
+    for name in (before, ref):
+        if subprocess.run(["git", "cat-file", "-e", name]).returncode:
+            pytest.skip(f"{name} is not present (shallow clone or no tags fetched)")
+    heads = rp._heads(rp._show(ref, "CHANGELOG.md"), version)
+    got = rp._pick((0, 0, 0), rp._shipped(before), rp._shipped(ref), heads)
+    assert got[1] == part and reason in got[2]
 
 
 def test_pr_flag_without_a_version_is_a_usage_error(world):
@@ -508,4 +563,4 @@ def test_an_archive_only_tag_list_is_refused_not_proposed(argv, world, call):
     world.tag_text = ARCHIVE_ONLY
     code, last, out = call(*argv)
     assert code == 1 and " token=tag_list_failed " in last
-    assert "candidates:" not in out and "0.0.0" not in out and "PROPOSED" not in last
+    assert "0.0.0" not in out and "PROPOSED" not in last
