@@ -769,3 +769,22 @@ def test_writer_prep_commit_stays_in_scope(writer_repo):
     committed = set(w.git("show", "--name-only", "--format=", "HEAD").split())
     assert committed == {*rp.PREP_PATHS, "docs/releases/v6.2.0.md"}
     assert w.git("diff", "--cached", "--name-only").split() == [".dev/tasks/x/x.md"]
+
+
+def test_writer_stops_on_a_hook_error_and_on_a_hook_that_changes_files(
+    writer_repo, capfd
+):
+    w = writer_repo
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    head = w.git("rev-parse", "HEAD")
+    hook = w.repo / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\necho hook said no >&2\nexit 1\n", encoding="utf-8")
+    hook.chmod(0o755)
+    assert w.run("commit", "6.2.0", "--base", w.base) == 1  # git's own error stops it
+    assert w.git("rev-parse", "HEAD") == head
+    err = capfd.readouterr().err
+    assert "hook said no" in err and "git commit failed" in err
+    hook.write_text("#!/bin/sh\necho hooked > docs/hooked.md\n", encoding="utf-8")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 1  # a hook wrote a file
+    assert "a hook changed files" in capfd.readouterr().err

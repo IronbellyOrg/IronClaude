@@ -143,6 +143,7 @@ def commit(version: str, base: str) -> int:
         return 1
     # The pathspec form leaves staged task files under .dev/tasks/ staged and out of the commit.
     _git("commit", "-m", rp.TITLE_PREFIX + version, "--", *paths, show=True)
+    _no_hook_changes()
     print("release_prep_write: prep commit made")
     return 0
 
@@ -170,6 +171,13 @@ def _docs_paths() -> tuple[list[str], list[str]]:
     )
 
 
+def _no_hook_changes() -> None:
+    """A commit that succeeded leaves no changed path outside .dev/; one left means a hook
+    wrote files, which must stop the call and never reach the docs commit."""
+    if _docs_paths()[0]:
+        raise _GitError("a hook changed files after the commit; the commit stands")
+
+
 def commit_docs(version: str, base: str) -> int:
     done = rp._docs_commit(base.removeprefix("origin/"), version)
     if done is None:
@@ -188,6 +196,7 @@ def commit_docs(version: str, base: str) -> int:
     if rp.main(["check", version, "--base", base, "--docs"]):
         return 1
     _git("commit", "-m", rp.DOCS_TITLE_PREFIX + version, "--", *commit_paths, show=True)
+    _no_hook_changes()
     print("release_prep_write: docs commit made")
     return 0
 
