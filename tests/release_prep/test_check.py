@@ -748,3 +748,74 @@ def test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_le
     for line in lines:
         prep(world, **{"docs/releases/v6.2.0.md": f"# 6.2.0\n{line}\n"})
         assert _legs_in(call("check", "6.2.0")[2])["notes"] == "fail", line
+
+
+# the writer (scripts/release_prep_write.py) on a real repository: see conftest `writer_repo`
+
+
+def _writer_prep(w):
+    """The whole prep: the writer's edit, the notes (the one hand edit), the prep commit."""
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 0
+
+
+def _writer_state(w):
+    return (
+        w.git("rev-parse", "HEAD"),
+        w.git("status", "--porcelain"),
+        [
+            (w.repo / path).read_bytes()
+            for path in (*rp.PREP_PATHS, rp._notes_path("6.2.0"))
+        ],
+    )
+
+
+def test_writer_twice_passes_prep_check(writer_repo):
+    w = writer_repo
+    _writer_prep(w)
+    assert rp.main(["check", "6.2.0", "--base", w.base]) == 0  # all nine legs
+    changelog = (w.repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert (
+        changelog.count("Read the [6.2.0 release notes](docs/releases/v6.2.0.md).") == 1
+    )
+    assert changelog.count("- an entry") == 2
+    done = _writer_state(w)
+    _writer_prep(w)  # a rerun after a stop changes nothing that is done
+    assert _writer_state(w) == done
+
+
+def test_writer_prep_commit_stays_in_scope(writer_repo):
+    w = writer_repo
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    w.put(".dev/tasks/x/x.md", "task\n")
+    w.git("add", ".dev/tasks")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 0
+    committed = set(w.git("show", "--name-only", "--format=", "HEAD").split())
+    assert committed == {*rp.PREP_PATHS, "docs/releases/v6.2.0.md"}
+    assert w.git("diff", "--cached", "--name-only").split() == [".dev/tasks/x/x.md"]
+
+
+def test_writer_stops_on_a_hook_error_and_on_a_hook_that_changes_files(
+    writer_repo, capfd
+):
+    w = writer_repo
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    head = w.git("rev-parse", "HEAD")
+    hook = w.repo / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\necho hook said no >&2\nexit 1\n", encoding="utf-8")
+    hook.chmod(0o755)
+    assert w.run("commit", "6.2.0", "--base", w.base) == 1  # git's own error stops it
+    assert w.git("rev-parse", "HEAD") == head
+    err = capfd.readouterr().err
+    assert "hook said no" in err and "git commit failed" in err
+    hook.write_text("#!/bin/sh\necho hooked > docs/hooked.md\n", encoding="utf-8")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 1  # a hook wrote a file
+    assert "a hook changed files" in capfd.readouterr().err
+    hook.unlink()
+    assert (
+        w.run("commit", "6.2.0", "--base", w.base) == 1
+    )  # a rerun stops on that file too
+    assert "a hook changed files" in capfd.readouterr().err

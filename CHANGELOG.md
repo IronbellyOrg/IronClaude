@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: /sc:release-prep makes its fixed edits and commits with a script (issue 1474)
+
+- The new `scripts/release_prep_write.py` sets the version in the two version files, cuts the changelog, regenerates the retire data, and makes the prep commit and the docs commit. The prep skill now calls it, so the session writes only the release notes.
+
 ### Changed: release prep checks live in one copy, `scripts/release_prep.py` (issue 1473)
 
 - `scripts/release_prep.py` has a new mode, `check [X.Y.Z] --at <commit> [--skip-tag]`. It reads the files of one commit with `git show` and runs the seven checks that need no base commit (the version files, `[Unreleased]`, the release section, the tag, the retire data and the notes page). With no version typed it reads the version from `pyproject.toml` at the commit. `--skip-tag` leaves out the tag check.

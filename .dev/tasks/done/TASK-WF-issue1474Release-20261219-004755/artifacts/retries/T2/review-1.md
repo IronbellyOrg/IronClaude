@@ -1,0 +1,9 @@
+9fa7d9300a990bf11231a08879c521b9c95d1413 tree=cee26b64b36ba29a157d8213151cc1c64b7798c8
+T2.AC1 met scripts/release_prep_write.py:134,174 (pathspec commit; .dev/ dropped at :155; byte check at :165)
+T2.AC2 met scripts/release_prep_write.py:124,129,131,134 and :165,170,172,174
+T2.AC3 met scripts/release_prep_write.py:126 and :159-164
+T2.AC4 met scripts/release_prep_write.py:114-115,126,129,165,170 and the -z parse at :140-155
+T2.AC5 met scripts/release_prep_write.py:180-195 with scripts/release_prep.py:1194
+F1.1 sev=blocking trigger=B4 ac=scope at=scripts/release_prep_write.py:126 anchor="A git error stops the call: print what git said and return 1" chk=n,n,n,y family=git-error-unchecked fix=check `.returncode` of each captured git call (the status at :126, the status in `_docs_paths` at :142-144, and the `git diff --quiet` at :165, where only 1 means changed and other codes are errors), print the decoded `stderr`, and return 1 covers="A git error stops the call: print what git said and return 1" first=A1 origin=new: `capture=True` hides git's stderr and the return code is never read. A failed `git status` at :126 gives empty stdout, so `commit` prints "already committed" and returns 0. A failed `git status` in `_docs_paths` gives an empty list, which reads as "wrote nothing". A `git diff` error is reported as "changed a file prep owns".
+F1.2 sev=minor trigger=none ac=T2.AC4 at=scripts/release_prep_write.py:170 anchor=none chk=n,n,n,n family=staged-rename-add fix=none needed first=A1 origin=new: when the docs update already staged a rename with `git mv`, `git add -- <new> <old>` fails with "pathspec ... did not match" (git 2.47.3). The call stops safely with no commit. An unstaged rename, which status shows as ` D old` plus `?? new`, works, and so does the commit with both paths. The task brief asks for both sides to be passed, so this follows the brief.
+F1.1 resolved

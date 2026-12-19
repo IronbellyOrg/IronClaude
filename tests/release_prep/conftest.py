@@ -7,8 +7,12 @@ is written outside pytest's temporary folder.
 
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -19,6 +23,13 @@ _spec = importlib.util.spec_from_file_location("release_prep", SCRIPT)
 rp = importlib.util.module_from_spec(_spec)
 sys.modules["release_prep"] = rp
 _spec.loader.exec_module(rp)
+
+# The writer imports release_prep by name, so it is loaded after the line above.
+_spec = importlib.util.spec_from_file_location(
+    "release_prep_write", ROOT / "scripts" / "release_prep_write.py"
+)
+writer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(writer)
 
 DEV, STG, REL = "dev-branch", "stg-branch", "rel-branch"
 SHA = "a" * 40
@@ -158,6 +169,73 @@ def world(monkeypatch):
     monkeypatch.setattr(rp, "_run", w.run)
     monkeypatch.setattr(rp, "_read", lambda path: w.working.get(path))
     return w
+
+
+@pytest.fixture
+def writer_repo(tmp_path, monkeypatch):
+    """A small real repository with a bare origin, release tags and the generator, for the
+    writer tests. The checker's GitHub-origin test is the only fake. Nothing leaves tmp_path."""
+    for key, value in {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@t",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@t",
+    }.items():
+        monkeypatch.setenv(key, value)
+    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", DEV, str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", "-b", DEV, str(repo)], check=True)
+
+    def git(*args):
+        done = subprocess.run(
+            ["git", *args], cwd=repo, check=True, capture_output=True, text=True
+        )
+        return done.stdout
+
+    def put(path, text):
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (repo / path).write_text(text, encoding="utf-8")
+
+    git("remote", "add", "origin", str(origin))
+    put(
+        ".github/branch-roles.conf",
+        f"[roles]\n\tdevelopment = {DEV}\n\tstaging = {STG}\n\trelease = {REL}\n",
+    )
+    put("pyproject.toml", '[project]\nname = "x"\nversion = "6.1.0"\n')
+    put("src/superclaude/__init__.py", '__version__ = "6.1.0"\n')
+    put(
+        "CHANGELOG.md",
+        "# Changelog\n\n## [Unreleased]\n\n## [6.1.0] - 2026-11-01\n- old\n",
+    )
+    put("src/superclaude/cli/install_retired_data.py", 'SOURCE_TAGS = ("v6.0.0",)\n')
+    put("docs/old.md", "old\n")
+    (repo / "scripts").mkdir()
+    shutil.copy(ROOT / "scripts" / "gen_retired_install_data.py", repo / "scripts")
+    git("add", ".")
+    git("commit", "-qm", "release 6.1.0")
+    git("tag", "v6.0.0")
+    git("tag", "v6.1.0")
+    git("branch", REL)
+    git("branch", STG)
+    put(
+        "CHANGELOG.md",
+        "# Changelog\n\n## [Unreleased]\n\n### New\n- an entry\n- an entry\n\n"
+        "## [6.1.0] - 2026-11-01\n- old\n",
+    )
+    git("commit", "-qam", "an entry")
+    git("push", "-q", "origin", DEV, REL, STG, "--tags")
+    git("switch", "-qc", "prep")
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(rp, "_origin", lambda: "o/r")
+    return SimpleNamespace(
+        repo=repo,
+        git=git,
+        put=put,
+        base=f"origin/{DEV}",
+        run=lambda *argv: writer.main(list(argv)),
+    )
 
 
 @pytest.fixture

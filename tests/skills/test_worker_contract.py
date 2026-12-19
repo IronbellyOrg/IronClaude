@@ -3314,11 +3314,6 @@ _CLOSEOUT_REASON = (
     "/sc:closeout is on the never-as-worker list; its pull request and issue reads "
     "and writes run only in the coordinator or person session"
 )
-_RELEASE_PREP_SKILL = "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
-_RELEASE_PREP_REASON = (
-    "/sc:release-prep is on the never-as-worker list; its stage and commit lines run only "
-    "in a person's own session, after the check, and it never pushes or merges"
-)
 _POST_RELEASE_REASON = (
     "/sc:post-release is on the never-as-worker list; its temporary checkout of the tag and its "
     "other git writes run only in a person's own session, where a person confirms each outward step"
@@ -5114,35 +5109,6 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
     ): ("read-only", _RT_MESSAGE),
-    # /sc:release-prep (issue 1321): the stage line and the commit line of the skill, run
-    # only in a person's own session after the early check (the skill pushes and merges nothing).
-    (
-        _RELEASE_PREP_SKILL,
-        "git add",
-        "- Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`",
-    ): ("never-worker", _RELEASE_PREP_REASON),
-    (
-        _RELEASE_PREP_SKILL,
-        "git commit",
-        '- and commit with `git commit -m "chore(release): prepare X.Y.Z"`',
-    ): ("never-worker", _RELEASE_PREP_REASON),
-    (
-        _RELEASE_PREP_SKILL,
-        "git commit",
-        '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`',
-    ): ("never-worker", _RELEASE_PREP_REASON),
-    # The docs stage line and the docs commit line (issue 1374): the second commit of prep, made
-    # only in a person's own session after the docs update and its --docs check.
-    (
-        _RELEASE_PREP_SKILL,
-        "git add",
-        "- Stage what the docs update wrote with `git add -- <paths>`, where `<paths>` are the paths of that `-z` listing, except those under `.dev/`",
-    ): ("never-worker", _RELEASE_PREP_REASON),
-    (
-        _RELEASE_PREP_SKILL,
-        "git commit",
-        '- and commit with `git commit -m "docs(release): sync the docs of X.Y.Z" -- <paths>`',
-    ): ("never-worker", _RELEASE_PREP_REASON),
     # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
     # writer functions (the one pinned merge, the tag push, the temporary checkout).
     (

@@ -3,7 +3,7 @@
 The script repeats two things that exist elsewhere, and a change in one copy alone would
 weaken the release backstop with no test failing:
 
-* the five prep paths (the skill's stage line, the script, FIVE_PATHS of the skill test),
+* the five prep paths (the script and FIVE_PATHS of the skill test; the writer imports them),
 * the branch-role name rules (src/superclaude/cli/branch_roles.py).
 
 The tag, changelog, retire-data and notes checks of release.sh and promote.sh are no longer
@@ -11,50 +11,21 @@ copies: both call ``check --at`` of this script. Nothing is written outside tmp_
 network is used.
 """
 
-import re
-
 import pytest
 
 from superclaude.cli import branch_roles
-from tests.release_prep.conftest import REL, ROOT, STG, rp
+from tests.release_prep.conftest import REL, STG, rp
 from tests.skills.test_release_prep_protocol import FIVE_PATHS
 
-SKILL_MD = ROOT / "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
-
-
 # --- the five prep paths ------------------------------------------------------------------------
-
-
-def _stage_paths(skill_text: str) -> set[str]:
-    """The paths the skill's stage line names (the line with the typed add command)."""
-    line = next(ln for ln in skill_text.splitlines() if "`git add " in ln)
-    found = re.search(r"`git add ([^`]+)`", line)
-    assert found, line
-    return set(found.group(1).split())
 
 
 SCRIPT_PATHS = {*rp.PREP_PATHS, rp._notes_path("X.Y.Z")}
 
 
-def test_the_skill_stage_line_and_the_script_name_the_same_five_paths():
-    assert _stage_paths(SKILL_MD.read_text(encoding="utf-8")) == SCRIPT_PATHS
-
-
-def test_the_skill_stage_line_and_the_skill_test_name_the_same_five_paths():
-    assert _stage_paths(SKILL_MD.read_text(encoding="utf-8")) == set(FIVE_PATHS)
-
-
 def test_the_script_and_the_skill_test_name_the_same_five_paths():
     assert SCRIPT_PATHS == set(FIVE_PATHS)
     assert len(FIVE_PATHS) == 5
-
-
-@pytest.mark.parametrize("dropped", sorted(FIVE_PATHS))
-def test_a_path_dropped_from_the_stage_line_makes_the_comparison_fail(dropped):
-    text = SKILL_MD.read_text(encoding="utf-8").replace(f" {dropped}", "")
-    assert dropped not in _stage_paths(text)
-    assert _stage_paths(text) != SCRIPT_PATHS
-    assert _stage_paths(text) != set(FIVE_PATHS)
 
 
 # --- the branch-role names -------------------------------------------------------------------------

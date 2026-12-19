@@ -5,7 +5,6 @@ the fake world of tests/release_prep, so a text that promises what the script do
 or a page that loses an item the skill names, fails here.
 """
 
-import ast
 import re
 from pathlib import Path
 
@@ -21,7 +20,6 @@ SKILL = SKILL_DIR / "SKILL.md"
 REF = SKILL_DIR / "refs" / "prep-items.md"
 COMMAND = ROOT / "src" / "superclaude" / "commands" / "release-prep.md"
 PAGE = ROOT / "docs" / "developer-guide" / "release-procedure.md"
-WORKER_CONTRACT = ROOT / "tests" / "skills" / "test_worker_contract.py"
 
 CODE = re.compile(r"E-[A-Z]+(?:-[A-Z]+)*")
 
@@ -130,84 +128,6 @@ def test_the_stopped_line_of_the_skill_matches_the_script_shape_for_every_code()
     # and every code of the table is a STOP of the text
     for code in codes:
         assert f"STOP `{code}`" in section(skill, "Error handling"), code
-
-
-# -- the typed lines and the pins of the worker contract (N-11) ------------------------------
-
-
-def pinned_lines() -> list[tuple[str, str]]:
-    """(verb, line) of every pin of the release-prep skill in test_worker_contract.py."""
-    tree = ast.parse(read(WORKER_CONTRACT))
-    return [
-        (ast.literal_eval(node.elts[1]), ast.literal_eval(node.elts[2]))
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Tuple)
-        and len(node.elts) == 3
-        and isinstance(node.elts[0], ast.Name)
-        and node.elts[0].id == "_RELEASE_PREP_SKILL"
-    ]
-
-
-def pin_problems(skill_text: str, pins: list[tuple[str, str]]) -> list[str]:
-    """What differs between the typed bullets of the skill and the pinned strings."""
-    if [verb for verb, _ in pins] != [
-        "git add",
-        "git commit",
-        "git commit",
-        "git add",
-        "git commit",
-    ]:
-        return [
-            "the pins are not stage, commit, pathspec commit, docs stage, docs commit: "
-            f"{pins}"
-        ]
-    stage, commit, pathspec, docs_stage, docs_commit = (line for _, line in pins)
-    lines = [ln.strip() for ln in skill_text.splitlines()]
-    problems = [
-        f"{name} bullet is not in the skill"
-        for name, bullet in (
-            ("stage", stage),
-            ("commit", commit),
-            ("pathspec commit", pathspec),
-            ("docs stage", docs_stage),
-            ("docs commit", docs_commit),
-        )
-        if bullet not in lines
-    ]
-    first_add = next((ln for ln in lines if "git add " in ln), None)
-    first_commit = next((ln for ln in lines if "git commit -m" in ln), None)
-    if first_add != stage:
-        problems.append(
-            "the first git add line of the skill is not the pinned stage bullet"
-        )
-    if first_commit != commit:
-        problems.append(
-            "the first git commit line of the skill is not the pinned commit bullet"
-        )
-    if not problems and not (
-        lines.index(stage)
-        < lines.index(commit)
-        < lines.index(pathspec)
-        < lines.index(docs_stage)
-        < lines.index(docs_commit)
-    ):
-        problems.append(
-            "the stage, commit, pathspec, docs stage and docs commit bullets are out of order"
-        )
-    return problems
-
-
-def test_the_stage_commit_and_pathspec_bullets_equal_the_pinned_strings():
-    pins, skill = pinned_lines(), read(SKILL)
-    assert pin_problems(skill, pins) == []
-    # the guard must see a changed bullet: change each one in a copy of the skill
-    for _, bullet in pins:
-        changed = skill.replace(bullet[2:], bullet[2:] + " --no-verify")
-        assert changed != skill
-        assert pin_problems(changed, pins), bullet
-    # and it must see a changed pin
-    moved = [(verb, line.replace("X.Y.Z", "A.B.C")) for verb, line in pins]
-    assert pin_problems(skill, moved)
 
 
 # -- the error table and the command (N-06, R-03) --------------------------------------------
@@ -339,7 +259,9 @@ def test_the_skill_routes_a_committed_prep_to_the_docs_update_and_a_synced_one_t
     assert "Not a stop" in synced and "Wave 3" in synced
 
 
-def test_the_scope_leg_decides_the_pathspec_commit(run):
+def test_the_scope_leg_passes_staged_task_files_and_says_they_stay_out_of_the_commit(
+    run,
+):
     world = run.world
     prep(world)
     world.staged = [".dev/tasks/to-do/x/x.md", *FIVE]
@@ -347,18 +269,6 @@ def test_the_scope_leg_decides_the_pathspec_commit(run):
     scope = next(ln for ln in out.splitlines() if ln.startswith("CHECK scope"))
     assert scope.startswith("CHECK scope pass")
     assert "task path(s) are staged and must stay out of the prep commit" in scope
-    skill = read(SKILL)
-    pathspec = pinned_lines()[2][1]
-    assert (
-        "when `git diff --cached --name-only` lists a path outside those five"
-        in pathspec
-    )
-    assert pathspec[2:] in skill
-    table = section(skill, "Error handling")
-    assert re.search(
-        r"^\| The scope leg says task paths are staged \| .*pathspec line", table, re.M
-    )
-    assert "pathspec" in section(read(REF), "Part 2: the nine legs of the check")
 
 
 # -- text-only fixes of the skill and the ref (N-03, N-05, N-09, R-07) ------------------------
