@@ -1,0 +1,4 @@
+4dcad4c00d24c485d2b602e58314593a97f65eb4
+A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t7-load-update.md:41-57 ac=scope n,n,n,n keeper-doc: script copy, start line and what keeps the loop up across a machine restart (now written in the artifact)
+A1 r1-1 F1.4 minor .dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t7-load-update.md:7-18 ac=T7.AC1 n,n,n,n load-baseline: no one-session baseline in the artifact; measured afterwards on 19 Dec: one session alone went idle after 9s (five at once: 11 to 15s)
+A1 r1-1 F1.5 minor .dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t7-load-update.md:20-35 ac=T7.AC3 n,n,n,n ac3-statement: the artifact does not state in words that clay/Master and clay/orca-handson were not touched; coder list showed them built 3d6h and 3d1h ago, still OUTDATED true

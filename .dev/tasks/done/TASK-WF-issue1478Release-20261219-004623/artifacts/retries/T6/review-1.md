@@ -1,0 +1,5 @@
+a8db51a64833fd0fca00ac97c7ce0d430da86b94 tree=04a51fd9c0da3a83be9ef1e868a9f0e8f50e4053
+T6.AC1: met T6.AC1@./artifacts/t6-a5.md:14,18,43
+T6.AC2: unmet T6.AC2@./artifacts/t6-a5.md:28-39,65,83 findings=F1.1,F1.2
+F1.1 sev=blocking trigger=B2 ac=T6.AC2 at=.dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t6-a5.md:65 anchor=live: the .codegraph folder of the first scratch repository was born at 01:32:28 during the Part 2 session; only daemon.log is born at 01:37:25 chk=n,y,n,n family=part3-tree-cause first=A1 origin=new: the artifact says the folder appeared at the start of the Part 3 session and names the start hook as the cause
+F1.2 sev=blocking trigger=B1 ac=T6.AC2 at=.dev/tasks/to-do/TASK-WF-issue1478Release-20261219-004623/artifacts/t6-a5.md:83 anchor="Each part's Result is stated as PASS, FAIL or SKIP exactly as the step file defines it" chk=y,n,n,n family=part3-result-form first=A1 origin=new: the Part 3 Result is a two-outcome conditional, not one PASS, FAIL or SKIP
