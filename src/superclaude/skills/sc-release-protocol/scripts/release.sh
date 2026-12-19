@@ -1,12 +1,14 @@
 #!/bin/bash
-# release.sh: the readers and the writers of /sc:release (state, open, before, merge, tag).
+# release.sh: the readers and the writers of /sc:release (state, open, before, merge, tag, wait, publish, back, close).
 #
-# Usage   : release.sh <state|open|before|merge|tag> <X.Y.Z> [--go <sha8>] [--title "<text>"]
-#                      [--kind release|back]
+# Usage   : release.sh <state|open|before|merge|tag|wait|publish|back|close> <X.Y.Z> [--kind release|back] [--pr <n>]
 # Output  : one line per check, "CHECK <name> pass|fail|stop code=<CODE> key=value ...".
 #           A stop or a fail exits 1; an act that is already done prints "CHECK already_final pass"
 #           and exits 0. The script writes no file in the checkout. A bad subcommand, version or
 #           flag prints the usage line only and exits 2.
+# Wait    : `wait <X.Y.Z> --pr <n>` reads the pull request with branch-landed.sh until it is merged
+#           or approved, and merges nothing. RELEASE_WAIT_SECONDS (default 60) is the one knob: the
+#           pause between reads, so a test can run the loop at once.
 # Roles   : the three branch roles (development, staging, release) are read from
 #           .github/branch-roles.conf; no branch name is typed here. The remote is the typed
 #           word origin, and it must be the fork (stop ORIGIN, the first check of every run).
@@ -17,8 +19,17 @@
 # Record  : the record of the tested candidate is read through record.sh check (the
 #           sc-release-testing-protocol skill; installed copy first, project copy second).
 #
-# Writes: the script holds exactly two writer functions, do_merge (the one pinned merge command)
-# and do_tag (create, compare, push, prove); `open` also adds and removes its own temporary
+# Publish : `publish <X.Y.Z>` creates the GitHub release of the tag from the notes of the tag's
+#           commit and the title of the tag message; it is a no-op when the release exists.
+# Back    : `back <X.Y.Z>` makes the one pinned merge of the open merge-back pull request when it is
+#           approved and its CI checks are clean (the same do_merge); an unapproved one stops REVIEW.
+# Close   : `close <X.Y.Z>` fills templates/result.md, posts it once on the parent issue (a marker
+#           comment says it was), reads it back, closes the open row issues as "not planned" and
+#           then the parent with the tag link; each step reads what is left first, so it reruns.
+#
+# Writes: the script holds these writer functions: do_merge (the one pinned merge command),
+# do_tag (create, compare, push, prove), do_release (create the GitHub release) and do_comment and
+# do_close (the evidence comment and the issue closes); `open` also adds and removes its own temporary
 # worktree, and so does each prep check (prep_check). Everything else is a read.
 
 set -u -o pipefail
@@ -29,9 +40,9 @@ UPSTREAM_LC="superclaude-org"
 
 SUB=""
 VERSION=""
-GO=""
 TITLE=""
 KIND=""
+PR_ARG=""
 ROOT=""
 DEV=""
 STG=""
@@ -54,9 +65,11 @@ ST_UNTAGGED=""  # the untagged release merge `state` found in NO_PR (its commit,
 ST_UNTAGGED_PR=""
 ST_UNTAGGED_HEAD=""
 TG_PARENT=""  # the parent issue number read from the end of the remote tag message
+TG_TITLE=""  # the release title read from the start of the remote tag message
+WORK_FILE=""  # the one private temporary file of a run, removed when the script ends
 
 usage() {
-    printf 'Usage: release.sh <state|open|before|merge|tag> <X.Y.Z> [--go <sha8>] [--title "<text>"] [--kind release|back]\n'
+    printf 'Usage: release.sh <state|open|before|merge|tag|wait|publish|back|close> <X.Y.Z> [--kind release|back] [--pr <n>]\n'
     exit 2
 }
 
@@ -311,7 +324,7 @@ cmd_state() {
         shape "$MP_COMMIT" "$(git rev-parse --verify -q "$MP_COMMIT^2" || printf '%s' "$MP_COMMIT")"
         return 0
     fi
-    # A declined tag leaves the release merge on the release branch with no tag. When staging has
+    # A tag step that failed after the merge leaves the release merge on the release branch with no tag. When staging has
     # moved on, MERGED (tied to the staging tip) no longer fits, but the merge-back still does: the
     # state line names that merge, so the skill goes to wave 5 and `before` is skipped.
     if find_untagged state; then
@@ -346,7 +359,7 @@ find_untagged() {
 # find_merged_pr <check-name>: the merged pull request of the state key (design section 7): the
 # newest merged pull request from staging into release whose merge commit holds
 # `version = "<version>"` in pyproject.toml and whose head EQUALS the current staging tip (a
-# fresh ls-remote) and, when --go is given, starts with it. Sets MP_NUM, MP_COMMIT and MP_HEAD
+# fresh ls-remote). Sets MP_NUM, MP_COMMIT and MP_HEAD
 # and returns 0, or returns 1 when none fits. A failed read is a `fail` named after the caller.
 # With MP_BY_MERGE set (the TAGGED path), the merge commit replaces the staging-tip test and the
 # staging branch is not read at all, so a moved or removed staging branch changes nothing.
@@ -369,13 +382,12 @@ find_merged_pr() {
             --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
         MP_RAW=$merged
     fi
-    merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg any "$MP_ANY_TIP" --arg go "$GO" '
+    merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg any "$MP_ANY_TIP" '
         if type != "array" then error("not a list") else . end
         | [ .[] | select((.mergeCommit.oid // "") != ""
                          and (if $by != "" then .mergeCommit.oid == $by
                               elif $any != "" then true
-                              else .headRefOid == $tip end)
-                         and ($go == "" or (.headRefOid | startswith($go)))) ]
+                              else .headRefOid == $tip end)) ]
         | sort_by(.mergedAt) | reverse | .[]
         | "\(.number) \(.mergeCommit.oid) \(.headRefOid)"' <<<"$merged" 2>/dev/null) || fail "$who" why=gh_unreadable
     while read -r num mc head; do
@@ -402,8 +414,8 @@ prep_stop() { # prep_stop <why> [key=value ...]: every PREP stop names the comma
     stop prep "why=$why" "$@" "msg=run /sc:release-prep $VERSION, merge its pull request, then rerun this command"
 }
 
-# record_gate <head>: the RECORD checks, shared by `before` and `merge`: record.sh check OK for
-# this head, its version equals the argument, and --go (when given) is a prefix of its commit.
+# record_gate <head>: the RECORD checks, shared by `before`, `merge` and `tag`: record.sh check OK
+# for this head and its version equals the argument. RC_COMMIT is the commit all later steps use.
 record_gate() {
     if ! record "$1"; then
         if [ "$RC_WHY" = none ]; then
@@ -412,9 +424,6 @@ record_gate() {
         stop record "why=$RC_WHY"
     fi
     [ "$RC_VERSION" = "$VERSION" ] || stop record why=version_differs "record_version=$RC_VERSION"
-    if [ -n "$GO" ] && [[ "$RC_COMMIT" != "$GO"* ]]; then
-        stop record why=go_mismatch "commit=${RC_COMMIT:0:8}"
-    fi
     pass record "commit=${RC_COMMIT:0:8}" "version=$RC_VERSION" "parent=$RC_PARENT"
 }
 
@@ -459,7 +468,7 @@ ancestor_gate() {
     pass ancestor "release_tip=${rel_tip:0:8}"
 }
 
-# before <version> [--go <sha8>]: the reads that must pass before any write. Only in NO_PR or
+# before <version>: the reads that must pass before any write. Only in NO_PR or
 # PR_OPEN; in MERGED, TAGGED or DONE it prints the skip line and exits 0.
 cmd_before() {
     local head count=""
@@ -471,7 +480,7 @@ cmd_before() {
             ;;
     esac
     if [ -n "$ST_UNTAGGED" ]; then
-        # NO_PR or PR_OPEN after a declined tag: the release merge is already on the release branch,
+        # NO_PR or PR_OPEN after a tag step that failed after the merge: the release merge is already on the release branch,
         # and the record check would stop head_moved against the new staging tip. The merge-back
         # comes first (a new candidate cannot pass the ancestor check before it).
         printf 'CHECK before skip state=%s untagged_merge=%s\n' "$ST_WORD" "${ST_UNTAGGED:0:8}"
@@ -550,7 +559,7 @@ cmd_open() {
         back)
             head=$REL
             base=$DEV
-            # MERGED too: when the merge is right and the owner wants no tag, the merge-back is still
+            # MERGED too: when the merge is right but the tag step failed, the merge-back is still
             # done (design line 203), or the next release stops at NOT_ANCESTOR.
             wanted="MERGED TAGGED"
             title="Merge release v$VERSION back into $DEV"
@@ -562,7 +571,7 @@ cmd_open() {
     git worktree prune >/dev/null 2>&1 || fail open why=checkout_failed step=prune
     cmd_state
     if [ "$KIND" = back ] && { [ "$ST_WORD" = NO_PR ] || [ "$ST_WORD" = PR_OPEN ]; } && [ -n "$ST_UNTAGGED" ]; then
-        # After a declined tag the owner may find staging moved on, and `state` then prints NO_PR
+        # After a failed tag step staging may have moved on, and `state` then prints NO_PR
         # because MERGED is tied to the live staging tip. The merge-back needs only the release
         # merge that origin/<release> already holds, found by its version with no tag of this name
         # while its merge-back is outstanding (the same shape check applies). Only `open --kind
@@ -640,18 +649,60 @@ cmd_open() {
         "$head" "$base" "$title" "$body" "$folder"
     exit 1
 }
-# poll_script: the pr-submit CI poller, installed copy first and the project copy second.
-poll_script() {
+# skill_script <skill> <script>: a script of another skill, installed copy first and the project
+# copy second.
+skill_script() {
     local candidate
     for candidate in \
-        "${HOME:-/nonexistent}/.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh" \
-        "$ROOT/.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh"; do
+        "${HOME:-/nonexistent}/.claude/skills/$1/scripts/$2" \
+        "$ROOT/.claude/skills/$1/scripts/$2"; do
         if [ -f "$candidate" ]; then
             printf '%s' "$candidate"
             return 0
         fi
     done
     return 1
+}
+
+# poll_script: the pr-submit CI poller.
+poll_script() { skill_script sc-pr-submit-protocol poll-ci-checks.sh; }
+
+# wait <version> --pr <n>: reads the pull request with branch-landed.sh until it is merged, or is
+# open and approved (the caller then reruns `merge` or `back`, which make the pinned merge; this
+# merges nothing and writes nothing). It prints one CHECK line when it ends. A closed or missing
+# pull request, or a lasting branch-landed.sh reason, ends it with a fail line; any other reason is
+# read again. RELEASE_WAIT_SECONDS (default 60) is the pause between reads.
+cmd_wait() {
+    local script out review reason
+    script=$(skill_script sc-closeout-protocol branch-landed.sh) ||
+        fail wait why=wait_unreadable "pr=$PR_ARG" reason=missing_script
+    while :; do
+        out=$(cd "$ROOT" && bash "$script" "$PR_ARG" 2>/dev/null)
+        case "$out" in
+            MERGED*)
+                pass wait "pr=$PR_ARG" ended=merged
+                return 0
+                ;;
+            OPEN*)
+                review=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null |
+                    jq -r '.reviewDecision // ""' 2>/dev/null)
+                if [ "$review" = APPROVED ]; then
+                    pass wait "pr=$PR_ARG" ended=approved
+                    return 0
+                fi
+                ;;
+            CLOSED* | NONE*) fail wait why=pr_closed "pr=$PR_ARG" ;;
+            UNKNOWN*)
+                reason=${out#*reason=}
+                case "$reason" in
+                    usage | no_origin | foreign_repo | no_jq)
+                        fail wait why=wait_unreadable "pr=$PR_ARG" "reason=$reason"
+                        ;;
+                esac
+                ;;
+        esac
+        sleep "${RELEASE_WAIT_SECONDS:-60}"
+    done
 }
 
 # checks <pr> <expected-head>: CHECKS reads the one JSON line of poll-ci-checks.sh. It stops when
@@ -685,11 +736,10 @@ do_merge() {
         fail merge why=merge_refused "pr=$1"
 }
 
-# merge <version> --go <sha8>: merges the approved release pull request, pinned to the record
-# commit, then checks the shape of the merge commit.
+# merge <version>: merges the approved release pull request, pinned to the record commit, then
+# checks the shape of the merge commit.
 cmd_merge() {
     local list n pr head draft cross review m
-    [ -n "$GO" ] || usage
     cmd_state
     case "$ST_WORD" in
         MERGED)
@@ -724,7 +774,7 @@ cmd_merge() {
     prep_check --skip-tag
     if [ "$review" != APPROVED ]; then
         stop review why="${review:-none}" "pr=$pr" "head=${head:0:8}" \
-            "msg=this pull request needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run /sc:release $VERSION again"
+            "msg=the pull request waits for an approval or for a merge in GitHub"
     fi
     pass review "pr=$pr" decision=APPROVED
     checks "$pr" "$head"
@@ -754,14 +804,163 @@ do_tag() {
     pass tag "name=v$VERSION" kind=annotated "merge=${m:0:8}" "peel=${remote_peel:0:8}" "parent=$parent"
 }
 
-# tag_message_parent: sets TG_PARENT from the end of the message of the remote tag object (the
+# fill_result <merge> <tag kind>: the fenced yaml block of templates/result.md with the values of the
+# `path=value` lines on stdin; every key that has no line is null, and the `coder` sentence of the
+# template keeps its own text with the merge sha and the tag filled in.
+fill_result() {
+    awk -v m="${1:0:8}" -v ver="$VERSION" '
+        NR == FNR { i = index($0, "="); v[substr($0, 1, i - 1)] = substr($0, i + 1); next }
+        /^```yaml/ { on = 1; print; next }
+        /^```$/ { if (on) print; on = 0; next }
+        !on { next }
+        {
+            match($0, /^ */); ind = substr($0, 1, RLENGTH); d = RLENGTH / 2
+            k = substr($0, RLENGTH + 1); sub(/:.*/, "", k); path[d] = k
+            p = path[0]; for (j = 1; j <= d; j++) p = p "." path[j]
+            if ($0 ~ /:$/) { print; next }
+            if (p in v) print ind k ": " v[p]
+            else if (k == "coder") { gsub(/<merge-sha>/, m); gsub(/vX\.Y\.Z/, "v" ver); print }
+            else print ind k ": null"
+        }' - "$(dirname "${BASH_SOURCE[0]}")/../templates/result.md"
+}
+
+# do_comment <issue> <body-file> and do_close <issue> <comment> [reason]: the issue writers.
+do_comment() {
+    gh issue comment "$1" --repo "$REPO" --body-file "$2" >/dev/null 2>&1 || fail close why=post_failed "issue=$1"
+}
+do_close() {
+    if [ -n "${3:-}" ]; then
+        gh issue close "$1" --repo "$REPO" --reason "$3" --comment "$2" >/dev/null 2>&1
+    else
+        gh issue close "$1" --repo "$REPO" --comment "$2" >/dev/null 2>&1
+    fi || fail close why=close_failed "issue=$1"
+}
+
+# close <version>: in state DONE, posts the evidence block on the parent issue once (the marker
+# says it was posted), reads it back, closes the open row issues as "not planned" and then the
+# parent with the tag link. Safe to rerun: each step reads what is left first.
+cmd_close() {
+    local parent view marker rows n k=0 m c p1 kind url mpr block
+    cmd_state
+    [ "$ST_WORD" = DONE ] || fail close why=wrong_state "state=$ST_WORD"
+    tag_message_parent && [ -n "$TG_PARENT" ] || fail close why=tag_message_unreadable
+    parent=$TG_PARENT
+    kind=null
+    [ "$(git cat-file -t FETCH_HEAD 2>/dev/null)" != tag ] || kind=annotated
+    m=$ST_MERGE
+    c=$(git rev-parse "$m^2") && p1=$(git rev-parse "$m^1") || fail close why=merge_commit_unreadable
+    MP_BY_MERGE=$m
+    find_merged_pr close || MP_NUM=null MP_HEAD=""
+    MP_BY_MERGE=""
+    url=$(release_url) || fail close why=release_failed
+    mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 1 --json number 2>/dev/null |
+        jq -r '.[0].number // "null"') || fail close why=gh_failed
+    marker="<!-- sc:release evidence v$VERSION -->"
+    block=$(fill_result "$m" <<EOF
+release.status=complete
+release.stop=null
+release.version=$VERSION
+release.record.parent=$parent
+release.record.commit=${c:0:8}
+release.release_pr.number=$MP_NUM
+release.release_pr.head=${MP_HEAD:0:8}
+release.last_good_pin=${p1:0:8}
+release.merge_commit.sha=$m
+release.merge_commit.first_parent=${p1:0:8}
+release.merge_commit.second_parent=${c:0:8}
+release.shape=pass
+release.tag.name=v$VERSION
+release.tag.kind=$kind
+release.tag.peel=${m:0:8}
+release.release_url=$url
+release.merge_back.pr=$mpr
+release.merge_back.state=merged
+release.next=none
+EOF
+    )
+    read_issue "$parent"
+    view=$VIEW
+    rows=$(gh api "repos/$REPO/issues/$parent/sub_issues" --paginate 2>/dev/null |
+        jq -r '.[] | select(.state == "open") | .number') || fail close why=gh_unreadable "issue=$parent"
+    if [ "$(jq -r '.state' <<<"$view")" = OPEN ] && ! has_marker "$view" "$marker"; then
+        WORK_FILE=$(mktemp "${TMPDIR:-/tmp}/sc-release-evidence.XXXXXX") || fail close why=post_failed "issue=$parent"
+        printf '%s\n\n%s\n' "$block" "$marker" >"$WORK_FILE"
+        do_comment "$parent" "$WORK_FILE"
+        read_issue "$parent"
+        view=$VIEW
+        has_marker "$view" "$marker" || fail close why=evidence_not_read_back "issue=$parent"
+    fi
+    for n in $rows; do
+        do_close "$n" "left open when v$VERSION was released (tag v$VERSION)" "not planned"
+        k=$((k + 1))
+    done
+    if [ "$(jq -r '.state' <<<"$view")" = OPEN ]; then
+        do_close "$parent" "Released as v$VERSION: https://github.com/$REPO/releases/tag/v$VERSION"
+    fi
+    pass close "parent=$parent" "rows_closed=$k"
+    printf '%s\n' "$block"
+}
+
+# read_issue <issue>: sets VIEW to the author, state and comments of an issue as JSON; a failed or
+# unreadable read is a fail line.
+read_issue() {
+    VIEW=$(gh issue view "$1" --repo "$REPO" --json author,state,comments 2>/dev/null) || fail close why=gh_failed "issue=$1"
+    jq -e '.state' <<<"$VIEW" >/dev/null 2>&1 || fail close why=gh_unreadable "issue=$1"
+}
+
+# has_marker <issue json> <marker>: a comment by the issue's author holds the marker.
+has_marker() {
+    jq -e --arg m "$2" '.author.login as $a | any(.comments[]; .author.login == $a and (.body | contains($m)))' \
+        <<<"$1" >/dev/null 2>&1
+}
+
+# back <version>: settles the merge-back pull request that `open --kind back` found or made (head
+# the release branch, base the development branch): with the review approved and the CI checks
+# clean it makes the one pinned merge, otherwise it stops REVIEW (the pull request waits). Safe to
+# rerun: a merge-back already in the development branch ends `already_final`.
+cmd_back() {
+    local list n pr head draft review
+    cmd_state
+    case "$ST_WORD" in
+        DONE) already_final ;;
+        TAGGED | MERGED) ;;
+        *) [ -n "$ST_UNTAGGED" ] || fail back why=wrong_state "state=$ST_WORD" ;;
+    esac
+    if git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null; then
+        already_final
+    fi
+    # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one.
+    list=$(gh pr list --repo "$REPO" --state open --base "$DEV" --head "$REL" --limit 20 \
+        --json number,headRefOid,isDraft,reviewDecision 2>/dev/null) || fail back why=gh_failed
+    n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail back why=gh_unreadable
+    [ "$n" -ge 0 ] || fail back why=gh_unreadable
+    [ "$n" -eq 1 ] || stop select why=not_exactly_one "open_prs=$n"
+    pr=$(jq -r '.[0].number' <<<"$list")
+    head=$(jq -r '.[0].headRefOid // ""' <<<"$list")
+    draft=$(jq -r '.[0].isDraft' <<<"$list")
+    review=$(jq -r '.[0].reviewDecision // ""' <<<"$list")
+    [ "$draft" = false ] || stop select why=draft "pr=$pr"
+    if [ "$review" != APPROVED ]; then
+        stop review why="${review:-none}" "pr=$pr" "head=${head:0:8}" \
+            "msg=the pull request waits for an approval or for a merge in GitHub"
+    fi
+    pass review "pr=$pr" decision=APPROVED
+    checks "$pr" "$head"
+    do_merge "$pr" "$head"
+    git fetch --no-tags origin >/dev/null 2>&1 || fail back why=fetch_failed "pr=$pr"
+    pass back "pr=$pr" "head=${head:0:8}"
+}
+
+# tag_message_parent: sets TG_TITLE from the start of the message of the remote tag object and
+# TG_PARENT from its end (the
 # text `(parent issue #<n>)` as the last text; the title is free text and may hold the same phrase,
 # so the last match wins). The object is fetched by name with no destination, so it lands in
 # FETCH_HEAD and no local tag ref is written. Returns 1 when the object cannot be read; a message
 # with no parent text is not an error (TG_PARENT stays empty).
 tag_message_parent() {
-    local msg re='\(parent issue #([0-9]+)\)[[:space:]]*$'
+    local msg re='\(parent issue #([0-9]+)\)[[:space:]]*$' tre="^Release v$VERSION - (.*) \\(parent issue #[0-9]+\\)\$"
     TG_PARENT=""
+    TG_TITLE=""
     git fetch --no-tags origin "refs/tags/v$VERSION" >/dev/null 2>&1 || return 1
     msg=$(git cat-file tag FETCH_HEAD 2>/dev/null) || return 1
     msg=$(awk 'body { print } /^$/ && !body { body = 1 }' <<<"$msg")
@@ -769,7 +968,43 @@ tag_message_parent() {
     if [[ "$msg" =~ $re ]]; then
         TG_PARENT=${BASH_REMATCH[1]}
     fi
+    # The first line of the message is `Release vX.Y.Z - <title> (parent issue #<n>)` (do_tag).
+    msg=$(head -n 1 <<<"$msg")
+    if [[ "$msg" =~ $tre ]]; then
+        TG_TITLE=${BASH_REMATCH[1]}
+    fi
     return 0
+}
+
+# release_url: the URL of the GitHub release of the tag, or failure when there is none.
+release_url() { gh release view "v$VERSION" --repo "$REPO" --json url 2>/dev/null | jq -er '.url' 2>/dev/null; }
+
+# do_release <notes-file>: THE release page writer: creates the GitHub release of the pushed tag
+# (--verify-tag refuses a release that would make a tag). A refused create is never retried here.
+do_release() {
+    gh release create "v$VERSION" --repo "$REPO" --verify-tag --title "v$VERSION - $TG_TITLE" \
+        --notes-file "$1" >/dev/null 2>&1 || fail publish why=release_failed
+}
+
+# publish <version>: creates the GitHub release of the tag, with the notes of the tag's commit and
+# the title of the tag message; an existing release ends the step. Safe to rerun.
+cmd_publish() {
+    local url
+    cmd_state
+    case "$ST_WORD" in
+        TAGGED | DONE) ;;
+        *) fail publish why=wrong_state "state=$ST_WORD" ;;
+    esac
+    tag_message_parent && [ -n "$TG_TITLE" ] || fail publish why=tag_message_unreadable
+    if url=$(release_url); then
+        pass publish already=yes "url=$url"
+        return 0
+    fi
+    WORK_FILE=$(mktemp "${TMPDIR:-/tmp}/sc-release-notes.XXXXXX") || fail publish why=notes_unreadable
+    git show "$ST_MERGE:docs/releases/v$VERSION.md" >"$WORK_FILE" 2>/dev/null || fail publish why=notes_unreadable
+    do_release "$WORK_FILE"
+    url=$(release_url) || fail publish why=release_failed
+    pass publish "url=$url"
 }
 
 # tagged_resume: the `tag` path in state TAGGED (the tag is on the remote, the merge-back is not).
@@ -780,12 +1015,11 @@ tagged_resume() {
     local m=$ST_MERGE c walk tip parent=""
     c=$(git rev-parse --verify -q "$m^2") || stop shape why=merge_unreadable "merge=${m:0:8}"
     shape "$m" "$c"
-    [[ "$c" == "$GO"* ]] || stop record why=go_mismatch "commit=${c:0:8}"
     # shortcut: the first-parent walk reads only the newest 200 commits of the release branch, as in
     # MERGED; replace it by the tag's own commit alone if a release is ever older than that.
     walk=$(git rev-list --first-parent --parents -n 200 "origin/$REL" 2>/dev/null |
-        awk -v go="$GO" 'NF >= 3 && index($3, go) == 1 { print $1; exit }')
-    [ -n "$walk" ] || stop shape why=merge_not_found_by_walk "go=$GO"
+        awk -v c="$c" 'NF >= 3 && $3 == c { print $1; exit }')
+    [ -n "$walk" ] || stop shape why=merge_not_found_by_walk "commit=${c:0:8}"
     [ "$walk" = "$m" ] || stop shape why=remote_tag_elsewhere "peel=${m:0:8}" "merge=${walk:0:8}"
     MP_BY_MERGE=$m
     find_merged_pr tag || stop select why=no_merged_pr "state=$ST_WORD"
@@ -807,13 +1041,12 @@ tagged_resume() {
     printf 'CHECK already_final pass tag=v%s merge=%s parent=%s\n' "$VERSION" "${m:0:8}" "$TG_PARENT"
 }
 
-# tag <version> --go <sha8> --title "<short description>": tags the merge commit of the release
-# pull request. It finds that commit two ways and they must agree, checks the shape, the record
-# for the commit that was actually merged and the CI checks, then runs do_tag.
+# tag <version>: tags the merge commit of the release pull request. The commit is the record
+# commit; the merge is found two ways and they must agree. It checks the shape, the record for the
+# commit that was actually merged and the CI checks, reads the title from the release notes, then
+# runs do_tag.
 cmd_tag() {
     local walk c ls local_peel have_local=no
-    [ -n "$GO" ] && [ -n "$TITLE" ] || usage
-    [[ "$TITLE" != *[[:cntrl:]]* ]] || usage
     cmd_state
     case "$ST_WORD" in
         DONE)
@@ -834,16 +1067,20 @@ cmd_tag() {
     fi
     # shortcut: the first-parent walk reads only the newest 200 commits of the release branch;
     # replace it by the pull request's own merge commit alone if a release is ever older than that.
-    walk=$(git rev-list --first-parent --parents -n 200 "origin/$REL" 2>/dev/null |
-        awk -v go="$GO" 'NF >= 3 && index($3, go) == 1 { print $1; exit }')
-    [ -n "$walk" ] || stop shape why=merge_not_found_by_walk "go=$GO"
-    [ "$walk" = "$MP_COMMIT" ] || stop shape why=merge_commits_disagree "walk=${walk:0:8}" "pr=${MP_COMMIT:0:8}"
-    c=$(git rev-parse "$walk^2")
-    shape "$walk" "$c"
+    c=$MP_HEAD
     record_gate "$c"
     [ "$RC_COMMIT" = "$c" ] || stop record why=head_moved "commit=${RC_COMMIT:0:8}" "merged_head=${c:0:8}"
+    walk=$(git rev-list --first-parent --parents -n 200 "origin/$REL" 2>/dev/null |
+        awk -v c="$RC_COMMIT" 'NF >= 3 && $3 == c { print $1; exit }')
+    [ -n "$walk" ] || stop shape why=merge_not_found_by_walk "commit=${RC_COMMIT:0:8}"
+    [ "$walk" = "$MP_COMMIT" ] || stop shape why=merge_commits_disagree "walk=${walk:0:8}" "pr=${MP_COMMIT:0:8}"
+    shape "$walk" "$c"
     # The tag is permanent: in MERGED the prep legs (all but the tag-absent leg) stop before the tag.
     [ "$ST_WORD" != MERGED ] || prep_check --skip-tag
+    # The title is the text after `Release vX.Y.Z - ` in the `title:` line of the notes at the record commit.
+    TITLE=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null |
+        sed -n "s/^title: \"Release v$VERSION - \(.*\)\"\$/\1/p" | head -n 1)
+    { [ -n "$TITLE" ] && [[ "$TITLE" != *[[:cntrl:]]* ]]; } || prep_stop notes_title
     checks "$MP_NUM" "$MP_HEAD"
     # The remote tag is read last, after the record and CI checks. `state` found no tag in MERGED,
     # so a tag listed now appeared while this run read: that is a failed read, never a go-ahead
@@ -869,21 +1106,16 @@ parse_args() {
     VERSION=$2
     shift 2
     case "$SUB" in
-        state | open | before | merge | tag) ;;
+        state | open | before | merge | tag | wait | publish | back | close) ;;
         *) usage ;;
     esac
     [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || usage
     while [ $# -gt 0 ]; do
         case "$1" in
-            --go)
+            --pr)
                 [ $# -ge 2 ] || usage
-                [[ "$2" =~ ^[0-9a-f]{8,40}$ ]] || usage
-                GO=$2
-                shift 2
-                ;;
-            --title)
-                [ $# -ge 2 ] || usage
-                TITLE=$2
+                [[ "$2" =~ ^[0-9]+$ ]] || usage
+                PR_ARG=$2
                 shift 2
                 ;;
             --kind)
@@ -894,9 +1126,11 @@ parse_args() {
             *) usage ;;
         esac
     done
+    [ "$SUB" != wait ] || [ -n "$PR_ARG" ] || usage
 }
 
 main() {
+    trap '[ -z "$WORK_FILE" ] || rm -f "$WORK_FILE"' EXIT
     parse_args "$@"
     ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || stop origin why=not_a_repo
     cd "$ROOT" || stop origin why=not_a_repo
@@ -908,6 +1142,10 @@ main() {
         before) cmd_before ;;
         merge) cmd_merge ;;
         tag) cmd_tag ;;
+        wait) cmd_wait ;;
+        publish) cmd_publish ;;
+        back) cmd_back ;;
+        close) cmd_close ;;
     esac
 }
 

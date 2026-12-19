@@ -105,11 +105,6 @@ def test_activation_names_the_skill():
     assert ".claude/skills/sc-release-protocol/SKILL.md" in activation
 
 
-def test_decision_needed_line_is_named():
-    assert "`DECISION NEEDED:`" in _text()
-    assert "DECISION NEEDED:" in SKILL.read_text(encoding="utf-8")
-
-
 def test_never_a_worker_and_no_unattended_section():
     text = _text()
     assert not re.search(r"^#+\s*Unattended mode", text, re.M | re.I)
@@ -153,42 +148,6 @@ def test_outputs_names_the_four_statuses_and_the_reason_in_next():
     )
 
 
-def test_outputs_puts_the_decision_needed_line_after_the_result_block():
-    outputs = _outputs()
-    assert "the last line of the chat message starts with `DECISION NEEDED:`" in outputs
-    assert "the go prompt and both REVIEW hand-offs, after the result block" in outputs
-    skill = SKILL.read_text(encoding="utf-8")
-    assert (
-        "one `DECISION NEEDED:` line follows it as the last line of the chat message"
-        in skill
-    )
-
-
-def test_relayed_go_wording_matches_the_skill_word_for_word():
-    text = _text()
-    clause = (
-        "quotes the person's own go text word for word and names this scope "
-        "(the version and the sha8)"
-    )
-    assert clause in text
-    assert clause in SKILL.read_text(encoding="utf-8")
-    assert "go merge-back X.Y.Z at <sha8>" in text
-
-
-def test_boundaries_name_the_go_reply_the_skill_pins():
-    text = _text()
-    assert "go release X.Y.Z at <sha8>" in text
-    assert "Reply exactly: go release X.Y.Z at <sha8>" in SKILL.read_text(
-        encoding="utf-8"
-    )
-
-
-def test_will_not_names_the_one_typed_merge_back_merge_like_the_skill():
-    will_not = _text().split("**Will Not:**", 1)[1].split("## Activation", 1)[0]
-    assert "the script's own pinned ones and the one typed merge-back merge" in will_not
-    assert "the one typed merge-back line" in SKILL.read_text(encoding="utf-8")
-
-
 def test_will_not_agrees_with_the_skill_will_not_sentence():
     skill = SKILL.read_text(encoding="utf-8")
     will_not = _text().split("**Will Not:**", 1)[1].split("## Activation", 1)[0]
@@ -206,38 +165,6 @@ def test_will_not_agrees_with_the_skill_will_not_sentence():
             needle in will_not.lower() or needle.replace("run ", "") in will_not.lower()
         ), phrase
         assert needle in skill.lower(), phrase
-
-
-EXCEPTION = "only the one `DECISION NEEDED:` line of an owner hand-off follows it"
-
-
-def test_outputs_says_only_the_decision_line_follows_the_result_block():
-    outputs = _outputs()
-    assert "printed after everything else the run prints" in outputs
-    assert EXCEPTION in outputs
-    assert "as the last line of the chat message" in outputs
-    assert "printed last" not in outputs
-
-
-def test_the_intro_sentence_says_only_the_decision_line_follows_the_result_block():
-    sentence = next(
-        line for line in _text().splitlines() if line.startswith("Only a person may")
-    )
-    assert "result block after everything else" in sentence
-    assert EXCEPTION in sentence
-    assert "block last" not in sentence
-
-
-def test_user_guide_result_block_paragraph_says_only_the_decision_line_follows_it():
-    guide = (ROOT / "docs/user-guide/commands.md").read_text(encoding="utf-8")
-    paragraph = next(
-        p
-        for p in guide.split("\n\n")
-        if p.startswith("**The result block:** one fixed YAML block")
-    )
-    assert "printed after everything else the run prints" in paragraph
-    assert EXCEPTION in paragraph
-    assert "printed last" not in paragraph
 
 
 def test_the_related_commands_row_says_post_release_has_no_part_in_a_release():

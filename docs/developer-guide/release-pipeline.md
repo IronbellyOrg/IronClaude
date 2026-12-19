@@ -78,14 +78,14 @@ The hooks never read the file (comment at `tests/identity/test_github_files_and_
    owner says go or no-go, with the drift list (files changed since the docs update);
    the record is posted                                -> next: /sc:release X.Y.Z
 /sc:release X.Y.Z
-   release PR staging -> release (frozen head), one go, pinned merge, annotated tag,
+   release PR staging -> release (frozen head), pinned merge, annotated tag,
    GitHub release, merge-back PR release -> development, evidence on the parent issue
    no docs step                                         -> next: none
 ```
 
 `/sc:post-release vX.Y.Z` is a separate protocol and has no place in the chain above: it stays only as the repair after a tag, for a release prepped without the docs update or for docs that drifted.
 
-`/sc:release-prep`, `/sc:release-testing` and `/sc:release` are for a person or an orchestrator relaying the person's go, never a worker (`release-prep.md:16`, `release-testing.md:21`, `release.md:20`). Release prep ends at its open pull request and prints no command; release testing ends by printing the command that comes next (`sc-release-testing-protocol/SKILL.md`, the `RECORD ok` row); `/sc:release` ends with `next: none`.
+`/sc:release-prep`, `/sc:release-testing` and `/sc:release` are for a person (release testing also takes an orchestrator relaying the person's go), never a worker (`release-prep.md:16`, `release-testing.md:21`, `release.md:20`). Release prep ends at its open pull request and prints no command; release testing ends by printing the command that comes next (`sc-release-testing-protocol/SKILL.md`, the `RECORD ok` row); `/sc:release` ends with `next: none`.
 
 ### Stage 1: `/sc:release-prep`
 
@@ -125,16 +125,16 @@ Points a maintainer must know:
 
 ### Stage 3: `/sc:release`
 
-`release.sh <state|open|before|merge|tag> <X.Y.Z> [--go <sha8>] [--title "<text>"] [--kind release|back]` (`release.sh:2-5`). It writes no file in the checkout (line 8) and holds exactly two writer functions: `do_merge` and `do_tag` (lines 16-18). `open` also adds and removes its own temporary worktree (lines 16-18, 471-474).
+`release.sh <state|open|before|merge|tag|wait|publish|back|close> <X.Y.Z> [--kind release|back] [--pr <n>]` (the header of `release.sh`). It writes no file in the checkout and its writer functions are `do_merge`, `do_tag`, `do_release`, `do_comment` and `do_close`. `open` also adds and removes its own temporary worktree (lines 16-18, 471-474).
 
 - State is read from git and GitHub, never from a file. The words are `DONE`, `TAGGED`, `PR_OPEN`, `MERGED`, `NO_PR`, tried in that order (`release.sh:224-287`). A stray tag on a commit that is not a two-parent merge gives `NO_PR`, so the `before` legs can see it (lines 258-263).
 - Output is one line per check, `CHECK <name> pass|fail|stop code=<CODE> key=value`. A stop exits 1; an already-done act prints `CHECK already_final pass` and exits 0 (lines 3-9). There are nine check names and eight stop codes: `ORIGIN`, `RECORD`, `NOT_ANCESTOR`, `PREP`, `REVIEW`, `CHECKS`, `PR_SELECT`, `MERGE_SHAPE` (lines 52-65).
 - `before` re-reads, at the record commit, the prep facts a late change could break: the tag is absent, `[Unreleased]` is empty, `SOURCE_TAGS` holds the newest tag, and the notes page has no template token (`release.sh:414-443`). It repeats part of `release_prep.py check`; `tests/release_prep/test_parity.py` runs both copies on the same fixtures (`test_parity.py:3-14`).
 - The record is read only through `record.sh check`, installed copy first and project copy second (`release.sh:152-196`). `release.sh` never reads the record comment itself.
-- `merge` requires exactly one open, non-draft, same-repository PR from staging to release whose head equals the record commit, an `APPROVED` review and green checks, then runs the one pinned merge (`release.sh:588-632`; `do_merge` at 581-584). Without approval it stops with `REVIEW`; the person merges by hand in GitHub with the Merge commit button and reruns the command (`sc-release-protocol/SKILL.md:81,68-71`).
+- `merge` requires exactly one open, non-draft, same-repository PR from staging to release whose head equals the record commit, an `APPROVED` review and green checks, then runs the one pinned merge (`release.sh:588-632`; `do_merge` at 581-584). Without approval it stops with `REVIEW`; the skill then waits in the background (`release.sh wait`) for an approval or for the owner's merge by hand in GitHub with the Merge commit button, and reruns `merge` or `state` itself.
 - `shape` is the merge-shape rule: the merge commit has exactly two parents, its second parent is the tested commit, its first parent is an ancestor of it, the two trees are equal, and it is reachable from the release tip (`release.sh:198-216`). A squash or rebase merge has no second parent and fails.
 - `do_tag` creates an annotated tag on the merge commit, compares, pushes, then proves the peel of the remote tag; it never deletes or moves a tag and never retries a refused push (`release.sh:634-650`).
-- The go is one fixed sentence, `go release X.Y.Z at <sha8>`; nothing else counts (`sc-release-protocol/SKILL.md:53-66`). The skill, not the script, then publishes the GitHub release from the merge commit, opens and settles the merge-back PR, and posts the evidence on the parent issue (`SKILL.md:31-51`).
+- There is no go: the skill asks nothing and waits in the background (`release.sh wait`) where a pull request needs an approval or the owner's merge. After the tag, `publish` makes the GitHub release, `back` merges the approved merge-back, and `close` posts the evidence on the parent issue and closes the issues; each is safe to rerun.
 - The release PR and the merge-back PR are opened through `/sc:pr-submit --monitor 3 --frozen-head` (`release.sh:537`).
 
 ## Where a change must be made together

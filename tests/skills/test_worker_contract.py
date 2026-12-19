@@ -5109,33 +5109,8 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
     ): ("read-only", _RT_MESSAGE),
-    # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
-    # writer functions (the one pinned merge, the tag push, the temporary checkout).
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh pr",
-        "2. **Open the pull request, ask for the go.** From `NO_PR` run `release.sh open X.Y.Z --kind release`: it prepares a checkout and prints `cd <folder>` and the `/sc:pr-submit --monitor 3 --frozen-head ...` line; run both, then change back to the project folder (a later `open` removes that checkout and stops while you are inside it) and run `open` again. A pull request with no pr-submit result gets `/sc:pr-submit --monitor 3 --frozen-head --pr <n>` first, run from your clone switched to the staging branch and equal to the pull request head (in any other checkout pr-submit stops with `pr_head_mismatch`). In `PR_OPEN` read the review: `gh pr view <n> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup`. Not approved (the normal case): stop `REVIEW` with the hand-off below.",
-    ): ("read-only", _RELEASE_READ_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh pr",
-        "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
-    ): ("read-only", _RELEASE_READ_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh pr",
-        "Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.",
-    ): ("read-only", _RELEASE_READ_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh pr",
-        "gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>",
-    ): ("never-worker", _RELEASE_WRITE_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh api",
-        "gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate",
-    ): ("read-only", _RELEASE_READ_REASON),
+    # /sc:release (issues 1269 and 1469): the script's reads and its writer functions (the one
+    # pinned merge, the tag push, the temporary checkout); the skill types none of them.
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "gh pr",
@@ -5195,6 +5170,26 @@ WRITE_VERB_CLASSIFICATION = {
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "gh pr",
         'm=$(gh pr view "$pr" --repo "$REPO" --json mergeCommit 2>/dev/null) || fail merge why=gh_failed "pr=$pr"',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh api",
+        'rows=$(gh api "repos/$REPO/issues/$parent/sub_issues" --paginate 2>/dev/null |',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$DEV" --head "$REL" --limit 20 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 1 --json number 2>/dev/null |',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'review=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null |',
     ): ("read-only", _RELEASE_READ_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",

@@ -1,0 +1,51 @@
+input_tree_sha256: e13c5d3f45e404d0b9d766436531d4f8f126cb16aa48ebce89f03f144fee6919
+file_list:
+  - path: .claude/settings.json
+    sha256: 1f535104e6bb9145585a88418d0a094a4b38d6432e3b5fbd6226d550da33d41c
+  - path: .dev/issues/1385/findings-ledger.md
+    sha256: da167cc2524d4cd4d248a572f488338972c6199adbe88e08aac198798a4b0ff9
+  - path: .dev/tasks/to-do/TASK-WF-issue1469Release-20261219-151829/TASK-WF-issue1469Release-20261219-151829.md
+    sha256: f94d705a8aa0b11f6a6d2e0a8141da6b91ab8712713b21f3428b28e77ed41cb1
+  - path: .dev/tasks/to-do/TASK-WF-issue1469Release-20261219-151829/artifacts/codegraph-grounding.md
+    sha256: 88c6008ecccff001aed732fcc1867689ad738a6036a06d10fff2f27fa6d2b8e9
+  - path: .dev/tasks/to-do/TASK-WF-issue1469Release-20261219-151829/source.md
+    sha256: 0a81bb6a5e6ddae67f93d1cdcd5bd1bb0cbdaaa29f6b49c870d8025dcb310ca2
+  - path: CHANGELOG.md
+    sha256: 14362bfb2edf0faa6920ac8e11bb5abe7e50ac403e067e9a3b82d1b3f3a5c265
+  - path: CLAUDE.md
+    sha256: 51836e46af6c1dbf08b12f4e866b92ddb7596f2ef0f8ac0e04cf7cc6638965c9
+  - path: docs/developer-guide/release-pipeline.md
+    sha256: 2ea233e202f55d44ef69826fef45c6a1f42bf7469dae8e97388c634ffb7dfe0d
+  - path: docs/developer-guide/release-procedure.md
+    sha256: 864de5e29e76d0335d81b3c9d4a28a7a6e43aee658cb69500c52b4d5023dc3c6
+  - path: docs/user-guide/commands.md
+    sha256: 574a04a6a2fd9629d5defcef47d5c356d51539a9c522948f1a3f1e86f898b80e
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: 429b52b31a67875b18941394a6216dd0790c1b6ecece2f83767b80c9c2fadd29
+  - path: scripts/release_prep.py
+    sha256: d4bf9274aad10023ee0439f5e64d38c1da44e4530132d70a251b1bbccfcffebd
+  - path: src/superclaude/commands/release.md
+    sha256: 563a09aa870e171d701c18c463f350ca69b5563d455855fe44d6101efb702f5b
+  - path: src/superclaude/core/CLAUDE.md
+    sha256: 7eab6fe7c9515a4acd2f62f48e1da8d626228cb27ce092ad441e4dfa7519d490
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: 429b52b31a67875b18941394a6216dd0790c1b6ecece2f83767b80c9c2fadd29
+  - path: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh
+    sha256: 02b4640ca2e5368dd7e10d40aa6c3847f7dd9dd7bf8bd31f100fae2590129034
+  - path: src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh
+    sha256: f3145921d73ecb05e367e9fab4459f3a6d9d6b435bea0556ce1fcbfdf4ffc67c
+  - path: src/superclaude/skills/sc-release-protocol/SKILL.md
+    sha256: 90e14f6e2da50b01982a16ceb23db440a9f9b66bffeef4cb60d0be37297d1043
+  - path: src/superclaude/skills/sc-release-protocol/scripts/release.sh
+    sha256: ae59caab5f9a1dfc878618853d32e6ca8dd2fbc198c6b8028d4f5172bd3c620b
+  - path: src/superclaude/skills/sc-release-protocol/templates/result.md
+    sha256: dacc48ecc2e7a6feb87f19bbba8c94a43cb4f3deb64d7518d7fe4c4a1f8b9ac7
+  - path: tests/commands/test_release_command.py
+    sha256: bbcf7f9fe84d95c6efc58490033f434ef34a4042b61c1d9b349186b8c13bf0a4
+  - path: tests/docs/test_release_procedure.py
+    sha256: 15319e855fa55ee6deac2718d883edd715fe7d232a9e40b411f2ddd395cde117
+  - path: tests/release_prep/test_parity.py
+    sha256: 7c7ebe89b9813e5df74268aee655da4cea186cce3f796f0de5b37193140d9490
+  - path: tests/skills/test_release_protocol.py
+    sha256: 9dff1c4d98ab4f17a508cd6b909f80ee0d16fb9bb093314b41170558c40a397f
+file_count: 24
