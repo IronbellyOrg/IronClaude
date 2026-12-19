@@ -1,150 +1,150 @@
 [
-  {
-    "key": [
-      "feature",
-      "coordinators"
-    ],
-    "name": "Sample iteration 4: Lanterns and harbors",
-    "markdown_description": "This feature groups the planned work on Lanterns and harbors. It matters because the team needs one place to see how that work is going.\n\n40 GitHub issues in this feature (Ceri 18, Rhea 16, Wren 6). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"feature\", \"coordinators\", null]"
-  },
-  {
-    "key": [
-      "task",
-      "coordinators",
-      "rhea"
-    ],
-    "name": "Rhea: iteration 4, Lanterns and harbors (16 issues)",
-    "markdown_description": "This work covers the stories listed below for Lanterns and harbors. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (16):\n- web #1: lantern wick build story 0 - https://github.com/sample-org/web/issues/1\n- web #2: lantern wick build story 1 - https://github.com/sample-org/web/issues/2\n- web #3: lantern wick build story 2 - https://github.com/sample-org/web/issues/3\n- web #4: lantern wick build story 3 - https://github.com/sample-org/web/issues/4\n- web #5: lantern wick build story 4 - https://github.com/sample-org/web/issues/5\n- web #6: lantern wick build story 5 - https://github.com/sample-org/web/issues/6\n- web #7: lantern wick build story 6 - https://github.com/sample-org/web/issues/7\n- web #8: lantern wick build story 7 - https://github.com/sample-org/web/issues/8\n- web #9: lantern wick build story 8 - https://github.com/sample-org/web/issues/9\n- web #10: lantern wick build story 9 - https://github.com/sample-org/web/issues/10\n- web #11: lantern wick build story 10 - https://github.com/sample-org/web/issues/11\n- web #12: lantern wick build story 11 - https://github.com/sample-org/web/issues/12\n- web #13: lantern wick build story 12 - https://github.com/sample-org/web/issues/13\n- web #14: lantern wick build story 13 - https://github.com/sample-org/web/issues/14\n- web #15: lantern wick build story 14 - https://github.com/sample-org/web/issues/15\n- web #16: lantern wick build story 15 - https://github.com/sample-org/web/issues/16\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"coordinators\", \"rhea\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "coordinators",
-      "ceri"
-    ],
-    "name": "Ceri: iteration 4, Lanterns and harbors (18 issues)",
-    "markdown_description": "This work covers the stories listed below for Lanterns and harbors. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (18):\n- web #17: harbor lookout follow-ups and sand tray fixtures story 0 - https://github.com/sample-org/web/issues/17\n- web #18: harbor lookout follow-ups and sand tray fixtures story 1 - https://github.com/sample-org/web/issues/18\n- web #19: harbor lookout follow-ups and sand tray fixtures story 2 - https://github.com/sample-org/web/issues/19\n- web #20: harbor lookout follow-ups and sand tray fixtures story 3 - https://github.com/sample-org/web/issues/20\n- web #21: harbor lookout follow-ups and sand tray fixtures story 4 - https://github.com/sample-org/web/issues/21\n- web #22: harbor lookout follow-ups and sand tray fixtures story 5 - https://github.com/sample-org/web/issues/22\n- web #23: harbor lookout follow-ups and sand tray fixtures story 6 - https://github.com/sample-org/web/issues/23\n- web #24: harbor lookout follow-ups and sand tray fixtures story 7 - https://github.com/sample-org/web/issues/24\n- web #25: harbor lookout follow-ups and sand tray fixtures story 8 - https://github.com/sample-org/web/issues/25\n- web #26: harbor lookout follow-ups and sand tray fixtures story 9 - https://github.com/sample-org/web/issues/26\n- web #27: harbor lookout follow-ups and sand tray fixtures story 10 - https://github.com/sample-org/web/issues/27\n- web #28: harbor lookout follow-ups and sand tray fixtures story 11 - https://github.com/sample-org/web/issues/28\n- web #29: harbor lookout follow-ups and sand tray fixtures story 12 - https://github.com/sample-org/web/issues/29\n- web #30: harbor lookout follow-ups and sand tray fixtures story 13 - https://github.com/sample-org/web/issues/30\n- web #31: harbor lookout follow-ups and sand tray fixtures story 14 - https://github.com/sample-org/web/issues/31\n- web #32: harbor lookout follow-ups and sand tray fixtures story 15 - https://github.com/sample-org/web/issues/32\n- web #33: harbor lookout follow-ups and sand tray fixtures story 16 - https://github.com/sample-org/web/issues/33\n- web #34: harbor lookout follow-ups and sand tray fixtures story 17 - https://github.com/sample-org/web/issues/34\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"coordinators\", \"ceri\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "coordinators",
-      "wren"
-    ],
-    "name": "Wren: iteration 4, Lanterns and harbors (6 issues)",
-    "markdown_description": "This work covers the stories listed below for Lanterns and harbors. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (6):\n- web #35: lantern operation: trim, light, relight story 0 - https://github.com/sample-org/web/issues/35\n- web #36: lantern operation: trim, light, relight story 1 - https://github.com/sample-org/web/issues/36\n- web #37: lantern operation: trim, light, relight story 2 - https://github.com/sample-org/web/issues/37\n- web #38: mooring, signoff and hand-over line story 0 - https://github.com/sample-org/web/issues/38\n- web #39: mooring, signoff and hand-over line story 1 - https://github.com/sample-org/web/issues/39\n- web #40: mooring, signoff and hand-over line story 2 - https://github.com/sample-org/web/issues/40\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"coordinators\", \"wren\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "feature",
-      "worker-safety"
-    ],
-    "name": "Sample iteration 4: Bridges and inspection quality",
-    "markdown_description": "This feature groups the planned work on Bridges and inspection quality. It matters because the team needs one place to see how that work is going.\n\n28 GitHub issues in this feature (Ceri 21, Wren 7). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"feature\", \"worker-safety\", null]"
-  },
-  {
-    "key": [
-      "task",
-      "worker-safety",
-      "ceri"
-    ],
-    "name": "Ceri: iteration 4, Bridges and inspection quality (21 issues)",
-    "markdown_description": "This work covers the stories listed below for Bridges and inspection quality. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (21):\n- web #41: bridge safety story 0 - https://github.com/sample-org/web/issues/41\n- web #42: bridge safety story 1 - https://github.com/sample-org/web/issues/42\n- web #43: bridge safety story 2 - https://github.com/sample-org/web/issues/43\n- web #44: bridge safety story 3 - https://github.com/sample-org/web/issues/44\n- web #45: bridge safety story 4 - https://github.com/sample-org/web/issues/45\n- web #46: bridge safety story 5 - https://github.com/sample-org/web/issues/46\n- web #47: bridge safety story 6 - https://github.com/sample-org/web/issues/47\n- web #48: bridge safety story 7 - https://github.com/sample-org/web/issues/48\n- web #49: bridge safety story 8 - https://github.com/sample-org/web/issues/49\n- web #50: bridge safety story 9 - https://github.com/sample-org/web/issues/50\n- web #51: bridge safety story 10 - https://github.com/sample-org/web/issues/51\n- web #52: survey panel and sketch-panel variants story 0 - https://github.com/sample-org/web/issues/52\n- web #53: survey panel and sketch-panel variants story 1 - https://github.com/sample-org/web/issues/53\n- web #54: survey panel and sketch-panel variants story 2 - https://github.com/sample-org/web/issues/54\n- web #55: survey panel and sketch-panel variants story 3 - https://github.com/sample-org/web/issues/55\n- web #56: survey panel and sketch-panel variants story 4 - https://github.com/sample-org/web/issues/56\n- web #57: survey panel and sketch-panel variants story 5 - https://github.com/sample-org/web/issues/57\n- web #58: survey panel and sketch-panel variants story 6 - https://github.com/sample-org/web/issues/58\n- web #59: survey panel and sketch-panel variants story 7 - https://github.com/sample-org/web/issues/59\n- web #60: survey panel and sketch-panel variants story 8 - https://github.com/sample-org/web/issues/60\n- web #61: survey panel and sketch-panel variants story 9 - https://github.com/sample-org/web/issues/61\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"worker-safety\", \"ceri\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "worker-safety",
-      "wren"
-    ],
-    "name": "Wren: iteration 4, Bridges and inspection quality (7 issues)",
-    "markdown_description": "This work covers the stories listed below for Bridges and inspection quality. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (7):\n- web #62: mirror and route review story 0 - https://github.com/sample-org/web/issues/62\n- web #63: mirror and route review story 1 - https://github.com/sample-org/web/issues/63\n- web #64: mirror and route review story 2 - https://github.com/sample-org/web/issues/64\n- web #65: mirror and route review story 3 - https://github.com/sample-org/web/issues/65\n- web #66: repair, dock preflight, certainty check story 0 - https://github.com/sample-org/web/issues/66\n- web #67: repair, dock preflight, certainty check story 1 - https://github.com/sample-org/web/issues/67\n- web #68: repair, dock preflight, certainty check story 2 - https://github.com/sample-org/web/issues/68\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"worker-safety\", \"wren\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "feature",
-      "platform"
-    ],
-    "name": "Sample iteration 4: Foundations, engines and plumbing",
-    "markdown_description": "This feature groups the planned work on Foundations, engines and plumbing. It matters because the team needs one place to see how that work is going.\n\n34 GitHub issues in this feature (Ceri 18, Rhea 16). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"feature\", \"platform\", null]"
-  },
-  {
-    "key": [
-      "task",
-      "platform",
-      "rhea"
-    ],
-    "name": "Rhea: iteration 4, Foundations, engines and plumbing (16 issues)",
-    "markdown_description": "This work covers the stories listed below for Foundations, engines and plumbing. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (16):\n- web #69: floor plan base story 0 - https://github.com/sample-org/web/issues/69\n- web #70: floor plan base story 1 - https://github.com/sample-org/web/issues/70\n- web #71: floor plan base story 2 - https://github.com/sample-org/web/issues/71\n- web #72: floor plan base story 3 - https://github.com/sample-org/web/issues/72\n- web #73: floor plan base story 4 - https://github.com/sample-org/web/issues/73\n- web #74: floor plan base story 5 - https://github.com/sample-org/web/issues/74\n- web #75: floor plan base story 6 - https://github.com/sample-org/web/issues/75\n- web #76: floor plan base story 7 - https://github.com/sample-org/web/issues/76\n- web #77: Whale and the Whalepen repo story 0 - https://github.com/sample-org/web/issues/77\n- web #78: Whale and the Whalepen repo story 1 - https://github.com/sample-org/web/issues/78\n- web #79: Whale and the Whalepen repo story 2 - https://github.com/sample-org/web/issues/79\n- web #80: Whale and the Whalepen repo story 3 - https://github.com/sample-org/web/issues/80\n- web #81: Whale and the Whalepen repo story 4 - https://github.com/sample-org/web/issues/81\n- web #82: Whale and the Whalepen repo story 5 - https://github.com/sample-org/web/issues/82\n- web #83: Whale and the Whalepen repo story 6 - https://github.com/sample-org/web/issues/83\n- web #84: Whale and the Whalepen repo story 7 - https://github.com/sample-org/web/issues/84\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"platform\", \"rhea\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "platform",
-      "ceri"
-    ],
-    "name": "Ceri: iteration 4, Foundations, engines and plumbing (18 issues)",
-    "markdown_description": "This work covers the stories listed below for Foundations, engines and plumbing. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (18):\n- web #85: upstream watching and whale currency story 0 - https://github.com/sample-org/web/issues/85\n- web #86: upstream watching and whale currency story 1 - https://github.com/sample-org/web/issues/86\n- web #87: upstream watching and whale currency story 2 - https://github.com/sample-org/web/issues/87\n- web #88: upstream watching and whale currency story 3 - https://github.com/sample-org/web/issues/88\n- web #89: upstream watching and whale currency story 4 - https://github.com/sample-org/web/issues/89\n- web #90: upstream watching and whale currency story 5 - https://github.com/sample-org/web/issues/90\n- web #91: upstream watching and whale currency story 6 - https://github.com/sample-org/web/issues/91\n- web #92: upstream watching and whale currency story 7 - https://github.com/sample-org/web/issues/92\n- web #93: upstream watching and whale currency story 8 - https://github.com/sample-org/web/issues/93\n- web #94: Mason and the brick-gate wrapper story 0 - https://github.com/sample-org/web/issues/94\n- web #95: Mason and the brick-gate wrapper story 1 - https://github.com/sample-org/web/issues/95\n- web #96: Mason and the brick-gate wrapper story 2 - https://github.com/sample-org/web/issues/96\n- web #97: Mason and the brick-gate wrapper story 3 - https://github.com/sample-org/web/issues/97\n- web #98: Mason and the brick-gate wrapper story 4 - https://github.com/sample-org/web/issues/98\n- web #99: Mason and the brick-gate wrapper story 5 - https://github.com/sample-org/web/issues/99\n- web #100: Mason and the brick-gate wrapper story 6 - https://github.com/sample-org/web/issues/100\n- web #101: Mason and the brick-gate wrapper story 7 - https://github.com/sample-org/web/issues/101\n- web #102: Mason and the brick-gate wrapper story 8 - https://github.com/sample-org/web/issues/102\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"platform\", \"ceri\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "feature",
-      "tooling"
-    ],
-    "name": "Sample iteration 4: Workshop tools, shipping and rigging",
-    "markdown_description": "This feature groups the planned work on Workshop tools, shipping and rigging. It matters because the team needs one place to see how that work is going.\n\n21 GitHub issues in this feature (Ceri 2, Rhea 8, Wren 11). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"feature\", \"tooling\", null]"
-  },
-  {
-    "key": [
-      "task",
-      "tooling",
-      "rhea"
-    ],
-    "name": "Rhea: iteration 4, Workshop tools, shipping and rigging (8 issues)",
-    "markdown_description": "This work covers the stories listed below for Workshop tools, shipping and rigging. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (8):\n- web #103: wrap-up, side benches, crew roster, local gear story 0 - https://github.com/sample-org/web/issues/103\n- web #104: wrap-up, side benches, crew roster, local gear story 1 - https://github.com/sample-org/web/issues/104\n- web #105: wrap-up, side benches, crew roster, local gear story 2 - https://github.com/sample-org/web/issues/105\n- web #106: wrap-up, side benches, crew roster, local gear story 3 - https://github.com/sample-org/web/issues/106\n- web #107: Foundry repo, checks and rig packaging story 0 - https://github.com/sample-org/web/issues/107\n- web #108: Foundry repo, checks and rig packaging story 1 - https://github.com/sample-org/web/issues/108\n- web #109: Foundry repo, checks and rig packaging story 2 - https://github.com/sample-org/web/issues/109\n- web #110: Foundry repo, checks and rig packaging story 3 - https://github.com/sample-org/web/issues/110\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"tooling\", \"rhea\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "tooling",
-      "ceri"
-    ],
-    "name": "Ceri: iteration 4, Workshop tools, shipping and rigging (2 issues)",
-    "markdown_description": "This work covers the stories listed below for Workshop tools, shipping and rigging. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (2):\n- web #111: shipping process and old leftovers story 0 - https://github.com/sample-org/web/issues/111\n- web #112: shipping process and old leftovers story 1 - https://github.com/sample-org/web/issues/112\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"tooling\", \"ceri\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "tooling",
-      "wren"
-    ],
-    "name": "Wren: iteration 4, Workshop tools, shipping and rigging (11 issues)",
-    "markdown_description": "This work covers the stories listed below for Workshop tools, shipping and rigging. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (11):\n- web #113: scoring framework story 0 - https://github.com/sample-org/web/issues/113\n- web #114: scoring framework story 1 - https://github.com/sample-org/web/issues/114\n- web #115: scoring framework story 2 - https://github.com/sample-org/web/issues/115\n- web #116: scoring framework story 3 - https://github.com/sample-org/web/issues/116\n- web #117: scoring framework story 4 - https://github.com/sample-org/web/issues/117\n- web #118: scoring framework story 5 - https://github.com/sample-org/web/issues/118\n- web #119: scoring framework story 6 - https://github.com/sample-org/web/issues/119\n- web #120: scoring framework story 7 - https://github.com/sample-org/web/issues/120\n- web #121: scoring framework story 8 - https://github.com/sample-org/web/issues/121\n- web #122: scoring framework story 9 - https://github.com/sample-org/web/issues/122\n- web #123: scoring framework story 10 - https://github.com/sample-org/web/issues/123\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"tooling\", \"wren\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "feature",
-      "knowledge"
-    ],
-    "name": "Sample iteration 4: Library shelves and summaries",
-    "markdown_description": "This feature groups the planned work on Library shelves and summaries. It matters because the team needs one place to see how that work is going.\n\n6 GitHub issues in this feature (Ceri 1, Rhea 5). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"feature\", \"knowledge\", null]"
-  },
-  {
-    "key": [
-      "task",
-      "knowledge",
-      "rhea"
-    ],
-    "name": "Rhea: iteration 4, Library shelves and summaries (5 issues)",
-    "markdown_description": "This work covers the stories listed below for Library shelves and summaries. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (5):\n- web #124: visitor-facing views story 0 - https://github.com/sample-org/web/issues/124\n- web #125: visitor-facing views story 1 - https://github.com/sample-org/web/issues/125\n- web #126: visitor-facing views story 2 - https://github.com/sample-org/web/issues/126\n- web #127: Hawkview reporting story 0 - https://github.com/sample-org/web/issues/127\n- web #128: Hawkview reporting story 1 - https://github.com/sample-org/web/issues/128\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"knowledge\", \"rhea\"]\n\n- Time for this work is logged on this task"
-  },
-  {
-    "key": [
-      "task",
-      "knowledge",
-      "ceri"
-    ],
-    "name": "Ceri: iteration 4, Library shelves and summaries (1 issue)",
-    "markdown_description": "This work covers the stories listed below for Library shelves and summaries. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issue (1):\n- web #129: Cairn knowledge base story 0 - https://github.com/sample-org/web/issues/129\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\nSync reference: [\"sample\", \"sample-iteration-4\", \"task\", \"knowledge\", \"ceri\"]\n\n- Time for this work is logged on this task"
-  }
+ {
+  "key": [
+   "feature",
+   "coordinators"
+  ],
+  "name": "Sample iteration 4: Lanterns and harbors",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\n40 GitHub issues in this feature (Ceri 18, Rhea 16, Wren 6). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n"
+ },
+ {
+  "key": [
+   "task",
+   "coordinators",
+   "rhea"
+  ],
+  "name": "Rhea: iteration 4, Lanterns and harbors (16 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (16):\n- web #1: lantern wick build story 0 - https://github.com/sample-org/web/issues/1\n- web #2: lantern wick build story 1 - https://github.com/sample-org/web/issues/2\n- web #3: lantern wick build story 2 - https://github.com/sample-org/web/issues/3\n- web #4: lantern wick build story 3 - https://github.com/sample-org/web/issues/4\n- web #5: lantern wick build story 4 - https://github.com/sample-org/web/issues/5\n- web #6: lantern wick build story 5 - https://github.com/sample-org/web/issues/6\n- web #7: lantern wick build story 6 - https://github.com/sample-org/web/issues/7\n- web #8: lantern wick build story 7 - https://github.com/sample-org/web/issues/8\n- web #9: lantern wick build story 8 - https://github.com/sample-org/web/issues/9\n- web #10: lantern wick build story 9 - https://github.com/sample-org/web/issues/10\n- web #11: lantern wick build story 10 - https://github.com/sample-org/web/issues/11\n- web #12: lantern wick build story 11 - https://github.com/sample-org/web/issues/12\n- web #13: lantern wick build story 12 - https://github.com/sample-org/web/issues/13\n- web #14: lantern wick build story 13 - https://github.com/sample-org/web/issues/14\n- web #15: lantern wick build story 14 - https://github.com/sample-org/web/issues/15\n- web #16: lantern wick build story 15 - https://github.com/sample-org/web/issues/16\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "coordinators",
+   "ceri"
+  ],
+  "name": "Ceri: iteration 4, Lanterns and harbors (18 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (18):\n- web #17: harbor lookout follow-ups and sand tray fixtures story 0 - https://github.com/sample-org/web/issues/17\n- web #18: harbor lookout follow-ups and sand tray fixtures story 1 - https://github.com/sample-org/web/issues/18\n- web #19: harbor lookout follow-ups and sand tray fixtures story 2 - https://github.com/sample-org/web/issues/19\n- web #20: harbor lookout follow-ups and sand tray fixtures story 3 - https://github.com/sample-org/web/issues/20\n- web #21: harbor lookout follow-ups and sand tray fixtures story 4 - https://github.com/sample-org/web/issues/21\n- web #22: harbor lookout follow-ups and sand tray fixtures story 5 - https://github.com/sample-org/web/issues/22\n- web #23: harbor lookout follow-ups and sand tray fixtures story 6 - https://github.com/sample-org/web/issues/23\n- web #24: harbor lookout follow-ups and sand tray fixtures story 7 - https://github.com/sample-org/web/issues/24\n- web #25: harbor lookout follow-ups and sand tray fixtures story 8 - https://github.com/sample-org/web/issues/25\n- web #26: harbor lookout follow-ups and sand tray fixtures story 9 - https://github.com/sample-org/web/issues/26\n- web #27: harbor lookout follow-ups and sand tray fixtures story 10 - https://github.com/sample-org/web/issues/27\n- web #28: harbor lookout follow-ups and sand tray fixtures story 11 - https://github.com/sample-org/web/issues/28\n- web #29: harbor lookout follow-ups and sand tray fixtures story 12 - https://github.com/sample-org/web/issues/29\n- web #30: harbor lookout follow-ups and sand tray fixtures story 13 - https://github.com/sample-org/web/issues/30\n- web #31: harbor lookout follow-ups and sand tray fixtures story 14 - https://github.com/sample-org/web/issues/31\n- web #32: harbor lookout follow-ups and sand tray fixtures story 15 - https://github.com/sample-org/web/issues/32\n- web #33: harbor lookout follow-ups and sand tray fixtures story 16 - https://github.com/sample-org/web/issues/33\n- web #34: harbor lookout follow-ups and sand tray fixtures story 17 - https://github.com/sample-org/web/issues/34\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "coordinators",
+   "wren"
+  ],
+  "name": "Wren: iteration 4, Lanterns and harbors (6 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (6):\n- web #35: lantern operation: trim, light, relight story 0 - https://github.com/sample-org/web/issues/35\n- web #36: lantern operation: trim, light, relight story 1 - https://github.com/sample-org/web/issues/36\n- web #37: lantern operation: trim, light, relight story 2 - https://github.com/sample-org/web/issues/37\n- web #38: mooring, signoff and hand-over line story 0 - https://github.com/sample-org/web/issues/38\n- web #39: mooring, signoff and hand-over line story 1 - https://github.com/sample-org/web/issues/39\n- web #40: mooring, signoff and hand-over line story 2 - https://github.com/sample-org/web/issues/40\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "feature",
+   "worker-safety"
+  ],
+  "name": "Sample iteration 4: Bridges and inspection quality",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\n28 GitHub issues in this feature (Ceri 21, Wren 7). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n"
+ },
+ {
+  "key": [
+   "task",
+   "worker-safety",
+   "ceri"
+  ],
+  "name": "Ceri: iteration 4, Bridges and inspection quality (21 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (21):\n- web #41: bridge safety story 0 - https://github.com/sample-org/web/issues/41\n- web #42: bridge safety story 1 - https://github.com/sample-org/web/issues/42\n- web #43: bridge safety story 2 - https://github.com/sample-org/web/issues/43\n- web #44: bridge safety story 3 - https://github.com/sample-org/web/issues/44\n- web #45: bridge safety story 4 - https://github.com/sample-org/web/issues/45\n- web #46: bridge safety story 5 - https://github.com/sample-org/web/issues/46\n- web #47: bridge safety story 6 - https://github.com/sample-org/web/issues/47\n- web #48: bridge safety story 7 - https://github.com/sample-org/web/issues/48\n- web #49: bridge safety story 8 - https://github.com/sample-org/web/issues/49\n- web #50: bridge safety story 9 - https://github.com/sample-org/web/issues/50\n- web #51: bridge safety story 10 - https://github.com/sample-org/web/issues/51\n- web #52: survey panel and sketch-panel variants story 0 - https://github.com/sample-org/web/issues/52\n- web #53: survey panel and sketch-panel variants story 1 - https://github.com/sample-org/web/issues/53\n- web #54: survey panel and sketch-panel variants story 2 - https://github.com/sample-org/web/issues/54\n- web #55: survey panel and sketch-panel variants story 3 - https://github.com/sample-org/web/issues/55\n- web #56: survey panel and sketch-panel variants story 4 - https://github.com/sample-org/web/issues/56\n- web #57: survey panel and sketch-panel variants story 5 - https://github.com/sample-org/web/issues/57\n- web #58: survey panel and sketch-panel variants story 6 - https://github.com/sample-org/web/issues/58\n- web #59: survey panel and sketch-panel variants story 7 - https://github.com/sample-org/web/issues/59\n- web #60: survey panel and sketch-panel variants story 8 - https://github.com/sample-org/web/issues/60\n- web #61: survey panel and sketch-panel variants story 9 - https://github.com/sample-org/web/issues/61\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "worker-safety",
+   "wren"
+  ],
+  "name": "Wren: iteration 4, Bridges and inspection quality (7 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (7):\n- web #62: mirror and route review story 0 - https://github.com/sample-org/web/issues/62\n- web #63: mirror and route review story 1 - https://github.com/sample-org/web/issues/63\n- web #64: mirror and route review story 2 - https://github.com/sample-org/web/issues/64\n- web #65: mirror and route review story 3 - https://github.com/sample-org/web/issues/65\n- web #66: repair, dock preflight, certainty check story 0 - https://github.com/sample-org/web/issues/66\n- web #67: repair, dock preflight, certainty check story 1 - https://github.com/sample-org/web/issues/67\n- web #68: repair, dock preflight, certainty check story 2 - https://github.com/sample-org/web/issues/68\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "feature",
+   "platform"
+  ],
+  "name": "Sample iteration 4: Foundations, engines and plumbing",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\n34 GitHub issues in this feature (Ceri 18, Rhea 16). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n"
+ },
+ {
+  "key": [
+   "task",
+   "platform",
+   "rhea"
+  ],
+  "name": "Rhea: iteration 4, Foundations, engines and plumbing (16 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (16):\n- web #69: floor plan base story 0 - https://github.com/sample-org/web/issues/69\n- web #70: floor plan base story 1 - https://github.com/sample-org/web/issues/70\n- web #71: floor plan base story 2 - https://github.com/sample-org/web/issues/71\n- web #72: floor plan base story 3 - https://github.com/sample-org/web/issues/72\n- web #73: floor plan base story 4 - https://github.com/sample-org/web/issues/73\n- web #74: floor plan base story 5 - https://github.com/sample-org/web/issues/74\n- web #75: floor plan base story 6 - https://github.com/sample-org/web/issues/75\n- web #76: floor plan base story 7 - https://github.com/sample-org/web/issues/76\n- web #77: Whale and the Whalepen repo story 0 - https://github.com/sample-org/web/issues/77\n- web #78: Whale and the Whalepen repo story 1 - https://github.com/sample-org/web/issues/78\n- web #79: Whale and the Whalepen repo story 2 - https://github.com/sample-org/web/issues/79\n- web #80: Whale and the Whalepen repo story 3 - https://github.com/sample-org/web/issues/80\n- web #81: Whale and the Whalepen repo story 4 - https://github.com/sample-org/web/issues/81\n- web #82: Whale and the Whalepen repo story 5 - https://github.com/sample-org/web/issues/82\n- web #83: Whale and the Whalepen repo story 6 - https://github.com/sample-org/web/issues/83\n- web #84: Whale and the Whalepen repo story 7 - https://github.com/sample-org/web/issues/84\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "platform",
+   "ceri"
+  ],
+  "name": "Ceri: iteration 4, Foundations, engines and plumbing (18 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (18):\n- web #85: upstream watching and whale currency story 0 - https://github.com/sample-org/web/issues/85\n- web #86: upstream watching and whale currency story 1 - https://github.com/sample-org/web/issues/86\n- web #87: upstream watching and whale currency story 2 - https://github.com/sample-org/web/issues/87\n- web #88: upstream watching and whale currency story 3 - https://github.com/sample-org/web/issues/88\n- web #89: upstream watching and whale currency story 4 - https://github.com/sample-org/web/issues/89\n- web #90: upstream watching and whale currency story 5 - https://github.com/sample-org/web/issues/90\n- web #91: upstream watching and whale currency story 6 - https://github.com/sample-org/web/issues/91\n- web #92: upstream watching and whale currency story 7 - https://github.com/sample-org/web/issues/92\n- web #93: upstream watching and whale currency story 8 - https://github.com/sample-org/web/issues/93\n- web #94: Mason and the brick-gate wrapper story 0 - https://github.com/sample-org/web/issues/94\n- web #95: Mason and the brick-gate wrapper story 1 - https://github.com/sample-org/web/issues/95\n- web #96: Mason and the brick-gate wrapper story 2 - https://github.com/sample-org/web/issues/96\n- web #97: Mason and the brick-gate wrapper story 3 - https://github.com/sample-org/web/issues/97\n- web #98: Mason and the brick-gate wrapper story 4 - https://github.com/sample-org/web/issues/98\n- web #99: Mason and the brick-gate wrapper story 5 - https://github.com/sample-org/web/issues/99\n- web #100: Mason and the brick-gate wrapper story 6 - https://github.com/sample-org/web/issues/100\n- web #101: Mason and the brick-gate wrapper story 7 - https://github.com/sample-org/web/issues/101\n- web #102: Mason and the brick-gate wrapper story 8 - https://github.com/sample-org/web/issues/102\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "feature",
+   "tooling"
+  ],
+  "name": "Sample iteration 4: Workshop tools, shipping and rigging",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\n21 GitHub issues in this feature (Ceri 2, Rhea 8, Wren 11). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n"
+ },
+ {
+  "key": [
+   "task",
+   "tooling",
+   "rhea"
+  ],
+  "name": "Rhea: iteration 4, Workshop tools, shipping and rigging (8 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (8):\n- web #103: wrap-up, side benches, crew roster, local gear story 0 - https://github.com/sample-org/web/issues/103\n- web #104: wrap-up, side benches, crew roster, local gear story 1 - https://github.com/sample-org/web/issues/104\n- web #105: wrap-up, side benches, crew roster, local gear story 2 - https://github.com/sample-org/web/issues/105\n- web #106: wrap-up, side benches, crew roster, local gear story 3 - https://github.com/sample-org/web/issues/106\n- web #107: Foundry repo, checks and rig packaging story 0 - https://github.com/sample-org/web/issues/107\n- web #108: Foundry repo, checks and rig packaging story 1 - https://github.com/sample-org/web/issues/108\n- web #109: Foundry repo, checks and rig packaging story 2 - https://github.com/sample-org/web/issues/109\n- web #110: Foundry repo, checks and rig packaging story 3 - https://github.com/sample-org/web/issues/110\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "tooling",
+   "ceri"
+  ],
+  "name": "Ceri: iteration 4, Workshop tools, shipping and rigging (2 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (2):\n- web #111: shipping process and old leftovers story 0 - https://github.com/sample-org/web/issues/111\n- web #112: shipping process and old leftovers story 1 - https://github.com/sample-org/web/issues/112\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "tooling",
+   "wren"
+  ],
+  "name": "Wren: iteration 4, Workshop tools, shipping and rigging (11 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (11):\n- web #113: scoring framework story 0 - https://github.com/sample-org/web/issues/113\n- web #114: scoring framework story 1 - https://github.com/sample-org/web/issues/114\n- web #115: scoring framework story 2 - https://github.com/sample-org/web/issues/115\n- web #116: scoring framework story 3 - https://github.com/sample-org/web/issues/116\n- web #117: scoring framework story 4 - https://github.com/sample-org/web/issues/117\n- web #118: scoring framework story 5 - https://github.com/sample-org/web/issues/118\n- web #119: scoring framework story 6 - https://github.com/sample-org/web/issues/119\n- web #120: scoring framework story 7 - https://github.com/sample-org/web/issues/120\n- web #121: scoring framework story 8 - https://github.com/sample-org/web/issues/121\n- web #122: scoring framework story 9 - https://github.com/sample-org/web/issues/122\n- web #123: scoring framework story 10 - https://github.com/sample-org/web/issues/123\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "feature",
+   "knowledge"
+  ],
+  "name": "Sample iteration 4: Library shelves and summaries",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\n6 GitHub issues in this feature (Ceri 1, Rhea 5). Each person has their own task below so time is tracked per person.\n\nAcceptance criteria:\n- Every task below is closed\n- Anything left over is written on its GitHub issue\n"
+ },
+ {
+  "key": [
+   "task",
+   "knowledge",
+   "rhea"
+  ],
+  "name": "Rhea: iteration 4, Library shelves and summaries (5 issues)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issues (5):\n- web #124: visitor-facing views story 0 - https://github.com/sample-org/web/issues/124\n- web #125: visitor-facing views story 1 - https://github.com/sample-org/web/issues/125\n- web #126: visitor-facing views story 2 - https://github.com/sample-org/web/issues/126\n- web #127: Hawkview reporting story 0 - https://github.com/sample-org/web/issues/127\n- web #128: Hawkview reporting story 1 - https://github.com/sample-org/web/issues/128\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ },
+ {
+  "key": [
+   "task",
+   "knowledge",
+   "ceri"
+  ],
+  "name": "Ceri: iteration 4, Library shelves and summaries (1 issue)",
+  "markdown_description": "This work covers the stories listed below. It keeps the plan for the iteration moving.\n\nAll instructions, results and discussion are on the GitHub issues linked below.\n\nGitHub issue (1):\n- web #129: Cairn knowledge base story 0 - https://github.com/sample-org/web/issues/129\n\nAcceptance criteria:\n- Each linked issue is finished and closed, or has a short comment saying what is left and why\n- Every listed story is finished or has a note saying what is left\n\n- Time for this work is logged on this task"
+ }
 ]
