@@ -2,7 +2,7 @@
 
 The release page `docs/developer-guide/release-procedure.md` (Step 2) owns how each prep item is done by hand; the writer script `scripts/release_prep_write.py` makes the Version, Changelog cut and Retire data edits for the session. This file owns two other things: what on disk makes an item already done, so it is skipped and reported as `already_final`, and what to repair when a leg of the check fails. It types no stage, commit or pull request line.
 
-`X.Y.Z` is the version the owner typed. `<base>` is the `base=` value of the last line of `propose`.
+`X.Y.Z` is the version `propose` picked or the owner typed. `<base>` is the `base=` value of the last line of `propose`.
 
 ## Part 1: the items of Step 2
 
@@ -50,7 +50,7 @@ Proves: exactly one `## [X.Y.Z] - YYYY-MM-DD` heading, a valid date (a month fro
 
 ### `entries_kept`
 
-Proves: every entry line that stood under `## [Unreleased]` at `origin/<base>` stands under the new section (counted: a line that stood twice must stand twice; a line that mentions `docs/releases/` is not counted), and every older section of `origin/<base>` is still there, heading and lines unchanged. The detail names the first lost line or the first older section that is missing or changed. Repair: read the base copy with `git show origin/<base>:CHANGELOG.md`, put the lost line back into the new section, or restore the older section line for line, heading included. Never reword an entry to make the leg pass.
+Proves: every entry line that stood under `## [Unreleased]` at `origin/<base>` stands under the new section (counted: a line that stood twice must stand twice; a line that mentions `docs/releases/` is not counted), and every older section of `origin/<base>` is still there, heading and lines unchanged. The detail names the first lost line or the first older section that is missing or changed. Repair: read the base copy with `git show origin/<base>:CHANGELOG.md`, put the lost line back into the new section, or restore the older section line for line, heading included. Never reword an entry to make the leg pass. A `###` heading under `[Unreleased]` at `origin/<base>` that has no label is not repairable here: STOP `E-CHECK` naming the heading, which is labelled in a change to the development branch before prep is run again.
 
 ### `tag_absent`
 
