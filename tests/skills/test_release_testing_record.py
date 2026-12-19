@@ -1253,7 +1253,7 @@ def test_every_row_passes_with_medium_and_note_findings(
     assert "VERDICT PASS" in res.lines and reasons(res) == []
     assert "FINDINGS blocking_open=0 medium=4 note=3" in res.lines
     assert len([ln for ln in res.lines if ln.startswith("MEDIUM ")]) == 4
-    assert len([ln for ln in res.lines if ln.startswith("QUESTION follow_up: ")]) == 1
+    assert not [ln for ln in res.lines if ln.startswith("QUESTION")]  # nothing is asked
     assert (
         f"BUILD parent=#{PARENT_N} head={head} version=6.1.0 passes=1 of 3 "
         "fix_cycles=0 of 2"
@@ -1261,12 +1261,6 @@ def test_every_row_passes_with_medium_and_note_findings(
     _, rec = record_of(res)
     assert json.loads(rec["findings"]) == {"blocking_open": 0, "medium": 4, "note": 3}
     assert rec["verdict"] == "PASS" and rec["passes"] == "1"
-
-
-def test_no_medium_finding_means_no_question(repo: ScratchRepo, world: World) -> None:
-    arm_build(repo, world, repo.base, all_pass(repo.base))
-    res = run_build(repo, world)
-    assert not [ln for ln in res.lines if ln.startswith(("QUESTION", "MEDIUM"))]
 
 
 def test_one_failed_row_fails_the_verdict_with_its_reason(
@@ -3599,16 +3593,18 @@ def test_already_final_compares_nothing_about_the_follow_up(
     assert comment_calls(repo) == []
 
 
-def test_the_build_report_says_how_to_pass_the_follow_up(
+def test_several_follow_up_issues_go_in_the_record_over_a_pass_with_medium_findings(
     repo: ScratchRepo, world: World
 ) -> None:
     head = repo.base
     results = all_pass(head)
     results["G01"] = [rcomment("G01", head, "PASS", "FINDING Medium - Step 4: wrong")]
+    results["G02"] = [rcomment("G02", head, "PASS", "FINDING Medium - Step 5: slow")]
     arm_build(repo, world, head, results)
-    res = run_build(repo, world)
-    (question,) = [ln for ln in res.lines if ln.startswith("QUESTION follow_up: ")]
-    assert "post --follow-up <url>" in question
+    two = f"{FOLLOW},https://github.com/{REPO_SLUG}/issues/58"
+    res = run_post(repo, world, "GO", "--follow-up", two)
+    assert res.code == 0, (res.stdout, res.stderr)  # a Medium finding never blocks GO
+    assert body_pairs(posted_body(repo))["follow_up"] == two
 
 
 def test_forged_text_in_a_waiver_cannot_change_the_line_check_prints(
@@ -3835,12 +3831,6 @@ def test_no_growing_value_is_given_to_jq_as_an_argument() -> None:
             "--rawfile crit <(printf '%s' \"$crit\")",
             '--arg crit "$crit"',
             '"$crit"',
-        ),
-        (
-            "file-tests.sh",
-            "--slurpfile humans <(printf '%s' \"$humans\")",
-            '--argjson humans "$humans"',
-            '"$humans"',
         ),
     ],
 )

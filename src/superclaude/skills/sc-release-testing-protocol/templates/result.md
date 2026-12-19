@@ -1,4 +1,4 @@
-<!-- stub: copy the block below, replace every {{SLOT}} with its value, and print the one filled block last; every key stays, none is added, and next is always the last key. next is /sc:release X.Y.Z only after a line RECORD ok, otherwise none. -->
+<!-- stub: copy the block below, replace every {{SLOT}} with its value, and print the one filled block last; every key stays, none is added, and next is always the last key. next is the words "the release stage is next for X.Y.Z" only after a line RECORD ok, otherwise none. -->
 
 ```
 status: {{STATUS}}

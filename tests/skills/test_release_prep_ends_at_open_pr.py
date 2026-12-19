@@ -156,37 +156,12 @@ def test_regression_pin_neither_prep_file_holds_a_command_of_the_pull_request_to
 
 
 def test_release_testing_runs_the_merge_check_as_its_first_step():
-    flat = _flat(TESTING_SKILL)
-    step = (
-        "(0) The prep check, once, before anything else of this wave: the commit to test is the "
-        "merge commit of the merged prep pull request."
-    )
-    assert step in flat
-    for part in (
-        "scripts/release_prep.py propose V",
-        "`PREP_PR_MERGED`",
-        "scripts/release_prep.py check V --pr <n>",
-        "`PREP_MERGED`",
-        "its `commit=` is the commit to test",
-        "only the allowed release and docs files",
-    ):
-        assert part in flat, part
-    assert flat.index(step) < flat.index("(a) `scripts/file-tests.sh propose")
-    assert (
-        "`C` is the owner's `--commit`, else the `commit=` of the prep check (0)"
-        in flat
-    )
-
-
-def test_release_testing_stops_when_the_prep_check_does_not_pass():
-    rows = [ln for ln in _lines(TESTING_SKILL) if ln.startswith("| The prep check")]
-    assert len(rows) == 1
-    for part in ("`PREP_PR_OPEN`", "`CHECK_FAILED`", "`REFUSED`", "| Yes |"):
-        assert part in rows[0], part
-
-
-def test_the_release_testing_command_names_the_merge_check():
-    assert "checks the merged prep pull request first" in _flat(TESTING_COMMAND)
+    # Wave 0 is one script call; the script runs the two prep steps and prints the commit to test.
+    script = (TESTING_DIR / "scripts/preflight.sh").read_text(encoding="utf-8")
+    assert 'prep_at "$BASE" "${ARGS[@]}"' in script
+    assert 'prep_at "$M" check "$V" --pr "$N"' in script
+    assert "RELEASE_PREP PREP_PR_MERGED " in script
+    assert "RELEASE_PREP PREP_MERGED " in script
 
 
 def test_promote_sh_no_longer_sends_a_person_back_to_prep_after_the_merge():
@@ -232,8 +207,6 @@ def test_recheck_the_default_commit_is_the_prep_merge_commit_everywhere():
             "Without it, the merge commit of the merged prep pull request (found by the "
             "prep check)"
         ) in flat, path.name
-    step = _flat(TESTING_SKILL)
-    assert "with `--commit`, skip the plain `propose V` call" in step
     guide = _flat(COMMANDS)
     assert (
         "Its first step is the check of the merged prep pull request: only the allowed "

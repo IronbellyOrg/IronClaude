@@ -4,6 +4,17 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: release testing runs without stops (issue 1471)
+
+- A new script, `scripts/preflight.sh`, makes every check of the start in one call (origin and the public upstream, the three branch roles, `gh`, `jq`, the version, the merged prep pull request) and prints one line. It runs `release_prep.py` as the merged commit holds it, in a private checkout, and never the working tree's copy; `promote.sh` and the preflight share that one helper (`prep_at` in `common.sh`).
+- Every issue, the parent included, is filed unassigned, and nothing is asked before filing.
+- The session waits for a pull request in the background (`branch-landed.sh` of the closeout skill, plus the review decision) instead of asking a person to run it again, for the promotion and for each fix. `promote.sh` now refuses `checks_pending` when the checks had not finished, and keeps `checks_not_green` for a red check. A fix agent that ends with no pull request counts as a failed fix round.
+- Each Medium finding is filed as its own issue without asking, and `record.sh post --follow-up` takes a comma-separated list of those issues. A PASS verdict posts GO with no question. The one stop for the owner left is the escalation after two failed fix rounds. The `next` of the result says in words that the release stage is next.
+
+### Removed: the assignee question, `--team` and `file-tests.sh propose` of release testing (issue 1471)
+
+- The assignee question and its table, the `--team` and `--assignees` options, the team file proposal, `file-tests.sh propose`, `templates/assignees.md`, the follow-up question of `record.sh build` and the go or no-go question are gone, with the tests that pinned them.
+
 ### Changed: release prep picks the version by rule and every changelog heading carries a label (issue 1470)
 
 - `scripts/release_prep.py propose` with no version now picks one version and prints the part it raised and why, in place of three candidates. X is given when something users type or set up stops working (a removed command, a removed skill users type, a removed or renamed flag, a removed MCP server, or a `Breaking:` heading) or when 20 or more headings under `[Unreleased]` are not `Fixed`; Y for anything added or any other heading that is not `Fixed`; Z for `Fixed:` headings only. The script reads only command, skill and agent names, so a removed flag or MCP server reaches X through its `Breaking:` heading and not through a `Removed:` heading. Numbers do not roll over, so 6.9.0 is followed by 6.10.0. A version typed after `/sc:release-prep` still works.
