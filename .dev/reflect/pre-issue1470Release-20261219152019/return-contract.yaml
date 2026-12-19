@@ -1,0 +1,7 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: .dev/reflect/pre-issue1470Release-20261219152019/REPORT.md
+degraded_components: [calibration, evidence-validator]
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 5}

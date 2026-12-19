@@ -8,13 +8,13 @@ GOOD = {
     "pyproject.toml": 'version = "6.2.0"\n',
     "src/superclaude/__init__.py": '__version__ = "6.2.0"\n',
     "CHANGELOG.md": (
-        "# Changelog\n\n## [Unreleased]\n\n## [6.2.0] - 2026-12-12\n### New\n- kept entry\n"
+        "# Changelog\n\n## [Unreleased]\n\n## [6.2.0] - 2026-12-12\n### New: x\n- kept entry\n"
         "- [Release notes](docs/releases/v6.2.0.md)\n\n## [6.1.0] - 2026-11-01\n- old\n"
     ),
     "src/superclaude/cli/install_retired_data.py": 'SOURCE_TAGS = ("v5.0.0", "v6.1.0",)\n',
     "docs/releases/v6.2.0.md": "# 6.2.0\nGood notes\n",
 }
-BASE = "## [Unreleased]\n### New\n- kept entry\n\n## [6.1.0] - 2026-11-01\n- old\n"
+BASE = "## [Unreleased]\n### New: x\n- kept entry\n\n## [6.1.0] - 2026-11-01\n- old\n"
 LEGS = (
     "version_format",
     "version_files",
@@ -567,12 +567,12 @@ OLDER = (
 
 
 def _cut(
-    entries="### New\n- kept entry\n", heading="## [6.2.0] - 2026-12-12", older=OLDER
+    entries="### New: x\n- kept entry\n", heading="## [6.2.0] - 2026-12-12", older=OLDER
 ):
     return f"# Changelog\n\n## [Unreleased]\n\n{heading}\n{entries}\n{older}"
 
 
-def _base(entries="### New\n- kept entry\n", older=OLDER):
+def _base(entries="### New: x\n- kept entry\n", older=OLDER):
     return f"## [Unreleased]\n{entries}\n{older}"
 
 
@@ -655,8 +655,8 @@ def test_a_date_not_earlier_than_the_next_older_section_passes(day, world, call)
 def test_a_lost_duplicate_line_fails_entries_kept(world, call):
     prep(
         world,
-        base=_base("### New\n- same\n- same\n"),
-        **{"CHANGELOG.md": _cut("### New\n- same\n")},
+        base=_base("### New: x\n- same\n- same\n"),
+        **{"CHANGELOG.md": _cut("### New: x\n- same\n")},
     )
     code, last, out = call("check", "6.2.0")
     assert code == 1 and " leg=entries_kept " in last
@@ -666,10 +666,18 @@ def test_a_lost_duplicate_line_fails_entries_kept(world, call):
 def test_both_duplicate_lines_kept_passes_entries_kept(world, call):
     prep(
         world,
-        base=_base("### New\n- same\n- same\n"),
-        **{"CHANGELOG.md": _cut("### New\n- same\n- same\n")},
+        base=_base("### New: x\n- same\n- same\n"),
+        **{"CHANGELOG.md": _cut("### New: x\n- same\n- same\n")},
     )
     assert _legs_in(call("check", "6.2.0")[2])["entries_kept"] == "pass"
+
+
+def test_an_unlabelled_heading_under_unreleased_fails_entries_kept(world, call):
+    entries = "### Added: x\n- kept entry\n"
+    prep(world, base=_base(entries), **{"CHANGELOG.md": _cut(entries)})
+    code, last, out = call("check", "6.2.0")
+    assert code == 1 and " leg=entries_kept " in last
+    assert "### Added: x" in _leg_line(out, "entries_kept")
 
 
 LOWER = [

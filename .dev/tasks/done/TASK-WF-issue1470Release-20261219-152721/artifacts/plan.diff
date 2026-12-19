@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1470Release-20261219-151707
++slug: TASK-WF-issue1470Release-20261219-152721
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-19"
+@@ -21,6 +21,7 @@
+ - One small test per behaviour in the existing files of `tests/release_prep/`. No test pins skill or command wording, no test per refusal code, no edge-case matrix, no recorded fixture.
+ - Plain English and no em or en dashes in every changed text. Every heading added to `CHANGELOG.md` under `[Unreleased]` starts with one of `Breaking:`, `New:`, `Changed:`, `Removed:`, `Fixed:`.
+ - Edit `src/superclaude/` and the repository files only. Do not stage anything under `.claude/`; run `make sync-dev` if a local copy is wanted.
++- The commit and pull request step (`/sc:pr-submit --monitor 3`) rebases the branch on `integration` first, and the pull request body states the lines added and removed with code and tests apart and names what was reused (B1).
+ 
+ ## Phase 1: The script picks the version and checks the labels
+ 
+@@ -89,7 +90,7 @@
+ Edit `src/superclaude/skills/sc-release-prep-protocol/SKILL.md`, `src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md`, `src/superclaude/commands/release-prep.md`, `tests/skills/test_release_prep_protocol.py` and `tests/commands/test_release_prep_command.py`.
+ 
+ - `SKILL.md`: in the Wave 1 bullet that starts `With no version the script printed facts`, say the script printed one line with the picked version, its part and its reasons, and the skill shows that line and tells the person to run the command again with that version to start prep; remove the three candidates, the "name at most one version by the rule of Step 1" and "the owner types the version" wording. Fix the matching row of the Error handling table (`No version: PROPOSED ...`) and the `Choose the version for the owner` bullet of Will Not Do, which becomes a bullet saying the skill reports the version the script picked and does not choose one of its own. Keep the script's rule out of the skill: it says what to tell the person and no more.
+-- `refs/prep-items.md`: say `X.Y.Z` is the version `propose` picked or the person typed; reword `version_format` (the person chooses a higher version when a typed one is not above the tag); under `entries_kept` add that an unlabelled heading under `[Unreleased]` at the base is not repairable here: STOP `E-CHECK` naming the heading, and the heading is labelled in a change to the development branch.
++- `refs/prep-items.md`: say `X.Y.Z` is the version `propose` picked or the person typed; leave `version_format` as it is, because `tests/skills/test_release_prep_recovery.py:315` pins its words (B2); under `entries_kept` add that an unlabelled heading under `[Unreleased]` at the base is not repairable here: STOP `E-CHECK` naming the heading, and the heading is labelled in a change to the development branch.
+ - `commands/release-prep.md`: change the second paragraph sentence `With no version it only proposes one and writes nothing` to say it picks one version by the rule, prints why and writes nothing, and make the `Choose the version for the owner` Will Not bullet the same bullet as in the skill, so the two lists stay equal.
+ - Tests: delete `test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version` and `test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it` from `tests/skills/test_release_prep_protocol.py`, and `test_the_command_will_not_block_says_it_does_not_choose_the_version_and_the_owner_types_it` from `tests/commands/test_release_prep_command.py`. They pin removed wording, and no replacement prose test is added. The existing test that the command and skill Will Not lists are equal stays.
+ 
