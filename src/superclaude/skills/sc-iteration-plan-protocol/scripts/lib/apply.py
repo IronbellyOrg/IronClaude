@@ -47,6 +47,7 @@ TIMEOUT = re.compile(
 )  # a transport error gh reports as a plain failure: read again, never repeated
 WAIT_TRIES, WAIT_SECONDS = 6, 0.5  # for the next whole second of GitHub's clock
 READ_ERRORS = (ghmod.GhError, snapshot.SnapshotError)
+SENT = "the call was sent"  # the first words of the detail of an `Approved` row whose call may have landed
 UNREAD = {True: "the approval cannot be read", False: "the issue is already approved"}
 
 
@@ -330,6 +331,15 @@ class Applier:
         """The `approved` row, last of a story: guarded, written once, read back."""
         option = (self.cfg.get("release") or {}).get("approved_option", "")
         value = live.approved_value(issue, self._approved_field())
+        prev = last_rows(self.run).get(row["action id"], {})
+        if (
+            value == option
+            and prev.get("outcome") == "failed"
+            and prev.get("detail", "").startswith(SENT)
+        ):  # our own call landed and only its read-back failed: settle it, send nothing
+            return self.note(
+                row, "written", after=value, detail="settled from the value read again"
+            )
         if value != "":  # approved since planning, or unreadable: never written over
             return self.note(
                 row, "failed", before=value, detail=UNREAD[value == "unknown"]
@@ -361,12 +371,16 @@ class Applier:
             why = f"the call failed: {err}"
             return self.note(row, "failed", before=cur, detail=why)
         if row["kind"] == "approved":
-            fresh = self.reader.issue(row, fresh=True)
+            try:
+                fresh = self.reader.issue(row, fresh=True)
+            except READ_ERRORS as exc:  # the call may have landed
+                why = f"{SENT}; its read-back failed: {exc.code}"
+                return self.note(row, "failed", detail=why)
             after = live.approved_value(fresh, self._approved_field())
             if after == option:
                 return self.note(row, "written", after=after)
-            why = (
-                "the call timed out" if timed_out else "the read-back is not the option"
+            why = SENT + (
+                "; it timed out" if timed_out else "; the read-back is not the option"
             )
             return self.note(row, "failed", after=after, detail=why)
         after = self.reader.current(row, fresh=True)

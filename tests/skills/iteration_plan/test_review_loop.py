@@ -6,7 +6,7 @@ import re
 
 import iterplan  # noqa: E402
 import pytest
-from lib import state, tables  # noqa: E402
+from lib import qa, state, tables  # noqa: E402
 
 from .snapworld import pr  # noqa: E402
 from .test_ongoing_live import world  # noqa: E402,F401
@@ -198,3 +198,15 @@ def test_a_fix_in_the_plan_text_alone_allows_the_recheck(plan_box, capsys):
     )
     code, line, _ = plan_box.qa(capsys, "--recheck")
     assert code == 0 and kv(line, "round") == "2", line
+
+
+def test_a_change_in_the_plan_text_after_the_review_voids_it(plan_box, capsys):
+    code, _ = review_round(plan_box, capsys, [finding(grade="minor")])
+    assert code == 0
+    qa.gate(plan_box.run)  # the review passed for this plan text
+    plan = plan_box.run.p("PLAN.md")
+    plan.write_text(
+        plan.read_text(encoding="utf-8") + "\nNew text.\n", encoding="utf-8"
+    )
+    with pytest.raises(qa.QaRefused):
+        qa.gate(plan_box.run)

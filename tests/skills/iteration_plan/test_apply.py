@@ -795,3 +795,32 @@ def test_a_rebuilt_plan_does_not_reuse_the_receipts_of_the_old_one(
     assert planned.p("apply-log.code").read_text(encoding="utf-8").strip() == (
         state.plan_code(planned)
     )
+
+
+def test_an_approval_whose_call_landed_and_whose_read_back_failed_is_settled_on_the_retry(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    plan = [
+        r
+        for r in tables.read(planned.p("apply-plan.tsv"))
+        if r["story key"] == "WEB-12" and r["kind"] == "approved"
+    ][0]
+    sent = applymod.SENT + "; its read-back failed: E-ITER-GITHUB"
+    tables.append(
+        planned.p("apply-log.tsv"),
+        {
+            "action id": plan["action id"],
+            "kind": "approved",
+            "story key": "WEB-12",
+            "desired": "",
+            "outcome": "failed",
+            "read back": "",
+            "detail": sent,
+        },
+    )
+    calls = shapes(world).count(APPROVED12)
+    assert final_of(planned, "WEB-12", "approved") == "failed"
+    assert verb(capsys, planned, "apply", "--approved", "A1")[0] == 0
+    assert final_of(planned, "WEB-12", "approved") == "written"
+    assert shapes(world).count(APPROVED12) == calls  # nothing was sent again

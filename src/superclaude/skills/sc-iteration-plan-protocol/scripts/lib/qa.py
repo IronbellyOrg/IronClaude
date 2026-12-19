@@ -160,10 +160,9 @@ def check_report(text: str, candidate: str) -> tuple[list[str], list[dict]]:
 def gate(run: state.Run) -> None:
     """Refuse unless the review of this plan passed; a blocking finding left after the
     re-check is a wait for the approver."""
-    code = state.plan_code(run)
     for n in (2, 1):
         text = report(run, n)
-        if field(text, "Status") != "complete" or field(text, "Plan code") != code:
+        if field(text, "Status") != "complete" or not reviewed_as_is(run, text):
             continue
         if verdict_of(text) == "PASS":
             return
@@ -228,7 +227,7 @@ def check(run: state.Run, n: int) -> dict:
         bad.append("the report changed text outside the fill markers")
     if field(text, "Candidate hash") != hashlib.sha256(cand_text.encode()).hexdigest():
         bad.append("the candidate changed after the round was prepared")
-    if field(text, "Plan code") != state.plan_code(run):
+    if not reviewed_as_is(run, text):
         bad.append(
             "the plan changed after the round was prepared: run prepare qa again"
         )
