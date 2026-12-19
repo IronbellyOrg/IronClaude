@@ -3,7 +3,7 @@
 
 Every call prints exactly one line, `RESOLVE <subcommand> <WORD> key=value ...`, and exits 0 for
 any decided outcome (2 for a usage error); the one exception is `drift`, which prints that summary
-line and then one `RESOLVE drift PATH <A|M|D|R> <group> <path>` line per changed path. The run
+line and then one `RESOLVE drift PATH <A|M|D|R> <group> <path>` line per changed path outside `.dev/`. The run
 reads the word and acts on it; it never re-derives by hand what this script decided.
 
   tag <version>        read-only: is the tag the published tag (local and origin, by commit)?

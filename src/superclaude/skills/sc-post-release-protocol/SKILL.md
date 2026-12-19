@@ -292,7 +292,7 @@ When both files are filled, run `uv run --no-project python "<skill base>/script
 
 **Entry:** the first word of the call is `drift`, with `--manifest <path>` and `--head <ref>`.
 
-Run only `uv run --no-project python "<skill base>/scripts/resolve.py" drift --manifest <path> --head <ref>` and print its lines as they are: one summary line, then one `PATH` line for every path that changed between the docs commit (the commit that added the manifest) and the head. Then add one plain sentence: the list is a prompt for the owner, not a gate; it cannot name exactly which documented surface a changed path touches, and it lists a fix that carried its doc edit exactly like one that did not.
+Run only `uv run --no-project python "<skill base>/scripts/resolve.py" drift --manifest <path> --head <ref>` and print its lines as they are: one summary line, then one `PATH` line for every path that changed between the docs commit (the commit that added the manifest) and the head, leaving out paths under `.dev/`. Then add one plain sentence: the list is a prompt for the owner, not a gate; it cannot name exactly which documented surface a changed path touches, and it lists a fix that carried its doc edit exactly like one that did not.
 
 There is no wave, no agent, no write, no `audit.log` and no RUN or RESULT block. A `DRIFT_UNKNOWN` line is printed as it is; this route never stops a caller.
 
