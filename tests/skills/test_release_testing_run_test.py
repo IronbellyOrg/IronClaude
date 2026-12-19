@@ -73,6 +73,8 @@ show
 touch __RAN__
 ```
 
+reuse: docs/testing/v5.0.0/user/D09.md Steps 6 to 10 (Do blocks)
+
 **Expected result:** one line.
 
 #### Step 3 - pointer only
@@ -196,6 +198,7 @@ def test_plan_prints_the_filled_blocks_and_lists_what_it_does_not_run(fx):
     assert f"acme/widgets {fx.staging} {fx.sha} v5.0.0" in res.stdout
     assert "NOT RUN: Step 4 - headless" in res.stdout
     assert "NOT RUN BY THE RUNNER: Step 3 - pointer only" in res.stdout
+    assert "NOT RUN BY THE RUNNER: cmd: second (its reuse: part" in res.stdout
     assert not fx.ran.exists() and not fx.mark.exists()  # plan runs no block
     assert fx.runner("plan", "G05").stdout.startswith("REFUSE need_baseline")
     # A5 has interactive sessions between its blocks: the session runs it by hand

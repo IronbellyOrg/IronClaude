@@ -39,11 +39,16 @@ GROUP=0          # 1 for a Gnn row
 INSTALL_ROOT=""  # the root e2e-install.sh made for a group row
 
 # read_blocks <dir> <headings> <ab|row>: the fenced blocks of the in-scope entries go to <dir>/<tier>-<NNN>.sh;
-# one manifest line per block or entry: <BLOCK|NOTRUN|NOBLOCK> TAB <tier> TAB <file or -> TAB <heading>.
+# one manifest line per block or entry: <BLOCK|NOTRUN|NOBLOCK|REUSE> TAB <tier> TAB <file or -> TAB <heading>
+# (REUSE: an entry that has a block and also a reuse: line, whose reused steps the session runs).
 read_blocks() {
     HEADS=$2 awk -v dir="$1" -v mode="$3" '
         BEGIN { n = split(ENVIRON["HEADS"], h, "\n"); for (i = 1; i <= n; i++) want[h[i]] = 1 }
-        function end_entry() { if (cur != "" && !m) printf "NOBLOCK\t%s\t-\t%s\n", tier, cur; cur = "" }
+        function end_entry() {
+            if (cur != "" && !m) printf "NOBLOCK\t%s\t-\t%s\n", tier, cur
+            else if (cur != "" && reuse) printf "REUSE\t%s\t-\t%s\n", tier, cur
+            cur = ""
+        }
         { line = $0; sub(/\r$/, "", line) }
         line ~ /^```/ {
             if (fence) { fence = 0; close(f); next }
@@ -55,7 +60,7 @@ read_blocks() {
         line ~ /^# / || line ~ /^## / { end_entry(); take = 0; sec = ""; next }
         line ~ /^### / { end_entry(); take = 0; sec = ""; if (line ~ /^### Tier [AB]([^A-Za-z0-9]|$)/) sec = substr(line, 10, 1); next }
         line ~ /^#### / {
-            end_entry(); take = 0; m = 0
+            end_entry(); take = 0; m = 0; reuse = 0
             t = substr(line, 6); sub(/[ \t]+$/, "", t)
             if ((t in want) && (mode == "row" || sec != "")) {
                 tier = (mode == "row") ? "row" : sec
@@ -64,6 +69,7 @@ read_blocks() {
             }
             next
         }
+        take && line ~ /^reuse:/ { reuse = 1; next }
         cur != "" && line ~ /^\*\*Do:\*\*/ { take = 1; next }
         cur != "" && line ~ /^\*\*Expected result:\*\*/ { take = 0; next }
         END { end_entry() }' <<<"$STEP_TEXT"
@@ -132,6 +138,7 @@ cmd_plan() {
                 ;;
             NOTRUN) printf '\nNOT RUN: %s (16 Nov ruling)\n' "$heading" ;;
             NOBLOCK) printf '\nNOT RUN BY THE RUNNER: %s (no fenced Do block: the session runs it)\n' "$heading" ;;
+            REUSE) printf '\nNOT RUN BY THE RUNNER: %s (its reuse: part: the session runs it)\n' "$heading" ;;
         esac
     done <"$WORK/manifest"
 }
@@ -214,6 +221,7 @@ cmd_run() {
             case "$kind" in
                 NOTRUN) printf 'not run: %s: NOT RUN: 16 Nov ruling\n' "$heading" ;;
                 NOBLOCK) printf 'not run: %s: no fenced Do block, the session runs it\n' "$heading" ;;
+                REUSE) printf 'not run: %s: its reuse: part, the session runs it\n' "$heading" ;;
             esac
         done <"$WORK/manifest"
     } >"$FILE_ARG"
