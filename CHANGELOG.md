@@ -37,6 +37,7 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - `/sc:release-testing` passes large values to `jq` through files and fixes gaps in its rehearsal runbook (issue 1423).
 - The coordinator change watcher is seeded when settled workers or removed worktrees leave rows unread (pull request 1445), and the issue pipeline's worker brief documents one `worker_done` call that the launch guard accepts (pull request 1447).
 - `remediate.py route` of `/sc:workflow` stops on a repeated blocker (issue 1414).
+- The release install test `docs/testing/release/e2e-install.sh` sorts the shipped command names again after removing `.md`, so row A1 no longer prints `comm: file 2 is not in sorted order` and mistakes a shipped command such as `cleanup` for a retired one (issue 1536).
 - The `gpt-6-astra` model is replaced by `gpt-6.3-astra`, which is first in Tier 0 of the ccsession model tiers (issue 1444).
 - The `issue-watch` approvers list for the GFxAI repository is added under `.github/issue-watch-approvers/` (pull request 1441).
 - Internal only: old `.dev` folders archived (pull request 1440), reviewer-first pull request template research (issue 961), tests that close the release ledger gaps (issue 1416), and the 6.4.1 post-release docs (pull request 1422).
