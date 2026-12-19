@@ -58,7 +58,7 @@ GROUP_STEPS = """# G05 fixture
 **Do:**
 
 ```bash
-show() { echo "home=$HOME bin=$(command -v superclaude) <R> <staging> <head> <baseline>"; }
+show() { echo "home=$HOME bin=$(command -v superclaude) token=${GH_TOKEN-unset} <R> <staging> <head> <baseline>"; }
 touch ~/probe
 ```
 
@@ -229,6 +229,7 @@ def test_a_group_run_uses_the_throwaway_install_and_leaves_the_real_home(fx):
         "/inst/home"
     )
     assert f"bin={install_home}/.local/bin/superclaude" in show
+    assert "token=unset" in show  # the session's GH_TOKEN (a canary) is not passed on
     assert (out / "B-001.out").read_text() == "own-shell\n"  # one shell per tier
     assert "REAL_HOME_UNCHANGED" in (out / "install.out").read_text()
     assert (

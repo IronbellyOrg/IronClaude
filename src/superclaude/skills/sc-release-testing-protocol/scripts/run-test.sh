@@ -16,7 +16,8 @@
 #        cross-cutting entry), each block's output and exit code in files next to the evidence file
 #        (<evidence file>.out/). A group row first installs the candidate with
 #        docs/testing/release/e2e-install.sh --scenario INSTALL and runs every tier with the HOME and PATH of
-#        that install; a cross-cutting row runs as written, in the session's environment (its steps
+#        that install (both under env -i, with only HOME, PATH, LANG and TERM, so no session secret reaches
+#        candidate code); a cross-cutting row runs as written, in the session's environment (its steps
 #        carry their own env -i where they need it, and C1 needs the session's gh login).
 #        It writes the evidence file in the form record.sh result accepts, except that line 1 keeps
 #        {{VERDICT}}: the session compares each output with the step's expected result, sets the
@@ -179,14 +180,15 @@ cmd_run() {
         printf 'who: run-test.sh run, %s\n' "$where"
     } >"$WORK/head"
     if [ "$GROUP" = 1 ]; then
-        (cd "$co" && bash docs/testing/release/e2e-install.sh --scenario INSTALL --candidate "$X" </dev/null) >"$out/install.out" 2>&1
+        # The candidate's own install script and its test blocks get only HOME, PATH, LANG and TERM: no token, key or agent socket.
+        (cd "$co" && env -i "HOME=$HOME" "PATH=$PATH" LANG=C.UTF-8 TERM=dumb bash docs/testing/release/e2e-install.sh --scenario INSTALL --candidate "$X" </dev/null) >"$out/install.out" 2>&1
         rc=$?
         INSTALL_ROOT=$(sed -n 's/^ROOT=//p' "$out/install.out" | head -n 1)
         if [ "$rc" != 0 ] || [ -z "$INSTALL_ROOT" ] || ! grep -qx 'RESULT: GREEN' "$out/install.out" || ! grep -qx 'REAL_HOME_UNCHANGED' "$out/install.out"; then
             refuse install_failed "the install of the candidate did not end GREEN with REAL_HOME_UNCHANGED and a ROOT= line (see $out/install.out)"
         fi
         t="$INSTALL_ROOT/inst"
-        envv=(env "HOME=$t/home" "PATH=$t/home/.local/bin:$t/shims:$PATH")
+        envv=(env -i "HOME=$t/home" "PATH=$t/home/.local/bin:$t/shims:$PATH" LANG=C.UTF-8 TERM=dumb)
         printf 'cmd: e2e-install.sh --scenario INSTALL --candidate %s (exit %s) output: %s\n' "$X" "$rc" "$out/install.out" >>"$WORK/head"
     fi
 
