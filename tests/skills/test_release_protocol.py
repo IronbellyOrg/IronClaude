@@ -30,6 +30,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.skills.release_testing_fakes import FAKE_PREP, FAKE_UV
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-release-protocol"
 RELEASE_SH = SKILL_DIR / "scripts" / "release.sh"
@@ -214,11 +216,13 @@ class Scratch:
         self.calls_path = root / "gh-calls.jsonl"
         self.git_log = root / "git-calls.log"
         self.record_log = root / "record-calls.log"
+        self.uv_log = root / "uv-calls.log"
         self.extra_env: dict[str, str] = {}
         for d in (self.bin_dir, self.home, self.tmp):
             d.mkdir(parents=True, exist_ok=True)
-        for path in (self.calls_path, self.git_log, self.record_log):
+        for path in (self.calls_path, self.git_log, self.record_log, self.uv_log):
             path.write_text("", encoding="utf-8")
+        self._exec(self.bin_dir / "uv", FAKE_UV)
         self._exec(self.bin_dir / "gh", f"#!{sys.executable}\n{FAKE_GH}")
         self._exec(self.bin_dir / "git", GIT_WRAPPER)
         self.state: dict = {}
@@ -284,6 +288,8 @@ class Scratch:
             "FAKE_CALLS": str(self.calls_path),
             "FAKE_RECORD_LOG": str(self.record_log),
             "FAKE_POLL_LOG": str(self.root / "poll-calls.log"),
+            "FAKE_UV_LOG": str(self.uv_log),
+            "REAL_PYTHON": sys.executable,
             "GH_TOKEN": "canary-gh-token-0001",
         }
         env.update(self.extra_env)
@@ -316,6 +322,7 @@ class Scratch:
                 '"v1.2.2"'
             ),
             f"docs/releases/v{VERSION}.md": f"# {VERSION}\n\nFixture notes.\n",
+            "scripts/release_prep.py": FAKE_PREP,
         }
         for name, text in files.items():
             path = self.seed / name
@@ -1346,7 +1353,6 @@ def test_state_a_failed_gh_read_is_a_fail_not_a_word(scratch: Scratch) -> None:
 # -- before -----------------------------------------------------------------------
 
 RELEASE_PREP_FIX = f"/sc:release-prep {VERSION}"
-CHANGELOG_WITH_ENTRIES = f"# Changelog\n\n## [Unreleased]\n- a change nobody cut\n\n## [{VERSION}]\n- fixture\n"
 
 
 def record_line(commit: str, version: str = VERSION, parent: int = 7) -> str:
@@ -1395,7 +1401,7 @@ def test_before_passes_every_check_and_binds_the_record_to_the_staging_tip(
         "CHECK state pass word=NO_PR",
         f"CHECK record pass commit={c[:8]} version={VERSION} parent=7",
         f"CHECK ancestor pass release_tip={scratch.base_sha[:8]}",
-        "CHECK prep pass newest_tag=v1.2.2",
+        f"CHECK prep pass commit={c[:8]}",
         "CHECK staging_prs pass count=0",
     ]
     logged = scratch.record_log.read_text().splitlines()
@@ -1488,125 +1494,22 @@ def assert_prep_stop(res: Result, why: str, version: str = VERSION) -> None:
     assert not any(x.startswith("CHECK prep pass") for x in res.lines)
 
 
-@pytest.mark.parametrize("annotated", [True, False])
-def test_before_prep_tag_present(scratch: Scratch, annotated: bool) -> None:
+PREP_FAILED = (
+    "RELEASE_PREP CHECK_FAILED version=1.2.3 leg=notes next: "
+    "repair the notes leg and run check again"
+)
+
+
+def test_before_prep_stops_on_the_result_line_of_the_prep_checker(
+    scratch: Scratch,
+) -> None:
     c = prep_case(scratch, {"feature.txt": "feature\n"})
-    scratch.seed_tag(f"v{VERSION}", c, annotated=annotated)  # a leftover rehearsal tag
+    scratch.extra_env["FAKE_PREP_LINE"] = PREP_FAILED
     res = run_before(scratch, c)
-    assert_prep_stop(res, "tag_exists")
-    assert "CHECK state pass word=NO_PR" in res.stdout and "stray_tag" in res.stdout
+    assert_prep_stop(res, "notes")
     assert_no_write_call(scratch)
-
-
-def test_before_prep_no_release_tag_listed(scratch: Scratch) -> None:
-    c = prep_case(scratch, {"feature.txt": "feature\n"}, tags=())
-    assert_prep_stop(run_before(scratch, c), "tags_none")
-
-
-def test_before_prep_only_a_non_semver_tag_is_tags_none(scratch: Scratch) -> None:
-    c = prep_case(scratch, {"feature.txt": "feature\n"}, tags=("v3.9",))
-    assert_prep_stop(run_before(scratch, c), "tags_none")
-
-
-def test_before_prep_unreleased_entries(scratch: Scratch) -> None:
-    c = prep_case(scratch, {"CHANGELOG.md": CHANGELOG_WITH_ENTRIES})
-    res = run_before(scratch, c)
-    assert_prep_stop(res, "unreleased_entries")
-    assert "lines=1" in res.lines[-1]
-
-
-def test_before_prep_unreleased_heading_missing(scratch: Scratch) -> None:
-    c = prep_case(
-        scratch, {"CHANGELOG.md": f"# Changelog\n\n## [{VERSION}]\n- fixture\n"}
-    )
-    assert_prep_stop(run_before(scratch, c), "unreleased_missing")
-
-
-def test_before_prep_source_tags_miss_the_newest_tag(scratch: Scratch) -> None:
-    c = prep_case(scratch, {"feature.txt": "feature\n"}, tags=("v1.2.2", "v1.3.0"))
-    res = run_before(scratch, c)
-    assert_prep_stop(res, "source_tags_stale")
-    assert "newest=v1.3.0" in res.lines[-1]
-
-
-def test_before_prep_source_tags_are_compared_with_the_newest_semver_tag(
-    scratch: Scratch,
-) -> None:
-    # ls-remote prints v1.2.2 first, then v1.4.10, then the non-semver v3.9: the newest
-    # release tag is v1.4.10, whatever line comes first.
-    c = prep_case(
-        scratch, {"feature.txt": "feature\n"}, tags=("v1.2.2", "v1.4.10", "v3.9")
-    )
-    res = run_before(scratch, c)
-    assert_prep_stop(res, "source_tags_stale")
-    assert "newest=v1.4.10" in res.lines[-1]
-    fixed = scratch.seed_commit(
-        "candidate",
-        {
-            "src/superclaude/cli/install_retired_data.py": SOURCE_TAGS_FILE.format(
-                '"v1.2.2", "v1.4.10"'
-            )
-        },
-        "retire list",
-    )
-    res = run_before(scratch, fixed)
-    assert res.code == 0 and "CHECK prep pass newest_tag=v1.4.10" in res.lines
-
-
-def test_before_prep_notes_file_missing(scratch: Scratch) -> None:
-    c = prep_case(scratch, {f"docs/releases/v{VERSION}.md": None})
-    res = run_before(scratch, c)
-    assert_prep_stop(res, "notes_missing")
-
-
-@pytest.mark.parametrize(
-    "token", ["X.Y.Z", "YYYY-MM-DD", "[SHORT DESCRIPTION]", "[Release title]"]
-)
-def test_before_prep_notes_template_token_left(scratch: Scratch, token: str) -> None:
-    text = f"# {VERSION}\n\nFixture notes.\n\nReleased {token} for everyone.\n"
-    c = prep_case(scratch, {f"docs/releases/v{VERSION}.md": text})
-    res = run_before(scratch, c)
-    assert_prep_stop(res, "notes_template_left")
-    assert "line=5" in res.lines[-1]
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "See the [Installation guide](docs/x.md) for details.",
-        # A lowercase bracket of two or more characters is a token now (as in release_prep.py);
-        # a subscript after a word character is not.
-        "See [Guide][ref] and table[key] here.",
-        "[Note]: https://example.com/note",
-    ],
-)
-def test_before_prep_a_capital_start_link_is_not_a_template_token(
-    scratch: Scratch, text: str
-) -> None:
-    c = prep_case(scratch, {f"docs/releases/v{VERSION}.md": f"# {VERSION}\n\n{text}\n"})
-    res = run_before(scratch, c)
-    assert res.code == 0, res.stdout
-
-
-def test_before_prep_a_leftover_longer_tag_does_not_fire_the_tag_leg(
-    scratch: Scratch,
-) -> None:
-    # v1.4.10 exists; the argument 1.4.1 is a different, still absent tag.
-    version = "1.4.1"
-    c = prep_case(
-        scratch,
-        {
-            f"docs/releases/v{version}.md": f"# {version}\n\nFixture notes.\n",
-            "src/superclaude/cli/install_retired_data.py": SOURCE_TAGS_FILE.format(
-                '"v1.4.10"'
-            ),
-        },
-        tags=("v1.4.10", "v3.9"),
-    )
-    res = run_before(scratch, c, version=version)
-    assert res.code == 0, res.stdout
-    assert f"CHECK record pass commit={c[:8]} version={version} parent=7" in res.lines
-    assert "CHECK prep pass newest_tag=v1.4.10" in res.lines
+    uv = scratch.uv_log.read_text(encoding="utf-8")
+    assert f"check\x1f{VERSION}\x1f--at\x1f{c}" in uv and "--skip-tag" not in uv
 
 
 @pytest.mark.parametrize("word", ["MERGED", "TAGGED", "DONE"])
@@ -1660,195 +1563,6 @@ def test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error(
     res = scratch.release(sub, VERSION, *extra)
     assert len(check_lines(res)) >= 2, res.stdout
     assert "not found" not in res.stderr and res.code != 127
-
-
-# -- the shell prep legs against the Python ones (review M3) -----------------------------
-# The prep legs of release.sh are a copy of three legs of scripts/release_prep.py. One corpus
-# of texts goes through both sides and the verdicts must agree. The Python is the shared truth
-# for /sc:release-prep. One documented difference stays: the Python source-tags leg also runs
-# the generator (`gen_retired_install_data.py --check`), which the shell never does (design cut
-# 14: a read-only step runs no candidate code), so the corpus compares only the part both sides
-# do: the name list, the newest tag being in it and every name being a release tag. A second
-# difference stays: a word character is ASCII in the shell and Unicode in the Python (a
-# `# shortcut:` comment in notes_token_line).
-
-RELEASE_PREP_PY = REPO_ROOT / "scripts" / "release_prep.py"
-
-UNRELEASED_CORPUS = {
-    "empty": "# Changelog\n\n## [Unreleased]\n\n## [1.2.3]\n- x\n",
-    "one entry": "# Changelog\n\n## [Unreleased]\n- a change\n\n## [1.2.3]\n- x\n",
-    "sub-heading only": "## [Unreleased]\n### Added\n\n## [1.2.3]\n",
-    "blank lines only": "## [Unreleased]\n\n\n   \n\t\n## [1.2.3]\n- x\n",
-    "heading missing": "# Changelog\n\n## [1.2.3]\n- x\n",
-    "second heading right after": "## [Unreleased]\n## [1.2.3]\n- x\n",
-    "text on the heading line": "## [Unreleased] - 2026-01-01\n\n## [1.2.3]\n- x\n",
-    "older heading first": "## [1.0.0]\n- old\n\n## [Unreleased]\n\n## [0.9.0]\n",
-    "last section with an entry": "## [1.2.3]\n- x\n\n## [Unreleased]\n- late entry\n",
-    "crlf empty": "# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [1.2.3]\r\n- x\r\n",
-    "crlf with an entry": "## [Unreleased]\r\n- a change\r\n\r\n## [1.2.3]\r\n",
-    "two unreleased headings": "## [Unreleased]\n\n## [Unreleased]\n- later\n",
-    "no text at all": "",
-    "indented heading is no heading": "  ## [Unreleased]\n- x\n",
-}
-
-SOURCE_TAGS_CORPUS = {
-    "one name": ('SOURCE_TAGS = ("v1.2.2",)\n', (1, 2, 2)),
-    "several names": ('SOURCE_TAGS = ("v1.0.0", "v1.1.0", "v1.2.2")\n', (1, 2, 2)),
-    "empty tuple": ("SOURCE_TAGS = ()\n", (1, 2, 2)),
-    "missing assignment": ("RETIRED = []\n", (1, 2, 2)),
-    "newest absent": ('SOURCE_TAGS = ("v1.2.1",)\n', (1, 2, 2)),
-    "a name that is no release tag": (
-        'SOURCE_TAGS = ("v1.2.2", "archive/v1")\n',
-        (1, 2, 2),
-    ),
-    "a short version name": ('SOURCE_TAGS = ("v3.9", "v1.2.2")\n', (1, 2, 2)),
-    "several lines": ('SOURCE_TAGS = (\n    "v1.1.0",\n    "v1.2.2",\n)\n', (1, 2, 2)),
-    "single quotes": ("SOURCE_TAGS = ('v1.2.2',)\n", (1, 2, 2)),
-    "prefix of a longer tag": ('SOURCE_TAGS = ("v1.2.22",)\n', (1, 2, 2)),
-    "ten against one": ('SOURCE_TAGS = ("v1.4.1", "v1.4.10")\n', (1, 4, 10)),
-    "no spaces": ('SOURCE_TAGS=("v1.2.2",)\n', (1, 2, 2)),
-    "retired list first": (
-        'RETIRED = ["v1.2.2"]\nSOURCE_TAGS = ("v1.0.0",)\n',
-        (1, 2, 2),
-    ),
-    "a name that is not a release tag next to the newest": (
-        'SOURCE_TAGS = ("v1.2.2", "v1.2.2-rc1")\n',
-        (1, 2, 2),
-    ),
-}
-
-NOTES_CORPUS = {
-    "clean": "# 1.2.3\n\nFixture notes.\n",
-    "version placeholder": "# X.Y.Z\n",
-    "date placeholder": "Released YYYY-MM-DD\n",
-    "bracketed capital phrase": "See [Add details here] now\n",
-    "bracketed lowercase phrase": "fill [your text] here\n",
-    "lowercase subscript": "use table[key] here\n",
-    "checkbox": "- [x] done\n",
-    "link": "see [Text](https://example.test) now\n",
-    "reference": "see [Text][ref] now\n",
-    "label": "[Text]: https://example.test\n",
-    "lowercase link": "see [text](https://example.test) now\n",
-    "lowercase after a word character": "use x[abc] here\n",
-    "two references then a bracket": "[text][ref] and then [other]\n",
-    "capital on the second line": "ok\n[Placeholder here]\nfine\n",
-    "single capital letter": "see [A] now\n",
-    "lowercase at line start": "[ab] first\n",
-    "crlf link": "see [Text](url)\r\nfine\r\n",
-    "lowercase in parentheses": "(see [docs])\n",
-    "two lowercase references in a row": "x [ab][cd] y\n",
-}
-
-
-def load_release_prep():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location(
-        "release_prep_parity", RELEASE_PREP_PY
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def shell_value(code: str, *args: str) -> tuple[int, str]:
-    """Source release.sh and run one snippet; return its exit status and stdout."""
-    res = subprocess.run(
-        [BASH, "-c", f'source "$1"; shift; {code}', "_", str(RELEASE_SH), *args],
-        env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
-        text=True,
-        capture_output=True,
-        timeout=30,
-    )
-    assert res.returncode in (0, 1), res.stderr
-    return res.returncode, res.stdout
-
-
-def python_unreleased(prep, text: str) -> str:
-    lines = prep._section(text, "Unreleased")
-    return "missing" if lines is None else str(len([x for x in lines if x.strip()]))
-
-
-def python_source_tags_ok(prep, text: str, newest: tuple[int, ...]) -> bool:
-    """The Python leg up to (not including) the generator run, which a stub answers with exit 0."""
-    seen: list[list[str]] = []
-
-    def stub(argv):
-        seen.append(argv)
-        return 0, ""
-
-    old = prep._run
-    prep._run = stub
-    try:
-        ok, _ = prep._leg_source_tags(
-            {"tags": [newest], "get": lambda path: text, "commit": None}
-        )
-    finally:
-        prep._run = old
-    return ok and bool(seen)
-
-
-def python_notes_line(prep, text: str) -> str:
-    for number, line in enumerate(text.splitlines(), 1):
-        if prep._NOTES_TOKEN.search(line):
-            return str(number)
-    return ""
-
-
-def parity_rows() -> list[tuple[str, str, str, str]]:
-    """(leg, case, python verdict, shell verdict) for every corpus row."""
-    prep = load_release_prep()
-    rows = []
-    for name, text in UNRELEASED_CORPUS.items():
-        code, out = shell_value('unreleased_held "$1"', text)
-        rows.append(("unreleased", name, python_unreleased(prep, text), out.strip()))
-    for name, (text, newest) in SOURCE_TAGS_CORPUS.items():
-        shell_newest = "v" + ".".join(map(str, newest))
-        code, _ = shell_value('source_tags_problem "$1" "$2"', text, shell_newest)
-        rows.append(
-            (
-                "source_tags",
-                name,
-                str(python_source_tags_ok(prep, text, newest)),
-                str(code == 0),
-            )
-        )
-    for name, text in NOTES_CORPUS.items():
-        code, out = shell_value('notes_token_line "$1"', text)
-        rows.append(("notes", name, python_notes_line(prep, text), out.strip()))
-    return rows
-
-
-def disagreements(rows: list[tuple[str, str, str, str]]) -> list[str]:
-    return [
-        f"{leg}: {name}: python={py!r} shell={sh!r}"
-        for leg, name, py, sh in rows
-        if py != sh
-    ]
-
-
-def test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> (
-    None
-):
-    rows = parity_rows()
-    assert len(rows) >= 36 and len({(r[0], r[1]) for r in rows}) == len(rows)
-    for leg in ("unreleased", "source_tags", "notes"):
-        assert sum(1 for r in rows if r[0] == leg) >= 12
-    assert (
-        disagreements(rows) == []
-    )  # `-k parity` selects this test and the self-check below
-
-
-def test_before_parity_check_fails_when_one_verdict_is_flipped() -> None:
-    # The self-check of the parity test: one verdict changed on one side shows up.
-    rows = parity_rows()
-    leg, name, py, sh = rows[0]
-    flipped = [(leg, name, py, sh + "x"), *rows[1:]]
-    assert disagreements(flipped) == [
-        f"{leg}: {name}: python={py!r} shell={sh + 'x'!r}"
-    ]
-    corpus_notes = [r for r in rows if r[0] == "notes" and r[2] != ""]
-    assert corpus_notes, "the corpus holds no notes text with a token"
 
 
 LEDGER = REPO_ROOT / ".dev" / "issues" / "1385" / "findings-ledger.md"
@@ -1916,16 +1630,6 @@ def test_before_the_ledger_evidence_of_owner_gated_and_no_change_lines_is_real()
     # N7 is a disclosure with nothing to change; the scope check keeps it from repeating.
     n7 = rows["N7"][1]
     assert "1377" in n7 and "scope check" in n7 and "pr-body.md" in n7
-
-
-def test_before_no_line_of_release_sh_calls_release_prep() -> None:
-    text = RELEASE_SH.read_text(encoding="utf-8")
-    code = [
-        re.sub(r"\s#.*$", "", x)
-        for x in text.splitlines()
-        if not x.strip().startswith("#")
-    ]
-    assert not any("release_prep" in line for line in code)
 
 
 # -- open ---------------------------------------------------------------------------
@@ -2884,133 +2588,18 @@ def test_tag_creates_compares_pushes_and_proves_in_that_order(scratch: Scratch) 
     )
 
 
-# The prep legs are permanent-act guards: `merge` and `tag` (in MERGED) read them too, but never the
-# tag-absent leg, and nothing on the TAGGED and DONE paths.
-PREP_CASES = {
-    "tags_none": ({}, ()),
-    "changelog_missing": ({"CHANGELOG.md": None}, ("v1.2.2",)),
-    "unreleased_missing": (
-        {"CHANGELOG.md": f"# Changelog\n\n## [{VERSION}]\n- fixture\n"},
-        ("v1.2.2",),
-    ),
-    "unreleased_entries": ({"CHANGELOG.md": CHANGELOG_WITH_ENTRIES}, ("v1.2.2",)),
-    "source_tags_missing": (
-        {"src/superclaude/cli/install_retired_data.py": None},
-        ("v1.2.2",),
-    ),
-    "source_tags_stale": ({}, ("v1.2.2", "v1.3.0")),
-    "notes_missing": ({f"docs/releases/v{VERSION}.md": None}, ("v1.2.2",)),
-    "notes_template_left": (
-        {f"docs/releases/v{VERSION}.md": f"# {VERSION}\n\nDate: YYYY-MM-DD\n"},
-        ("v1.2.2",),
-    ),
-}
-
-
-def assert_prep_stopped(res: Result, why: str) -> None:
-    assert res.code == 1, res.stdout
-    assert res.lines[-1].startswith(f"CHECK prep stop code=PREP why={why}"), res.stdout
-    assert not any(x.startswith("CHECK prep pass") for x in res.lines)
-
-
-@pytest.mark.parametrize("why", sorted(PREP_CASES))
-def test_merge_prep_stops_before_the_merge(scratch: Scratch, why: str) -> None:
-    files, tags = PREP_CASES[why]
-    c = merge_ready(scratch, files=files, tags=tags)
+# `merge` and `tag` (in MERGED) read the prep checks too, but never the tag-absent leg.
+def test_merge_prep_stops_before_the_merge_and_skips_the_tag_leg(
+    scratch: Scratch,
+) -> None:
+    c = merge_ready(scratch)
+    scratch.extra_env["FAKE_PREP_LINE"] = PREP_FAILED
     res = run_merge(scratch, c)
-    assert_prep_stopped(res, why)
+    assert_prep_stop(res, "notes")
     assert merge_calls(scratch) == []
     names = [x.split(" ")[1] for x in check_lines(res)]
     assert names[-2:] == ["ancestor", "prep"]
-
-
-@pytest.mark.parametrize("why", sorted(PREP_CASES))
-def test_tag_prep_stops_in_merged_before_the_tag_and_the_push(
-    scratch: Scratch, why: str
-) -> None:
-    files, tags = PREP_CASES[why]
-    c, _ = tag_ready(scratch, files=files, tags=tags)
-    res = run_tag(scratch, c)
-    assert_prep_stopped(res, why)
-    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
-    assert remote_peel(scratch) == ""
-
-
-def call_prep_gate(scratch: Scratch, commit: str, caller: str, tag_leg: str) -> Result:
-    """Source the script and call only ``prep_gate`` for a record commit."""
-    scratch.fetch_work()
-    res = subprocess.run(
-        [
-            BASH,
-            "-c",
-            'source "$1"; ROOT=$PWD; VERSION=1.2.3; RC_COMMIT=$2; prep_gate "$3" "$4"',
-            "_",
-            str(RELEASE_SH),
-            commit,
-            caller,
-            tag_leg,
-        ],
-        cwd=scratch.work,
-        env=scratch.env(),
-        text=True,
-        capture_output=True,
-        timeout=60,
-    )
-    return Result(res.stdout, res.stderr, res.returncode)
-
-
-def test_before_the_tag_absent_leg_runs_only_where_the_caller_asks_for_it(
-    scratch: Scratch,
-) -> None:
-    c = prep_case(
-        scratch,
-        {
-            "feature.txt": "feature\n",
-            "src/superclaude/cli/install_retired_data.py": SOURCE_TAGS_FILE.format(
-                '"v1.2.2", "v1.2.3"'
-            ),
-        },
-    )
-    scratch.seed_tag(f"v{VERSION}", c)
-    yes = call_prep_gate(scratch, c, "before", "yes")
-    assert yes.code == 1 and "CHECK prep stop code=PREP why=tag_exists" in yes.stdout
-    no = call_prep_gate(scratch, c, "merge", "no")
-    assert no.code == 0, no.stdout
-    assert no.lines == ["CHECK prep pass newest_tag=v1.2.3"]
-
-
-@pytest.mark.parametrize("caller", ["merge", "tag"])
-def test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller(
-    scratch: Scratch, caller: str
-) -> None:
-    broken = scratch.root / "git-without-tag-listing"
-    broken.write_text(
-        '#!/bin/bash\nfor a in "$@"; do [ "$a" = --tags ] && exit 2; done\n'
-        f'exec "{GIT}" "$@"\n',
-        encoding="utf-8",
-    )
-    broken.chmod(0o755)
-    if caller == "merge":
-        c = merge_ready(scratch)
-        for path in (scratch.git_log, scratch.calls_path, scratch.record_log):
-            path.write_text("", encoding="utf-8")
-        env = scratch.env(
-            FAKE_RECORD_OUT=record_line(c),
-            FAKE_POLL_OUT=poll_line(c),
-            REAL_GIT=str(broken),
-        )
-        res = scratch.release("merge", VERSION, "--go", c[:8], env=env)
-    else:
-        c, _ = tag_ready(scratch)
-        env = scratch.env(
-            FAKE_RECORD_OUT=record_line(c),
-            FAKE_POLL_OUT=poll_line(c),
-            REAL_GIT=str(broken),
-        )
-        res = scratch.release("tag", VERSION, "--go", c[:8], "--title", TITLE, env=env)
-    assert res.code == 1, res.stdout
-    assert res.lines[-1] == f"CHECK {caller} fail why=ls_remote_failed", res.stdout
-    assert not any(x.startswith("CHECK before") for x in res.lines)
+    assert "--skip-tag" in scratch.uv_log.read_text(encoding="utf-8")
 
 
 def test_tag_in_tagged_and_in_done_reads_no_prep(scratch: Scratch) -> None:

@@ -32,7 +32,9 @@
 #           git_old gh_failed no_origin upstream_origin (generic, shared by every subcommand).
 # Contract: no stdin read, no prompt. check changes no remote and no ref: it runs
 #           git fetch --no-tags origin (remote-tracking copies only), read-only git calls
-#           and one read of a gh api path under repos/<R>/.
+#           and one read of a gh api path under repos/<R>/. Its line 4 is one call of
+#           scripts/release_prep.py (check --at), which fetches origin with tags: the
+#           release tags land in local refs/tags, and nothing else changes.
 #           run writes in this order and reads before every write: the branch
 #           promote-<sha7> on origin (a bookmark at X), a temporary checkout of it made by
 #           git worktree add -b (the owner's checkout is never switched), one merge of the
@@ -105,58 +107,21 @@ is_ancestor() {
     git merge-base --is-ancestor "$1" "$2" </dev/null >/dev/null 2>&1
 }
 
-# file_at <path>: the content of <path> at X (empty when the file is absent there).
-file_at() {
-    git show "${X}:$1" 2>/dev/null </dev/null
-}
-
 # ---------------------------------------------------------------------------
 # check
 # ---------------------------------------------------------------------------
 
-# check_version_files: line 4 of D3.2. Refuses version_not_ready in its three cases.
-check_version_files() {
-    local sha7=${X:0:7} v_py v_init v_log bad="" file ver entries tags
-    v_py=$(file_at pyproject.toml | awk '/^version[ \t]*=[ \t]*"/ { split($0, a, "\""); print a[2]; exit }')
-    v_init=$(file_at src/superclaude/__init__.py | awk '/^__version__[ \t]*=[ \t]*"/ { split($0, a, "\""); print a[2]; exit }')
-    v_log=$(file_at CHANGELOG.md | awk '/^## \[[0-9]/ { s = $0; sub(/^## \[/, "", s); sub(/\].*/, "", s); print s; exit }')
-
-    # Case 3: the three version files differ. pyproject.toml is the reference.
-    if [ -z "$v_py" ]; then
-        refuse version_not_ready "on $sha7 pyproject.toml has no version line; fix it, then run '/sc:release-prep V' for the intended version V."
-    fi
-    for file in src/superclaude/__init__.py CHANGELOG.md; do
-        case "$file" in
-            CHANGELOG.md) ver=$v_log ;;
-            *) ver=$v_init ;;
-        esac
-        if [ "$ver" != "$v_py" ]; then
-            bad="${bad}${bad:+; }$file says ${ver:-nothing readable}"
-        fi
-    done
-    if [ -n "$bad" ]; then
-        refuse version_not_ready "on $sha7 $bad but pyproject.toml says $v_py; run '/sc:release-prep $v_py' so the three version files agree."
-    fi
-    VERSION=$v_py
-
-    # Case 2: the tag already exists (checked before the entries case: a tagged version
-    # with new entries means the next release has not been prepared, not that prep is open).
-    tags=$(git ls-remote --tags origin "refs/tags/v$VERSION" </dev/null 2>/dev/null) ||
-        refuse gh_failed "git ls-remote --tags origin failed"
-    if [ -n "$tags" ]; then
-        refuse version_not_ready "tag v$VERSION exists, so no release prep is merged on $sha7; start the next release with '/sc:release-prep' (no version prints a proposal)."
-    fi
-
-    # Case 1: '## [Unreleased]' still holds a line. Every non-blank line counts, as in
-    # scripts/release_prep.py (_leg_unreleased_empty) and release.sh, so a bare heading stops here too.
-    entries=$(file_at CHANGELOG.md | awk '
-        /^## \[Unreleased\]/ { in_u = 1; next }
-        /^## \[/ { in_u = 0 }
-        in_u && NF { n++ }
-        END { print n + 0 }')
-    if [ "$entries" -gt 0 ]; then
-        refuse version_not_ready "on $sha7 pyproject.toml says $VERSION but '## [Unreleased]' still holds entries. If the prep PR for $VERSION is merged and development moved since, pass the merge commit of that pull request as --commit (the prep check at the start of /sc:release-testing prints it). If prep is not merged, run '/sc:release-prep $VERSION' and merge its PR first."
-    fi
+# check_prep: line 4 of D3.2. The version, changelog, tag, retire-data and notes checks are
+# coded once, in scripts/release_prep.py; this runs it on X, reads its last line and refuses
+# version_not_ready on anything but CHECKED_OK. VERSION comes from that line.
+check_prep() {
+    local root line
+    root=$(git rev-parse --show-toplevel </dev/null 2>/dev/null) || root=.
+    line=$(cd "$root" && uv run --no-project python scripts/release_prep.py check --at "$X" </dev/null 2>/dev/null | tail -n 1)
+    case "$line" in
+        "RELEASE_PREP CHECKED_OK "*) VERSION=$(sed -n 's/.* version=\([^ ]*\).*/\1/p' <<<"$line") ;;
+        *) refuse version_not_ready "on ${X:0:7} release prep is not ready: ${line:-scripts/release_prep.py printed no result line}. Run '/sc:release-prep V' for the intended version V, or, if the prep pull request is merged and development moved since, pass the merge commit of that pull request as --commit (the prep check at the start of /sc:release-testing prints it)." ;;
+    esac
 }
 
 # resolve_commit: X = the full sha of --commit, or refuse not_on_development.
@@ -203,7 +168,7 @@ do_check() {
 
     # Line 4: version files, changelog, tag.
     VERSION=""
-    check_version_files
+    check_prep
 
     # Line 5: putting X on staging adds nothing and loses nothing. A conflict exits 1 and a
     # different tree exits 0, so the exit code is tested first, then the printed tree.

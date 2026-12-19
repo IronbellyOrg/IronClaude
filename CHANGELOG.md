@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: release prep checks live in one copy, `scripts/release_prep.py` (issue 1473)
+
+- `scripts/release_prep.py` has a new mode, `check [X.Y.Z] --at <commit> [--skip-tag]`. It reads the files of one commit with `git show` and runs the seven checks that need no base commit (the version files, `[Unreleased]`, the release section, the tag, the retire data and the notes page). With no version typed it reads the version from `pyproject.toml` at the commit. `--skip-tag` leaves out the tag check.
+- `promote.sh` and `release.sh` call that mode and act on its last line, instead of keeping their own copies of those checks; the copies and the tests that only pinned them are removed. Promotion still refuses with `version_not_ready`, and release still stops with `PREP`; the `why` of that stop is now the name of the failing check (for example `notes`).
+- The release gate now also runs the retire-data generator with `--check` (it writes nothing), and `promote.sh check` fetches the release tags through `release_prep.py`, so they land in the local `refs/tags`. Both scripts now need `uv` and the checkout's `scripts/release_prep.py`.
+
 ## [6.5.0] - 2026-12-18
 
 Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).

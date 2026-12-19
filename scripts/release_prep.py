@@ -11,6 +11,7 @@ standard library only (Python 3.10 has no TOML reader), so version lines are rea
 Usage:
   uv run --no-project python scripts/release_prep.py propose [X.Y.Z] [--pr N]
   uv run --no-project python scripts/release_prep.py check X.Y.Z [--base REF [--docs] | --pr N]
+  uv run --no-project python scripts/release_prep.py check [X.Y.Z] --at <commit> [--skip-tag]
 
 Every call ends with one line, the only line a caller reads:
 ``RELEASE_PREP <WORD> [version=X.Y.Z] [base=<branch>] [pr=<n>] [commit=<40hex>]
@@ -23,6 +24,11 @@ the docs of X.Y.Z``) does not exist yet; ``propose`` then prints a ``protect:`` 
 last line, the paths and folders the docs update must leave as they are. ``state=synced`` means
 the docs commit exists. With a version typed, the leftovers of an interrupted docs update
 outside the protected folders are not dirty until the docs commit exists.
+
+``check --at <commit>`` reads the files of that commit with ``git show`` and runs the seven legs
+that need no base (not ``entries_kept`` and not ``scope``); with no version typed it reads it from
+``pyproject.toml`` at the commit. ``--skip-tag`` also leaves out ``tag_absent``, for the callers
+that must not refuse on a tag (the release script's merge and tag steps).
 
 ``check --docs`` is the check before the docs commit (it cannot be used with ``--pr``). It reads
 the carried changelog lines at the branch point of HEAD, never at the moving development tip,
@@ -1083,6 +1089,49 @@ def _merge_commit(ctx: dict, number: int) -> tuple[int | None, str | None]:
     return None, commit
 
 
+def _run_legs(ctx: dict, skip: tuple[str, ...] = ()) -> str | None:
+    """Print one CHECK line per leg not in ``skip``; return the first failing leg, or None."""
+    failed = None
+    for name, leg in LEGS:
+        if name in skip:
+            continue
+        ok, detail = leg(ctx)
+        print(f"CHECK {name} {'pass' if ok else 'fail'} {detail}")
+        failed = failed or (None if ok else name)
+    return failed
+
+
+def _check_commit(args: argparse.Namespace, ctx: dict) -> int:
+    """check --at: the files of one commit through ``git show`` (the swap --pr makes), and the
+    seven legs that need no base."""
+    ctx["commit"] = args.at
+    ctx["get"] = lambda path: _show(args.at, path)
+    found = _PYPROJECT_VERSION.search(ctx["get"]("pyproject.toml") or "")
+    version = args.version or (found.group(1) if found else None)
+    fields = {"base": ctx["base"], "commit": args.at}
+    if not version or not _VERSION.fullmatch(version):
+        return emit(
+            "CHECK_FAILED",
+            "pyproject.toml has no N.N.N version at the commit; fix it, then run check again",
+            **fields,
+            leg="version_files",
+        )
+    ctx["version"] = version
+    skip = ("entries_kept", "scope") + (("tag_absent",) if args.skip_tag else ())
+    failed = _run_legs(ctx, skip)
+    fields = {"version": version, **fields}
+    if failed:
+        return emit(
+            "CHECK_FAILED",
+            f"repair the {failed} leg and run check again",
+            **fields,
+            leg=failed,
+        )
+    return emit(
+        "CHECKED_OK", "every leg that needs no base passed on the commit", **fields
+    )
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     version = args.version
     code, ctx = _context(version)
@@ -1099,6 +1148,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     )
     ctx["label"] = ctx["ref"]
     ctx["get"] = _read
+    if args.at:
+        return _check_commit(args, ctx)
     if args.pr is not None:
         code, ctx["commit"] = _merge_commit(ctx, args.pr)
         if code is not None:
@@ -1141,11 +1192,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         _nul_paths(listed) if code == 0 else None
     )  # empty list: nothing changed
     ctx["pr"] = args.pr
-    failed = None
-    for name, leg in LEGS:
-        ok, detail = leg(ctx)
-        print(f"CHECK {name} {'pass' if ok else 'fail'} {detail}")
-        failed = failed or (None if ok else name)
+    failed = _run_legs(ctx)
     fields = {"version": version, "base": ctx["base"], "pr": args.pr}
     if failed in ("tag_absent", "version_format") and args.pr is not None:
         # A fix PR can not change a tag: the version is released, or a newer release exists.
@@ -1191,6 +1238,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     )
 
 
+def _commit_arg(text: str) -> str:
+    if not _COMMIT.fullmatch(text):
+        raise argparse.ArgumentTypeError("needs a 40 character lowercase commit sha")
+    return text
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="release_prep.py", description=__doc__.split("\n\n")[0]
@@ -1204,13 +1257,24 @@ def main(argv: list[str] | None = None) -> int:
         "--pr", type=int, help="the prep PR number, when its title is not the fixed one"
     )
     check = sub.add_parser(
-        "check", help="run the nine legs on the tree or on a merged prep PR"
+        "check",
+        help="run the nine legs on the tree or on a merged prep PR, or seven on one commit",
     )
-    check.add_argument("version")
+    check.add_argument("version", nargs="?", help="needed unless --at reads it")
     where = check.add_mutually_exclusive_group()
     where.add_argument("--base", help="the ref whose [Unreleased] entries must be kept")
     where.add_argument(
         "--pr", type=int, help="the merged prep PR; legs read its merge commit"
+    )
+    where.add_argument(
+        "--at",
+        type=_commit_arg,
+        help="a 40 character commit; its files are read, and the two legs that need a base are left out",
+    )
+    check.add_argument(
+        "--skip-tag",
+        action="store_true",
+        help="with --at, leave out the tag_absent leg",
     )
     check.add_argument(
         "--docs",
@@ -1223,6 +1287,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(
             "--docs reads the index before the docs commit, so it cannot be used with --pr"
         )
+    if args.cmd == "check" and args.docs and args.at:
+        parser.error("--docs reads the index, so it cannot be used with --at")
+    if args.cmd == "check" and args.version is None and not args.at:
+        parser.error("check needs a version unless --at is given")
+    if args.cmd == "check" and args.skip_tag and not args.at:
+        parser.error("--skip-tag needs --at")
     return cmd_propose(args) if args.cmd == "propose" else cmd_check(args)
 
 

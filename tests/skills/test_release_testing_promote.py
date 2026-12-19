@@ -11,11 +11,9 @@ script with a fake ``gh`` and a thin ``git`` first on ``PATH``. No network, no r
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import re
-import sys
 import time
 from pathlib import Path
 
@@ -76,18 +74,9 @@ def refused(res: Result, token: str) -> str:
     return res.line
 
 
-# The three version_not_ready texts of D3.2, with V and <sha7> filled in.
-ENTRIES_TEXT = (
-    "REFUSE version_not_ready: on {sha7} pyproject.toml says {v} but "
-    "'## [Unreleased]' still holds entries. If the prep PR for {v} is merged and "
-    "development moved since, pass the merge commit of that pull request as --commit "
-    "(the prep check at the start of /sc:release-testing prints it). If prep is not "
-    "merged, run '/sc:release-prep {v}' and merge its PR first."
-)
-TAG_TEXT = (
-    "REFUSE version_not_ready: tag v{v} exists, so no release prep is merged on "
-    "{sha7}; start the next release with '/sc:release-prep' (no version prints a "
-    "proposal)."
+PREP_FAILED = (
+    "RELEASE_PREP CHECK_FAILED version=6.2.0 leg=notes next: "
+    "repair the notes leg and run check again"
 )
 
 
@@ -106,6 +95,8 @@ def test_pass_prints_the_commit_version_and_tree(repo: ScratchRepo) -> None:
     assert repo.gh.calls() == [
         ["api", f"repos/{REPO_SLUG}/git/ref/heads/{repo.roles.staging}", "--silent"]
     ]
+    # The prep checks are one call of the checker, on the commit.
+    assert f"check\x1f--at\x1f{repo.x}" in repo.uv_log.read_text(encoding="utf-8")
 
 
 def test_pass_accepts_a_short_sha_and_a_moved_development(repo: ScratchRepo) -> None:
@@ -169,121 +160,14 @@ def test_already_on_staging(repo: ScratchRepo) -> None:
     assert "nothing to promote" in line
 
 
-def test_version_not_ready_entries_case(repo: ScratchRepo) -> None:
-    sha = repo.commit(
-        repo.roles.development,
-        version_files("6.2.0", unreleased=("a new change",)),
-        "change after prep",
-    )
-    line = refused(check(repo, sha), "version_not_ready")
-    assert line == ENTRIES_TEXT.format(sha7=sha[:7], v="6.2.0")
-    assert "/sc:release-prep 6.2.0" in line
-    assert "pass the merge commit of that pull request as --commit" in line
-
-
-def _release_prep_module():
-    """Load scripts/release_prep.py under its own name (it is not a package)."""
-    path = REPO_ROOT / "scripts" / "release_prep.py"
-    spec = importlib.util.spec_from_file_location("release_prep_for_promote", path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-@pytest.mark.parametrize(
-    "body",
-    ["", "### Added\n", "<!-- nothing yet -->\n", "- one entry\n"],
-    ids=["empty", "heading-only", "comment-only", "one-entry"],
-)
-def test_unreleased_rule_matches_release_prep(repo: ScratchRepo, body: str) -> None:
-    """promote.sh refuses exactly where release_prep says [Unreleased] is not empty."""
-    changelog = version_files("6.2.0")["CHANGELOG.md"].replace(
-        "## [Unreleased]\n\n", f"## [Unreleased]\n\n{body}\n", 1
-    )
-    sha = repo.commit(
-        repo.roles.development,
-        {"CHANGELOG.md": changelog, "note.txt": "n\n"},
-        "changelog variant",
-    )
-    ok, _ = _release_prep_module()._leg_unreleased_empty({"get": lambda _p: changelog})
-    res = check(repo, sha)
-    if ok:
-        assert res.code == 0, (res.stdout, res.stderr)
-    else:
-        line = refused(res, "version_not_ready")
-        assert line == ENTRIES_TEXT.format(sha7=sha[:7], v="6.2.0")
-
-
-def test_promote_and_release_count_unreleased_lines_by_the_same_predicate() -> None:
-    """The awk of promote.sh and of release.sh both count every non-blank line."""
-    release = (
-        REPO_ROOT / "src/superclaude/skills/sc-release-protocol/scripts/release.sh"
-    ).read_text(encoding="utf-8")
-    promote = PROMOTE.read_text(encoding="utf-8")
-    rel = [
-        ln.strip()
-        for ln in release.splitlines()
-        if ln.strip().startswith("found && NF")
-    ]
-    pro = [
-        ln.strip() for ln in promote.splitlines() if ln.strip().startswith("in_u && NF")
-    ]
-    assert rel == ["found && NF { n++ }"], rel
-    assert pro == ["in_u && NF { n++ }"], pro
-
-
-@pytest.mark.parametrize("how", ["on origin", "injected ls-remote"])
-def test_version_not_ready_tag_case(repo: ScratchRepo, how: str) -> None:
-    env = None
-    if how == "on origin":
-        repo.tag_origin("v6.2.0", repo.x)
-    else:
-        env = {"FAKE_GIT_LS_REMOTE": f"{repo.x}\trefs/tags/v6.2.0"}
-    line = refused(check(repo, env=env), "version_not_ready")
-    assert line == TAG_TEXT.format(sha7=repo.x[:7], v="6.2.0")
-    assert "/sc:release-prep" in line
-    assert "--commit" not in line
-
-
-def test_the_tag_case_wins_when_entries_and_the_tag_both_apply(
+def test_version_not_ready_follows_the_result_line_of_the_prep_checker(
     repo: ScratchRepo,
 ) -> None:
-    """A tagged version with new entries is the next release, not an open prep."""
-    sha = repo.commit(
-        repo.roles.development,
-        version_files("6.2.0", unreleased=("next change",)),
-        "work after the tagged release",
+    line = refused(
+        check(repo, env={"FAKE_PREP_LINE": PREP_FAILED}), "version_not_ready"
     )
-    repo.tag_origin("v6.2.0", repo.x)
-    line = refused(check(repo, sha), "version_not_ready")
-    assert line == TAG_TEXT.format(sha7=sha[:7], v="6.2.0")
-
-
-@pytest.mark.parametrize(
-    ("changed", "name"),
-    [
-        (
-            {"src/superclaude/__init__.py": '__version__ = "6.2.1"\n'},
-            "src/superclaude/__init__.py",
-        ),
-        (
-            {"CHANGELOG.md": version_files("6.3.0")["CHANGELOG.md"]},
-            "CHANGELOG.md",
-        ),
-    ],
-)
-def test_version_not_ready_file_case(
-    repo: ScratchRepo, changed: dict[str, str | None], name: str
-) -> None:
-    sha = repo.commit(repo.roles.development, changed, "versions drift apart")
-    line = refused(check(repo, sha), "version_not_ready")
-    assert f"on {sha[:7]} {name} says " in line
-    assert "but pyproject.toml says 6.2.0" in line
-    assert "'/sc:release-prep 6.2.0'" in line
-    assert "--commit" not in line
-    other = {"CHANGELOG.md", "src/superclaude/__init__.py"} - {name}
-    assert not any(o in line for o in other)
+    assert f"on {repo.x[:7]} release prep is not ready: {PREP_FAILED}" in line
+    assert "/sc:release-prep" in line and "--commit" in line
 
 
 def test_staging_differs_when_staging_holds_a_fix_development_lacks(
@@ -331,10 +215,6 @@ def test_git_new_enough_passes(repo: ScratchRepo, version: str) -> None:
 
 def test_gh_failed_when_the_fetch_fails(repo: ScratchRepo) -> None:
     refused(check(repo, env={"FAKE_GIT_FAIL_SUBCOMMAND": "fetch"}), "gh_failed")
-
-
-def test_gh_failed_when_the_tag_listing_fails(repo: ScratchRepo) -> None:
-    refused(check(repo, env={"FAKE_GIT_LS_REMOTE": "FAIL"}), "gh_failed")
 
 
 @pytest.mark.parametrize("url", ["none", "/srv/not/a/github/url", "git@example.com:x"])

@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from tests.release_prep.conftest import DEV, SCRIPT, rp
+from tests.release_prep.conftest import DEV, SCRIPT, SHA, rp
 from tests.release_prep.test_check import prep
 
 SOURCE = SCRIPT.read_text(encoding="utf-8")
@@ -295,6 +295,7 @@ def test_the_script_writes_no_file(world, call, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     prep(world)
     call("check", "6.2.0")
+    call("check", "6.2.0", "--at", SHA)
     call("propose", "6.2.0")
     assert list(tmp_path.iterdir()) == []
 

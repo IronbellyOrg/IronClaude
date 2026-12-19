@@ -1,9 +1,5 @@
 """check: the nine legs, the merge-commit read and the PREP_MERGED line."""
 
-import re
-import shutil
-import subprocess
-
 import pytest
 
 from tests.release_prep.conftest import DEV, ROOT, SHA, rp
@@ -293,34 +289,49 @@ def test_check_accepts_base_or_pr_but_not_both(world):
     assert stop.value.code == 2
 
 
-PROMOTE_SH = (
-    ROOT / "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh"
-)
+AT_LEGS = tuple(leg for leg in LEGS if leg not in ("entries_kept", "scope"))
 
 
-def _promote_unreleased_count(changelog):
-    """Run the real Case 1 awk program of promote.sh on ``changelog``; return its count."""
-    text = PROMOTE_SH.read_text(encoding="utf-8")
-    program = re.search(r"CHANGELOG\.md \| awk '\n(.*?)'\)", text, re.S).group(1)
-    out = subprocess.run(
-        ["awk", program], input=changelog, capture_output=True, text=True, check=True
+def _at_world(world, **over):
+    """A prepared commit SHA; the working tree is emptied, so only the commit can be read."""
+    prep(world, **over)
+    world.working = {}
+
+
+def test_at_passes_a_prepared_commit_on_the_seven_legs_that_need_no_base(world, call):
+    _at_world(world)
+    code, last, out = call("check", "6.2.0", "--at", SHA)
+    assert code == 0 and last.startswith(
+        f"RELEASE_PREP CHECKED_OK version=6.2.0 base={DEV} commit={SHA} "
     )
-    return int(out.stdout)
+    assert _legs_in(out) == {name: "pass" for name in AT_LEGS}
+    assert world.generator_calls()[-1][-2:] == ["--ref", SHA]
+    # with no version typed it is read from pyproject.toml at the commit
+    assert call("check", "--at", SHA)[1] == last
 
 
-@pytest.mark.skipif(shutil.which("awk") is None, reason="awk is needed")
-@pytest.mark.parametrize("body", ["", "### New\n", "<!-- x -->\n", "- x\n"])
-def test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check(body):
-    """The join test of line 4 of release-testing: the awk program of promote.sh (read from
-    the script, not copied) and _leg_unreleased_empty give the same answer. The refusal
-    itself is tested in tests/skills/test_release_testing_promote.py
-    (test_unreleased_rule_matches_release_prep)."""
-    changelog = GOOD["CHANGELOG.md"].replace(
-        "[Unreleased]\n", f"[Unreleased]\n{body}", 1
-    )
-    ok, _ = rp._leg_unreleased_empty({"get": lambda _path: changelog})
-    assert (_promote_unreleased_count(changelog) == 0) == ok
-    assert ok == (body == "")
+@pytest.mark.parametrize("leg", AT_LEGS)
+def test_at_each_applicable_leg_can_be_the_first_failing_leg(leg, world, call):
+    mutate, over, _base = BREAKS[leg]
+    _at_world(world, **over)
+    if mutate:
+        mutate(world)
+    code, last, out = call("check", "6.2.0", "--at", SHA)
+    assert code == 1 and f" commit={SHA} leg={leg} " in last
+    assert set(_legs_in(out)) == set(AT_LEGS)
+    assert _legs_in(out)[leg] == "fail"
+
+
+def test_at_skip_tag_leaves_out_tag_absent_and_a_taken_tag_fails_it_otherwise(
+    world, call
+):
+    names = 'SOURCE_TAGS = ("v5.0.0", "v6.1.0", "v6.2.0",)\n'
+    _at_world(world, **{"src/superclaude/cli/install_retired_data.py": names})
+    _tag_taken(world)
+    code, last, _ = call("check", "6.2.0", "--at", SHA)
+    assert code == 1 and " leg=tag_absent " in last
+    code, last, out = call("check", "6.2.0", "--at", SHA, "--skip-tag")
+    assert code == 0 and "CHECKED_OK" in last and "tag_absent" not in _legs_in(out)
 
 
 POST_CUT = GOOD[
