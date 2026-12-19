@@ -116,6 +116,8 @@ def models_text(run: state.Run, root: str) -> str:
                 for p in (
                     Path(root) / ".claude" / "agents" / "iterplan-worker.md",
                     Path.home() / ".claude" / "agents" / "iterplan-worker.md",
+                    # the agent folder beside this skill's own folder (src/superclaude, ~/.claude or a project .claude)
+                    state.SKILL_BASE.parents[1] / "agents" / "iterplan-worker.md",
                 )
                 if p.is_file()
             ),
