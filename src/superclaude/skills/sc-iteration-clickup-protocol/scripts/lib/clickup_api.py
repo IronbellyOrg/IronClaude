@@ -1,24 +1,20 @@
 """The one shared helper for ClickUp calls (standard library only).
 
-Every HTTP request to ClickUp goes through ``Client.request``, and this is the only file
-that reads the token's environment variable. Rules, each pinned by a test:
+Every HTTP request to ClickUp goes through ``Client.request``, and this is the only file that reads the
+token's environment variable. Rules:
 
-1. A closed method set: ``METHODS`` holds ``GET``, ``POST`` and ``PUT``. Any other method,
-   and any path with a time-entry segment, raises ``ValueError`` before the transport is
-   called, so logged time survives by construction.
-2. A call that matches no row of ``data/api-surface.json`` is refused with
-   ``ClickUpError("not_allowed")`` before the transport is called, and a write is sent
-   only when its exact ``(method, path)`` is in the set last passed to ``allow()``.
-3. No write is ever retried; a write that may have been applied raises ``unknown``.
+1. A closed method set: ``GET``, ``POST`` and ``PUT``. Any other method, and any path with a time-entry
+   segment, raises ``ValueError`` before the transport is called, so nothing is deleted and logged time
+   survives by construction.
+2. A call that matches none of ``ROUTES`` raises ``ClickUpError("not_allowed")`` before the transport is called.
+3. No write is ever retried; a write whose answer may have been lost raises ``unknown``.
 4. A 429 is retried only on a ``GET``: wait once, retry once, then ``rate_limited``.
-5. Two writes are at least ``min_interval`` apart on the injected clock.
-6. The transport is passed in (the signature of ``urllib.request.urlopen(req, timeout)``),
-   so a test passes a fake and nothing patches ``urllib``.
+5. Two writes are at least ``min_interval`` apart.
+6. The transport is passed in (the signature of ``urllib.request.urlopen(req, timeout)``), so a test passes a fake.
 
-The closed reason words of a ``ClickUpError`` are ``auth``, ``rate_limited``,
-``http_<code>``, ``network``, ``bad_response``, ``unknown``, ``not_found``,
-``inaccessible``, ``not_allowed`` and ``page_cap``. No exception carries a header, a body
-or the token (every raise is ``from None``).
+The reason words of a ``ClickUpError`` are ``auth``, ``rate_limited``, ``http_<code>``, ``network``,
+``bad_response``, ``unknown``, ``not_found``, ``inaccessible``, ``not_allowed`` and ``page_cap``. No exception
+carries a header, a body or the token (every raise is ``from None``).
 """
 
 import http.client
@@ -28,19 +24,29 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
 API = "https://api.clickup.com/api/v2"
 TIMEOUT_SECONDS = 30
 METHODS = frozenset({"GET", "POST", "PUT"})
 MAX_WAIT_SECONDS = 60
 COMMENT_PAGE_SIZE = 25
-DEFAULT_COMMENT_PAGES = 20
 TOKEN_VARIABLE = "CLICKUP_API_TOKEN"
 
+# The only calls the skill makes: reads of the list, the task listing, a task and its comments, and the three
+# writes (create a task, update a task, post a comment).
+ROUTES = (
+    ("GET", "/user"),
+    ("GET", "/team"),
+    ("GET", "/list/{}"),
+    ("GET", "/team/{}/task"),
+    ("GET", "/task/{}"),
+    ("GET", "/task/{}/comment"),
+    ("POST", "/list/{}/task"),
+    ("PUT", "/task/{}"),
+    ("POST", "/task/{}/comment"),
+)
 _TIME_SEGMENTS = frozenset({"time", "time_entries", "time_in_status"})
 _CLOSED_TYPES = ("closed", "done")
-_SURFACE_FILE = Path(__file__).resolve().parents[2] / "data" / "api-surface.json"
 
 
 class ClickUpError(Exception):
@@ -57,37 +63,20 @@ def token_present():
     return bool((os.environ.get(TOKEN_VARIABLE) or "").strip())
 
 
-def env_without_token():
-    """A copy of the environment without the token's variable (for one child process)."""
-    return {k: v for k, v in os.environ.items() if k != TOKEN_VARIABLE}
-
-
 def holds_token(text):
-    """True when ``text`` holds the token's value (a check before a file is written);
-    like ``token_present`` it never returns the value."""
+    """True when ``text`` holds the token's value (checked before a file is written); never returns it."""
     token = (os.environ.get(TOKEN_VARIABLE) or "").strip()
     return bool(token) and token in text
 
 
-def load_surface(path=None):
-    """The rows of ``data/api-surface.json`` (each has at least ``method`` and ``path``)."""
-    return json.loads(Path(path or _SURFACE_FILE).read_text(encoding="utf-8"))["rows"]
-
-
-def _template_matches(template, route):
-    wanted = template.strip("/").split("/")
-    got = route.strip("/").split("/")
-    return len(wanted) == len(got) and all(
-        (w.startswith("{") and w.endswith("}") and g) or w == g
-        for w, g in zip(wanted, got)
-    )
-
-
-def _header(headers, name):
-    try:
-        return headers.get(name)
-    except AttributeError:
-        return None
+def _allowed(method, route):
+    parts = route.strip("/").split("/")
+    for verb, template in ROUTES:
+        wanted = template.strip("/").split("/")
+        if verb == method and len(wanted) == len(parts):
+            if all(w == "{}" and g or w == g for w, g in zip(wanted, parts)):
+                return True
+    return False
 
 
 def _quote(value):
@@ -95,8 +84,7 @@ def _quote(value):
 
 
 def _mark_closed(task):
-    """Set ``closed`` on a task and on its listed subtasks: a ``done`` or ``closed``
-    status type, or a ``date_closed``, whichever listing returned the task."""
+    """Set ``closed`` on a task and its listed subtasks: a ``done`` or ``closed`` status type, or a date_closed."""
     if isinstance(task, dict):
         status = task.get("status")
         kind = status.get("type") if isinstance(status, dict) else None
@@ -112,6 +100,13 @@ def _as_dict(body):
     return body
 
 
+def _header(headers, name):
+    try:
+        return headers.get(name)
+    except AttributeError:
+        return None
+
+
 class Client:
     def __init__(
         self,
@@ -120,29 +115,14 @@ class Client:
         clock=time.monotonic,
         now=time.time,
         min_interval=1.0,
-        surface=None,
     ):
         self._transport = transport
         self._sleep = sleep
         self._clock = clock
         self._now = now
         self._min_interval = min_interval
-        self._rows = load_surface() if surface is None else list(surface)
-        self._allowed = set()
         self._last_write = None
         self._resume_at = None  # epoch time before which no request is sent
-
-    # --- the allow-list ------------------------------------------------------
-
-    def allow(self, writes):
-        """Replace the set of exact ``(method, path)`` writes this step may send."""
-        self._allowed = {(method, path) for method, path in writes}
-
-    def _has_row(self, method, route):
-        return any(
-            row.get("method") == method and _template_matches(row["path"], route)
-            for row in self._rows
-        )
 
     # --- one request ---------------------------------------------------------
 
@@ -156,11 +136,9 @@ class Client:
             raise ValueError("a time-entry path is not allowed")
         if not route.startswith("/") or any(s in ("", ".", "..") for s in segments[1:]):
             raise ClickUpError("not_allowed")
-        if not self._has_row(method, route):
+        if not _allowed(method, route):
             raise ClickUpError("not_allowed")
         write = method != "GET"
-        if write and (method, route) not in self._allowed:
-            raise ClickUpError("not_allowed")
         token = (os.environ.get(TOKEN_VARIABLE) or "").strip()
         if not token:
             raise ClickUpError("auth")
@@ -188,8 +166,8 @@ class Client:
                 TimeoutError,
                 OSError,
                 http.client.HTTPException,
-                # http.client refuses a header value it cannot send (an inner newline in the
-                # token) with a ValueError whose text holds that value: never let it out
+                # http.client refuses a header value it cannot send (an inner newline in the token) with a
+                # ValueError whose text holds that value: never let it out
                 ValueError,
             ):
                 raise ClickUpError("unknown" if write else "network") from None
@@ -226,8 +204,7 @@ class Client:
     # --- rate limit and pacing -------------------------------------------------
 
     def _delay(self, headers):
-        """``(seconds to wait, epoch time to retry at)`` from the answer's headers: until
-        the time ``X-RateLimit-Reset`` names plus one second, else ``Retry-After``, else 1."""
+        """``(seconds to wait, epoch time to retry at)`` from the answer's headers."""
         now = self._now()
         try:
             delay = max(0.0, float(_header(headers, "X-RateLimit-Reset")) + 1 - now)
@@ -262,31 +239,15 @@ class Client:
                 self._sleep(wait)
         self._last_write = self._clock()
 
-    # --- one method per row of data/api-surface.json -------------------------------
-
-    def get_user(self):
-        return _as_dict(self.request("GET", "/user"))
-
-    def get_members(self, workspace_id):
-        """The member user ids of the workspace whose id is ``workspace_id`` only."""
-        body = _as_dict(self.request("GET", "/team"))
-        for team in body.get("teams") or []:
-            if str(team.get("id")) == str(workspace_id):
-                return [
-                    member["user"]["id"]
-                    for member in team.get("members") or []
-                    if (member.get("user") or {}).get("id") is not None
-                ]
-        return []
+    # --- the calls the verbs use -------------------------------------------------
 
     def get_list(self, list_id):
         return _as_dict(self.request("GET", f"/list/{_quote(list_id)}"))
 
     def list_tasks(self, workspace_id, list_ids, max_pages):
-        """Page from 0 with subtasks, markdown descriptions and closed tasks. Complete
-        after a page whose ``last_page`` is true or, for a page with no flag, after an
-        empty page (a short page without the flag is not the end). Returns
-        ``(tasks, complete)``; reaching ``max_pages`` first gives ``complete`` False."""
+        """Page from 0 with subtasks, markdown descriptions and closed tasks. Complete after a page whose
+        ``last_page`` is true or, for a page with no flag, after an empty page. Returns ``(tasks, complete)``;
+        reaching ``max_pages`` first gives ``complete`` False."""
         tasks = []
         for page in range(max_pages):
             query = [
@@ -306,12 +267,11 @@ class Client:
                 return tasks, True
         return tasks, False
 
-    def get_task(self, task_id, subtasks=False):
-        path = f"/task/{_quote(task_id)}"
-        if subtasks:
-            path += "?include_subtasks=true&include_markdown_description=true"
+    def get_task(self, task_id):
         try:
-            return _mark_closed(_as_dict(self.request("GET", path)))
+            return _mark_closed(
+                _as_dict(self.request("GET", f"/task/{_quote(task_id)}"))
+            )
         except ClickUpError as exc:
             if exc.reason == "auth":
                 # the token may work and this one task be hidden from it
@@ -330,28 +290,22 @@ class Client:
     def update_task(self, task_id, body):
         return _as_dict(self.request("PUT", f"/task/{_quote(task_id)}", body))
 
-    def get_comments(self, task_id, since_ms, max_pages=DEFAULT_COMMENT_PAGES):
-        """Comments not older than ``since_ms`` (one dated exactly ``since_ms`` is kept),
-        newest first, 25 per page, paged back with ``start`` and ``start_id`` taken from
-        the last comment of a page. Stops at a comment older than ``since_ms`` or a page of
-        fewer than 25; reaching ``max_pages`` first raises ``page_cap``."""
+    def get_comments(self, task_id, max_pages=20):
+        """Every comment of a task, newest first, 25 per page, paged back with ``start`` and ``start_id`` taken
+        from the last comment of a page. Reaching ``max_pages`` first raises ``page_cap``."""
         base = f"/task/{_quote(task_id)}/comment"
-        query = ""
-        kept = []
+        query, kept = "", []
         for _ in range(max_pages):
-            body = _as_dict(self.request("GET", base + query))
-            page = body.get("comments") or []
-            try:
-                fresh = [c for c in page if int(c["date"]) >= since_ms]
-                if page:
-                    query = "?" + urllib.parse.urlencode(
-                        {"start": page[-1]["date"], "start_id": page[-1]["id"]}
-                    )
-            except (KeyError, TypeError, ValueError):
-                raise ClickUpError("bad_response") from None
-            kept.extend(fresh)
-            if len(page) < COMMENT_PAGE_SIZE or len(fresh) < len(page):
+            page = _as_dict(self.request("GET", base + query)).get("comments") or []
+            kept.extend(page)
+            if len(page) < COMMENT_PAGE_SIZE:
                 return kept
+            try:
+                query = "?" + urllib.parse.urlencode(
+                    {"start": page[-1]["date"], "start_id": page[-1]["id"]}
+                )
+            except (KeyError, TypeError):
+                raise ClickUpError("bad_response") from None
         raise ClickUpError("page_cap")
 
     def post_comment(self, task_id, text):

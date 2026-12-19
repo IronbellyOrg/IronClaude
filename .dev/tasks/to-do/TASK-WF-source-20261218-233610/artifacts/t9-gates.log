@@ -1,0 +1,28 @@
+== make sync-dev
+rc=0
+== make verify-sync
+
+✅ All components in sync.
+== make lint-architecture
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+== make lint
+uv run ruff check .
+All checks passed!
+== ruff format check
+36 files already formatted
+== skill, command and protocol tests
+============================== 69 passed in 0.74s ==============================
+== worker contract and turn end marker
+============================= 1565 passed in 5.11s =============================
+== routing tests
+============================= 528 passed in 4.48s ==============================
+== staged .claude paths
+0
+== hmm copies
+identical
+== full suite: started, stopped after 30 minutes on a busy shared machine, no result (not claimed as passed)
+== the one other test file that names the skill
+============================== 35 passed in 0.64s ==============================

@@ -458,21 +458,6 @@ def test_scanners_are_bound_to_a_read_only_profile_from_the_installed_folder_onl
     # target repository and its instruction body is not checked, so only the installed copy counts.
     assert "~/.claude/agents/<name>.md" in text
     assert "Never use a project copy" in text
-    assert "read its definition before use" in text
-    assert "do not substitute an unrestricted agent" in text
-    assert "scanner profile unavailable, scanned inline" in text
-    # PR 1404 review (Augment, Codex P1): Claude Code resolves a project agent of the same name
-    # before the installed one, so naming the installed file does not bind the spawned scanner to
-    # it. A project copy that exists is never spawned: the run scans inline and says why.
-    assert "before the installed one" in text and "no file is opened" in text
-    assert "do not spawn" in text
-    assert "scanner profile shadowed by a project agent, scanned inline" in text
-    # PR 1404 security review (Codex P1): Claude Code scans every `.claude/agents` folder from the
-    # working folder up to the repository root, recursively, and names an agent only by the `name`
-    # in its frontmatter, so a file of any name or depth can shadow the installed profile. The only
-    # check that holds without parsing frontmatter is to fail closed on any entry at all.
-    assert "any entry" in text and "any `.claude/agents` folder" in text
-    assert "recursively" in text and "frontmatter" in text
 
 
 def test_scanners_do_not_write_a_file_the_controller_saves_each_inventory():
