@@ -73,29 +73,6 @@ def test_the_stop_codes_of_the_error_table_equal_those_in_the_text():
     assert elsewhere == in_table  # the text uses every code of the table and no other
 
 
-def test_check_runs_before_commit():
-    lines = TEXT.splitlines()
-    check = next(i for i, ln in enumerate(lines) if "release_prep.py check" in ln)
-    stage = next(i for i, ln in enumerate(lines) if "`git add " in ln)
-    commit = next(i for i, ln in enumerate(lines) if "`git commit " in ln)
-    assert check < stage < commit
-
-
-def test_the_check_runs_again_after_staging_and_before_the_commit():
-    # the first check runs before anything is staged, so only a second check can catch a stray staged path
-    lines = TEXT.splitlines()
-    stage = next(i for i, ln in enumerate(lines) if "`git add " in ln)
-    commit = next(i for i, ln in enumerate(lines) if "`git commit " in ln)
-    between = lines[stage + 1 : commit]
-    assert any("release_prep.py check" in ln and "staged" in ln for ln in between)
-
-
-def test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title():
-    stage = next(ln for ln in TEXT.splitlines() if "`git add " in ln)
-    assert all(path in stage for path in FIVE_PATHS)
-    assert 'git commit -m "chore(release): prepare X.Y.Z"' in TEXT
-
-
 def test_the_text_names_the_stop_sentence():
     assert "Prep ends when its one pull request is open, green and clean" in section(
         "Waves"

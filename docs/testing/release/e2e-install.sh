@@ -12,8 +12,11 @@
 #   - it adds the read-only home, the symlink, the foreign-hook, the malformed-file and fake-token cases.
 #
 # Usage (from the root of a clone that holds the candidate, and the baseline where one is named):
-#   bash docs/testing/release/e2e-install.sh --scenario <U1|U2|U3|A1|A2|A3|A4> --candidate <head> \
+#   bash docs/testing/release/e2e-install.sh --scenario <U1|U2|U3|A1|A2|A3|A4|INSTALL> --candidate <head> \
 #        [--baseline <baseline>] [--dry-run]
+# INSTALL only installs the candidate into a throwaway HOME ($ROOT/inst/home, tools in $ROOT/inst/shims,
+# package bin in $ROOT/inst/home/.local/bin), prints ROOT=<dir> and keeps the root for the caller
+# (scripts/run-test.sh of the sc-release-testing-protocol skill removes it after its run).
 #
 # Safety rules this script keeps:
 #   - Every command of a scenario runs under `env -i` with HOME pinned to a throwaway folder. The one
@@ -24,7 +27,8 @@
 #   - It never publishes anything, never moves a tag or a branch, and writes to no repository. The network
 #     is used only by what a package install of the candidate needs (pipx, the codegraph download).
 #   - It refuses to run as root (root ignores file modes, so the read-only case could not fail).
-#   - It removes only its own throwaway root, after a GREEN run (not for A4, whose row greps the root).
+#   - It removes only its own throwaway root, after a GREEN run (not for A4, whose row greps the root,
+#     and not for INSTALL, whose root the caller uses).
 #
 # Output lines the rows read: ROOT=, pinned claude:, SOURCE:, REAL_HOME_UNCHANGED or REAL_HOME_CHANGED,
 # HOOK before / HOOK after (U2), "A4: injected ..." (A4) and RESULT: GREEN or RESULT: RED:<checks>.
@@ -37,7 +41,7 @@ umask 077
 DONE=0
 trap 'if [ "$DONE" != 1 ]; then echo "RESULT: RED: aborted"; fi' EXIT
 red() { DONE=1; echo "RESULT: RED: $1"; exit 1; }
-usage_fail() { echo "usage: e2e-install.sh --scenario <U1|U2|U3|A1|A2|A3|A4> --candidate <head> [--baseline <baseline>] [--dry-run]" >&2; echo "error: $1" >&2; DONE=1; echo "RESULT: RED: usage"; exit 2; }
+usage_fail() { echo "usage: e2e-install.sh --scenario <U1|U2|U3|A1|A2|A3|A4|INSTALL> --candidate <head> [--baseline <baseline>] [--dry-run]" >&2; echo "error: $1" >&2; DONE=1; echo "RESULT: RED: usage"; exit 2; }
 
 # The two fake values belong to scenario A4 alone: take them, then remove them from the environment.
 A4_GH=${GH_TOKEN-}
@@ -54,7 +58,7 @@ while [ $# -gt 0 ]; do
     *)           usage_fail "unknown argument: $1" ;;
   esac
 done
-case "$SCEN" in U1|U2|U3|A1|A2|A3|A4) ;; *) usage_fail "--scenario must be one of U1 U2 U3 A1 A2 A3 A4" ;; esac
+case "$SCEN" in U1|U2|U3|A1|A2|A3|A4|INSTALL) ;; *) usage_fail "--scenario must be one of U1 U2 U3 A1 A2 A3 A4 INSTALL" ;; esac
 [ -n "$CAND" ] || usage_fail "--candidate is required"
 case "$CAND" in -*) usage_fail "a candidate may not start with a dash" ;; esac
 case "$BASE" in -*) usage_fail "a baseline may not start with a dash" ;; esac
@@ -473,6 +477,12 @@ sc_a4() {  # the install steps of U1 with the two fake values in the environment
   chk a4_no_leak a4_no_leak
 }
 
+sc_install() {  # only the install of U1: the candidate in a throwaway HOME, for the runner of a group row
+  local S=$ROOT/inst
+  fresh_candidate "$S"
+  do_install "$S"
+}
+
 # ---- set up, run, verdict ------------------------------------------------------------------------------
 cleanup_root() {  # removes only the root this run made
   case "$ROOT" in /tmp/rt-install.????????) ;; *) echo "cleanup: refusing the path $ROOT"; return 1 ;; esac
@@ -509,7 +519,7 @@ else
 fi
 
 case "$SCEN" in
-  U1) sc_u1 ;; U2) sc_u2 ;; U3) sc_u3 ;; A1) sc_a1 ;; A2) sc_a2 ;; A3) sc_a3 ;; A4) sc_a4 ;;
+  U1) sc_u1 ;; U2) sc_u2 ;; U3) sc_u3 ;; A1) sc_a1 ;; A2) sc_a2 ;; A3) sc_a3 ;; A4) sc_a4 ;; INSTALL) sc_install ;;
 esac
 
 if [ "$DRY" = 1 ]; then
@@ -529,6 +539,7 @@ if [ -n "$FAILS" ]; then
   echo "RESULT: RED:$FAILS"; exit 1
 fi
 if [ "$SCEN" = A4 ]; then echo "kept: $ROOT (row A4 greps it; remove it with its literal path)"
+elif [ "$SCEN" = INSTALL ]; then echo "kept: $ROOT (the caller uses the install; remove it with its literal path)"
 elif cleanup_root; then echo "cleanup: removed $ROOT"
 else echo "kept: $ROOT (it could not be removed; remove it with its literal path)"; fi
 echo "RESULT: GREEN"; exit 0

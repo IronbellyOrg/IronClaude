@@ -1,0 +1,7 @@
+uv run pytest tests/skills/test_release_testing_run_test.py: 3 passed
+mutation checks (script edited, tests run, script restored): dropping the <head> fill, dropping the install environment, dropping the install root removal, running every tier block in every tier, and running the blocks in plan each made 1 of the 3 tests fail; a re-reviewer also made the cross-cutting test fail by wrapping the shell in env -i and by writing PASS instead of {{VERDICT}} on line 1
+uv run pytest tests/skills/ -k release_testing -q (the command the AC names; build-template.sh set back to mode 755 as git holds it), on the final tree: 1253 passed, 10718 deselected in 402.94s (0:06:42)
+existing tests pin the set of scripts and the line numbers of common.sh; they were updated for the new script and the two moved lines, no new test: tests/skills/test_release_testing_e2e_install.py (installed script list, two lists), docs/testing/release/G01-routing-help.md (the presence loop names run-test.sh), docs/testing/release/a6-baseline.md (the three common.sh lines moved by two)
+test file test_release_testing_run_test.py has 235 lines
+size against the merge base with origin/integration (383174d88), the plan package under .dev left out:
+code (run-test.sh, e2e-install.sh, common.sh): +255 -7; tests: +266 -1; docs (CHANGELOG.md, README.md, G01 step file, a6-baseline.md, SKILL.md, refs/run.md): +15 -7

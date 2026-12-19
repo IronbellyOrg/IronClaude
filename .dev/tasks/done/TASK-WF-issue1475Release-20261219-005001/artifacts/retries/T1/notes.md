@@ -1,0 +1,4 @@
+f1b6a22ebae833dc4f68c71d05dc4d8c1467588d
+A1 r1-1 F1.2 note docs/testing/release/README.md:112 ac=scope amiss:n,false:n,harm:n,constraint:n The README sentence and the script header name scripts/run-test.sh, which Task 3 of the same plan creates (forward reference, not false once the plan is done).
+superseded A1 r1-1 F1.1 note docs/testing/release/e2e-install.sh:30 ac=scope amiss:n,false:y(capped: inherited text, note),harm:n,constraint:n The safety comment said only A4 keeps its root after a GREEN run; INSTALL keeps it too. Fixed in place after the review (comment only, line 30 to 31).
+superseded A1 r1-2 F2.1 note docs/testing/release/README.md:102 ac=scope amiss:n,false:y(capped: inherited text, note),harm:n,constraint:n The README keep-the-root rule named only A4; INSTALL keeps its root too. Fixed in place after the re-review (the sentence now names INSTALL).

@@ -1,0 +1,3 @@
+f0b592d0cb63eaadc879cde9196ded5b4e7ab351
+A1 r1-1 F1.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh:126-135 ac=scope amiss:n,false:n,harm:n,constraint:n plan prints the not run lines in step order (between the Tier A and Tier B blocks), not after all blocks; every required entry is still listed.
+superseded A1 r1-2 F2.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh:175-180 ac=T3.AC3 amiss:n,false:n,harm:n,constraint:n An install output with no ROOT= line would have run the tiers with HOME=/inst/home. Fixed in place after the re-review (an empty ROOT= is install_failed).

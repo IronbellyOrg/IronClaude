@@ -610,3 +610,38 @@ def test_the_path_listings_are_read_with_nul_separators(docs_world, call):
         for c in docs_world.calls
         if c[:3] == ["git", "diff", "--cached"] and "-z" not in c
     ] == []
+
+
+# --- the writer's docs commit, on a real repository (conftest `writer_repo`) -------------------------
+
+
+def test_writer_docs_commit_stays_in_scope_and_handles_paths(writer_repo):
+    w = writer_repo
+    assert w.run("edit", "6.2.0") == 0
+    w.put("docs/releases/v6.2.0.md", "Notes for 6.2.0\n")
+    assert w.run("commit", "6.2.0", "--base", w.base) == 0
+    # what the docs update wrote: names with a space and shell characters, a staged rename
+    w.put("docs/new page.md", "a\n")
+    w.put("docs/a$b;c.md", "b\n")
+    w.git("mv", "docs/old.md", "docs/renamed.md")
+    w.put(".dev/tasks/x/x.md", "task\n")
+    w.git("add", ".dev/tasks")
+    assert w.run("commit-docs", "6.2.0", "--base", w.base) == 0
+    shown = w.git("show", "--no-renames", "--name-only", "--format=", "-z", "HEAD")
+    assert set(shown.split("\0")) - {""} == {
+        "docs/new page.md",
+        "docs/a$b;c.md",
+        "docs/renamed.md",
+        "docs/old.md",
+    }  # both sides of the rename, no prep path, no task file
+    assert w.git("diff", "--cached", "--name-only").split() == [".dev/tasks/x/x.md"]
+    head = w.git("rev-parse", "HEAD")
+    assert (
+        w.run("commit-docs", "6.2.0", "--base", w.base) == 0
+    )  # a rerun makes no commit
+    assert w.git("rev-parse", "HEAD") == head
+    w.put(
+        "docs/left-by-a-hook.md", "x\n"
+    )  # a rerun stops on a file left after the commit
+    assert w.run("commit-docs", "6.2.0", "--base", w.base) == 1
+    assert w.git("rev-parse", "HEAD") == head
