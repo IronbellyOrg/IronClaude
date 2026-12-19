@@ -40,6 +40,7 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - The release install test `docs/testing/release/e2e-install.sh` sorts the shipped command names again after removing `.md`, so row A1 no longer prints `comm: file 2 is not in sorted order` and mistakes a shipped command such as `cleanup` for a retired one (issue 1536).
 - The `gpt-6-astra` model is replaced by `gpt-6.3-astra`, which is first in Tier 0 of the ccsession model tiers (issue 1444).
 - The `issue-watch` approvers list for the GFxAI repository is added under `.github/issue-watch-approvers/` (pull request 1441).
+- `superclaude install --force` no longer copies Python bytecode caches (`__pycache__`, `.pyc`) into `~/.claude/skills`, so a second `update.sh` leaves the installed files unchanged apart from the `settings.json` backup (issue 1535).
 - Internal only: old `.dev` folders archived (pull request 1440), reviewer-first pull request template research (issue 961), tests that close the release ledger gaps (issue 1416), and the 6.4.1 post-release docs (pull request 1422).
 
 ### Changed: release testing starts the Coder test template build
