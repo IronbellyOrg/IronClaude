@@ -15,6 +15,15 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from superclaude import __version__
 
 
+def _run_step(step, *args, **kwargs):
+    """Run an install step; an OS error (such as a read-only folder) is a failed
+    step with a message, not a traceback. Other errors still propagate."""
+    try:
+        return step(*args, **kwargs)
+    except OSError as exc:
+        return False, f"❌ {step.__name__} failed: {exc}"
+
+
 @click.group()
 @click.version_option(version=__version__, prog_name="SuperClaude")
 def main():
@@ -177,7 +186,7 @@ def install(target: str, force: bool, list_only: bool):
     click.echo("📦 Installing core framework files to ~/.claude/...")
     click.echo()
 
-    core_success, core_message = install_core_files(force=force)
+    core_success, core_message = _run_step(install_core_files, force=force)
     click.echo(core_message)
     click.echo()
 
@@ -187,7 +196,9 @@ def install(target: str, force: bool, list_only: bool):
     click.echo(f"📦 Installing slash commands to {target_path}...")
     click.echo()
 
-    cmd_success, cmd_message = install_commands(target_path=target_path, force=force)
+    cmd_success, cmd_message = _run_step(
+        install_commands, target_path=target_path, force=force
+    )
     click.echo(cmd_message)
     click.echo()
 
@@ -195,7 +206,7 @@ def install(target: str, force: bool, list_only: bool):
     click.echo("📦 Installing agents to ~/.claude/agents/...")
     click.echo()
 
-    agent_success, agent_message = install_agents(force=force)
+    agent_success, agent_message = _run_step(install_agents, force=force)
     click.echo(agent_message)
     click.echo()
 
@@ -203,12 +214,12 @@ def install(target: str, force: bool, list_only: bool):
     click.echo("📦 Installing skills to ~/.claude/skills/...")
     click.echo()
 
-    skill_success, skill_message = install_all_skills(force=force)
+    skill_success, skill_message = _run_step(install_all_skills, force=force)
     click.echo(skill_message)
     click.echo()
 
     # Wire the installed ccsession skill before registering its hook.
-    cc_success, cc_message = wire_ccsession()
+    cc_success, cc_message = _run_step(wire_ccsession)
     click.echo(cc_message)
     click.echo()
 
@@ -216,7 +227,7 @@ def install(target: str, force: bool, list_only: bool):
     click.echo("📦 Installing hooks to ~/.claude/hooks/...")
     click.echo()
 
-    hooks_success, hooks_message = install_hooks(force=force)
+    hooks_success, hooks_message = _run_step(install_hooks, force=force)
     click.echo(hooks_message)
     click.echo()
 
@@ -226,7 +237,7 @@ def install(target: str, force: bool, list_only: bool):
     click.echo("📦 Installing templates to ~/.claude/templates/...")
     click.echo()
 
-    templates_success, templates_message = install_templates(force=force)
+    templates_success, templates_message = _run_step(install_templates, force=force)
     click.echo(templates_message)
     click.echo()
 
@@ -235,7 +246,7 @@ def install(target: str, force: bool, list_only: bool):
     click.echo("📦 Installing rules, output styles, settings defaults, Orca skills...")
     click.echo()
 
-    setup_success, setup_message = install_user_setup(force=force)
+    setup_success, setup_message = _run_step(install_user_setup, force=force)
     click.echo(setup_message)
 
     # Step 8: codegraph, a required user-level phase. A failure keeps the framework
