@@ -185,3 +185,16 @@ def test_a_quote_that_is_not_in_the_candidate_is_rejected(plan_box, capsys):
     assert not state.ended(plan_box.run, 9) and plan_box.stub().startswith(
         "Status: incomplete"
     )
+
+
+def test_a_fix_in_the_plan_text_alone_allows_the_recheck(plan_box, capsys):
+    code, _ = review_round(plan_box, capsys, [finding()])
+    assert code == 1
+    assert "has not changed" in plan_box.qa(capsys, "--recheck")[1]
+    plan = plan_box.run.p("PLAN.md")  # the map and the write plan stay as they are
+    plan.write_text(
+        plan.read_text(encoding="utf-8") + "\nThe total now names its currency.\n",
+        encoding="utf-8",
+    )
+    code, line, _ = plan_box.qa(capsys, "--recheck")
+    assert code == 0 and kv(line, "round") == "2", line

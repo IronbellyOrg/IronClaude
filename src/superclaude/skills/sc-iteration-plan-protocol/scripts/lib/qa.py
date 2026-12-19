@@ -79,18 +79,26 @@ def latest(run: state.Run) -> int:
     return 2 if report(run, 2) is not None else 1
 
 
+def reviewed_as_is(run: state.Run, text: str | None) -> bool:
+    """The report reviewed this plan: same plan code and same candidate text (a fix in `PLAN.md` alone changes only the text)."""
+    if field(text, "Plan code") != state.plan_code(run):
+        return False
+    cand = hashlib.sha256(candidate_text(run).encode("utf-8")).hexdigest()
+    return field(text, "Candidate hash") == cand
+
+
 def next_round(run: state.Run, recheck: bool) -> int:
     """The round to prepare: a first round is refused while the plan is the one a finished
     first round reviewed; a re-check needs a failed first round and a changed plan, once."""
-    code, one, two = state.plan_code(run), report(run, 1), report(run, 2)
+    one, two = report(run, 1), report(run, 2)
     if not recheck:
-        if field(one, "Status") == "complete" and field(one, "Plan code") == code:
+        if field(one, "Status") == "complete" and reviewed_as_is(run, one):
             msg = "the plan was reviewed: fix it and run `prepare qa --recheck`"
             raise QaRefused("", msg + ", or change the plan to start a new review", 1)
         return 1
     if field(one, "Status") != "complete" or verdict_of(one) != "FAIL":
         raise QaRefused("", "a re-check follows a first review that failed", 1)
-    if field(one, "Plan code") == code:
+    if reviewed_as_is(run, one):
         raise QaRefused("", "the plan has not changed since the first review", 1)
     if field(two, "Status") == "complete":
         raise QaRefused(BLOCKING, "the one re-check was used", 5, DECISION)
