@@ -1387,7 +1387,10 @@ def checked_verbs(scratch: Scratch) -> set[str]:
     """The git verbs of a run, leaving out the private detached checkout of the record commit
     that each prep check makes and removes again (``prep_check``)."""
 
-    folder = re.compile(r".*/release-prep\.[A-Za-z0-9]{8}/checkout")
+    # the script makes it under its TMPDIR, which the harness sets to a folder of the test
+    folder = re.compile(
+        re.escape(str(scratch.tmp)) + r"/release-prep\.[A-Za-z0-9]{8}/checkout"
+    )
 
     def prep(call: list[str]) -> bool:
         if call[:3] == ["worktree", "add", "--detach"]:  # path, then the commit
