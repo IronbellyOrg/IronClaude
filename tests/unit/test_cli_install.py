@@ -1068,9 +1068,13 @@ def test_skill_install_does_not_copy_bytecode_caches(tmp_path, monkeypatch):
 
     target = tmp_path / "home" / "skills"
     for _ in range(2):  # the second run is the forced update
-        success, message = skill_mod.install_skill_command("demo-skill", target, force=True)
+        success, message = skill_mod.install_skill_command(
+            "demo-skill", target, force=True
+        )
         assert success, message
 
     installed = target / "demo-skill"
     assert (installed / "scripts" / "run.py").read_text() == "x = 1"
-    assert [p for p in installed.rglob("*") if p.suffix == ".pyc" or p.name == "__pycache__"] == []
+    assert [
+        p for p in installed.rglob("*") if p.suffix == ".pyc" or p.name == "__pycache__"
+    ] == []
