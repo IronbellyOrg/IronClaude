@@ -84,6 +84,10 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - To use Ponytail, type `/ponytail lite` (or `/ponytail full` or `/ponytail ultra`) in a session. Setting `"ponytail@ironclaude": false` still turns off the whole plugin; the default only sets the level a new session starts in.
 - Existing workspaces keep the value they have, `lite` included: the installer adds `PONYTAIL_DEFAULT_MODE` only when it is missing. To move to `off`, back up `~/.claude/settings.json` and set the value yourself; the steps are in the "Existing workspaces" paragraph of the Ponytail section in [docs/getting-started/installation.md](docs/getting-started/installation.md).
 
+### Fixed: `superclaude install` no longer prints a traceback when `~/.claude` is read-only (issue 1534)
+
+- A step that cannot create or write its folder (commands, agents, skills, the ccsession wiring, hooks, templates, user setup) is now reported as a failed step with the operating-system message, for example `❌ install_commands failed: [Errno 13] Permission denied: ...`, and the later steps still run. The command exits 1 and prints no traceback. Other errors still surface as before. `superclaude update` is not changed.
+
 ## [6.4.1] - 2026-12-16
 
 Patch release. Read the [6.4.1 release notes](docs/releases/v6.4.1.md).
