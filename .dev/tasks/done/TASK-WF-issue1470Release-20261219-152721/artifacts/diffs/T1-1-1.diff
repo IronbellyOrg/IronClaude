@@ -1,0 +1,215 @@
+diff --git a/scripts/release_prep.py b/scripts/release_prep.py
+index 1fb807a06..700430d40 100644
+--- a/scripts/release_prep.py
++++ b/scripts/release_prep.py
+@@ -6,7 +6,15 @@ merge commit). Both are read-only: the only write is ``git fetch origin``, no fi
+ written, gh runs only ``pr list`` and ``pr view`` with ``--repo``, and the one other command is
+ the retire-data generator with ``--check``, which writes nothing. The branch roles come
+ from ``.github/branch-roles.conf``, so this script types no branch name. Python 3.10,
+-standard library only (Python 3.10 has no TOML reader), so version lines are read by pattern.
++standard library only (Python 3.10 has no TOML reader), so version lines are read by pattern;
++the one other import is the sibling ``gen_retired_install_data`` (standard library as well).
++
++``propose`` with no version picks one version by the rule of the release page and prints the
++part raised and why: it reads the ``###`` headings under ``[Unreleased]`` at the development
++tip, and the command, skill and agent names at the newest release tag and at that tip. The
++names are read by the generator's own readers with ``git ls-tree`` (reads only, outside
++``_run``). A heading under ``[Unreleased]`` that does not start with one of ``LABELS`` followed
++by a colon is named, and no version is picked while one exists; ``check`` fails the same way.
+ 
+ Usage:
+   uv run --no-project python scripts/release_prep.py propose [X.Y.Z] [--pr N]
+@@ -47,6 +55,8 @@ import re
+ import subprocess
+ import sys
+ 
++import gen_retired_install_data as gen
++
+ ROLE_FILE = ".github/branch-roles.conf"
+ UPSTREAM = "superclaude-org/superclaude_framework"
+ OK_WORDS = (
+@@ -105,6 +115,11 @@ PROTECTED_DIRS = (
+     "docs/testing/release/",
+     ".dev/",
+ )
++# The five labels a heading under [Unreleased] starts with, and the number of headings that are
++# not Fixed which make a release large enough to raise the first number on its own.
++LABELS = ("Breaking", "New", "Changed", "Removed", "Fixed")
++LARGE = 20
++_LABELLED = re.compile(r"### (?:" + "|".join(LABELS) + r"):")
+ _PYPROJECT_VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.M)
+ _HEADING_VERSION = re.compile(r"^## \[([0-9]+\.[0-9]+\.[0-9]+)\]", re.M)
+ _HEADING = re.compile(r"## \[([^\]]+)\]")
+@@ -335,6 +350,72 @@ def _sections(text: str | None) -> dict[str, list[str]]:
+     return found
+ 
+ 
++def _heads(text: str | None, name: str) -> list[str]:
++    """The ``###`` headings under '## [name]'."""
++    return [line for line in _section(text, name) or [] if line.startswith("### ")]
++
++
++def _unlabelled(heads: list[str]) -> list[str]:
++    return [line for line in heads if not _LABELLED.match(line)]
++
++
++def _shipped(ref: str) -> tuple[set[str], set[str], set[str]]:
++    """The command, skill and agent names at a ref, from the generator's own readers."""
++    return (
++        gen._shipped_files(gen.REPO, gen.COMMANDS_DIR, gen.COMMAND_EXCLUDE, ref),
++        gen._shipped_skills(gen.REPO, ref),
++        gen._shipped_files(gen.REPO, gen.AGENTS_DIR, gen.AGENT_EXCLUDE, ref),
++    )
++
++
++def _names(label: str, names: set[str]) -> str:
++    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
++    return f"{label} {', '.join(sorted(names)[:5])}{more}"
++
++
++def _pick(
++    newest: tuple[int, ...],
++    then: tuple[set[str], set[str], set[str]],
++    now: tuple[set[str], set[str], set[str]],
++    heads: list[str],
++) -> tuple[str, str, str]:
++    """(version, part, reasons) by the rule of the release page. X: a command or a skill users
++    type is gone (a skill folder whose name does not end in -protocol), a Breaking heading, or
++    LARGE headings that are not Fixed. Y: anything else added or removed, or any heading that is
++    not Fixed. Z: nothing else. Numbers are integers, so 6.9.0 is followed by 6.10.0."""
++    cmd_gone, skill_gone, agent_gone = (a - b for a, b in zip(then, now))
++    cmd_new, skill_new, agent_new = (b - a for a, b in zip(then, now))
++    typed = {name for name in skill_gone if not name.endswith("-protocol")}
++    counted = sum(1 for line in heads if not line.startswith("### Fixed"))
++    breaking = sum(1 for line in heads if line.startswith("### Breaking:"))
++    # Each row is (what raises the part, its reason). The last Y row has no text: any heading that
++    # is not Fixed raises Y, and the count is printed with every reason below.
++    checks = {
++        "X": [
++            (cmd_gone, _names("removed commands", cmd_gone)),
++            (typed, _names("removed skills", typed)),
++            (breaking, f"{breaking} Breaking heading(s)"),
++            (counted >= LARGE, "a large release"),
++        ],
++        "Y": [
++            (cmd_new, _names("added commands", cmd_new)),
++            (skill_new, _names("added skills", skill_new)),
++            (agent_new, _names("added agents", agent_new)),
++            (agent_gone, _names("removed agents", agent_gone)),
++            (skill_gone - typed, _names("removed protocol skills", skill_gone - typed)),
++            (counted, ""),
++        ],
++    }
++    part = next((key for key in ("X", "Y") if any(hit for hit, _ in checks[key])), "Z")
++    why = [text for hit, text in checks.get(part, []) if hit and text] or [
++        "no command, skill or agent added or removed"
++    ]
++    a, b, c = newest
++    version = {"X": (a + 1, 0, 0), "Y": (a, b + 1, 0), "Z": (a, b, c + 1)}[part]
++    why.append(f"{counted} headings that are not Fixed, {LARGE} make X")
++    return ".".join(map(str, version)), part, "; ".join(why)
++
++
+ def _has_version(pyproject: str | None, changelog: str | None, version: str) -> bool:
+     found = _PYPROJECT_VERSION.search(pyproject or "")
+     return bool(found and found.group(1) == version) or f"## [{version}]" in (
+@@ -656,27 +737,46 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
+     return None, in_tree
+ 
+ 
+-def _facts(ctx: dict) -> None:
+-    """Print the facts for a proposal and the three candidates; it picks none."""
+-    pyproject, changelog = _read("pyproject.toml"), _read("CHANGELOG.md")
+-    current = _PYPROJECT_VERSION.search(pyproject or "")
+-    newest = ctx["tags"][-1]
+-    heads = [
+-        line
+-        for line in _section(changelog, "Unreleased") or []
+-        if line.startswith("### ")
+-    ]
+-    breaking = sum(1 for line in heads if line.lower().startswith("### breaking"))
+-    new = sum(1 for line in heads if line.lower().startswith("### new"))
+-    print(f"current version: {current.group(1) if current else 'unknown'}")
+-    print(f"newest release tag: v{'.'.join(map(str, newest))}")
+-    print(f"[Unreleased] headings: {breaking} Breaking, {new} New, {len(heads)} in all")
+-    for line in heads[:20]:
++def _proposal(ctx: dict) -> int:
++    """Pick the version by the rule and print it with its reasons, or refuse: a failed read is
++    a stop, an empty [Unreleased] at the tip has nothing to release, and no version is picked
++    while a heading under it has no label."""
++    base, newest = ctx["base"], ctx["tags"][-1]
++    dev, tag = f"origin/{base}", "v" + ".".join(map(str, newest))
++    text = _show(dev, "CHANGELOG.md")
++    if text is None:
++        return _git_failed(f"the changelog read at {dev}", None, base)
++    if not any(line.strip() for line in _section(text, "Unreleased") or []):
++        return refuse(
++            "no_entries",
++            f"[Unreleased] in CHANGELOG.md at {dev} holds nothing to cut; merge a change first",
++            base=base,
++        )
++    heads = _heads(text, "Unreleased")
++    bad = _unlabelled(heads)
++    for line in bad:
+         print(f"  {line}")
+-    major, minor, patch = newest
+-    print(
+-        f"candidates: {major}.{minor}.{patch + 1} (patch), "
+-        f"{major}.{minor + 1}.0 (minor), {major + 1}.0.0 (major)"
++    if bad:
++        return refuse(
++            "unlabelled_heading",
++            f"{len(bad)} heading(s) under [Unreleased] at {dev} do not start with "
++            f"{', '.join(f'{label}:' for label in LABELS)}; label them in a change to "
++            "that branch, then rerun",
++            base=base,
++        )
++    try:
++        then, now = _shipped(tag), _shipped(dev)
++    except subprocess.CalledProcessError:
++        return _git_failed(
++            f"the read of the shipped names at {tag} and {dev}", None, base
++        )
++    version, part, why = _pick(newest, then, now, heads)
++    print(f"proposed {version} (part {part}): {why}")
++    return emit(
++        "PROPOSED",
++        f"run /sc:release-prep {version} to start prep with it",
++        version=version,
++        base=base,
+     )
+ 
+ 
+@@ -758,12 +858,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
+             version=version,
+             base=base,
+         )
+-    _facts(ctx)
+-    return emit(
+-        "PROPOSED",
+-        "pick one of the candidate versions above and run /sc:release-prep X.Y.Z",
+-        base=base,
+-    )
++    return _proposal(ctx)
+ 
+ 
+ def _leg_version_format(ctx: dict) -> tuple[bool, str]:
+@@ -842,6 +937,7 @@ def _leg_entries_kept(ctx: dict) -> tuple[bool, str]:
+     before = _section(ctx["base_text"], "Unreleased")
+     if before is None:
+         return False, f"[Unreleased] could not be read at {ctx['label']}"
++    bad = _unlabelled(_heads(ctx["base_text"], "Unreleased"))
+     # A fix PR's base already holds the cut: its release section is the baseline too.
+     before = before + (_section(ctx["base_text"], ctx["version"]) or [])
+     text = ctx["get"]("CHANGELOG.md")
+@@ -873,7 +969,9 @@ def _leg_entries_kept(ctx: dict) -> tuple[bool, str]:
+         )
+     else:
+         detail += f"; {len(older)} older section(s) kept unchanged"
+-    return not lost and not broken, detail
++    if bad:
++        detail += "; unlabelled heading(s) under [Unreleased]: " + " | ".join(bad)
++    return not lost and not broken and not bad, detail
+ 
+ 
+ def _leg_tag_absent(ctx: dict) -> tuple[bool, str]:

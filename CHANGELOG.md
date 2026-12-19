@@ -15,6 +15,12 @@ All notable changes to IronClaude are documented in this file.
 - The go prompt, the declined or unanswered go, the separate `go merge-back` line, the go asked again before closing issues, `--go` with its `go_mismatch` stop, the `partial` result of a declined tag, and the review hand-off text that told a person to merge and run the command again.
 - The tests that only pinned that wording, and the two tests of the closed review ledger of issue 1385 (they named tests that no longer exist).
 
+### Changed: release prep picks the version by rule and every changelog heading carries a label (issue 1470)
+
+- `scripts/release_prep.py propose` with no version now picks one version and prints the part it raised and why, in place of three candidates. X is given when something users type or set up stops working (a removed command, a removed skill users type, a removed or renamed flag, a removed MCP server, or a `Breaking:` heading) or when 20 or more headings under `[Unreleased]` are not `Fixed`; Y for anything added or any other heading that is not `Fixed`; Z for `Fixed:` headings only. The script reads only command, skill and agent names, so a removed flag or MCP server reaches X through its `Breaking:` heading and not through a `Removed:` heading. Numbers do not roll over, so 6.9.0 is followed by 6.10.0. A version typed after `/sc:release-prep` still works.
+- Every `###` heading under `[Unreleased]` starts with one of five labels: `Breaking:`, `New:`, `Changed:`, `Removed:`, `Fixed:`. `propose` names a heading that has none and picks no version while one exists, and `check` fails its `entries_kept` leg on it the same way.
+- The rule file `changelog_maintenance.md` and the release page (Step 1) give the same rule and the same labels. The skill and the command now say the script picks the version, and three tests that pinned the old wording are removed.
+
 ### Changed: the iteration planning skill was stripped and finished
 
 - `/sc:iteration-plan` keeps its flow and every script that replaces model work, and loses the machinery around them: the run lock and take-over, install fingerprints, receipts, per-wave hashes, quiet times, the worker guard hook, the review ledger rounds and fix maps, the seven-state apply journal, the watcher-readiness check and the publish wave. A run is now a plain log (`record.md`) and a small `state.json`; the one review has one re-check; `apply` keeps a plain `apply-log.tsv`.

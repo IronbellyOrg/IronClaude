@@ -61,14 +61,14 @@ All framework changes MUST be documented following Keep a Changelog format and S
 ```markdown
 ## [Unreleased]
 
-### Added
+### New: the feature in a few words
 - New feature description
 
-### Fixed
+### Fixed: the bug in a few words
 - Bug fix description
 ```
 
-**Categories**: Added, Changed, Deprecated, Removed, Fixed, Security
+**Labels**: every `###` heading under `## [Unreleased]` starts with one of five labels: `Breaking:`, `New:`, `Changed:`, `Removed:`, `Fixed:`. The release script names a heading that has none and picks no version while one exists.
 
 ---
 
@@ -156,19 +156,22 @@ Add to top of `CHANGELOG.md`:
 ```markdown
 ## [Unreleased]
 
-### Added
-- (items will be added as development continues)
+### New: (items will be added as development continues)
 ```
 
 ---
 
 ## Semantic Versioning
 
-**MAJOR.MINOR.PATCH**
+**X.Y.Z**: `release_prep.py propose` (run by `/sc:release-prep` with no version) picks the version and prints why. It reads the commands, skills and agents shipped at the newest release tag and at the development tip, and the `###` headings under `## [Unreleased]`.
 
-- **MAJOR (X.0.0)**: Breaking changes, incompatible API changes
-- **MINOR (X.Y.0)**: New features, backward-compatible
-- **PATCH (X.Y.Z)**: Bug fixes, documentation, backward-compatible
+| Part | Given when |
+|---|---|
+| X | Something users type or set up stops working: a removed or renamed slash command, a removed skill users type (a skill folder whose name does not end in `-protocol`), a removed or renamed command-line group or flag, a removed MCP server, or a `Breaking:` heading. Or the release is large: 20 or more headings under `[Unreleased]` that do not start with `Fixed`. |
+| Y | Anything added (command, skill, agent, command-line group, flag, hook); any `New:` or `Changed:` heading; any removal users do not type (an agent, a protocol skill), under `Removed:`. |
+| Z | Only `Fixed:` headings and no added or removed command, skill or agent. |
+
+The script reads names of commands, skills and agents, so a removed command-line group, flag or MCP server reaches X through its `Breaking:` heading. Numbers do not roll over: 6.9.0 is followed by 6.10.0. A version typed after `/sc:release-prep` still works and must be above the newest release tag.
 
 ---
 

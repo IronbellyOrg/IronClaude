@@ -1,7 +1,7 @@
 ---
 name: release-prep
 version: "1.0.0"
-description: "Prepare a release in a fixed order: choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data, run an early check, make the prep commit, run the docs update and make a second commit for it, then open the one prep pull request. It stops at the owner's hand merge."
+description: "Prepare a release in a fixed order: pick the version by rule, bump it, cut the changelog, write the release notes, regenerate the retire data, run an early check, make the prep commit, run the docs update and make a second commit for it, then open the one prep pull request. It stops at the owner's hand merge."
 category: workflow
 complexity: standard
 mcp-servers: []
@@ -13,7 +13,7 @@ argument-hint: "[X.Y.Z] [--pr <n>]"
 
 `/sc:release-prep X.Y.Z` runs the first phase of a release in a fixed order, so a skipped step cannot reach the test round. A read-only script reports where prep stands (nothing started, in progress, a pull request open or merged) and checks the result against nine named legs (the ninth, the scope leg, reads the index before the commit). The skill runs the release page's prep items, runs the check before it commits, makes one commit `chore(release): prepare X.Y.Z`, then runs the docs update itself, so the release docs and install scripts are brought up to date before the merge and with no tag needed. It checks that the docs update left the five prep files as they were, makes a second commit `docs(release): sync the docs of X.Y.Z`, opens ONE prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. It never prints a command for you to run for the docs.
 
-With no version it only proposes one and writes nothing. Prep ends when its one pull request is open, green and clean, and it prints no command for a person to run; prep is not run again after the merge. The check of the merged prep pull request (only the allowed release and docs files, and its merge commit is the commit to test) is made by `/sc:release-testing` as its first step. `/sc:release-prep` is for a person, never a worker.
+With no version it picks one version by the rule of the release page, prints the part raised and why, and writes nothing. Prep ends when its one pull request is open, green and clean, and it prints no command for a person to run; prep is not run again after the merge. The check of the merged prep pull request (only the allowed release and docs files, and its merge commit is the commit to test) is made by `/sc:release-testing` as its first step. `/sc:release-prep` is for a person, never a worker.
 
 ## Triggers
 Explicit only: the user types `/sc:release-prep`.
@@ -65,7 +65,7 @@ A STOPPED line reads `RELEASE_PREP STOPPED code=<code> next: <text>`, with one o
 - Push, merge, tag, approve or use `--admin`; pr-submit pushes the prep branch and the owner merges.
 - Run a step of the page after the prep stop, or any release testing or release command, or print a command for a person to run (for the docs or for anything after the merge).
 - Run again after the merge, or run `check --pr`: that check belongs to release testing.
-- Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the owner types it), or make a worktree or a checkout.
+- Choose a version of its own (it reports the version the script picked by the rule, and the owner may type another above the newest release tag), or make a worktree or a checkout.
 - Post to GitHub except through pr-submit, or ask the owner a question.
 - Edit a file outside the five paths, except through `DOCS_SYNC`, which commits apart and leaves the five untouched.
 - Write a status or escalation sentence of its own beyond the three sentences above the result line.
