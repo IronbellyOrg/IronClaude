@@ -145,6 +145,9 @@ def test_install_into_read_only_claude_folder_fails_without_traceback(
     assert result.exit_code == 1
     assert "Traceback" not in result.output
     assert "install_commands failed" in result.output
+    # Later steps still run after the first failure (each reports its own failure).
+    assert "install_agents failed" in result.output
+    assert "install_templates failed" in result.output
     assert "Permission denied" in result.output
     assert list(claude.iterdir()) == []
 
