@@ -1,0 +1,3 @@
+{"model": "gpt-6.3-astra", "subtype": "init", "type": "system"}
+{"message": {"content": [{"text": "x", "type": "text"}], "model": "gpt-6.3-astra"}, "parent_tool_use_id": null, "type": "assistant"}
+{"is_error": true, "modelUsage": {"gpt-6.3-astra": {"outputTokens": 321}}, "num_turns": 3, "result": "API Error: 500 upstream", "subtype": "success", "type": "result", "usage": {"output_tokens": 321}}

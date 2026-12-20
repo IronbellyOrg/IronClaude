@@ -1,0 +1,2 @@
+c78e2fb88f5f6daf6ea1c6fce235a483246fe7a07e80f490ab611d29b379b6c5  .claude/commands/sc/spec-panel.md
+8db9ac4e43ca9532d87935eee1616f0552d8cc139fcfab24e265c8a0ce50a593  .claude/skills/sc-spec-panel-stoprule-protocol/SKILL.md

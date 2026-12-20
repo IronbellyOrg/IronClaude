@@ -1,0 +1,10 @@
+pos	run_id	arm	model	plan_short	plan_id
+1	b1-OPS-DE	OPS	claude-opus-5-5	DE	TASK-WF-design-20261108-041415
+2	b1-SON-AL	SON	claude-sonnet-5-5	AL	TASK-WF-makeTheAliasOnly-20261105-051649
+3	b1-AST-DS	AST	gpt-6.3-astra	DS	TASK-WF-designSpec-20261107-075614
+4	b1-SON-DS	SON	claude-sonnet-5-5	DS	TASK-WF-designSpec-20261107-075614
+5	b1-OPS-AL	OPS	claude-opus-5-5	AL	TASK-WF-makeTheAliasOnly-20261105-051649
+6	b1-OPS-DS	OPS	claude-opus-5-5	DS	TASK-WF-designSpec-20261107-075614
+7	b1-AST-DE	AST	gpt-6.3-astra	DE	TASK-WF-design-20261108-041415
+8	b1-SON-DE	SON	claude-sonnet-5-5	DE	TASK-WF-design-20261108-041415
+9	b1-AST-AL	AST	gpt-6.3-astra	AL	TASK-WF-makeTheAliasOnly-20261105-051649

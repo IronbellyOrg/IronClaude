@@ -1,0 +1,170 @@
+{
+ "AL": {
+  "A": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b3-OPS-AL"
+  },
+  "B": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b3-AST-AL"
+  },
+  "C": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b3-SON-AL"
+  },
+  "D": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b1-AST-AL"
+  },
+  "E": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b2-OPS-AL"
+  },
+  "F": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b1-SON-AL"
+  },
+  "G": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b2-AST-AL"
+  },
+  "H": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b1-OPS-AL"
+  },
+  "I": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-makeTheAliasOnly-20261105-051649",
+   "run_id": "b2-SON-AL"
+  }
+ },
+ "DE": {
+  "A": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b3-AST-DE"
+  },
+  "B": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b1-AST-DE"
+  },
+  "C": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b3-SON-DE"
+  },
+  "D": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b2-OPS-DE"
+  },
+  "E": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b1-OPS-DE"
+  },
+  "F": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b2-SON-DE"
+  },
+  "G": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b3-OPS-DE"
+  },
+  "H": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b1-SON-DE"
+  },
+  "I": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-design-20261108-041415",
+   "run_id": "b2-AST-DE"
+  }
+ },
+ "DS": {
+  "A": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b3-SON-DS"
+  },
+  "B": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b3-OPS-DS"
+  },
+  "C": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b1-OPS-DS"
+  },
+  "D": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b2-SON-DS"
+  },
+  "E": {
+   "arm": "OPS",
+   "model": "claude-opus-5-5",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b2-OPS-DS"
+  },
+  "F": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b3-AST-DS"
+  },
+  "G": {
+   "arm": "SON",
+   "model": "claude-sonnet-5-5",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b1-SON-DS"
+  },
+  "H": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b1-AST-DS"
+  },
+  "I": {
+   "arm": "AST",
+   "model": "gpt-6.3-astra",
+   "plan_id": "TASK-WF-designSpec-20261107-075614",
+   "run_id": "b2-AST-DS"
+  }
+ }
+}

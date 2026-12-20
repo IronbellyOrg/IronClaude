@@ -1,0 +1,4 @@
+{"model": "claude-opus-5-5", "subtype": "init", "type": "system"}
+{"message": {"content": [{"input": {"file_path": "/j/ground-truth.json"}, "name": "Read", "type": "tool_use"}], "model": "claude-opus-5-5"}, "parent_tool_use_id": null, "type": "assistant"}
+{"message": {"content": [{"text": "x", "type": "text"}], "model": "claude-opus-5-5"}, "parent_tool_use_id": null, "type": "assistant"}
+{"is_error": false, "modelUsage": {"claude-opus-5-5": {"outputTokens": 321}}, "num_turns": 3, "result": "score.json written, 2 covered, 0 wrong blockers", "subtype": "success", "type": "result", "usage": {"output_tokens": 321}}

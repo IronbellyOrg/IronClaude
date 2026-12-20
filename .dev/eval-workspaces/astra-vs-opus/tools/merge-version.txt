@@ -1,0 +1,3 @@
+superclaude: SuperClaude, version 6.5.0
+repo_head: 13d0aa6decc74427697b31170be1458f6255b3c6
+sandbox_archive_ref: ec259f1b718ccdb9f08bba0237bfa47b2b7601a2

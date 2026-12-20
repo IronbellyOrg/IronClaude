@@ -1,0 +1,22 @@
+{
+ "raw_lines": 9,
+ "accepted": 6,
+ "dropped": 3,
+ "reasons": [
+  {
+   "line": 476,
+   "msg": "refs must be a list of at most 8 strings"
+  },
+  {
+   "line": 477,
+   "msg": "refs must be a list of at most 8 strings"
+  },
+  {
+   "line": 478,
+   "msg": "refs must be a list of at most 8 strings"
+  }
+ ],
+ "merge_input": "sanitized",
+ "ledger_members": 6,
+ "ledger_matches_accepted": true
+}

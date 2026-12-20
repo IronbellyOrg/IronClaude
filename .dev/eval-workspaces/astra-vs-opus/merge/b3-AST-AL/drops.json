@@ -1,0 +1,9 @@
+{
+ "raw_lines": 8,
+ "accepted": 8,
+ "dropped": 0,
+ "reasons": [],
+ "merge_input": "original",
+ "ledger_members": 8,
+ "ledger_matches_accepted": true
+}
