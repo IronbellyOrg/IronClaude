@@ -100,10 +100,12 @@ class Runner:
         self.clock, self.cost = clock, cost or {}
         self.status, self.raises = status or {}, raises or {}
         self.calls: list[tuple[str, float]] = []
+        self.envs: list[dict[str, str] | None] = []
 
     def __call__(self, root, **kw):
         name = Path(root).name
         self.calls.append((name, kw.get("term_after_s")))
+        self.envs.append(kw.get("env"))
         if self.clock is not None:
             self.clock.t += self.cost.get(name, 0.0)
         if name in self.raises:
@@ -351,6 +353,57 @@ def test_discovery_keeps_an_orca_installed_under_a_controller_folder_that_is_no_
     assert states == ["ok"] and marker.exists()
 
 
+def test_discovery_also_distrusts_the_repository_around_a_nested_checkout(
+    ws, tmp_path, monkeypatch
+):
+    """A controller started in a submodule or nested clone: the enclosing repository is untrusted too."""
+    trusted_root_or_skip()
+    make_checkout(ws, "a")
+    outer = make_checkout(tmp_path, "outer")
+    inner = outer / "inner"
+    inner.mkdir()
+    (inner / ".git").write_text("gitdir: ../.git/modules/inner\n", encoding="utf-8")
+    bin_dir = outer / "bin"
+    bin_dir.mkdir()
+    marker = tmp_path / "ran-the-enclosing-orca"
+    planted = bin_dir / "orca"
+    planted.write_text(
+        f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
+    )
+    planted.chmod(0o755)
+    trusted = tmp_path / "trusted-bin"
+    trusted.mkdir()
+    monkeypatch.delenv("ORCA_CLI_COMMAND")
+    monkeypatch.setenv("PATH", os.pathsep.join(["../bin", str(bin_dir), str(trusted)]))
+    monkeypatch.chdir(inner)
+    states: list[str] = []
+    wsmod.discover(ws, on_orca=states.append, runner=wsmod._isolated_orca(ws))
+    assert not marker.exists()
+    assert states == ["missing"]
+
+
+def test_every_project_worker_gets_the_environment_filtered_against_the_launch_checkout(
+    ws, tmp_path, monkeypatch
+):
+    """Not only discovery: ``run_tick`` filters its own project, so the launch checkout must come from here."""
+    a, b = make_checkout(ws, "a"), make_checkout(ws, "b")
+    launch = make_checkout(tmp_path, "launch")
+    trusted = tmp_path / "trusted-bin"
+    trusted.mkdir()
+    monkeypatch.setenv("ORCA_CLI_COMMAND", str(launch / "orca"))
+    monkeypatch.setenv(
+        "PATH", os.pathsep.join([".", str(launch / "bin"), str(trusted)])
+    )
+    monkeypatch.chdir(launch)
+    runner = Runner()
+    run(ws, runner, find=Finder([a, b]))
+    assert runner.names == ["a", "b"]
+    for env in runner.envs:
+        assert env is not None
+        assert env["PATH"] == str(trusted)  # nothing under the launch checkout is left
+        assert "ORCA_CLI_COMMAND" not in env
+
+
 def test_a_project_whose_tick_raises_is_reported_and_the_others_still_run(ws):
     for n in "abc":
         make_checkout(ws, n)
@@ -374,6 +427,7 @@ def test_a_busy_project_is_skipped_and_the_next_one_starts(ws, tmp_path):
     )  # b is reached through a symlinked child
 
     def real(root, **kw):
+        kw.pop("env")  # the worker tests run with their own environment
         return run_tick(root, env=ENV, **kw)
 
     with tick_lock(root_key(b.resolve()), xdg):  # the key of the resolved folder
@@ -394,6 +448,7 @@ def test_each_project_keeps_its_own_state_and_report_folders(ws, tmp_path):
     folders = [make_checkout(ws, n) for n in "ab"]
 
     def real(root, **kw):
+        kw.pop("env")  # the worker tests run with their own environment
         return run_tick(root, env=ENV, **kw)
 
     result = run(ws, real, specs=[spec_for("reports")], refs=["fake_modules:S_reports"])

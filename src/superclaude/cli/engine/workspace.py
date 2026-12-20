@@ -106,23 +106,36 @@ def _isolated_orca(workspace: Path) -> Callable[[list[str]], tuple[int, str]]:
     """
 
     def run(args: list[str]) -> tuple[int, str]:
-        cwd = worker_cwd(workspace)
-        env = _worker_env(None, workspace)
-        started_in = _checkout_of(Path.cwd())
-        if started_in is not None:
-            env = _worker_env(env, started_in)
-        return orca_runner(args, cwd=cwd, env=env)
+        return orca_runner(args, cwd=worker_cwd(workspace), env=_launch_env(workspace))
 
     return run
 
 
-def _checkout_of(folder: Path) -> Path | None:
-    """The nearest folder at or above ``folder`` that holds a ``.git``, or None.
+def _launch_env(workspace: Path) -> dict[str, str]:
+    """The controller's environment as every child of a workspace run may see it.
 
+    Filtered as the worker filters its own: nothing under the workspace and nothing under the
+    checkout the controller was started in, so a project's worker cannot reach another checkout's code
+    through an inherited ``PATH``, ``ORCA_CLI_COMMAND`` or loader variable (``run_tick`` filters its own
+    project on top of this).
+    """
+    env = _worker_env(None, workspace)
+    started_in = _outermost_checkout(Path.cwd())
+    return env if started_in is None else _worker_env(env, started_in)
+
+
+def _outermost_checkout(folder: Path) -> Path | None:
+    """The topmost folder at or above ``folder`` that holds a ``.git``, or None.
+
+    The topmost one, so a submodule or nested clone also treats the repository around it as untrusted.
     shortcut: a ``.git`` of any kind counts, and a home folder that is itself a git work tree is a
     checkout here; upgrade when a trusted launch folder of that kind is deployed.
     """
-    return next((p for p in (folder, *folder.parents) if (p / ".git").exists()), None)
+    found = None
+    for p in (folder, *folder.parents):
+        if (p / ".git").exists():
+            found = p
+    return found
 
 
 def _term_cap(specs: list[ModuleSpec] | None, only: str | None) -> float:
@@ -255,6 +268,9 @@ def run_workspace(
     deferred: list[str] = []
     failed = False
     cap = _term_cap(specs, only)
+    env = _launch_env(
+        Path(workspace)
+    )  # one filtered environment for every project's worker
     for root in order:
         left = usable - (clock() - started) - PROJECT_OVERHEAD_S
         if deferred or left < MIN_TERM_S:  # once one is deferred, so is every later one
@@ -269,6 +285,7 @@ def run_workspace(
                 only=only,
                 state_home=state_home,
                 now=now,
+                env=env,
                 term_after_s=term,
             )
         except (
