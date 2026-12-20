@@ -256,6 +256,9 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 def wspace(where, tmp_path, monkeypatch):
     monkeypatch.setenv("ORCA_CLI_COMMAND", str(tmp_path / "no-orca"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    # a cron job starts in a folder that is no checkout; started inside this repository, the
+    # ``PYTHONPATH`` entry of ``where`` (under it) would be dropped as untrusted
+    monkeypatch.chdir(tmp_path)
     folder = tmp_path / "workspaces"
     folder.mkdir()
     return folder

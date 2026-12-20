@@ -404,6 +404,33 @@ def test_every_project_worker_gets_the_environment_filtered_against_the_launch_c
         assert "ORCA_CLI_COMMAND" not in env
 
 
+def test_a_workers_python_path_and_orca_identity_do_not_leak_from_other_checkouts(
+    ws, tmp_path, monkeypatch
+):
+    """``run_tick`` carries ``PYTHONPATH`` as it finds it; it must find only trusted entries (issue 1561 review)."""
+    from superclaude.cli.engine.worker import WORKER_PATH_VAR, _worker_env
+
+    a, b = make_checkout(ws, "a"), make_checkout(ws, "b")
+    launch = make_checkout(tmp_path, "launch")
+    libs = tmp_path / "trusted-libs"
+    libs.mkdir()
+    monkeypatch.setenv(
+        "PYTHONPATH",
+        os.pathsep.join(["src", str(launch / "libs"), str(b / "lib"), str(libs)]),
+    )
+    monkeypatch.setenv("ORCA_AGENT_SESSION_ID", "term-of-another-project")
+    monkeypatch.setenv("ORCA_TERMINAL_HANDLE", "term_other")
+    monkeypatch.chdir(launch)  # the relative ``src`` is the launch checkout's
+    runner = Runner()
+    run(ws, runner, find=Finder([a, b]))
+    for env in runner.envs:
+        assert env is not None
+        assert env["PYTHONPATH"] == str(libs)
+        assert "ORCA_AGENT_SESSION_ID" not in env and "ORCA_TERMINAL_HANDLE" not in env
+        # what the worker finally carries, after ``run_tick``'s own filter of its project
+        assert _worker_env(env, a)[WORKER_PATH_VAR] == str(libs)
+
+
 def test_a_project_whose_tick_raises_is_reported_and_the_others_still_run(ws):
     for n in "abc":
         make_checkout(ws, n)

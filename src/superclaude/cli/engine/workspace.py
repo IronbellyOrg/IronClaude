@@ -18,6 +18,7 @@ engine file it imports nothing from ``superclaude.cli.sweep`` or ``superclaude.c
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -40,12 +41,20 @@ from .state import (
     state_base,
     write_atomic,
 )
-from .worker import _with_needs, _worker_env, run_tick, worker_cwd
+from .worker import (
+    _absolute_entries,
+    _with_needs,
+    _worker_env,
+    run_tick,
+    worker_cwd,
+)
 
 SWEEP_TERM_S = 100.0  # the sweep module's own timeout; the cap only when no tick module is selected
 PROJECT_OVERHEAD_S = 35.0  # 30 s for state writes and the controller, 5 s of kill grace
 MIN_TERM_S = 20.0  # a project is not started with less than this
 LOG_EVERY_S = 3600.0  # while there are projects, say so at least this often
+# the variables with which the sweep binds to the Run of the terminal that started it
+ORCA_IDENTITY = ("ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE")
 ORDER_MODULE = "sweep"  # the module whose record says when a project was last scanned
 
 # ``status`` of the whole run, then of one project
@@ -116,12 +125,22 @@ def _launch_env(workspace: Path) -> dict[str, str]:
 
     Filtered as the worker filters its own: nothing under the workspace and nothing under the
     checkout the controller was started in, so a project's worker cannot reach another checkout's code
-    through an inherited ``PATH``, ``ORCA_CLI_COMMAND`` or loader variable (``run_tick`` filters its own
-    project on top of this).
+    through an inherited ``PATH``, ``ORCA_CLI_COMMAND``, loader variable or ``PYTHONPATH`` (``run_tick``
+    filters its own project on top of this, but carries ``PYTHONPATH`` as it finds it, so it is filtered
+    here). The caller's Orca terminal identity is dropped: the sweep of project B must not bind to the
+    Run of the terminal that started a tick for project A.
     """
-    env = _worker_env(None, workspace)
     started_in = _outermost_checkout(Path.cwd())
-    return env if started_in is None else _worker_env(env, started_in)
+    roots = [workspace] if started_in is None else [workspace, started_in]
+    env = dict(os.environ)
+    if "PYTHONPATH" in env:
+        for root in roots:
+            env["PYTHONPATH"] = _absolute_entries(env["PYTHONPATH"], outside=root)
+    for root in roots:
+        env = _worker_env(env, root)
+    for name in ORCA_IDENTITY:
+        env.pop(name, None)
+    return env
 
 
 def _outermost_checkout(folder: Path) -> Path | None:
