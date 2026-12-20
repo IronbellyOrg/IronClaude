@@ -524,8 +524,6 @@ cmd_rows() {
     expand_rows
     total=$(jq 'length' <<<"$ROWS_JSON")
     [ "$total" -gt 0 ] || refuse bad_catalogue "the catalogue has no rows; nothing was created"
-    [ "$total" -le "$ROW_CAP" ] ||
-        refuse too_many_rows "the catalogue expands to $total rows and a parent holds at most $ROW_CAP; nothing was created"
     check_repo_has "$ROW_TYPE"
     find_prepare_script
     find_promotion_pr
@@ -533,6 +531,8 @@ cmd_rows() {
     # A fast parent files and sets only the safety rows; the loops below count the selection.
     select_rows
     total=$(jq 'length' <<<"$ROWS_JSON")
+    [ "$total" -le "$ROW_CAP" ] ||
+        refuse too_many_rows "the catalogue expands to $total rows and a parent holds at most $ROW_CAP; nothing was created"
 
     # Dry run: every row body is filled and checked for a left slot before the first create.
     for ((i = 0; i < total; i++)); do
