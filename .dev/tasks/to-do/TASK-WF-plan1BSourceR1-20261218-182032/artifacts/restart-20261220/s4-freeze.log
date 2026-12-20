@@ -1,0 +1,21 @@
+# study owner30-s4 freeze log (2026-12-20)
+tests: ============= 1 failed, 1879 passed, 1 skipped in 62.84s (0:01:02) =============; ruff: All checks passed! (before the freeze)
+$ eval freeze
+{"study_id": "owner30-s4", "root": "e7f284a62f28bd37998c93f8e5c96a60515f6a1cb55bf29adc33cf1db64ffc22", "group_hashes": {"cases": "6aca08e0ccef4bc11f001acbd9495a72e5723fd1481074a229f6d0e347f11bb8", "scorers": "813c9020fb73acfbbbac86c1c1997139f6c9269182f5e12bb0c64df34a519898"}, "arm_hashes": {"v0-t1b": "fd26b22c96955f52fc4b7e74820be44d24c695532582e8e831d113e1fb41d53c", "v0-t3": "f0f43ce5ef6850d4d55dc2ec44b7ebed76f9537b12d9e067c6945a98f0f569ff", "panel-wonsol": "05abe9e5f8afb270fa7230766e02b464ec4c5136d961c105696283e387e1902b", "panel-small3": "1adbc475b8c4c6317799d51a3c5aa09d426a69d56d447451ae98698f82790052", "panel-small2": "b5ca4cd31af0b3b587b9bc1d7c5d42805d6c7bcba114431cd0c2aac2d64c9435"}, "items": 129}
+freeze rc=0
+$ eval verify s4
+verify ok root=e7f284a62f28bd37998c93f8e5c96a60515f6a1cb55bf29adc33cf1db64ffc22
+verify rc=0
+$ eval verify s3 (expected to report the changed prompt: superseded study)
+verify ok root=f04699e35b64d92ce17ce6d32f83a743ad71fde3cef79e0df9734e3ba544e8ff
+environment changed (reported, never a gate):
+  git_head: ce295b90d5905b300fd899832e75a4a16fd0e7a0 -> 77a2948d5164e21784f8765620ccdfd8b26e6f4f
+verify s3 rc=0
+
+## Correction after the freeze (same day)
+The first test run before the freeze had 1 failure: test_prompt_file_sha256_is_pinned[judge-prompt.md] pinned the old prompt hash. Fixed in tests/review/decide/eval/test_judge.py only (new pin 96063b40b9a1... and two phrase checks); tests are outside the frozen set.
+tests after the fix: ================== 1880 passed, 1 skipped in 62.41s (0:01:02) ================== (rc=0); ruff: All checks passed! (rc=0)
+$ eval verify s4 (after the test fix)
+verify ok root=e7f284a62f28bd37998c93f8e5c96a60515f6a1cb55bf29adc33cf1db64ffc22
+verify rc=0
+Note: the heading of the s3 verify step above says the prompt change was expected to show; it did not, because verify compares the study's private frozen copy, and s3 exited 0 (superseded record, not to be run).
