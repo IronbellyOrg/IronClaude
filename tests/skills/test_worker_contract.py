@@ -5072,6 +5072,26 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
     ): ("read-only", _RT_MESSAGE),
+    (
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+        "git worktree add",
+        """`folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d-%H%M%S)" "$folder" "origin/<development>"`""",
+    ): ("never-worker", "Only a person's release pipeline creates a prep checkout."),
+    (
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+        "git worktree remove",
+        '`git worktree remove "<folder>"`',
+    ): ("never-worker", "Only a personal session removes the clean prep checkout."),
+    (
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+        "gh pr",
+        """`gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft --jq '.[] | {number, url, state, isCrossRepository, isDraft, newPinLine: ((.body // "") | test("New pin: .?<SHA>"))}'`""",
+    ): ("read-only", "List Coder pin requests."),
+    (
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+        "gh pr",
+        "`gh pr view <n> --repo IronbellyOrg/Coder --json state`",
+    ): ("read-only", "Read the Coder request state until a person merges."),
     # /sc:release (issues 1269 and 1469): the script's reads and its writer functions (the one
     # pinned merge, the tag push, the temporary checkout); the skill types none of them.
     (

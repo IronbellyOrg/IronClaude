@@ -1,6 +1,6 @@
 # Release Procedure
 
-This is how a maintainer cuts an IronClaude release: the version bump, the release notes, the record of a tested candidate, the checks before the merge, the tag, the GitHub release and the docs update that release prep runs before its pull request opens; `/sc:post-release` stays only as the repair after the tag. The agent path is `/sc:release-prep X.Y.Z` for Step 2, then release testing, then `/sc:release X.Y.Z` for Steps 3 to 5; every by-hand line below stays usable without the skill. The CI workflows run on pushes and pull requests to the release and development branches, never on tags (`.github/workflows/test.yml:3-7`).
+This is how a maintainer cuts an IronClaude release: the version bump, the release notes, the record of a tested candidate, the checks before the merge, the tag, the GitHub release and the docs update that release prep runs before its pull request opens; `/sc:post-release` stays only as the repair after the tag. For the whole agent path, run `/sc:release-pipeline` without arguments in your own session. It makes the prep checkout, waits for the prep merge before testing, then runs release and follows the Coder pin through merge. Repeat the same command to resume. You can still run `/sc:release-prep X.Y.Z`, `/sc:release-testing` and `/sc:release X.Y.Z` separately or follow the manual steps below. The CI workflows run on pushes and pull requests to the release and development branches, never on tags (`.github/workflows/test.yml:3-7`).
 
 The procedure generalizes the one used for v5.0.0 (`.dev/releases/current/v5.0.0/DECISIONS.md`, decisions 7.1 to 7.7 and T1). Its old numbered gate was replaced by the reads in Step 3 and by the record that release testing writes. The changelog rules it relies on are in `src/superclaude/rules/core/changelog_maintenance.md` (installed as a rule file).
 
@@ -218,7 +218,7 @@ If something goes wrong:
 | A defect is found after the merge and before the tag (untagged) | Fix forward: a fix PR into `<staging>`, a new record, and the same version number, because no tag exists. The new run starts only after the merge-back (Step 5) has carried the untagged merge into `<development>` and a promotion has put it into `<staging>`; otherwise the ancestry check of Step 3 refuses it |
 | A defect is found after the tag | A new patch version. A tag is never moved or deleted: the `v*` tag ruleset refuses it |
 | A wrong tag was pushed | The ruleset keeps it. Take it to the release owner; the fix is a new patch version |
-| The Coder bump PR | The Coder repository's bump PR pins the merge commit of the tag. This procedure reports it and does not touch or judge the bump PR |
+| The Coder bump PR | The standalone release stage reports the tagged merge commit. After merge-back and parent closure, the pipeline starts the Coder pin workflow if needed and waits for a person to approve held checks and merge the bump PR. It lists any workspace steps left to a person by testing without adding a stop. |
 
 ## Step 5: Merge the release branch back into the development branch
 

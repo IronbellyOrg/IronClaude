@@ -1,0 +1,46 @@
+uv run pytest tests/skills/test_release_testing_coverage.py
+============================== 28 passed in 3.75s ==============================
+uv run pytest
+= 23 failed, 42833 passed, 115 skipped, 8 xfailed, 9 warnings, 11 errors in 2840.59s (0:47:20) =
+make lint
+All checks passed!
+make sync-dev
+Output styles: 2 files
+make verify-sync
+✅ All components in sync.
+Rerun of all 34 failures/errors after sync and command registration
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+FAILED tests/skills/test_worker_contract.py::test_every_write_verb_hit_is_classified
+======================== 7 failed, 27 passed in 32.61s =========================
+Six remaining unrelated failures on a separate export of HEAD 7fc034aec with the same 0700 script modes and local environment
+FAILED ../../../../../../tmp/release-test-base.Yx3w4haR/tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED ../../../../../../tmp/release-test-base.Yx3w4haR/tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED ../../../../../../tmp/release-test-base.Yx3w4haR/tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED ../../../../../../tmp/release-test-base.Yx3w4haR/tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED ../../../../../../tmp/release-test-base.Yx3w4haR/tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED ../../../../../../tmp/release-test-base.Yx3w4haR/tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+============================== 6 failed in 2.66s ===============================
+Final affected tests including all of test_worker_contract.py, test_routing_refresh.py and test_release_testing_coverage.py
+============================ 1943 passed in 11.99s =============================
+make lint
+All checks passed!
+make verify-sync
+✅ All components in sync.
+Environment: two missing ruff imports, three 0700 vs 0755 assertions and one ignored temporary settings fixture. No unrelated files changed.
+Coordinator approved two registration-only additions to the nine product files: one post-refresh command and four worker classifications. No change to assertions or the frozen research. Staged paths outside .dev/tasks:
+2	2	docs/developer-guide/release-procedure.md
+27	2	docs/testing/release/G06-pr-git-closeout.md
+9	0	docs/user-guide/commands.md
+1	0	plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+26	0	src/superclaude/commands/release-pipeline.md
+1	0	src/superclaude/core/HOW-WE-WORK.md
+71	0	src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md
+22	0	src/superclaude/skills/sc-release-pipeline-protocol/templates/result.md
+1	1	src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+1	1	tests/recommend/test_routing_refresh.py
+20	0	tests/skills/test_worker_contract.py

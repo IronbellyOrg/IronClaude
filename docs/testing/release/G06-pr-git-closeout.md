@@ -1,8 +1,8 @@
 # PR, git, worktrees, closeout, post-release
 
-covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol
+covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release-pipeline, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-pipeline-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol
 
-This file holds the checks of `/sc:pr-submit`, `/sc:git`, `/sc:worktrees`, `/sc:closeout`, `/sc:release-prep`, `/sc:post-release` and their five skills. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below either stops before it reaches GitHub or is a person's step.
+This file checks the commands and skills listed above. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below either stops before it reaches GitHub or is a person's step.
 
 Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/pr_submit/`, `tests/vcs/`, `tests/merged_pr_log/`, `tests/worktree_cleanup/`, `tests/skills/test_git_protocol.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_post_release_base_branch.py`, `tests/release_prep/`, `tests/skills/test_release_prep_protocol.py`, `tests/commands/test_release_prep_command.py`, `tests/commands/test_git_command.py`, `tests/commands/test_worktrees_command.py`, `tests/commands/test_closeout_command.py`.
 
@@ -153,6 +153,19 @@ test -x ~/.claude/skills/sc-release-protocol/scripts/release.sh; echo "exit=$?"
 
 **Result:** (the runner fills this in)
 
+#### skill: sc-release-pipeline-protocol
+
+**Do:**
+
+```bash
+test -s ~/.claude/skills/sc-release-pipeline-protocol/SKILL.md; echo "exit=$?"
+test -s ~/.claude/skills/sc-release-pipeline-protocol/templates/result.md; echo "exit=$?"
+```
+
+**Expected result:** `exit=0` twice.
+
+**Result:** (the runner fills this in)
+
 ### Tier B - none
 
 There is no Tier B entry in this group: its tests run in CI (covered by C1), and the one run that needs a real pull request is a person's step in Tier C.
@@ -240,6 +253,18 @@ The command would otherwise run the cleanup script of the current checkout, whic
 ```
 
 **Expected result:** the command loads its protocol skill and, with no version, only proposes one: it prints one last line of the form `RELEASE_PREP <WORD> ... next: <text>` and changes no file, so `git status` prints nothing. Do not give it a version: that would edit the five prep paths and open a pull request.
+
+**Result:** (the runner fills this in)
+
+#### cmd: release-pipeline
+
+**Do:** in the scratch session, include the invalid argument. Never run the bare command here: it starts a release.
+
+```text
+/sc:release-pipeline invalid
+```
+
+**Expected result:** The command rejects the argument before activation. No checkout, GitHub write or workflow starts. `git status` stays clean.
 
 **Result:** (the runner fills this in)
 
