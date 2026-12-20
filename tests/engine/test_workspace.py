@@ -256,6 +256,14 @@ def test_without_a_module_the_cap_is_the_sum_of_every_tick_module_timeout(ws):
     only_sweep = Runner()
     run(ws, only_sweep, only="sweep", clock=Clock())
     assert only_sweep.calls == [("a", wsmod.SWEEP_TERM_S)]
+    # a module that needs the sweep runs it first in the same worker: both timeouts count
+    by_name = {s.name: s for s in registry.modules()}
+    for name, spec in by_name.items():
+        if spec.trigger == "engine-tick" and "sweep" in spec.needs:
+            needing = Runner()
+            run(ws, needing, only=name, clock=Clock())
+            want = by_name["sweep"].timeout_s + spec.timeout_s
+            assert needing.calls == [("a", want)], name
 
 
 def test_a_project_that_uses_most_of_the_budget_defers_every_later_one(ws):

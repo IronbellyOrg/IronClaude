@@ -39,7 +39,7 @@ from .state import (
     state_base,
     write_atomic,
 )
-from .worker import run_tick
+from .worker import _with_needs, run_tick
 
 SWEEP_TERM_S = 100.0  # the sweep module's own timeout; the cap only when no tick module is selected
 PROJECT_OVERHEAD_S = 35.0  # 30 s for state writes and the controller, 5 s of kill grace
@@ -96,12 +96,15 @@ def _term_cap(specs: list[ModuleSpec] | None, only: str | None) -> float:
     """The most one project's worker may take: the summed timeouts of the modules it may run.
 
     One worker process runs every due module under one ``term_after_s``, so the cap is the sum of the
-    ``timeout_s`` of the tick modules (all of them, or the one named by ``only``), not the sweep's alone.
+    ``timeout_s`` of the tick modules (all of them, or ``only`` and the modules it needs, which
+    ``plan_tick`` runs first in the same worker), not the sweep's alone.
     """
+    every = registry_modules() if specs is None else specs
+    keep = _with_needs(every, only)  # the same rule ``plan_tick`` applies; None for all
     chosen = [
         s
-        for s in (registry_modules() if specs is None else specs)
-        if s.trigger == "engine-tick" and (only is None or s.name == only)
+        for s in every
+        if s.trigger == "engine-tick" and (keep is None or s.name in keep)
     ]
     return sum(s.timeout_s for s in chosen) or SWEEP_TERM_S
 
