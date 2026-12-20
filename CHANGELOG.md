@@ -97,8 +97,10 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - `/sc:release-testing` passes large values to `jq` through files and fixes gaps in its rehearsal runbook (issue 1423).
 - The coordinator change watcher is seeded when settled workers or removed worktrees leave rows unread (pull request 1445), and the issue pipeline's worker brief documents one `worker_done` call that the launch guard accepts (pull request 1447).
 - `remediate.py route` of `/sc:workflow` stops on a repeated blocker (issue 1414).
+- The release install test `docs/testing/release/e2e-install.sh` sorts the shipped command names again after removing `.md`, so row A1 no longer prints `comm: file 2 is not in sorted order` and mistakes a shipped command such as `cleanup` for a retired one (issue 1536).
 - The `gpt-6-astra` model is replaced by `gpt-6.3-astra`, which is first in Tier 0 of the ccsession model tiers (issue 1444).
 - The `issue-watch` approvers list for the GFxAI repository is added under `.github/issue-watch-approvers/` (pull request 1441).
+- `superclaude install --force` no longer copies Python bytecode caches (`__pycache__`, `.pyc`) into `~/.claude/skills`, so a second `update.sh` leaves the installed files unchanged apart from the `settings.json` backup (issue 1535).
 - Internal only: old `.dev` folders archived (pull request 1440), reviewer-first pull request template research (issue 961), tests that close the release ledger gaps (issue 1416), and the 6.4.1 post-release docs (pull request 1422).
 
 ### Changed: release testing starts the Coder test template build
@@ -143,6 +145,10 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - The shipped user settings now set `PONYTAIL_DEFAULT_MODE` to `off` instead of `lite`. `ponytail@ironclaude` stays enabled at its pin (v5.4.0), so its `/ponytail` command and `ponytail-*` skills stay installed. With the default `off`, a startup, resume or clear session start sends no Ponytail rules, and a subagent start sends none until you turn Ponytail on with `/ponytail <level>` in that project directory; after that, a compact sends the rules again.
 - To use Ponytail, type `/ponytail lite` (or `/ponytail full` or `/ponytail ultra`) in a session. Setting `"ponytail@ironclaude": false` still turns off the whole plugin; the default only sets the level a new session starts in.
 - Existing workspaces keep the value they have, `lite` included: the installer adds `PONYTAIL_DEFAULT_MODE` only when it is missing. To move to `off`, back up `~/.claude/settings.json` and set the value yourself; the steps are in the "Existing workspaces" paragraph of the Ponytail section in [docs/getting-started/installation.md](docs/getting-started/installation.md).
+
+### Fixed: `superclaude install` no longer prints a traceback when `~/.claude` is read-only (issue 1534)
+
+- A step that cannot create or write its folder (commands, agents, skills, the ccsession wiring, hooks, templates, user setup) is now reported as a failed step with the operating-system message, for example `❌ install_commands failed: [Errno 13] Permission denied: ...`, and the later steps still run. The command exits 1 and prints no traceback. Other errors still surface as before. `superclaude update` is not changed.
 
 ## [6.4.1] - 2026-12-16
 
