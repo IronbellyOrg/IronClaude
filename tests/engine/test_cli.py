@@ -244,6 +244,175 @@ def test_engine_tick_with_root_slash_exits_1(where, fake):
     assert not (where.xdg / "superclaude").exists()  # no engine folder, no lock file
 
 
+# --- tick --workspace (issue 1561) ------------------------------------------------------------------
+# Every test sets ``ORCA_CLI_COMMAND`` to a missing file and ``HOME`` to a folder under ``tmp_path``: the
+# Orca source of discovery then reports ``missing``, no real Orca is called and the real
+# ``~/.aidev/engine-exclude`` is never read (the ``where`` fixture sets neither).
+
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+@pytest.fixture
+def wspace(where, tmp_path, monkeypatch):
+    monkeypatch.setenv("ORCA_CLI_COMMAND", str(tmp_path / "no-orca"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    folder = tmp_path / "workspaces"
+    folder.mkdir()
+    return folder
+
+
+def clone(parent: Path, name: str, head: str = SHA + "\n") -> Path:
+    folder = parent / name
+    (folder / ".git").mkdir(parents=True)
+    (folder / ".git" / "HEAD").write_text(head, encoding="utf-8")
+    return folder.resolve()
+
+
+def wtick(folder: Path, *extra: str):
+    return run("tick", "--workspace", str(folder), *extra)
+
+
+@pytest.mark.parametrize("args", [[], ["--root", "R", "--workspace", "W"]])
+def test_exactly_one_of_root_and_workspace_is_required(where, wspace, args):
+    args = [
+        str(where.root) if a == "R" else str(wspace) if a == "W" else a for a in args
+    ]
+
+    result = run("tick", *args)
+
+    assert result.exit_code == 2
+    assert "--root" in result.stderr and "--workspace" in result.stderr
+    assert not (where.xdg / "superclaude").exists()
+
+
+def test_a_workspace_with_no_project_prints_no_project_and_touches_nothing(
+    where, fake, wspace
+):
+    result = wtick(wspace)
+
+    assert result.exit_code == 0, result.stderr
+    assert result.stderr == ""
+    assert json.loads(result.stdout) == {
+        "schema_version": 1,
+        "status": "no_project",
+        "workspace": str(wspace),
+        "candidates": 0,
+    }
+    assert not (where.xdg / "superclaude").exists()  # A1: no state folder, no lock
+
+
+def test_a_missing_or_symlinked_workspace_prints_no_workspace_and_exits_0(
+    where, fake, wspace, tmp_path
+):
+    link = tmp_path / "link"
+    link.symlink_to(clone(tmp_path / "elsewhere", "a").parent, target_is_directory=True)
+
+    for path in (tmp_path / "absent", link):
+        result = wtick(path)
+        assert result.exit_code == 0, result.stderr
+        body = json.loads(result.stdout)
+        assert (body["status"], body["candidates"]) == ("no_workspace", 0)
+    assert not (where.xdg / "superclaude").exists()
+
+
+def test_an_unreadable_exclude_file_starts_no_scan_and_exits_1(
+    where, fake, wspace, tmp_path
+):
+    clone(wspace, "a")
+    (tmp_path / "home" / ".aidev" / "engine-exclude").mkdir(
+        parents=True
+    )  # a folder, not a file
+
+    result = wtick(wspace)
+
+    assert result.exit_code == 1
+    assert json.loads(result.stdout)["status"] == "exclude_unreadable"
+    assert result.stderr == "[engine tick] ExcludeUnreadable\n"
+    assert not (where.xdg / "superclaude").exists()
+
+
+def test_two_ready_clones_both_run_through_the_real_worker(where, fake, wspace):
+    a, b = clone(wspace, "a"), clone(wspace, "b")
+
+    result = wtick(wspace)
+
+    assert result.exit_code == 0, result.stderr
+    body = json.loads(result.stdout)
+    assert (body["status"], body["candidates"], body["deferred"]) == ("ran", 2, [])
+    assert [(p["root"], p["status"]) for p in body["projects"]] == [
+        (str(a), "ran"),
+        (str(b), "ran"),
+    ]
+    for project in body["projects"]:
+        assert [m["status"] for m in project["modules"]] == ["success"]
+    keys = {state.root_key(a), state.root_key(b)}
+    assert len(keys) == 2
+    for key in keys:
+        assert state.module_state_path(key, "fake", where.xdg).is_file()
+
+
+def test_a_controller_failure_of_one_project_prints_the_json_then_exits_1(
+    where, fake, wspace, monkeypatch
+):
+    clone(wspace, "a"), clone(wspace, "b")
+
+    def tick_one(root, **kw):
+        if Path(root).name == "a":
+            raise OSError("secret path /x/y")
+        return worker.TickResult("nothing_due")
+
+    monkeypatch.setattr(worker, "run_tick", tick_one)
+
+    result = wtick(wspace)
+
+    assert result.exit_code == 1
+    body = json.loads(result.stdout)
+    assert [(Path(p["root"]).name, p["status"]) for p in body["projects"]] == [
+        ("a", "controller_failed"),
+        ("b", "nothing_due"),
+    ]
+    assert body["projects"][0]["error"] == "OSError"
+    # the controller's quiet log line comes first; the failure line names the class only
+    assert result.stderr.splitlines()[-1] == "[engine tick] OSError"
+    assert "secret" not in result.stderr
+
+
+def test_a_candidate_is_scanned_only_once_its_head_resolves(where, fake, wspace):
+    folder = clone(
+        wspace, "a", head="ref: refs/heads/main\n"
+    )  # the ref is not there yet (A3)
+
+    first = wtick(wspace)
+
+    assert json.loads(first.stdout)["status"] == "no_project"
+    assert not (where.xdg / "superclaude").exists()  # no state folder, no lock
+    ref = folder / ".git" / "refs" / "heads" / "main"
+    ref.parent.mkdir(parents=True)
+    ref.write_text(SHA + "\n", encoding="utf-8")
+
+    second = json.loads(wtick(wspace).stdout)
+
+    assert [(p["root"], p["status"]) for p in second["projects"]] == [
+        (str(folder), "ran")
+    ]
+    assert state.module_state_path(state.root_key(folder), "fake", where.xdg).is_file()
+
+
+def test_an_unregistered_module_with_a_workspace_exits_2(where, wspace):
+    result = wtick(wspace, "--module", "nope")
+
+    assert result.exit_code == 2
+    assert "nope" in result.stderr
+    assert not (where.xdg / "superclaude").exists()
+
+
+def test_tick_help_lists_workspace():
+    result = run("tick", "--help")
+
+    assert result.exit_code == 0
+    assert "--workspace" in result.stdout and "--root" in result.stdout
+
+
 # --- status --------------------------------------------------------------------------------------
 
 

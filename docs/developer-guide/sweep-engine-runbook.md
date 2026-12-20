@@ -7,10 +7,11 @@ This runbook holds the live steps of the Sweep Engine stage 2 work, each written
 1. [Results table](#results-table)
 2. [X-006 live send check](#x-006-live-send-check)
 3. [Cron cutover (FU-4)](#cron-cutover-fu-4)
-4. [Rollback](#rollback)
-5. [Persistence of the cron line](#persistence-of-the-cron-line)
-6. [Retire the in-chat prompt (LC8) and LC9](#retire-the-in-chat-prompt-lc8-and-lc9)
-7. [State recovery](#state-recovery)
+4. [Workspace cron line](#workspace-cron-line)
+5. [Rollback](#rollback)
+6. [Persistence of the cron line](#persistence-of-the-cron-line)
+7. [Retire the in-chat prompt (LC8) and LC9](#retire-the-in-chat-prompt-lc8-and-lc9)
+8. [State recovery](#state-recovery)
 
 ## Results table
 
@@ -93,6 +94,25 @@ Stage one was installed on 2026-12-14 and stage two on 2026-12-15 (results table
 **Check before the owner's go for stage two: the watcher finds the coordinator Run.** It is read-only and starts no send. Two commands: `git -C <absolute path of the checkout> remote get-url origin` gives the repository name (the last part of the URL, without `.git`), and `orca orchestration run-list --json` must show exactly one Run whose objective starts with `COORD-<RepoName>`. The match is case-sensitive, and the name must end at the end of the objective or at a character that is not a letter, digit, dot, underscore or hyphen, so `COORD-IronClaude: relay` and `COORD-IronClaude` match `IronClaude` and `COORD-IronClaude-tools` does not. No Run is `missing`, two or more are `ambiguous`; either leaves the watcher ending every tick with `run_mismatch`, and nothing is sent. Run no `engine tick` for this check: a tick with the watcher on can send a real wake.
 
 Stage two starts only when X-006 is met (results table), the check above shows exactly one coordinator Run, and `engine status` shows the `sweep` module healthy. Replace the stage one line with the stage two line, then record live checks LC3 (six quiet ticks give six equal fingerprints) and LC4 (a coordinator handles one `[SWEEP-CHANGE]` wake) in the results table. The first tick after the change may send one capped `bootstrap` wake that lists the outstanding decisions, because the first seed of the watcher sends those once.
+
+## Workspace cron line
+
+Issue 1561. The cron line above scans one folder, `--root`. The Coder template points it at `${HOME}/.aidev/engine-root`, an empty folder that is not a git checkout, so the sweep sees no project at all while it reports `success`. `engine tick --workspace <folder>` fixes that: one tick scans every ready checkout directly under the folder, one after the other, the least recently scanned first, each with its own state folder, tick lock and `.dev/sweeps` reports. A checkout is ready when its `.git` is a real folder and its `HEAD` resolves, so a clone that is still being written waits for the next tick. A folder that holds no ready checkout prints `no_project` and starts nothing; a folder that has never held one also leaves no file behind. A tick has 210 seconds to use (the 240-second tick minus 30 seconds of overhead). Each project gets at most 100 seconds of that, less 35 seconds for its own overhead and kill grace; a project that would get under 20 seconds of work time (fewer than 55 seconds left) is `deferred` to the next tick, together with every later one. The tick also reads the repositories Orca lists (`orca repo list --json`) when Orca answers, and it works without Orca.
+
+**Workspace line.** It has the shape of the stage-one line, with `--workspace` in place of `--root`. `--module sweep` stays: lifting it is the owner's `go wake` for stage two, which this change does not give.
+
+```cron-workspace
+* * * * * ORCA_CLI_COMMAND=<absolute path of the Orca CLI> <absolute path of superclaude> engine tick --module sweep --workspace <absolute path of the workspace folder> >> <absolute path of a log file> 2>&1
+```
+
+**Exclude file.** The engine skips every folder named in `~/.aidev/engine-exclude`, one absolute path per line; a file that exists but cannot be read stops the tick with `exclude_unreadable` (exit 1), so nothing is scanned by mistake. The file belongs to the host, not to this repository, and this runbook neither creates nor edits it. The three folders under `/home/coder/workspaces` found today that are not projects, and so belong in that file, are `/home/coder/workspaces/orchestrator-sandbox`, `/home/coder/workspaces/rehearsal-release-testing-20261216` and `/home/coder/workspaces/run-evidence`.
+
+**Coder handoff (a separate pull request in the Coder repository).** This repository makes no change there. The template change that carries the line is its own pull request, with this content:
+
+- The template writes the `--module sweep --workspace ${HOME}/workspaces` line, guarded by `[ -d ${HOME}/workspaces ]`, only when `superclaude engine tick --help` lists `--workspace`. When the help does not list it, the template writes today's `--root ${HOME}/.aidev/engine-root` line unchanged and keeps the `mkdir -p` of the engine-root folder for that line. It drops that `mkdir -p` only when it writes the new line. Its own test uses a stub `superclaude` whose help lists `--workspace` and one whose help does not.
+- Rollout order: this repository ships and is installed first, and the template follows. Rollback: revert the template change; the old `--root` line still works, and the old engine-root state and reports stay where they are.
+
+**Open items for the owner.** Neither is built: a scan writes `.dev/sweeps/` into every checkout it scans, foreign repositories included, and projects are scanned one after the other, not in parallel. The scan time with 25 or more worktrees is not measured.
 
 ## Rollback
 

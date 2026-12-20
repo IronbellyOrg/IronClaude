@@ -248,6 +248,43 @@ def test_a_latest_file_that_is_not_written_gives_latest_not_written(world, monke
     assert out.payload["stderr_lines"] == 1  # the line was counted, not printed
 
 
+def test_a_root_with_no_git_folder_gives_scope_unknown_and_still_publishes(world):
+    (world.root / ".git").rmdir()  # the fixture's empty .git folder made the scope known
+
+    out = run_module(world)
+
+    assert (out.ok, out.reason, out.exit_code) == (True, "scope_unknown", 0)
+    assert Path(out.payload["report_path"]).is_file()
+    assert (world.sweeps / "latest.json").is_file()
+
+
+def test_a_git_pointer_of_an_unexpected_shape_gives_scope_unknown(world):
+    (world.root / ".git").rmdir()
+    (world.root / ".git").write_text("not a gitdir pointer\n", encoding="utf-8")
+
+    assert run_module(world).reason == "scope_unknown"
+
+
+def test_scope_unknown_wins_over_incomplete_coverage(world, monkeypatch):
+    (world.root / ".git").rmdir()
+    real = commands.to_json
+
+    def incomplete(result, ctx, report_path):
+        data = real(result, ctx, report_path)
+        data["ask_coverage"] = {**data["ask_coverage"], "complete": False}
+        return data
+
+    monkeypatch.setattr(commands, "to_json", incomplete)
+
+    assert run_module(world).reason == "scope_unknown"
+
+
+def test_the_worker_accepts_scope_unknown_as_a_reason_token():
+    from superclaude.cli.engine import worker
+
+    assert worker._token(sweep_module.REASON_SCOPE, "degraded") == "scope_unknown"
+
+
 def test_incomplete_coverage_wins_over_a_latest_file_that_is_not_written(
     world, monkeypatch
 ):

@@ -1,0 +1,31 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-brainstormMerged-20261220-185808
++slug: TASK-WF-brainstormMerged-20261220-200620
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -109,7 +109,7 @@
+ - Start state: none, reads no runtime id at start: src/superclaude/cli/engine/cli.py:46
+ - New tests in `tests/engine/test_cli.py` (using its `where` and `fake` fixtures) show: both flags and neither flag exit 2 with a message naming both; `--workspace` on an empty folder exits 0 with `no_project`, empty stderr and an unchanged engine state folder (A1); a missing path and a symlinked path print `no_workspace` and exit 0; two ready clones under the workspace both run through the real worker and the JSON lists both, each under its own state key; `--module` with an unregistered name still exits 2; `tick --help` lists `--workspace` (the check the Coder template makes at boot).
+ - All existing `--root` tests in `tests/engine/test_cli.py`, and `tests/engine/test_runbook.py`, pass unchanged; the runbook test now sees `--workspace` among the options of `tick_command`.
+-- Clone check (source test A2, evidence owned by this task): in a disposable workspace under a temporary `HOME` and `XDG_STATE_HOME`, `git clone` a repository of at least 1000 commits, run `superclaude engine tick --workspace <that folder>` once, and save the command, the elapsed seconds, the printed JSON and the report's project-scope lines to `./artifacts/t5-a2-clone.log`. The log shows elapsed time of 160 s or less, the scope root is the clone, and "Project folders" does not read "only". A degraded status caused by missing Orca coverage is acceptable; `scope_unknown` is not.
++- Clone check (source test A2, evidence owned by this task): in a disposable workspace under a temporary `HOME` and `XDG_STATE_HOME` (M14: with a valid Run ledger file there, made by `superclaude sweep ledger` or passed in `SUPERCLAUDE_RUN_LEDGER`, because without a ledger or an Orca identity the real sweep raises `BindingError` before any report; and `ORCA_CLI_COMMAND` unset or pointing at a missing file so no real Orca is called), `git clone` a repository of at least 1000 commits, run `superclaude engine tick --module sweep --workspace <that folder>` once, and save the command, the elapsed seconds, the printed JSON and the report's project-scope lines to `./artifacts/t5-a2-clone.log`. The log shows elapsed time of 160 s or less, the scope root is the clone, and "Project folders" does not read "only". A degraded status caused by missing Orca coverage is acceptable; `scope_unknown` is not, and neither is a `failed` status from `BindingError` (M14).
+ - A3 holds in `tests/engine/test_workspace.py` or `tests/engine/test_cli.py`: while a candidate's `.git/HEAD` is not yet resolvable, no state folder or lock exists for it, and it is scanned on the first tick after HEAD resolves.
+ 
+ ## Phase 4: Document the rollout for the Coder template
+@@ -118,8 +118,8 @@
+ 
+ Depends on: Task 5
+ 
+-Edit `docs/developer-guide/sweep-engine-runbook.md` (the cron blocks `cron-stage-one` and `cron-stage-two` are at lines 76-90) and `tests/engine/test_runbook.py`. Add a section "Workspace cron line" after the stage-two block with one new fenced block `cron-workspace` holding the cron line `engine tick --workspace <absolute path of the workspace folder>` in the same shape as the stage-two line, and the handoff text for the separate Coder pull request:
+-- The template writes the `--workspace ${HOME}/workspaces` line, guarded by `[ -d ${HOME}/workspaces ]`, only when `superclaude engine tick --help` lists `--workspace`; otherwise it writes today's `--root ${HOME}/.aidev/engine-root` line unchanged and keeps the `mkdir -p` of the engine-root folder for that line. It drops that `mkdir` only when it writes the new line. Its own test uses a stub `superclaude` with and without `--workspace` in its help (source test A9).
++Edit `docs/developer-guide/sweep-engine-runbook.md` (the cron blocks `cron-stage-one` and `cron-stage-two` are at lines 76-90) and `tests/engine/test_runbook.py`. Add a section "Workspace cron line" after the stage-two block with one new fenced block `cron-workspace` holding the cron line `engine tick --module sweep --workspace <absolute path of the workspace folder>` in the shape of the stage-one line (M13: `--module sweep` stays; lifting it is the owner's `go wake`, which this plan does not give), and the handoff text for the separate Coder pull request:
++- The template writes the `--module sweep --workspace ${HOME}/workspaces` line (M13: the stage-one limit is kept), guarded by `[ -d ${HOME}/workspaces ]`, only when `superclaude engine tick --help` lists `--workspace`; otherwise it writes today's `--root ${HOME}/.aidev/engine-root` line unchanged and keeps the `mkdir -p` of the engine-root folder for that line. It drops that `mkdir` only when it writes the new line. Its own test uses a stub `superclaude` with and without `--workspace` in its help (source test A9).
+ - Rollout order: this repository ships and is installed first; the template follows. Rollback: revert the template change; the old `--root` line still works and the old engine-root state and reports stay where they are.
+ - The exclude file `~/.aidev/engine-exclude` (one absolute path per line) and the three non-project folders found today: `/home/coder/workspaces/orchestrator-sandbox`, `/home/coder/workspaces/rehearsal-release-testing-20261216` and `/home/coder/workspaces/run-evidence`.
+ - Open items for the owner: the `.dev/sweeps/` write into foreign repositories and parallel scans, both not built, and the unmeasured scan time with 25 or more worktrees.
