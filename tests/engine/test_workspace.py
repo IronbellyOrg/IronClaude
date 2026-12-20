@@ -298,8 +298,8 @@ def test_discovery_never_runs_an_orca_found_in_the_controllers_own_folder(
     """A controller started from a checkout must not run that checkout's ``orca`` (issue 1561 review)."""
     trusted_root_or_skip()
     home = make_checkout(ws, "a")
-    folder = home if inside_workspace else tmp_path / "elsewhere"
-    folder.mkdir(exist_ok=True)
+    # the controller's folder is a checkout of the workspace, or one outside it
+    folder = home if inside_workspace else make_checkout(tmp_path, "elsewhere")
     marker = tmp_path / "ran-the-checkout-orca"
     planted = folder / "orca"
     # an absolute ``touch``: the planted file runs with the test's one-folder PATH
@@ -325,6 +325,30 @@ def test_discovery_never_runs_an_orca_found_in_the_controllers_own_folder(
     assert not marker.exists()
     assert states == ["missing"]  # no trusted Orca on the filtered PATH
     assert [p.name for p in found] == ["a"]  # the folder scan still works
+
+
+def test_discovery_keeps_an_orca_installed_under_a_controller_folder_that_is_no_checkout(
+    ws, tmp_path, monkeypatch
+):
+    """A cron job starts in the home folder: its own installations stay on the path (issue 1561 review)."""
+    trusted_root_or_skip()
+    make_checkout(ws, "a")
+    home = tmp_path / "cronhome"
+    shim = home / ".local" / "bin"
+    shim.mkdir(parents=True)
+    marker = tmp_path / "ran-the-home-orca"
+    installed = shim / "orca"
+    installed.write_text(
+        f'#!/bin/sh\n/bin/touch {marker}\necho \'{{"ok": true, "result": {{"repos": []}}}}\'\n',
+        encoding="utf-8",
+    )
+    installed.chmod(0o755)
+    monkeypatch.delenv("ORCA_CLI_COMMAND")
+    monkeypatch.setenv("PATH", str(shim))
+    monkeypatch.chdir(home)
+    states: list[str] = []
+    wsmod.discover(ws, on_orca=states.append, runner=wsmod._isolated_orca(ws))
+    assert states == ["ok"] and marker.exists()
 
 
 def test_a_project_whose_tick_raises_is_reported_and_the_others_still_run(ws):

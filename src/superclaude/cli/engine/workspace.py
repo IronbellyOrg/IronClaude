@@ -98,17 +98,31 @@ def _isolated_orca(workspace: Path) -> Callable[[list[str]], tuple[int, str]]:
 
     Discovery runs in the controller, which may have been started from inside a checkout. Orca is
     therefore looked up and run in the worker's folder with the worker's filtered environment: no
-    ``PATH`` entry or ``ORCA_CLI_COMMAND`` under the workspace or under the controller's own folder
-    (a relative entry such as ``.`` is that folder), and no loader variable or ``NODE_OPTIONS`` that
-    points there. ``UntrustedCwd`` (a ``ValueError``) makes Orca ``failed`` and the folder scan goes on.
+    ``PATH`` entry or ``ORCA_CLI_COMMAND`` under the workspace or under the checkout the controller
+    was started in (a relative entry such as ``.`` is the controller's folder), and no loader variable
+    or ``NODE_OPTIONS`` that points there. A controller started from a folder that is no checkout (a
+    cron job's home folder) keeps its own installations, as every project's worker does.
+    ``UntrustedCwd`` (a ``ValueError``) makes Orca ``failed`` and the folder scan goes on.
     """
 
     def run(args: list[str]) -> tuple[int, str]:
         cwd = worker_cwd(workspace)
-        env = _worker_env(_worker_env(None, workspace), Path.cwd())
+        env = _worker_env(None, workspace)
+        started_in = _checkout_of(Path.cwd())
+        if started_in is not None:
+            env = _worker_env(env, started_in)
         return orca_runner(args, cwd=cwd, env=env)
 
     return run
+
+
+def _checkout_of(folder: Path) -> Path | None:
+    """The nearest folder at or above ``folder`` that holds a ``.git``, or None.
+
+    shortcut: a ``.git`` of any kind counts, and a home folder that is itself a git work tree is a
+    checkout here; upgrade when a trusted launch folder of that kind is deployed.
+    """
+    return next((p for p in (folder, *folder.parents) if (p / ".git").exists()), None)
 
 
 def _term_cap(specs: list[ModuleSpec] | None, only: str | None) -> float:
