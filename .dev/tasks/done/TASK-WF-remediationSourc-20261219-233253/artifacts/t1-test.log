@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1552
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 172 items
+
+tests/hooks/test_launch_level_guard_registration.py ............         [  6%]
+tests/cli/test_install_hooks.py ........................................ [ 30%]
+..............                                                           [ 38%]
+tests/cli/eval/test_hook_adapter.py ............                         [ 45%]
+tests/unit/test_cli_install.py ......................................... [ 69%]
+.....................................................                    [100%]
+
+============================= 172 passed in 3.06s ==============================

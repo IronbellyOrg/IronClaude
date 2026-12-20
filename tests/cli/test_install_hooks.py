@@ -738,6 +738,32 @@ def test_codegraph_hook_script_is_packaged_listed_and_mirrored():
     assert source.read_text().startswith("#!/bin/sh\n")
 
 
+def test_project_settings_hooks_use_installed_copies():
+    """The tracked project settings run installed hook copies, not .claude/hooks/."""
+    from superclaude.cli.install_hooks import _FRESHNESS_SCRIPTS
+
+    settings = Path(__file__).resolve().parents[2] / ".claude/settings.json"
+    commands = [
+        h["command"]
+        for registrations in json.loads(settings.read_text())["hooks"].values()
+        for reg in registrations
+        for h in reg["hooks"]
+    ]
+    prefix = "$HOME/.claude/hooks/"
+    guard = prefix + "reject-workspace-writes.sh"
+    errors = []
+    if guard not in commands:
+        errors.append(f"Missing installed guard: {guard}")
+    for command in commands:
+        if ".claude/hooks/" in command:
+            if not command.startswith(prefix):
+                errors.append(f"Wrong hook path prefix: {command}")
+            assert Path(command).name in _FRESHNESS_SCRIPTS, command
+        # The installer registers this one for every project (hooks.json).
+        assert "sc-recommend-phase0" not in command, command
+    assert not errors, "\n".join(errors)
+
+
 def test_real_hooks_json_gates_write_in_pre_tool_use():
     """Pin the matcher tools list so the gated set doesn't drift silently."""
     real_hooks = (
@@ -824,6 +850,36 @@ def test_install_hooks_installs_and_registers_block_bare_python(tmp_path, monkey
     ok, message = install_hooks()
     assert ok, message
     _assert_block_bare_python_installed(fake_home / ".claude")
+
+
+_SC_RECOMMEND_PHASE0_HOOK = "~/.claude/hooks/sc-recommend-phase0.sh"
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_install_hooks_registers_sc_recommend_phase0_once(tmp_path, force):
+    target = tmp_path / ".claude" / "settings.json"
+    for _ in range(2):
+        ok, message = install_hooks(target_path=target, force=force)
+        assert ok, message
+
+    registrations = json.loads(target.read_text())["hooks"]["PreToolUse"]
+    entries = [
+        (reg.get("matcher"), h)
+        for reg in registrations
+        for h in reg["hooks"]
+        if h.get("command") == _SC_RECOMMEND_PHASE0_HOOK
+    ]
+    assert len(entries) == 1
+    matcher, hook = entries[0]
+    assert matcher == "Skill"
+    assert hook == {
+        "type": "command",
+        "command": _SC_RECOMMEND_PHASE0_HOOK,
+        "timeout": 3,
+    }
+    script = tmp_path / ".claude" / "hooks" / "sc-recommend-phase0.sh"
+    assert script.is_file()
+    assert os.access(script, os.X_OK)
 
 
 _REQUIRE_ORCA_AGENT_HOOK = "~/.claude/hooks/require-orca-worktree-agent.sh"

@@ -1,0 +1,20 @@
+== real run
+tests/cli/test_install_hooks.py ..                                       [100%]
+
+======================= 2 passed, 55 deselected in 0.79s =======================
+== full file
+
+============================== 57 passed in 1.70s ==============================
+== mutation: Task 1 entry removed in a scratch copy of src (not the worktree)
+module: /tmp/t5-scratch.eadFaR/src/superclaude/__init__.py
+>       assert len(entries) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+>       assert len(entries) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+scratch removed
+== re-run after formatting fix: -k
+======================= 2 passed, 55 deselected in 0.58s =======================
+== full file
+============================== 57 passed in 1.51s ==============================
