@@ -157,6 +157,8 @@ def observe(
     ``expired`` holds the sweep row ids of sessions idle over 72 hours (issue 1452). A pending row
     of such a session that this scan did not list gets ``expired_at``, whatever the scan's coverage,
     and is not relayed while the marker stands; a scan that lists the ask again removes the marker.
+    A marked row that a later COMPLETE scan does not list closes as ``coverage_excluded``, never
+    ``reply_observed``.
 
     A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``, unless its
     session is in ``excluded`` (the sweep's ``ask_coverage.excluded_rows``): then it becomes
@@ -257,7 +259,9 @@ def observe(
                     and row.get("resolution") == "pending"
                 ):
                     row["resolved_at"] = stamp
-                    if _excluded(ask_id, row, excluded):
+                    # a stored ``expired_at`` explains the ask's absence even when this scan no longer
+                    # names its session: idle for 72 hours is not an answer (issue 1452)
+                    if row.get("expired_at") or _excluded(ask_id, row, excluded):
                         row["resolution"] = "coverage_excluded"
                         closed_excluded.append(ask_id)
                     else:

@@ -943,6 +943,27 @@ def test_stale_expiry_marker_is_cleared_when_the_ask_is_listed_again_as_not_expi
     assert "expired_at" not in store.read_store(ledger_file)["asks"][STALE]
 
 
+def test_stale_marked_row_closes_as_coverage_excluded_when_a_complete_sweep_omits_the_session(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    first = payload_of(tmp_path, [stale_ask()], unknown=True)  # marks the row
+    relay.send(NOW, ledger_file, run_file, sweep_of(first), send_nothing([]))
+    assert "expired_at" in store.read_store(ledger_file)["asks"][STALE]
+    # a later COMPLETE sweep no longer names the session at all
+    relay.check(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [])),
+    )
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "coverage_excluded"  # idle is not an answer
+
+
 def test_stale_orca_row_is_skipped_through_its_session(tmp_path, files):
     ledger_file, run_file = files
     store.observe(
