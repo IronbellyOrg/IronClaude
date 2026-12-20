@@ -4220,6 +4220,14 @@ WRITE_VERB_CLASSIFICATION = {
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
     ),
     (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md",
+        "gh pr",
+        '| `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer\'s `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "$REPO" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
         "src/superclaude/commands/pr-submit.md",
         "gh pr",
         'gh pr ready <N> --repo "$REPO"',

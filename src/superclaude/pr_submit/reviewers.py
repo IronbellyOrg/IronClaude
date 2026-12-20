@@ -231,12 +231,22 @@ def codex_security_review(
     # are not ranked against each other; upgrade when a trigger-time answer is needed.
     if not isinstance(payload, dict):
         return "unobservable"
-    identities = reviewer_identities(contract, "codex")
     head = _sha(
         current_head_sha if current_head_sha is not None else payload.get("head_sha")
     )
-    if not identities or head is None:
-        return "unobservable"
+    if head is not None and head in _completed_security_heads(payload, contract):
+        return "answered"
+    return "unobservable"
+
+
+def _completed_security_heads(payload: dict, contract: Any) -> list[str]:
+    """Full head SHA of every completed Codex security marker, in comment order."""
+    # shortcut: comment order stands for time order, so "last" is the last comment in
+    # the poll; upgrade to the marker's own timestamp if a poll ever returns them unordered.
+    identities = reviewer_identities(contract, "codex")
+    heads = []
+    if not identities or not isinstance(payload, dict):
+        return heads
     for comment in _augment_entries(payload.get("comments"), identities):
         body = comment.get("body")
         if not isinstance(body, str) or body.count(_SECURITY_TOKEN) != 1:
@@ -248,13 +258,17 @@ def codex_security_review(
             marker = json.loads(match[1], object_pairs_hook=_json_object)
         except (ValueError, RecursionError):
             continue
-        if (
-            isinstance(marker, dict)
-            and marker.get("status") == "completed"
-            and _sha(marker.get("headSha")) == head
-        ):
-            return "answered"
-    return "unobservable"
+        if isinstance(marker, dict) and marker.get("status") == "completed":
+            head = _sha(marker.get("headSha"))
+            if head is not None:
+                heads.append(head)
+    return heads
+
+
+def last_codex_reviewed_head(payload: dict, contract: Any) -> str | None:
+    """The head Codex last completed a security review of, or ``None`` when none did."""
+    heads = _completed_security_heads(payload, contract)
+    return heads[-1] if heads else None
 
 
 def open_bot_threads(

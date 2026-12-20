@@ -26,6 +26,12 @@ All notable changes to IronClaude are documented in this file.
 
 - The assignee question and its table, the `--team` and `--assignees` options, the team file proposal, `file-tests.sh propose`, `templates/assignees.md`, the follow-up question of `record.sh build` and the go or no-go question are gone, with the tests that pinned them.
 
+### Fixed: /sc:pr-submit no longer leaves a pull request as a draft forever (issue 1549)
+
+- A run that ends at the round cap, or after a reviewer never answered, now marks the pull request ready once CI is clean and every thread is answered. The report and one pull request comment name the review that is missing, and, when it is the security review, the last commit Codex did review.
+- A security review that has not answered yet is waited for with a fresh `--timeout` at the existing `--poll-interval`; when it still has not answered, the pull request is marked ready and the missing review is named, instead of holding it.
+- A verified finding about lines the pull request did not change gets a reply and an issue that tracks it, and no longer holds the release. A finding on the pull request's own lines still holds, also at the cap.
+
 ### Changed: release prep picks the version by rule and every changelog heading carries a label (issue 1470)
 
 - `scripts/release_prep.py propose` with no version now picks one version and prints the part it raised and why, in place of three candidates. X is given when something users type or set up stops working (a removed command, a removed skill users type, a removed or renamed flag, a removed MCP server, or a `Breaking:` heading) or when 20 or more headings under `[Unreleased]` are not `Fixed`; Y for anything added or any other heading that is not `Fixed`; Z for `Fixed:` headings only. The script reads only command, skill and agent names, so a removed flag or MCP server reaches X through its `Breaking:` heading and not through a `Removed:` heading. Numbers do not roll over, so 6.9.0 is followed by 6.10.0. A version typed after `/sc:release-prep` still works.
