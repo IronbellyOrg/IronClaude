@@ -4,6 +4,17 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `/sc:release` asks nothing and waits instead of stopping (issue 1469)
+
+- There is no typed go. The commit it merges, tags and checks is the record commit that `record.sh check` prints; `release.sh merge` and `tag` no longer take `--go`, and `tag` reads its title from the release notes of that commit.
+- Where it used to stop at a review hand-off, it waits in the background (`release.sh wait`, which reads the pull request with `branch-landed.sh`) for an approval or the release owner's merge, then carries on from `release.sh state`. It does so for the release pull request and for the merge-back.
+- The typed publish, merge-back merge and issue-closing lines of the skill are now the `release.sh` subcommands `publish`, `back` and `close`. Each is safe to rerun. `close` fills `templates/result.md`, posts it once with its marker, reads it back, closes the open row issues as "not planned" and then the parent.
+
+### Removed: the typed go and the review hand-offs of `/sc:release` (issue 1469)
+
+- The go prompt, the declined or unanswered go, the separate `go merge-back` line, the go asked again before closing issues, `--go` with its `go_mismatch` stop, the `partial` result of a declined tag, and the review hand-off text that told a person to merge and run the command again.
+- The tests that only pinned that wording, and the two tests of the closed review ledger of issue 1385 (they named tests that no longer exist).
+
 ### Changed: release testing runs without stops (issue 1471)
 
 - A new script, `scripts/preflight.sh`, makes every check of the start in one call (origin and the public upstream, the three branch roles, `gh`, `jq`, the version, the merged prep pull request) and prints one line. It runs `release_prep.py` as the merged commit holds it, in a private checkout, and never the working tree's copy; `promote.sh` and the preflight share that one helper (`prep_at` in `common.sh`).

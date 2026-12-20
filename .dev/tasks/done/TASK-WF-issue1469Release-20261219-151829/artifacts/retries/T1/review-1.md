@@ -1,0 +1,6 @@
+63f2ffa4c726da4ee09d7a59783272ad5052846a tree=none
+(the A1 reviewed tree was not pinned by the orchestrator, so every origin below is unknown)
+T1.AC1 unmet (F1.1); T1.AC2 met release.sh:828-841; T1.AC3 unmet (F1.2, F1.3); T1.AC4 unmet (F1.3); T1.AC5 met release.sh:899
+F1.1 sev=note trigger=none ac=T1.AC1 at=src/superclaude/skills/sc-release-protocol/scripts/release.sh:456 anchor="finds no GO variable, no --go" chk=y,n,n,n family=stale-go-text fix=drop the stale flag from the cmd_before comment first=start origin=unknown: the cmd_before header comment still named --go (text present in the start tree, so the inherited cap would apply)
+F1.2 sev=blocking trigger=B1 ac=T1.AC3 at=tests/skills/test_release_protocol.py:1624 anchor="and they pass: uv run pytest tests/skills/test_release_protocol.py -k \"merge or tag or before or state\" -q" chk=y,n,n,n family=renamed-test-pinned-by-ledger fix=remove the two tests of the closed ledger, which name tests this change deletes first=A1 origin=unknown: renaming a test broke the ledger test
+F1.3 sev=blocking trigger=B1 ac=T1.AC3 at=tests/skills/test_release_protocol.py:2921 anchor="and they pass" chk=y,n,n,n family=replaced-test-left-behind fix=delete the replaced hostile-title test and its helper first=A1 origin=unknown: the old test failed on the new notes fixture

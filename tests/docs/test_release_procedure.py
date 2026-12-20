@@ -239,7 +239,7 @@ def test_page_has_the_go_wrong_table():
     rows = [ln for ln in step4.splitlines() if ln.startswith("| ") and "---" not in ln]
     assert len(rows) - 1 == 8, "eight rows below the header"
     # The two rows of review B2 (design section 13): none of these words stood on the page before.
-    declined = next(r for r in rows if "no tag is wanted" in r)
+    declined = next(r for r in rows if "tag step failed" in r)
     for word in (
         "candidate_open",
         "partial",
@@ -247,22 +247,9 @@ def test_page_has_the_go_wrong_table():
         "staging has not moved",
     ):
         assert word in declined, word
-    assert "`go merge-back X.Y.Z at <sha8>`" in declined
     wrong = next(r for r in rows if "The merge-back is wrong" in r)
     assert "revert pull request" in wrong and "led by a person" in wrong
     assert "`NOT_ANCESTOR`" in wrong
-
-
-def test_step5_says_the_merge_back_is_also_done_after_a_declined_tag():
-    step5 = _section("Step 5")
-    assert "also done after an untagged merge when the owner declines the tag" in step5
-
-
-@pytest.mark.parametrize("step", ["Step 4", "Step 5"])
-def test_the_owner_merges_by_hand_and_runs_the_skill_again(step):
-    section = _section(step)
-    assert re.search(r"hand merge|merges by hand|by the owner", section), step
-    assert "`/sc:release X.Y.Z` again" in section, step
 
 
 def test_prep_stops_here_and_is_not_run_again_after_the_merge():

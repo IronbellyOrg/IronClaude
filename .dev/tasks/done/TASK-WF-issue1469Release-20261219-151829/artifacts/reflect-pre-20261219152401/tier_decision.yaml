@@ -1,0 +1,10 @@
+selected_tier: 1
+fired_rule_number: null            # no §5.3 row fired: the Step 1B.2b pre-filter (coverage_degraded) forbids a T1 stop and routes to Tier 2
+coverage_degraded: parsed-sparse   # parsed_count 0, inferred_count 23
+surface_unreached: null
+composite_score: 4.0
+per_signal_breakdown: {scope_size: 1, task_count: 1, blast_radius: 1, spec_density: 1, ambiguity_signals: 0}
+escalation_reason: "Step 1B.2b routes this run to Tier 2 (the source has no labeled requirement IDs). The Tier 2 panel and the adversarial debate were NOT run: the orchestrator pinned Tier 1 for cost, on a plan whose result is advisory (the workflow skill, Wave 4). This is the loud override of the pre-filter that §5.1 allows only for an explicit pin; the pin here was the orchestrator's, not the user's, so status is partial and the override is listed as unresolved in the workflow contract."
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: "tier-1-pinned-by-orchestrator"
