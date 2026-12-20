@@ -421,9 +421,16 @@ def test_sweep_ledger_add_makes_no_orca_call(tmp_path, monkeypatch):
 # --- working-folder sites (issue 1330) ------------------------------------------------------------
 # A change detector, not the proof (the real-worker tests are): the one place that picks a working
 # folder for a child is the worker's ``Popen``; a module never passes ``cwd=root``.
+# Issue 1561 adds one more path, for discovery's Orca call, and it is the same folder: ``run`` in
+# ``workspace.py`` hands ``worker_cwd(workspace)`` (``WORKER_CWD``, never a checkout) to
+# ``orca_runner``, whose ``subprocess.run`` is the second site. Neither passes a root.
 # shortcut: it sees a literal ``cwd=`` keyword and an ``os.chdir`` call only (not ``**kwargs``).
 
-CWD_SITE = [("engine/worker.py", "run_tick", "cwd=")]
+CWD_SITE = [
+    ("engine/orca.py", "orca_runner", "cwd="),
+    ("engine/worker.py", "run_tick", "cwd="),
+    ("engine/workspace.py", "run", "cwd="),
+]
 CWD_FLOOR = 20  # the three folders hold 28 modules; a drop below this means the walk lost its input
 
 

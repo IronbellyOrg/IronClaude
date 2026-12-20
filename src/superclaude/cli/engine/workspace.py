@@ -29,6 +29,7 @@ from typing import Any
 from .clock import iso_utc, parse_time, utc_now
 from .contract import ModuleSpec
 from .discover import ExcludeUnreadable, NoWorkspace, discover
+from .orca import orca_runner
 from .registry import TICK_BUDGET_S, TICK_OVERHEAD_S
 from .registry import modules as registry_modules
 from .state import (
@@ -39,7 +40,7 @@ from .state import (
     state_base,
     write_atomic,
 )
-from .worker import _with_needs, run_tick
+from .worker import _with_needs, _worker_env, run_tick, worker_cwd
 
 SWEEP_TERM_S = 100.0  # the sweep module's own timeout; the cap only when no tick module is selected
 PROJECT_OVERHEAD_S = 35.0  # 30 s for state writes and the controller, 5 s of kill grace
@@ -90,6 +91,24 @@ def _last_scan(root: Path, state_home: Path) -> str:
         module_state_path(root_key(root), ORDER_MODULE, state_home)
     )
     return (record.last_complete_scan_at if record else None) or ""
+
+
+def _isolated_orca(workspace: Path) -> Callable[[list[str]], tuple[int, str]]:
+    """The Orca runner of discovery, started the way the worker starts its children.
+
+    Discovery runs in the controller, which may have been started from inside a checkout. Orca is
+    therefore looked up and run in the worker's folder with the worker's filtered environment: no
+    ``PATH`` entry or ``ORCA_CLI_COMMAND`` under the workspace or under the controller's own folder
+    (a relative entry such as ``.`` is that folder), and no loader variable or ``NODE_OPTIONS`` that
+    points there. ``UntrustedCwd`` (a ``ValueError``) makes Orca ``failed`` and the folder scan goes on.
+    """
+
+    def run(args: list[str]) -> tuple[int, str]:
+        cwd = worker_cwd(workspace)
+        env = _worker_env(_worker_env(None, workspace), Path.cwd())
+        return orca_runner(args, cwd=cwd, env=env)
+
+    return run
 
 
 def _term_cap(specs: list[ModuleSpec] | None, only: str | None) -> float:
@@ -184,7 +203,7 @@ def run_workspace(
     now: Callable[[], datetime] = utc_now,
     clock: Callable[[], float] = time.monotonic,
     runner: Callable[..., Any] = run_tick,
-    find: Callable[..., list[Path]] = discover,
+    find: Callable[..., list[Path]] | None = None,
     log: Callable[[str], None] | None = None,
 ) -> WorkspaceResult:
     """Tick every ready project of ``workspace`` once, least recently scanned first.
@@ -199,6 +218,11 @@ def run_workspace(
     where = str(workspace)
     home = state_base(state_home)
     orca_states: list[str] = []
+    find = find or (
+        lambda ws, on_orca: discover(
+            ws, on_orca=on_orca, runner=_isolated_orca(Path(ws))
+        )
+    )
     try:
         found = find(workspace, on_orca=orca_states.append)
     except NoWorkspace:

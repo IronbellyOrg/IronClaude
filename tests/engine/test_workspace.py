@@ -8,6 +8,7 @@ real ``run_tick`` through ``fake_modules``. No test starts Orca: the ``ws`` fixt
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -288,6 +289,42 @@ def test_an_excluded_clone_is_never_ticked(ws, tmp_path):
     runner = Runner()
     result = run(ws, runner)
     assert runner.names == ["a"] and result.candidates == 1
+
+
+@pytest.mark.parametrize("inside_workspace", [True, False])
+def test_discovery_never_runs_an_orca_found_in_the_controllers_own_folder(
+    ws, tmp_path, monkeypatch, inside_workspace
+):
+    """A controller started from a checkout must not run that checkout's ``orca`` (issue 1561 review)."""
+    trusted_root_or_skip()
+    home = make_checkout(ws, "a")
+    folder = home if inside_workspace else tmp_path / "elsewhere"
+    folder.mkdir(exist_ok=True)
+    marker = tmp_path / "ran-the-checkout-orca"
+    planted = folder / "orca"
+    # an absolute ``touch``: the planted file runs with the test's one-folder PATH
+    planted.write_text(
+        f"#!/bin/sh\n/bin/touch {marker}\necho '{{}}'\n", encoding="utf-8"
+    )
+    planted.chmod(0o755)
+    monkeypatch.delenv(
+        "ORCA_CLI_COMMAND"
+    )  # the default lookup: orca-ide, then orca, on PATH
+    trusted = (
+        tmp_path / "trusted-bin"
+    )  # an empty folder: no Orca anywhere but the planted one
+    trusted.mkdir()
+    monkeypatch.setenv("PATH", os.pathsep.join([".", str(folder), str(trusted)]))
+    monkeypatch.chdir(folder)
+    states: list[str] = []
+    found = wsmod.discover(
+        ws,
+        on_orca=states.append,
+        runner=wsmod._isolated_orca(ws),
+    )
+    assert not marker.exists()
+    assert states == ["missing"]  # no trusted Orca on the filtered PATH
+    assert [p.name for p in found] == ["a"]  # the folder scan still works
 
 
 def test_a_project_whose_tick_raises_is_reported_and_the_others_still_run(ws):
