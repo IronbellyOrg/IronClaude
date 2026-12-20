@@ -1790,6 +1790,37 @@ def test_rows_more_than_100_rows_refuses_before_any_create(
     assert creates(repo) == []
 
 
+def test_a_fast_parent_counts_the_100_row_limit_on_the_safety_rows(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    ids = [f"C{k}" for k in range(1, 102)]
+    rows = [
+        (
+            i,
+            f"Check {i}",
+            "",
+            "XC-cross-cutting.md",
+            "**",
+            "yes" if i == "C1" else "no",
+            "Simple",
+        )
+        for i in ids
+    ]
+    steps = {
+        "XC-cross-cutting.md": "".join(
+            f"#### row: {i}\n**Expected result:** ok\n\n" for i in ids
+        )
+    }
+    x = make_world(repo, skill, rows, steps)
+    parent = rows_parent(x)
+    list_issues(repo, {**parent, "body": f"{FAST_LINE}\n{parent['body']}"})
+    nums = arm_rows(repo, ["C1"])
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines[0] == f"FILED C1 #{nums['C1']}"
+    assert len(creates(repo)) == 1
+
+
 # -- failures of gh ------------------------------------------------------------------------------------
 
 
