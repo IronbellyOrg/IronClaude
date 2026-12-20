@@ -108,6 +108,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:graph`](#scgraph---code-graph-index-status) | Code-graph index status; builds the index only on `init` | `graph.md` | Only with `init` |
 | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, settle the worker's Orca task, then release the finished worker's terminal after a done closeout | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task; releases the terminal) |
+| [`/sc:release-pipeline`](#screlease-pipeline---run-a-whole-release) | Start or resume prep, testing, release and the Coder pin update | `release-pipeline.md` | Yes (runs the release stages and starts the Coder workflow if needed) |
 | [`/sc:release-testing`](#screlease-testing---test-a-release-candidate) | Put a chosen development commit on the staging branch through a pinned pull request, file and run the release regression tests, loop fixes, then record the owner's go or no-go for `/sc:release` (new in 6.4.0) | `release-testing.md` | Yes (opens and merges pull requests, files issues and posts comments on GitHub; writes a private temporary folder) |
 | [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, run the docs update, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files and commits them on the current branch, runs the docs update and commits it as a second commit, and opens a pull request through /sc:pr-submit) |
 | [`/sc:release`](#screlease---release-a-tested-candidate) | Release a tested candidate: open the release pull request, wait in the background for its approval or merge, then tag, publish the GitHub release, settle the merge-back and close the issues; it asks nothing | `release.md` | Yes (merges and tags; posts to GitHub; opens pull requests through /sc:pr-submit) |
@@ -459,6 +460,14 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 ```
 
 **MCP servers:** none
+
+---
+
+### `/sc:release-pipeline` - Run a Whole Release
+
+Run `/sc:release-pipeline` with no arguments in your own IronClaude session, never as a worker. It chooses the version, prepares a temporary checkout and waits for you to merge the prep pull request. Approval alone does not start testing.
+
+Testing reports any workspace work left to you and asks for a decision after two failed fix rounds. A verified GO starts release immediately. After the merge-back and issue closure, the pipeline starts the Coder pin update if needed. Approve its held checks and merge the Coder pull request to finish. If interrupted, repeat the same command to resume, including during the pin wait.
 
 ---
 

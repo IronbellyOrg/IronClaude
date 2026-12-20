@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1472TheScRe-20261220-032546
+plan_path: ./TASK-WF-issue1472TheScRe-20261220-032546.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1472/.dev/reflect/pre-issue-1472-20261220014358/final/REPORT.md
+unresolved: []
+supersedes: TASK-WF-issue1472TheScRe-20261220-032216
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 59f5dac246d9d14826c398f36d4c6fafbc2a1d4fb335ba0c495bcc9fe46249e1

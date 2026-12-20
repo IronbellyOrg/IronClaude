@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+plan_path: ./TASK-WF-issue1472TheScRe-20261220-013359.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1472/.dev/reflect/pre-issue-1472-20261220013655/REPORT.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-issue1472TheScRe-20261220-032216: do not run /sc:implement on this package."
+slug: TASK-WF-issue1472TheScRe-20261220-013359
+reviewed_plan_sha256: c27ac8a7b7076b17e56b2ebf996a05bbde93f6219c35e19ad10321220c1ef452
+superseded_by: TASK-WF-issue1472TheScRe-20261220-032216
