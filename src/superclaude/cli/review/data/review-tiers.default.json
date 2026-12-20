@@ -10,7 +10,7 @@
     "tier4": {"alias": "claude-gw-tier4[1m]", "models": ["gpt-6-luna", "muse-ember-1.1", "claude-haiku-5-5", "grok-4.7"]},
     "tier5a": {"alias": "review-seat-5a", "models": ["muse-wonder-1.0", "claude-sonnet-5-5"]},
     "tier5b": {"alias": "review-seat-5b", "models": ["gpt-6.1-sol"]},
-    "tier5c": {"alias": "review-seat-5c", "models": ["muse-ember-1.0"]}
+    "tier5c": {"alias": "review-seat-5c", "models": ["muse-ember-1.1"]}
   },
   "names": {
     "claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-haiku-5-5": "Claude Haiku 5.5",

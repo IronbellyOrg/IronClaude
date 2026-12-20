@@ -51,7 +51,7 @@ def test_default_resolves_to_a_template_by_reference():
         ),
         (
             "gateway",
-            ["muse-wonder-1.0", "gpt-6.1-sol", "muse-ember-1.0"],
+            ["muse-wonder-1.0", "gpt-6.1-sol", "muse-ember-1.1"],
             [False, False, False],
         ),
     ],
