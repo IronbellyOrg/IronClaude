@@ -1,0 +1,24 @@
+Current settings: uv run --offline --isolated --frozen --extra dev --extra test env -u IRONCLAUDE_PAID_RUN pytest -q tests/cli/test_install_hooks.py::test_project_settings_hooks_use_installed_copies
+1 passed in 0.85s
+rc=0
+Scratch: identical test, no local hooks directory
+--- .claude/settings.json
++++ /tmp/guard1552-qzn_b330/.claude/settings.json
+@@ -10 +10 @@
+-            "command": "$HOME/.claude/hooks/reject-workspace-writes.sh",
++            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/reject-workspace-writes.sh",
+
+uv run --offline --isolated --frozen --extra dev --extra test env -u IRONCLAUDE_PAID_RUN pytest -q --tb=short /tmp/guard1552-qzn_b330/tests/cli/test_install_hooks.py::test_project_settings_hooks_use_installed_copies
+Installed 41 packages in 42ms
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_project_settings_hooks_use_installed_copies _______________
+/tmp/guard1552-qzn_b330/tests/cli/test_install_hooks.py:764: in test_project_settings_hooks_use_installed_copies
+    assert not errors, "\n".join(errors)
+E   AssertionError: Missing installed guard: $HOME/.claude/hooks/reject-workspace-writes.sh
+E     Wrong hook path prefix: $CLAUDE_PROJECT_DIR/.claude/hooks/reject-workspace-writes.sh
+E   assert not ['Missing installed guard: $HOME/.claude/hooks/reject-workspace-writes.sh', 'Wrong hook path prefix: $CLAUDE_PROJECT_DIR/.claude/hooks/reject-workspace-writes.sh']
+=========================== short test summary info ============================
+FAILED ../../../../../../tmp/guard1552-qzn_b330/tests/cli/test_install_hooks.py::test_project_settings_hooks_use_installed_copies
+1 failed in 0.77s
+ exit code: 1

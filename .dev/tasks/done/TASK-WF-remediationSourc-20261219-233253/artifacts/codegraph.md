@@ -1,0 +1,3 @@
+run state: index_state=fresh access=mcp checked_at=2026-12-19T23:37:09Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1552 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1552
+run state: index_state=fresh access=mcp checked_at=2026-12-20T01:34:26Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1552 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1552
+run state: index_state=fresh access=mcp checked_at=2026-12-20T04:29:07Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1552 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1552

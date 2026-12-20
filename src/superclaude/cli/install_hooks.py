@@ -51,30 +51,22 @@ _FRESHNESS_SCRIPTS = [
     # Not strictly a "freshness" hook by lineage, but lives in the same hooks/scripts/
     # directory and shares the install pipeline; kept here to avoid a second list.
     "auggie-flag-clear.sh",
-    # Project-local workspace-write guard. Registered in the IronClaude
-    # project's `<project>/.claude/settings.json` PreToolUse with command
-    # `$CLAUDE_PROJECT_DIR/.claude/hooks/reject-workspace-writes.sh` — i.e.,
-    # Claude Code resolves it relative to the project directory, NOT
-    # `~/.claude/hooks/`. End-user installs that touch unrelated projects
-    # therefore have no registration pointing at this script and it sits
-    # dormant in their `~/.claude/hooks/` (harmless). It is listed here
-    # because (a) the project ships a `.claude/hooks/reject-workspace-writes.sh`
-    # mirror via `make sync-dev` and (b) the `=== Installer Registration ===`
-    # check in `make verify-sync` requires every entry of
-    # `src/superclaude/hooks/scripts/*.sh` to be a member of this list.
+    # Project-only workspace-write guard. Registered only by this repository's
+    # `.claude/settings.json` PreToolUse, which runs the installed copy
+    # `$HOME/.claude/hooks/reject-workspace-writes.sh`, so a checkout needs
+    # `superclaude install` (not `make sync-dev`). hooks.json does not register
+    # it, so installs that touch unrelated projects leave it dormant in
+    # `~/.claude/hooks/` (harmless). It is listed here because the
+    # `=== Installer Registration ===` check in `make verify-sync` requires
+    # every entry of `src/superclaude/hooks/scripts/*.sh` to be a member of
+    # this list.
     "reject-workspace-writes.sh",
     # Pragmatic output style for subagents: injects
     # ~/.claude/output-styles/pragmatic-helper.md at SubagentStart (needs node).
     "pragmatic-subagent.js",
-    # Project-local PreToolUse hook for /sc:recommend Phase 0. When the Skill
-    # tool invokes `sc-recommend`, injects a context block reminding the model
-    # that live surface enumeration + mandatory auggie semantic ranking +
-    # per-candidate Read-based verification are required before any
-    # recommendation is emitted. Fail-open (exit 0); never blocks. Registered
-    # in this project's `.claude/settings.json` PreToolUse with the
-    # project-relative `$CLAUDE_PROJECT_DIR/.claude/hooks/sc-recommend-phase0.sh`
-    # command — same pattern as `reject-workspace-writes.sh`, harmless when
-    # unregistered in unrelated projects.
+    # hooks.json registers this advisory, fail-open /sc:recommend reminder for
+    # every project (PreToolUse, matcher Skill). In local mode, a routing guide
+    # match skips the Auggie query.
     "sc-recommend-phase0.sh",
     # SessionStart (startup) hook: starts one detached `codegraph init --yes` in a
     # git checkout that has no .codegraph/codegraph.db. Fail-open, silent, exit 0.

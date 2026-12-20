@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261219-233253
+plan_path: ./TASK-WF-remediationSourc-20261219-233253.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-hook-paths-claude-settings-json-point-20261219222710/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1552/.dev/reflect/pre-remediationSourc-20261219225528/REPORT.md
+unresolved:
+  - "reflect_status records the first full review (partial: debate convergence 0.50). The re-review of the repaired plan (changed lines plus prior blockers; .dev/reflect/pre-remediationSourc-20261219225528/rereview-1.md) is PASS: F1 and F2 resolved."
+  - "Medium findings F3 (Known risks and rollback not carried into the Constraints) and F4 (Task 4 two-assertion mutation criterion) of the reflect report were not repaired: the report has no findings block, so remediate.py medium-ids read 0 of 4 ids (unreadable 4) and the one Medium pass was skipped."
+  - "Minor notes not repaired: F5 (Task 5 scratch-copy check) and F6 (Task 2 check uses plain git diff)."
+supersedes: TASK-WF-remediationSourc-20261219-224742
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 2, "note": 1}
+fix_cycles: 1
+reviewed_plan_sha256: 7e1068cc4ee1403a9d0ec301b52f4b247dc0da6cb30c3a31e89152abca977c5e

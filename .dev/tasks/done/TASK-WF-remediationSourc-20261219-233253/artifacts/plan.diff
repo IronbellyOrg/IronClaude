@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261219-224742
++slug: TASK-WF-remediationSourc-20261219-233253
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-19"
+@@ -20,7 +20,7 @@
+ - Out of scope: `plugins/superclaude/hooks/hooks.json`, everything under `src/superclaude/hooks/scripts/`, the `Makefile`, and the documentation passages the source lists as a follow-up for the owner.
+ - Under `.claude/` only `.claude/settings.json` may be changed or staged; never stage the generated copies under `.claude/hooks/`, `.claude/skills/`, `.claude/agents/`, `.claude/commands/` or `.claude/templates/`.
+ - Keep tests lean: exactly two new tests, no others.
+-- Final regression commands (run by the executor after the last task): `uv run pytest tests/cli/test_install_hooks.py tests/hooks tests/commands/test_routing_plugin_parity.py -q`, `uv run pytest`, `make lint`, `make verify-sync` (needs `make sync-dev` first in this worktree).
++- Final regression commands (run by the executor after the last task, in this order): `make sync-dev` (generates the `.claude/` copies that some tests read; none exist in a fresh worktree), `uv run pytest tests/cli/test_install_hooks.py tests/hooks tests/commands/test_routing_plugin_parity.py -q`, `uv run pytest`, `make lint`, `make verify-sync`.
+ 
+ ## Phase 1: Installer registers the recommend hook
+ 
+@@ -64,7 +64,7 @@
+ - `jq . .claude/settings.json` exits 0, `PreToolUse` holds exactly one registration with matcher `Write|Edit` and command `$HOME/.claude/hooks/reject-workspace-writes.sh`, timeout 3, and the file has no registration with matcher `Skill`.
+ - `grep -c 'CLAUDE_PROJECT_DIR' .claude/settings.json` prints 0, and the only `.claude/hooks/` substring left in the file is the one preceded by `$HOME/`.
+ - Running the file's own guard command from a worktree that has no `.claude/hooks/` folder rejects a matching path: extract it with `jq -r '.hooks.PreToolUse[0].hooks[0].command' .claude/settings.json`, then pipe `{"tool_input":{"file_path":"/tmp/x/.claude/skills/demo-workspace/a.md"}}` into `bash -c` of that string; the exit code is 2 and stderr names `.dev/eval-workspaces/demo/a.md`.
+-- `git diff --name-only` lists `.claude/settings.json` as the only changed path under `.claude/`.
++- `git status --porcelain` (which covers staged, unstaged and untracked paths) lists `.claude/settings.json`, and `git status --porcelain | grep -v -E '^.. (\.dev/|\.claude/settings\.json$|src/superclaude/hooks/hooks\.json$|src/superclaude/cli/install_hooks\.py$|tests/cli/test_install_hooks\.py$)'` prints nothing.
+ - Start state: none, reads no runtime id at start: src/superclaude/hooks/scripts/reject-workspace-writes.sh:20
+ 
+ ## Phase 3: Regression tests

@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: success
+plan_path: ./TASK-WF-twoCorrectionsOn-20261220-023420.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1552/.dev/reflect/pre-twoCorrectionsOn-20261220023629/REPORT.md
+unresolved: []
+slug: TASK-WF-twoCorrectionsOn-20261220-023420
+reviewed_plan_sha256: 6fc603810fe680b309db92404247263302b8844a66e35e319181ad0a2bd03699

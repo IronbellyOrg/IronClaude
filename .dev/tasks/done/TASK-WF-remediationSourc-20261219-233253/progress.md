@@ -1,0 +1,15 @@
+# implement ledger — source: ./TASK-WF-remediationSourc-20261219-233253.md — created: 2026-12-19T23:37:09Z
+PLAN: sha256=7e1068cc4ee1403a9d0ec301b52f4b247dc0da6cb30c3a31e89152abca977c5e source_sha256=2377ebfede3271ccd9cc92f46b52880c0ee736bdb562f42bb1b6c9f28dc30bb1
+T1: start sha=4eb92557cf69eead0ac9463db96d8e03f0d272f3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@src/superclaude/hooks/hooks.json:125-134,T1.AC2@src/superclaude/hooks/hooks.json:130,T1.AC3@src/superclaude/hooks/hooks.json:145,T1.AC4@./artifacts/t1-test.log:16,T1.AC5@src/superclaude/hooks/scripts/sc-recommend-phase0.sh:23 extras=lint:skip,typecheck:skip,test:pass files=src/superclaude/hooks/hooks.json
+T2: start sha=be79145aaec1b8ed1b1a51bcc18da50c0aa3062c
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@src/superclaude/cli/install_hooks.py:54-73,T2.AC2@src/superclaude/cli/install_hooks.py:63,T2.AC3@src/superclaude/cli/install_hooks.py:54-62,T2.AC4@./artifacts/t2-lint.log:1,T2.AC5@src/superclaude/cli/install_hooks.py:187 extras=lint:pass,typecheck:skip,test:skip files=src/superclaude/cli/install_hooks.py
+T3: start sha=3dc5434a194f4413bb7c591327a1d4bda798c364
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=T3.AC1@.claude/settings.json:10,T3.AC2@./artifacts/t3-check.log:6,T3.AC3@./artifacts/t3-check.log:10,T3.AC4@./artifacts/t3-check.log:13,T3.AC5@src/superclaude/hooks/scripts/reject-workspace-writes.sh:20 extras=lint:skip,typecheck:skip,test:skip files=.claude/settings.json
+T4: start sha=9febdc52978fc1e1ce71dbbc5e4fccb5f283480a
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@./artifacts/t4-test.log:5,T4.AC2@./artifacts/t4-test.log:9,T4.AC3@tests/cli/test_install_hooks.py:743 extras=lint:pass,typecheck:skip,test:pass files=tests/cli/test_install_hooks.py
+T5: start sha=46a7277087ab1520786890b346eb7a01134a7578
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=T5.AC1@./artifacts/t5-test.log:18,T5.AC2@./artifacts/t5-test.log:11,T5.AC3@tests/cli/test_install_hooks.py:855,T5.AC4@./artifacts/t5-test.log:20 extras=lint:pass,typecheck:skip,test:pass files=tests/cli/test_install_hooks.py
+FINAL: issues evidence=T2.AC3@src/superclaude/cli/install_hooks.py:67-73,src/superclaude/hooks/scripts/sc-recommend-phase0.sh:57,T4.AC2@tests/cli/test_install_hooks.py:753-756,./artifacts/t4-test.log:6-16 state=834a04a68cea2175abcd8dc4099dce6c42e76816998ad403f64f54b2755c0bcf
+FINAL: pass evidence=src/superclaude/hooks/hooks.json:125-134,src/superclaude/cli/install_hooks.py:54-70,.claude/settings.json:10,./artifacts/t3-check.log:9-10,tests/cli/test_install_hooks.py:741-764,.dev/tasks/done/TASK-WF-twoCorrectionsOn-20261220-023420/artifacts/t2-guard.log:18-19,tests/cli/test_install_hooks.py:855-882,./artifacts/t5-test.log:20 state=7c68a02a58c9d9372e4bdcd000b35a097602332507cb6ec71a0fc7e8b82e5167
+ARCHIVE: start id=TASK-WF-remediationSourc-20261219-233253 token=a80ce753f1db8505
