@@ -1878,6 +1878,21 @@ def test_an_owner_extra_is_counted_on_top_of_the_catalogue_rows(
     assert statuses(res)["Z2"] == "MISSING"
 
 
+def test_a_fast_parent_builds_its_verdict_over_the_safety_rows_only(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, {"C1": [rcomment("C1", head)]}, rows=["C1"])
+    fast = parent_for(world.x)
+    fast["body"] = "<!-- sc:release-testing tests=fast -->\n" + fast["body"]
+    repo.gh.on(r"^issue list ", stdout=[fast])
+    for _ in range(2):  # a second build, with no mode flag, counts the same rows
+        res = run_build(repo, world)
+        assert res.code == 0, res.stdout
+        assert list(row_lines(res)) == ["C1"]
+        assert "VERDICT PASS" in res.lines
+
+
 def test_a_marker_of_another_parent_is_not_a_row_of_this_one(
     repo: ScratchRepo, world: World
 ) -> None:

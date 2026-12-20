@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### New: a fast release testing path that runs only the safety tests (issue 1550)
+
+- `/sc:release-testing --fast` files, runs and counts only the catalogue rows whose safety column is yes.
+- The mode is a hidden line on the candidate parent issue. A resumed run, `file-tests.sh rows` and `record.sh build` read it from there, so the same rows are filed, run and counted; a parent with no mode line is full. A mode that differs from the one asked for, or a fast parent that holds a non-safety row, stops with `REFUSE mode_conflict` before anything is written.
+- `/sc:release-pipeline [--tests fast|full]` runs fast for a patch release and full for a minor or major release unless `--tests` says otherwise, stops when an open parent has the other mode, and its result block says which mode ran and why.
+
 ### Changed: `/sc:release` asks nothing and waits instead of stopping (issue 1469)
 
 - There is no typed go. The commit it merges, tags and checks is the record commit that `record.sh check` prints; `release.sh merge` and `tag` no longer take `--go`, and `tag` reads its title from the release notes of that commit.

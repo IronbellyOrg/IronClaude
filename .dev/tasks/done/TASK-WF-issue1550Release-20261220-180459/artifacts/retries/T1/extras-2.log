@@ -1,0 +1,21 @@
+$ bash -n src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+bash -n: ok
+$ uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_file_tests.py tests/skills/test_release_testing_record.py -q
+........................................................................ [ 81%]
+........................................................................ [ 92%]
+............................................                             [100%]
+
+=================================== FAILURES ===================================
+_________ test_every_refusal_token_of_the_scripts_is_named_in_the_text _________
+tests/skills/test_release_testing_protocol.py:829: in test_every_refusal_token_of_the_scripts_is_named_in_the_text
+    assert sorted(tokens - words) == []
+E   AssertionError: assert ['mode_conflict'] == []
+E
+E     Left contains one more item: 'mode_conflict'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_protocol.py::test_every_refusal_token_of_the_scripts_is_named_in_the_text
+================== 1 failed, 622 passed in 243.47s (0:04:03) ===================
+rc=1
+lint: skip (the touched files are a bash script and a Markdown list; ruff does not read them; bash -n above passes)
+typecheck: skip (no type checker for bash)

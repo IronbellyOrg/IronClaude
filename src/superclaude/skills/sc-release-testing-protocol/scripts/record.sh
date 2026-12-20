@@ -46,6 +46,11 @@
 #   --parent <P> (optional) must be that parent; --commit <X> (optional) must be the start of
 #   the candidate commit X of its marker (the commit the step files are read at).
 #   The rows are the expansion of 'file-tests.sh rows' (the same function), plus owner extras.
+#   On a fast parent (the mode line '<!-- sc:release-testing tests=fast -->' that file-tests.sh
+#   open writes) the catalogue rows are only those whose safety is yes, read the same way as
+#   rows reads them (tests_mode and select_rows), so a row the fast run never filed is not
+#   MISSING; a sub-issue that holds a non-safety catalogue row refuses mode_conflict. post runs
+#   the same computation, so it counts the same rows.
 #   Which result counts for a row (CURRENT or RERUN), the waiver rule, the verdict and the
 #   condition for ESCALATE instead of FAIL are in refs/record.md; the code is compute_build.
 # Output  : build prints, one stdout line each, in this order:
@@ -126,8 +131,9 @@
 # Reuse   : common.sh (next to this script) is sourced: this script takes from it usage_error,
 #           refuse, origin_repo, need_set, parse_flags, clip, make_work, catalogue_rows,
 #           find_candidates (the open candidate parent of the running login, author-filtered),
-#           read_subs and found_number (the row marker lookup) and expand_rows (the row
-#           expansion that 'rows' files, with the helpers it calls). It sources no other
+#           read_subs and found_number (the row marker lookup), expand_rows (the row
+#           expansion that 'rows' files, with the helpers it calls) and tests_mode and
+#           select_rows (the fast selection that 'rows' files too). It sources no other
 #           script. Its own usage lines are the USAGE_LINES array below.
 
 set -u -o pipefail
@@ -655,6 +661,7 @@ read_waivers() {
 # the number of the issue found by the row marker (null: never filed), then the owner extras.
 build_rows() {
     expand_rows
+    select_rows
     # SUBS grows with the catalogue (about 150 KB for 47 rows), more than one command-line
     # argument can carry (131072 bytes on Linux), so jq reads it from a file.
     printf '%s' "$SUBS" >"$WORK/subs.json"
@@ -805,6 +812,8 @@ compute_build() {
             *) refuse candidate_open "the open candidate parent #$P is for ${X:0:7}, not ${COMMIT:0:7}; nothing was posted." ;;
         esac
     fi
+    # The test mode of the parent: a fast parent counts only the safety rows (build_rows).
+    tests_mode "$(jq -c '.[0]' <<<"$CAND")"
     read_live_head
     fetch_origin
     read_version

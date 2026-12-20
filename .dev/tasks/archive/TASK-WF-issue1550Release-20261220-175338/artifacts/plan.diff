@@ -1,0 +1,59 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1550Release-20261220-163412
++slug: TASK-WF-issue1550Release-20261220-175338
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -55,7 +55,7 @@
+ Edit `src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh`:
+ - `cmd_open` allows `tests`. `create_parent` writes the line `<!-- sc:release-testing tests=fast -->` directly above the candidate marker line only when `--tests fast` was given; a full parent's body stays exactly the filled template (no template change).
+ - On an open parent, `cmd_open` reads its mode with `tests_mode`; when `--tests` was given and differs, it prints `REFUSE mode_conflict P=<P> tests=<parent mode>` and exits 1 before any write, as it already does for a mismatched `--commit` (file-tests.sh:332-341). Without `--tests` the parent's mode is kept (a resume).
+-- `cmd_rows` calls `tests_mode "$CANDP"`, then `select_rows` after `read_subs` and before the dry run, so a fast parent files and sets only the safety rows.
++- `cmd_rows` calls `tests_mode "$CANDP"`, then `select_rows` after `read_subs` and before the dry run, so a fast parent files and sets only the safety rows. It then sets `total` again from the selected `ROWS_JSON` (F1: `file-tests.sh:501` sets it before the selection and the loops run `i < total`), so no loop reads past the selected rows.
+ - Update the header and `USAGE_LINES` for `open [--tests fast|full]`, the mode line, the fast selection and the `mode_conflict` refusal, in plain words.
+ 
+ In `tests/skills/test_release_testing_file_tests.py`, using the existing fixtures (`arm`, `existing`, `rows_parent`, `setup_rows`, `DEFAULT_CATALOGUE`, where `C1` is the only safety row), add three small tests:
+@@ -66,7 +66,7 @@
+ Acceptance criteria:
+ - A fast `open` writes the mode line; a full `open` sends the same body as today and prints the same `PARENT` line (the existing exact-body test passes unchanged).
+ - `file-tests.sh rows` on a fast parent prints `FILED` or `EXISTS` lines only for the catalogue's safety rows, and its `ROWS` line counts only them; on a full parent its output is unchanged.
+-- `/sc:release-testing --fast` (or `--tests full`) against an open parent of the other mode stops with `mode_conflict`; it is never silently ignored.
++- `file-tests.sh open --tests full` on an open fast parent, and `file-tests.sh rows` on a fast parent holding a non-safety row, each print `REFUSE mode_conflict` and write nothing (F3).
+ - The three new tests fail when the mode line, the selection or the guard is removed.
+ - Start state: none, reads no runtime id at start: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:314
+ 
+@@ -98,6 +98,7 @@
+ - The command's Options table lists `--commit`, `--fast`, `--coder-repo`, `--coder-workflow`; the argument hint and the usage line show `[--fast]`; the skill's opening paragraph names `--fast`.
+ - `tests/skills/test_release_testing_protocol.py` passes, including the rule that every refusal token the scripts print is named in the skill text (`mode_conflict`).
+ - `tests/commands/test_release_testing_command.py` passes.
++- `/sc:release-testing --fast` against an open full parent stops with `mode_conflict`; it is never silently ignored (F3).
+ - Start state: none, reads no runtime id at start: src/superclaude/commands/release-testing.md:43
+ 
+ ## Phase 4: The pipeline picks the mode
+@@ -112,13 +113,13 @@
+ - The first paragraph rejects any argument except one `--tests fast|full`.
+ - The `TEST_STAGE` row adds `--fast` for a new candidate in fast mode.
+ - The Testing section picks the mode before the first `TEST_STAGE` call for a new candidate: `--tests` when given; otherwise fast when the prep version `X.Y.Z` has the same major and minor numbers as the latest release tag `vA.B.C` once its leading `v` is removed (a patch release), and full for a minor or major release or when no release tag exists.
+-- For an open candidate parent the mode is the parent's, read from its body in the candidate lookup (the line `<!-- sc:release-testing tests=fast -->` means fast, no line means full); when `--tests` disagrees, the pipeline stops before testing with the reason and does not run the other mode.
++- For an open candidate parent, read the parent's mode from its body in the candidate lookup (a body line equal to `<!-- sc:release-testing tests=fast -->` once a trailing carriage return is removed, as `tests_mode` reads it (F4), means fast; no such line means full); the pipeline then compares the parent's mode with the mode it would pick (`--tests`, else the version rule above) and, on any difference, stops before testing with the reason and does not run the other mode (F5).
+ - Edit `src/superclaude/skills/sc-release-pipeline-protocol/templates/result.md` (decision D1): one key `tests: <fast | full>: <patch release, minor or major release, no release tag, the --tests override, or the mode of the open parent>`, before `verdict`, null when testing was never reached.
+ No shell command line is added to the skill, and no pipeline test is added (decision D2).
+ 
+ Acceptance criteria:
+ - The pipeline runs testing with `--fast` for a patch release and without it for a minor or major release unless `--tests` says otherwise, and its result block names the mode and the reason.
+-- A resumed pipeline uses the open parent's mode, and a `--tests` that disagrees stops it before testing with a stated reason.
++- A resumed pipeline stops before testing, with a stated reason, when the open parent's mode differs from the mode it would pick (`--tests`, else the version rule) (F5).
+ - `/sc:release-pipeline invalid` is still rejected before activation (`docs/testing/release/G06-pr-git-closeout.md`, step `cmd: release-pipeline`).
+ - `tests/skills/test_worker_contract.py` passes (no new unclassified shell line in the pipeline skill).
+ - Start state: none, reads no runtime id at start: src/superclaude/commands/release-pipeline.md:13
+@@ -143,4 +144,4 @@
+ - `cmp src/superclaude/core/HOW-WE-WORK.md plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` prints nothing, and the tests that read HOW-WE-WORK (`tests/recommend/`, `tests/docs/`) pass.
+ - No approved document still states the old usage of either command or that every row runs for every candidate.
+ - The changelog heading starts with `New:`, one of the five labels `scripts/release_prep.py` accepts.
+-- `make verify-sync` passes and `./artifacts/t6-size.md` holds the three added and removed counts.
++- The issue's regression gate passes (F2): `uv run pytest tests/skills/test_release_testing_*.py tests/commands/test_release_testing_command.py tests/release_prep/ -v`, then `uv run pytest`, `make lint` and `make verify-sync`; `./artifacts/t6-size.md` holds the three added and removed counts.

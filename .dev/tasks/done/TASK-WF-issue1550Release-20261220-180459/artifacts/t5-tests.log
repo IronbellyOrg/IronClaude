@@ -1,0 +1,6 @@
+$ make verify-sync
+✅ All components in sync.
+$ uv run pytest tests/skills/test_worker_contract.py tests/skills/test_release_prep_ends_at_open_pr.py tests/skills/test_release_prep_runs_post_release.py tests/recommend/test_routing_refresh.py tests/docs/test_release_procedure.py -q
+................................................                         [100%]
+
+============================= 1816 passed in 6.20s =============================

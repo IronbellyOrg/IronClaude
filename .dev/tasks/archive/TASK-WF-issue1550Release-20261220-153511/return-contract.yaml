@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-issue1550Release-20261220-153511
+plan_path: ./TASK-WF-issue1550Release-20261220-153511.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-issue1550Release-20261220-163412: do not run /sc:implement on this package."
+superseded_by: TASK-WF-issue1550Release-20261220-163412

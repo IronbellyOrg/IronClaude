@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1550Release-20261220-180459
+plan_path: ./TASK-WF-issue1550Release-20261220-180459.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1550/.dev/reflect/rereview4-issue1550Release-20261220180551/REPORT.md
+unresolved:
+  - "reflect_status records review 4 of 4 (scoped: changed lines plus prior blockers), verdict PASS. The last full review of the plan, review 2 (/home/coder/workspaces/worktrees/IronClaude/issue-1550/.dev/reflect/pre-issue1550Release-20261220163853/REPORT.md), ended partial with 5 blocking findings, all resolved in review 3."
+  - "Medium findings of review 2 were read from its merged card (.dev/reflect/pre-issue1550Release-20261220163853/adversarial/merged-card.md) because its REPORT.md holds no findings block; remediate.py medium-ids counts those REPORT.md copies as unreadable (18 at the last route). The six were repaired in the Medium pass."
+  - "Follow-up candidates, not repaired by rule: notes F12 to F16 of review 2, N2 and N3 of the final review, M1 of review 4."
+  - "Decisions D1 and D2 in the plan's Constraints were answered on 2026-12-20 by the coordinator under Clay's standing direction (Clay did not answer them himself): D1 approve all 8 files, each edit kept to the few lines that keep the existing statement true; D2 accept, no pipeline script and no pipeline test. Recorded in artifacts/comparison-note.md."
+supersedes: TASK-WF-issue1550Release-20261220-180002
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 2}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: ea71478d9daff89f79ff74a3daddcdaad9d554c344e990aaeb0e743b641b181c
