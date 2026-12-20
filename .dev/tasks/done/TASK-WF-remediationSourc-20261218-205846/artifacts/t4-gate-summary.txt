@@ -1,0 +1,2 @@
+lint exit=0
+verify-sync exit=2

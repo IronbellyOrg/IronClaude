@@ -1,0 +1,2 @@
+09138fe078bd5798408dd1aaa4ee783059423811
+A1 r1-1 F1.1 note tests/sweep/test_relay_contract.py:170 ac=T3.AC1 amiss=n,false=n,harm=n,constraint=n the comments at test_relay_contract.py:170 and contract.py:35 name relay code (_is_expired, expired_rows, "the relay skips the ask") that Task 4 adds; the reviewer's false-claim yes had no path:line anchor holding contradicting text, so it fails the Read-back; comment only, true once Task 4 is done

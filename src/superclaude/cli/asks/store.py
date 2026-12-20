@@ -243,15 +243,27 @@ def observe(
     return {"new": new, "resolved": resolved, "excluded": closed_excluded}
 
 
-def pending_relays(path: Path, now: datetime, run_id: str | None = None) -> list[dict]:
+def pending_relays(
+    path: Path,
+    now: datetime,
+    run_id: str | None = None,
+    excluded: frozenset[str] | set[str] = frozenset(),
+) -> list[dict]:
     """Rows that still need a relay, oldest first seen.
 
     Only rows of ``run_id`` (or rows with no Run) are listed: another Run's backlog is neither
-    sent to this Run's coordinator nor a reason for this Run's precheck to start the agent.
+    sent to this Run's coordinator nor a reason for this Run's precheck to start the agent. A row
+    whose session is in ``excluded`` (``_excluded``, issue 1452: an expired ask) is left out.
     """
     rows = read_store(path)["asks"].values()
     return sorted(
-        (r for r in rows if needs_relay(r, now) and r.get("run_id") in (None, run_id)),
+        (
+            r
+            for r in rows
+            if needs_relay(r, now)
+            and r.get("run_id") in (None, run_id)
+            and not _excluded(r["ask_id"], r, excluded)
+        ),
         key=lambda r: (r.get("first_seen") or "", r["ask_id"]),
     )
 

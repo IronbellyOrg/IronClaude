@@ -1,0 +1,41 @@
+extras of attempt 2 of T5 (raw output summary of the gate that ran before the review; the full logs are ./artifacts/t5b-*.log)
+lint exit=0
+verify-sync exit=2
+asks exit=0
+test exit=2
+make test: 7 failed, 42922 passed, 89 skipped, 8 xfailed (t5b-make-test.log:43422)
+--- raw: failing tests of make test (t5b-make-test.log)
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+--- raw: lines of make verify-sync that name drift (t5b-make-verify-sync.log)
+21:  ⚠️  DIFFERS: sc-iteration-clickup-protocol
+22:      Only in .claude/skills/sc-iteration-clickup-protocol: data
+23:      Only in .claude/skills/sc-iteration-clickup-protocol/refs: intake.md
+24:      Only in .claude/skills/sc-iteration-clickup-protocol/refs: preview.md
+25:      Only in .claude/skills/sc-iteration-clickup-protocol/refs: return-contract.md
+26:      Only in .claude/skills/sc-iteration-clickup-protocol/scripts/lib: approvals.py
+27:      Only in .claude/skills/sc-iteration-clickup-protocol/scripts/lib: inputs.py
+28:      Only in .claude/skills/sc-iteration-clickup-protocol/scripts/lib: journal.py
+29:      Only in .claude/skills/sc-iteration-clickup-protocol/scripts/lib: state.py
+30:      Only in .claude/skills/sc-iteration-clickup-protocol/scripts/lib: texts.py
+31:      Only in .claude/skills/sc-iteration-clickup-protocol/templates: build
+32:      Only in .claude/skills/sc-iteration-clickup-protocol/templates: prompts
+33:      Only in .claude/skills/sc-iteration-clickup-protocol/templates: record.md
+34:      Only in .claude/skills/sc-iteration-clickup-protocol/templates: texts.md
+35:  ⚠️  DIFFERS: sc-iteration-plan-protocol
+36:      Only in .claude/skills/sc-iteration-plan-protocol/scripts/lib: branches.py
+37:      Only in .claude/skills/sc-iteration-plan-protocol/scripts/lib: journal.py
+38:      Only in .claude/skills/sc-iteration-plan-protocol/scripts/lib: readycheck.py
+39:      Only in .claude/skills/sc-iteration-plan-protocol/scripts/lib: review.py
+40:      Only in .claude/skills/sc-iteration-plan-protocol/templates/build: fixmap.md
+41:      Only in .claude/skills/sc-iteration-plan-protocol/templates/build: status.md
+42:      Only in .claude/skills/sc-iteration-plan-protocol/templates/prompts/qa-checks: links.txt
+51:  ⚠️  DIFFERS: sc-release-testing-protocol
+52:      Only in .claude/skills/sc-release-testing-protocol/templates: assignees.md
+175:  ❌ MISSING in src/superclaude/hooks/scripts/: iterplan-worker-guard.sh (not distributable!)
+242:❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.

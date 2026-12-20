@@ -46,6 +46,15 @@ QUESTION = "Merge pull request 12 into integration?"
 @pytest.fixture
 def sweep_payload(sweep_root, patch_orca, patch_git, monkeypatch, fixed_now) -> dict:
     """The JSON of ``sweep run --run RUN`` on a person session whose last words are an ask."""
+    return _run_sweep(
+        sweep_root, patch_orca, patch_git, monkeypatch, fixed_now, timedelta(minutes=10)
+    )
+
+
+def _run_sweep(
+    sweep_root, patch_orca, patch_git, monkeypatch, fixed_now, idle: timedelta
+) -> dict:
+    """The sweep JSON when the session's last record, the ask, is ``idle`` old."""
     monkeypatch.setattr(probes, "read_orca_version", lambda: None)
     monkeypatch.delenv("ORCA_CLI_COMMAND", raising=False)
     patch_git.default = "## main\0"
@@ -68,7 +77,7 @@ def sweep_payload(sweep_root, patch_orca, patch_git, monkeypatch, fixed_now) -> 
     )
     patch_orca.respond(("worktree", "ps", "--json"), {"worktrees": []})
 
-    stamp = (fixed_now - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    stamp = (fixed_now - idle).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     record = {
         "type": "assistant",
         "uuid": "uuid-0001",
@@ -167,6 +176,7 @@ TYPES = {
     "asks[].fields": lambda v: (
         v is None or isinstance(v, dict)
     ),  # the dashboard, not the relay
+    "asks[].expired": lambda v: isinstance(v, bool),  # relay._is_expired, expired_rows
     "ask_coverage.complete": lambda v: isinstance(v, bool),  # coverage_unknown
     "ask_coverage.unknown_rows": lambda v: isinstance(v, list),  # relay.send summary
     "ask_coverage.excluded_rows": lambda v: (
@@ -262,6 +272,7 @@ MUTATION_CLASS = {
     "asks[].quality": "tolerated",
     "asks[].repairs": "tolerated",
     "asks[].fields": "tolerated",  # the store and the relay never read it
+    "asks[].expired": "tolerated",  # issue 1452: an older sweep omits it and nothing expires
     "ask_coverage.complete": "fail-open",  # None is not True: coverage counts as unknown
     "ask_coverage.unknown_rows": "tolerated",
     "ask_coverage.excluded_rows": "tolerated",  # an older sweep excludes nothing

@@ -91,6 +91,8 @@ SP24_LINE = (
 ASK_SOURCE_PREFIXES = ("claude project ", "transcript ")
 ASK_DELIVERY_LIMIT_S = 600
 ASK_DEGRADED_LIMIT_S = 900
+# Owner ruling D2 of issue 1452: a question from a session idle for more than 72 hours is not re-asked.
+ASK_EXPIRY_S = 72 * 3600
 ASKS_HEADING = "## Asks waiting for the owner"
 ASKS_NONE = (
     "None found in the transcript tails read. This is not an all-clear: an ask outside "
@@ -365,6 +367,15 @@ def _past_degraded_limit(age: int | None) -> bool | None:
     return None if age is None else age > ASK_DEGRADED_LIMIT_S
 
 
+def _ask_expired(row: object, ctx: SweepContext) -> bool:
+    """True when the ask's session was last active more than ``ASK_EXPIRY_S`` before ``ctx.now``.
+
+    An equal, a future or a missing ``last_activity`` is not expired. ``getattr`` because several
+    report tests build their rows from ``SimpleNamespace``."""
+    last = getattr(getattr(row, "row", None), "last_activity", None)
+    return last is not None and (ctx.now - last).total_seconds() > ASK_EXPIRY_S
+
+
 def _sanitized(value: object) -> object:
     """A parsed value with every string sanitized, lists and objects walked, other values kept."""
     if isinstance(value, str):
@@ -419,6 +430,13 @@ def _asks(result: SweepResult, ctx: SweepContext) -> str:
                 + " |"
             )
         out += lines
+        expired = [cell(ask.ask_id) for ask, r, _ in items if _ask_expired(r, ctx)]
+        if expired:
+            out += [
+                "",
+                "Expired (session idle over 72 hours; unanswered, not relayed): "
+                + ", ".join(expired),
+            ]
     else:
         out.append(ASKS_NONE)
     unknown = sorted(r.row.row_id for r in result.rows if r.row.ask_coverage_unknown)
@@ -1073,6 +1091,8 @@ def to_json(
                 "quality": [sanitize(q) for q in ask.quality],
                 "repairs": None if ask.repairs is None else sanitize(ask.repairs),
                 "fields": None if ask.fields is None else _sanitized(ask.fields),
+                # the ask's session was last active more than 72 hours before the sweep (issue 1452)
+                "expired": _ask_expired(r, ctx),
                 # the Claude project folder of the session's transcript (None when the row
                 # has no transcript): lets the ask relay keep only its own project's asks
                 "project_key": (

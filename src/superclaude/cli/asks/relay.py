@@ -136,6 +136,37 @@ def excluded_rows(payload: dict) -> frozenset[str]:
     return frozenset(r for r in rows if isinstance(r, str))
 
 
+def _is_expired(ask: object) -> bool:
+    """True only for an ask dict whose ``expired`` value is the boolean true (issue 1452).
+
+    A missing key (an older sweep), a non-boolean value or a non-dict is not expired."""
+    return isinstance(ask, dict) and ask.get("expired") is True
+
+
+def expired_rows(payload: dict) -> frozenset[str]:
+    """The row ids of the sweep's expired asks (a session idle over 72 hours; owner ruling D2).
+
+    Each expired ask gives its own string ``row_id`` and, for an id ``ask1:<session>:...``, also
+    ``transcript:<session>``, so a row first stored under ``orca:<dispatch>`` matches through its
+    session as ``excluded_rows`` rows do. A missing or non-list ``asks`` and a non-dict entry give
+    nothing; it never raises."""
+    asks = payload.get("asks")
+    if not isinstance(asks, list):
+        return frozenset()
+    rows: set[str] = set()
+    for ask in asks:
+        if not _is_expired(ask):
+            continue
+        row_id = ask.get("row_id")
+        if isinstance(row_id, str):
+            rows.add(row_id)
+        ask_id = ask.get("ask_id")
+        parts = ask_id.split(":", 2) if isinstance(ask_id, str) else []
+        if len(parts) == 3 and parts[0] == "ask1":
+            rows.add(f"transcript:{parts[1]}")
+    return frozenset(rows)
+
+
 def _project_key(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "-", path)
 
@@ -179,13 +210,30 @@ def own_project_asks(payload: dict) -> list[dict]:
     own = own_project_keys(payload)
     kept = []
     for ask in payload.get("asks") or []:
-        key = ask.get("project_key")
-        if isinstance(key, str):
-            if key in own:
-                kept.append(ask)
-        elif key is None and str(ask.get("row_id", "")).startswith("orca:"):
+        if _is_expired(ask):
+            continue  # a session idle over 72 hours: listed as unanswered, never relayed or recorded
+        if _in_project(ask, own):
             kept.append(ask)
     return kept
+
+
+def _in_project(ask: dict, own: frozenset[str]) -> bool:
+    key = ask.get("project_key")
+    if isinstance(key, str):
+        return key in own
+    return key is None and str(ask.get("row_id", "")).startswith("orca:")
+
+
+def expired_asks(payload: dict) -> list[str]:
+    """The ids of the destination project's expired asks, in the sweep's order (issue 1452)."""
+    own = own_project_keys(payload)
+    return [
+        ask["ask_id"]
+        for ask in payload.get("asks") or []
+        if _is_expired(ask)
+        and _in_project(ask, own)
+        and isinstance(ask.get("ask_id"), str)
+    ]
 
 
 def single_run(payload: dict) -> str | None:
@@ -417,7 +465,7 @@ def _scan(
         now,
         coverage_complete=complete,
         run_id=run_id or single_run(payload),
-        excluded=excluded_rows(payload),
+        excluded=excluded_rows(payload) | expired_rows(payload),
         scanned_keys=own_project_keys(payload),
     )
     return payload, complete, "" if complete else "ask coverage unknown"
@@ -463,7 +511,8 @@ def send(
     one Run the scan read is used, and with none or several nothing is sent. ``ready`` is asked before
     each send (the engine module's time check): when it says no, the ask is deferred and stays pending,
     so a send is never started that the module's deadline would cut short. ``skipped`` holds the asks
-    that another pass holds or that are already delivered; ``deferred`` holds the asks still waiting.
+    that another pass holds or that are already delivered; ``deferred`` holds the asks still waiting;
+    ``expired`` holds the pending asks of a session idle over 72 hours, which are never sent.
     """
     summary: dict = {
         "scan": "failed",
@@ -471,6 +520,7 @@ def send(
         "failed": [],
         "skipped": [],
         "deferred": [],
+        "expired": [],
     }
     payload, complete, reason = _scan(sweep, ledger_file, now, run_id)
     if payload is None:
@@ -486,7 +536,17 @@ def send(
         if isinstance(rows, list):
             summary["unknown_rows"] = len(rows)
     run_id = run_id or single_run(payload)
-    for row in store.pending_relays(ledger_file, now, run_id):
+    # an expired ask is never sent; its id is listed in ``summary["expired"]`` (issue 1452)
+    live = store.pending_relays(ledger_file, now, run_id, expired_rows(payload))
+    sendable = {r["ask_id"] for r in live}
+    skipped_rows = [
+        r["ask_id"]
+        for r in store.pending_relays(ledger_file, now, run_id)
+        if r["ask_id"] not in sendable
+    ]
+    listed = expired_asks(payload)
+    summary["expired"] = listed + [a for a in skipped_rows if a not in listed]
+    for row in live:
         ask_id = row["ask_id"]
         if run_id is None:
             summary["failed"].append(

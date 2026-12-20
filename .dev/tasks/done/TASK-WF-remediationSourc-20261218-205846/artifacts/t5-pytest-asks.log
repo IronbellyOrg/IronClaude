@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1452
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 1000 items
+
+tests/asks/test_asks.py ................................................ [  4%]
+........................................................................ [ 12%]
+..........................                                               [ 14%]
+tests/asks/test_decision_append.py ...................                   [ 16%]
+tests/asks/test_decision_authority.py .................................. [ 19%]
+........................................................................ [ 27%]
+........................................................................ [ 34%]
+.                                                                        [ 34%]
+tests/asks/test_decision_consumers.py ............................       [ 37%]
+tests/asks/test_decision_cursor.py ..................................... [ 40%]
+...............                                                          [ 42%]
+tests/asks/test_decision_limits.py .................                     [ 44%]
+tests/asks/test_decision_matching.py ................................... [ 47%]
+........................................................................ [ 54%]
+.......                                                                  [ 55%]
+tests/asks/test_decision_rollup.py ..................................... [ 59%]
+..........................................................               [ 65%]
+tests/asks/test_decision_store.py ...................................... [ 68%]
+......................................................................   [ 75%]
+tests/asks/test_decision_view.py ....................................... [ 79%]
+...........................................                              [ 84%]
+tests/asks/test_failclosed_sentinels.py .............                    [ 85%]
+tests/asks/test_module_check.py ..........                               [ 86%]
+tests/asks/test_module_relay.py ............................             [ 89%]
+tests/asks/test_run_discovery.py ....................................... [ 93%]
+....................                                                     [ 95%]
+tests/asks/test_sentinel_pins.py ..........                              [ 96%]
+tests/asks/test_spec_examples.py ....................................... [ 99%]
+.                                                                        [100%]
+
+============================ 1000 passed in 31.52s =============================
