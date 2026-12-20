@@ -5085,7 +5085,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "gh pr",
-        "`gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft`",
+        """`gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft --jq '.[] | {number, url, state, isCrossRepository, isDraft, newPinLine: ((.body // "") | test("New pin: .?<SHA>"))}'`""",
     ): ("read-only", "List Coder pin requests."),
     (
         "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
