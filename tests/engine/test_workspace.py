@@ -130,7 +130,8 @@ class Finder:
 
 
 def run(ws, runner, **kw):
-    kw.setdefault("only", None)
+    # with the registry's modules: the cron line's one module, a 100 s cap per project
+    kw.setdefault("only", "sweep" if kw.get("specs") is None else None)
     kw.setdefault("specs", None)
     kw.setdefault("refs", None)
     kw.setdefault("state_home", ws.parent / "xdg")
@@ -233,9 +234,28 @@ def test_a_slow_discovery_spends_part_of_the_budget(ws, spent, started):
     if started:
         assert runner.calls == [("a", 20.0)]
         assert result.deferred == ()
+        assert result.status == wsmod.RAN
     else:
         assert runner.calls == []  # no run_tick for a project that would get under 20 s
         assert [Path(r).name for r in result.deferred] == ["a"]
+        assert result.status == wsmod.DEFERRED  # nothing ran, so not "ran"
+
+
+def test_without_a_module_the_cap_is_the_sum_of_every_tick_module_timeout(ws):
+    from superclaude.cli.engine import registry
+
+    total = sum(s.timeout_s for s in registry.modules() if s.trigger == "engine-tick")
+    assert (
+        total > wsmod.SWEEP_TERM_S
+    )  # asks and coord_watch run after the sweep in one worker
+    make_checkout(ws, "a")
+    runner = Runner()
+    run(ws, runner, only=None, clock=Clock())
+    usable = TICK_BUDGET_S - TICK_OVERHEAD_S
+    assert runner.calls == [("a", min(total, usable - wsmod.PROJECT_OVERHEAD_S))]
+    only_sweep = Runner()
+    run(ws, only_sweep, only="sweep", clock=Clock())
+    assert only_sweep.calls == [("a", wsmod.SWEEP_TERM_S)]
 
 
 def test_a_project_that_uses_most_of_the_budget_defers_every_later_one(ws):

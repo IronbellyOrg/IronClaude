@@ -7,8 +7,9 @@ reports in ``<root>/.dev/sweeps``. There is no lock for the workspace as a whole
 keyed by the workspace is the small ``engine/workspace-<sha256>.json`` that keeps the stderr log quiet.
 
 One invocation shares the ``TICK_BUDGET_S - TICK_OVERHEAD_S`` seconds of one cron tick: the clock
-starts before discovery, and each project gets ``min(100, remaining - 35)`` seconds as its
-``term_after_s`` (the sweep timeout, plus 30 s of overhead and the 5 s kill grace). A project that
+starts before discovery, and each project gets ``min(cap, remaining - 35)`` seconds as its
+``term_after_s`` (``cap`` is the summed timeouts of the tick modules the run may start: 100 s for
+``--module sweep``; 30 s of overhead and the 5 s kill grace come on top). A project that
 would get under 20 s, and every later one, is ``deferred`` to the next tick. The one that went
 longest ago without a complete scan goes first, so a deferred project is not starved. Like every
 engine file it imports nothing from ``superclaude.cli.sweep`` or ``superclaude.cli.asks``.
@@ -29,6 +30,7 @@ from .clock import iso_utc, parse_time, utc_now
 from .contract import ModuleSpec
 from .discover import ExcludeUnreadable, NoWorkspace, discover
 from .registry import TICK_BUDGET_S, TICK_OVERHEAD_S
+from .registry import modules as registry_modules
 from .state import (
     module_state_path,
     private_umask,
@@ -39,7 +41,7 @@ from .state import (
 )
 from .worker import run_tick
 
-SWEEP_TERM_S = 100.0  # most one project may take: the sweep module's own timeout
+SWEEP_TERM_S = 100.0  # the sweep module's own timeout; the cap only when no tick module is selected
 PROJECT_OVERHEAD_S = 35.0  # 30 s for state writes and the controller, 5 s of kill grace
 MIN_TERM_S = 20.0  # a project is not started with less than this
 LOG_EVERY_S = 3600.0  # while there are projects, say so at least this often
@@ -50,7 +52,9 @@ NO_WORKSPACE = "no_workspace"
 EXCLUDE_UNREADABLE = "exclude_unreadable"
 NO_PROJECT = "no_project"
 RAN = "ran"
-DEFERRED = "deferred"
+DEFERRED = (
+    "deferred"  # overall: every candidate was left for the next tick, so nothing ran
+)
 CONTROLLER_FAILED = "controller_failed"
 
 
@@ -86,6 +90,20 @@ def _last_scan(root: Path, state_home: Path) -> str:
         module_state_path(root_key(root), ORDER_MODULE, state_home)
     )
     return (record.last_complete_scan_at if record else None) or ""
+
+
+def _term_cap(specs: list[ModuleSpec] | None, only: str | None) -> float:
+    """The most one project's worker may take: the summed timeouts of the modules it may run.
+
+    One worker process runs every due module under one ``term_after_s``, so the cap is the sum of the
+    ``timeout_s`` of the tick modules (all of them, or the one named by ``only``), not the sweep's alone.
+    """
+    chosen = [
+        s
+        for s in (registry_modules() if specs is None else specs)
+        if s.trigger == "engine-tick" and (only is None or s.name == only)
+    ]
+    return sum(s.timeout_s for s in chosen) or SWEEP_TERM_S
 
 
 def _memory_path(workspace: Path, state_home: Path) -> Path:
@@ -195,11 +213,13 @@ def run_workspace(
     projects: list[ProjectResult] = []
     deferred: list[str] = []
     failed = False
+    cap = _term_cap(specs, only)
     for root in order:
-        term = min(SWEEP_TERM_S, usable - (clock() - started) - PROJECT_OVERHEAD_S)
-        if deferred or term < MIN_TERM_S:  # once one is deferred, so is every later one
+        left = usable - (clock() - started) - PROJECT_OVERHEAD_S
+        if deferred or left < MIN_TERM_S:  # once one is deferred, so is every later one
             deferred.append(str(root))
             continue
+        term = min(cap, left)
         try:
             tick = runner(
                 root,
@@ -223,6 +243,12 @@ def run_workspace(
             tick.status == "ran"
         ):  # only now is it known that a scan started (``plan_tick`` decides inside)
             log(f"[engine workspace] ran project={root}")
+    # every project deferred: nothing ran, so the overall word is not "ran" (the CLI keeps it as is)
     return WorkspaceResult(
-        RAN, where, len(found), tuple(projects), tuple(deferred), failed
+        RAN if projects else DEFERRED,
+        where,
+        len(found),
+        tuple(projects),
+        tuple(deferred),
+        failed,
     )

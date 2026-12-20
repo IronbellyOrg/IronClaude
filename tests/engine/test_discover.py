@@ -68,9 +68,7 @@ def test_a_sha_head_is_ready(ws):
 
 
 def test_a_loose_ref_head_is_ready(ws):
-    make_checkout(
-        ws, "alpha", head="ref: refs/heads/main\n", loose="refs/heads/main"
-    )
+    make_checkout(ws, "alpha", head="ref: refs/heads/main\n", loose="refs/heads/main")
     assert [p.name for p in discover(ws)] == ["alpha"]
 
 
@@ -84,7 +82,9 @@ def test_a_packed_ref_head_is_ready(ws):
     [
         {"head": None},  # a clone that has not written HEAD yet
         {"head": ""},
-        {"head": "ref: refs/heads/main\n"},  # unborn branch: no loose ref, no packed-refs
+        {
+            "head": "ref: refs/heads/main\n"
+        },  # unborn branch: no loose ref, no packed-refs
         {"head": "ref: refs/heads/main\n", "packed": "refs/heads/other"},
         {"head": "ref: heads/main\n", "loose": "heads/main"},  # not under refs/
         {"head": "ref: refs/../HEAD\n"},
@@ -306,7 +306,10 @@ def test_an_orca_only_path_named_in_the_exclude_file_is_dropped(ws, tmp_path):
         (Runner(raises=PermissionError("denied")), "failed"),
         (Runner(reply=(1, "")), "failed"),
         (Runner(reply=(0, "this is not json")), "failed"),
-        (Runner(reply=(0, json.dumps({"ok": False, "result": {"repos": []}}))), "failed"),
+        (
+            Runner(reply=(0, json.dumps({"ok": False, "result": {"repos": []}}))),
+            "failed",
+        ),
         (Runner(reply=(0, json.dumps({"ok": True, "result": {"runs": []}}))), "failed"),
         (Runner(reply=(0, json.dumps([1, 2]))), "failed"),
     ],
@@ -328,5 +331,7 @@ def test_the_default_runner_is_the_engine_runner():
 
 def test_a_missing_binary_is_the_missing_state_with_the_default_runner(ws):
     seen = []
-    discover(ws, on_orca=seen.append)  # the fixture points the command at a file that is not there
+    discover(
+        ws, on_orca=seen.append
+    )  # the fixture points the command at a file that is not there
     assert seen == ["missing"]

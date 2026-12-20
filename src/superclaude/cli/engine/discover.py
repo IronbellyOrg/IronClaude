@@ -138,7 +138,11 @@ def orca_repos(
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         state = "failed"
     else:
-        result = data.get("result") if isinstance(data, dict) and data.get("ok") is True else None
+        result = (
+            data.get("result")
+            if isinstance(data, dict) and data.get("ok") is True
+            else None
+        )
         repos = result.get("repos") if isinstance(result, dict) else None
         if isinstance(repos, list):
             for row in repos:

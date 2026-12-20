@@ -142,7 +142,9 @@ class Fake:
             (Path(ctx.state_dir) / "orca_where.json").write_text(
                 json.dumps({"returncode": code, "cwd": os.getcwd()})
             )
-        elif b == "reports":  # what the real sweep does: one report folder in its own checkout (issue 1561)
+        elif (
+            b == "reports"
+        ):  # what the real sweep does: one report folder in its own checkout (issue 1561)
             report = Path(ctx.root) / ".dev" / "sweeps" / "latest.json"
             report.parent.mkdir(parents=True, exist_ok=True)
             report.write_text(json.dumps({"root": str(ctx.root)}))

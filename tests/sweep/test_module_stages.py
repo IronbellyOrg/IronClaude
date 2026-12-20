@@ -249,7 +249,9 @@ def test_a_latest_file_that_is_not_written_gives_latest_not_written(world, monke
 
 
 def test_a_root_with_no_git_folder_gives_scope_unknown_and_still_publishes(world):
-    (world.root / ".git").rmdir()  # the fixture's empty .git folder made the scope known
+    (
+        world.root / ".git"
+    ).rmdir()  # the fixture's empty .git folder made the scope known
 
     out = run_module(world)
 

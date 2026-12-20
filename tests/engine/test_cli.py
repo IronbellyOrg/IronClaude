@@ -351,6 +351,27 @@ def test_two_ready_clones_both_run_through_the_real_worker(where, fake, wspace):
         assert state.module_state_path(key, "fake", where.xdg).is_file()
 
 
+def test_a_tick_that_defers_every_project_prints_deferred_not_ran(
+    where, fake, wspace, monkeypatch
+):
+    from superclaude.cli.engine import workspace as wsmod
+
+    a = clone(wspace, "a")
+    monkeypatch.setattr(
+        wsmod, "TICK_BUDGET_S", 40.0
+    )  # 10 s usable: under the 20 s minimum
+    monkeypatch.setattr(
+        worker, "run_tick", lambda *a, **k: pytest.fail("no project may be ticked")
+    )
+
+    result = wtick(wspace)
+
+    assert result.exit_code == 0, result.stderr
+    body = json.loads(result.stdout)
+    assert (body["status"], body["candidates"]) == ("deferred", 1)
+    assert (body["projects"], body["deferred"]) == ([], [str(a)])
+
+
 def test_a_controller_failure_of_one_project_prints_the_json_then_exits_1(
     where, fake, wspace, monkeypatch
 ):
