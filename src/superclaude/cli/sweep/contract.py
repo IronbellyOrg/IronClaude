@@ -32,6 +32,7 @@ CONSUMED_FIELDS = (
     "asks[].quality",
     "asks[].repairs",
     "asks[].fields",
+    "asks[].expired",  # issue 1452: the session was idle over 72 hours; the relay skips the ask
     "ask_coverage.complete",
     "ask_coverage.unknown_rows",
     "ask_coverage.excluded_rows",  # issue 1285: row ids left out of ask coverage

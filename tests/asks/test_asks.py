@@ -17,6 +17,17 @@ from superclaude.cli.asks import commands, decision_ingest, net, relay, store
 from superclaude.cli.asks.decision_store import Failure, Source, read_source
 from superclaude.cli.sweep import ledger as run_ledger
 
+# The fixtures of the sweep tests (only the ones the real-sweep test below asks for, none of the
+# autouse ones, which would change every test of this file).
+from tests.sweep.conftest import (  # noqa: F401
+    fixed_now,
+    patch_git,
+    patch_orca,
+    sweep_home,
+    sweep_root,
+)
+from tests.sweep.test_relay_contract import _run_sweep
+
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
 RUN = "run_0123456789ab"
 
@@ -813,6 +824,304 @@ def test_send_skips_an_ask_and_leaves_it_open_when_ready_says_no(tmp_path, files
     assert sent == []  # no send started
     row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
     assert row["delivery"] == "open"  # begin_relay was never called
+
+
+# --- an ask of a session idle over 72 hours is not relayed (issue 1452, owner ruling D2) ---------------
+
+STALE = "ask1:S5:rec:u-5#0"
+
+
+def stale_ask(ask_id: str = STALE, **kw) -> dict:
+    """An ask the sweep marked expired: its session was last active more than 72 hours ago."""
+    return an_ask(
+        ask_id, "Still waiting?", **{"row_id": "transcript:S5", "expired": True, **kw}
+    )
+
+
+def send_nothing(sent: list):
+    return lambda *a: sent.append(a) or (True, "m")
+
+
+def test_stale_ask_is_dropped_by_own_project_asks_and_one_without_the_key_is_kept(
+    tmp_path,
+):
+    asks = [
+        stale_ask(),
+        an_ask("ask1:S1:rec:u-1#0"),  # no expired key: an older sweep
+        an_ask("ask1:S2:rec:u-2#0", expired=False),
+        an_ask("ask1:S3:rec:u-3#0", expired="yes"),  # not a boolean: not expired
+    ]
+    kept = [a["ask_id"] for a in relay.own_project_asks(payload_of(tmp_path, asks))]
+    assert kept == ["ask1:S1:rec:u-1#0", "ask1:S2:rec:u-2#0", "ask1:S3:rec:u-3#0"]
+
+
+def test_stale_record_scan_writes_no_asked_event_for_an_expired_ask(tmp_path):
+    work, sources, payload = ledgered(tmp_path, stale_ask(), record=False)
+    written = decision_ingest.record_scan(payload, NOW, sources=sources)
+    assert written.asked == 0 and not written.unwritten
+    assert not (work / ".dev" / "decisions" / "issue-989.jsonl").exists()
+
+
+def test_stale_scan_closes_the_already_pending_row_as_coverage_excluded(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    pending = an_ask(STALE, row_id="transcript:S5")
+    store.observe(ledger_file, [pending], NOW, True, run_id=RUN)
+    payload = payload_of(tmp_path, [stale_ask()])
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 1
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "coverage_excluded"  # never reply_observed
+
+
+def test_stale_undelivered_row_is_not_sent_on_an_incomplete_scan_and_is_listed_in_summary_expired(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    payload = payload_of(tmp_path, [stale_ask()], unknown=True)
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert sent == [] and out["relayed"] == [] and out["expired"] == [STALE]
+    assert store.read_store(ledger_file)["asks"][STALE]["resolution"] == "pending"
+
+
+def test_stale_expiry_is_kept_when_a_later_incomplete_sweep_omits_the_session(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    first = payload_of(tmp_path, [stale_ask()], unknown=True)
+    second = payload_of(tmp_path, [], unknown=True)  # the transcript could not be read
+    sent: list = []
+    relay.send(NOW, ledger_file, run_file, sweep_of(first), send_nothing(sent))
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(second),
+        send_nothing(sent),
+    )
+    assert sent == [] and out["relayed"] == [] and out["expired"] == [STALE]
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "pending" and row["expired_at"]
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(second)) == 0
+    )  # not complete
+
+
+def test_stale_expiry_marker_is_cleared_when_the_ask_is_listed_again_as_not_expired(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    sent: list = []
+    relay.send(
+        NOW,
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [stale_ask()], unknown=True)),
+        send_nothing(sent),
+    )
+    assert "expired_at" in store.read_store(ledger_file)["asks"][STALE]
+    # the session wakes: an incomplete sweep lists the ask without the expired flag
+    awake = payload_of(tmp_path, [an_ask(STALE, row_id="transcript:S5")], unknown=True)
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(awake),
+        send_nothing(sent),
+    )
+    assert out["relayed"] == [STALE] and out["expired"] == [] and len(sent) == 1
+    assert "expired_at" not in store.read_store(ledger_file)["asks"][STALE]
+
+
+def test_stale_marked_row_closes_as_coverage_excluded_when_a_complete_sweep_omits_the_session(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    first = payload_of(tmp_path, [stale_ask()], unknown=True)  # marks the row
+    relay.send(NOW, ledger_file, run_file, sweep_of(first), send_nothing([]))
+    assert "expired_at" in store.read_store(ledger_file)["asks"][STALE]
+    # a later COMPLETE sweep no longer names the session at all
+    relay.check(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [])),
+    )
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "coverage_excluded"  # idle is not an answer
+
+
+def test_stale_orca_row_is_skipped_through_its_session(tmp_path, files):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="orca:D5")], NOW, True, run_id=RUN
+    )  # first stored on the worker's Orca row; the sweep names it by its transcript now
+    payload = payload_of(tmp_path, [stale_ask()], unknown=True)
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert sent == [] and out["expired"] == [STALE]
+
+
+def test_stale_transcript_row_is_skipped_when_the_sweep_names_it_as_orca(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    payload = payload_of(
+        tmp_path, [stale_ask(row_id="orca:D5")], unknown=True
+    )  # the sweep now holds the ask on an Orca row
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert sent == [] and out["expired"] == [STALE]
+
+
+def test_stale_session_that_wakes_again_returns_to_pending_and_a_delivered_ask_is_not_sent_twice(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    delivered, waiting = "ask1:S5:rec:u-5#0", "ask1:S5:rec:u-6#0"
+    both = [
+        an_ask(delivered, row_id="transcript:S5"),
+        an_ask(waiting, row_id="transcript:S5"),
+    ]
+    store.observe(ledger_file, both, NOW, True, run_id=RUN)
+    assert store.begin_relay(ledger_file, delivered, NOW)
+    store.finish_relay(ledger_file, delivered, NOW, True, "msg_1")
+    idle = payload_of(tmp_path, [stale_ask(delivered), stale_ask(waiting)])
+    relay.check(NOW, ledger_file, run_file, sweep_of(idle))
+    rows = store.read_store(ledger_file)["asks"]
+    assert {rows[i]["resolution"] for i in (delivered, waiting)} == {
+        "coverage_excluded"
+    }
+    sent: list = []
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, both)),
+        send_nothing(sent),
+    )
+    assert (
+        out["relayed"] == [waiting] and len(sent) == 1
+    )  # the delivered ask is not sent twice
+    rows = store.read_store(ledger_file)["asks"]
+    assert rows[delivered]["resolution"] == "pending"
+    assert rows[delivered]["delivery"] == "delivered"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"asks": None},
+        {"asks": "transcript:S1"},
+        {
+            "asks": [
+                None,
+                5,
+                "x",
+                {"expired": True},  # no row id and no ask id
+                {"expired": 1, "row_id": "transcript:S1"},
+                {"expired": "true", "row_id": "transcript:S2"},
+                {"expired": True, "row_id": 7, "ask_id": 9},
+            ]
+        },
+    ],
+    ids=["no-asks", "none", "not-a-list", "entries-that-are-not-expired-asks"],
+)
+def test_stale_expired_rows_returns_an_empty_set_for_malformed_input(payload):
+    assert relay.expired_rows(payload) == frozenset()
+
+
+def test_five_equal_marker_copies_from_a_transcript_relay_exactly_one_message(
+    tmp_path, files
+):
+    from superclaude.cli.engine.clock import parse_time
+    from superclaude.cli.sweep.asks import detect_asks
+
+    question = "DECISION NEEDED: Which rollout order should the release train use?"
+    records = []
+    for k in range(5):  # five equal copies with an injected wake record after each
+        records.append(
+            {
+                "type": "assistant",
+                "uuid": f"a-{k}",
+                "sessionId": "S1",
+                "timestamp": f"2026-11-08T11:{2 * k:02d}:00.000Z",
+                "message": {
+                    "role": "assistant",
+                    "content": [{"type": "text", "text": question}],
+                },
+            }
+        )
+        records.append(
+            {
+                "type": "user",
+                "uuid": f"m-{k}",
+                "sessionId": "S1",
+                "isMeta": True,
+                "timestamp": f"2026-11-08T11:{2 * k + 1:02d}:00.000Z",
+                "message": {
+                    "role": "user",
+                    "content": [{"type": "text", "text": "wake up"}],
+                },
+            }
+        )
+    found = detect_asks(records, "S1", parse_time)
+    assert [a.ask_id for a in found] == ["ask1:S1:rec:a-0#0"]
+    payload = payload_of(
+        tmp_path, [an_ask(a.ask_id, a.question, kind=a.kind) for a in found]
+    )
+    ledger_file, run_file = files
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert len(sent) == 1 and out["relayed"] == ["ask1:S1:rec:a-0#0"]
+
+
+def test_stale_transcript_older_than_72_hours_from_a_real_sweep_payload_is_not_relayed(
+    tmp_path,
+    files,
+    sweep_root,  # noqa: F811
+    patch_orca,  # noqa: F811
+    patch_git,  # noqa: F811
+    monkeypatch,
+    fixed_now,  # noqa: F811
+):
+    """The payload is a real ``sweep run`` of a transcript whose last activity is 73 hours before
+    ``now`` (the helper of tests/sweep/test_relay_contract.py): nothing is sent and
+    ``summary["expired"]`` names the ask."""
+    monkeypatch.setenv(
+        "SUPERCLAUDE_RUN_LEDGER", str(tmp_path / "no-run-ledger" / "run-ledger.json")
+    )
+    payload = _run_sweep(
+        sweep_root, patch_orca, patch_git, monkeypatch, fixed_now, timedelta(hours=73)
+    )
+    (ask,) = payload["asks"]
+    assert ask["expired"] is True
+    ledger_file, run_file = files
+    sent: list = []
+    out = relay.send(
+        fixed_now, ledger_file, run_file, sweep_of(payload), send_nothing(sent)
+    )
+    assert sent == [] and out["relayed"] == []
+    assert out["expired"] == [ask["ask_id"]]
+    assert relay.own_project_asks(payload) == []
+    assert relay.expired_rows(payload) >= {ask["row_id"]}
 
 
 def test_a_failed_scan_sends_nothing(files):

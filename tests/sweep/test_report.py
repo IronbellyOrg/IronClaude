@@ -579,9 +579,17 @@ def an_ask(**kw) -> AskEvidence:
     return AskEvidence(**base)
 
 
-def ask_row(row_id: str = "transcript:S1", *asks: AskEvidence) -> ClassifiedRow:
+def ask_row(
+    row_id: str = "transcript:S1", *asks: AskEvidence, last: datetime | None = None
+) -> ClassifiedRow:
     return crow(
-        row_id, WAITING, "terminal_ask", kind="a", asks=asks, transcript_readable=True
+        row_id,
+        WAITING,
+        "terminal_ask",
+        kind="a",
+        asks=asks,
+        transcript_readable=True,
+        last=last,
     )
 
 
@@ -634,6 +642,7 @@ def test_marker_ask_is_listed_with_age_flag_and_the_question(ctx):
                 "quality": [],
                 "repairs": None,
                 "fields": None,
+                "expired": False,
             }
         ]
     )
@@ -725,6 +734,64 @@ def test_one_ask_held_by_two_rows_is_one_entry_and_oldest_asks_come_first(ctx):
     ((_, body),) = tables(block(report.render(result, ctx), ASKS))
     assert [b["Ask ID"] for b in body] == ["ask1:S1:rec:u-1#0", "ask1:S3:rec:u-3#0"]
     assert len(report.to_json(result, ctx, "/r.md")["asks"]) == 2
+
+
+# --- the 72 hour expiry of an ask (issue 1452) ----------------------------------------------------------
+
+EXPIRED_LINE = "Expired (session idle over 72 hours; unanswered, not relayed):"
+
+
+def expired_of(ctx, last: datetime | None) -> bool:
+    result = result_of(ctx, [ask_row("transcript:S1", an_ask(), last=last)])
+    return report.to_json(result, ctx, "/r.md")["asks"][0]["expired"]
+
+
+def test_an_ask_idle_exactly_72_hours_is_not_expired(ctx):
+    assert expired_of(ctx, ctx.now - timedelta(hours=72)) is False
+
+
+def test_an_ask_idle_72_hours_and_one_second_is_expired(ctx):
+    assert expired_of(ctx, ctx.now - timedelta(hours=72, seconds=1)) is True
+
+
+def test_an_ask_without_last_activity_is_not_expired(ctx):
+    assert expired_of(ctx, None) is False
+
+
+def test_an_ask_with_a_future_last_activity_is_not_expired(ctx):
+    assert expired_of(ctx, ctx.now + HOUR) is False
+
+
+def test_the_expired_line_appears_once_with_the_ask_ids_and_the_ask_stays_in_the_table(
+    ctx,
+):
+    old = ctx.now - timedelta(hours=80)
+    result = result_of(
+        ctx,
+        [
+            ask_row("transcript:S1", an_ask(), last=old),
+            ask_row("transcript:S3", an_ask(ask_id="ask1:S3:rec:u-3#0"), last=old),
+            ask_row("transcript:S4", an_ask(ask_id="ask1:S4:rec:u-4#0"), last=ctx.now),
+        ],
+    )
+    section = block(report.render(result, ctx), ASKS)
+    lines = [ln for ln in section.splitlines() if ln.startswith(EXPIRED_LINE)]
+    assert len(lines) == 1
+    assert "ask1:S1:rec:u-1#0" in lines[0] and "ask1:S3:rec:u-3#0" in lines[0]
+    assert "ask1:S4:rec:u-4#0" not in lines[0]
+    assert "Ask coverage unknown" not in lines[0]
+    ((_, body),) = tables(section)
+    assert {b["Ask ID"] for b in body} == {
+        "ask1:S1:rec:u-1#0",
+        "ask1:S3:rec:u-3#0",
+        "ask1:S4:rec:u-4#0",
+    }
+
+
+def test_the_expired_line_is_absent_when_nothing_is_expired(ctx):
+    result = result_of(ctx, [ask_row("transcript:S1", an_ask(), last=ctx.now)])
+    assert EXPIRED_LINE not in report.render(result, ctx)
+    assert EXPIRED_LINE not in report.render(empty_result(ctx), ctx)
 
 
 LAPSE = "last sweep older than the delivery limit"

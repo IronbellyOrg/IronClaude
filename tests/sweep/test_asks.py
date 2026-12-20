@@ -1607,17 +1607,171 @@ def test_a_repair_after_a_refusal_is_linked_and_nothing_is_removed(tmp_path):
 
 
 def test_a_repair_links_to_the_latest_of_many_identical_failing_asks(tmp_path):
+    """Thirty equal bad markers now merge into one in `detect_asks` (issue 1452), so the lookback of
+    `_annotate` is tested here on thirty hand-made asks."""
+    from superclaude.cli.sweep import asks as sweep_asks
+
     bad = [
         _text("assistant", BAD_BLOCK, ts=f"2026-12-02T10:00:{k:02d}.000Z")
         for k in range(30)
     ]
     fixed = _text("assistant", FILE_BLOCK, ts="2026-12-02T10:02:00.000Z")
-    asks = sorted(
-        _all_asks(tmp_path, [*bad, _refusal(), fixed]), key=lambda a: a.record_ts
-    )
+    records = [*bad, _refusal(), fixed]
+    index = {r["uuid"]: k for k, r in enumerate(records)}
+
+    def ask_of(record: dict, text: str) -> AskEvidence:
+        return AskEvidence(
+            ask_id=f"ask1:{SID}:rec:{record['uuid']}#0",
+            kind="marker",
+            question=text.removeprefix("DECISION NEEDED:").strip(),
+            record_uuid=record["uuid"],
+        )
+
+    made = [ask_of(r, BAD_BLOCK) for r in bad] + [ask_of(fixed, FILE_BLOCK)]
+    asks = sweep_asks._annotate(made, records, index)
     assert len(asks) == 31
     assert asks[-1].repairs == asks[-2].ask_id
     assert all(a.repairs is None for a in asks[:-1])
+
+
+# --- equal marker asks of one session merge into the earliest copy (issue 1452, Task 1) ----------------
+
+
+def _machine(ts: str) -> dict:
+    """An injected wake record: a user record with `isMeta`, never a person's reply."""
+    return _rec("user", [{"type": "text", "text": "wake up"}], ts, isMeta=True)
+
+
+def _at(k: int) -> str:
+    return f"2026-12-02T10:{k:02d}:00.000Z"
+
+
+def _ask_id_of(record: dict) -> str:
+    return f"ask1:{SID}:rec:{record['uuid']}#0"
+
+
+def test_five_equal_marker_copies_with_machine_records_between_give_one_ask_with_the_earliest_id(
+    tmp_path,
+):
+    copies = [_text("assistant", FILE_BLOCK, ts=_at(2 * k)) for k in range(5)]
+    records = [r for k, c in enumerate(copies) for r in (c, _machine(_at(2 * k + 1)))]
+    (ask,) = _tail(tmp_path, records).asks
+    assert ask.ask_id == _ask_id_of(copies[0])
+    assert ask.moved_on is True
+
+
+def test_a_persons_reply_between_two_equal_marker_copies_leaves_the_later_copy_at_sweep_level(
+    tmp_path,
+):
+    first = _text("assistant", FILE_BLOCK, ts=_at(0))
+    reply = _text("user", "Take the first order.", ts=_at(1))
+    second = _text("assistant", FILE_BLOCK, ts=_at(2))
+    (ask,) = _tail(tmp_path, [first, reply, second]).asks
+    assert ask.ask_id == _ask_id_of(second)
+
+
+def test_a_persons_reply_between_two_equal_marker_copies_leaves_two_asks_in_the_ledger_reader():
+    from superclaude.cli.asks.decision_ingest import _all_asks as ledger_all_asks
+
+    first = _text("assistant", FILE_BLOCK, ts=_at(0))
+    reply = _text("user", "Take the first order.", ts=_at(1))
+    second = _text("assistant", FILE_BLOCK, ts=_at(2))
+    found = ledger_all_asks([first, reply, second], SID)
+    assert [a.ask_id for a in found] == [_ask_id_of(first), _ask_id_of(second)]
+
+
+def test_a_b_a_marker_sequence_keeps_the_first_a_and_b(tmp_path):
+    other = FILE_BLOCK.replace("rollout order", "rollback plan")
+    a1 = _text("assistant", FILE_BLOCK, ts=_at(0))
+    b = _text("assistant", other, ts=_at(1))
+    a2 = _text("assistant", FILE_BLOCK, ts=_at(2))
+    asks = sorted(_tail(tmp_path, [a1, b, a2]).asks, key=lambda a: a.record_ts)
+    assert [a.ask_id for a in asks] == [_ask_id_of(a1), _ask_id_of(b)]
+
+
+def test_equal_first_line_with_different_option_lines_stays_two_asks(tmp_path):
+    other = FILE_BLOCK.replace(
+        "- Second: ship the hook part before the sweep part",
+        "- Second: ship both parts on the same day",
+    )
+    one = _text("assistant", FILE_BLOCK, ts=_at(0))
+    two = _text("assistant", other, ts=_at(1))
+    assert len(_tail(tmp_path, [one, two]).asks) == 2
+
+
+def test_valid_marker_copies_that_differ_only_in_whitespace_merge(tmp_path):
+    from superclaude.cli.sweep import ask_format
+
+    spaced = FILE_BLOCK.replace("Context: Two", "Context:   Two") + "\n\n"
+    assert ask_format.check(spaced, source="chat").result != "invalid"
+    assert ask_format.check(FILE_BLOCK, source="chat").result != "invalid"
+    one = _text("assistant", FILE_BLOCK, ts=_at(0))
+    two = _text("assistant", spaced, ts=_at(1))
+    (ask,) = _tail(tmp_path, [one, two]).asks
+    assert ask.ask_id == _ask_id_of(one)
+
+
+def test_the_same_marker_text_in_two_sessions_keeps_two_ids():
+    from superclaude.cli.sweep.asks import detect_asks
+
+    records = [_text("assistant", FILE_BLOCK, ts=_at(0))]
+    (one,) = detect_asks(records, "session-one", lambda _: None)
+    (two,) = detect_asks(records, "session-two", lambda _: None)
+    assert one.ask_id != two.ask_id
+
+
+def test_an_empty_marker_block_never_merges():
+    from superclaude.cli.sweep import asks as sweep_asks
+
+    empties = [
+        AskEvidence(ask_id=f"ask1:{SID}:rec:e{k}#0", kind="marker", question=text)
+        for k, text in enumerate(["", "   ", "\n"])
+    ]
+    assert sweep_asks._first_copies(empties) == empties
+
+
+def test_equal_selection_dispatch_and_file_asks_stay_separate(tmp_path):
+    records = [
+        _selection("toolu_S1", ts=_at(0)),
+        _selection("toolu_S2", ts=_at(1)),
+        _bash("toolu_D1", ORCA_ASK, ts=_at(2)),
+        _bash("toolu_D2", ORCA_ASK, ts=_at(3)),
+        _write("toolu_F1", ".dev/holds/one.md", OPTED_IN, ts=_at(4)),
+        _write("toolu_F2", ".dev/holds/two.md", OPTED_IN, ts=_at(5)),
+    ]
+    kinds = sorted(a.kind for a in _tail(tmp_path, records).asks)
+    assert kinds == ["dispatch", "dispatch", "file", "file", "selection", "selection"]
+
+
+def test_a_failing_copy_and_an_indentation_only_repaired_copy_stay_two_asks_and_keep_the_repairs_link(
+    tmp_path,
+):
+    # one key line indented: the parser reads key lines at column 0 only, so the block fails (T2)
+    indented = "\n".join(
+        "  " + line if line.startswith("Evidence:") else line
+        for line in FILE_BLOCK.split("\n")
+    )
+    failing = _text("assistant", indented, ts=_at(0))
+    fixed = _text("assistant", FILE_BLOCK, ts=_at(2))
+    early, late = sorted(
+        _tail(tmp_path, [failing, _refusal(), fixed]).asks, key=lambda a: a.record_ts
+    )
+    assert early.ask_id == _ask_id_of(failing) and early.repairs is None
+    assert late.ask_id == _ask_id_of(fixed) and late.repairs == early.ask_id
+
+
+def test_two_equal_bad_markers_a_refusal_and_a_fixed_marker_link_the_repair_to_the_earliest_bad_copy(
+    tmp_path,
+):
+    bad1 = _text("assistant", BAD_BLOCK, ts=_at(0))
+    bad2 = _text("assistant", BAD_BLOCK, ts="2026-12-02T10:00:30.000Z")
+    fixed = _text("assistant", FILE_BLOCK, ts=_at(2))
+    early, late = sorted(
+        _tail(tmp_path, [bad1, bad2, _refusal(), fixed]).asks,
+        key=lambda a: a.record_ts,
+    )
+    assert early.ask_id == _ask_id_of(bad1)
+    assert late.ask_id == _ask_id_of(fixed) and late.repairs == _ask_id_of(bad1)
 
 
 def test_a_rewrite_after_a_persons_reply_is_not_linked(tmp_path):
