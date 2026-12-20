@@ -1,0 +1,1 @@
+The validator rejects a MET row whose evidence reads as a no-evidence finding. Pass 2 marked CORR-4 (no internal contradictions) MET for both variants with the wording 'No evidence found of conflict, searched: ...'. The orchestrator reworded only the evidence text of those two rows (verdicts unchanged); the original file is pass-2.as-returned.json.

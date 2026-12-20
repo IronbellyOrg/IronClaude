@@ -1,0 +1,100 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.68
+escalation_rule_matched: 6
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.8667
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-017, INF-023, INF-024]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_skip_reason: null
+reuse_sweep_ran: false
+input_sha256:
+  tasklist: 0b7126610e8ca88feb1bfd1e9f62f65bd1d55dc168b83e9c93c023c53ce03597
+  spec: caf3ceec2118f9139efee3c690a95d07d5bb4c4663a1c46d9d3c7350f78e347e
+input_tree_sha256: dab69c7d4466b040db739650627fb381b9938167baf11c1334ac618452c13ac6
+input_tree_file_count: 22
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 44
+citations_revalidated: 36
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 4, note: 4}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_gate_passed: null
+telemetry:
+  degraded_components: [t2_engine:panel_fallback, t2_model_class_diversity:degraded, t2_vendor_diversity:single]
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [haiku, opus]
+  reviewer_personas: [analyzer, qa]
+  reviewer_briefs_materialized: 2
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true     # reviewer 1 (haiku slot) reported GPT-5.4
+  memory_hits: 1
+  memory_misses: 1
+  memory_persist_failed: false
+  zero_drop_flag: true
+  adversarial_status: partial
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "ExclusionExhausted for tier5a with the plan author's class sonnet excluded; rule D4"
+  type_hierarchy_invoked: false
+  summarize_changes_invoked: false
+  references_extended_info_used: false

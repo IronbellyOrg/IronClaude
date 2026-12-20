@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/artifacts/reflect-pre/adversarial/merged-reviewer-card.md"
+  convergence_score: 1.0            # 15 of 15 diff points agreed after round 2
+  convergence_status: BLOCKED_BY_INVARIANTS   # extra field: INV-018 (HIGH, UNADDRESSED) blocks the convergence declaration; folded into the merge, not debated
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-194539/artifacts/reflect-pre/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-018, category: sufficiency_challenge, assumption: "fixing the four consensus items alone makes the plan satisfy the spec and its Goal (one open ask, one relay message, one decision-ledger row); falsified if INV-001 to INV-004 hold", severity: HIGH}

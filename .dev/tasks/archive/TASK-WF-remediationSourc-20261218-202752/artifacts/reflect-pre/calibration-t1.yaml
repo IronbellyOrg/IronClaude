@@ -1,0 +1,6 @@
+# Blind calibration of the Tier 1 card (agent confidence-calibrator, sonnet class); card self-reported 0.82
+calibrator_model_class: sonnet
+calibrator_diversity: full
+calibration: {citation_grounding: 0.93, coverage_completeness: 0.85, deviation_classification_clarity: 0.80, risk_surface_coverage: 0.60, recommendation_actionability: 0.85, C: 0.81}
+citations_that_failed: []
+missing_risks_returned: [record_ts and moved_on of the kept earliest copy (card F5 added), reply_observed close of already stored later copies (card F6 added), Goal against expected split (size rule), key helper signature drift (card F1)]

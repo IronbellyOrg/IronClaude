@@ -1,0 +1,11 @@
+selected_tier: 2
+fired_rule_number: 6            # C 0.81 below 0.85; the coverage_degraded pre-filter also forbids every STOP row
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 5.0
+per_signal_breakdown: {scope_size: 2, task_count: 1, blast_radius: 1, spec_density: 1, ambiguity_signals: 0}
+escalation_reason: "coverage_degraded parsed-sparse (0 parsed ids, 30 inferred rows) forbids the Tier-1 stop; calibrated C 0.81 is below 0.85 (rule 6)"
+signals: {C: 0.81, S_scope: 12, S_domains: 2, S_dev_density: 0.1333, coverage_pct: null, coverage_pct_union: 0.8667, coverage_undefined: false}
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "ExclusionExhausted for tier5a with the plan author's class sonnet excluded (same resolve inputs as the first run); rule D4"

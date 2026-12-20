@@ -1,0 +1,22 @@
+{
+ "1": {
+  "RC": 0.2222,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant_score": 0.766667,
+  "claims": 2,
+  "top_level_keys": 9
+ },
+ "2": {
+  "RC": 0.8889,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 0.8889,
+  "quant_score": 0.95,
+  "claims": 9,
+  "top_level_keys": 8
+ }
+}

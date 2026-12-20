@@ -1,0 +1,400 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 30,
+ "union_total": 30,
+ "matched_count": 26,
+ "coverage_pct": null,
+ "coverage_pct_union": 0.8667,
+ "unmapped_requirements_union": [
+  "INF-004",
+  "INF-017",
+  "INF-023",
+  "INF-024"
+ ],
+ "S_dev_density": 0.1333,
+ "coverage_degraded": "parsed-sparse",
+ "matrix": [
+  {
+   "id": "INF-001",
+   "line": 34,
+   "quote": "A transcript with one marker question repeated N times with only automated machine records between the copies gives one open ask with the earliest copy's id, and the relay sends exactly one message for it",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.81
+  },
+  {
+   "id": "INF-002",
+   "line": 35,
+   "quote": "A person's reply between two equal marker questions still leaves two asks; two different questions with the same first line but different option lines stay two asks; equal questions in two sessions stay two asks.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.824
+  },
+  {
+   "id": "INF-003",
+   "line": 36,
+   "quote": "A question in a session whose last activity is more than 72 hours old is flagged expired in the sweep JSON, is listed once in the report as unanswered, is not relayed, writes no decision-ledger asked event through record_scan, and an already recorded row closes as coverage_excluded, never as reply_observed",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.806
+  },
+  {
+   "id": "INF-004",
+   "line": 36,
+   "quote": "the new tests carry the word stale in their names (run uv run pytest tests/asks -q -k stale); a session that becomes active again returns to pending and a delivered ask is not sent twice.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.591
+  },
+  {
+   "id": "INF-005",
+   "line": 37,
+   "quote": "At exactly 72 hours, with no last activity, or with a future last activity, the ask is not expired.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 2"
+   ],
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-006",
+   "line": 38,
+   "quote": "Three ticks of the decision-ledger forward reader, each reading one equal marker copy with a machine record between, write one asked event; a person's reply between two copies gives two.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "ratio": 0.952
+  },
+  {
+   "id": "INF-007",
+   "line": 39,
+   "quote": "The test tests/sweep/test_asks.py test that expects 31 asks from 30 identical bad markers is rewritten to call the annotate helper directly so the repair lookback stays tested, and a new test shows that the repairs link names the earliest bad copy",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.857
+  },
+  {
+   "id": "INF-008",
+   "line": 39,
+   "quote": "tests/sweep/test_report.py, tests/sweep/test_relay_contract.py (TYPES and MUTATION_CLASS) and tests/sweep/test_cli_contract.py carry the new expired key.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 3"
+   ],
+   "ratio": 0.833
+  },
+  {
+   "id": "INF-009",
+   "line": 40,
+   "quote": "The change is limited to the files listed under Files, with no new lint or type errors (run make test and make lint and make verify-sync).",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.692
+  },
+  {
+   "id": "INF-010",
+   "line": 41,
+   "quote": "The diff stays under 400 changed lines; if it does not, split phase 3 and its tests into a second pull request and say so in the pull request description.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.857
+  },
+  {
+   "id": "INF-011",
+   "line": 11,
+   "quote": "Only marker asks are merged; dispatch, selection and file asks are not",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-012",
+   "line": 12,
+   "quote": "`send` skips expired pending rows through the ledger rule `_excluded` by giving `store.pending_relays` an optional `excluded` argument (default empty), so a row first stored as `orca:<dispatch>` is skipped too, and lists them in `summary[\"expired\"]`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.885
+  },
+  {
+   "id": "INF-013",
+   "line": 13,
+   "quote": "The skipped ask writes no `asked` event, enters no `built` list and no views; the old pending view stays waiting.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "ratio": 0.929
+  },
+  {
+   "id": "INF-014",
+   "line": 12,
+   "quote": "The text report keeps the ask in its table and adds one line after it, `Expired (session idle over 72 hours; unanswered, not relayed): <ask ids>`, printed only when at least one ask is expired and never containing the words `Ask coverage unknown`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 2"
+   ],
+   "ratio": 0.818
+  },
+  {
+   "id": "INF-015",
+   "line": 12,
+   "quote": "In src/superclaude/cli/sweep/contract.py add `\"asks[].expired\"` to `CONSUMED_FIELDS`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 3"
+   ],
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-016",
+   "line": 65,
+   "quote": "The new plan states that at sweep level a reply between two equal copies leaves one open ask, the later copy, and that two asks exist only through the decision-ledger reader (`_all_asks` in decision_ingest.py), and its tests assert each at its own level.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.731
+  },
+  {
+   "id": "INF-017",
+   "line": 66,
+   "quote": "The new plan lists them in its Constraints: the proposed rule for questions settled elsewhere (not built; proposed text: a question is settled elsewhere when the issue or pull request it names is closed or merged, read by the coordinator and never by the relay), the seven outside files, the notice that the decision-ledger guard (spec phase 3, plan Phase 4) was split off when it is, and the limits listed under the Medium findings below.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.538
+  },
+  {
+   "id": "INF-018",
+   "line": 70,
+   "quote": "The plan says so in its Constraints and in the pull request description duties.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.714
+  },
+  {
+   "id": "INF-019",
+   "line": 71,
+   "quote": "the plan measures the diff. The cap rule says \"under 400 changed lines, deleted lines included, not counting files under .dev/tasks\"; the closing acceptance of the last relay task counts the lines with the numstat view of the diff against the integration branch and decides the split before the decision-ledger guard task starts.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.688
+  },
+  {
+   "id": "INF-020",
+   "line": 72,
+   "quote": "the full checks (make test, make lint, make verify-sync) and the file-list check run in the same closing acceptance, so they run whether or not the guard task is split off; the first task's run command also covers the decision-ledger tests that call `detect_asks` (tests/asks/test_decision_matching.py, tests/asks/test_decision_rollup.py, tests/asks/test_decision_view.py).",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.645
+  },
+  {
+   "id": "INF-021",
+   "line": 73,
+   "quote": "the test \"five equal marker copies relay one message\" builds its payload from a five-copy transcript through `detect_asks` and then calls `relay.send` with a fake sender.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.765
+  },
+  {
+   "id": "INF-022",
+   "line": 74,
+   "quote": "the guard task has a fourth test: tick, skipped copy, then a person's reply in a later tick writes an answered event for the first ask.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 5"
+   ],
+   "ratio": 0.875
+  },
+  {
+   "id": "INF-023",
+   "line": 75,
+   "quote": "the first task states this as a `shortcut:` comment with the condition for replacing it, and the pull request description names it.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.545
+  },
+  {
+   "id": "INF-024",
+   "line": 76,
+   "quote": "the guard task states that two-writer limit as a `shortcut:` comment.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "none",
+   "tasks": [],
+   "ratio": 0.5
+  },
+  {
+   "id": "INF-025",
+   "line": 77,
+   "quote": "The key of a marker ask is its normalised block plus whether that block passes `ask_format.check` (the same check `_annotate` uses), so a failing copy and an indentation-only repaired copy stay two asks and the repairs link is kept;",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.909
+  },
+  {
+   "id": "INF-026",
+   "line": 78,
+   "quote": "`own_project_asks` and `expired_rows` use one strict check (the value is the boolean true); `expired_rows` returns the row id of each expired ask and also `transcript:<session>` taken from its ask id, so a row stored under another id form is closed or skipped too;",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.864
+  },
+  {
+   "id": "INF-027",
+   "line": 79,
+   "quote": "the new tests are named by test id in the acceptance criteria and the run command lists those ids,",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.909
+  },
+  {
+   "id": "INF-028",
+   "line": 80,
+   "quote": "the first task also tests that an empty question block never merges and that equal selection, dispatch and file asks stay separate.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 1"
+   ],
+   "ratio": 0.933
+  },
+  {
+   "id": "INF-029",
+   "line": 81,
+   "quote": "one test feeds a real sweep payload built from a transcript whose last activity is older than 72 hours into `relay.send` and shows no message and `summary[\"expired\"]`.",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.789
+  },
+  {
+   "id": "INF-030",
+   "line": 85,
+   "quote": "M24: the optional `check` skip is dropped because it changes no exit code (relay.py `check` returns 0 on an incomplete scan whatever is pending, and a complete scan has already closed the expired rows).",
+   "quote_valid": true,
+   "source": "inferred",
+   "dropped": null,
+   "match": "containment",
+   "tasks": [
+    "Task 4"
+   ],
+   "ratio": 0.727
+  }
+ ]
+}

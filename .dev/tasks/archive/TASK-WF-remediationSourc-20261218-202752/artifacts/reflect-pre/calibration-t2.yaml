@@ -1,0 +1,15 @@
+# Blind calibration of each Tier 2 reviewer card (confidence-calibrator, sonnet class, one independent instance per card, in parallel)
+calibrator_model_class: sonnet
+reviewer_model_classes: [haiku, opus]
+executor_model_class: sonnet
+calibrator_diversity: full
+cards:
+  reviewer-1-card.yaml:
+    calibration: {citation_grounding: 0.85, coverage_completeness: 0.30, deviation_classification_clarity: 0.50, risk_surface_coverage: 0.35, recommendation_actionability: 0.70, C: 0.54}
+    per_finding: {F1: 0.60}
+    notes: "Three citations hold. The Blocking grade is doubtful to the calibrator (the plan already expects a split); one finding for a five-task plan leaves the merge key, expiry logic and contract pins untouched."
+  reviewer-2-card.yaml:
+    calibration: {citation_grounding: 0.85, coverage_completeness: 0.80, deviation_classification_clarity: 0.72, risk_surface_coverage: 0.80, recommendation_actionability: 0.88, C: 0.81}
+    per_finding: {F1: 0.85, F2: 0.78, F3: 0.75, F4: 0.85, F5: 0.90, F6: 0.70, F7: 0.45, F8: 0.92}
+    citations_that_failed: ["plan line 198 (F3): the plan ends at line 132, so that line does not exist; the orchestrator checked: true", "plan line 24 (F7): it is the phase numbering constraint; the card names a matrix that is not in the plan file (the matrix is artifacts/coverage-matrix.json)"]
+    notes: "F2 as Blocking and F6 as Medium are shaky per the calibrator; fixture names in F4 partly unverified by the calibrator."

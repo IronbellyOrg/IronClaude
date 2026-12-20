@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: 6            # C 0.67 < 0.85; the table-wide coverage_degraded pre-filter (Step 1B.2b) also forbids every STOP row
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 2                 # 12 files named by the plan
+  task_count: 1                 # 5 tasks
+  blast_radius: 1               # detect_asks, to_json, pending_relays dependents listed
+  spec_density: 1               # 15 inferred requirement rows, 0 labeled
+  ambiguity_signals: 1          # 3 unmapped rows, calibrated C 0.67
+escalation_reason: "coverage_degraded parsed-sparse (0 parsed ids, 15 inferred rows) forbids the Tier-1 stop; calibrated C 0.67 is below 0.85 (rule 6)"
+signals: {C: 0.67, S_scope: 12, S_domains: 2, S_dev_density: 0.2, coverage_pct: null, coverage_pct_union: 0.8, coverage_undefined: false}
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "ExclusionExhausted: no model available for tier5a after exclusion (review panel resolve --template @wonsol --env anthropic-only --hard-exclude-class sonnet --strict-distinct); rule D4"
