@@ -22,7 +22,7 @@ Resolve skill files under `~/.claude/skills/` first, then `.claude/skills/` at t
 
 ## Resume
 
-On every start fetch origin and rebuild progress from git and GitHub, never a state file. List prep pull requests into the development branch in all states (exact title `chore(release): prepare X.Y.Z`, same repository), and `git worktree list --porcelain` for `release-prep-YYYYMMDD` branches. Page through results as needed. Match by branch, version and pull request number. Use the no-version proposal below inside a matching checkout without a request to recover its version. Stop on a closed, unmerged current attempt. Never resume or remove an unrelated worktree.
+On every start fetch origin and rebuild progress from git and GitHub, never a state file. List prep pull requests into the development branch in all states (exact title `chore(release): prepare X.Y.Z`, same repository), and `git worktree list --porcelain` for `release-prep-YYYYMMDD-HHMMSS` branches and older date-only `release-prep-YYYYMMDD` ones. Page through results as needed. Match by branch, version and pull request number. Use the no-version proposal below inside a matching checkout without a request to recover its version. Stop on a closed, unmerged current attempt. Never resume or remove an unrelated worktree.
 
 Take the newest unfinished version (compare numeric parts) with an open or merged prep request or a prep checkout. For each candidate, down to the latest release tag, read `release.sh state X.Y.Z` through exit, not just its first line. For a tag read its parent from the final `(parent issue #N)` in the remote tag message and check that issue, even if closed. A released version already back in the development branch with a closed parent is finished only once its pin is settled. Check the latest such release for outstanding pin work before starting fresh; do not replay old releases.
 
@@ -45,11 +45,15 @@ The pin-only row needs no open candidate. Never fall back to testing or prep for
 
 ## Prep and its merge
 
-For fresh prep run `folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d)" "$folder" "origin/<development>"` with the configured branch. Never reset an existing branch. Use the actual absolute folder for subsequent calls. Both on creation and on resume, change into that checkout and verify the root and branch before running `uv run --no-project python scripts/release_prep.py propose` without a version. On `PROPOSED` or `PREP_IN_PROGRESS` take `version=` and any printed reason, then invoke `PREP_STAGE` there. Preserve prep's own refusal words and stop. Return to the original root before waiting or leaving prep.
+For fresh prep run this with the configured branch, which gives each attempt its own branch name:
+`folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d-%H%M%S)" "$folder" "origin/<development>"`
+Never reset an existing branch; if the name is taken, stop. Use the actual absolute folder for subsequent calls. Both on creation and on resume, change into that checkout and verify the root and branch before running `uv run --no-project python scripts/release_prep.py propose` without a version. On `PROPOSED` or `PREP_IN_PROGRESS` take `version=` and any printed reason, then invoke `PREP_STAGE` there. Preserve prep's own refusal words and stop. Return to the original root before waiting or leaving prep.
 
 From either reader or stage, `PREP_PR_OPEN` supplies `pr=`. Capture `RELEASE_WAIT_SECONDS=30 bash <release.sh> wait X.Y.Z --pr <n>` in the background. On `ended=approved` **sleep 30 seconds** and repeat that call in the same background job, silently. Only a successful `ended=merged` advances. Forward the final line once. Stop on any failure, including closed, missing or permanently unreadable requests. Never run a merge on approval.
 
-On merge (including `PREP_PR_MERGED` or a resumed merged request), confirm the same request merged into the development branch. Remove only its own matching temporary checkout from outside it, only when `git status --porcelain` there is empty, using `git worktree remove` without force. Leave any other or dirty checkout intact and name it. Continue to testing.
+On merge (including `PREP_PR_MERGED` or a resumed merged request), confirm the same request merged into the development branch. Remove only its own matching temporary checkout from outside it, only when `git status --porcelain` there is empty, without force:
+`git worktree remove "<folder>"`
+Leave any other or dirty checkout intact and name it. Continue to testing.
 
 ## Testing and release
 
@@ -59,12 +63,16 @@ Run `TEST_STAGE` only after confirmed prep merge. It owns promotion, the test te
 
 On entry and restart use the full release merge SHA from the tag, not a later release branch tip. Confirm `DONE`, the published release and closed parent. For Coder use only `--repo IronbellyOrg/Coder` or the explicit `repos/IronbellyOrg/Coder/` API path. The release wait reads IronClaude, so never pass it a Coder number.
 
-1. Find `auto/ironclaude-bump-<first seven characters of the SHA>` with `gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft`. Require a same-repository head and the full SHA in the workflow's `New pin:` line. Prefer merged, then open. Read `ARG IRONCLAUDE_GIT_SHA=` from `templates/VSCode-AIDev02/Dockerfile.coder` on Coder main. An exact full SHA match is settled even if an old request closed. Otherwise stop on conflicting identity or a merged request with a different pin. Take open and closed-only matches to step 2 as prior attempts.
-2. Read `gh run list --repo IronbellyOrg/Coder --workflow ironclaude-upstream-monitor.yml --json databaseId,event,createdAt,status,conclusion,url` back through parent closure. Recover the manual `workflow_dispatch` since closure, even if finished. Its head is a Coder commit, not the release SHA. Every stop from here names the request if known and the run URL (or why none was found) in one line. Stop on ambiguity or a failed run. Let an active daily run finish in the background and repeat discovery; never count it as the manual run.
+1. Find `auto/ironclaude-bump-<first seven characters of the SHA>` with:
+   `gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft`
+   Require a same-repository head and the full SHA in the workflow's `New pin:` line. Prefer merged, then open. Read `ARG IRONCLAUDE_GIT_SHA=` from `templates/VSCode-AIDev02/Dockerfile.coder` on Coder main. An exact full SHA match is settled even if an old request closed. Otherwise stop on conflicting identity or a merged request with a different pin. Take open and closed-only matches to step 2 as prior attempts.
+2. Read every run since parent closure with `gh run list --repo IronbellyOrg/Coder --workflow ironclaude-upstream-monitor.yml --created ">=<parent closedAt>" --limit 1000 --json databaseId,event,createdAt,status,conclusion,url`; stop if it returns 1000 runs, since the list may be incomplete. Recover the manual `workflow_dispatch` since closure, even if finished. Its head is a Coder commit, not the release SHA. Every stop from here names the request if known and the run URL (or why none was found) in one line. Stop on ambiguity or a failed run. Let an active daily run finish in the background and repeat discovery; never count it as the manual run.
    - A pending manual run goes to step 3. Otherwise an open request goes to step 4, a closed-only match stops, and a finished run without a request gets the final check of step 3. None of these paths dispatches.
    - Only with no request or prior attempt, verify `git ls-remote origin "refs/heads/<release>"` still names the full SHA. Note current run IDs and invoke `gh workflow run ironclaude-upstream-monitor.yml --repo IronbellyOrg/Coder` once without inputs. Follow the returned URL or the unique new manual run. Never retry an uncertain dispatch.
 3. For new and recovered runs, check every 30 seconds in the background. Stop on failure or a moved target with the run link. On success recheck requests and pin as in step 1: an exact pin finishes, an open match goes straight to step 4, otherwise stop with the run link and any closed request. Never return to dispatch from this step.
-4. Name the open request and tell the person to handle any draft or held checks and merge it. Wait in the background with `gh pr view <n> --repo IronbellyOrg/Coder --json state` every 30 seconds. `OPEN` waits, including approved requests. `CLOSED`, missing or lasting read failure stops naming the request and the run link from step 2. Only `MERGED` followed by the matching pin check finishes. Make no other Coder write.
+4. Name the open request and tell the person to handle any draft or held checks and merge it. Wait in the background, every 30 seconds, with:
+   `gh pr view <n> --repo IronbellyOrg/Coder --json state`
+   `OPEN` waits, including approved requests. `CLOSED`, missing or lasting read failure stops naming the request and the run link from step 2. Only `MERGED` followed by the matching pin check finishes. Make no other Coder write.
 
 ## Result
 

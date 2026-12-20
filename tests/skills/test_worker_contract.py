@@ -5075,22 +5075,22 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "git worktree add",
-        """For fresh prep run `folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d)" "$folder" "origin/<development>"` with the configured branch. Never reset an existing branch. Use the actual absolute folder for subsequent calls. Both on creation and on resume, change into that checkout and verify the root and branch before running `uv run --no-project python scripts/release_prep.py propose` without a version. On `PROPOSED` or `PREP_IN_PROGRESS` take `version=` and any printed reason, then invoke `PREP_STAGE` there. Preserve prep's own refusal words and stop. Return to the original root before waiting or leaving prep.""",
+        """`folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d-%H%M%S)" "$folder" "origin/<development>"`""",
     ): ("never-worker", "Only a person's release pipeline creates a prep checkout."),
     (
         "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "git worktree remove",
-        "On merge (including `PREP_PR_MERGED` or a resumed merged request), confirm the same request merged into the development branch. Remove only its own matching temporary checkout from outside it, only when `git status --porcelain` there is empty, using `git worktree remove` without force. Leave any other or dirty checkout intact and name it. Continue to testing.",
+        '`git worktree remove "<folder>"`',
     ): ("never-worker", "Only a personal session removes the clean prep checkout."),
     (
         "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "gh pr",
-        "1. Find `auto/ironclaude-bump-<first seven characters of the SHA>` with `gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft`. Require a same-repository head and the full SHA in the workflow's `New pin:` line. Prefer merged, then open. Read `ARG IRONCLAUDE_GIT_SHA=` from `templates/VSCode-AIDev02/Dockerfile.coder` on Coder main. An exact full SHA match is settled even if an old request closed. Otherwise stop on conflicting identity or a merged request with a different pin. Take open and closed-only matches to step 2 as prior attempts.",
-    ): ("read-only", "List Coder pin requests and check the current pin."),
+        "`gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft`",
+    ): ("read-only", "List Coder pin requests."),
     (
         "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "gh pr",
-        "4. Name the open request and tell the person to handle any draft or held checks and merge it. Wait in the background with `gh pr view <n> --repo IronbellyOrg/Coder --json state` every 30 seconds. `OPEN` waits, including approved requests. `CLOSED`, missing or lasting read failure stops naming the request and the run link from step 2. Only `MERGED` followed by the matching pin check finishes. Make no other Coder write.",
+        "`gh pr view <n> --repo IronbellyOrg/Coder --json state`",
     ): ("read-only", "Read the Coder request state until a person merges."),
     # /sc:release (issues 1269 and 1469): the script's reads and its writer functions (the one
     # pinned merge, the tag push, the temporary checkout); the skill types none of them.
