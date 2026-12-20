@@ -467,6 +467,7 @@ def _scan(
         run_id=run_id or single_run(payload),
         excluded=excluded_rows(payload) | expired_rows(payload),
         scanned_keys=own_project_keys(payload),
+        expired=expired_rows(payload),
     )
     return payload, complete, "" if complete else "ask coverage unknown"
 
@@ -512,7 +513,9 @@ def send(
     each send (the engine module's time check): when it says no, the ask is deferred and stays pending,
     so a send is never started that the module's deadline would cut short. ``skipped`` holds the asks
     that another pass holds or that are already delivered; ``deferred`` holds the asks still waiting;
-    ``expired`` holds the pending asks of a session idle over 72 hours, which are never sent.
+    ``expired`` holds the pending asks of a session idle over 72 hours, which are never sent: the
+    store keeps an ``expired_at`` marker on the row, so a later sweep that does not mention the
+    session does not send the ask either; a sweep that lists the ask again clears the marker.
     """
     summary: dict = {
         "scan": "failed",
@@ -545,7 +548,12 @@ def send(
         if r["ask_id"] not in sendable
     ]
     listed = expired_asks(payload)
-    summary["expired"] = listed + [a for a in skipped_rows if a not in listed]
+    held = skipped_rows + store.expired_pending(
+        ledger_file, run_id
+    )  # the stored marker holds across sweeps
+    summary["expired"] = listed + list(
+        dict.fromkeys(a for a in held if a not in listed)
+    )
     for row in live:
         ask_id = row["ask_id"]
         if run_id is None:

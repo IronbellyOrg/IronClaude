@@ -108,8 +108,17 @@ def _expired(row: dict, now: datetime) -> bool:
 
 
 def needs_relay(row: dict, now: datetime) -> bool:
-    """True when the ask is pending, not quarantined and not delivered."""
-    if row.get("resolution") != "pending" or row.get("conflict"):
+    """True when the ask is pending, not quarantined, not expired and not delivered.
+
+    ``expired_at`` is the marker ``observe`` sets when a scan reports the ask's session idle over 72
+    hours (issue 1452); it holds until a later scan lists the ask again, so a later scan that does
+    not mention the session cannot bring the question back.
+    """
+    if (
+        row.get("resolution") != "pending"
+        or row.get("conflict")
+        or row.get("expired_at")
+    ):
         return False
     state = row.get("delivery")
     return state in ("open", "uncertain") or (
@@ -141,8 +150,13 @@ def observe(
     run_id: str | None = None,
     excluded: frozenset[str] | set[str] = frozenset(),
     scanned_keys: frozenset[str] | None = None,
+    expired: frozenset[str] | set[str] = frozenset(),
 ) -> dict:
     """Record the asks of one scan; return ``{"new": [...], "resolved": [...], "excluded": [...]}``.
+
+    ``expired`` holds the sweep row ids of sessions idle over 72 hours (issue 1452). A pending row
+    of such a session that this scan did not list gets ``expired_at``, whatever the scan's coverage,
+    and is not relayed while the marker stands; a scan that lists the ask again removes the marker.
 
     A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``, unless its
     session is in ``excluded`` (the sweep's ``ask_coverage.excluded_rows``): then it becomes
@@ -214,9 +228,19 @@ def observe(
                 ]  # a row stored before item (a) gains its key
             if row.get("payload_hash") != digest:
                 row["conflict"] = True  # quarantined: never sent again
+            row.pop(
+                "expired_at", None
+            )  # listed again as not expired: the session is active
             if row.get("resolution") != "pending":
                 row["resolution"] = "pending"
                 row.pop("resolved_at", None)
+        for ask_id, row in rows.items():
+            if (
+                ask_id not in seen
+                and row.get("resolution") == "pending"
+                and _excluded(ask_id, row, expired)
+            ):
+                row.setdefault("expired_at", stamp)
         if coverage_complete:
             for ask_id, row in rows.items():
                 in_scope = row.get("run_id") in (None, run_id)
@@ -265,6 +289,18 @@ def pending_relays(
             and not _excluded(r["ask_id"], r, excluded)
         ),
         key=lambda r: (r.get("first_seen") or "", r["ask_id"]),
+    )
+
+
+def expired_pending(path: Path, run_id: str | None = None) -> list[str]:
+    """Ask ids of pending rows that carry the ``expired_at`` marker (issue 1452), for the same Run rule as ``pending_relays``."""
+    rows = read_store(path)["asks"].values()
+    return sorted(
+        r["ask_id"]
+        for r in rows
+        if r.get("expired_at")
+        and r.get("resolution") == "pending"
+        and r.get("run_id") in (None, run_id)
     )
 
 

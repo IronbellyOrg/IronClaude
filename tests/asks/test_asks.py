@@ -888,6 +888,61 @@ def test_stale_undelivered_row_is_not_sent_on_an_incomplete_scan_and_is_listed_i
     assert store.read_store(ledger_file)["asks"][STALE]["resolution"] == "pending"
 
 
+def test_stale_expiry_is_kept_when_a_later_incomplete_sweep_omits_the_session(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    first = payload_of(tmp_path, [stale_ask()], unknown=True)
+    second = payload_of(tmp_path, [], unknown=True)  # the transcript could not be read
+    sent: list = []
+    relay.send(NOW, ledger_file, run_file, sweep_of(first), send_nothing(sent))
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(second),
+        send_nothing(sent),
+    )
+    assert sent == [] and out["relayed"] == [] and out["expired"] == [STALE]
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "pending" and row["expired_at"]
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(second)) == 0
+    )  # not complete
+
+
+def test_stale_expiry_marker_is_cleared_when_the_ask_is_listed_again_as_not_expired(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    sent: list = []
+    relay.send(
+        NOW,
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [stale_ask()], unknown=True)),
+        send_nothing(sent),
+    )
+    assert "expired_at" in store.read_store(ledger_file)["asks"][STALE]
+    # the session wakes: an incomplete sweep lists the ask without the expired flag
+    awake = payload_of(tmp_path, [an_ask(STALE, row_id="transcript:S5")], unknown=True)
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(awake),
+        send_nothing(sent),
+    )
+    assert out["relayed"] == [STALE] and out["expired"] == [] and len(sent) == 1
+    assert "expired_at" not in store.read_store(ledger_file)["asks"][STALE]
+
+
 def test_stale_orca_row_is_skipped_through_its_session(tmp_path, files):
     ledger_file, run_file = files
     store.observe(
