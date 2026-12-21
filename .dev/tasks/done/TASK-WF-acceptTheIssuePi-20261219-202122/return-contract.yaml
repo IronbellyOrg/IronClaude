@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-acceptTheIssuePi-20261219-202122
+plan_path: ./TASK-WF-acceptTheIssuePi-20261219-202122.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/approval-case/.dev/tasks/to-do/TASK-WF-acceptTheIssuePi-20261219-202122/artifacts/reflect-pre/REPORT.md
+unresolved: []
+reviewed_plan_sha256: ac9c8ac794ba8e30d6190961a805c4ee2f7fecc238aa3362576d3ea7641d5174

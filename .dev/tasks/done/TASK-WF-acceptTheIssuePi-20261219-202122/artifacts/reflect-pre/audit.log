@@ -1,0 +1,7 @@
+{wave: 0, step: 1, timestamp: 2026-12-19T20:23Z, outcome: ok, evidence_ref: null}   # mode pre from --mode
+{wave: 0, step: 2, timestamp: 2026-12-19T20:23Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}
+{wave: 0, step: 4, timestamp: 2026-12-19T20:23Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # output root is the package artifacts/reflect-pre, which holds no input
+{wave: 1, step: 1B.0, timestamp: 2026-12-19T20:24Z, outcome: ok, evidence_ref: REPORT.md}   # parsed 0, inferred 10
+{wave: 1, step: 1B.2b, timestamp: 2026-12-19T20:24Z, outcome: warn, evidence_ref: REPORT.md}   # coverage_degraded parsed-sparse; --depth quick overrides the Tier 2 pre-filter (loud WARN)
+{wave: 1, step: 1D, timestamp: 2026-12-19T20:25Z, outcome: ok, evidence_ref: null}   # confidence-calibrator: 0.80
+{wave: 2, step: 1, timestamp: 2026-12-19T20:25Z, outcome: ok, evidence_ref: null}   # --depth quick: STOP at T1 (section 5.1 override)
