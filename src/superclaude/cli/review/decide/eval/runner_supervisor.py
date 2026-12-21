@@ -455,6 +455,8 @@ class Supervisor:
 
     def _run_unit(self, unit: Unit) -> Outcome:
         if unit.completion.is_file():
+            # A finished call is never relaunched, but it is not accepted for inputs it never saw.
+            self._check_inputs(unit)
             rec = self._verified(unit.completion, unit)
             self._sync(unit, rec)
             return self._outcome(unit, rec)
@@ -511,7 +513,7 @@ class Supervisor:
         if not mine or mine[0]["state"] != want:
             self.set_state(unit.key, int(rec["attempt"]), want)
 
-    def _write_inputs(self, unit: Unit) -> None:
+    def _wanted_inputs(self, unit: Unit) -> dict[str, str]:
         wanted = dict(unit.inputs)
         sha_rel = (unit.eval_dir / "prompt.sha256").relative_to(unit.base).as_posix()
         wanted[sha_rel] = sha256_bytes(unit.prompt.encode("utf-8")) + "\n"
@@ -519,14 +521,23 @@ class Supervisor:
         # also sees what a chair is given: the raw seat replies are in no other saved file.
         txt_rel = (unit.eval_dir / "prompt.txt").relative_to(unit.base).as_posix()
         wanted[txt_rel] = unit.prompt
-        for rel, text in wanted.items():
+        return wanted
+
+    def _check_inputs(self, unit: Unit) -> None:
+        """Refuse a unit whose current inputs differ from the ones saved with its first attempt
+        (a saved file that is absent is not compared: older runs saved fewer files)."""
+        for rel, text in self._wanted_inputs(unit).items():
             path = unit.base / rel
-            if path.exists():
-                if path.read_text(encoding="utf-8") != text:
-                    raise InputChanged(
-                        f"{rel} of {unit.prefix} differs from its first attempt"
-                    )
-            else:
+            if path.exists() and path.read_text(encoding="utf-8") != text:
+                raise InputChanged(
+                    f"{rel} of {unit.prefix} differs from its first attempt"
+                )
+
+    def _write_inputs(self, unit: Unit) -> None:
+        self._check_inputs(unit)
+        for rel, text in self._wanted_inputs(unit).items():
+            path = unit.base / rel
+            if not path.exists():
                 atomic_write(path, text)
 
     def _attempt(self, unit: Unit, n: int) -> dict[str, Any]:

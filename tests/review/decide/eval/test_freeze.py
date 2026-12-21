@@ -729,6 +729,22 @@ def test_freeze_keeps_the_specific_codes_where_verify_says_mismatch(tmp_path, pr
     assert "missing leak-audit.json [cases]" in [line for _, line in lost]
 
 
+def test_freeze_refuses_an_incomplete_or_unreadable_case_audit(tmp_path, proc):
+    """A case-audit reader that gave no valid answer leaves `"complete": false`: never frozen."""
+    env = make_env(tmp_path)
+    for text in (
+        json.dumps({"complete": False, "c01": "NONE"}),
+        json.dumps(["not", "an", "object"]),
+        INVALID,
+    ):
+        put(env.private / "leak-audit.json", text)
+        with pytest.raises(freeze.FreezeError) as exc:
+            do_freeze(env)
+        assert code_of(exc) == "E-LEAK-AUDIT-INCOMPLETE"
+    put(env.private / "leak-audit.json", json.dumps({"complete": True, "c01": "NONE"}))
+    assert do_freeze(env)["root"]  # a complete audit freezes
+
+
 def test_an_environment_change_is_reported_and_never_fails_verify(frozen, proc):
     env, manifest = frozen
     proc.version, proc.head = "9.9.9 (Claude Code)", "b" * 40

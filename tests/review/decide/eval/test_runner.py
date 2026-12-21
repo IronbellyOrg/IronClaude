@@ -1020,6 +1020,20 @@ def test_a_stopped_arm_stays_stopped_when_a_later_repeat_is_run_by_itself(env, c
     assert not [e for e in entries(env) if e["state"] in calls.OPEN_STATES]
 
 
+def test_a_finished_call_is_not_accepted_for_inputs_it_never_saw(env, capsys):
+    """Resume skips a finished call only when its saved inputs equal the current ones."""
+    env.build(arms=[T1B], n_cases=1, repeats=1, proxy_slots=1)
+    assert env.run() == 0
+    launched = len(env.fakes.calls)
+    capsys.readouterr()
+    saved = env.root / "runs/v0-t1b/c01/run-1/eval/prompt.txt"
+    saved.write_text(saved.read_text(encoding="utf-8") + " (the case was edited)")
+    assert env.run() == 1 and "E-INPUT-CHANGED" in capsys.readouterr().err
+    assert (
+        len(env.fakes.calls) == launched
+    )  # a finished call is never relaunched either
+
+
 def test_ten_percent_exactly_does_not_stop_an_arm(env):
     env.fakes.script = lambda c: fk.Reply(
         fk.arm_reply(), served=["model-z"] if c.case == "c01" else None
