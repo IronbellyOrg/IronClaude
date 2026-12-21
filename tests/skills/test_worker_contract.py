@@ -3478,6 +3478,22 @@ WRITE_VERB_CLASSIFICATION = {
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
     ),
     (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
+        '- **Wave 6 open check (L3 only; runs with the draft guard on or off):** it runs immediately before push_decision, after the pre-push head guard and its parent check, for the Wave 6 fix push, the Branch B crash re-drive and the Wave 8 CI repair push; the Tier 1 sync and Tier 2 merge push run the same check at step 10(d) of `refs/conflict-mechanical.md`. Read the PR state with `gh pr view <N> --repo "$REPO" --json state -q .state` and the head branch with `git ls-remote origin "refs/heads/$HEAD_BRANCH"` (`git -C "$WT" ls-remote origin "refs/heads/$HEAD_BRANCH"` under `--worktree`); use neither the heads option nor the exit-code option of that read, because the exit-code form reports a deleted branch as present when a decoy ref `refs/heads/refs/heads/<branch>` exists. Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, output)`, where `output` is the printed text of the branch read; a failed, unparsable or empty read counts as False. False → append `terminal_halted` (reason `pr_not_open`, plus `pr_state` and `remote_branch`, true or false), HALT with nothing pushed, write no `push_decision`, `push_initiated` or `push_completed` record, and tell the operator: "PR #<N> is not open (state <state>) or its branch `<HEAD_BRANCH>` is gone from origin. Nothing was pushed. Check the PR on GitHub, and re-run with `--pr <N>` only if it is open and its branch exists." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the branch you want and publish it yourself." A zero-edit cycle has no fix commit and skips this check, like the parent check.',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
+        "gh pr",
+        'gh pr view <N> --repo "$REPO" --json state -q .state',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh api",
         "gh api repos/<owner/repo>/commits/<sha>/check-runs --jq .total_count",

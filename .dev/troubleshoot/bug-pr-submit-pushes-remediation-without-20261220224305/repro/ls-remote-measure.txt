@@ -1,0 +1,6 @@
+Captured output of: uv run pytest .dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/repro/test_repro_ls_remote_tail.py -q -s -p no:cacheprovider -o pythonpath=.
+Run: between 2026-12-20T23:06Z and 23:07Z (no clock reading was taken at the run; the surrounding session stamps bound it), local temporary bare repository, no network. Result: 1 passed in 0.13s. Copied by the parent from the printed line.
+
+MEASURE {"git_version": "git version 2.47.3", "A_present": {"plain": {"rc": 0, "out": "5ad93b4daf6b25ba82a3123f351acf2f8901d3f0\trefs/heads/fix/x\n", "err": ""}, "exit_code": {"rc": 0, "out": "5ad93b4daf6b25ba82a3123f351acf2f8901d3f0\trefs/heads/fix/x\n", "err": ""}}, "C_deleted_nothing_else": {"plain": {"rc": 0, "out": "", "err": ""}, "exit_code": {"rc": 2, "out": "", "err": ""}}, "B_deleted_decoy_present": {"decoy_push_rc": 0, "plain": {"rc": 0, "out": "5ad93b4daf6b25ba82a3123f351acf2f8901d3f0\trefs/heads/refs/heads/fix/x\n", "err": ""}, "exit_code": {"rc": 0, "out": "5ad93b4daf6b25ba82a3123f351acf2f8901d3f0\trefs/heads/refs/heads/fix/x\n", "err": ""}}}
+DECOY_MATCHES_PATTERN=True
+DECOY_EXIT_CODE_RC=0

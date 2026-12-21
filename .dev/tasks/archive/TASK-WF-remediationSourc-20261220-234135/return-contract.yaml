@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-remediationSourc-20261220-234135
+plan_path: ./TASK-WF-remediationSourc-20261220-234135.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-remediationSourc-20261221-002610: do not run /sc:implement on this package."
+superseded_by: TASK-WF-remediationSourc-20261221-002610

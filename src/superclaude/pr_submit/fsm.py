@@ -689,6 +689,35 @@ def pr_head_ok(
     return local_sha.lower() == head_ref_oid.lower()
 
 
+def pr_open_ok(
+    state: str | None, head_branch: str | None, remote_refs: str | None
+) -> bool:
+    """Whether the PR is still open and its head branch still exists on the remote.
+
+    ``state`` is the PR state word (stripped, then exactly ``OPEN``; ``MERGED``, ``CLOSED``,
+    lower case and anything else fail). ``remote_refs`` is the printed output of the
+    SKILL's remote branch read for ``refs/heads/<head_branch>``: it passes only when one
+    line splits on a tab into exactly two parts, a full 40-hex commit id and a name that
+    equals ``refs/heads/`` plus ``head_branch`` by string equality, never by pattern. A
+    decoy such as ``refs/heads/refs/heads/<branch>`` therefore fails, and so does empty
+    output (the branch is gone) or an error message. Fails closed on a missing, ``"null"``,
+    ``"HEAD"`` or non-string value. Core-pure: a pure string check (the SKILL runs the two
+    reads and passes their results here), like ``pr_head_ok``.
+    """
+    if not isinstance(state, str) or state.strip() != "OPEN":
+        return False
+    if not isinstance(head_branch, str) or head_branch in _BAD_BRANCH_NAMES:
+        return False
+    if not isinstance(remote_refs, str):
+        return False
+    wanted = "refs/heads/" + head_branch
+    for line in remote_refs.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 2 and _SHA40.fullmatch(parts[0]) and parts[1] == wanted:
+            return True
+    return False
+
+
 def worktree_same_repo(
     target_common_dir: str | None, current_common_dir: str | None
 ) -> bool:

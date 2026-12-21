@@ -15,13 +15,18 @@ from __future__ import annotations
 
 import pytest
 
-from superclaude.pr_submit.conflicts import merge_parent_ok
+from superclaude.pr_submit.conflicts import (
+    HALT_REASONS,
+    REPORT_REASONS,
+    merge_parent_ok,
+)
 from superclaude.pr_submit.fsm import (
     needs_rebase,
     origin_ok,
     plan_gate_ok,
     pr_branch_ok,
     pr_head_ok,
+    pr_open_ok,
     pr_target_ok,
     push_parent_ok,
 )
@@ -187,6 +192,101 @@ def test_head_binding_cross_repo_rule():
             pr_head_ok(BRANCH, SHA, BRANCH, SHA, unknown, allow_cross_repo=True)
             is False
         )
+
+
+# --- Open check (issue 1153): the PR must still be OPEN and its head branch must exist on origin.
+
+OPEN_LINE = f"{SHA}\trefs/heads/{BRANCH}\n"
+
+
+def test_open_check_passes_for_an_open_pr_with_its_branch_on_origin():
+    assert pr_open_ok("OPEN", BRANCH, OPEN_LINE) is True
+    # The state read prints a trailing newline.
+    assert pr_open_ok("OPEN\n", BRANCH, OPEN_LINE) is True
+    # The exact line among decoy lines still counts.
+    decoys = (
+        f"{OTHER_SHA}\trefs/heads/{BRANCH}-2\n"
+        f"{OTHER_SHA}\trefs/heads/refs/heads/{BRANCH}\n"
+        f"{OTHER_SHA}\trefs/tags/{BRANCH}\n"
+    )
+    assert pr_open_ok("OPEN", BRANCH, decoys + OPEN_LINE) is True
+    assert pr_open_ok("OPEN", BRANCH, OPEN_LINE.rstrip("\n")) is True
+
+
+@pytest.mark.parametrize(
+    "state", ["MERGED", "CLOSED", "open", "", None, "null", True, 1]
+)
+def test_open_check_fails_for_every_state_but_open(state):
+    assert pr_open_ok(state, BRANCH, OPEN_LINE) is False
+
+
+@pytest.mark.parametrize(
+    "refs",
+    [
+        "",
+        None,
+        "\n",
+        f"{SHA}\trefs/heads/{BRANCH}-x\n",  # suffix
+        f"{SHA}\trefs/heads/refs/heads/{BRANCH}\n",  # decoy
+        f"{SHA}\trefs/tags/{BRANCH}\n",
+        f"{BRANCH}\n",  # bare branch name
+        f"{SHA[:7]}\trefs/heads/{BRANCH}\n",  # short commit id
+        f"{SHA} refs/heads/{BRANCH}\n",  # a space in place of the tab
+        f"{SHA}\trefs/heads/{BRANCH}\textra\n",
+        "fatal: unable to access the remote\n",
+    ],
+)
+def test_open_check_fails_closed_on_unusable_branch_output(refs):
+    assert pr_open_ok("OPEN", BRANCH, refs) is False
+
+
+@pytest.mark.parametrize("branch", ["a+b", "a(b)", "a.b", "a$b", "a{b}", "a|b", "a.*"])
+def test_open_check_compares_the_branch_by_equality(branch):
+    assert pr_open_ok("OPEN", branch, f"{SHA}\trefs/heads/{branch}\n") is True
+    # A line for a different branch never matches, whatever the pattern characters say.
+    assert pr_open_ok("OPEN", branch, f"{SHA}\trefs/heads/axb\n") is False
+    assert pr_open_ok("OPEN", branch, f"{SHA}\trefs/heads/a\n") is False
+
+
+@pytest.mark.parametrize("bad_branch", ["", "null", "HEAD", None])
+def test_open_check_never_passes_a_missing_or_detached_branch(bad_branch):
+    line = f"{SHA}\trefs/heads/{bad_branch}\n"
+    assert pr_open_ok("OPEN", bad_branch, line) is False
+    assert pr_open_ok("OPEN", bad_branch, OPEN_LINE) is False
+
+
+def test_open_check_accepts_the_string_none_as_a_branch_name():
+    assert pr_open_ok("OPEN", "None", f"{SHA}\trefs/heads/None\n") is True
+
+
+def test_open_check_live_fixtures():
+    """Captured live values, kept under
+    .dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/repro/."""
+    # Pull request 1556, from live-merged-pr-observation.txt (run 2026-12-20T23:21:06Z):
+    # MERGED, head branch gone from origin (empty read), yet the head binding still
+    # passes, which is why it cannot see the problem.
+    sha_1556 = "8337fa9dfd3185eac3330c16965f4744154787b5"
+    assert pr_head_ok(
+        "clayphi/issue-1472", sha_1556, "clayphi/issue-1472", sha_1556, False
+    )
+    assert pr_open_ok("MERGED", "clayphi/issue-1472", "") is False
+    # Pull request 1559, from live-merged-pr-observation.txt (run 2026-12-20T23:21:06Z):
+    # MERGED, branch still on origin: only the state read catches it.
+    line_1559 = (
+        "2e6168b6e4f57fd6d38984107818c1daf8d3d500\trefs/heads/ironbelly/ember-seat-5c\n"
+    )
+    assert pr_open_ok("MERGED", "ironbelly/ember-seat-5c", line_1559) is False
+    assert pr_open_ok("OPEN", "ironbelly/ember-seat-5c", line_1559) is True
+    # The measured decoy, from ls-remote-measure.txt (run between 2026-12-20T23:06Z and
+    # 23:07Z): the plain read prints a line for refs/heads/refs/heads/fix/x.
+    decoy = "5ad93b4daf6b25ba82a3123f351acf2f8901d3f0\trefs/heads/refs/heads/fix/x\n"
+    assert pr_open_ok("OPEN", "fix/x", decoy) is False
+
+
+def test_pr_not_open_is_a_halt_reason_and_not_a_report_reason():
+    """The open check at step 10(d) of the sync push writes it to terminal_halted."""
+    assert "pr_not_open" in HALT_REASONS
+    assert "pr_not_open" not in REPORT_REASONS
 
 
 def test_plan_gate_ok_accepts_only_an_ok_result():

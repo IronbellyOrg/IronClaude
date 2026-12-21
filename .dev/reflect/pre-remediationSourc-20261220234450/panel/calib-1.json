@@ -1,0 +1,1 @@
+{"calibrated_confidence": 0.75, "calibrator_class": "opus", "dimensions": {"citation_grounding": 0.85, "coverage_completeness": 0.75, "deviation_classification_clarity": 0.60, "risk_surface_coverage": 0.80, "recommendation_actionability": 0.75}, "per_finding": {"F1": 0.80, "F2": 0.75, "F3": 0.85, "F4": 0.80, "F5": 0.70}}

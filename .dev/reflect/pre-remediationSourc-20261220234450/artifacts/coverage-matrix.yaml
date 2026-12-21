@@ -1,0 +1,99 @@
+input_tree_sha256: 1cb99d1bcc43b22aaa6bb182a7b065bc93f73ae341f47639b8fd21fccab0497e
+tasklist_sha256: 51843e1a58403790018d07532e35cbe9ce014a43ad7dac0745cc3e631aaac383
+spec_sha256: b246fd2e94ff3909706430bca00c93a29086e6b3220b3c23d8aa333737f25f20
+parsed_count: 2
+inferred_count: 21
+coverage_pct: 0.0
+coverage_pct_union: 0.6522
+coverage_degraded: parsed-sparse
+unmapped_requirements: ['REQ-1153001', 'REQ-1153002']
+unmapped_requirements_union: ['REQ-1153001', 'REQ-1153002', 'INF-002', 'INF-005', 'INF-006', 'INF-019', 'INF-020', 'INF-021']
+S_dev_density: 0.3478
+matrix:
+  - id: REQ-1153001  source: parsed  spec_line: 26  method: none  matched: []  best_ratio: None  best_task: None
+  - id: REQ-1153002  source: parsed  spec_line: 27  method: none  matched: []  best_ratio: None  best_task: None
+  - id: INF-001  source: inferred  spec_line: 28  method: containment  matched: ['Task 1']  best_ratio: 0.7879  best_task: Task 1
+  - id: INF-002  source: inferred  spec_line: 29  method: none  matched: []  best_ratio: 0.4737  best_task: Task 3
+  - id: INF-003  source: inferred  spec_line: 30  method: containment  matched: ['Task 3']  best_ratio: 0.6818  best_task: Task 3
+  - id: INF-004  source: inferred  spec_line: 31  method: containment  matched: ['Task 5']  best_ratio: 0.6923  best_task: Task 5
+  - id: INF-005  source: inferred  spec_line: 32  method: none  matched: []  best_ratio: 0.25  best_task: Task 4
+  - id: INF-006  source: inferred  spec_line: 33  method: none  matched: []  best_ratio: 0.2  best_task: Task 2
+  - id: INF-007  source: inferred  spec_line: 11  method: containment  matched: ['Task 1']  best_ratio: 0.9259  best_task: Task 1
+  - id: INF-008  source: inferred  spec_line: 12  method: containment  matched: ['Task 2']  best_ratio: 1.0  best_task: Task 2
+  - id: INF-009  source: inferred  spec_line: 13  method: containment  matched: ['Task 3']  best_ratio: 0.954  best_task: Task 3
+  - id: INF-010  source: inferred  spec_line: 14  method: containment  matched: ['Task 4']  best_ratio: 0.9762  best_task: Task 4
+  - id: INF-011  source: inferred  spec_line: 15  method: containment  matched: ['Task 5']  best_ratio: 0.9615  best_task: Task 5
+  - id: INF-012  source: inferred  spec_line: 16  method: containment  matched: ['Task 5']  best_ratio: 1.0  best_task: Task 5
+  - id: INF-013  source: inferred  spec_line: 17  method: containment  matched: ['Task 5']  best_ratio: 1.0  best_task: Task 5
+  - id: INF-014  source: inferred  spec_line: 18  method: containment  matched: ['Task 3']  best_ratio: 0.875  best_task: Task 3
+  - id: INF-015  source: inferred  spec_line: 19  method: containment  matched: ['Task 1']  best_ratio: 0.9474  best_task: Task 1
+  - id: INF-016  source: inferred  spec_line: 20  method: containment  matched: ['Task 7']  best_ratio: 0.8421  best_task: Task 7
+  - id: INF-017  source: inferred  spec_line: 21  method: containment  matched: ['Task 6']  best_ratio: 0.9375  best_task: Task 6
+  - id: INF-018  source: inferred  spec_line: 22  method: containment  matched: ['Task 4']  best_ratio: 0.6923  best_task: Task 4
+  - id: INF-019  source: inferred  spec_line: 54  method: none  matched: []  best_ratio: 0.5897  best_task: Task 7
+  - id: INF-020  source: inferred  spec_line: 55  method: none  matched: []  best_ratio: 0.5217  best_task: Task 7
+  - id: INF-021  source: inferred  spec_line: 56  method: none  matched: []  best_ratio: 0.1053  best_task: Task 3
+inferred_rows:
+  - id: INF-001
+    citation: source.md:28
+    quote: "The pure helper test shows that pr_head_ok is True for the merged pull request with a deleted branch while pr_open_ok is False, and that a decoy ref refs/heads/refs/heads/branch, a refs/tags line, a short commit id, a space instead of a tab, an empty read and a state of CLOSED, open, null or None are all False"
+  - id: INF-002
+    citation: source.md:29
+    quote: "No sentence pinned by tests/pr_submit/test_merge_guard_protocol.py (lines 682-687 and 849-857) is edited, and the existing suites tests/pr_submit, tests/skills/test_worker_contract.py and tests/skills/test_post_release_resolve.py keep passing"
+  - id: INF-003
+    citation: source.md:30
+    quote: "The helper and every new line of fsm.py and refs/state-machine.md contain no gh or git word (tests/pr_submit/test_static_grep.py lines 136-147), and every new gh command keeps --repo \"$REPO\""
+  - id: INF-004
+    citation: source.md:31
+    quote: "Run make sync-dev then make verify-sync; stage only src/ files, docs and tests, never anything under .claude/"
+  - id: INF-005
+    citation: source.md:32
+    quote: "The change is limited to the files listed under Files"
+  - id: INF-006
+    citation: source.md:33
+    quote: "No new lint or type errors introduced"
+  - id: INF-007
+    citation: source.md:11
+    quote: "src/superclaude/pr_submit/fsm.py: add the pure helper pr_open_ok(state, head_branch, remote_refs) after pr_head_ok; it returns True only when the stripped state equals OPEN, the head branch is a real name (not empty, null or HEAD), and some line of the printed ls-remote output splits on the tab into a full 40-hex commit id and a ref exactly equal to refs/heads/ plus the branch; it compares by equality, never by pattern; its text, docstring included, contains no gh or git word"
+  - id: INF-008
+    citation: source.md:12
+    quote: "src/superclaude/pr_submit/conflicts.py: add pr_not_open to HALT_REASONS"
+  - id: INF-009
+    citation: source.md:13
+    quote: "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md: add one new bullet on its own line right after the Wave 6 line, titled so that neither the title nor the body contains merge-guard, merge_guard or merge guard; it runs immediately before push_decision, after the head and parent checks, for the Wave 6 fix push, the Branch B crash re-drive and the Wave 8 CI repair push; it reads the PR state word with gh pr view <N> --repo \"$REPO\" --json state -q .state and the head branch with ls-remote origin \"refs/heads/$HEAD_BRANCH\" (with git -C \"$WT\" under --worktree), using neither the deprecated heads option nor the exit-code option; it requires pr_open_ok; on False or an unreadable read it appends terminal_halted with reason pr_not_open plus pr_state and remote_branch, pushes nothing, writes no push record and names the local commit; a zero-edit cycle skips it; also add one row to the Error Handling table"
+  - id: INF-010
+    citation: source.md:14
+    quote: "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md: add step 10(d) Open check after step 10(c) and before the paragraph that starts Every step 10 failure, with the same two reads in a fenced block, the same helper, failure pr_not_open preceded by the existing sync_concluded halted record, a pr_not_open row in the reason table next to sync_base_moved, and the three deltas wording at its start changed to four"
+  - id: INF-011
+    citation: source.md:15
+    quote: "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md: one sentence in section 3 saying the same check runs without the guard; keep the tokens OPEN, pr_not_open, before push_decision and disabled that tests pin"
+  - id: INF-012
+    citation: source.md:16
+    quote: "src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md: one sentence after the pre-push exception paragraph saying the open check appends terminal_halted pr_not_open and writes no push_decision, using no gh or git word"
+  - id: INF-013
+    citation: source.md:17
+    quote: "docs/developer-guide/pr-submit-merge-guard.md: one sentence under When the guard acts saying that mode_off does not disable the universal open check"
+  - id: INF-014
+    citation: source.md:18
+    quote: "tests/skills/test_worker_contract.py: two new WRITE_VERB_CLASSIFICATION keys with verb gh pr and category never-worker, one for the whole new SKILL.md bullet and one for the state read line in conflict-mechanical.md"
+  - id: INF-015
+    citation: source.md:19
+    quote: "tests/pr_submit/test_pre_pr_checks.py: pure tests for the helper, including fixtures with the captured live values of merged pull requests 1556 and 1559 and the measured decoy line"
+  - id: INF-016
+    citation: source.md:20
+    quote: "tests/pr_submit/test_pr_open_check.py: new file using a real local bare origin (the make_repos helper of tests/pr_submit/test_conflict_scripts.py) and static pins on the new bullet and on step 10(d)"
+  - id: INF-017
+    citation: source.md:21
+    quote: "tests/pr_submit/test_merge_guard_scenarios.py: add a branch_present keyword to the Guarded driver and a mode-independent open_check step; leave pre_push unchanged"
+  - id: INF-018
+    citation: source.md:22
+    quote: "tests/pr_submit/test_static_grep.py: static pins for the new bullet and for step 10(d) where they fit that file"
+  - id: INF-019
+    citation: source.md:54
+    quote: "Blocker HC1 (runtime entrypoint): add a replay that reaches the real boundary, namely the written protocol run against a local bare origin and a stub gh, as the conflict end-to-end tests do, with a fix-reverted run showing that the merged-pull-request plus deleted-branch push is not stopped and a fix-applied run showing that it is, and the decoy-ref negative witness for the helper"
+  - id: INF-020
+    citation: source.md:55
+    quote: "Blocker HC3 (unmask and sweep): add the positive, sibling-negative and mixed full-output fixtures for the helper with per-consumer stop assertions for the Wave 6 push, the CI push, the Branch B re-drive and the sync push"
+  - id: INF-021
+    citation: source.md:56
+    quote: "Blocker HC5 (off-path review): obtain an independent review of the implemented change that did not write it, through the reflect pre and post gates of the plan route or a separate reviewer"

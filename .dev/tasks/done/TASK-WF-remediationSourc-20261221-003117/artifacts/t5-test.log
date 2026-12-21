@@ -1,0 +1,25 @@
+--- verify-sync
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+--- tests
+tests/pr_submit/test_conflict_sync_protocol.py ......................... [ 96%]
+..........................................................               [100%]
+
+============================= 1776 passed in 6.13s =============================
+--- status
+ M docs/developer-guide/pr-submit-merge-guard.md
+ M src/superclaude/pr_submit/conflicts.py
+ M src/superclaude/pr_submit/fsm.py
+ M src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+ M src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+ M src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md
+ M src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+ M tests/pr_submit/test_pre_pr_checks.py
+ M tests/pr_submit/test_static_grep.py
+ M tests/skills/test_worker_contract.py
