@@ -920,6 +920,27 @@ def _head_start(handle: BinaryIO) -> datetime | None:
     return None
 
 
+def _launch_folder(records: list[object], key: str) -> str | None:
+    """The first ``cwd`` among ``records`` that is an absolute path encoding to ``key``, else None.
+
+    The project key is lossy, so two real folders can share one Claude project folder (issue 1238);
+    a record's ``cwd`` is the real folder. A ``cwd`` that does not encode to ``key`` is a later
+    ``cd`` of the session, not its launch folder, so it is skipped. shortcut: a session launched in
+    one folder that later enters another folder with the same key shows the first one it was read
+    in; no real layout does that, so this is not upgraded.
+    """
+    for record in records:
+        cwd = record.get("cwd") if isinstance(record, dict) else None
+        if (
+            isinstance(cwd, str)
+            and cwd.startswith("/")
+            and "\x00" not in cwd
+            and _project_key(Path(cwd)) == key
+        ):
+            return cwd
+    return None
+
+
 def _tail_from_bytes(
     path: Path,
     data: bytes,
@@ -961,6 +982,7 @@ def _tail_from_bytes(
         tail_complete=complete,
         mtime=mtime,
         project_key=path.parent.name,
+        cwd=_launch_folder(parsed, path.parent.name),
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
         start_ts=start_ts if readable and not complete else None,
@@ -2096,7 +2118,13 @@ def _scope_guard(
         for p in (paths if transcript_paths is None else transcript_paths)
     }
     kept_worktrees = [w for w in worktrees if scope.contains(w.path)]
-    kept_transcripts = tuple(t for t in transcripts if t.project_key in keys)
+    # The key is lossy: a transcript that names its real folder must also lie in the scope
+    # (issue 1238), so `worktrees/<main>-tools/issue-5` is dropped beside `worktrees/<main>/tools-issue-5`.
+    kept_transcripts = tuple(
+        t
+        for t in transcripts
+        if t.project_key in keys and (t.cwd is None or scope.contains(t.cwd))
+    )
     kept_contracts = tuple(
         c for c in contracts if any(_inside(c.path, p) for p in paths)
     )
