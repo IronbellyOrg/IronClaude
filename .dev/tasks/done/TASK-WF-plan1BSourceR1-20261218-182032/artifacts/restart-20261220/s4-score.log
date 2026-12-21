@@ -1,0 +1,16 @@
+$ eval score --isolation-ok
+score ok freeze_root=e7f284a62f28bd37998c93f8e5c96a60515f6a1cb55bf29adc33cf1db64ffc22
+score rc=0
+$ eval report
+<private data root>/owner30-s4/report.md
+<private data root>/owner30-s4/summary-panel-small2.md
+<private data root>/owner30-s4/summary-panel-small3.md
+<private data root>/owner30-s4/summary-panel-wonsol.md
+<private data root>/owner30-s4/summary-v0-t1b.md
+<private data root>/owner30-s4/summary-v0-t3.md
+.dev/decide-eval/studies/owner30-s4/report-public.md
+report rc=0
+$ second score
+E-ALREADY-SCORED: scores.json already exists; a change needs a new study id
+E-SCORE: the frozen scorer exited 1
+second score rc=1

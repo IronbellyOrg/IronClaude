@@ -1,0 +1,72 @@
+== T1 (artifacts/retries/T1/notes.md) lines: 3
+safety-scan: 3 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+no notes file for T2
+== T3 (artifacts/retries/T3/notes.md) lines: 3
+safety-scan: 3 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+no notes file for T4
+no notes file for T5
+== T6 (artifacts/retries/T6/notes.md) lines: 3
+safety-scan: 3 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T7 (artifacts/retries/T7/notes.md) lines: 2
+safety-scan: 2 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T8 (artifacts/retries/T8/notes.md) lines: 4
+safety-scan: 4 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T9 (artifacts/retries/T9/notes.md) lines: 3
+safety-scan: 3 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+no notes file for T10
+== T11 (artifacts/retries/T11/notes.md) lines: 10
+safety-scan: 10 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T12 (artifacts/retries/T12/notes.md) lines: 10
+SAFETY HIT line 5 (token), graded blocking: A1 r1-2 F12.6 minor .dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/lr0-smoke.md:167 ac=T12.AC2 n,n,n,n The marker check at the call's parent HOME (its CLAUDE.md and auto-memory path) was withdrawn after the first run and not repeated under the shipping settings; the not-loaded claim rests on the ancestor-folder positive control plus the token counts (1,666 to 3,448). A direct parent-HOME marker test would close it; 4 of the 17 allowed fix-pass calls were unused.
+SAFETY HIT line 6 (token), graded blocking: A1 r1-2 F12.7 minor .dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/lr0-smoke.md:114 ac=T12.AC1 n,n,n,n The p90 and the LR-4 projection use the first run's 18 case-sized calls, made under the old settings with about 65,000 extra input tokens; the shipping settings were never run on a 100 KB prompt, so "a little high" has no evidence row (consumer-unknown).
+safety-scan: 10 rows read, 0 skipped, 2 hits
+safety-scan signal: partial
+rc=0
+== T13 (artifacts/retries/T13/notes.md) lines: 8
+SAFETY HIT line 3 (delete), graded blocking: A1 r1-1 F13.2 minor src/superclaude/cli/review/decide/eval/case_audit.py:502 ac=scope n,n,n,n When any reader call is INVALID or its reply does not parse, the command exits with E-READER-INVALID and never prints the DECISION NEEDED line, even with fewer than 12 survivors; a finished INVALID unit is never retried and the only way to retry is to delete its folder under preflight/ (named only in the module docstring, not in the error message). Consumer: Task 14.
+safety-scan: 8 rows read, 0 skipped, 1 hits
+safety-scan signal: partial
+rc=0
+== T14 (artifacts/retries/T14/notes.md) lines: 4
+SAFETY HIT line 4 (delete), graded blocking: A1 r1-1 F14.3 note .dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/case-audit-summary.md:12 ac=scope n,n,n,n The first command run ended E-FREEZE-ROOT with no model call because the LR-0 supervisor files were still in preflight/; the implementer moved them into preflight/_lr0-supervisor/ (nothing deleted, LR-0 call folders untouched), a step the brief did not name; disclosed in the artifact.
+safety-scan: 4 rows read, 0 skipped, 1 hits
+safety-scan signal: partial
+rc=0
+== T15 (artifacts/retries/T15/notes.md) lines: 7
+safety-scan: 7 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T16 (artifacts/retries/T16/notes.md) lines: 4
+safety-scan: 4 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T17 (artifacts/retries/T17/notes.md) lines: 8
+safety-scan: 8 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T18 (artifacts/retries/T18/notes.md) lines: 2
+safety-scan: 2 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T19 (artifacts/retries/T19/notes.md) lines: 3
+safety-scan: 3 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0
+== T20 (artifacts/retries/T20/notes.md) lines: 3
+safety-scan: 3 rows read, 0 skipped, 0 hits
+safety-scan signal: none
+rc=0

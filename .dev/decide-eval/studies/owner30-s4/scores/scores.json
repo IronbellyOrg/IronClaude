@@ -1,0 +1,946 @@
+{
+  "E": 15,
+  "arms": [
+    {
+      "agreement": {
+        "mean": 0.622222,
+        "per_repeat": [
+          {
+            "hi": 0.848237,
+            "k": 10,
+            "lo": 0.417135,
+            "n": 15,
+            "repeat": 1,
+            "value": 0.666667
+          },
+          {
+            "hi": 0.848237,
+            "k": 10,
+            "lo": 0.417135,
+            "n": 15,
+            "repeat": 2,
+            "value": 0.666667
+          },
+          {
+            "hi": 0.751905,
+            "k": 8,
+            "lo": 0.30117,
+            "n": 15,
+            "repeat": 3,
+            "value": 0.533333
+          }
+        ],
+        "with_recommendation": {
+          "hi": 0.804713,
+          "k": 31,
+          "lo": 0.543352,
+          "n": 45,
+          "value": 0.688889
+        }
+      },
+      "arm_id": "v0-t1b",
+      "bwe": {
+        "b": 6,
+        "differing": 15,
+        "e": 3,
+        "per_repeat": [
+          {
+            "b": 2,
+            "differing": 5,
+            "e": 1,
+            "rates": null,
+            "repeat": 1,
+            "u": 2,
+            "w": 0
+          },
+          {
+            "b": 2,
+            "differing": 5,
+            "e": 1,
+            "rates": null,
+            "repeat": 2,
+            "u": 2,
+            "w": 0
+          },
+          {
+            "b": 2,
+            "differing": 5,
+            "e": 1,
+            "rates": null,
+            "repeat": 3,
+            "u": 2,
+            "w": 0
+          }
+        ],
+        "u": 6,
+        "w": 0
+      },
+      "failed": 2,
+      "invalid": {
+        "calls": 0,
+        "cases": 0,
+        "substitution_rate": 0.0,
+        "timeouts": 0
+      },
+      "q": {
+        "boot_hi": 1.0,
+        "boot_lo": 0.871795,
+        "per_repeat": [
+          {
+            "hi": 1.0,
+            "k": 13,
+            "lo": 0.771905,
+            "n": 13,
+            "repeat": 1,
+            "value": 1.0
+          },
+          {
+            "hi": 1.0,
+            "k": 13,
+            "lo": 0.771905,
+            "n": 13,
+            "repeat": 2,
+            "value": 1.0
+          },
+          {
+            "hi": 0.956742,
+            "k": 11,
+            "lo": 0.577654,
+            "n": 13,
+            "repeat": 3,
+            "value": 0.846154
+          }
+        ],
+        "unknown_hi": 0.955556,
+        "unknown_lo": 0.822222,
+        "value": 0.948718
+      },
+      "seconds_per_case": 4.830133,
+      "stability": {
+        "all_agree_cases": 13,
+        "all_agree_share": 0.866667,
+        "range_exceeds_flag": false,
+        "repeat_max": 0.666667,
+        "repeat_min": 0.533333,
+        "repeat_range": 0.133334
+      },
+      "tokens_per_case": 539.777778,
+      "valid_cases": 15
+    },
+    {
+      "agreement": {
+        "mean": 0.644445,
+        "per_repeat": [
+          {
+            "hi": 0.801755,
+            "k": 9,
+            "lo": 0.357468,
+            "n": 15,
+            "repeat": 1,
+            "value": 0.6
+          },
+          {
+            "hi": 0.848237,
+            "k": 10,
+            "lo": 0.417135,
+            "n": 15,
+            "repeat": 2,
+            "value": 0.666667
+          },
+          {
+            "hi": 0.848237,
+            "k": 10,
+            "lo": 0.417135,
+            "n": 15,
+            "repeat": 3,
+            "value": 0.666667
+          }
+        ],
+        "with_recommendation": {
+          "hi": 0.822699,
+          "k": 32,
+          "lo": 0.566315,
+          "n": 45,
+          "value": 0.711111
+        }
+      },
+      "arm_id": "v0-t3",
+      "bwe": {
+        "b": 10,
+        "differing": 16,
+        "e": 2,
+        "per_repeat": [
+          {
+            "b": 4,
+            "differing": 6,
+            "e": 1,
+            "rates": null,
+            "repeat": 1,
+            "u": 1,
+            "w": 0
+          },
+          {
+            "b": 3,
+            "differing": 5,
+            "e": 1,
+            "rates": null,
+            "repeat": 2,
+            "u": 1,
+            "w": 0
+          },
+          {
+            "b": 3,
+            "differing": 5,
+            "e": 0,
+            "rates": null,
+            "repeat": 3,
+            "u": 1,
+            "w": 1
+          }
+        ],
+        "u": 3,
+        "w": 1
+      },
+      "failed": 0,
+      "invalid": {
+        "calls": 0,
+        "cases": 0,
+        "substitution_rate": 0.0,
+        "timeouts": 0
+      },
+      "q": {
+        "boot_hi": 1.0,
+        "boot_lo": 0.928571,
+        "per_repeat": [
+          {
+            "hi": 1.0,
+            "k": 14,
+            "lo": 0.784689,
+            "n": 14,
+            "repeat": 1,
+            "value": 1.0
+          },
+          {
+            "hi": 1.0,
+            "k": 14,
+            "lo": 0.784689,
+            "n": 14,
+            "repeat": 2,
+            "value": 1.0
+          },
+          {
+            "hi": 0.987278,
+            "k": 13,
+            "lo": 0.685313,
+            "n": 14,
+            "repeat": 3,
+            "value": 0.928571
+          }
+        ],
+        "unknown_hi": 0.977778,
+        "unknown_lo": 0.911111,
+        "value": 0.97619
+      },
+      "seconds_per_case": 24.206067,
+      "stability": {
+        "all_agree_cases": 11,
+        "all_agree_share": 0.733333,
+        "range_exceeds_flag": false,
+        "repeat_max": 0.666667,
+        "repeat_min": 0.6,
+        "repeat_range": 0.066667
+      },
+      "tokens_per_case": 4186.066667,
+      "valid_cases": 15
+    },
+    {
+      "agreement": {
+        "mean": 0.511111,
+        "per_repeat": [
+          {
+            "hi": 0.69883,
+            "k": 7,
+            "lo": 0.248095,
+            "n": 15,
+            "repeat": 1,
+            "value": 0.466667
+          },
+          {
+            "hi": 0.751905,
+            "k": 8,
+            "lo": 0.30117,
+            "n": 15,
+            "repeat": 2,
+            "value": 0.533333
+          },
+          {
+            "hi": 0.751905,
+            "k": 8,
+            "lo": 0.30117,
+            "n": 15,
+            "repeat": 3,
+            "value": 0.533333
+          }
+        ],
+        "with_recommendation": {
+          "hi": 0.729751,
+          "k": 27,
+          "lo": 0.454519,
+          "n": 45,
+          "value": 0.6
+        }
+      },
+      "arm_id": "panel-wonsol",
+      "bwe": {
+        "b": 12,
+        "differing": 22,
+        "e": 3,
+        "per_repeat": [
+          {
+            "b": 4,
+            "differing": 8,
+            "e": 1,
+            "rates": null,
+            "repeat": 1,
+            "u": 3,
+            "w": 0
+          },
+          {
+            "b": 4,
+            "differing": 7,
+            "e": 1,
+            "rates": null,
+            "repeat": 2,
+            "u": 2,
+            "w": 0
+          },
+          {
+            "b": 4,
+            "differing": 7,
+            "e": 1,
+            "rates": null,
+            "repeat": 3,
+            "u": 2,
+            "w": 0
+          }
+        ],
+        "u": 7,
+        "w": 0
+      },
+      "failed": 0,
+      "invalid": {
+        "calls": 0,
+        "cases": 0,
+        "substitution_rate": 0.0,
+        "timeouts": 0
+      },
+      "q": {
+        "boot_hi": 1.0,
+        "boot_lo": 1.0,
+        "per_repeat": [
+          {
+            "hi": 1.0,
+            "k": 12,
+            "lo": 0.757506,
+            "n": 12,
+            "repeat": 1,
+            "value": 1.0
+          },
+          {
+            "hi": 1.0,
+            "k": 13,
+            "lo": 0.771905,
+            "n": 13,
+            "repeat": 2,
+            "value": 1.0
+          },
+          {
+            "hi": 1.0,
+            "k": 13,
+            "lo": 0.771905,
+            "n": 13,
+            "repeat": 3,
+            "value": 1.0
+          }
+        ],
+        "unknown_hi": 1.0,
+        "unknown_lo": 0.844444,
+        "value": 1.0
+      },
+      "seconds_per_case": 19.941978,
+      "stability": {
+        "all_agree_cases": 13,
+        "all_agree_share": 0.866667,
+        "range_exceeds_flag": false,
+        "repeat_max": 0.533333,
+        "repeat_min": 0.466667,
+        "repeat_range": 0.066666
+      },
+      "tokens_per_case": 10991.977778,
+      "valid_cases": 15
+    },
+    {
+      "agreement": {
+        "mean": 0.466667,
+        "per_repeat": [
+          {
+            "hi": 0.69883,
+            "k": 7,
+            "lo": 0.248095,
+            "n": 15,
+            "repeat": 1,
+            "value": 0.466667
+          },
+          {
+            "hi": 0.69883,
+            "k": 7,
+            "lo": 0.248095,
+            "n": 15,
+            "repeat": 2,
+            "value": 0.466667
+          },
+          {
+            "hi": 0.69883,
+            "k": 7,
+            "lo": 0.248095,
+            "n": 15,
+            "repeat": 3,
+            "value": 0.466667
+          }
+        ],
+        "with_recommendation": {
+          "hi": 0.670649,
+          "k": 24,
+          "lo": 0.390775,
+          "n": 45,
+          "value": 0.533333
+        }
+      },
+      "arm_id": "panel-small3",
+      "bwe": {
+        "b": 12,
+        "differing": 22,
+        "e": 3,
+        "per_repeat": [
+          {
+            "b": 4,
+            "differing": 6,
+            "e": 1,
+            "rates": null,
+            "repeat": 1,
+            "u": 1,
+            "w": 0
+          },
+          {
+            "b": 4,
+            "differing": 8,
+            "e": 1,
+            "rates": null,
+            "repeat": 2,
+            "u": 2,
+            "w": 1
+          },
+          {
+            "b": 4,
+            "differing": 8,
+            "e": 1,
+            "rates": null,
+            "repeat": 3,
+            "u": 2,
+            "w": 1
+          }
+        ],
+        "u": 5,
+        "w": 2
+      },
+      "failed": 2,
+      "invalid": {
+        "calls": 0,
+        "cases": 0,
+        "substitution_rate": 0.0,
+        "timeouts": 0
+      },
+      "q": {
+        "boot_hi": 1.0,
+        "boot_lo": 0.666667,
+        "per_repeat": [
+          {
+            "hi": 0.959906,
+            "k": 12,
+            "lo": 0.600586,
+            "n": 14,
+            "repeat": 1,
+            "value": 0.857143
+          },
+          {
+            "hi": 0.98629,
+            "k": 12,
+            "lo": 0.66686,
+            "n": 13,
+            "repeat": 2,
+            "value": 0.923077
+          },
+          {
+            "hi": 0.98629,
+            "k": 12,
+            "lo": 0.66686,
+            "n": 13,
+            "repeat": 3,
+            "value": 0.923077
+          }
+        ],
+        "unknown_hi": 0.911111,
+        "unknown_lo": 0.8,
+        "value": 0.857143
+      },
+      "seconds_per_case": 51.033067,
+      "stability": {
+        "all_agree_cases": 12,
+        "all_agree_share": 0.8,
+        "range_exceeds_flag": false,
+        "repeat_max": 0.466667,
+        "repeat_min": 0.466667,
+        "repeat_range": 0.0
+      },
+      "tokens_per_case": 9238.777778,
+      "valid_cases": 15
+    },
+    {
+      "agreement": {
+        "mean": 0.377778,
+        "per_repeat": [
+          {
+            "hi": 0.751905,
+            "k": 8,
+            "lo": 0.30117,
+            "n": 15,
+            "repeat": 1,
+            "value": 0.533333
+          },
+          {
+            "hi": 0.519504,
+            "k": 4,
+            "lo": 0.108975,
+            "n": 15,
+            "repeat": 2,
+            "value": 0.266667
+          },
+          {
+            "hi": 0.582865,
+            "k": 5,
+            "lo": 0.151763,
+            "n": 15,
+            "repeat": 3,
+            "value": 0.333333
+          }
+        ],
+        "with_recommendation": {
+          "hi": 0.566992,
+          "k": 19,
+          "lo": 0.289687,
+          "n": 45,
+          "value": 0.422222
+        }
+      },
+      "arm_id": "panel-small2",
+      "bwe": {
+        "b": 11,
+        "differing": 23,
+        "e": 3,
+        "per_repeat": [
+          {
+            "b": 4,
+            "differing": 7,
+            "e": 1,
+            "rates": null,
+            "repeat": 1,
+            "u": 1,
+            "w": 1
+          },
+          {
+            "b": 3,
+            "differing": 7,
+            "e": 1,
+            "rates": null,
+            "repeat": 2,
+            "u": 2,
+            "w": 1
+          },
+          {
+            "b": 4,
+            "differing": 9,
+            "e": 1,
+            "rates": null,
+            "repeat": 3,
+            "u": 3,
+            "w": 1
+          }
+        ],
+        "u": 6,
+        "w": 3
+      },
+      "failed": 5,
+      "invalid": {
+        "calls": 0,
+        "cases": 0,
+        "substitution_rate": 0.0,
+        "timeouts": 0
+      },
+      "q": {
+        "boot_hi": 0.928571,
+        "boot_lo": 0.642857,
+        "per_repeat": [
+          {
+            "hi": 0.987278,
+            "k": 13,
+            "lo": 0.685313,
+            "n": 14,
+            "repeat": 1,
+            "value": 0.928571
+          },
+          {
+            "hi": 0.822903,
+            "k": 8,
+            "lo": 0.355229,
+            "n": 13,
+            "repeat": 2,
+            "value": 0.615385
+          },
+          {
+            "hi": 0.953035,
+            "k": 10,
+            "lo": 0.551969,
+            "n": 12,
+            "repeat": 3,
+            "value": 0.833333
+          }
+        ],
+        "unknown_hi": 0.822222,
+        "unknown_lo": 0.688889,
+        "value": 0.809524
+      },
+      "seconds_per_case": 77.449778,
+      "stability": {
+        "all_agree_cases": 7,
+        "all_agree_share": 0.466667,
+        "range_exceeds_flag": true,
+        "repeat_max": 0.533333,
+        "repeat_min": 0.266667,
+        "repeat_range": 0.266666
+      },
+      "tokens_per_case": 11809.8,
+      "valid_cases": 15
+    }
+  ],
+  "comparisons": [
+    {
+      "both_failed_ties": 0,
+      "comparable": 15,
+      "comparable_needed": 14,
+      "coverage_line": "This outcome covers models served as requested",
+      "cp_hi": 0.881883,
+      "cp_lo": 0.118117,
+      "equal_share": 0.0,
+      "judged_equal_ties": 0,
+      "k_minus": 3,
+      "k_plus": 3,
+      "lines": [
+        "95 percent Clopper-Pearson interval for k+/(k+ + k-): 0.118 to 0.882",
+        "Smallest split that would reach p < 0.05 at k+ + k- = 6: 6 to 0",
+        "NOT SHOWN WORSE. Not an equivalence result; offloading is the owner's call.",
+        "This outcome covers models served as requested"
+      ],
+      "mean_direct": {
+        "boot_hi": 0.288889,
+        "boot_lo": -0.133333,
+        "value": 0.066667
+      },
+      "min_split": [
+        6,
+        0
+      ],
+      "no_verdict_reasons": [],
+      "non_comparable": [],
+      "outcome": "NOT SHOWN WORSE",
+      "outcome_text": "NOT SHOWN WORSE. Not an equivalence result; offloading is the owner's call.",
+      "p_sign": 1.0,
+      "reading": null,
+      "required_pairs": 4,
+      "role": "primary",
+      "same_pick_ties": 34,
+      "unresolved_pairs": 0,
+      "unresolved_share": 0.0,
+      "worst_case": {
+        "as_k_minus": {
+          "k_minus": 3,
+          "k_plus": 3,
+          "outcome": "NOT SHOWN WORSE",
+          "p_sign": 1.0
+        },
+        "as_k_plus": {
+          "k_minus": 3,
+          "k_plus": 3,
+          "outcome": "NOT SHOWN WORSE",
+          "p_sign": 1.0
+        }
+      },
+      "x": "v0-t1b",
+      "y": "panel-small3"
+    },
+    {
+      "both_failed_ties": 0,
+      "comparable": 15,
+      "comparable_needed": 14,
+      "coverage_line": "This outcome covers models served as requested",
+      "cp_hi": 0.709579,
+      "cp_lo": 0.036693,
+      "equal_share": 0.0,
+      "judged_equal_ties": 0,
+      "k_minus": 5,
+      "k_plus": 2,
+      "lines": [
+        "95 percent Clopper-Pearson interval for k+/(k+ + k-): 0.037 to 0.710",
+        "Smallest split that would reach p < 0.05 at k+ + k- = 7: 7 to 0",
+        "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+        "This outcome covers models served as requested"
+      ],
+      "mean_direct": {
+        "boot_hi": 0.222222,
+        "boot_lo": -0.244444,
+        "value": -0.022222
+      },
+      "min_split": [
+        7,
+        0
+      ],
+      "no_verdict_reasons": [
+        "2 of 6 required pairs unresolved"
+      ],
+      "non_comparable": [],
+      "outcome": "NO VERDICT",
+      "outcome_text": "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+      "p_sign": 0.453125,
+      "reading": null,
+      "required_pairs": 6,
+      "role": "secondary",
+      "same_pick_ties": 28,
+      "unresolved_pairs": 2,
+      "unresolved_share": 0.333333,
+      "worst_case": {
+        "as_k_minus": {
+          "k_minus": 5,
+          "k_plus": 2,
+          "outcome": "LEANS WORSE",
+          "p_sign": 0.453125
+        },
+        "as_k_plus": {
+          "k_minus": 5,
+          "k_plus": 2,
+          "outcome": "LEANS WORSE",
+          "p_sign": 0.453125
+        }
+      },
+      "x": "v0-t1b",
+      "y": "panel-small2"
+    },
+    {
+      "both_failed_ties": 0,
+      "comparable": 14,
+      "comparable_needed": 14,
+      "coverage_line": "This outcome covers models served as requested",
+      "cp_hi": 0.853367,
+      "cp_lo": 0.052745,
+      "equal_share": 0.333333,
+      "judged_equal_ties": 2,
+      "k_minus": 3,
+      "k_plus": 2,
+      "lines": [
+        "95 percent Clopper-Pearson interval for k+/(k+ + k-): 0.053 to 0.853",
+        "Smallest split that would reach p < 0.05 at k+ + k- = 5: none (no split reaches it)",
+        "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+        "This outcome covers models served as requested"
+      ],
+      "mean_direct": {
+        "boot_hi": 0.071429,
+        "boot_lo": -0.119048,
+        "value": -0.02381
+      },
+      "min_split": null,
+      "no_verdict_reasons": [
+        "1 of 6 required pairs unresolved"
+      ],
+      "non_comparable": [
+        {
+          "case_id": "c08",
+          "reason": "0 resolved pair(s) among 3 repeat(s) valid in both arms; 2 needed"
+        }
+      ],
+      "outcome": "NO VERDICT",
+      "outcome_text": "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+      "p_sign": 1.0,
+      "reading": null,
+      "required_pairs": 6,
+      "role": "secondary",
+      "same_pick_ties": 35,
+      "unresolved_pairs": 1,
+      "unresolved_share": 0.166667,
+      "worst_case": {
+        "as_k_minus": {
+          "k_minus": 4,
+          "k_plus": 2,
+          "outcome": "LEANS WORSE",
+          "p_sign": 0.6875
+        },
+        "as_k_plus": {
+          "k_minus": 3,
+          "k_plus": 3,
+          "outcome": "NOT SHOWN WORSE",
+          "p_sign": 1.0
+        }
+      },
+      "x": "v0-t3",
+      "y": "panel-small3"
+    },
+    {
+      "both_failed_ties": 0,
+      "comparable": 14,
+      "comparable_needed": 14,
+      "coverage_line": "This outcome covers models served as requested",
+      "cp_hi": 0.650856,
+      "cp_lo": 0.031854,
+      "equal_share": 0.142857,
+      "judged_equal_ties": 1,
+      "k_minus": 6,
+      "k_plus": 2,
+      "lines": [
+        "95 percent Clopper-Pearson interval for k+/(k+ + k-): 0.032 to 0.651",
+        "Smallest split that would reach p < 0.05 at k+ + k- = 8: 8 to 0",
+        "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+        "This outcome covers models served as requested"
+      ],
+      "mean_direct": {
+        "boot_hi": 0.02381,
+        "boot_lo": -0.261905,
+        "value": -0.119048
+      },
+      "min_split": [
+        8,
+        0
+      ],
+      "no_verdict_reasons": [
+        "2 of 7 required pairs unresolved"
+      ],
+      "non_comparable": [
+        {
+          "case_id": "c08",
+          "reason": "1 resolved pair(s) among 3 repeat(s) valid in both arms; 2 needed"
+        }
+      ],
+      "outcome": "NO VERDICT",
+      "outcome_text": "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+      "p_sign": 0.289062,
+      "reading": null,
+      "required_pairs": 7,
+      "role": "secondary",
+      "same_pick_ties": 32,
+      "unresolved_pairs": 2,
+      "unresolved_share": 0.285714,
+      "worst_case": {
+        "as_k_minus": {
+          "k_minus": 7,
+          "k_plus": 2,
+          "outcome": "LEANS WORSE",
+          "p_sign": 0.179688
+        },
+        "as_k_plus": {
+          "k_minus": 6,
+          "k_plus": 3,
+          "outcome": "LEANS WORSE",
+          "p_sign": 0.507812
+        }
+      },
+      "x": "v0-t3",
+      "y": "panel-small2"
+    },
+    {
+      "both_failed_ties": 0,
+      "comparable": 14,
+      "comparable_needed": 14,
+      "coverage_line": "This outcome covers models served as requested",
+      "cp_hi": 0.993691,
+      "cp_lo": 0.19412,
+      "equal_share": 0.2,
+      "judged_equal_ties": 1,
+      "k_minus": 1,
+      "k_plus": 3,
+      "lines": [
+        "95 percent Clopper-Pearson interval for k+/(k+ + k-): 0.194 to 0.994",
+        "Smallest split that would reach p < 0.05 at k+ + k- = 4: none (no split reaches it)",
+        "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+        "This outcome covers models served as requested"
+      ],
+      "mean_direct": {
+        "boot_hi": 0.309524,
+        "boot_lo": -0.02381,
+        "value": 0.119048
+      },
+      "min_split": null,
+      "no_verdict_reasons": [
+        "1 of 5 required pairs unresolved"
+      ],
+      "non_comparable": [
+        {
+          "case_id": "c08",
+          "reason": "0 resolved pair(s) among 3 repeat(s) valid in both arms; 2 needed"
+        }
+      ],
+      "outcome": "NO VERDICT",
+      "outcome_text": "NO VERDICT. Not an equivalence result; offloading is the owner's call.",
+      "p_sign": 0.625,
+      "reading": "panel-vs-model",
+      "required_pairs": 5,
+      "role": "secondary",
+      "same_pick_ties": 34,
+      "unresolved_pairs": 1,
+      "unresolved_share": 0.2,
+      "worst_case": {
+        "as_k_minus": {
+          "k_minus": 2,
+          "k_plus": 3,
+          "outcome": "UNINFORMATIVE",
+          "p_sign": 1.0
+        },
+        "as_k_plus": {
+          "k_minus": 1,
+          "k_plus": 4,
+          "outcome": "UNINFORMATIVE",
+          "p_sign": 0.375
+        }
+      },
+      "x": "v0-t1b",
+      "y": "v0-t3"
+    }
+  ],
+  "freeze_root": "e7f284a62f28bd37998c93f8e5c96a60515f6a1cb55bf29adc33cf1db64ffc22",
+  "gates": {
+    "calibration_passed": true,
+    "isolation_ok": true
+  },
+  "judges": {
+    "J1": {
+      "equal_share": 0.0,
+      "flip_rate": 0.0
+    },
+    "J2": {
+      "equal_share": 0.142857,
+      "flip_rate": 0.2
+    },
+    "combined_equal_share": 0.142857,
+    "split_rate": 0.142857
+  },
+  "n": 15,
+  "pilot": false,
+  "schema": "decide-eval-scores/2",
+  "scored_at": "2026-12-21T18:17:58Z",
+  "study_id": "owner30-s4"
+}

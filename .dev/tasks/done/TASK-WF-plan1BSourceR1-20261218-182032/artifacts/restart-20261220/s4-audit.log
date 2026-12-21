@@ -1,0 +1,18 @@
+$ eval audit
+NOTE c01: owner words are shorter than 6 words, so they cannot be audited
+NOTE c02: owner words are shorter than 6 words, so they cannot be audited
+NOTE c03: owner words are shorter than 6 words, so they cannot be audited
+NOTE c04: owner words are shorter than 6 words, so they cannot be audited
+NOTE c05: owner words are shorter than 6 words, so they cannot be audited
+NOTE c06: owner words are shorter than 6 words, so they cannot be audited
+NOTE c07: owner words are shorter than 6 words, so they cannot be audited
+NOTE c08: owner words are shorter than 6 words, so they cannot be audited
+NOTE c09: owner words are shorter than 6 words, so they cannot be audited
+NOTE c10: owner words are shorter than 6 words, so they cannot be audited
+NOTE c11: owner words are shorter than 6 words, so they cannot be audited
+NOTE c12: owner words are shorter than 6 words, so they cannot be audited
+NOTE c13: owner words are shorter than 6 words, so they cannot be audited
+NOTE c14: owner words are shorter than 6 words, so they cannot be audited
+NOTE c15: owner words are shorter than 6 words, so they cannot be audited
+audit: 641 prompt file(s) searched, 0 hit(s)
+audit rc=0

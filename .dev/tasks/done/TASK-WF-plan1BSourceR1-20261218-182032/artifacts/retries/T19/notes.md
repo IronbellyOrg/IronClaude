@@ -1,0 +1,3 @@
+41c527b03c9a56a7f0f5b89cc16a0434f37121ac
+A1 r1-1 F19.2 note ./artifacts/restart-20261220/s4-leak-guard-t19.log:1 ac=scope n,n,n,n Two new artifacts (s4-leak-guard-t19.log, redaction-note.md) were untracked when the first leak-guard ran; fixed by the parent: git add .dev/tasks and a leak-guard rerun (exit 0) on the staged diff.
+A1 r1-3 F19.3 minor ./artifacts/study1-outcome.md:25 ac=scope n,y,n,n The outcome file said 3 to 6 discordant cases per comparison; the report has 6, 7, 5 and 8; repaired by the parent (5 to 8) and the sentence about the minimum split reworded; found by the second review.
