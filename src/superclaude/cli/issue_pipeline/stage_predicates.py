@@ -20,7 +20,8 @@ Rules, written once:
 * Label channel (the approval, as the label-shaped value): applied after the plan reply,
   still applied, the actor is a ``User`` (not a bot) and is listed in the approvers file
   (by id); an assignee who is not listed does not approve.
-* Comment channel: the whole comment is ``approved`` or the long form; its author is a
+* Comment channel: the whole comment, once spaces, tabs and line breaks at its ends are
+  ignored, is ``approved`` in any letter case or the long form; its author is a
   listed approver (by id) and a ``User``; every other commenter is ignored (the
   repository is public); created after the latest plan reply; never edited; a long form
   carries the latest plan reply's record id and hash; the short form binds by position.

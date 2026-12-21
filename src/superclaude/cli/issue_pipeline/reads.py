@@ -10,9 +10,12 @@ inside jq (whether the whole body matches an approval form, the record id and ha
 form, and the plan-reply marker with its hash). Python re-validates every captured value
 against a fixed pattern before it is used.
 
-Portability note: ``gh --jq`` runs gojq, not jq. The projection uses only ``test``, ``scan``,
-``split``, ``ltrimstr``, ``\\A`` and ``\\z`` with no named groups, which both accept; FU-1
-(precondition j) re-checks it against a live reply.
+Portability note: ``gh --jq`` runs gojq, not jq. The projection uses only ``sub``, ``test``,
+``scan``, ``split``, ``ltrimstr``, ``\\A``, ``\\z`` and the inline ``(?i:...)`` group with no
+named groups, which both accept. The tests here run jq only; the projection was also run
+through ``gh api --jq`` (gojq, gh 2.103.3) on literal comment bodies and gave the same output
+as jq for every approval form tested here. FU-1 (precondition j) re-checks it against a live
+reply.
 """
 
 from __future__ import annotations
@@ -42,18 +45,26 @@ from superclaude.cli.issue_watch.runner import Runner
 from .stage_predicates import CommentFact, PlanMarker
 
 _RECORD_ID = r"ap-[1-9][0-9]*-plan-[0-9a-f]{12}"
-_LONG_LINE = rf"\\Aapproved {_RECORD_ID} plan-sha256=[0-9a-f]{{64}}\\z"
+# Spaces, tabs and line breaks at either end are ignored and the word `approved` is
+# matched in any letter case (the same rule as approval_line.parse); the record id
+# and the hash stay exact. These are raw strings: the doubled backslashes are the jq
+# string escapes of the program text.
+_TRIM_JQ = r'($b | sub("\\A[ \\t\\r\\n]+"; "") | sub("[ \\t\\r\\n]+\\z"; "")) as $t'
+_SHORT_LINE = r"\\A(?i:approved)\\z"
+_LONG_LINE = rf"\\A(?i:approved) {_RECORD_ID} plan-sha256=[0-9a-f]{{64}}\\z"
 _MARKER = rf"<!-- sc:stage:plan id={_RECORD_ID} plan=[0-9a-f]{{64}} -->"
 
 COMMENTS_JQ = (
     '[.[] | (.body // "") as $b'
-    f' | ($b | test("{_LONG_LINE}")) as $long'
+    f" | {_TRIM_JQ}"
+    f' | ($t | test("{_SHORT_LINE}")) as $short'
+    f' | ($t | test("{_LONG_LINE}")) as $long'
     f' | ([$b | scan("{_MARKER}")] | first) as $m'
     " | {id, login: .user.login, user_id: .user.id, user_type: .user.type, created_at,"
-    ' matches_approval_line: ($b == "approved" or $long),'
-    ' approval_form: (if $b == "approved" then "short" elif $long then "long" else null end),'
-    ' approval_record_id: (if $long then ($b | split(" ")[1]) else null end),'
-    ' approval_hash: (if $long then ($b | split("=")[1]) else null end),'
+    " matches_approval_line: ($short or $long),"
+    ' approval_form: (if $short then "short" elif $long then "long" else null end),'
+    ' approval_record_id: (if $long then ($t | split(" ")[1]) else null end),'
+    ' approval_hash: (if $long then ($t | split("=")[1]) else null end),'
     ' plan_marker_record_id: (if $m then ($m | split(" ")[2] | ltrimstr("id=")) else null end),'
     ' plan_marker_hash: (if $m then ($m | split(" ")[3] | ltrimstr("plan=")) else null end)}]'
 )

@@ -1,0 +1,2 @@
+index_state=fresh access=mcp checked_at=2026-12-19T20:24:21Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/approval-case projectPath=/home/coder/workspaces/worktrees/IronClaude/approval-case
+index_state=fresh access=mcp checked_at=2026-12-21T19:07:08Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/approval-case projectPath=/home/coder/workspaces/worktrees/IronClaude/approval-case

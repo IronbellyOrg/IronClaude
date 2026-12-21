@@ -3,9 +3,11 @@
 The short form is ``approved``. The long form is
 ``approved <record-id> plan-sha256=<64 hex>``, with the record id
 ``ap-<issue>-plan-<first 12 hex of the plan hash>`` so it is the same for the
-same (issue, stage, plan version). Both are matched as the whole text with no
-trimming. This module returns closed result words only; it prints nothing and
-returns no file text.
+same (issue, stage, plan version). The word ``approved`` is matched in any
+letter case, and spaces, tabs and line breaks at either end of the text are
+ignored; both forms are otherwise matched as the whole text, and the record id
+and the hash (lower-case hex) must match exactly. This module returns closed
+result words only; it prints nothing and returns no file text.
 """
 
 from __future__ import annotations
@@ -15,9 +17,11 @@ from pathlib import Path
 
 from .plan_hash import PlanHashError, compute
 
+_TRIM = " \t\r\n"  # the same four characters that reads.COMMENTS_JQ trims
 SHORT = "approved"
+_SHORT = re.compile(rf"(?i:{SHORT})")
 _LONG = re.compile(
-    r"approved (ap-([1-9][0-9]*)-plan-([0-9a-f]{12})) plan-sha256=([0-9a-f]{64})"
+    r"(?i:approved) (ap-([1-9][0-9]*)-plan-([0-9a-f]{12})) plan-sha256=([0-9a-f]{64})"
 )
 
 OK = "ok"
@@ -32,7 +36,8 @@ def record_id(issue: int, plan_hash: str) -> str:
 
 def parse(text: str) -> tuple[str, str | None, str | None]:
     """Return ``("short", None, None)``, ``("long", record_id, hash)`` or ``("none", None, None)``."""
-    if text == SHORT:
+    text = text.strip(_TRIM)
+    if _SHORT.fullmatch(text):
         return ("short", None, None)
     match = _LONG.fullmatch(text)
     if match:
