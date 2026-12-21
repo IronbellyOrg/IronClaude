@@ -1,0 +1,7 @@
+collected 43040 items / 43012 deselected / 1 skipped / 28 selected
+        <Function test_pragmatic_full_style_carries_the_quote_rule_once>
+        <Function test_pragmatic_quote_rule_mutations_of_the_helper_are_caught[removed]>
+        <Function test_pragmatic_quote_rule_mutations_of_the_helper_are_caught[duplicated]>
+        <Function test_pragmatic_quote_rule_mutations_of_the_helper_are_caught[reworded]>
+        <Function test_pragmatic_quote_rule_outside_every_helper_pair_is_caught>
+============ 28/43040 tests collected (43012 deselected) in 59.24s =============

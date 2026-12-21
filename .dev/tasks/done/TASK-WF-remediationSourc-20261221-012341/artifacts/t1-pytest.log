@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1348
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 259 items
+
+tests/cli/test_pragmatic_helper.py ...............                       [  5%]
+tests/commands/test_pragmatic_plain_english.py .....                     [  7%]
+tests/commands/test_plain_language_rule.py ......................        [ 16%]
+tests/commands/test_sweep_command.py ................................... [ 29%]
+........................................................................ [ 57%]
+.....................                                                    [ 65%]
+tests/skills/test_review_prompt_overrides.py ........................... [ 76%]
+...                                                                      [ 77%]
+tests/skills/test_review_severity_rule.py .............................. [ 88%]
+.............................                                            [100%]
+
+============================= 259 passed in 5.53s ==============================
+rc=0

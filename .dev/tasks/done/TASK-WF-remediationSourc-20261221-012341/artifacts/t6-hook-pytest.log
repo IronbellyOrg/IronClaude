@@ -1,0 +1,5 @@
+PASSED tests/hooks/test_pragmatic_subagent.py::test_hook_sends_the_helper_style_inline
+PASSED tests/hooks/test_pragmatic_subagent.py::test_missing_helper_gives_no_stdout_a_stderr_message_and_exit_one
+PASSED tests/hooks/test_pragmatic_subagent.py::test_the_assertions_fail_when_the_hook_reads_the_full_style
+============================== 3 passed in 0.58s ===============================
+rc=0

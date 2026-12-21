@@ -1,0 +1,7 @@
+2590e3f9fb324b956cfeb188cfe8c7b1999e98c3 tree=none
+(The reviewed tree of this first review was not pinned at the time, so the header records tree=none; every origin below is therefore unknown.)
+
+AC marks of the A1 review (verbatim from the reviewer): T6.AC1 met (T6.AC1@tests/hooks/test_pragmatic_subagent.py:70); T6.AC2 met (T6.AC2@tests/commands/test_plain_language_rule.py); T6.AC3 met (T6.AC3@./artifacts/t6-make-checks.log); T6.AC4 met (T6.AC4@git status --short); T6.AC5 met (T6.AC5@./artifacts/t6-mypy.log); T6.AC6 unmet (T6.AC6@./artifacts/t6-make-test.log), findings F1.1 and F1.2.
+
+F1.1 sev=blocking trigger=B1 ac=T6.AC6 at=./artifacts/t6-make-test-run1.log:last-lines anchor="The full suite `make test` passes" chk=amiss=y,false=n,harm=n,constraint=n family=env-checkout-modes fix=restore mode 755 on the scripts and rerun make test first=A1 origin=unknown: Three mode tests and one settings test failed in the first make test run (scripts mode 700 on disk, 755 recorded; a machine-wide ignore file ignores settings.local.json in the test's temporary repository). None of them reads a file this task changed.
+F1.2 sev=blocking trigger=B1 ac=T6.AC6 at=./artifacts/t6-make-test-run1.log:last-lines anchor="The full suite `make test` passes" chk=amiss=y,false=n,harm=n,constraint=n family=env-dev-extra fix=install the dev extra and rerun make test first=A1 origin=unknown: Two adapter tests failed in the first make test run with "No module named ruff" because the dev extra was missing.

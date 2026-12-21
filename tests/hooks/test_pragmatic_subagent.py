@@ -67,6 +67,7 @@ def _assert_helper_delivery(result: subprocess.CompletedProcess[str]) -> None:
     # The Communication lines approved on 2026-12-11 are part of the helper style.
     assert "### REQUIRED RESPONSE STYLE. MANDATORY" in context
     assert "- Speak in PLAIN ENGLISH." in context
+    assert "quote the person's own words verbatim" in context
 
 
 def test_hook_sends_the_helper_style_inline(tmp_path: Path) -> None:
