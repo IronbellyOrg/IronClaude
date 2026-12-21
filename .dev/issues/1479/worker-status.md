@@ -41,3 +41,6 @@
 2026-12-20T22:32:37Z implement T12 live pass 1 found five stand-in and open defects (see .dev/issues/1479/proof/defects-found.md); fixed in the step files and live-session.sh; clean pass from ready running (proof/run2)
 2026-12-20T23:13:40Z implement T12 complete (live proof on clay/rt-staging-1478 in .dev/issues/1479/proof/run3; ready twice, G01 Step 8 exited, 8 handles closed, run file empty, rows 31; step-file defects fixed)
 2026-12-21T00:38:50Z implement archive done: package at .dev/tasks/done/TASK-WF-workflowSource2-20261220-181924 (FINAL pass attempt 2); next commit, push, pr-submit
+2026-12-21T00:45:42Z implement committed (438757ef2) and pushed; starting /sc:pr-submit --monitor 3
+2026-12-21T00:46:48Z PR 1565 opened as draft; engaging the merge guard
+2026-12-21T01:26:28Z PR 1565 CI green, Augment clean, 3 fix rounds pushed; one Codex thread (credential isolation of live sessions) left open as an owner decision; PR kept as draft
