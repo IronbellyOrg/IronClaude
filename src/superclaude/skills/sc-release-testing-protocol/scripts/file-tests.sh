@@ -60,9 +60,9 @@
 #   catalogue is malformed (bad_catalogue) or expands to more than 100 rows (too_many_rows),
 #   when the parent is not an open candidate parent of the login (no_parent), and when the
 #   issue type Test, the label enhancement or the helper is missing.
-#   Expansion: a group row Gnn becomes Gnn (the Tier A and B entries of its step file, run by an
-#   agent) and, when the step file at X has a '#### ' entry under '### Tier C', GnnC (the Tier C
-#   entries, run in a live session, Complexity Complex). Every other row is taken as it is, with
+#   Expansion: a group row Gnn becomes one row with the Tier A and B entries of its step file,
+#   then its Tier C entries; its Runner is live when the step file at X has a '#### ' entry under
+#   '### Tier C', else agent. Every other row is taken as it is, with
 #   the entry '#### row: <id>' of its step file. A row is human by the rule of human_rows in
 #   common.sh: its Runner line is human, its title carries '(human)' and its Complexity is Complex.
 #   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),
@@ -84,7 +84,7 @@
 #   number,author'); none: the words 'none found' and one WARN line.
 # Output  : rows prints, one stdout line each, in this order:
 #   WARN promotion_pr: ...                    only when no promotion pull request was found
-#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order (Gnn before GnnC)
+#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order
 #   orphan <id> #<n>: ...                     zero or more
 #   SET <id> #<n> ok | UNSET <id> #<n> <item>: <reason>   one SET or one or more UNSET per row
 #   ROWS filed=<a> exists=<b> orphan=<c> unset=<d>        always the last line (unset counts

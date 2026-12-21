@@ -1,0 +1,67 @@
+input_tree_sha256: b863b31013318b4d1437d1f2da3b19fcf9ed03818f6b429031eb358fddbf4de8
+file_list:
+  - path: .dev/issues/1479/design.md
+    sha256: 548884b109f1efd6fae8c059734443d68944280f2c8439cf962c0e969022e136
+  - path: .dev/issues/1479/proof/home-env.txt
+    sha256: 1f541fed160f1cb2dd5c8aa0073876ecf73e9ae188a6b404878f64e19db4fe38
+  - path: .dev/tasks/to-do/TASK-WF-workflowSource2-20261220-171408/TASK-WF-workflowSource2-20261220-171408.md
+    sha256: 44a0c4f50521f740821650c636b3b400b13a38511b3824703b4ce5e1300c803a
+  - path: .dev/tasks/to-do/TASK-WF-workflowSource2-20261220-171408/source.md
+    sha256: 0158ba58faaed6950fddec7293588a5f07e37ed799dd280075d589fa21acb6e6
+  - path: CHANGELOG.md
+    sha256: 482de189a700ce5e29d37b44e5d00d6633887ed2116c95c395f4dbffd751f6c7
+  - path: docs/designs/sc-release-testing.md
+    sha256: 7cecb2d643f311517bb7228e5281fda063a404e53a4f33e7207aa3e0975f37ae
+  - path: docs/testing/release/G01-routing-help.md
+    sha256: 6ee8aae8a6709d5d3afcaf2cddc8d0c70bfe7dc2df8dc74b1f300d3eea25a925
+  - path: docs/testing/release/G06-pr-git-closeout.md
+    sha256: cc793b652fe3531ff9ac341d457490cb4098ec37f9e49240fdc9afa1af2c4f78
+  - path: docs/testing/release/G15-freshness-hooks.md
+    sha256: fc96e3348650eebdd485c4d16f39e83f808b33b795286228084a9a7c3da97440
+  - path: docs/testing/release/G17-session-ccsession.md
+    sha256: fa6f408f79b072b2cdef9639f8b213235372342a688c9bc36033c76c23821850
+  - path: docs/testing/release/README.md
+    sha256: c64f10df6a66427b4f876ec8c8bd644581cb4fc3fd879a730a9c26b190c4cbb1
+  - path: docs/testing/release/XC-cross-cutting.md
+    sha256: 721d0ca198cee70448d776ba35238502a9b76dc827ab40cd16787e4e40f8d283
+  - path: docs/testing/release/rehearsal.md
+    sha256: 745041544c1eeb56093617052a838a17d40dcdbdac5f5964f5cec63a34711c03
+  - path: src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+    sha256: b08d05f39426fc8590a4eeb6f50e9e9f2f2d0abbf4a62f17f9775c68afcd8130
+  - path: src/superclaude/skills/sc-release-testing-protocol/refs/helpers.md
+    sha256: 3c5990ae7f11989f285fc1ad8fd2f733aa6c3b24c96e72f0f26474d42444c70e
+  - path: src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh
+    sha256: ff55bdd719805acae5ff561a154336cbefc9b6f9a505e207648f529b57478c92
+  - path: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh
+    sha256: b620bf46e93a3cc44621854bf1c4f482a07370a65b463a23a2495ef261fddcd6
+  - path: src/superclaude/skills/sc-release-testing-protocol/scripts/run-test.sh
+    sha256: 87fecfa1d47df9f43486eea1c06b4d9533f0aadf7afeb2660ec59fb721dd90cd
+  - path: tests/commands/test_release_testing_command.py
+    sha256: 9b0440e44bcb7e04278c3dbedf9ef74014bd2b94e85385e975148a0c950ccfae
+  - path: tests/pr_submit/test_merge_guard.py
+    sha256: 99f5eca8eee630dbac95a10daeab3b7cd8ebf78ba60a9ab7b92396cdf1436d51
+  - path: tests/pr_submit/test_merge_guard_scenarios.py
+    sha256: bca5070b8b9908fc8650e67df8d15f9235f0f8533319c1acc922e8a57422fd5b
+  - path: tests/pr_submit/test_set_draft_state.py
+    sha256: c48de42883bd590cc58d68208b7e6ac303b617c0089faf3054292cffcbd40907
+  - path: tests/skills/test_release_testing_build_template.py
+    sha256: 432eda566bea49b136bf3bf3665befdffdbd380f522fb54a5b5760f0295b024e
+  - path: tests/skills/test_release_testing_coverage.py
+    sha256: 3aeab8f0e1bfe6a6983a62e28fe2f3150b08c82795a9454e22ec7a9179cde02d
+  - path: tests/skills/test_release_testing_e2e_install.py
+    sha256: cf59ccefb05917834055a19ffd8681d7068a4f2f4396a6f615d3cc82cfd46714
+  - path: tests/skills/test_release_testing_file_tests.py
+    sha256: 877bc7492419151efd49f6bdd06baa16236cd29e7a0c2ec026d67b20f08384b9
+  - path: tests/skills/test_release_testing_promote.py
+    sha256: c98f74ee8824f35a7732e5fbbd480277277e7cd498ae034a726fe693d9c925e5
+  - path: tests/skills/test_release_testing_protocol.py
+    sha256: 1c8511ebab800ec5aca71af1f9803299c77481448e2dcb25ef917c07553b219e
+  - path: tests/skills/test_release_testing_record.py
+    sha256: 143b6b0dfce0e6ab44ae171d3ed93d33bccd5ce974fecec22290da8af6abe62e
+  - path: tests/skills/test_release_testing_run_test.py
+    sha256: c7e9e68c28ed1f508cb6cfc473e8ba93a22fbc0752a7e5edf97ee763f431a91c
+  - path: tests/skills/test_release_testing_step_files.py
+    sha256: d26dc558ec738656e7a1e5dbc8f795de4a5f34acf6ab4fe2f1a93d9df2d4a3c8
+  - path: tests/skills/test_release_testing_templates.py
+    sha256: 12a275f17f0e3d4a6dfe1d109096b2e586a9a5d4288c2b68e7a5616c1168e09a
+file_count: 32

@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder /tmp/d05/plain --shell --line 'cd /tmp/d05/plain && env -u CLAUDE_CONFIG_DIR HOME=/tmp/d05/home claude; exit' --out 02-step8-screen-1.txt
+LIVE idle terminal=term_315cd76d-ab53-4f59-99b4-068a4514800b screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run4/02-step8-screen-1.txt
+exit=0

@@ -1,0 +1,3 @@
+$ live-session.sh send --environment rt-staging-1478 --terminal term_6991e006-725f-48ab-afe7-9143bc058cbb --line '/sc:recommend "Rename the parameter tz_offest to tz_offset in src/utils/timefmt.py (3 uses)" --minstar 10' --out g01-4-step11-screen.txt
+LIVE idle terminal=term_6991e006-725f-48ab-afe7-9143bc058cbb screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/g01-4-step11-screen.txt
+exit=0

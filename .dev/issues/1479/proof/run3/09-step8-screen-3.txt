@@ -1,0 +1,18 @@
+handle: term_21e65fbf-8731-4041-ab41-8fe3f3aa078d
+status: running
+source: screen
+cursor: 58
+oldest cursor: 0
+latest cursor: 58
+
+claude: ccsession-orca not found, starting claude without session naming
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Accessing workspace:
+ /tmp/d05/plain
+ Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source
+ project, or work from your team). If not, take a moment to review what's in this folder first.
+ Claude Code'll be able to read, edit, and execute files here.
+ Files here can run code and change settings without asking. Security guide
+ ❯ No, exit
+   Yes, I trust this folder
+ enter to confirm · esc to cancel

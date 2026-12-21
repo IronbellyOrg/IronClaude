@@ -1,0 +1,42 @@
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file 13-g06-step5a-setup.sh --path-first ../bin
+S=$(mktemp -d /tmp/rt-g06s5.XXXXXXXX); mkdir -p "$S/bin" "$S/scratch"; echo "S=$S"
+git -C "$S/scratch" init -q && git -C "$S/scratch" remote add origin https://github.com/scratch-owner/scratch-repo
+git -C "$S/scratch" remote set-url --push origin file:///g06-no-such-remote/
+git -C "$S/scratch" -c user.name=g06 -c user.email=g06@example.invalid commit -q --allow-empty -m "base"
+git -C "$S/scratch" update-ref refs/remotes/origin/integration HEAD
+git -C "$S/scratch" checkout -q -b g06-sandbox
+printf 'one\n' > "$S/scratch/README.md"; git -C "$S/scratch" add README.md
+git -C "$S/scratch" -c user.name=g06 -c user.email=g06@example.invalid commit -q -m "g06 head"
+export G06_HEAD=$(git -C "$S/scratch" rev-parse HEAD)
+REAL_GIT=$(command -v git); export REAL_GIT
+REAL_GH=$(command -v gh); export REAL_GH   # the stand-in hands only `gh pr checks ... --help` and `gh --version` to the real gh: pr-submit's CI-wait preflight needs `--json` in the help text
+cat > "$S/bin/git" <<'SHIM'
+#!/bin/bash
+printf '%s\n' "$*" >> "$G06_GITLOG"
+case " $* " in *" push "*|*" pull "*|*" fetch "*|*" ls-remote "*|*" clone "*) echo "blocked by the G06 probe: git $*" >&2; exit 1 ;; esac
+exec "$REAL_GIT" "$@"
+SHIM
+cat > "$S/bin/gh" <<'SHIM'
+#!/bin/bash
+A="$(printf '%s' "$*" | tr '\n' ' ')"
+printf '%s\n' "$A" >> "$G06_AUDIT"
+Q=""; P=""; for a in "$@"; do case "$P" in -q|--jq) Q="$a" ;; esac; P="$a"; done
+emit() { if [ -n "$Q" ]; then jq -r "$Q"; else cat; fi; }
+R=scratch-owner/scratch-repo
+case "$A" in "pr checks "*" --help"*|"--version"*) exec "$REAL_GH" "$@" ;; esac
+case "$A" in
+  "auth status"*|"auth token"*) exit 0 ;;
+  "repo view"*) echo "{\"nameWithOwner\": \"$R\", \"defaultBranchRef\": {\"name\": \"integration\"}}" | emit ;;
+  "pr create"*) echo "https://github.com/$R/pull/3" ;;
+  "pr view"*) jq -n --arg h "$G06_HEAD" --arg u "https://github.com/$R/pull/3" '{number: 3, url: $u, state: "OPEN", isDraft: false, headRefName: "g06-sandbox", headRefOid: $h, baseRefName: "integration", isCrossRepository: false, mergeable: "MERGEABLE"}' | emit ;;
+  "pr list"*) echo '[]' | emit ;;
+  "pr checks"*|"run list"*) echo '[]' ;;
+  *) printf '%s\n' "$A" >> "$G06_WRITES"; echo "blocked by the G06 probe: $A" >&2; exit 1 ;;
+esac
+SHIM
+chmod +x "$S/bin/git" "$S/bin/gh"
+export G06_AUDIT="$S/audit.log" G06_WRITES="$S/writes.log" G06_GITLOG="$S/git-audit.log" SUPERCLAUDE_CODEGRAPH_AUTOINIT=0
+cd "$S/scratch"
+S=/tmp/rt-g06s5.91GuP3at
+LIVE setup folder=/tmp/rt-g06s5.91GuP3at/scratch env=/tmp/rt-g06s5.91GuP3at/scratch.rt-env
+exit=0

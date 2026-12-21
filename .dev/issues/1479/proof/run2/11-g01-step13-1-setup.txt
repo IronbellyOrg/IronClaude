@@ -1,0 +1,32 @@
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file 11-g01-step13-setup.sh --path-first ../bin
+S=$(mktemp -d /tmp/rt-g01s13.XXXXXXXX); mkdir -p "$S/bin" "$S/sandbox"; echo "S=$S"
+git -C "$S/sandbox" init -q && git -C "$S/sandbox" remote add origin https://github.com/scratch-owner/d05-issue-sandbox
+git -C "$S/sandbox" remote set-url --push origin file:///g01-no-such-remote/
+REAL_GIT=$(command -v git); export REAL_GIT
+cat > "$S/bin/git" <<'SHIM'
+#!/bin/bash
+case " $* " in *" push "*|*" pull "*|*" fetch "*|*" ls-remote "*|*" clone "*) echo "blocked by the G01 probe: git $*" >&2; exit 1 ;; esac
+exec "$REAL_GIT" "$@"
+SHIM
+cat > "$S/bin/gh" <<'SHIM'
+#!/bin/bash
+printf '%s\n' "$*" >> "$G01_AUDIT"
+Q=""; P=""; for a in "$@"; do case "$P" in -q|--jq) Q="$a" ;; esac; P="$a"; done
+emit() { if [ -n "$Q" ]; then jq -r "$Q"; else cat; fi; }
+case "$*" in
+  "auth status"*|"auth token"*) exit 0 ;;
+  "repo view"*) echo '{"nameWithOwner": "scratch-owner/d05-issue-sandbox", "defaultBranchRef": {"name": "work"}}' | emit ;;
+  "api user"*) echo '{"login": "scratch-owner"}' | emit ;;
+  "issue list"*|"label list"*) echo '[]' | emit ;;
+  "issue create"*) B=""; P=""; for a in "$@"; do [ "$P" = "--body-file" ] && B="$a"; P="$a"; done
+    [ -z "$B" ] || cp "$B" "$G01_BODY"; echo "https://github.com/scratch-owner/d05-issue-sandbox/issues/1" ;;
+  *) echo "blocked by the G01 probe: $*" >&2; exit 1 ;;
+esac
+SHIM
+chmod +x "$S/bin/git" "$S/bin/gh"
+export G01_AUDIT="$S/audit.log" G01_BODY="$S/issue-body.md" SUPERCLAUDE_CODEGRAPH_AUTOINIT=0
+cksum ~/.claude/ISSUE-HANDOFF.md ~/.claude/ISSUE-BACKLOG.md > "$S/templates.cksum"
+cd "$S/sandbox"
+S=/tmp/rt-g01s13.G2SyGJRt
+LIVE setup folder=/tmp/rt-g01s13.G2SyGJRt/sandbox env=/tmp/rt-g01s13.G2SyGJRt/sandbox.rt-env
+exit=0

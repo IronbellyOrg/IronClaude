@@ -1,0 +1,42 @@
+$ live-session.sh ready --workspace clay/rt-staging-1478 --environment rt-staging-1478 --head 85cb8f4683c3ce3a127635eb722e82a5af2fd3c6 --version stg-85cb8f4683c3-50503702027-1
+Output: coder_env.workspace_owner_roles: Refresh complete [id=8e6d7714-2371-4d4b-b331-b047e372c581]
+Output: module.claude_code[0].coder_app.claude-code: Refresh complete [id=c07d6dd5-fbb1-4ce7-af2e-e2124ebe7954]
+Output: module.orca[0].coder_script.orca_stop: Refresh complete [id=f8b6d826-8826-44bc-a943-333c939cf8e8]
+Output: coder_env.repo_url: Refresh complete [id=55825e39-5595-486d-86fd-0ea7700a323c]
+Output: module.orca[0].coder_app.orca_pair: Refresh complete [id=91df5f4b-2369-4534-bfa3-5103f72f1701]
+Output: module.orca[0].coder_app.orca: Refresh complete [id=33bf9138-0623-4440-a798-a16727ed54c3]
+Output: coder_script.bmad_first_use_stub[0]: Refresh complete [id=f1c6bd2d-f634-4822-9032-12c33daab2eb]
+Output: coder_env.codex_base_url: Refreshing state... [id=b3602522-a605-4630-8299-d689b0d229fc]
+Output: coder_env.codex_base_url: Refresh complete [id=b3602522-a605-4630-8299-d689b0d229fc]
+Output: docker_image.workspace: Refresh complete [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+Output: docker_container.workspace: Refreshing state... [id=0ff629fd56f7e99ad954d912edb315dd56745d1f7c79f502c28437605cf3504c]
+Output: docker_container.workspace: Refresh complete [id=0ff629fd56f7e99ad954d912edb315dd56745d1f7c79f502c28437605cf3504c]
+Output: coder_agent.main: Drift detected (update)
+Output: docker_container.workspace: Drift detected (update)
+Output: docker_image.workspace: Plan to replace
+Output: docker_container.workspace: Plan to replace
+Output: Plan: 2 to add, 0 to change, 2 to destroy.
+Output: Resource replacements:
+Output:   -/+ docker_container.workspace (replace)
+Output:       ~ env: (sensitive value) -> (sensitive value) (forces replacement)
+Output:       ~ image: "coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062" -> "coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892" (forces replacement)
+Output:   -/+ docker_image.workspace (replace)
+Output:       ~ name: "coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062" -> "coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892" (forces replacement)
+Output:       ~ triggers: {"image_inputs":"1e7744e7ccb0c06219ddffa5a6b19f5d121fa9a13661ed466a6d3da8772381c9"} -> {"image_inputs":"02ed837ea4135892dbb1c3ade6efc51118ca85a54e756d4815f132bbd39e1e02"} (forces replacement)
+Output: 
+Output: Terraform 1.17.2
+Output: docker_image.workspace: Plan to replace
+Output: docker_container.workspace: Plan to replace
+Output: docker_container.workspace: Destroying... [id=0ff629fd56f7e99ad954d912edb315dd56745d1f7c79f502c28437605cf3504c]
+Output: docker_container.workspace: Destruction complete after 6s
+Output: docker_image.workspace: Destroying... [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+Output: docker_image.workspace: Destruction complete after 0s
+Output: docker_image.workspace: Creating...
+Output: docker_image.workspace: Creation complete after 0s [id=sha256:f2bb2b4fa8bf3cf0d2ce7b69a6db8b12d2e7e2bc6e347528263d0451cf9c6589coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892]
+Output: docker_container.workspace: Creating...
+Output: docker_container.workspace: Creation complete after 1s [id=ba308b06897ae437a25e911ab6ab050f5d91aa9afb610c686bd610df2e003d6f]
+Output: Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+Output: Outputs: 0
+Output: 
+LIVE ready workspace=clay/rt-staging-1478 head=85cb8f4683c3ce3a127635eb722e82a5af2fd3c6 version=stg-85cb8f4683c3-50503702027-1
+exit=0

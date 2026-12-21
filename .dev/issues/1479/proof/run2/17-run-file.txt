@@ -1,0 +1,2 @@
+$ cat ${XDG_STATE_HOME:-$HOME/.local/state}/rt-live/rt-staging-1478.handles   # the run file, empty when every handle was closed
+(end of file)

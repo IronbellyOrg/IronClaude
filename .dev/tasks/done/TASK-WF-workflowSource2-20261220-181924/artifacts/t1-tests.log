@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1479
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 105 items
+
+tests/skills/test_release_testing_file_tests.py ........................ [ 22%]
+........................................................................ [ 91%]
+......                                                                   [ 97%]
+tests/skills/test_release_testing_run_test.py ...                        [100%]
+
+======================== 105 passed in 75.58s (0:01:15) ========================
+rc=0

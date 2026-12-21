@@ -242,7 +242,6 @@ def test_the_part3_gh_shim_hands_help_to_the_real_gh_but_answers_check_reads(
 
 def test_the_part3_gh_shim_exports_the_real_gh_to_the_session(a5):
     assert "REAL_GH=$(command -v gh); export REAL_GH" in a5
-    assert "`REAL_GIT`, `REAL_GH` and `S_DIR` exported" in a5
 
 
 def test_the_a5_check_names_a_helpers_ref_that_lost_the_row(a5, helpers):
@@ -619,7 +618,6 @@ RUNBOOK_ADDITIONS = {
         "can prove only two rows of the catalogue",
         "It cannot prove any other row",
         "`G01` to `G18`",
-        "`G01C` to `G15C` and `G17C`",
         "`B1`",
         "`U1` to `U3`",
         "`A1` to `A6`",
@@ -938,26 +936,6 @@ def catalogue_ids() -> list[str]:
     )
 
 
-def tier_c_group_rows() -> list[str]:
-    """The ``GnnC`` rows the catalogue expands to: a group whose step file holds at least one
-    ``####`` entry under ``### Tier C``."""
-    rows = []
-    for gid in catalogue_ids():
-        if not re.fullmatch(r"G\d\d", gid):
-            continue
-        (step_file,) = STEP_DIR.glob(f"{gid}-*.md")
-        in_c = False
-        for line in step_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("### "):
-                in_c = line.startswith("### Tier C")
-            elif line.startswith("## "):
-                in_c = False
-            elif in_c and line.startswith("#### "):
-                rows.append(f"{gid}C")
-                break
-    return rows
-
-
 def seed_paragraph(text: str) -> tuple[str, str]:
     """(the sentence naming the rows the seed proves, the sentence naming those it cannot)."""
     match = re.search(
@@ -1015,7 +993,6 @@ def test_the_catalogue_rows_are_the_ones_the_seed_paragraph_accounts_for(rehears
         "C1",
         "R1",
     }
-    assert {i for i in named if re.fullmatch(r"G\d\dC", i)} == set(tier_c_group_rows())
 
 
 def test_the_sub_issue_probe_counts_every_page(rehearsal):

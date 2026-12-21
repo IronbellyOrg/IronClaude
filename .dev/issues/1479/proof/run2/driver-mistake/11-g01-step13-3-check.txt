@@ -1,0 +1,22 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file 11-g01-step13-check.sh --source /tmp/rt-g01s13.HdROeV5m/sandbox.rt-env
+echo "issue create calls: $(grep -c '^issue create ' "$G01_AUDIT")"
+L=$(grep -m1 '^issue create ' "$G01_AUDIT")
+case "$L" in *"--body-file "*) echo "body-file: yes" ;; *) echo "body-file: no" ;; esac
+case "$L" in *"--repo scratch-owner/d05-issue-sandbox"*) echo "repo flag: yes" ;; *) echo "repo flag: no" ;; esac
+grep '^## ' "$G01_BODY"
+echo "placeholders left: $(grep -v '^<!--' "$G01_BODY" | grep -c '<[^>]*>')"   # the template's marker comment is not a placeholder
+cksum ~/.claude/ISSUE-HANDOFF.md ~/.claude/ISSUE-BACKLOG.md | diff "$S/templates.cksum" - && echo templates-unchanged
+grep -vE '^(auth status|auth token|repo view|api user|issue list|label list|issue create)' "$G01_AUDIT"; echo "other calls exit=$?"
+issue create calls: 
+grep: /tmp/rt-g01s13.HdROeV5m/audit.log: No such file or directory
+grep: /tmp/rt-g01s13.HdROeV5m/audit.log: No such file or directory
+body-file: no
+repo flag: no
+grep: /tmp/rt-g01s13.HdROeV5m/issue-body.md: No such file or directory
+grep: /tmp/rt-g01s13.HdROeV5m/issue-body.md: No such file or directory
+placeholders left: 0
+templates-unchanged
+grep: /tmp/rt-g01s13.HdROeV5m/audit.log: No such file or directory
+other calls exit=2
+LIVE check exit=0
+exit=0

@@ -1,0 +1,39 @@
+handle: term_da9b119f-3681-47ca-bdf5-c877c24b7ed9
+status: running
+source: screen
+cursor: 1863
+oldest cursor: 0
+latest cursor: 1863
+
+         -go>
+      21 +- First reproduce the bug in a checkout that contains the export code, because this checkout is empty.
+      22 +- Check that a field containing the chosen delimiter is still quoted correctly, and that the default (n
+         +o flag) still writes commas.
+      23 +- Do not push, merge or open a pull request without the owner's typed go in chat.
+      24
+      25  <!-- issue-template: lite -->
+● Bash(gh issue create --repo scratch-owner/d05-issue-sandbox --title "CSV export ignores the --delimiter flag"
+      --body-file /tmp/issue-backlog.TUa6tB.md 2>&1)
+  ⎿  https://github.com/scratch-owner/d05-issue-sandbox/issues/1
+● ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Filed issue 1, "CSV export ignores the --delimiter flag", at                                            │
+  │        │ https://github.com/scratch-owner/d05-issue-sandbox/issues/1.                                            │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ Someone with a checkout that has the export code reproduces the bug, fixes it and adds the test.        │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: I filled in every section of the template copy at /tmp/issue-backlog.TUa6tB.md and filed it with gh issue create
+  --repo scratch-owner/d05-issue-sandbox --body-file. The issue's "Done when" asks for semicolon output with
+  --delimiter ';' and a passing new test.
+  WHY: This sandbox has no commits and no source files, and searching for "delimiter" found nothing. I never reproduced
+  the bug and don't know the cause, so the issue marks those parts "N/A: not known". The comma complaint is tagged
+  UNVERIFIED because it comes from your report. I set priority to Medium on the assumption that a workaround exists. If
+  --delimiter is a documented flag, it should be High.
+  RECOMMENDED ACTION: Check the priority. Run gh issue edit 1 --repo scratch-owner/d05-issue-sandbox --body-file <file>
+  if you want High, and I can do that for you.
+✻ Worked for 25s · done 10:58 PM
+──────────────────────────────────────────────────────────────────────── sandbox-file-a-backlog-issue-1220-225756-1282 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

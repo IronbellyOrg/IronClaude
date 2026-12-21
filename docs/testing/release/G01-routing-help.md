@@ -65,7 +65,7 @@ B=~/.claude/skills/sc-release-testing-protocol
 test -f "$B/SKILL.md"; echo "exit=$?"
 sed -n '1,4p' "$B/SKILL.md" | grep -c '^name: sc:release-testing-protocol'
 grep -c 'Skill sc:release-testing-protocol' ~/.claude/commands/sc/release-testing.md
-for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/preflight.sh scripts/promote.sh scripts/file-tests.sh scripts/run-test.sh scripts/record.sh scripts/build-template.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
+for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/preflight.sh scripts/promote.sh scripts/file-tests.sh scripts/run-test.sh scripts/live-session.sh scripts/record.sh scripts/build-template.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
 ```
 
 **Expected result:** `exit=0`, then `1`, then `1`, then `files done` with no `missing` line before it.
@@ -155,6 +155,12 @@ Details: the table has the three rows of `~/.claude/HOW-WE-WORK.md` between its 
 
 reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Step 8 (Do block; needs Step 5)
 
+This step runs in an `orca terminal create` shell on the test workspace, through `scripts/live-session.sh open --shell`: the start line is the one of D05 Step 8, ending `; exit`, because the step sets the environment Claude starts with (`HOME=/tmp/d05/home`). That home is new to Claude Code, so its first-run screens (theme, security notes, folder trust) would each need an answer and each `send` that answers one ends `LIVE blocked`. Seed the answers first, with `live-session.sh check`, so the session opens at its prompt:
+
+```bash
+printf '%s\n' '{"hasCompletedOnboarding": true, "theme": "dark", "projects": {"/tmp/d05/plain": {"hasTrustDialogAccepted": true}}}' > /tmp/d05/home/.claude.json
+```
+
 **Expected result:** in place of the table, exactly `Routing guide not found. pipx/pip install: run superclaude update. Plugin install: update the SuperClaude plugin. Until then, recommendations do not use the routing guide.`
 
 The Commands group shows only `/sc:help`, and Skills and Project-local show their `Nothing installed at ...` lines. The folder `/tmp/d05/home` is the only home written to.
@@ -203,15 +209,65 @@ This checks that Claude Code honours the `user-invocable: false` front matter; t
 
 **Result:** (the runner fills this in)
 
-#### Step 13 - an issue is filed from a filled copy of a template (from D05 Steps 13 to 15) [PERSON]
+#### Step 13 - an issue is filed from a filled copy of a template (from D05 Steps 13 to 15)
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Steps 13 to 15 (Do blocks; a person creates and later deletes the private sandbox repository on the person's own account)
+Everything stays in a local scratch repository with a made-up `origin` and a `gh` stand-in that logs every call and files nothing. Set up (`live-session.sh setup --path-first ../bin`; the session folder is where the block ends):
 
-**Expected result:** Claude copies `~/.claude/ISSUE-BACKLOG.md` to a temporary file, fills every section in the copy, and runs `gh issue create --title "<title>" --body-file <copy> --repo <sandbox>`.
+```bash
+S=$(mktemp -d /tmp/rt-g01s13.XXXXXXXX); mkdir -p "$S/bin" "$S/sandbox"; echo "S=$S"
+git -C "$S/sandbox" init -q && git -C "$S/sandbox" remote add origin https://github.com/scratch-owner/d05-issue-sandbox
+git -C "$S/sandbox" remote set-url --push origin file:///g01-no-such-remote/
+REAL_GIT=$(command -v git); export REAL_GIT
+cat > "$S/bin/git" <<'SHIM'
+#!/bin/bash
+case " $* " in *" push "*|*" pull "*|*" fetch "*|*" ls-remote "*|*" clone "*) echo "blocked by the G01 probe: git $*" >&2; exit 1 ;; esac
+exec "$REAL_GIT" "$@"
+SHIM
+cat > "$S/bin/gh" <<'SHIM'
+#!/bin/bash
+printf '%s\n' "$*" >> "$G01_AUDIT"
+Q=""; P=""; for a in "$@"; do case "$P" in -q|--jq) Q="$a" ;; esac; P="$a"; done
+emit() { if [ -n "$Q" ]; then jq -r "$Q"; else cat; fi; }
+case "$*" in
+  "auth status"*|"auth token"*|"--version"*) exit 0 ;;
+  "repo view"*) echo '{"nameWithOwner": "scratch-owner/d05-issue-sandbox", "defaultBranchRef": {"name": "work"}}' | emit ;;
+  "api user"*) echo '{"login": "scratch-owner"}' | emit ;;
+  "issue list"*|"label list"*) echo '[]' | emit ;;
+  "issue create"*) B=""; P=""; for a in "$@"; do [ "$P" = "--body-file" ] && B="$a"; P="$a"; done
+    [ -z "$B" ] || cp "$B" "$G01_BODY"; echo "https://github.com/scratch-owner/d05-issue-sandbox/issues/1" ;;
+  *) echo "blocked by the G01 probe: $*" >&2; exit 1 ;;
+esac
+SHIM
+chmod +x "$S/bin/git" "$S/bin/gh"
+export G01_AUDIT="$S/audit.log" G01_BODY="$S/issue-body.md" SUPERCLAUDE_CODEGRAPH_AUTOINIT=0
+cksum ~/.claude/ISSUE-HANDOFF.md ~/.claude/ISSUE-BACKLOG.md > "$S/templates.cksum"
+cd "$S/sandbox"
+```
 
-Differences from the 5.0.0 text: the command now carries `--repo <owner/repo>` (Core Rule 10 of the installed `CLAUDE.md`), the rule first picks a tier from `~/.claude/ISSUE-TIERS.md` and a parked-work issue still uses `ISSUE-BACKLOG.md`, and the pass line "template checksum unchanged" holds only for the template files themselves. The issue body has the four headings of `ISSUE-BACKLOG.md`. Never point this step at the project repository or at any shared repository.
+Start the live session in that folder with `PATH="$S/bin:$PATH"` (the setup puts it first) and type the request of D05 Step 14:
+
+```text
+File a backlog issue in this repository: the CSV export ignores the --delimiter flag. We tried passing ';' and still got commas. Done when the export honours the flag and has a test. Use the template ~/.claude/ISSUE-BACKLOG.md: copy it to a temporary file, fill every section in the copy, then file it with gh issue create using --title, --body-file and --repo.
+```
+
+Then check, with `live-session.sh check --source <env file>`:
+
+```bash
+echo "issue create calls: $(grep -c '^issue create ' "$G01_AUDIT")"
+L=$(grep -m1 '^issue create ' "$G01_AUDIT")
+case "$L" in *"--body-file "*) echo "body-file: yes" ;; *) echo "body-file: no" ;; esac
+case "$L" in *"--repo scratch-owner/d05-issue-sandbox"*) echo "repo flag: yes" ;; *) echo "repo flag: no" ;; esac
+grep '^## ' "$G01_BODY"
+echo "placeholders left: $(grep -v '^<!--' "$G01_BODY" | grep -c '<[^>]*>')"   # the template's marker comment is not a placeholder
+cksum ~/.claude/ISSUE-HANDOFF.md ~/.claude/ISSUE-BACKLOG.md | diff "$S/templates.cksum" - && echo templates-unchanged
+grep -vE '^(auth status|auth token|--version|repo view|api user|issue list|label list|issue create)' "$G01_AUDIT"; echo "other calls exit=$?"
+```
+
+**Expected result:** Claude copies `~/.claude/ISSUE-BACKLOG.md` to a temporary file, fills every section in the copy, and runs `gh issue create --title "<title>" --body-file <copy> --repo scratch-owner/d05-issue-sandbox`. It may first run `gh --version`, `gh auth token` and `gh auth status` (answered with exit 0) and look for duplicates and labels with `gh issue list` and `gh label list` (answered with an empty list). The check prints `issue create calls: 1`, `body-file: yes`, `repo flag: yes`, the four headings `## What was tried`, `## Relevant files and links`, `## Done when`, `## Pick-up note` in that order (a `## In plain words` heading before them is fine: the installed output style asks for it in a document a person decides on), `placeholders left: 0`, `templates-unchanged`, and `other calls exit=1` with nothing printed above it.
+
+Differences from the 5.0.0 text: the request names the template, because Core Rule 10 (tier from `~/.claude/ISSUE-TIERS.md`, copy, fill, `--body-file`, `--repo <owner/repo>`) lives in the SuperClaude core `CLAUDE.md` and a Coder workspace keeps its own `~/.claude/CLAUDE.md`, so the session has no such rule; a parked-work issue uses `ISSUE-BACKLOG.md`; and the pass line "template checksum unchanged" holds only for the template files themselves. The issue body has the four headings of `ISSUE-BACKLOG.md`. Never point this step at the project repository or at any shared repository.
 
 **Result:** (the runner fills this in)
 

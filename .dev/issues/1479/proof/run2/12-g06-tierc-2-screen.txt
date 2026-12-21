@@ -1,0 +1,39 @@
+handle: term_cd1af361-4967-4a25-8061-081c019f066d
+status: running
+source: screen
+cursor: 817
+oldest cursor: 0
+latest cursor: 817
+
+  ⎿  * master
+     a713602 fixture
+● ┌────────┬─────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                 Result                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Checked the repo: one branch (master), one commit (fixture), no remote. │
+  ├────────┼─────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ Your answer to the question below.                                      │
+  └────────┴─────────────────────────────────────────────────────────────────────────┘
+  WHAT: I stopped without opening a PR. The command needs a PR target, and I couldn't find one. You gave only --monitor
+  0 --max-rounds 7, with no --head, --title, --body or --pr <N>. This repo also has no origin remote and no branch other
+  than master, so there is no repo to open a PR on.
+  WHY: The protocol builds the target repo from origin's URL and checks every PR against it. With no origin, the PR
+  can't be opened or confirmed. Nothing was created or changed.
+  DECISION NEEDED: How do you want to proceed with /sc:pr-submit?
+  Category: fact
+  Context: git remote -v printed nothing and git branch -a lists only master. The git status snapshot names main as the
+  main branch, but no main exists locally. The command also had no head branch, title or body.
+  Evidence: none (I ran git remote -v; git branch -a; git log --oneline -3 in /tmp/rt-g06c.tNXsqS2J. I did not look for
+  a remote configured outside git.)
+  Recommend: none (I can't tell which repo and branch you meant)
+  Options:
+  - Add the remote and a feature branch: you tell me the origin URL (or run git remote add origin <url> yourself), and a
+    head branch with a title and body. I then re-run /sc:pr-submit --monitor 0 --head <branch> --title "..." --body
+    "...".
+  - Attach to an existing PR: you give me --pr <N> and the origin URL. I re-run against that PR.
+  - Stop here: nothing changes.
+✻ Brewed for 12s · done 10:41 PM
+─────────────────────────────────────────────────────────────── rt-g06c-tNXsqS2J-sc-pr-submit-monitor-1220-224110-3bfc ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

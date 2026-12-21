@@ -1,0 +1,42 @@
+handle: term_a2d911b1-bbac-4d89-b4fc-122f770122f4
+status: running
+source: screen
+cursor: 7923
+oldest cursor: 5923
+latest cursor: 7923
+warning: older output is no longer retained
+
+  Not set (the issue doesn't exist, so these would also have been skipped):
+  - not applied: label missing in repo: enhancement
+  - not set: issue type Feature: type missing in repo
+  - not set: field Complexity Simple: field not found in org
+  Files kept: .dev/issues/draft-20261220-224309-document-how-the-skill-treats-the-plante/. It holds issue-body.md,
+  draft-notes.md, flags.md, related-issues.md and scout.md. Nothing under .dev/issues/ was staged or committed.
+  status: failed
+  mode: create
+  issue_number: null
+  issue_url: null
+  dir: .dev/issues/draft-20261220-224309-document-how-the-skill-treats-the-plante/
+  clickup_status: null
+  labels_applied: []
+  labels_missing: [enhancement]
+  next_steps_path: null
+  issue_type: null
+  complexity_field: null
+  classification_missing: [issue type Feature: type missing in repo, field Complexity Simple: field not found in org]
+  duplicate_of: []
+  overlap_with: []
+  related_comment_url: null
+  dependencies_recorded: []
+  prepare: not_requested
+  prepare_not_set: []
+  STOP E-CREATE-FAILED: gh issue create --repo scratch-owner/scratch-repo exited 1 with "blocked by the A5 probe".
+  My recommendation: Find out what the "A5 probe" block is. If you want the issue filed, re-run the same command once it
+  allows the write, and the kept draft folder is reused.
+  - Yes, re-run after you lift the block: I post the same issue and report its link.
+  - No: the draft stays on disk and nothing is posted.
+✻ Churned for 3m 26s · done 10:46 PM
+──────────────────────────────────────────────────────────────────── scratch-sc-issue-create-document-1220-224253-0823 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · /tasks to see subagents

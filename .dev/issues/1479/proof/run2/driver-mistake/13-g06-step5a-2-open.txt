@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder $(mktemp -d /tmp/rt-g06s5.XXXXXXXX); mkdir -p "$S/bin" "$S/scratch"; echo "S=$S"/scratch --line '/sc:pr-submit --monitor 0 --head g06-sandbox --base integration --title "test(g06): sandbox, do not merge" --body "Sandbox pull request of release test G06 Step 5."' --out 13-g06-step5a-2-screen.txt
+LIVE refuse orca_failed: orca repo add failed for $(mktemp -d /tmp/rt-g06s5.XXXXXXXX); mkdir -p "$S/bin" "$S/scratch"; echo "S=$S"/scratch
+exit=1

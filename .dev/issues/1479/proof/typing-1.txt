@@ -1,0 +1,60 @@
+$ coder ssh clay/rt-staging-1478 -- 'mkdir -p /tmp/rt-probe-1479/.claude && git -C /tmp/rt-probe-1479 init -q && echo {"env":{"SUPERCLAUDE_CODEGRAPH_AUTOINIT":"0"}} > /tmp/rt-probe-1479/.claude/settings.local.json'
+{"env":{"SUPERCLAUDE_CODEGRAPH_AUTOINIT":"0"}}
+exit=0
+$ orca repo add --path /tmp/rt-probe-1479 --kind folder --environment rt-staging-1478 --json
+{
+  "id": "da254e4a-78b8-45ff-b360-00a93d189c44",
+  "ok": true,
+  "result": {
+    "repo": {
+      "id": "1318df56-5e63-48dc-ae9a-9600a4fc9389",
+      "path": "/tmp/rt-probe-1479",
+      "displayName": "rt-probe-1479",
+      "badgeColor": "#737373",
+      "addedAt": 1797781844362,
+      "kind": "folder",
+      "gitUsername": "",
+      "hookSettings": {
+        "mode": "auto",
+        "setupRunPolicy": "run-by-default",
+        "setupAgentStartupPolicy": "start-immediately",
+        "scripts": {
+          "setup": "",
+          "archive": ""
+        }
+      }
+    }
+  },
+  "_meta": {
+    "runtimeId": "6f1cad12-ad76-4d94-a55c-a1588449e18f"
+  }
+}
+exit=0
+$ orca agent launch --agent claude --worktree path:/tmp/rt-probe-1479 --surface terminal --prompt 'Reply with the single word ONE and nothing else.' --environment rt-staging-1478 --json
+{
+  "id": "cf115de6-9c9a-43ae-ac60-290b6342d72b",
+  "ok": true,
+  "result": {
+    "outcome": {
+      "kind": "terminal",
+      "handle": "term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8",
+      "paneKey": "093036f4-c027-4455-9686-d72ac2a8f17d:0335cbc0-8cfd-4550-95af-fe35cc48d95d"
+    },
+    "worktreeId": "1318df56-5e63-48dc-ae9a-9600a4fc9389::/tmp/rt-probe-1479",
+    "receipt": {
+      "mode": "terminal",
+      "preferred": "terminal",
+      "reason": "requested",
+      "detail": "Started a terminal agent, as requested."
+    },
+    "prompt": {
+      "delivery": "submit",
+      "outcome": "handed-to-terminal"
+    },
+    "operationId": "1797781844939-9abc85834d38499a9deb13f206202480"
+  },
+  "_meta": {
+    "runtimeId": "6f1cad12-ad76-4d94-a55c-a1588449e18f"
+  }
+}
+exit=0

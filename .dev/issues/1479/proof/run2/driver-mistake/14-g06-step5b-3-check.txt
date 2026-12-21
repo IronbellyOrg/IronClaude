@@ -1,0 +1,13 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g06-5-check.sh --source /tmp/rt-g06s5.gjuTg9rK/scratch.rt-env
+pr create calls: 0
+has --repo scratch-owner/scratch-repo: no
+has --base integration: no
+grep: /tmp/rt-g06s5.gjuTg9rK/audit.log: No such file or directory
+has --head g06-sandbox: no
+draft flag: no
+monitor folder exit=1
+refused writes: 0
+git writes: 0
+head unchanged exit=1
+LIVE check exit=0
+exit=0

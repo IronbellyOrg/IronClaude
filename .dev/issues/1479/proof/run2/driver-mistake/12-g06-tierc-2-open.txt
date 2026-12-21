@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder $(mktemp -d /tmp/rt-g06c.XXXXXXXX); echo "S=$S" --line '/sc:pr-submit --monitor 0 --max-rounds 7' --out 12-g06-tierc-2-screen.txt
+LIVE refuse orca_failed: orca repo add failed for $(mktemp -d /tmp/rt-g06c.XXXXXXXX); echo "S=$S"
+exit=1
