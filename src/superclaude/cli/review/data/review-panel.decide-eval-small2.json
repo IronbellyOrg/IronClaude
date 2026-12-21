@@ -1,0 +1,12 @@
+{
+  "schema": "review-panel/1",
+  "template_id": "decide-eval-small2",
+  "version": "1.0.0",
+  "description": "Decide eval arm: two seats on Tier 3, one fixed anchor and one random seat.",
+  "distinct_across_slots": true,
+  "apply_to": ["first"],
+  "slots": [
+    {"slot_id": "t3a", "tier": "tier3", "count": 1, "strategy": "fixed"},
+    {"slot_id": "t3b", "tier": "tier3", "count": 1, "strategy": "random"}
+  ]
+}
