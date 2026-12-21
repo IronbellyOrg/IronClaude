@@ -221,9 +221,18 @@ def key_opens(monkeypatch):
         note(path)
         return real_os_open(path, *a, **k)
 
+    real_path_open = Path.open
+
+    def spy_path_open(self, *a, **k):
+        note(self)
+        return real_path_open(self, *a, **k)
+
     monkeypatch.setattr(builtins, "open", spy_open)
     monkeypatch.setattr("io.open", spy_open)
     monkeypatch.setattr(os, "open", spy_os_open)
+    # Python 3.10's Path.open reaches `io.open` through a reference bound at import, so the
+    # patches above do not see `Path.read_text`; spy on Path.open as well.
+    monkeypatch.setattr(Path, "open", spy_path_open)
     return seen
 
 
