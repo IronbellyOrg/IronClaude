@@ -69,7 +69,14 @@ def payload_of(
 
 
 def test_only_the_destination_projects_asks_are_kept(tmp_path):
-    base = tmp_path / "worktrees"
+    # The layout the sweep sees: a main checkout whose `.git` knows the worktree `issue-980`, the
+    # worktree folder `<tmp>/worktrees/IronClaude` holding both workers, and a `.git` pointer file
+    # in `issue-980` (the root). `project_scope` reads the pointer, so the sibling `issue-981`
+    # is found through the worktree folder.
+    top = tmp_path.resolve()
+    main = top / "IronClaude"
+    (main / ".git" / "worktrees" / "issue-980").mkdir(parents=True)
+    base = top / "worktrees"
     root = base / "IronClaude" / "issue-980"
     sibling = base / "IronClaude" / "issue-981"
     lookalike = (
@@ -77,6 +84,7 @@ def test_only_the_destination_projects_asks_are_kept(tmp_path):
     )  # same prefix once `/` becomes `-`
     for folder in (root, sibling, lookalike):
         folder.mkdir(parents=True)
+    (root / ".git").write_text(f"gitdir: {main}/.git/worktrees/issue-980\n")
     key = relay._project_key
     asks = [
         an_ask(
@@ -120,6 +128,189 @@ def test_a_main_checkout_root_keeps_the_asks_of_its_worktrees(tmp_path):
     payload["scope"]["root"] = str(main)
     assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:A:rec:u#0"]
     assert key(str(worker)) in relay.own_project_keys(payload)
+
+
+def _build_project_layout(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
+    """One project beside an unrelated one, all under ``tmp_path`` (the paths are resolved).
+
+    Returns ``(main, worker, other, foreign_worker)``: the main checkout ``IronClaude`` (its ``.git``
+    folder knows the worktree ``issue-7``), the worker worktree ``worktrees/IronClaude/issue-7``
+    (a ``.git`` pointer file leads to that admin folder), the unrelated project ``OtherProject``
+    beside the main checkout (its own ``.git`` folder) and its worker ``worktrees/OtherProject/issue-9``.
+    """
+    top = tmp_path.resolve()
+    main = top / "IronClaude"
+    worker = top / "worktrees" / "IronClaude" / "issue-7"
+    other = top / "OtherProject"
+    foreign = top / "worktrees" / "OtherProject" / "issue-9"
+    for project, tree, name in ((main, worker, "issue-7"), (other, foreign, "issue-9")):
+        (project / ".git" / "worktrees" / name).mkdir(parents=True)
+        tree.mkdir(parents=True)
+        (tree / ".git").write_text(f"gitdir: {project}/.git/worktrees/{name}\n")
+    return main, worker, other, foreign
+
+
+def test_main_checkout_root_keeps_workers_and_drops_other_projects(tmp_path):
+    # Issue 1238: from the main checkout, a worker ask under `<tmp>/worktrees/<Project>/<worker>`
+    # is kept and the ask of another project beside the main checkout is dropped.
+    main, worker, other, foreign = _build_project_layout(tmp_path)
+    key = relay._project_key
+    asks = [
+        an_ask("ask1:W:rec:u#0", project_key=key(str(worker))),
+        an_ask("ask1:M:rec:u#0", project_key=key(str(main))),
+        an_ask("ask1:O:rec:u#0", project_key=key(str(other))),
+        an_ask("ask1:X:rec:u#0", project_key=key(str(foreign))),
+    ]
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(main)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == [
+        "ask1:W:rec:u#0",
+        "ask1:M:rec:u#0",
+    ]
+
+
+def test_own_project_keys_are_the_same_from_the_main_root_and_a_worker_root(tmp_path):
+    # Issue 1238 (REQ-1238001): the answer comes from the sweep's project scope, so it does not
+    # depend on which checkout runs the relay. The equality holds for a worker that is a direct
+    # child of the worktree folder.
+    main, worker, other, _foreign = _build_project_layout(tmp_path)
+    keys = {}
+    for name, root in (("main", main), ("worker", worker)):
+        payload = payload_of(tmp_path, [])
+        payload["scope"]["root"] = str(root)
+        keys[name] = relay.own_project_keys(payload)
+    assert keys["main"] == keys["worker"]
+    key = relay._project_key
+    assert key(str(other)) not in keys["main"]
+    assert key(str(main.parent)) not in keys["main"]  # the folder of all main checkouts
+
+
+def test_a_worker_root_keeps_the_main_checkouts_ask_and_drops_other_projects(tmp_path):
+    main, worker, other, foreign = _build_project_layout(tmp_path)
+    key = relay._project_key
+    asks = [
+        an_ask("ask1:M:rec:u#0", project_key=key(str(main))),
+        an_ask("ask1:W:rec:u#0", project_key=key(str(worker))),
+        an_ask("ask1:O:rec:u#0", project_key=key(str(other))),
+        an_ask("ask1:X:rec:u#0", project_key=key(str(foreign))),
+    ]
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(worker)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == [
+        "ask1:M:rec:u#0",
+        "ask1:W:rec:u#0",
+    ]
+
+
+def _keys_from(tmp_path: Path, root: Path) -> frozenset[str]:
+    payload = payload_of(tmp_path, [])
+    payload["scope"]["root"] = str(root)
+    return relay.own_project_keys(payload)
+
+
+def test_lookalike_folders_are_dropped_from_both_roots(tmp_path):
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    beside = main.parent / "IronClaude-tools"  # same prefix once `/` becomes `-`
+    tools_worker = main.parent / "worktrees" / "IronClaude-tools" / "issue-5"
+    for folder in (beside, tools_worker):
+        folder.mkdir(parents=True)
+    key = relay._project_key
+    for root in (main, worker):
+        keys = _keys_from(tmp_path, root)
+        assert key(str(worker)) in keys
+        assert key(str(beside)) not in keys
+        assert key(str(tools_worker)) not in keys
+
+
+def test_a_main_checkout_with_no_worktree_folder_raises_nothing(tmp_path):
+    # Built inline: a `.git` folder, and no `worktrees/IronClaude` folder to list.
+    main = tmp_path.resolve() / "IronClaude"
+    (main / ".git").mkdir(parents=True)
+    key = relay._project_key
+    assert _keys_from(tmp_path, main) == {
+        key(str(main)),
+        key(str(main.parent / "worktrees" / "IronClaude")),
+    }
+
+
+@pytest.mark.parametrize("pointer", [None, "not a gitdir line\n"])
+def test_a_root_without_a_usable_git_yields_only_its_own_key(tmp_path, pointer):
+    # Built inline: no `.git` (None) or a `.git` file whose first line is not `gitdir: ...`.
+    root = tmp_path.resolve() / "worktrees" / "IronClaude" / "issue-3"
+    (root.parent / "issue-4").mkdir(parents=True)  # a folder beside it stays out
+    root.mkdir()
+    if pointer is not None:
+        (root / ".git").write_text(pointer)
+    assert _keys_from(tmp_path, root) == {relay._project_key(str(root))}
+
+
+def test_a_symlinked_worker_root_adds_only_the_links_own_key(tmp_path):
+    # Built inline: the link lives beside the main checkout, outside the worktree folder.
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    link = tmp_path.resolve() / "link-to-issue-7"
+    link.symlink_to(worker, target_is_directory=True)
+    link_key = relay._project_key(str(link))
+    linked = _keys_from(tmp_path, link)
+    assert link_key in linked
+    assert linked - {link_key} == _keys_from(tmp_path, worker)
+
+
+def test_a_linked_worktree_outside_the_worktree_folder_keeps_its_own_key(tmp_path):
+    # Built inline: a worktree of the main checkout that lives in `<tmp>/elsewhere`.
+    main, worker, other, _foreign = _build_project_layout(tmp_path)
+    (main / ".git" / "worktrees" / "issue-8").mkdir()
+    external = tmp_path.resolve() / "elsewhere" / "issue-8"
+    external.mkdir(parents=True)
+    (external / ".git").write_text(f"gitdir: {main}/.git/worktrees/issue-8\n")
+    key = relay._project_key
+    keys = _keys_from(tmp_path, external)
+    assert keys == {
+        key(str(external)),
+        key(str(main)),
+        key(str(main.parent / "worktrees" / "IronClaude")),
+        key(str(worker)),
+    }
+    assert key(str(other)) not in keys and key(str(external.parent)) not in keys
+
+
+def test_keyless_rows_keep_their_behaviour_from_both_roots(tmp_path):
+    # An `orca:` row with no project key is kept, a `transcript:` row with no key is dropped, and
+    # a payload with no `scope.root` keeps only the `orca:` row (REQ-1238003).
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    asks = [
+        an_ask("ask1:D:tu:t", project_key=None, row_id="orca:term_1"),
+        an_ask("ask1:E:tu:t", project_key=None, row_id="transcript:E"),
+    ]
+    for root in (main, worker):
+        payload = payload_of(tmp_path, asks)
+        payload["scope"]["root"] = str(root)
+        assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:D:tu:t"]
+    no_root = payload_of(tmp_path, asks)
+    no_root["scope"] = {"runs": [RUN]}
+    assert [a["ask_id"] for a in relay.own_project_asks(no_root)] == ["ask1:D:tu:t"]
+
+
+def test_a_foreign_stored_row_stays_pending_and_an_own_row_closes(tmp_path, files):
+    # Rows already stored under a foreign key are not migrated: a complete scan from the main
+    # root closes only the row of this project's key (the worker's) and leaves the foreign one.
+    ledger_file, run_file = files
+    main, worker, other, _foreign = _build_project_layout(tmp_path)
+    own_id, foreign_id = "ask1:W:rec:u#0", "ask1:O:rec:u#0"
+    store.observe(
+        ledger_file,
+        [
+            an_ask(own_id, project_key=relay._project_key(str(worker))),
+            an_ask(foreign_id, project_key=relay._project_key(str(other))),
+        ],
+        NOW,
+        True,
+        run_id=RUN,
+    )
+    payload = payload_of(tmp_path, [])
+    payload["scope"]["root"] = str(main)
+    relay.check(NOW, ledger_file, run_file, sweep_of(payload))
+    assert row_of(ledger_file, foreign_id)["resolution"] == "pending"
+    assert row_of(ledger_file, own_id)["resolution"] == "reply_observed"
 
 
 def test_a_foreign_ask_is_never_recorded_or_sent(tmp_path, files):

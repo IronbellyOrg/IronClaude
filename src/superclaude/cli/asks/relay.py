@@ -172,9 +172,16 @@ def _project_key(path: str) -> str:
 
 
 def own_project_keys(payload: dict) -> frozenset[str]:
-    """The Claude project folder keys this scan could have seen: the checkout's own, that of every
-    folder beside it under the checkout's parent folder, and that of every folder in the sweep's
-    worktree folder (`<main.parent>/worktrees/<main.name>`). Empty when the payload has no root.
+    """The Claude project folder keys this scan could have seen, taken from the sweep's own project
+    scope (``project_scope``): the checkout root's, the project's main checkout, the sweep's
+    worktree folder (`<main.parent>/worktrees/<main.name>`) and every folder in that worktree
+    folder. A root with no usable ``.git`` gives only its own key. Empty when the payload has no
+    root. The set is the same from the main checkout and from a worker worktree inside the
+    worktree folder; an unrelated project folder beside the main checkout is not in it.
+
+    Known limit: only worktree folders that still exist are listed, so an ask of a worker whose
+    worktree folder is already removed is not in the set (read this as "for newly scanned asks":
+    rows already stored are not touched).
 
     ``own_project_asks`` keeps only the asks of these keys, and ``store.observe`` closes only the
     rows of these keys (issue 1324 item a), so both read one set.
@@ -183,17 +190,18 @@ def own_project_keys(payload: dict) -> frozenset[str]:
     if not root:
         return frozenset()
     # The folder encoding is lossy (`/` and `-` both become `-`), so a prefix test would let
-    # `IronClaude-tools/issue-5` pass: compare against the real sibling folders instead.
-    own = {_project_key(root)}
-    # With a main-checkout root (the engine tick's `--root`) the workers' worktrees are not beside the
-    # root: they sit in the sweep's own worktree folder, `<main.parent>/worktrees/<main.name>`.
-    folders = [Path(root).parent]
-    worktree_folder = project_scope(Path(root)).worktree_folder
-    if worktree_folder is not None:
-        folders.append(worktree_folder)
-    for folder in folders:
+    # `IronClaude-tools/issue-5` pass: compare against the real folders of the project's scope,
+    # never by prefix.
+    scope = project_scope(Path(root))
+    # The raw root key stays so a symlinked root keeps its current key (`project_scope` resolves it).
+    own = {_project_key(root)} | {_project_key(str(f)) for f in scope.folders}
+    if scope.worktree_folder is not None:
         try:
-            own |= {_project_key(str(p)) for p in folder.iterdir() if p.is_dir()}
+            own |= {
+                _project_key(str(p))
+                for p in scope.worktree_folder.iterdir()
+                if p.is_dir()
+            }
         except OSError:
             pass
     return frozenset(own)
@@ -202,10 +210,11 @@ def own_project_keys(payload: dict) -> frozenset[str]:
 def own_project_asks(payload: dict) -> list[dict]:
     """The asks of the destination project only (WC-19): the sweep reads worktrees host-wide.
 
-    A transcript ask is kept when its Claude project folder is the checkout's own or that of a
-    folder beside it under the checkout's parent worktree folder; an ask of a Run-scoped worker (row id ``orca:...``)
-    is kept too. With no known root nothing from a transcript is kept. A dropped ask stays in the
-    sweep report; it is only never recorded or relayed here.
+    A transcript ask is kept when its Claude project folder is one of ``own_project_keys``: the
+    checkout's own, the project's main checkout, the sweep's worktree folder or a folder in it;
+    an ask of a Run-scoped worker (row id ``orca:...``) is kept too. With no known root nothing
+    from a transcript is kept. A dropped ask stays in the sweep report; it is only never recorded
+    or relayed here.
     """
     own = own_project_keys(payload)
     kept = []
