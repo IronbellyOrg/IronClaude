@@ -14,6 +14,7 @@ All notable changes to IronClaude are documented in this file.
 ### Removed: the separate live test issues and the owner waiver route for live tests (issue 1479)
 
 - The `GnnC` test issues (one per group with a Tier C step), the stand-in install for live parts, and the owner waiver that let a candidate pass without its live tests are gone. A candidate with no test workspace on the staging head leaves its live rows without a result.
+
 ### New: a fast release testing path that runs only the safety tests (issue 1550)
 
 - `/sc:release-testing --fast` files, runs and counts only the catalogue rows whose safety column is yes.
