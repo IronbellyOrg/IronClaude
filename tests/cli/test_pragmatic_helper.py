@@ -45,6 +45,12 @@ COMMUNICATION_LINES = (
     "#### How and why questions",
     "- When asked WHY something failed",
 )
+# Independent copy of the quoting rule (323 characters), added so helper agents quote a person's earlier words.
+QUOTE_RULE = (
+    "- When a message refers to anything the person said or decided earlier, quote the person's own words verbatim, "
+    "with the date and where they said it. Never refer to a past answer or decision indirectly or by a code. "
+    "When the words cannot be found, say so plainly and quote the record that exists, labelled with who wrote it."
+)
 BEGIN, END = helper.BEGIN_MARKER, helper.END_MARKER
 
 
@@ -65,6 +71,8 @@ def _problems(text: str) -> list[str]:
         for c in COMMUNICATION_LINES
         if c not in text
     ]
+    if text.count(QUOTE_RULE) != 1:
+        found.append(f"quote rule found {text.count(QUOTE_RULE)} times, not once")
     return found
 
 
@@ -78,6 +86,35 @@ def test_checked_in_helper_is_fit_to_ship() -> None:
 
 def test_full_style_carries_the_paragraph_once() -> None:
     assert FULL_STYLE.read_text(encoding="utf-8").count(TESTED_PARAGRAPH) == 1
+
+
+def test_pragmatic_full_style_carries_the_quote_rule_once() -> None:
+    assert FULL_STYLE.read_text(encoding="utf-8").count(QUOTE_RULE) == 1
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda t: t.replace(QUOTE_RULE, "", 1),
+        lambda t: t.replace(QUOTE_RULE, f"{QUOTE_RULE}\n\n{QUOTE_RULE}", 1),
+        lambda t: t.replace(QUOTE_RULE, QUOTE_RULE.replace("verbatim", "exactly"), 1),
+    ],
+    ids=["removed", "duplicated", "reworded"],
+)
+def test_pragmatic_quote_rule_mutations_of_the_helper_are_caught(mutate) -> None:
+    text = HELPER_STYLE.read_text(encoding="utf-8")
+    assert _problems(text) == []
+    mutated = mutate(text)
+    assert mutated != text
+    assert any("quote rule" in p for p in _problems(mutated))
+
+
+def test_pragmatic_quote_rule_outside_every_helper_pair_is_caught() -> None:
+    text = FULL_STYLE.read_text(encoding="utf-8")
+    pair = f"{BEGIN}\n\n{QUOTE_RULE}\n\n{END}\n"
+    assert text.count(pair) == 1
+    outside = text.replace(pair, f"{QUOTE_RULE}\n", 1)
+    assert any("quote rule" in p for p in _problems(helper.build_helper(outside)))
 
 
 def test_checked_in_helper_matches_the_generator() -> None:

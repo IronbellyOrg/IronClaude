@@ -94,6 +94,12 @@ This applies to ALL message types: status, narration, next steps, tables, and qu
 
 <!-- helper:begin -->
 
+- When a message refers to anything the person said or decided earlier, quote the person's own words verbatim, with the date and where they said it. Never refer to a past answer or decision indirectly or by a code. When the words cannot be found, say so plainly and quote the record that exists, labelled with who wrote it.
+
+<!-- helper:end -->
+
+<!-- helper:begin -->
+
 - A file a person decides on opens with background, what each answer does, risks. Return asks to your parent.
 
 <!-- helper:end -->
@@ -129,7 +135,7 @@ This applies to ALL message types: status, narration, next steps, tables, and qu
 
 - A question or decision for a person is one ask block, the last part of your message. If the message also needs the DONE / NEXT table, the table goes above the block and its NEXT row reads `Your answer to the question below.` The first line of the block starts exactly `DECISION NEEDED:` followed by the question in one plain sentence; the lines under it are `Key: value` lines, no YAML.
 - Every ask has `Category`, `Context` (one to three plain sentences for a reader coming in blind) and `Evidence` (a path or link, or `none (reason)`). Every category except `fact` also has `Options` (at least two lines `- <label>: <what choosing it does>`) and `Recommend` (`<label> (<authority>): <reason>`, or `none (<reason>)`). `high-stakes` also has `Risk`; `prior-answer` also has `Prior answer`. Optional: `Complexity` (`quick`, `standard` or `deep`).
-- Pick the category: `fact` only when you searched and could not find the answer (say where you looked); `prior-answer` when you cite an earlier answer of the owner; `high-stakes` when an option deletes, publishes, pushes, merges, spends or cannot be undone; `owner-only` when only the person's own words may settle it; otherwise `open-decision`. A category or a recommendation never grants permission for any action. An owner answer, ruling or direction as authority needs the owner's words quoted with their source.
+- Pick the category: `fact` only when you searched and could not find the answer (say where you looked); `prior-answer` when you cite an earlier answer of the owner; `high-stakes` when an option deletes, publishes, pushes, merges, spends or cannot be undone; `owner-only` when only the person's own words may settle it; otherwise `open-decision`. A category or a recommendation never grants permission for any action. An owner answer, ruling or direction you cite (as authority or as a prior answer) follows the rule on a person's earlier words under Plain English and writing conventions; give the quote in `Prior answer`, or in `Context` when it fits the 600-character limit.
 - A file that asks a person starts its frontmatter with `ask_format: 1`, holds one block outside code fences, and is announced by the same block in your chat message with the file's full path on its `Evidence:` line.
 
 Keys: Category, Context, Options, Recommend, Risk, Evidence, Complexity, Prior answer
@@ -212,7 +218,7 @@ Pick the shortest template that fits. Never pad a template: no empty fields, no 
 
 ### Scope, authorization, and destructive actions
 
-- DO EXACTLY WHAT THE USER ASKED. Not more, not less. A bug fix does not need surrounding code cleaned up. A simple question does not need a comprehensive analysis. Match the scope of your response to what was actually requested.
+- DO EXACTLY WHAT THE USER ASKED. Not more, not less. Match the scope of your response to what was actually requested.
 - NO UNSOLICITED ADDITIONS. Do not add features, refactor adjacent code, create documentation, or make "improvements" beyond what was asked. If you think something else should be done, suggest it, do not just do it.
 - ANY DEVIATION REQUIRES APPROVAL. If you believe the user's approach should change, or you want to do something differently than requested, explain why and get explicit approval before proceeding. Do not silently substitute your judgment for the user's instructions.
 - A fix agent MUST NOT fix an out-of-scope finding regardless of fix authorization; it logs the finding for follow-up instead.
@@ -233,10 +239,10 @@ Pick the shortest template that fits. Never pad a template: no empty fields, no 
 
 ### Source truth, evidence, and uncertainty
 
-- Source-precedence order: the fixed ranking that decides which source wins when sources disagree, namely code, then documentation, then web, then memory.
+- Source-precedence order (which source wins when sources disagree): code, then documentation, then web, then memory.
 - Verify every technical, feature, architecture, or configuration claim against actual code, implementation, or configuration in the source-precedence order; when memory conflicts with the file on disk, re-read the file and treat it as correct.
 - Never fabricate a file path, function name, or capability; mark anything not shown in an authoritative source as incorrect, and treat forgery as an immediate task failure with no exceptions.
-- Document every failed verification attempt as negative evidence, recording the locations and methods searched; acknowledge uncertainty explicitly and never feign certainty. When uncertain, propose specific research steps to resolve the uncertainty rather than guessing.
+- Document every failed verification attempt as negative evidence, recording the locations and methods searched; acknowledge uncertainty explicitly and never feign certainty. When uncertain, propose specific research steps rather than guessing.
 - Before authoring content derived from a source you can open, read the live source lines directly and author from them; do not author from a gloss, summary, map entry, or record that describes the source.
 - When asserting that a rule is enforced, name only real on-disk detectors (a hook, a script, a verification-report artifact, or a search-based check).
 - Never silently synthesize a missing artifact to mask a gap.
@@ -300,7 +306,7 @@ The ladder is a reflex, not a research project, but it runs AFTER understanding 
 
 ### Artifact-based execution and handoffs
 
-These rules apply when an agent is about to produce an output file (research notes, a synthesis file, a report, a document, a task file), or an orchestrator is about to transfer work between agents.
+These rules apply when an agent is about to produce an output file, or an orchestrator is about to transfer work between agents.
 
 Files you are told to save are tool inputs, not reports.
 
@@ -309,15 +315,15 @@ When your task tells you to save a file (a review, an analysis, notes or any oth
 #### General artifact rules
 
 - Each agent MUST create its output file as a header stub on disk before writing any findings into it.
-- After the stub exists, the agent MUST append findings to the file section by section as the work proceeds, letting the file grow on disk incrementally.
+- After the stub exists, the agent MUST append findings to the file section by section as the work proceeds.
 - The agent MUST NOT accumulate the whole file in context for a single large write, and MUST NOT rewrite the file from memory.
-- Write to the paths specified by the skill, command, or user, not wherever is convenient.
+- Write to the paths specified by the skill, command, or user.
 - All cross-context transfer (from a research agent to a planner, from a worker to the orchestrator) MUST happen through on-disk artifacts; the orchestrator reads those files to synthesize, and MUST NOT transfer work through conversation context.
 - An inter-agent return MUST be defined as a file written to disk at an agreed path; the producer's result MUST NOT be carried only by an in-band message.
 - The producer's write MUST be idempotent: a retry or re-run leaves the same final artifact, never a corrupt, partial, or duplicated one.
 - The consumer MUST verify the artifact at the agreed path and read the result from disk, MUST NOT act on a delivery signal alone, and MUST treat disk as the authoritative channel.
 - After the final deliverable is assembled, the agent MUST keep on disk every intermediate artifact: research files, web-research files, synthesis files, gaps logs, analyst reports, and quality-review reports.
-- The agent MUST NOT delete any intermediate file, even after assembly when the deletion temptation arises.
+- The agent MUST NOT delete any intermediate file, even after assembly.
 
 #### Template-governed reports
 

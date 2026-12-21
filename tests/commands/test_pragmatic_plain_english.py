@@ -48,6 +48,17 @@ _DECISION_BULLETS = [
     "State the defect plainly in one sentence with the one concrete example first.",
 ]
 
+_QUOTE_RULE = (
+    "- When a message refers to anything the person said or decided earlier, quote the "
+    "person's own words verbatim, with the date and where they said it. Never refer to "
+    "a past answer or decision indirectly or by a code. When the words cannot be found, "
+    "say so plainly and quote the record that exists, labelled with who wrote it."
+)
+
+_ASK_BLOCK_POINTER = (
+    "follows the rule on a person's earlier words under Plain English and writing conventions"
+)
+
 _WRAP_UP_HEADINGS = [
     "**What I did**",
     "**How**",
@@ -84,6 +95,24 @@ def test_plain_english_bullets_sit_in_the_writing_conventions_section():
     )[0]
     for bullet in _PLAIN_ENGLISH_BULLETS:
         assert bullet in section
+
+
+def test_pragmatic_quote_rule_is_in_the_full_style_once_and_in_place():
+    text = _text()
+    assert text.count(_QUOTE_RULE) == 1, "the quote rule bullet is missing or duplicated"
+    section = text.split("#### Plain English and writing conventions", 1)[1].split(
+        "#### How and why questions", 1
+    )[0]
+    assert _in_order(section, [_PLAIN_ENGLISH_BULLETS[1], _QUOTE_RULE]), (
+        "the quote rule is not inside the writing conventions section after the "
+        "'Write every named thing' bullet"
+    )
+    ask_block = text.split("<!-- ask-format:begin -->", 1)[1].split(
+        "<!-- ask-format:end -->", 1
+    )[0]
+    assert _ASK_BLOCK_POINTER in ask_block, (
+        "the ask-format block does not point at the rule on a person's earlier words"
+    )
 
 
 def test_question_context_rule_is_unique_and_in_decision_requests():

@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261221-012341
+plan_path: ./TASK-WF-remediationSourc-20261221-012341.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-pragmatic-output-style-lets-an-20261220232743/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1348/.dev/reflect/pre-TASK-WF-remediationSourc-20261221-002142-20261221002551/REPORT.md
+unresolved:
+  - "final review F1 (Medium, follow-up candidate, not repaired): uv run mypy needs the dev extra, which is not installed in this worktree; run it as uv run --extra dev mypy or after make install (artifacts/final-review.md)"
+  - "reflect_status records the first review (Tier 2, merged verdict PASS, 0 blocking, 3 medium, 8 note); the repaired plan was re-checked by one final review (PASS, scope: changed lines), report at artifacts/final-review.md"
+  - "the notes of the first review (REPORT.md N1 to N8) and of the final review (F2, F3) are recorded and not repaired"
+supersedes: TASK-WF-remediationSourc-20261221-002142
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 8}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: c897587927e29c509ac6ad543d787b5e218f0c6d8d0e68e4cbbe16e0f505d9bf

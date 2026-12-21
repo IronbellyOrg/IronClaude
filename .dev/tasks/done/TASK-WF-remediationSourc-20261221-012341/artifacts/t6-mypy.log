@@ -1,0 +1,16 @@
+Installed 12 packages in 32ms
+tests/hooks/test_pragmatic_subagent.py:18: error: Skipping analyzing "superclaude.cli.install_user_setup": module is installed, but missing library stubs or py.typed marker  [import-untyped]
+tests/cli/test_pragmatic_helper.py:15: error: Skipping analyzing "superclaude.cli": module is installed, but missing library stubs or py.typed marker  [import-untyped]
+tests/cli/test_pragmatic_helper.py:15: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+Found 2 errors in 2 files (checked 3 source files)
+rc=1
+--- added lines (git diff -U0 HEAD)
++++ b/tests/cli/test_pragmatic_helper.py
+@@ -47,0 +48,6 @@ COMMUNICATION_LINES = (
+@@ -67,0 +74,2 @@ def _problems(text: str) -> list[str]:
+@@ -82,0 +91,29 @@ def test_full_style_carries_the_paragraph_once() -> None:
++++ b/tests/commands/test_pragmatic_plain_english.py
+@@ -50,0 +51,11 @@ _DECISION_BULLETS = [
+@@ -88,0 +100,18 @@ def test_plain_english_bullets_sit_in_the_writing_conventions_section():
++++ b/tests/hooks/test_pragmatic_subagent.py
+@@ -69,0 +70 @@ def _assert_helper_delivery(result: subprocess.CompletedProcess[str]) -> None:
