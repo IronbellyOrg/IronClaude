@@ -129,7 +129,12 @@ def leak_reader_prompt(public_path: str | os.PathLike[str]) -> str:
 
 
 def _unit(
-    out_root: Path, case_id: str, arm: str, prompt: str, option_ids: list[str], parse: Any
+    out_root: Path,
+    case_id: str,
+    arm: str,
+    prompt: str,
+    option_ids: list[str],
+    parse: Any,
 ) -> Unit:
     folder = out_root / PREFLIGHT / case_id / arm
 
@@ -190,7 +195,11 @@ def parse_leak_reply(reply: str, option_ids: list[str]) -> dict[str, Any]:
     obj = _object(reply)
     if isinstance(obj, str):
         return {"parsed": False, "cause": obj}
-    chosen, quote, missing = obj.get("already_chosen"), obj.get("quote"), obj.get("missing")
+    chosen, quote, missing = (
+        obj.get("already_chosen"),
+        obj.get("quote"),
+        obj.get("missing"),
+    )
     if chosen != NONE and chosen not in option_ids:
         return {"parsed": False, "cause": "already_chosen is not an option id or NONE"}
     if not isinstance(quote, str):
@@ -200,7 +209,9 @@ def parse_leak_reply(reply: str, option_ids: list[str]) -> dict[str, Any]:
         "already_chosen": chosen,
         "quote_present": bool(quote.strip()),
         "missing": (
-            missing.strip().upper() not in ("", NONE) if isinstance(missing, str) else None
+            missing.strip().upper() not in ("", NONE)
+            if isinstance(missing, str)
+            else None
         ),
     }
 
@@ -251,15 +262,26 @@ def case_verdict(
     """Compare the two readers' completion records with the key. KEY OPENER (holds the key's
     option). A failure of either reader drops the case; both readers must answer to pass."""
     names_key = (
-        bool(leak_rec["already_chosen"] == key["human_option_id"] and leak_rec["quote_present"])
+        bool(
+            leak_rec["already_chosen"] == key["human_option_id"]
+            and leak_rec["quote_present"]
+        )
         if leak_rec.get("parsed")
         else None
     )
     agrees = (
-        map_rec["option_id"] == key["human_option_id"] if map_rec.get("parsed") else None
+        map_rec["option_id"] == key["human_option_id"]
+        if map_rec.get("parsed")
+        else None
     )
-    rules = [r for r, hit in ((RULE_LEAK, names_key), (RULE_MAP, agrees is False)) if hit]
-    status = "dropped" if rules else ("passed" if names_key is False and agrees else "unaudited")
+    rules = [
+        r for r, hit in ((RULE_LEAK, names_key), (RULE_MAP, agrees is False)) if hit
+    ]
+    status = (
+        "dropped"
+        if rules
+        else ("passed" if names_key is False and agrees else "unaudited")
+    )
     return {
         "status": status,
         "rules": rules,
@@ -300,7 +322,9 @@ def drop_case(case_root: Path, case_id: str) -> dict[str, list[str]]:
                 continue
             target = dest / group / src.relative_to(base)
             if target.exists():
-                raise RunnerError(f"{target.name} is already in the dropped folder", "E-DROP")
+                raise RunnerError(
+                    f"{target.name} is already in the dropped folder", "E-DROP"
+                )
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(src, target)
         folder = dest / group
@@ -327,7 +351,8 @@ def _load_prior(out_root: Path) -> dict[str, dict[str, Any]]:
             raise ValueError("shape")
     except (OSError, cases.CaseError, KeyError, TypeError, ValueError) as exc:
         raise RunnerError(
-            f"{freeze.LEAK_AUDIT} in {out_root.name} is not a {AUDIT_SCHEMA} file", "E-LEAK-AUDIT"
+            f"{freeze.LEAK_AUDIT} in {out_root.name} is not a {AUDIT_SCHEMA} file",
+            "E-LEAK-AUDIT",
         ) from exc
     return found
 
@@ -336,11 +361,17 @@ def _eligible_before(out_root: Path, audited: int) -> int:
     """E before the audits: `eligible` of `selection.json` when the root has one, else the
     number of cases audited. Each dropped case then leaves E (it is no longer eligible)."""
     try:
-        value = cases.loads_strict((out_root / "selection.json").read_text(encoding="utf-8"))
+        value = cases.loads_strict(
+            (out_root / "selection.json").read_text(encoding="utf-8")
+        )
         eligible = value["eligible"]
     except (OSError, cases.CaseError, KeyError, TypeError):
         return audited
-    return eligible if isinstance(eligible, int) and not isinstance(eligible, bool) else audited
+    return (
+        eligible
+        if isinstance(eligible, int) and not isinstance(eligible, bool)
+        else audited
+    )
 
 
 def _write_record(
@@ -360,7 +391,9 @@ def _write_record(
         "eligible_after": before - by.count("dropped"),
     }
     shown = {
-        cid: {**rec, "moved_to": f"{moved_to}/{DROPPED}/{cid}"} if rec["status"] == "dropped" else rec
+        cid: {**rec, "moved_to": f"{moved_to}/{DROPPED}/{cid}"}
+        if rec["status"] == "dropped"
+        else rec
         for cid, rec in sorted(records.items())
     }
     write_json_atomic(
@@ -380,7 +413,9 @@ def _write_record(
 # ---------------------------------------------------------------- one case folder
 
 
-def _supervisor(out_root: Path, deps: Deps, upstream: str | None, bare: bool) -> Supervisor:
+def _supervisor(
+    out_root: Path, deps: Deps, upstream: str | None, bare: bool
+) -> Supervisor:
     settings = deps.settings_path or settings_file(deps.environ)
     url = resolve_upstream(upstream, deps.environ, settings)
     if url is None:
@@ -429,7 +464,10 @@ def audit_root(
                 for text_path in (path, *(e["text_file"] for e in public["excerpts"])):
                     sup.guard.track(text_path)
                 keys[cid] = read_key(case_root, cid)
-                units += [leak_reader_unit(out_root, path), mapping_unit(out_root, public, keys[cid])]
+                units += [
+                    leak_reader_unit(out_root, path),
+                    mapping_unit(out_root, public, keys[cid]),
+                ]
             sup.plan(u.key for u in units)
             outcomes = sup.run_parallel(units)
             if sup.interrupted:
@@ -441,7 +479,9 @@ def audit_root(
             records[cid] = case_verdict(
                 _record_of(outcomes[2 * i]), _record_of(outcomes[2 * i + 1]), keys[cid]
             )
-    _write_record(case_root, out_root, records, moved_to)  # the decisions, before any file moves
+    _write_record(
+        case_root, out_root, records, moved_to
+    )  # the decisions, before any file moves
     for cid, rec in sorted(records.items()):
         if rec["status"] == "dropped" and not rec.get("moved"):
             rec["moved"] = drop_case(case_root, cid)
@@ -471,7 +511,9 @@ def case_audit_main(args: list[str]) -> None:
         prog="superclaude review decide eval case-audit", allow_abbrev=False
     )
     parser.add_argument("--study", required=True, help="the private study root")
-    parser.add_argument("--upstream", help="the gateway upstream URL for each call's proxy")
+    parser.add_argument(
+        "--upstream", help="the gateway upstream URL for each call's proxy"
+    )
     parser.add_argument("--isolation", choices=("home", "bare"), default="home")
     ns = parser.parse_args(args)
     study = Path(ns.study).absolute()
@@ -492,7 +534,9 @@ def _run(study: Path, ns: argparse.Namespace) -> None:
     has_cases = any((study / leak.CASES_DIRNAME).glob("*.public.json"))
     if not has_cases and not (study / freeze.LEAK_AUDIT).is_file():
         _die("E-NOTHING-AUDITED", "the study holds no case files")
-    done = {"study": audit_root(study, study, deps=deps, upstream=ns.upstream, bare=bare)}
+    done = {
+        "study": audit_root(study, study, deps=deps, upstream=ns.upstream, bare=bare)
+    }
     if (dev / leak.CASES_DIRNAME).is_dir() or (pilot / freeze.LEAK_AUDIT).is_file():
         done["development cases"] = audit_root(
             dev, pilot, deps=deps, upstream=ns.upstream, bare=bare

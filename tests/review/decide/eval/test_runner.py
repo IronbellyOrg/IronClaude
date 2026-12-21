@@ -130,7 +130,9 @@ def test_a_call_gets_exactly_the_documented_arguments_and_environment(env):
         "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "CLAUDE_CONFIG_DIR",
         "CLAUDE_CODE_PLUGIN_DIRS",
     }  # fmt: skip
-    assert call.env["CLAUDE_CODE_PLUGIN_DIRS"] == ""  # no inline plugin of the parent loads
+    assert (
+        call.env["CLAUDE_CODE_PLUGIN_DIRS"] == ""
+    )  # no inline plugin of the parent loads
     assert call.env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:41101"
     for name in runner_env.MODEL_ENV:
         assert call.env[name] == "model-a"
@@ -177,7 +179,9 @@ def test_the_real_process_class_turns_tools_off_and_keeps_the_config_dir_inside_
     assert "--dangerously-skip-permissions" not in cmd and "default" not in cmd
     child = process.build_env(env_vars=call_env)
     assert child["CLAUDE_CONFIG_DIR"] == str(scratch / "home" / ".claude")
-    assert child["CLAUDE_CODE_PLUGIN_DIRS"] == ""  # the parent's inline plugin is overridden
+    assert (
+        child["CLAUDE_CODE_PLUGIN_DIRS"] == ""
+    )  # the parent's inline plugin is overridden
     assert child["HOME"] == str(scratch / "home")
     # the minimal HOME holds only the gateway settings: the proxy URL, no credential
     settings = json.loads((scratch / "home/.claude/settings.json").read_text())
@@ -216,7 +220,10 @@ def test_a_preflight_smoke_call_carries_the_same_isolation_settings(env):
     extra = call.kw["extra_args"]
     assert extra[:2] == ["--setting-sources", "user"] and extra[2:4] == ["--tools", ""]
     assert call.env["CLAUDE_CODE_PLUGIN_DIRS"] == ""
-    assert Path(call.env["HOME"]).parts[-1] == "home" and "scratch" in Path(call.env["HOME"]).parts
+    assert (
+        Path(call.env["HOME"]).parts[-1] == "home"
+        and "scratch" in Path(call.env["HOME"]).parts
+    )
 
 
 def test_resolve_upstream_order_ends_with_the_ccsession_gateway_variable(tmp_path):
@@ -224,18 +231,25 @@ def test_resolve_upstream_order_ends_with_the_ccsession_gateway_variable(tmp_pat
     is not an http(s) address is skipped."""
     none = tmp_path / "none.json"  # no settings file
     with_url = tmp_path / "s.json"
-    with_url.write_text(json.dumps({"env": {"ANTHROPIC_BASE_URL": "https://settings.test/cli"}}))
+    with_url.write_text(
+        json.dumps({"env": {"ANTHROPIC_BASE_URL": "https://settings.test/cli"}})
+    )
     env_all = {
         "GW_PROXY_UPSTREAM": "https://gw.test/cli",
         "CCSESSION_GATEWAY_URL": "https://ccsession.test/cli",
         "ANTHROPIC_BASE_URL": "https://session.test",
     }
     resolve = runner_env.resolve_upstream
-    assert resolve("https://explicit.test/cli", env_all, with_url) == "https://explicit.test/cli"
+    assert (
+        resolve("https://explicit.test/cli", env_all, with_url)
+        == "https://explicit.test/cli"
+    )
     assert resolve(None, env_all, with_url) == "https://gw.test/cli"
     del env_all["GW_PROXY_UPSTREAM"]
     assert resolve(None, env_all, with_url) == "https://settings.test/cli"
-    assert resolve(None, env_all, none) == "https://ccsession.test/cli"  # the new last source
+    assert (
+        resolve(None, env_all, none) == "https://ccsession.test/cli"
+    )  # the new last source
     assert resolve(None, {"CCSESSION_GATEWAY_URL": "not-a-url"}, none) is None
     # the launching session's own ANTHROPIC_BASE_URL is never used
     assert resolve(None, {"ANTHROPIC_BASE_URL": "https://session.test"}, none) is None
@@ -243,19 +257,36 @@ def test_resolve_upstream_order_ends_with_the_ccsession_gateway_variable(tmp_pat
 
 @pytest.mark.parametrize(
     "url",
-    ["http://gw.test/cli", "http://10.0.0.5:8080", "http://[2001:db8::1]/x", "http://127.0.0.1.evil.test/"],
+    [
+        "http://gw.test/cli",
+        "http://10.0.0.5:8080",
+        "http://[2001:db8::1]/x",
+        "http://127.0.0.1.evil.test/",
+    ],
 )
-def test_resolve_upstream_refuses_cleartext_remote_addresses_without_echoing_them(tmp_path, url):
+def test_resolve_upstream_refuses_cleartext_remote_addresses_without_echoing_them(
+    tmp_path, url
+):
     """Credentials and prompts never cross the network unencrypted: `http` is for loopback only."""
     with pytest.raises(runner_env.RunnerError) as caught:
         runner_env.resolve_upstream(url, {}, tmp_path / "none.json")
     assert caught.value.code == "E-UPSTREAM-CLEARTEXT" and url not in str(caught.value)
-    with pytest.raises(runner_env.RunnerError):  # every source goes through the same check
-        runner_env.resolve_upstream(None, {"GW_PROXY_UPSTREAM": url}, tmp_path / "none.json")
+    with pytest.raises(
+        runner_env.RunnerError
+    ):  # every source goes through the same check
+        runner_env.resolve_upstream(
+            None, {"GW_PROXY_UPSTREAM": url}, tmp_path / "none.json"
+        )
 
 
 @pytest.mark.parametrize(
-    "url", ["http://127.0.0.1:9000", "http://localhost/x", "http://[::1]:80/", "https://gw.test/cli"]
+    "url",
+    [
+        "http://127.0.0.1:9000",
+        "http://localhost/x",
+        "http://[::1]:80/",
+        "https://gw.test/cli",
+    ],
 )
 def test_resolve_upstream_accepts_loopback_http_and_any_https(tmp_path, url):
     assert runner_env.resolve_upstream(url, {}, tmp_path / "none.json") == url
@@ -344,7 +375,9 @@ def test_files_are_written_under_a_temporary_name_and_renamed(env):
     # the full prompt is saved where the six-word audit looks (`runs/**/prompt.txt`), beside its hash
     prompt = base / "eval/prompt.txt"
     assert prompt.is_file() and prompt in leak.prompt_files(env.root)
-    digest = hashlib.sha256(prompt.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(
+        prompt.read_text(encoding="utf-8").encode("utf-8")
+    ).hexdigest()
     assert (base / "eval/prompt.sha256").read_text().strip() == digest
     assert sorted(p.name for p in (base / "out").iterdir()) == [
         "models.jsonl",
@@ -540,10 +573,14 @@ def test_a_seat_whose_row_failed_makes_the_repeat_failed_and_names_the_seat(env)
     assert json.loads((base / "eval/complete.json").read_text())["failed"] is True
 
 
-def test_resuming_a_failed_seat_cell_adds_no_chair_entry_and_scoring_is_not_blocked(env):
+def test_resuming_a_failed_seat_cell_adds_no_chair_entry_and_scoring_is_not_blocked(
+    env,
+):
     env.fakes.script = panel_script({"model-c": fk.Reply("not JSON at all")})
     env.build(arms=[PANEL], n_cases=1)
-    for _ in range(2):  # the second run is a resume of a cell that has a completion record
+    for _ in range(
+        2
+    ):  # the second run is a resume of a cell that has a completion record
         assert env.run("--repeat", "1") == 0
         assert {e["unit"] for e in entries(env)} == {"seat-1", "seat-2"}
         assert calls.blocking_calls(env.state()) == []
@@ -655,7 +692,9 @@ def _supervisor(env: Env) -> runner_supervisor.Supervisor:
 
 def test_a_killed_supervisors_proxy_is_stopped_when_the_next_supervisor_starts(env):
     env.build(arms=[T1B], n_cases=1)
-    orphan = _fake_proxy(env.tmp, env.root / "runs/a/c01/run-1/eval/attempt-1/proxy.log")
+    orphan = _fake_proxy(
+        env.tmp, env.root / "runs/a/c01/run-1/eval/attempt-1/proxy.log"
+    )
     elsewhere = _fake_proxy(env.tmp, env.tmp / "another-study/proxy.log")
     try:
         with _supervisor(env):
@@ -675,7 +714,9 @@ def test_a_supervisor_refused_by_the_lock_stops_no_proxy(env):
     live = None
     try:
         with _supervisor(env):
-            live = _fake_proxy(env.tmp, env.root / "runs/a/c01/run-1/eval/attempt-1/proxy.log")
+            live = _fake_proxy(
+                env.tmp, env.root / "runs/a/c01/run-1/eval/attempt-1/proxy.log"
+            )
             with pytest.raises(runner_env.SupervisorLocked):
                 _supervisor(env).acquire()
             assert live.poll() is None  # the lock holder's own proxy stays up
@@ -766,10 +807,16 @@ def test_a_reply_left_in_the_partial_stream_of_a_killed_supervisor_is_not_relaun
         env.run()
     crashed = env.fakes.calls[0]
     attempt = env.root / "runs/v0-t1b" / crashed.case / "run-1/eval/attempt-1"
-    (attempt / "stdout.jsonl").rename(attempt / "stdout.jsonl.part")  # as if killed mid-launch
+    (attempt / "stdout.jsonl").rename(
+        attempt / "stdout.jsonl.part"
+    )  # as if killed mid-launch
     assert env.run() == 1 and "E-CALLS-OPEN" in capsys.readouterr().err
-    assert [c.case for c in env.fakes.calls].count(crashed.case) == 1  # never launched again
-    blocked = [e for e in calls.blocking_calls(env.state()) if e["case_id"] == crashed.case]
+    assert [c.case for c in env.fakes.calls].count(
+        crashed.case
+    ) == 1  # never launched again
+    blocked = [
+        e for e in calls.blocking_calls(env.state()) if e["case_id"] == crashed.case
+    ]
     assert [e["state"] for e in blocked] == ["interrupted"]
 
 
@@ -951,6 +998,26 @@ def test_an_arm_with_too_many_invalid_cases_is_stopped_and_reported(env, capsys)
         e for e in entries(env) if e["state"] in calls.OPEN_STATES
     ]  # nothing left open
     assert "stopped" in (env.root / "departures.md").read_text()
+
+
+def test_a_stopped_arm_stays_stopped_when_a_later_repeat_is_run_by_itself(env, capsys):
+    """The stop rule survives separate invocations: `--repeat 3` after the arm stopped launches
+    nothing for that arm."""
+    env.fakes.script = lambda c: fk.Reply(
+        fk.arm_reply(), served=["model-z"] if c.model == "model-a" else None
+    )
+    env.fakes.delay = 0
+    env.build(arms=[T1B, T3], n_cases=4)
+    assert env.run() == 1
+    capsys.readouterr()
+    stopped_arm_calls = len([c for c in env.fakes.calls if c.model == "model-a"])
+    assert stopped_arm_calls == 4 * 2 * 3
+    assert env.run("--repeat", "3") == 1
+    assert "E-ARM-INVALID" in capsys.readouterr().err
+    assert (
+        len([c for c in env.fakes.calls if c.model == "model-a"]) == stopped_arm_calls
+    )
+    assert not [e for e in entries(env) if e["state"] in calls.OPEN_STATES]
 
 
 def test_ten_percent_exactly_does_not_stop_an_arm(env):

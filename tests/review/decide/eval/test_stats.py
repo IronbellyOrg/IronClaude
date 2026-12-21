@@ -36,11 +36,19 @@ def test_sign_test_pinned_values():
 
 @pytest.mark.parametrize(
     ("a", "b", "p", "places"),
-    [(5, 0, 0.0625, 4), (8, 0, 0.0078, 4), (9, 1, 0.0215, 4), (10, 2, 0.039, 3), (9, 3, 0.146, 3)],
+    [
+        (5, 0, 0.0625, 4),
+        (8, 0, 0.0078, 4),
+        (9, 1, 0.0215, 4),
+        (10, 2, 0.039, 3),
+        (9, 3, 0.146, 3),
+    ],
 )
 def test_sign_test_reference_p_values(a, b, p, places):
     assert round(stats.sign_test(a, b), places) == p
-    assert stats.sign_test(a, b) == stats.sign_test(b, a)  # two-sided: order does not matter
+    assert stats.sign_test(a, b) == stats.sign_test(
+        b, a
+    )  # two-sided: order does not matter
 
 
 def test_sign_test_even_split_is_capped_at_one():
@@ -86,7 +94,9 @@ def test_clopper_pearson_all_successes_hand_computed():
 
 def test_clopper_pearson_middle_value_brackets_the_point_estimate():
     lo, hi = stats.clopper_pearson(5, 10)
-    assert round(lo, 4) == 0.1871  # published exact interval for 5 of 10: 0.187 to 0.813
+    assert (
+        round(lo, 4) == 0.1871
+    )  # published exact interval for 5 of 10: 0.187 to 0.813
     assert round(hi, 4) == 0.8129
     assert lo < 0.5 < hi
 

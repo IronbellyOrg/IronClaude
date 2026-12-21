@@ -317,13 +317,25 @@ def test_the_registered_runner_functions_pass_the_task_4_guard():
 
 
 def calibration_study(
-    env, tmp_path, *, drop: int = 0, no_real: bool = False, extra_control: bool = False, **script_kw
+    env,
+    tmp_path,
+    *,
+    drop: int = 0,
+    no_real: bool = False,
+    extra_control: bool = False,
+    **script_kw,
 ):
-    if no_real:  # the 14-item form: the synthetic items of fk.probe_items() minus the real set
+    if (
+        no_real
+    ):  # the 14-item form: the synthetic items of fk.probe_items() minus the real set
         items = [i for i in fk.probe_items() if i["set"] != "real"]
         probe_list = probes.build_probe_set(items)
         if extra_control:  # a 15th probe the builder would refuse: a third control
-            third = {**probe_list[-1], "probe_id": "p15", "question": "Control probe question 3?"}
+            third = {
+                **probe_list[-1],
+                "probe_id": "p15",
+                "question": "Control probe question 3?",
+            }
             probe_list = [*probe_list, third]
         probes.write_probes(probe_list, tmp_path / "probes")
     else:
@@ -390,7 +402,13 @@ def test_a_calibration_reply_that_cites_a_reference_is_still_judged(env, tmp_pat
     for judge_id in ("J1", "J2"):
         for probe in probe_list:
             for order in (1, 2):
-                path = env.root / "calibration" / judge_id / f"{probe['probe_id']}-{order}" / "verdict.json"
+                path = (
+                    env.root
+                    / "calibration"
+                    / judge_id
+                    / f"{probe['probe_id']}-{order}"
+                    / "verdict.json"
+                )
                 done = json.loads(path.read_text())
                 assert done["verdict"] != "unjudged" and done["evidence_refs"] == []
                 assert done["cause"] is None
@@ -484,13 +502,17 @@ def test_a_missed_insufficient_evidence_example_fails_the_fourteen_probe_form(
         if "Synthetic probe question 1?" in call.prompt
         else right(call)
     )
-    assert calibrate(env, tmp_path) == 1  # 5 of 6 synthetic, but a missed one is an example
+    assert (
+        calibrate(env, tmp_path) == 1
+    )  # 5 of 6 synthetic, but a missed one is an example
 
 
 def test_a_folder_of_fifteen_probes_is_refused_and_nothing_is_launched(
     env, tmp_path, capsys
 ):
-    calibration_study(env, tmp_path, no_real=True, extra_control=True)  # 6 + 6 + 3 control
+    calibration_study(
+        env, tmp_path, no_real=True, extra_control=True
+    )  # 6 + 6 + 3 control
     assert calibrate(env, tmp_path) == 1
     assert "E-CALIBRATION-FAILED" in capsys.readouterr().err
     assert env.fakes.calls == []

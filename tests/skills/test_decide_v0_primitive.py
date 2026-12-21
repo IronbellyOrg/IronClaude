@@ -94,3 +94,21 @@ def test_skill_writes_free_text_as_a_one_row_v0_request() -> None:
     text = _text(SKILL)
     assert "<repo>/.dev/decide/<run_id>/request.json" in text
     assert 'config: "v0"' in text
+
+
+def test_skill_never_overwrites_an_earlier_run_folder() -> None:
+    """Both forms end with exit 2 before a file of an existing run folder is written."""
+    lines = _text(SKILL).splitlines()
+    free_text = [ln for ln in lines if ln.startswith("1. ")][0]
+    # free text: the run folder is checked before the request is written
+    assert "already exists" in free_text and "before writing anything" in free_text
+    assert free_text.index("already exists") < free_text.index("write a one-row")
+    # file form: result.json or a different request.json in the output folder ends the run
+    intake = [ln for ln in lines if ln.startswith("2. ")][0]
+    for phrase in (
+        "result file already exists: <path>",
+        "request file already exists: <path>",
+        "change no file of that folder",
+    ):
+        assert phrase in intake
+    assert intake.index("already exists") < intake.index("copy it there unchanged")

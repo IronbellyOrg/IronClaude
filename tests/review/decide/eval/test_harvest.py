@@ -38,7 +38,11 @@ def ts(minutes: float) -> str:
 
 
 def user(text, m, **extra):
-    entry = {"type": "user", "timestamp": ts(m), "message": {"role": "user", "content": text}}
+    entry = {
+        "type": "user",
+        "timestamp": ts(m),
+        "message": {"role": "user", "content": text},
+    }
     return {**entry, **extra}
 
 
@@ -199,7 +203,9 @@ EXCLUDED = [
 ]
 
 
-@pytest.mark.parametrize(("rule", "mods"), EXCLUDED, ids=lambda v: v if isinstance(v, str) else "")
+@pytest.mark.parametrize(
+    ("rule", "mods"), EXCLUDED, ids=lambda v: v if isinstance(v, str) else ""
+)
 def test_each_rule_excludes(roots, gh, rule, mods):
     rows, excluded = one(roots, gh, session(**mods))
     assert rows == []
@@ -210,14 +216,18 @@ def test_each_rule_excludes(roots, gh, rule, mods):
 ADMITTED = [
     dict(answer="B"),
     dict(answer="B. it is simpler"),
-    dict(answer="The owner said \"Option B, sliding window\" and moved on"),
+    dict(answer='The owner said "Option B, sliding window" and moved on'),
     dict(answer="Option A, we can revisit the expiry numbers later in the quarter"),
-    dict(question="how should the cache entries expire?", start=60 * 24 * 7),  # E13 date differs
+    dict(
+        question="how should the cache entries expire?", start=60 * 24 * 7
+    ),  # E13 date differs
     dict(answer="Go with the fixed time to live, it is simpler"),
 ]
 
 
-@pytest.mark.parametrize("mods", ADMITTED, ids=lambda m: m["answer"] if "answer" in m else "date")
+@pytest.mark.parametrize(
+    "mods", ADMITTED, ids=lambda m: m["answer"] if "answer" in m else "date"
+)
 def test_admitting_variants(roots, gh, mods):
     rows, excluded = one(roots, gh, session(**mods))
     assert (len(rows), excluded) == (1, [])
@@ -241,7 +251,10 @@ def test_e12_one_ask_yields_at_most_two_cases(roots, gh):
 
 
 def test_ask_user_question_partial_answer_is_e10(roots, gh):
-    asks = [("first thing?", ("Alpha 1", "Beta 1")), ("second thing?", ("Alpha 2", "Beta 2"))]
+    asks = [
+        ("first thing?", ("Alpha 1", "Beta 1")),
+        ("second thing?", ("Alpha 2", "Beta 2")),
+    ]
     entries = [
         user("Please settle two things.", 0),
         ask_tool(asks, 2),
@@ -279,7 +292,9 @@ def test_worktree_session_under_the_second_pattern_is_read(roots, gh):
     write_session(roots[0], "-home-coder-workspaces-elsewhere", "x", session())
     result = run(roots)
     assert result.stats["s1_files"] == 1
-    assert [r["session"].endswith(f"{WORKTREE}/wt.jsonl") for r in result.rows] == [True]
+    assert [r["session"].endswith(f"{WORKTREE}/wt.jsonl") for r in result.rows] == [
+        True
+    ]
 
 
 def test_memory_and_decision_records_are_pointers_only(roots, gh, tmp_path):
@@ -292,10 +307,17 @@ def test_memory_and_decision_records_are_pointers_only(roots, gh, tmp_path):
     (s2 / ".dev" / "x").mkdir(parents=True)
     (s2 / ".dev" / "x" / "owner-questions-1.md").write_text("Q: 1", encoding="utf-8")
     result = harvest.harvest(
-        s1_root=roots[0], matcher_file=roots[1], owner_login=OWNER, s3_dir=memory, s2_root=s2
+        s1_root=roots[0],
+        matcher_file=roots[1],
+        owner_login=OWNER,
+        s3_dir=memory,
+        s2_root=s2,
     )
     assert result.rows == [] and result.excluded == []
-    assert (result.stats["s3_pointer_files"], result.stats["s2_pointer_files"]) == (1, 1)
+    assert (result.stats["s3_pointer_files"], result.stats["s2_pointer_files"]) == (
+        1,
+        1,
+    )
 
 
 def comment(cid, login, body, minute, issue=5):
@@ -314,13 +336,20 @@ def test_s4_owner_comment_answering_an_options_comment(roots, gh):
         comment(12, "someone-else", "Option A", 1),
         comment(13, OWNER, "Option B: sliding window, it keeps hot entries.", 5),
         comment(14, "helper-bot", decision_text("a second question?"), 6),
-        comment(15, OWNER, "Option A: fixed\n\n\U0001f916 Generated with [Claude Code](x)", 9),
+        comment(
+            15,
+            OWNER,
+            "Option A: fixed\n\n\U0001f916 Generated with [Claude Code](x)",
+            9,
+        ),
     ]
     result = run(roots)
-    assert [(r["source"], r["ask_ref"], r["answer_ref"], r["issue"]) for r in result.rows] == [
-        ("S4", "comment 11", "comment 13", 5)
+    assert [
+        (r["source"], r["ask_ref"], r["answer_ref"], r["issue"]) for r in result.rows
+    ] == [("S4", "comment 11", "comment 13", 5)]
+    assert [(e["rule"], e["answer_ref"]) for e in result.excluded] == [
+        ("E9", "comment 15")
     ]
-    assert [(e["rule"], e["answer_ref"]) for e in result.excluded] == [("E9", "comment 15")]
 
 
 def test_gh_goes_through_proc_against_the_fork_only(roots, gh):
@@ -375,7 +404,9 @@ def run_fetch(out: Path):
     return stop.value.code
 
 
-def test_fetch_comments_main_writes_the_comment_list_and_prints_only_a_count(gh, tmp_path, capsys):
+def test_fetch_comments_main_writes_the_comment_list_and_prints_only_a_count(
+    gh, tmp_path, capsys
+):
     gh.comments = [
         comment(11, "helper-bot", "invented body one, never printed", 0),
         comment(12, OWNER, "invented body two, never printed", 1),
@@ -390,7 +421,9 @@ def test_fetch_comments_main_writes_the_comment_list_and_prints_only_a_count(gh,
     assert argv[2].startswith(f"repos/{harvest.REPO}/")
 
 
-def test_fetch_comments_main_refuses_an_output_path_inside_a_git_checkout(gh, tmp_path, capsys):
+def test_fetch_comments_main_refuses_an_output_path_inside_a_git_checkout(
+    gh, tmp_path, capsys
+):
     checkout = tmp_path / "checkout"
     (checkout / ".git").mkdir(parents=True)
     out = checkout / "sub" / "comments.json"
@@ -399,7 +432,9 @@ def test_fetch_comments_main_refuses_an_output_path_inside_a_git_checkout(gh, tm
     assert not out.exists() and gh.calls == []
 
 
-def test_fetch_comments_main_reports_a_failed_read_as_e_gh_with_exit_1(gh, tmp_path, capsys):
+def test_fetch_comments_main_reports_a_failed_read_as_e_gh_with_exit_1(
+    gh, tmp_path, capsys
+):
     gh.returncode = 4
     out = tmp_path / "private" / "comments.json"
     assert run_fetch(out) == 1
@@ -424,18 +459,32 @@ def test_409_matcher_needs_the_question_text_and_the_answer_date(tmp_path):
     assert {r.qid for r in rows} == {"Q1", "Q7", "Q8", "Q9"}
     question = "DECISION NEEDED: how should the cache entries expire, fixed or sliding?"
     assert harvest.match_409(rows, question, "2026-03-02T09:10:00Z") == "Q7"
-    assert harvest.match_409(rows, question, "2026-03-03T09:10:00Z") is None  # other day
-    assert harvest.match_409(rows, "what about the report archive", "2026-01-01T00:00:00Z") is None
+    assert (
+        harvest.match_409(rows, question, "2026-03-03T09:10:00Z") is None
+    )  # other day
+    assert (
+        harvest.match_409(rows, "what about the report archive", "2026-01-01T00:00:00Z")
+        is None
+    )
     assert (  # a record row with no date matches on the text alone
-        harvest.match_409(rows, "Decide where the report archive lives", "2026-05-05T00:00:00Z")
+        harvest.match_409(
+            rows, "Decide where the report archive lives", "2026-05-05T00:00:00Z"
+        )
         == "Q8"
     )
     assert harvest.match_409(rows, "which reviewer owns the audit rota", None) == "Q9"
-    assert harvest.match_409(rows, "an unrelated question about colours", "2026-03-02T00:00:00Z") is None
+    assert (
+        harvest.match_409(
+            rows, "an unrelated question about colours", "2026-03-02T00:00:00Z"
+        )
+        is None
+    )
 
 
 def test_409_exclusion_is_logged_with_the_question_id(roots, gh):
-    _, excluded = one(roots, gh, session(question="how should the cache entries expire?"))
+    _, excluded = one(
+        roots, gh, session(question="how should the cache entries expire?")
+    )
     assert [(e["rule"], e["matched_409"]) for e in excluded] == [("E13", "Q7")]
 
 
@@ -478,8 +527,12 @@ def run_main(roots, tmp_path, capsys, extra=()):
 
 
 def test_pool_holds_references_only(roots, gh, tmp_path, capsys):
-    write_session(roots[0], MAIN, "s1", session(answer="Option B: purple walrus window."))
-    write_session(roots[0], MAIN, "s2", session(question="which retry style?", answer="yes"))
+    write_session(
+        roots[0], MAIN, "s1", session(answer="Option B: purple walrus window.")
+    )
+    write_session(
+        roots[0], MAIN, "s2", session(question="which retry style?", answer="yes")
+    )
     out, code, _ = run_main(roots, tmp_path, capsys)
     assert code == 0
     pool = [json.loads(ln) for ln in out.read_text(encoding="utf-8").splitlines()]
@@ -512,13 +565,17 @@ def test_refuses_an_output_path_inside_a_git_checkout(roots, gh, tmp_path, capsy
     pool = tmp_path / "pool.jsonl"
     pool.write_text("", encoding="utf-8")
     with pytest.raises(SystemExit) as stop:
-        harvest.select_main(["--pool", str(pool), "--out", str(checkout / "selection.json")])
+        harvest.select_main(
+            ["--pool", str(pool), "--out", str(checkout / "selection.json")]
+        )
     assert stop.value.code == 1
 
 
 def test_fewer_than_thirty_eligible_prints_one_stop_line(roots, gh, tmp_path, capsys):
     for i in range(5):
-        write_session(roots[0], MAIN, f"s{i}", session(question=f"how should module m{i} expire?"))
+        write_session(
+            roots[0], MAIN, f"s{i}", session(question=f"how should module m{i} expire?")
+        )
     _, code, out = run_main(roots, tmp_path, capsys)
     lines = [ln for ln in out.splitlines() if ln.startswith("DECISION NEEDED:")]
     assert code == 0 and len(lines) == 1 and "n = 5" in lines[0]
@@ -538,7 +595,9 @@ def test_thirty_eligible_prints_no_stop_line(roots, gh, tmp_path, capsys):
 # ---------------------------------------------------------------- the draw
 
 
-def mk(i, *, binary=False, override=False, session=None, week=None, domain=None, issue=None):
+def mk(
+    i, *, binary=False, override=False, session=None, week=None, domain=None, issue=None
+):
     domains = harvest.cases.DOMAINS
     return {
         "id": f"d{i:04d}", "source": "S1", "session": session or f"s{i}",
@@ -597,11 +656,15 @@ def test_multi_option_floor_check():
     both = {"multi": 6, "override": 6, "both": 0}
     assert harvest.floors_feasible(11, 6, 6, both) == "Q-FLOOR-BOTH"
     assert harvest.floors_feasible(12, 6, 6, both) is None
-    assert harvest.floors_feasible(6, 6, 6, {"multi": 6, "override": 6, "both": 6}) is None
+    assert (
+        harvest.floors_feasible(6, 6, 6, {"multi": 6, "override": 6, "both": 6}) is None
+    )
 
 
 def test_three_or_more_options_at_least_ten():
-    rows = [mk(i, binary=i < 25) for i in range(40)]  # only 15 multi: binary cap leaves 15
+    rows = [
+        mk(i, binary=i < 25) for i in range(40)
+    ]  # only 15 multi: binary cap leaves 15
     sel = harvest.draw(rows, 11)
     multi = counts(rows, sel["chosen"], lambda r: r["strata"]["binary"])[False]
     assert multi >= 10 and sel["floors"]["multi"]["got"] == multi
@@ -729,7 +792,9 @@ def run_select(tmp_path, rows, *extra, name="selection.json"):
     pool = tmp_path / "pool.jsonl"
     write_pool(pool, rows)
     with pytest.raises(SystemExit) as stop:
-        harvest.select_main(["--pool", str(pool), "--out", str(tmp_path / name), *extra])
+        harvest.select_main(
+            ["--pool", str(pool), "--out", str(tmp_path / name), *extra]
+        )
     return stop.value.code
 
 
@@ -737,11 +802,15 @@ def test_n_16_of_16_takes_all_and_relaxes_only_the_week_cap(tmp_path, capsys):
     assert run_select(tmp_path, pool16(), "--n", "16") == 0
     sel = json.loads((tmp_path / "selection.json").read_text(encoding="utf-8"))
     out = capsys.readouterr().out
-    assert len(sel["chosen"]) == 16 and sorted(sel["chosen"]) == sorted(sel["walk_order"])
+    assert len(sel["chosen"]) == 16 and sorted(sel["chosen"]) == sorted(
+        sel["walk_order"]
+    )
     assert sel["chosen"] == sel["walk_order"]  # walk order
     assert sel["n"] == 16 and sel["tail"] == [] and sel["beyond_drawn"] == 0
     assert sel["relaxed"] == ["Q-WEEK-MAX"]
-    assert "chosen=16" in out and '["Q-WEEK-MAX"]' in out and "DECISION NEEDED" not in out
+    assert (
+        "chosen=16" in out and '["Q-WEEK-MAX"]' in out and "DECISION NEEDED" not in out
+    )
 
 
 def test_n_override_floor_is_the_pools_own_count(tmp_path):
@@ -766,7 +835,10 @@ def test_n_out_of_range_exits_2_and_writes_nothing(tmp_path, bad):
 
 
 def test_n_smaller_than_the_pool_takes_a_walk_prefix_and_lists_every_broken_quota():
-    rows = [mk(i, binary=True, session="same", domain="tooling", issue=7, week="2026-W10") for i in range(14)]
+    rows = [
+        mk(i, binary=True, session="same", domain="tooling", issue=7, week="2026-W10")
+        for i in range(14)
+    ]
     sel = harvest.take_first(rows, 3, 13)
     assert sel["chosen"] == sel["walk_order"][:13] and sel["beyond_drawn"] == 1
     assert sel["relaxed"] == sorted(
@@ -774,7 +846,10 @@ def test_n_smaller_than_the_pool_takes_a_walk_prefix_and_lists_every_broken_quot
     )  # no multi-option row in the pool, so that floor is 0 and not broken
     # a floor is listed when the taken set falls short of min(nominal, pool count)
     mixed = [mk(i, override=i < 8) for i in range(16)]
-    assert harvest.relaxed_quotas(mixed[8:], mixed) == ["Q-FLOOR-MULTI", "Q-FLOOR-OVERRIDE"]  # 8 taken < 10; 0 < 6
+    assert harvest.relaxed_quotas(mixed[8:], mixed) == [
+        "Q-FLOOR-MULTI",
+        "Q-FLOOR-OVERRIDE",
+    ]  # 8 taken < 10; 0 < 6
 
 
 # ---- real transcript text must never crash the option parser (regression) ----
@@ -812,7 +887,20 @@ def test_label_index_returns_minus_one_for_a_non_label(label):
 
 
 def test_parse_options_and_map_answer_never_raise_on_odd_lines():
-    words = ["Option", "option", "A", "b", "7", "recommend", "all", ":", ".", ")", "-", "**"]
+    words = [
+        "Option",
+        "option",
+        "A",
+        "b",
+        "7",
+        "recommend",
+        "all",
+        ":",
+        ".",
+        ")",
+        "-",
+        "**",
+    ]
     lines = [
         " ".join(a for a in (w1, w2, w3) if a)
         for w1 in words

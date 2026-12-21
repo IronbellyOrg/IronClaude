@@ -517,9 +517,9 @@ class Run:
         keys = self.keys_of(arm_id, case_id, repeat)
         try:
             rec = json.loads(
-                (self.run_dir(arm_id, case_id, repeat) / "eval/complete.json").read_text(
-                    encoding="utf-8"
-                )
+                (
+                    self.run_dir(arm_id, case_id, repeat) / "eval/complete.json"
+                ).read_text(encoding="utf-8")
             )
         except (OSError, ValueError):
             return keys  # no record, or one `verified` will refuse when the cell is reached
@@ -705,6 +705,9 @@ class Run:
             for cid in self.case_ids
             for key in self.planned_keys(aid, cid, rep)
         )
+        # A resumed run (an explicit later `--repeat`) starts with an empty stopped set: derive
+        # it from the recorded calls first, so a stopped arm's calls are not launched again.
+        self.stop_arms()
         for rep in repeats:
             self.verify()  # before each repeat, the first included
             active = [a for a in self.arm_ids if a not in self.stopped]

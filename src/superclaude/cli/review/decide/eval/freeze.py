@@ -166,7 +166,9 @@ class FreezeError(Exception):
     about, when the item's own name must not be printed (a private file with a non-opaque name).
     """
 
-    def __init__(self, message: str, code: str = "E-FREEZE", *, line: str | None = None) -> None:
+    def __init__(
+        self, message: str, code: str = "E-FREEZE", *, line: str | None = None
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.line = line
@@ -231,7 +233,9 @@ def _read_json(path: Path, what: str) -> Any:
     try:
         return cases.loads_strict(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, cases.CaseError) as exc:
-        raise FreezeError(f"{what} is missing or not valid JSON", "E-FREEZE-INPUT") from exc
+        raise FreezeError(
+            f"{what} is missing or not valid JSON", "E-FREEZE-INPUT"
+        ) from exc
 
 
 def _plain_file(path: Path, item_id: str, group: str) -> dict[str, str]:
@@ -253,9 +257,7 @@ def _json_item(path: Path, item_id: str, group: str) -> dict[str, str]:
     return _value_item(item_id, group, _read_json(path, item_id))
 
 
-def _hmac_file(
-    key: bytes, path: Path, item_id: str, group: str
-) -> dict[str, str]:
+def _hmac_file(key: bytes, path: Path, item_id: str, group: str) -> dict[str, str]:
     """A private file: HMAC-SHA256 under the study key (JSON through the canonical form).
 
     Key opener: it reads whatever file it is given, including files under `keys/`.
@@ -331,13 +333,20 @@ def load_arms(study: Path) -> list[dict[str, Any]]:
     for arm in rows:
         aid = arm.get("arm_id") if isinstance(arm, dict) else None
         if not (isinstance(aid, str) and _ARM_ID_RE.fullmatch(aid)) or aid in seen:
-            raise FreezeError("arms.json: a missing, bad or duplicate arm_id", "E-FREEZE-INPUT")
+            raise FreezeError(
+                "arms.json: a missing, bad or duplicate arm_id", "E-FREEZE-INPUT"
+            )
         seen.add(aid)
         if arm.get("kind") not in ARM_KINDS:
-            raise FreezeError(f"arm {aid}: kind must be one of {', '.join(ARM_KINDS)}", "E-FREEZE-INPUT")
+            raise FreezeError(
+                f"arm {aid}: kind must be one of {', '.join(ARM_KINDS)}",
+                "E-FREEZE-INPUT",
+            )
         tpl = arm.get("panel_template")
         if not (isinstance(tpl, str) and tpl) and arm["kind"] != "decide":
-            raise FreezeError(f"arm {aid}: panel_template is required", "E-FREEZE-INPUT")
+            raise FreezeError(
+                f"arm {aid}: panel_template is required", "E-FREEZE-INPUT"
+            )
     return rows
 
 
@@ -348,7 +357,9 @@ def _case_root(private: Path, cfg: dict[str, Any]) -> Path:
     if name is None:
         return private
     if not (isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_-]+", name)):
-        raise FreezeError("study.json: case_dir must be a plain folder name", "E-FREEZE-INPUT")
+        raise FreezeError(
+            "study.json: case_dir must be a plain folder name", "E-FREEZE-INPUT"
+        )
     return private.parent / name
 
 
@@ -357,7 +368,9 @@ def probes_folder(private: Path, cfg: dict[str, Any]) -> Path:
     study.json names its own (a study with fresh probes after a failed calibration)."""
     name = cfg.get("probes_dir", "probes")
     if not (isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_-]+", name)):
-        raise FreezeError("study.json: probes_dir must be a plain folder name", "E-FREEZE-INPUT")
+        raise FreezeError(
+            "study.json: probes_dir must be a plain folder name", "E-FREEZE-INPUT"
+        )
     return private.parent / name
 
 
@@ -408,10 +421,14 @@ def _resolve_arm(arm: dict[str, Any], template: Path, study_id: str) -> dict[str
     try:
         resolved = json.loads(done.stdout)
     except ValueError as exc:
-        raise FreezeError(f"panel resolve gave no JSON for arm {arm['arm_id']}", "E-RESOLVE") from exc
+        raise FreezeError(
+            f"panel resolve gave no JSON for arm {arm['arm_id']}", "E-RESOLVE"
+        ) from exc
     reviewers = resolved.get("reviewers") if isinstance(resolved, dict) else None
     if not (isinstance(reviewers, list) and reviewers):
-        raise FreezeError(f"panel resolve gave no reviewers for arm {arm['arm_id']}", "E-RESOLVE")
+        raise FreezeError(
+            f"panel resolve gave no reviewers for arm {arm['arm_id']}", "E-RESOLVE"
+        )
     return resolved
 
 
@@ -480,7 +497,9 @@ def _flatten(obj: Any, prefix: str = "") -> dict[str, Any]:
 def environment_changes(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     a, b = _flatten(old), _flatten(new)
     return [
-        f"{k}: {a.get(k)} -> {b.get(k)}" for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)
+        f"{k}: {a.get(k)} -> {b.get(k)}"
+        for k in sorted(set(a) | set(b))
+        if a.get(k) != b.get(k)
     ]
 
 
@@ -520,8 +539,13 @@ def scorer_closure(pkg: Path, roots: tuple[str, ...] = SCORER_ROOTS) -> dict[str
                     cand = pkg.joinpath(*dotted.split(".")[1:]).with_suffix(".py")
                     if cand.is_file():
                         todo.append(dotted)
-                elif (dotted == "superclaude" or dotted.startswith("superclaude.")) and not _PKG_PREFIX.startswith(dotted):
-                    raise FreezeError(f"{name} imports {dotted}, which a frozen copy cannot hold", "E-FREEZE-INPUT")
+                elif (
+                    dotted == "superclaude" or dotted.startswith("superclaude.")
+                ) and not _PKG_PREFIX.startswith(dotted):
+                    raise FreezeError(
+                        f"{name} imports {dotted}, which a frozen copy cannot hold",
+                        "E-FREEZE-INPUT",
+                    )
     return found
 
 
@@ -598,7 +622,12 @@ def collect_case_items(
     publics = sorted((case_root / "cases").glob("*.public.json"))
     ids = [p.name[: -len(".public.json")] for p in publics]
     if not ids:
-        _lose(lost, g, "cases/*.public.json", FreezeError("the study has no case files", "E-NO-CASES"))
+        _lose(
+            lost,
+            g,
+            "cases/*.public.json",
+            FreezeError("the study has no case files", "E-NO-CASES"),
+        )
     n = cfg.get("n")
     if lost is None and (n is not None or not cfg.get("pilot")):
         # Freeze time only: `verify` sees a changed `n` as a changed item, not as a refusal.
@@ -624,7 +653,10 @@ def collect_case_items(
     order = [str(c) for c in order] if isinstance(order, list) else ids
     items.append(
         _item(
-            "case_order", g, hmac.new(key, canon(order), hashlib.sha256).hexdigest(), "hmac-sha256-json"
+            "case_order",
+            g,
+            hmac.new(key, canon(order), hashlib.sha256).hexdigest(),
+            "hmac-sha256-json",
         )
     )
     try:
@@ -643,7 +675,9 @@ def _counts(private: Path, cfg: dict[str, Any], n: int) -> dict[str, Any]:
         e = _read_json(sel, "selection.json").get("eligible")
     if not isinstance(e, int) or isinstance(e, bool):
         if not cfg.get("pilot"):
-            raise FreezeError("E is unknown: put an integer E in study.json", "E-FREEZE-INPUT")
+            raise FreezeError(
+                "E is unknown: put an integer E in study.json", "E-FREEZE-INPUT"
+            )
         e = None
     rules: Counter[str] = Counter()
     excluded = private / "excluded.jsonl"
@@ -655,7 +689,9 @@ def _counts(private: Path, cfg: dict[str, Any], n: int) -> dict[str, Any]:
                     if not (isinstance(rule, str) and _RULE_RE.fullmatch(rule)):
                         raise ValueError("no usable rule id")
                 except (ValueError, AttributeError) as exc:
-                    raise FreezeError("excluded.jsonl: a row has no usable rule id", "E-FREEZE-INPUT") from exc
+                    raise FreezeError(
+                        "excluded.jsonl: a row has no usable rule id", "E-FREEZE-INPUT"
+                    ) from exc
                 rules[rule] += 1
     return {"E": e, "n": n, "exclusions": dict(sorted(rules.items()))}
 
@@ -688,23 +724,51 @@ def collect_scorer_items(
             pid = f"probes/{path.name}"
             items += _build(lost, g, pid, _hmac_file, key, path, pid, g)
     elif not cfg.get("pilot"):
-        _lose(lost, g, "probes/", FreezeError("no calibration probes folder", "E-NO-PROBES"))
+        _lose(
+            lost,
+            g,
+            "probes/",
+            FreezeError("no calibration probes folder", "E-NO-PROBES"),
+        )
     plan = study / "analysis-plan.md"
     if plan.is_file():
-        items += _build(lost, g, "study/analysis-plan.md", _plain_file, plan, "study/analysis-plan.md", g)
+        items += _build(
+            lost,
+            g,
+            "study/analysis-plan.md",
+            _plain_file,
+            plan,
+            "study/analysis-plan.md",
+            g,
+        )
     else:
-        _lose(lost, g, "study/analysis-plan.md", FreezeError("analysis-plan.md is missing", "E-NO-PLAN"))
+        _lose(
+            lost,
+            g,
+            "study/analysis-plan.md",
+            FreezeError("analysis-plan.md is missing", "E-NO-PLAN"),
+        )
     items.append(_value_item("study.json#pilot", g, bool(cfg.get("pilot"))))
     judges = cfg.get("judges")
-    if lost is None and judges is not None and not (
-        isinstance(judges, list)
-        and judges
-        and all(
-            isinstance(j, dict) and all(isinstance(j.get(k), str) and j[k] for k in ("id", "model", "effort"))
-            for j in judges
+    if (
+        lost is None
+        and judges is not None
+        and not (
+            isinstance(judges, list)
+            and judges
+            and all(
+                isinstance(j, dict)
+                and all(
+                    isinstance(j.get(k), str) and j[k]
+                    for k in ("id", "model", "effort")
+                )
+                for j in judges
+            )
         )
     ):
-        raise FreezeError("study.json judges must be a list of {id, model, effort}", "E-FREEZE-INPUT")
+        raise FreezeError(
+            "study.json judges must be a list of {id, model, effort}", "E-FREEZE-INPUT"
+        )
     if judges is None and not cfg.get("pilot"):
         _lose(
             lost, g, "study.json#judges",
@@ -733,8 +797,12 @@ def collect_arm_items(
         items.append(_value_item("study.json#repeats", g, cfg.get("repeats", 3)))
         if arm.get("panel_template"):
             rid, tid = f"resolved/{aid}.json", f"{FROZEN}/templates/{aid}.json"
-            items += _build(lost, g, rid, _json_item, study / "resolved" / f"{aid}.json", rid, g)
-            items += _build(lost, g, tid, _plain_file, frozen / "templates" / f"{aid}.json", tid, g)
+            items += _build(
+                lost, g, rid, _json_item, study / "resolved" / f"{aid}.json", rid, g
+            )
+            items += _build(
+                lost, g, tid, _plain_file, frozen / "templates" / f"{aid}.json", tid, g
+            )
         if arm["kind"] in ("v0", "v0-panel"):
             vid = f"{FROZEN}/v0-prompt.md"
             items += _build(lost, g, vid, _plain_file, frozen / "v0-prompt.md", vid, g)
@@ -756,7 +824,9 @@ def collect_items(
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     """Every item and the counts. `freeze` calls it without `lost`: the first refusal escapes
     with its own code. `verify` passes a list and gets each item it cannot build in it."""
-    case_items, counts = collect_case_items(key, _case_root(private, cfg), private, cfg, lost)
+    case_items, counts = collect_case_items(
+        key, _case_root(private, cfg), private, cfg, lost
+    )
     items = [
         *case_items,
         *collect_scorer_items(key, study, private, probes, cfg, lost),
@@ -793,7 +863,10 @@ def committed_view(manifest: dict[str, Any]) -> dict[str, Any]:
             "study_id": manifest["study_id"],
             "frozen_at": manifest["frozen_at"],
             "items": [
-                {k: i[k] for k in ("path_or_opaque_id", "group", "digest", "digest_kind")}
+                {
+                    k: i[k]
+                    for k in ("path_or_opaque_id", "group", "digest", "digest_kind")
+                }
                 for i in manifest["items"]
             ],
             "group_hashes": dict(manifest["group_hashes"]),
@@ -803,7 +876,9 @@ def committed_view(manifest: dict[str, Any]) -> dict[str, Any]:
             "root": manifest["root"],
         }
     except (KeyError, TypeError) as exc:
-        raise FreezeError("manifest lacks a required field", "E-COMMITTED-VIEW") from exc
+        raise FreezeError(
+            "manifest lacks a required field", "E-COMMITTED-VIEW"
+        ) from exc
     if view["schema"] != SCHEMA or not _STUDY_ID_RE.fullmatch(str(view["study_id"])):
         bad("schema or study_id")
     for item in view["items"]:
@@ -815,8 +890,16 @@ def committed_view(manifest: dict[str, Any]) -> dict[str, Any]:
             bad("a group name")
         if not (_OPAQUE_RE if private else _PUBLIC_ID_RE).fullmatch(ident):
             bad("an item id")
-    for name, digest in {**view["group_hashes"], **view["arm_hashes"], "root": view["root"]}.items():
-        if not (isinstance(name, str) and _PUBLIC_ID_RE.fullmatch(name) and _HEX64_RE.fullmatch(str(digest))):
+    for name, digest in {
+        **view["group_hashes"],
+        **view["arm_hashes"],
+        "root": view["root"],
+    }.items():
+        if not (
+            isinstance(name, str)
+            and _PUBLIC_ID_RE.fullmatch(name)
+            and _HEX64_RE.fullmatch(str(digest))
+        ):
             bad("a group, arm or root hash")
     counts = view["counts"]
     if not (
@@ -824,7 +907,8 @@ def committed_view(manifest: dict[str, Any]) -> dict[str, Any]:
         and all(isinstance(counts[k], int) or counts[k] is None for k in ("E", "n"))
         and isinstance(counts["exclusions"], dict)
         and all(
-            _RULE_RE.fullmatch(r) and isinstance(c, int) for r, c in counts["exclusions"].items()
+            _RULE_RE.fullmatch(r) and isinstance(c, int)
+            for r, c in counts["exclusions"].items()
         )
     ):
         bad("counts")
@@ -877,19 +961,29 @@ def freeze_study(
     repo = Path(repo_root) if repo_root else pkg.parents[1]
     homedir = Path(home) if home else Path.home()
     if (study / MANIFEST).exists() or (private / FROZEN).exists():
-        raise FreezeError("the study is already frozen; a change needs a new study id", "E-ALREADY-FROZEN")
+        raise FreezeError(
+            "the study is already frozen; a change needs a new study id",
+            "E-ALREADY-FROZEN",
+        )
     cfg = _study_cfg(study)
     probes = Path(probes_dir) if probes_dir else probes_folder(private, cfg)
     arms = load_arms(study)
     leak.assert_private_root(_case_root(private, cfg))
     _check_v0_copies(pkg, repo)
     if not (private / LEAK_AUDIT).is_file():
-        raise FreezeError(f"{LEAK_AUDIT} is missing in the private root; run eval case-audit", "E-NO-LEAK-AUDIT")
+        raise FreezeError(
+            f"{LEAK_AUDIT} is missing in the private root; run eval case-audit",
+            "E-NO-LEAK-AUDIT",
+        )
     templates = {
-        a["arm_id"]: _template_file(pkg, study, a["panel_template"]) for a in arms if a.get("panel_template")
+        a["arm_id"]: _template_file(pkg, study, a["panel_template"])
+        for a in arms
+        if a.get("panel_template")
     }
     resolutions = {
-        a["arm_id"]: _resolve_arm(a, templates[a["arm_id"]], cfg["study_id"]) for a in arms if a["arm_id"] in templates
+        a["arm_id"]: _resolve_arm(a, templates[a["arm_id"]], cfg["study_id"])
+        for a in arms
+        if a["arm_id"] in templates
     }
     key = _load_key(private, create=True)
     written = [study / "resolved" / f"{aid}.json" for aid in resolutions]
@@ -938,7 +1032,8 @@ def _scored_starts(private: Path, cfg: dict[str, Any]) -> list[datetime]:
             starts.append(None)
         if starts[-1] is None:
             raise FreezeError(
-                f"{path.relative_to(private).as_posix()} has no usable started_at", "E-FREEZE-ORDER"
+                f"{path.relative_to(private).as_posix()} has no usable started_at",
+                "E-FREEZE-ORDER",
             )
     return starts
 
@@ -949,7 +1044,9 @@ def check_committed(study: Path, private: Path, cfg: dict[str, Any]) -> None:
     passes when the manifest is committed."""
     where = f"{study / MANIFEST}"
     if _out(["git", "status", "--porcelain", "--", MANIFEST], cwd=study) is not None:
-        raise FreezeError(f"{where} is modified or not tracked; commit it first", "E-NOT-COMMITTED")
+        raise FreezeError(
+            f"{where} is modified or not tracked; commit it first", "E-NOT-COMMITTED"
+        )
     stamp = _out(["git", "log", "-1", "--format=%ct", "--", MANIFEST], cwd=study)
     if stamp is None or not stamp.isdigit():
         raise FreezeError(f"{where} is not committed", "E-NOT-COMMITTED")
@@ -964,7 +1061,9 @@ def check_committed(study: Path, private: Path, cfg: dict[str, Any]) -> None:
 
 def _differs(exc: FreezeError) -> FreezeError:
     """A verify-time input problem as the mismatch it is (the message names no content)."""
-    return FreezeError(f"1 item(s) differ from {MANIFEST}:\n  {exc}", "E-FREEZE-MISMATCH")
+    return FreezeError(
+        f"1 item(s) differ from {MANIFEST}:\n  {exc}", "E-FREEZE-MISMATCH"
+    )
 
 
 def verify_study(
@@ -1013,8 +1112,14 @@ def verify_study(
         raise _differs(exc) from exc
     problems = [line for _, line in lost]
     gone = {k for k, _ in lost}
-    old = {(i["group"], i["path_or_opaque_id"]): (i["digest"], i["digest_kind"]) for i in stored["items"]}
-    new = {(i["group"], i["path_or_opaque_id"]): (i["digest"], i["digest_kind"]) for i in items}
+    old = {
+        (i["group"], i["path_or_opaque_id"]): (i["digest"], i["digest_kind"])
+        for i in stored["items"]
+    }
+    new = {
+        (i["group"], i["path_or_opaque_id"]): (i["digest"], i["digest_kind"])
+        for i in items
+    }
     for k in sorted(set(old) | set(new)):
         if k in gone:
             continue
@@ -1031,7 +1136,8 @@ def verify_study(
         problems.append("altered root of the manifest")
     if problems:
         raise FreezeError(
-            f"{len(problems)} item(s) differ from {MANIFEST}:\n" + "\n".join(f"  {p}" for p in problems[:50]),
+            f"{len(problems)} item(s) differ from {MANIFEST}:\n"
+            + "\n".join(f"  {p}" for p in problems[:50]),
             "E-FREEZE-MISMATCH",
         )
     changes = environment_changes(
@@ -1039,7 +1145,11 @@ def verify_study(
     )
     if require_committed:
         check_committed(study, private, cfg)
-    return {"root": stored["root"], "study_id": stored["study_id"], "environment_changes": changes}
+    return {
+        "root": stored["root"],
+        "study_id": stored["study_id"],
+        "environment_changes": changes,
+    }
 
 
 # ---------------------------------------------------------------- CLI entries
@@ -1050,8 +1160,12 @@ def _parser(name: str) -> argparse.ArgumentParser:
         prog=f"superclaude review decide eval {name}", allow_abbrev=False
     )
     parser.add_argument("--study", required=True, help="the committed study folder")
-    parser.add_argument("--private", help="the private root (default <data root>/<study_id>)")
-    parser.add_argument("--probes-dir", help="default <data root>/<study.json probes_dir or probes>")
+    parser.add_argument(
+        "--private", help="the private root (default <data root>/<study_id>)"
+    )
+    parser.add_argument(
+        "--probes-dir", help="default <data root>/<study.json probes_dir or probes>"
+    )
     return parser
 
 
@@ -1069,7 +1183,9 @@ def freeze_main(args: list[str]) -> None:
     2 on usage. `--committed-out` also writes the hash-only view to that folder.
     """
     parser = _parser("freeze")
-    parser.add_argument("--committed-out", help="also write the hash-only freeze.json here")
+    parser.add_argument(
+        "--committed-out", help="also write the hash-only freeze.json here"
+    )
     ns = parser.parse_args(args)
     try:
         private = _private_of(ns)
@@ -1104,7 +1220,10 @@ def verify_main(args: list[str]) -> None:
     ns = parser.parse_args(args)
     try:
         result = verify_study(
-            ns.study, _private_of(ns), probes_dir=ns.probes_dir, require_committed=ns.require_committed
+            ns.study,
+            _private_of(ns),
+            probes_dir=ns.probes_dir,
+            require_committed=ns.require_committed,
         )
     except FreezeError as exc:
         _die(exc)

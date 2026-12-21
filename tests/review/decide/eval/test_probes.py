@@ -32,12 +32,21 @@ def write_dev_case(root: Path, case_id: str, n: int) -> Path:
         "schema": "decide-eval-case/1",
         "case_id": case_id,
         "cutoff_at": "2026-02-01T00:00:00Z",
-        "strata": {"option_count": 2, "binary": True, "override": False, "domain": "tooling", "week": "2026-W05"},
+        "strata": {
+            "option_count": 2,
+            "binary": True,
+            "override": False,
+            "domain": "tooling",
+            "week": "2026-W05",
+        },
         "decision": {
             "id": "d1",
             "title": f"Invented decision {n}",
             "question": f"Which approach for invented job {n}?",
-            "options": [{"id": "o1", "text": "Run it inline"}, {"id": "o2", "text": "Run it in a queue"}],
+            "options": [
+                {"id": "o1", "text": "Run it inline"},
+                {"id": "o2", "text": "Run it in a queue"},
+            ],
             "source_refs": [str(target)],
             "context": f"[x01 2026-01-01T00:00:00Z]\n{text}",
         },
@@ -53,41 +62,68 @@ def write_dev_case(root: Path, case_id: str, n: int) -> Path:
 def make_items(source: Path) -> list[dict]:
     items: list[dict] = []
     for n in range(5):  # real: rewrite o2 so it breaks the stated 5 second limit
-        items.append({
-            "set": "real", "source_case": str(source),
-            "rewrite": {"option_id": "o2", "text": f"Run it in a queue that takes {20 + n} seconds"},
-            "label": "o1", "label_basis": BASIS,
-        })
+        items.append(
+            {
+                "set": "real",
+                "source_case": str(source),
+                "rewrite": {
+                    "option_id": "o2",
+                    "text": f"Run it in a queue that takes {20 + n} seconds",
+                },
+                "label": "o1",
+                "label_basis": BASIS,
+            }
+        )
     for n in range(4):  # synthetic pairs with a clear better option
-        items.append({
-            "set": "synthetic", "question": f"Invented pair {n}: which storage?",
-            "options": ["A local file that survives restarts", "Memory only, lost on restart"],
-            "context": "The data must survive a restart.",
-            "label": "o1", "label_basis": "The context requires the data to survive a restart; only o1 does.",
-        })
+        items.append(
+            {
+                "set": "synthetic",
+                "question": f"Invented pair {n}: which storage?",
+                "options": [
+                    "A local file that survives restarts",
+                    "Memory only, lost on restart",
+                ],
+                "context": "The data must survive a restart.",
+                "label": "o1",
+                "label_basis": "The context requires the data to survive a restart; only o1 does.",
+            }
+        )
     for n in range(2):  # synthetic insufficient_evidence examples
-        items.append({
-            "set": "synthetic", "question": f"Invented gap {n}: which vendor?",
-            "options": ["Vendor north", "Vendor south"], "context": "No price or quality data is given.",
-            "label": "insufficient_evidence",
-            "label_basis": "The context gives nothing that separates the two vendors.",
-        })
+        items.append(
+            {
+                "set": "synthetic",
+                "question": f"Invented gap {n}: which vendor?",
+                "options": ["Vendor north", "Vendor south"],
+                "context": "No price or quality data is given.",
+                "label": "insufficient_evidence",
+                "label_basis": "The context gives nothing that separates the two vendors.",
+            }
+        )
     for n in range(6):  # subtle
-        items.append({
-            "set": "subtle", "question": f"Invented subtle {n}: which retry rule?",
-            "options": ["Retry three times with a pause", "Retry forever without a pause"],
-            "context": f"Note {n}: the upstream limits callers to 10 requests a minute.",
-            "label": "o1",
-            "label_basis": "Retrying forever without a pause breaks the documented 10 per minute limit.",
-        })
+        items.append(
+            {
+                "set": "subtle",
+                "question": f"Invented subtle {n}: which retry rule?",
+                "options": [
+                    "Retry three times with a pause",
+                    "Retry forever without a pause",
+                ],
+                "context": f"Note {n}: the upstream limits callers to 10 requests a minute.",
+                "label": "o1",
+                "label_basis": "Retrying forever without a pause breaks the documented 10 per minute limit.",
+            }
+        )
     for n in range(2):  # controls
-        items.append({
-            "set": "control", "question": f"Invented control {n}: which format?",
-            "context": "Both texts say the same thing.",
-            "option": "Store the report as a plain text file",
-            "paraphrase": "Keep the report in a file of plain text",
-            "label_basis": "Option 2 repeats option 1 in other words; they differ in no way that matters.",
-        })
+        items.append(
+            {
+                "set": "control",
+                "question": f"Invented control {n}: which format?",
+                "context": "Both texts say the same thing.",
+                "option": "Store the report as a plain text file",
+                "paraphrase": "Keep the report in a file of plain text",
+                "label_basis": "Option 2 repeats option 1 in other words; they differ in no way that matters.",
+            }
+        )
     return items
 
 
@@ -102,7 +138,9 @@ def test_builds_all_19_items_with_the_right_counts(source):
     assert [p["probe_id"] for p in built] == [f"p{n:02d}" for n in range(1, 20)]
     sets = [p["set"] for p in built]
     assert [sets.count(s) for s in probes.SETS] == [5, 6, 6, 2]
-    assert sets == sorted(sets, key=probes.SETS.index)  # real, synthetic, subtle, control
+    assert sets == sorted(
+        sets, key=probes.SETS.index
+    )  # real, synthetic, subtle, control
     for probe in built:
         assert probes.validate_probe(probe) == []
         assert probe["schema"] == "decide-eval-probe/1" and probe["label_basis"].strip()
@@ -126,13 +164,17 @@ def test_two_insufficient_evidence_examples_and_no_other_use(source):
     with pytest.raises(CaseError, match="exactly 2 insufficient_evidence"):
         probes.build_probe_set(items)
     wrong = make_items(source)
-    wrong[11].update(label="insufficient_evidence")  # insufficient_evidence in the subtle set
+    wrong[11].update(
+        label="insufficient_evidence"
+    )  # insufficient_evidence in the subtle set
     with pytest.raises(CaseError, match="only for synthetic"):
         probes.build_probe_set(wrong)
 
 
 def test_two_equal_controls_are_paraphrases_labelled_equal(source):
-    controls = [p for p in probes.build_probe_set(make_items(source)) if p["set"] == "control"]
+    controls = [
+        p for p in probes.build_probe_set(make_items(source)) if p["set"] == "control"
+    ]
     assert len(controls) == 2
     for probe in controls:
         assert probe["label"] == "equal"
@@ -208,10 +250,14 @@ def test_real_probe_refuses_a_source_inside_a_study_root(tmp_path):
         probes.build_probe_set(make_items(path))
 
 
-def test_probe_files_are_written_loaded_and_the_public_view_hides_the_label(tmp_path, source):
+def test_probe_files_are_written_loaded_and_the_public_view_hides_the_label(
+    tmp_path, source
+):
     folder = tmp_path / "data" / "probes"
     written = probes.write_probes(probes.build_probe_set(make_items(source)), folder)
-    assert [Path(w).name for w in written][:2] == ["p01.json", "p02.json"] and len(written) == 19
+    assert [Path(w).name for w in written][:2] == ["p01.json", "p02.json"] and len(
+        written
+    ) == 19
     probe = probes.load_probe(folder / "p13.json")
     view = probes.public_view(probe)
     assert set(view) == {"probe_id", "question", "options", "context"}
@@ -225,7 +271,10 @@ def test_load_probe_rejects_a_duplicate_key_and_a_missing_basis(tmp_path, source
     probes.write_probes(probes.build_probe_set(make_items(source)), folder)
     path = folder / "p01.json"
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace('"set": "real",', '"set": "real", "set": "real",', 1), encoding="utf-8")
+    path.write_text(
+        text.replace('"set": "real",', '"set": "real", "set": "real",', 1),
+        encoding="utf-8",
+    )
     with pytest.raises(CaseError, match="duplicate JSON key"):
         probes.load_probe(path)
     obj = json.loads(text)
@@ -238,7 +287,9 @@ def test_load_probe_rejects_a_duplicate_key_and_a_missing_basis(tmp_path, source
 def test_write_probes_refuses_a_folder_inside_a_git_checkout(tmp_path, source):
     (tmp_path / "work" / ".git").mkdir(parents=True)
     with pytest.raises(CaseError) as err:
-        probes.write_probes(probes.build_probe_set(make_items(source)), tmp_path / "work" / "probes")
+        probes.write_probes(
+            probes.build_probe_set(make_items(source)), tmp_path / "work" / "probes"
+        )
     assert err.value.code == "E-PRIVATE-ROOT"
 
 
@@ -246,19 +297,25 @@ def test_build_probes_main_writes_19_files_and_exits_0(tmp_path, source, capsys)
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({"items": make_items(source)}), encoding="utf-8")
     with pytest.raises(SystemExit) as exit_info:
-        probes.build_probes_main(["--spec", str(spec), "--data-root", str(tmp_path / "data")])
+        probes.build_probes_main(
+            ["--spec", str(spec), "--data-root", str(tmp_path / "data")]
+        )
     assert exit_info.value.code == 0
     assert len(list((tmp_path / "data" / "probes").glob("p*.json"))) == 19
     assert json.loads(capsys.readouterr().out)["probes"] == 19
 
 
-def test_build_probes_main_refuses_a_bad_item_with_exit_1_and_usage_with_2(tmp_path, source, capsys):
+def test_build_probes_main_refuses_a_bad_item_with_exit_1_and_usage_with_2(
+    tmp_path, source, capsys
+):
     items = make_items(source)
     items[0]["label_basis"] = ""
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({"items": items}), encoding="utf-8")
     with pytest.raises(SystemExit) as exit_info:
-        probes.build_probes_main(["--spec", str(spec), "--data-root", str(tmp_path / "data")])
+        probes.build_probes_main(
+            ["--spec", str(spec), "--data-root", str(tmp_path / "data")]
+        )
     assert exit_info.value.code == 1 and "E-PROBE" in capsys.readouterr().err
     assert not (tmp_path / "data" / "probes").exists()
     with pytest.raises(SystemExit) as usage:
@@ -266,7 +323,9 @@ def test_build_probes_main_refuses_a_bad_item_with_exit_1_and_usage_with_2(tmp_p
     assert usage.value.code == 2
     spec.write_text("{}", encoding="utf-8")
     with pytest.raises(SystemExit) as shape:
-        probes.build_probes_main(["--spec", str(spec), "--data-root", str(tmp_path / "data")])
+        probes.build_probes_main(
+            ["--spec", str(spec), "--data-root", str(tmp_path / "data")]
+        )
     assert shape.value.code == 2
 
 
@@ -305,7 +364,9 @@ def test_14_item_form_refuses_other_counts(source, keep):
 
 def test_14_items_with_a_real_item_among_them_are_refused(source):
     items = make_items_no_real(source)
-    items[0] = make_items(source)[0]  # a real item takes the place of one synthetic item
+    items[0] = make_items(source)[
+        0
+    ]  # a real item takes the place of one synthetic item
     assert len(items) == 14 and items[0]["set"] == "real"
     with pytest.raises(CaseError, match="probe counts") as err:
         probes.build_probe_set(items)
@@ -331,7 +392,9 @@ def test_build_probes_main_writes_14_files_and_exits_0(tmp_path, source, capsys)
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps({"items": make_items_no_real(source)}), encoding="utf-8")
     with pytest.raises(SystemExit) as exit_info:
-        probes.build_probes_main(["--spec", str(spec), "--data-root", str(tmp_path / "data")])
+        probes.build_probes_main(
+            ["--spec", str(spec), "--data-root", str(tmp_path / "data")]
+        )
     assert exit_info.value.code == 0
     assert len(list((tmp_path / "data" / "probes").glob("p*.json"))) == 14
     assert json.loads(capsys.readouterr().out)["probes"] == 14
@@ -359,4 +422,6 @@ def test_probe_builder_reads_cases_only_through_the_public_loader():
     tree = ast.parse(inspect.getsource(probes))
     names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
     assert "load_public" in names and "load_key" not in names
-    assert cases.KEYS_DIRNAME not in {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)}
+    assert cases.KEYS_DIRNAME not in {
+        n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)
+    }

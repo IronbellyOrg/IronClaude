@@ -25,14 +25,18 @@ from superclaude.cli.review.decide.eval import report, score, stats  # noqa: E40
 NOW = "2026-02-02T00:00:00Z"
 V0, PANEL = "v0-t1b", "panel-small3"
 PLANT_REASON = "PLANTED-REASON the invented queue is full of invented items."
-PLANT_RATIONALE = "PLANTED-RATIONALE the invented arm preferred the invented small queue."
+PLANT_RATIONALE = (
+    "PLANTED-RATIONALE the invented arm preferred the invented small queue."
+)
 LIMITS_SHA256 = "b1afad7516d4a6c4e4335d59f44acc936e56b581054bda5aff2a0594d0ef4c7d"
 LIMITS_N16_SHA256 = "2cdc903199a38f952a5b1d8ed8573b73ad95c9a5c7637722d74c135db5dafe46"
 LIMITS_N15_SHA256 = "9817936c371ce30b43f6b4595b5551d4a46fd9ae87c145f35ae5d2a394658594"
 TRACK_A = Path(__file__).resolve().parents[4] / ".dev/issues/917/tracks/track-a"
 REQUIREMENTS = TRACK_A / "merged-requirements.md"
 SIX_CASE_N = 6  # the shared synthetic study has six cases; its text is the n = 30 text
-COST_WORDS = re.compile(r"(?i)\b(cost|costs|price|prices|dollars?|budget|expensive|spend)\b")
+COST_WORDS = re.compile(
+    r"(?i)\b(cost|costs|price|prices|dollars?|budget|expensive|spend)\b"
+)
 
 
 def build(root: Path, *, reversed_cases=(), recommended=None):
@@ -100,7 +104,9 @@ def build(root: Path, *, reversed_cases=(), recommended=None):
         plan=syn.PLAN,
         now=NOW,
     )
-    private = json.loads((study / "scores/scores-private.json").read_text(encoding="utf-8"))
+    private = json.loads(
+        (study / "scores/scores-private.json").read_text(encoding="utf-8")
+    )
     return study, committed, public, private
 
 
@@ -115,7 +121,9 @@ def six_case_study_uses_the_n30_text(monkeypatch):
     n goes to the real resolver."""
     real = report.limits_file
     monkeypatch.setattr(
-        report, "limits_file", lambda n: real(report.LIMITS_BASE_N if n == SIX_CASE_N else n)
+        report,
+        "limits_file",
+        lambda n: real(report.LIMITS_BASE_N if n == SIX_CASE_N else n),
     )
 
 
@@ -209,7 +217,9 @@ def test_no_cost_warning_in_any_output(scored):
     study, committed, _, _ = scored
     for name, body in outputs(study, committed).items():
         # The verbatim section 10 text says tokens and time "are reported, not weighed".
-        assert not COST_WORDS.search(body.replace(report.limits_text(SIX_CASE_N), "")), name
+        assert not COST_WORDS.search(
+            body.replace(report.limits_text(SIX_CASE_N), "")
+        ), name
 
 
 # ---------------------------------------------------------------- the limits text by n
@@ -255,15 +265,35 @@ def test_n16_text_figures_are_recomputed_with_the_stats_module():
     assert f"is about ±{(hi - lo) / 2:.2f} at 8 of 16 ({lo:.2f} to {hi:.2f})" in text
     lo, hi = stats.wilson(11, 16)
     assert f"the interval for 11 of 16 is {lo:.2f} to {hi:.2f};" in text
-    assert "(0.28 to 0.72)" in text and "0.44 to 0.86" in text  # the values as computed above
+    assert (
+        "(0.28 to 0.72)" in text and "0.44 to 0.86" in text
+    )  # the values as computed above
     assert f"under about 0.20 ({round(0.20 * 16)} cases of 16);" in text
     # The minimum significant split by discordant total, 6 to 16, and the floor of 6.
     assert stats.min_split(5) is None
     splits = [stats.min_split(total) for total in range(6, 17)]
     assert all(s is not None for s in splits)
     parts = [f"{a}-{b}" for a, b in splits]
-    assert parts == ["6-0", "7-0", "8-0", "8-1", "9-1", "10-1", "10-2", "11-2", "12-2", "12-3", "13-3"]
-    assert "by discordant total from 6 to 16, is " + ", ".join(parts[:-1]) + " and " + parts[-1] in text
+    assert parts == [
+        "6-0",
+        "7-0",
+        "8-0",
+        "8-1",
+        "9-1",
+        "10-1",
+        "10-2",
+        "11-2",
+        "12-2",
+        "12-3",
+        "13-3",
+    ]
+    assert (
+        "by discordant total from 6 to 16, is "
+        + ", ".join(parts[:-1])
+        + " and "
+        + parts[-1]
+        in text
+    )
     assert "needs at least 6 discordant cases" in text
     # The sign-test sentences that do not depend on n are kept, and their figures hold.
     for a, b in ((6, 0), (8, 1), (9, 1), (7, 1), (10, 2)):
@@ -274,7 +304,10 @@ def test_n16_text_differs_from_the_n30_text_only_in_the_two_n_dependent_lines():
     old, new = report.limits_text(30).split("\n"), n16_text().split("\n")
     assert len(old) == len(new)
     changed = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b]
-    assert changed == [7, 20]  # the "Equivalence." bullet and the "Too small to call" line
+    assert changed == [
+        7,
+        20,
+    ]  # the "Equivalence." bullet and the "Too small to call" line
     for line in new:
         assert "n = 30" not in line and "of 30" not in line
     # Every sentence of the changed lines that does not depend on n is kept word for word.
@@ -302,15 +335,35 @@ def test_n15_text_figures_are_recomputed_with_the_stats_module():
     assert f"under about 0.20 ({round(0.20 * 15)} cases of 15);" in text
     assert stats.min_split(5) is None
     parts = [f"{a}-{b}" for a, b in (stats.min_split(total) for total in range(6, 16))]
-    assert parts == ["6-0", "7-0", "8-0", "8-1", "9-1", "10-1", "10-2", "11-2", "12-2", "12-3"]
-    assert "by discordant total from 6 to 15, is " + ", ".join(parts[:-1]) + " and " + parts[-1] in text
+    assert parts == [
+        "6-0",
+        "7-0",
+        "8-0",
+        "8-1",
+        "9-1",
+        "10-1",
+        "10-2",
+        "11-2",
+        "12-2",
+        "12-3",
+    ]
+    assert (
+        "by discordant total from 6 to 15, is "
+        + ", ".join(parts[:-1])
+        + " and "
+        + parts[-1]
+        in text
+    )
     assert "needs at least 6 discordant cases" in text
 
 
 def test_n15_text_differs_from_the_n30_text_only_in_the_two_n_dependent_lines():
     old, new = report.limits_text(30).split("\n"), report.limits_text(15).split("\n")
     assert len(old) == len(new)
-    assert [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b] == [7, 20]
+    assert [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b] == [
+        7,
+        20,
+    ]
     for line in new:
         assert "n = 30" not in line and "of 30" not in line and "n = 16" not in line
 
@@ -319,9 +372,16 @@ def test_n16_study_reports_the_n16_text_under_the_n16_heading(tmp_path):
     study, committed = with_n(tmp_path / "s16", 16)
     text = n16_text()
     body = outputs(study, committed)
-    assert sorted(body) == ["report-public.md", "report.md", f"summary-{PANEL}.md", f"summary-{V0}.md"]
+    assert sorted(body) == [
+        "report-public.md",
+        "report.md",
+        f"summary-{PANEL}.md",
+        f"summary-{V0}.md",
+    ]
     for name, text_of in body.items():
-        assert f"## What the eval can and cannot show at n = 16\n\n{text}\n" in text_of, name
+        assert (
+            f"## What the eval can and cannot show at n = 16\n\n{text}\n" in text_of
+        ), name
         assert "at n = 30" not in text_of and "(6 cases of 30)" not in text_of, name
         assert not COST_WORDS.search(text_of.replace(text, "")), name
 
@@ -330,7 +390,9 @@ def test_n30_study_reports_the_old_text(tmp_path):
     study, committed = with_n(tmp_path / "s30", 30)
     text = report.limits_text(30)
     for name, text_of in outputs(study, committed).items():
-        assert f"## What the eval can and cannot show at n = 30\n\n{text}\n" in text_of, name
+        assert (
+            f"## What the eval can and cannot show at n = 30\n\n{text}\n" in text_of
+        ), name
         assert "n = 16" not in text_of, name
 
 
@@ -338,7 +400,10 @@ def test_n20_study_has_no_text_and_exits_1_with_a_code(tmp_path, capsys):
     study, committed = with_n(tmp_path / "s20", 20)
     assert run_main("--study", str(study), "--public-dir", str(committed)) == 1
     assert "E-NO-LIMITS-TEXT" in capsys.readouterr().err
-    assert not (study / "report.md").exists() and not (committed / "report-public.md").exists()
+    assert (
+        not (study / "report.md").exists()
+        and not (committed / "report-public.md").exists()
+    )
 
 
 def test_a_temporary_data_folder_with_an_n13_text_serves_n13(tmp_path, monkeypatch):
@@ -347,7 +412,10 @@ def test_a_temporary_data_folder_with_an_n13_text_serves_n13(tmp_path, monkeypat
     invented = "**It can show:**\n- An invented limits text for thirteen cases.\n"
     (data / "limits-text-n13.md").write_text(invented, encoding="utf-8")
     monkeypatch.setattr(report, "DATA_DIR", data)
-    assert report.limits_file(13) == "limits-text-n13.md" and report.limits_file(16) is None
+    assert (
+        report.limits_file(13) == "limits-text-n13.md"
+        and report.limits_file(16) is None
+    )
     study, committed = with_n(tmp_path / "s13", 13)
     for name, body in outputs(study, committed).items():
         heading = "## What the eval can and cannot show at n = 13"
@@ -399,14 +467,19 @@ def test_public_report_has_no_planted_text_option_text_or_reason(scored):
         assert needle not in body, needle
 
 
-def test_private_summary_shows_the_reason_and_then_the_rationale_after_the_verdict(scored):
+def test_private_summary_shows_the_reason_and_then_the_rationale_after_the_verdict(
+    scored,
+):
     study, committed, _, private = scored
     body = outputs(study, committed)[f"summary-{V0}.md"]
     assert PLANT_REASON in body and PLANT_RATIONALE in body
     assert "decisive factor: planted factor" in body
     block = body[body.index("### c02") : body.index("### c03")]
     assert "Owner's pick: o3" in block
-    assert "arm's pick o1" in block and "combined verdict o1 (outcome for the arm: better)" in block
+    assert (
+        "arm's pick o1" in block
+        and "combined verdict o1 (outcome for the arm: better)" in block
+    )
     assert (
         block.index("combined verdict")
         < block.index(PLANT_REASON)
@@ -471,7 +544,11 @@ def test_per_arm_items_render_from_the_scores_file(scored):
             assert item in summary.replace("### Arm", "## Arm"), item
     v0 = arm_of(public, V0)
     assert v0["failed"] == 2 and v0["bwe"]["b"] == 3
-    assert v0["valid_cases"] == 5 and v0["invalid"]["cases"] == 1 and v0["invalid"]["calls"] == 2
+    assert (
+        v0["valid_cases"] == 5
+        and v0["invalid"]["cases"] == 1
+        and v0["invalid"]["calls"] == 2
+    )
     assert "counts only (fewer than 10 differing calls)" in out["report.md"]
     judges = public["judges"]
     for name in ("J1", "J2"):
@@ -480,7 +557,10 @@ def test_per_arm_items_render_from_the_scores_file(scored):
             f"- {name}: position-flip rate {j['flip_rate']:.3f}; equal share {j['equal_share']:.3f}"
             in out["report-public.md"]
         )
-    assert f"- Combined equal share: {judges['combined_equal_share']:.3f}" in out["report.md"]
+    assert (
+        f"- Combined equal share: {judges['combined_equal_share']:.3f}"
+        in out["report.md"]
+    )
 
 
 def expected_all_agree(private, arm_id):
@@ -522,7 +602,9 @@ def test_range_flag_line_appears_only_when_the_score_file_flags_it(scored):
 # ---------------------------------------------------------------- later reversed and the recommendation
 
 
-def test_later_reversed_and_recommendation_sections_render_from_the_private_file(tmp_path):
+def test_later_reversed_and_recommendation_sections_render_from_the_private_file(
+    tmp_path,
+):
     study, committed, public, private = build(
         tmp_path, reversed_cases=(2, 3), recommended={1: "o3", 2: "o1", 4: "o3"}
     )
@@ -583,7 +665,16 @@ def test_the_click_group_routes_report_to_report_main(scored):
     study, committed, _, _ = scored
     result = CliRunner().invoke(
         main,
-        ["review", "decide", "eval", "report", "--study", str(study), "--public-dir", str(committed)],
+        [
+            "review",
+            "decide",
+            "eval",
+            "report",
+            "--study",
+            str(study),
+            "--public-dir",
+            str(committed),
+        ],
     )
     assert result.exit_code == 0, result.output
     assert (committed / "report-public.md").is_file()
@@ -654,10 +745,14 @@ def test_the_private_root_inside_a_checkout_is_refused(tmp_path, capsys):
 
 def test_the_public_report_may_be_written_into_a_checkout(tmp_path):
     study, committed, _, _ = build(tmp_path)
-    (committed / ".git").mkdir()  # the committed folder is part of a checkout: no guard on it
+    (
+        committed / ".git"
+    ).mkdir()  # the committed folder is part of a checkout: no guard on it
     assert run_main("--study", str(study), "--public-dir", str(committed)) == 0
     assert (committed / "report-public.md").is_file()
-    assert not list(committed.glob("summary-*")) and not (committed / "report.md").exists()
+    assert (
+        not list(committed.glob("summary-*")) and not (committed / "report.md").exists()
+    )
 
 
 # ---------------------------------------------------------------- keys and layers
@@ -676,11 +771,21 @@ def test_report_module_names_no_key_folder_and_imports_no_live_module():
     assert not any(
         isinstance(n, ast.Constant) and n.value == "keys" for n in ast.walk(tree)
     )
-    assert not any(isinstance(n, ast.Name) and n.id == "KEYS_DIRNAME" for n in ast.walk(tree))
+    assert not any(
+        isinstance(n, ast.Name) and n.id == "KEYS_DIRNAME" for n in ast.walk(tree)
+    )
     pkg = "superclaude.cli.review.decide.eval"
     banned = {
         f"{pkg}.{m}"
-        for m in ("runner", "runner_env", "runner_supervisor", "runner_judge", "evidence", "proxy", "case_audit")
+        for m in (
+            "runner",
+            "runner_env",
+            "runner_supervisor",
+            "runner_judge",
+            "evidence",
+            "proxy",
+            "case_audit",
+        )
     } | {"superclaude.cli.pipeline.process", "subprocess"}
     seen: set[str] = set()
     for n in ast.walk(tree):

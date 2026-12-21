@@ -43,7 +43,9 @@ def write_case(root: Path) -> Path:
     """A synthetic public case plus a key folder holding a sentinel that must stay unread."""
     (root / "cases").mkdir(parents=True)
     (root / "keys").mkdir()
-    (root / "keys" / "c01.key.json").write_text('{"sentinel": "KEYS-SENTINEL"}', encoding="utf-8")
+    (root / "keys" / "c01.key.json").write_text(
+        '{"sentinel": "KEYS-SENTINEL"}', encoding="utf-8"
+    )
     excerpts = []
     for n, text in enumerate(EXCERPT_TEXTS, start=1):
         path = root / "excerpts" / "c01" / f"x{n:02d}.txt"
@@ -64,12 +66,20 @@ def write_case(root: Path) -> Path:
         "schema": cases.CASE_SCHEMA,
         "case_id": "c01",
         "cutoff_at": "2026-02-01T00:00:00Z",
-        "strata": {"option_count": 3, "binary": False, "override": False, "domain": "tooling", "week": "2026-W05"},
+        "strata": {
+            "option_count": 3,
+            "binary": False,
+            "override": False,
+            "domain": "tooling",
+            "week": "2026-W05",
+        },
         "decision": {
             "id": "d1",
             "title": "Cache size",
             "question": "How large should the cache be?",
-            "options": [{"id": f"o{i}", "text": t} for i, t in enumerate(OPTIONS, start=1)],
+            "options": [
+                {"id": f"o{i}", "text": t} for i, t in enumerate(OPTIONS, start=1)
+            ],
             "source_refs": [],
             "context": cases.render_context(excerpts),
         },
@@ -132,7 +142,9 @@ def test_leak_audit_prompt_holds_both_reader_prompts():
     assert '"option_id":"<option id or NONE>"' in readers["mapping_reader"]
     for slot in ("{{QUESTION}}", "{{OPTIONS}}", "{{ANSWER}}"):
         assert slot in readers["mapping_reader"]
-    assert judge.LEAK_READER_MARK not in readers["leak_reader"] + readers["mapping_reader"]
+    assert (
+        judge.LEAK_READER_MARK not in readers["leak_reader"] + readers["mapping_reader"]
+    )
 
 
 def test_unknown_prompt_name_is_refused():
@@ -145,7 +157,9 @@ def test_unknown_prompt_name_is_refused():
 
 @pytest.mark.parametrize("trailing", ["\n", ""])
 def test_chair_prompt_starts_with_the_exact_v0_bytes(trailing):
-    v0 = (FIXTURES / "v0-prompt-synthetic.md").read_bytes().decode("utf-8").rstrip("\n") + trailing
+    v0 = (FIXTURES / "v0-prompt-synthetic.md").read_bytes().decode("utf-8").rstrip(
+        "\n"
+    ) + trailing
     out = judge.build_chair_prompt(v0)
     assert out.encode("utf-8").startswith(v0.encode("utf-8"))
     assert out.endswith(judge.read_prompt("chair-prompt.md"))
@@ -162,7 +176,9 @@ def test_pair_prompt_has_context_question_options_and_two_plain_decisions(case_p
     assert sorted(built["orders"][0]) == ["o1", "o3"]
     assert built["orders"][1] == built["orders"][0][::-1]
     for prompt, order in zip(built["prompts"], built["orders"]):
-        assert prompt.startswith(judge.read_prompt("judge-prompt.md").removesuffix(judge.LAYOUT_LINE + "\n"))
+        assert prompt.startswith(
+            judge.read_prompt("judge-prompt.md").removesuffix(judge.LAYOUT_LINE + "\n")
+        )
         assert judge.LAYOUT_LINE not in prompt
         assert EXCERPT_TEXTS[0] in prompt and EXCERPT_TEXTS[1] in prompt
         assert "QUESTION:\nHow large should the cache be?" in prompt
@@ -176,16 +192,30 @@ def test_pair_prompt_has_context_question_options_and_two_plain_decisions(case_p
 
 
 def test_builder_output_never_names_human_owner_arm_or_model(case_path):
-    arm_pick = pick("o2", "free text", arm_id=ARM_ID, model=MODEL_NAME, rationale=RATIONALE)
+    arm_pick = pick(
+        "o2", "free text", arm_id=ARM_ID, model=MODEL_NAME, rationale=RATIONALE
+    )
     other = pick("o1", arm_id="arm-human-ref", model=MODEL_NAME, rationale=RATIONALE)
     built = judge.build_pair_prompts(case_path, arm_pick, other, seed=7)
     novel = judge.build_pair_prompts(
-        case_path, pick(None, "a brand new idea", arm_id=ARM_ID, model=MODEL_NAME), pick("o1"), seed=7
+        case_path,
+        pick(None, "a brand new idea", arm_id=ARM_ID, model=MODEL_NAME),
+        pick("o1"),
+        seed=7,
     )
-    prompts = built["prompts"] + novel["prompts"] + [judge.build_chair_prompt("v0 text\n")]
+    prompts = (
+        built["prompts"] + novel["prompts"] + [judge.build_chair_prompt("v0 text\n")]
+    )
     for prompt in prompts:
         low = prompt.lower()
-        for banned in ("human", "owner", ARM_ID, MODEL_NAME, "rationale-sentinel", "keys-sentinel"):
+        for banned in (
+            "human",
+            "owner",
+            ARM_ID,
+            MODEL_NAME,
+            "rationale-sentinel",
+            "keys-sentinel",
+        ):
             assert banned.lower() not in low, banned
     assert RATIONALE not in "".join(prompts)
 
@@ -204,6 +234,16 @@ def test_builder_never_opens_the_key_folder(case_path, monkeypatch):
 
     monkeypatch.setattr(builtins, "open", guard(builtins.open))
     monkeypatch.setattr(io, "open", guard(io.open))
+    # Python 3.10's Path.open reaches `io.open` through a reference bound at import, so the
+    # two patches above do not see `Path.read_text`; spy on Path.open as well.
+    real_path_open = Path.open
+
+    def path_open(self, *args, **kwargs):
+        seen.append(os.fspath(self))
+        assert "keys" not in self.parts, self
+        return real_path_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", path_open)
     judge.build_pair_prompts(case_path, pick("o1"), pick("o2"), seed="s")
     assert seen and all("keys" not in Path(p).parts for p in seen)
 
@@ -222,10 +262,16 @@ def test_same_decision_twice_is_refused(case_path):
 
 
 def test_order_is_deterministic_and_seed_dependent():
-    again = [judge.first_order_is_swapped(f"seed{n}", "c01", "o1-vs-o2") for n in range(40)]
-    assert again == [judge.first_order_is_swapped(f"seed{n}", "c01", "o1-vs-o2") for n in range(40)]
+    again = [
+        judge.first_order_is_swapped(f"seed{n}", "c01", "o1-vs-o2") for n in range(40)
+    ]
+    assert again == [
+        judge.first_order_is_swapped(f"seed{n}", "c01", "o1-vs-o2") for n in range(40)
+    ]
     assert True in again and False in again
-    cases_ = {judge.first_order_is_swapped("s", f"c{n:02d}", "o1-vs-o2") for n in range(1, 31)}
+    cases_ = {
+        judge.first_order_is_swapped("s", f"c{n:02d}", "o1-vs-o2") for n in range(1, 31)
+    }
     assert cases_ == {True, False}
 
 
@@ -253,21 +299,32 @@ def test_judge_module_does_not_use_random():
 def test_novel_pick_is_cut_to_the_longest_option_and_keyed_novel_sha8(case_path):
     longest = max(len(t) for t in OPTIONS)
     long_text = "x" * (longest + 50)
-    built = judge.build_pair_prompts(case_path, pick(None, long_text), pick("o1"), seed="s")
+    built = judge.build_pair_prompts(
+        case_path, pick(None, long_text), pick("o1"), seed="s"
+    )
     novel_id = next(i for i in built["texts"] if i.startswith("novel-"))
     assert len(built["texts"][novel_id]) == longest
     assert built["texts"][novel_id] == long_text[:longest]
     assert built["pair_key"] == novel_id
-    assert len(novel_id) == len("novel-") + 8 and set(novel_id[6:]) <= set("0123456789abcdef")
+    assert len(novel_id) == len("novel-") + 8 and set(novel_id[6:]) <= set(
+        "0123456789abcdef"
+    )
     for prompt in built["prompts"]:
         assert "x" * longest in prompt and "x" * (longest + 1) not in prompt
-    short = judge.build_pair_prompts(case_path, pick("zz", "short idea"), pick("o1"), seed="s")
-    assert short["texts"][next(i for i in short["texts"] if i.startswith("novel-"))] == "short idea"
+    short = judge.build_pair_prompts(
+        case_path, pick("zz", "short idea"), pick("o1"), seed="s"
+    )
+    assert (
+        short["texts"][next(i for i in short["texts"] if i.startswith("novel-"))]
+        == "short idea"
+    )
 
 
 def test_novel_key_depends_on_the_opponent_and_the_text(case_path):
     def key(text, other):
-        return judge.build_pair_prompts(case_path, pick(None, text), pick(other), seed="s")["pair_key"]
+        return judge.build_pair_prompts(
+            case_path, pick(None, text), pick(other), seed="s"
+        )["pair_key"]
 
     assert key("idea", "o1") == key("idea", "o1")
     assert key("idea", "o1") != key("idea", "o2")
@@ -285,7 +342,12 @@ IDS = {"x01", "x02"}
 
 
 def reply(**over):
-    obj = {"better": "1", "decisive_factor": "fits the memory limit", "reason": "ok", "evidence_refs": ["x01"]}
+    obj = {
+        "better": "1",
+        "decisive_factor": "fits the memory limit",
+        "reason": "ok",
+        "evidence_refs": ["x01"],
+    }
     obj.update(over)
     return json.dumps(obj)
 
@@ -304,18 +366,27 @@ def test_unknown_excerpt_id_is_unjudged():
     assert "x99" in out["cause"]
 
 
-@pytest.mark.parametrize("refs", [["x01", "x99"], ["a", "b"], "x01", [1], None, {"x01": 1}])
+@pytest.mark.parametrize(
+    "refs", [["x01", "x99"], ["a", "b"], "x01", [1], None, {"x01": 1}]
+)
 def test_with_no_excerpts_any_cited_reference_is_dropped_not_an_error(refs):
     for ids in ([], set(), ()):
         out = judge.parse_reply(reply(evidence_refs=refs), ids)
         assert out["better"] == "1" and out["evidence_refs"] == []
-        assert out["decisive_factor"] == "fits the memory limit" and out["reason"] == "ok"
+        assert (
+            out["decisive_factor"] == "fits the memory limit" and out["reason"] == "ok"
+        )
 
 
 def test_with_no_excerpts_a_missing_evidence_refs_field_is_accepted():
     text = json.dumps({"better": "equal", "decisive_factor": "a", "reason": "b"})
     out = judge.parse_reply(text, [])
-    assert out == {"better": "equal", "decisive_factor": "a", "reason": "b", "evidence_refs": []}
+    assert out == {
+        "better": "equal",
+        "decisive_factor": "a",
+        "reason": "b",
+        "evidence_refs": [],
+    }
 
 
 @pytest.mark.parametrize(
@@ -335,8 +406,13 @@ def test_with_no_excerpts_the_verdict_fields_are_still_required(text):
 
 
 def test_with_excerpts_a_reference_outside_them_stays_unjudged():
-    assert judge.parse_reply(reply(evidence_refs=["x99"]), {"x01"})["better"] == judge.UNJUDGED
-    assert judge.parse_reply(reply(evidence_refs=["x01"]), {"x01"})["evidence_refs"] == ["x01"]
+    assert (
+        judge.parse_reply(reply(evidence_refs=["x99"]), {"x01"})["better"]
+        == judge.UNJUDGED
+    )
+    assert judge.parse_reply(reply(evidence_refs=["x01"]), {"x01"})[
+        "evidence_refs"
+    ] == ["x01"]
 
 
 @pytest.mark.parametrize(
@@ -401,7 +477,10 @@ A, B, EQ, INS, UNJ = "o1", "o2", "equal", "insufficient_evidence", "unjudged"
     ],
 )
 def test_per_judge_both_orders(first, second, verdict, sensitive):
-    assert judge.combine_orders(first, second) == {"verdict": verdict, "order_sensitive": sensitive}
+    assert judge.combine_orders(first, second) == {
+        "verdict": verdict,
+        "order_sensitive": sensitive,
+    }
 
 
 def one(verdict, sensitive=False):
@@ -447,12 +526,19 @@ def test_order_sensitivity_is_carried_up_from_either_judge():
         "judges_split": False,
         "per_judge": {"J1": one(EQ, True), "J2": one(EQ)},
     }
-    assert judge.combine_judges({"J1": one(A), "J2": one(EQ, True)})["judges_split"] is True
+    assert (
+        judge.combine_judges({"J1": one(A), "J2": one(EQ, True)})["judges_split"]
+        is True
+    )
 
 
 def test_combine_from_the_four_raw_verdicts():
     out = judge.combine({"J1": (A, A), "J2": (A, B)})
-    assert out["verdict"] == EQ and out["judges_split"] is True and out["order_sensitive"] is True
+    assert (
+        out["verdict"] == EQ
+        and out["judges_split"] is True
+        and out["order_sensitive"] is True
+    )
     assert out["per_judge"]["J1"] == one(A) and out["per_judge"]["J2"] == one(EQ, True)
     assert judge.combine({"J1": (A, A), "J2": (A, A)})["verdict"] == A
     assert judge.combine({"J1": (B, B), "J2": (B, B)})["verdict"] == B

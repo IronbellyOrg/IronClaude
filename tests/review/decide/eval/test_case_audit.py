@@ -47,7 +47,9 @@ from superclaude.cli.review.decide.eval import (  # noqa: E402
     leak,
 )
 
-OWNER = "Choose option three for {cid} since {cid} reasons hold and {cid} costs stay lower"
+OWNER = (
+    "Choose option three for {cid} since {cid} reasons hold and {cid} costs stay lower"
+)
 NO_LEAK = json.dumps({"already_chosen": "NONE", "quote": "", "missing": "NONE"})
 LEAK_HIT = json.dumps(
     {
@@ -79,14 +81,20 @@ def make_cases(root: Path, ids: list[str]) -> None:
         key["owner_words"] = OWNER.format(cid=cid)
         key_path.write_text(json.dumps(key), encoding="utf-8")
         (root / "keys" / f"{cid}.build.json").write_text(
-            json.dumps({"snapshot_commit": "abc1234", "snapshot_at": syn.T0}), encoding="utf-8"
+            json.dumps({"snapshot_commit": "abc1234", "snapshot_at": syn.T0}),
+            encoding="utf-8",
         )
         public = cases.load_public(root / "cases" / f"{cid}.public.json")
-        request = cases.build_request(public, config="v0", output_dir=root / "out" / cid)
+        request = cases.build_request(
+            public, config="v0", output_dir=root / "out" / cid
+        )
         cases.write_json(root / "requests" / f"{cid}.json", request)
 
 
-def scripted(leak_by_case: dict[str, str] | None = None, map_by_case: dict[str, str] | None = None):
+def scripted(
+    leak_by_case: dict[str, str] | None = None,
+    map_by_case: dict[str, str] | None = None,
+):
     """The fake model: a leak reader and a mapping reader, each answering by case id."""
     leak_by_case, map_by_case = leak_by_case or {}, map_by_case or {}
 
@@ -119,15 +127,23 @@ class Env:
         make_cases(self.root, ids)
 
     def run(self, *extra: str, upstream: bool = True) -> int:
-        args = ["--study", str(self.root), *(["--upstream", fk.UPSTREAM] if upstream else [])]
+        args = [
+            "--study",
+            str(self.root),
+            *(["--upstream", fk.UPSTREAM] if upstream else []),
+        ]
         return fk.invoke(case_audit.case_audit_main, [*args, *extra])
 
     def record(self, root: Path | None = None) -> dict[str, Any]:
-        return json.loads(((root or self.root) / "leak-audit.json").read_text(encoding="utf-8"))
+        return json.loads(
+            ((root or self.root) / "leak-audit.json").read_text(encoding="utf-8")
+        )
 
     def public_ids(self, root: Path | None = None) -> list[str]:
         folder = (root or self.root) / "cases"
-        return sorted(p.name.removesuffix(".public.json") for p in folder.glob("*.public.json"))
+        return sorted(
+            p.name.removesuffix(".public.json") for p in folder.glob("*.public.json")
+        )
 
 
 @pytest.fixture
@@ -180,7 +196,9 @@ def test_a_case_whose_leak_reader_names_the_keys_option_with_a_quote_fails(env):
     env.fakes.script = scripted(leak_by_case={"c02": LEAK_HIT})
     assert env.run() == 0
     cases_ = env.record()["cases"]
-    assert cases_["c02"]["status"] == "dropped" and cases_["c02"]["rules"] == ["E-LEAK-READER"]
+    assert cases_["c02"]["status"] == "dropped" and cases_["c02"]["rules"] == [
+        "E-LEAK-READER"
+    ]
     assert cases_["c02"]["leak_reader"]["names_key_option"] is True
     assert cases_["c02"]["mapping_reader"]["agrees"] is True
     assert [c for c, r in cases_.items() if r["status"] == "passed"] == [
@@ -190,26 +208,42 @@ def test_a_case_whose_leak_reader_names_the_keys_option_with_a_quote_fails(env):
 
 def test_a_leak_reader_answer_that_does_not_name_the_key_with_a_quote_passes(env):
     env.build()
-    other_option = json.dumps({"already_chosen": "o1", "quote": "An invented line about o1.", "missing": "NONE"})
+    other_option = json.dumps(
+        {
+            "already_chosen": "o1",
+            "quote": "An invented line about o1.",
+            "missing": "NONE",
+        }
+    )
     no_quote = json.dumps({"already_chosen": "o3", "quote": "  ", "missing": "NONE"})
     env.fakes.script = scripted(leak_by_case={"c03": other_option, "c04": no_quote})
     assert env.run() == 0
     record = env.record()
-    assert record["cases"]["c03"]["status"] == record["cases"]["c04"]["status"] == "passed"
+    assert (
+        record["cases"]["c03"]["status"] == record["cases"]["c04"]["status"] == "passed"
+    )
     assert record["cases"]["c03"]["leak_reader"]["names_key_option"] is False
     assert record["cases"]["c04"]["leak_reader"]["quote_present"] is False
 
 
 def test_what_the_reader_says_is_missing_is_recorded_as_a_count(env):
     env.build()
-    gap = json.dumps({"already_chosen": "NONE", "quote": "", "missing": "the earlier ruling is not given"})
+    gap = json.dumps(
+        {
+            "already_chosen": "NONE",
+            "quote": "",
+            "missing": "the earlier ruling is not given",
+        }
+    )
     env.fakes.script = scripted(leak_by_case={"c05": gap, "c06": gap})
     assert env.run() == 0
     record = env.record()
     assert record["counts"]["missing"] == 2 and record["counts"]["dropped"] == 0
     assert record["cases"]["c05"]["leak_reader"]["missing"] is True
     assert record["cases"]["c01"]["leak_reader"]["missing"] is False
-    assert "earlier ruling" not in json.dumps(record)  # the file holds a flag, never the words
+    assert "earlier ruling" not in json.dumps(
+        record
+    )  # the file holds a flag, never the words
 
 
 def test_a_mapping_reader_that_disagrees_makes_the_case_ineligible_with_e_map(env):
@@ -226,43 +260,62 @@ def test_a_mapping_reader_that_disagrees_makes_the_case_ineligible_with_e_map(en
 
 def test_a_case_that_fails_both_readers_records_both_rule_ids(env):
     env.build()
-    env.fakes.script = scripted(leak_by_case={"c07": LEAK_HIT}, map_by_case={"c07": MAP_BAD})
+    env.fakes.script = scripted(
+        leak_by_case={"c07": LEAK_HIT}, map_by_case={"c07": MAP_BAD}
+    )
     assert env.run() == 0
     assert env.record()["cases"]["c07"]["rules"] == ["E-LEAK-READER", "E-MAP"]
 
 
-def test_the_mapping_reader_sees_the_owner_words_as_stored_and_the_leak_reader_does_not(env):
+def test_the_mapping_reader_sees_the_owner_words_as_stored_and_the_leak_reader_does_not(
+    env,
+):
     env.build(["c01"])
     key_path = env.root / "keys" / "c01.key.json"
     key = json.loads(key_path.read_text(encoding="utf-8"))
-    key["selection_label"] = "Choose option three"  # a clicked answer: the label is owner_words
+    key["selection_label"] = (
+        "Choose option three"  # a clicked answer: the label is owner_words
+    )
     key_path.write_text(json.dumps(key), encoding="utf-8")
     env.fakes.script = scripted()
-    assert env.run() == 1  # one case: below the 12 survivors; the calls are what is checked here
+    assert (
+        env.run() == 1
+    )  # one case: below the 12 survivors; the calls are what is checked here
     mapping = next(c for c in env.fakes.calls if MAP_MARK in c.prompt)
     leak_call = next(c for c in env.fakes.calls if LEAK_MARK in c.prompt)
     assert OWNER.format(cid="c01") in mapping.prompt
-    assert "How large should the queue be?" in mapping.prompt and "o3:" in mapping.prompt
+    assert (
+        "How large should the queue be?" in mapping.prompt and "o3:" in mapping.prompt
+    )
     assert OWNER.format(cid="c01") not in leak_call.prompt
 
 
 # ---------------------------------------------------------------- how a call is launched
 
 
-def test_every_audit_call_goes_through_the_supervisor_launch_with_the_isolation_settings(env):
+def test_every_audit_call_goes_through_the_supervisor_launch_with_the_isolation_settings(
+    env,
+):
     env.build(STUDY_IDS)
     assert env.run() == 0
     assert len(env.fakes.calls) == N_CALLS
     for call in env.fakes.calls:
-        assert call.model == "claude-haiku-5-5" and call.kw["model"] == "claude-haiku-5-5"
+        assert (
+            call.model == "claude-haiku-5-5" and call.kw["model"] == "claude-haiku-5-5"
+        )
         assert call.kw["extra_args"] == [
             "--setting-sources", "user", "--tools", "", "--effort", case_audit.READER_EFFORT,
         ]  # fmt: skip
         assert call.env["CLAUDE_CODE_PLUGIN_DIRS"] == ""
         assert call.cwd_listing == [] and call.kw["max_turns"] == 1
-        assert call.kw["reviewer_profile"] is True and call.kw["output_format"] == "stream-json"
+        assert (
+            call.kw["reviewer_profile"] is True
+            and call.kw["output_format"] == "stream-json"
+        )
     assert len(env.fakes.proxy_starts) == N_CALLS == len(env.fakes.proxy_stops)
-    row = calls.read_calls(env.root / "preflight" / "c01" / "leak-reader" / "models.jsonl")[0]
+    row = calls.read_calls(
+        env.root / "preflight" / "c01" / "leak-reader" / "models.jsonl"
+    )[0]
     assert row["role"] == "reader" and row["requested_model"] == "claude-haiku-5-5"
     assert row["status"] == "served"
     for arm in ("leak-reader", "mapping-reader"):
@@ -288,7 +341,10 @@ def test_the_run_stops_without_an_upstream(env, capsys):
 
 
 def test_a_missing_study_folder_is_a_usage_error(env):
-    assert fk.invoke(case_audit.case_audit_main, ["--study", str(env.tmp / "nowhere")]) == 2
+    assert (
+        fk.invoke(case_audit.case_audit_main, ["--study", str(env.tmp / "nowhere")])
+        == 2
+    )
     assert fk.invoke(case_audit.case_audit_main, []) == 2
 
 
@@ -321,8 +377,17 @@ def key_opens(monkeypatch):
         return real_os_open(path, *a, **k)
 
     monkeypatch.setattr(builtins, "open", spy_open)
+    real_path_open = Path.open
+
+    def spy_path_open(self, *a, **k):
+        note(self)
+        return real_path_open(self, *a, **k)
+
     monkeypatch.setattr("io.open", spy_open)
     monkeypatch.setattr(os, "open", spy_os_open)
+    # Python 3.10's Path.open reaches `io.open` through a reference bound at import, so the
+    # patches above do not see `Path.read_text`; spy on Path.open as well.
+    monkeypatch.setattr(Path, "open", spy_path_open)
     return seen
 
 
@@ -335,7 +400,10 @@ def test_no_key_byte_reaches_the_leak_readers_prompt(env, key_opens):
     assert key_opens == []  # the model-input functions never open keys/
     assert unit.prompt == prompt and unit.inputs == {"input.txt": prompt}
     owner = OWNER.format(cid="c01")
-    assert "Synthetic fact for c01" in prompt and "How large should the queue be?" in prompt
+    assert (
+        "Synthetic fact for c01" in prompt
+        and "How large should the queue be?" in prompt
+    )
     for secret in (owner, "human_option_id", "owner_words", "later_reversed"):
         assert secret not in prompt
     assert not leak.six_grams(owner) & leak.six_grams(prompt)
@@ -365,7 +433,9 @@ def test_no_leak_reader_call_of_a_whole_run_holds_key_bytes(env, key_opens):
 def test_the_registry_entries_of_this_module_hold_the_key_rule():
     pkg = case_audit.__name__
     prompt, unit = f"{pkg}.leak_reader_prompt", f"{pkg}.leak_reader_unit"
-    openers = [f"{pkg}.{n}" for n in ("read_key", "mapping_unit", "case_verdict", "drop_case")]
+    openers = [
+        f"{pkg}.{n}" for n in ("read_key", "mapping_unit", "case_verdict", "drop_case")
+    ]
     assert prompt in cases.MODEL_INPUT_PATH and unit in cases.MODEL_INPUT_PATH
     for dotted in openers:
         assert dotted in cases.KEY_OPENERS and dotted not in cases.MODEL_INPUT_PATH
@@ -384,30 +454,49 @@ def test_only_registered_openers_name_the_key_folder_in_this_module():
         if isinstance(node, ast.FunctionDef):
             for sub in ast.walk(node):
                 hit = (
-                    (isinstance(sub, ast.Attribute) and sub.attr in ("KEYS_DIRNAME", "load_key"))
-                    or (isinstance(sub, ast.Name) and sub.id in ("KEYS_DIRNAME", "load_key"))
-                    or (isinstance(sub, ast.Constant) and sub.value in ("keys", ".key.json"))
+                    (
+                        isinstance(sub, ast.Attribute)
+                        and sub.attr in ("KEYS_DIRNAME", "load_key")
+                    )
+                    or (
+                        isinstance(sub, ast.Name)
+                        and sub.id in ("KEYS_DIRNAME", "load_key")
+                    )
+                    or (
+                        isinstance(sub, ast.Constant)
+                        and sub.value in ("keys", ".key.json")
+                    )
                 )
                 if hit:
                     found.add(node.name)
         elif not isinstance(node, (ast.Import, ast.ImportFrom, ast.ClassDef)):
             for sub in ast.walk(node):
-                assert not (isinstance(sub, ast.Constant) and sub.value in ("keys", ".key.json"))
-    registered = {d.rpartition(".")[2] for d in cases.KEY_OPENERS if d.startswith(case_audit.__name__)}
+                assert not (
+                    isinstance(sub, ast.Constant) and sub.value in ("keys", ".key.json")
+                )
+    registered = {
+        d.rpartition(".")[2]
+        for d in cases.KEY_OPENERS
+        if d.startswith(case_audit.__name__)
+    }
     assert found == {"read_key", "drop_case"} and found <= registered
 
 
 def test_case_audit_is_imported_by_no_core_module():
     for name in test_layers.CORE:
         source = (test_layers.EVAL_DIR / f"{name}.py").read_text(encoding="utf-8")
-        assert f"{test_layers.PKG}.case_audit" not in test_layers.imported_names(source), name
+        assert f"{test_layers.PKG}.case_audit" not in test_layers.imported_names(
+            source
+        ), name
     assert "case_audit" in test_layers.LIVE
 
 
 # ---------------------------------------------------------------- a dropped case
 
 
-def test_a_failed_case_is_dropped_with_no_replacement_and_its_files_are_found_at_four_paths(env):
+def test_a_failed_case_is_dropped_with_no_replacement_and_its_files_are_found_at_four_paths(
+    env,
+):
     env.build()
     before = tree_bytes(env.root)
     env.fakes.script = scripted(leak_by_case={"c02": LEAK_HIT})
@@ -415,7 +504,9 @@ def test_a_failed_case_is_dropped_with_no_replacement_and_its_files_are_found_at
     dropped = env.root / "dropped" / "c02"
     assert (dropped / "cases" / "c02.public.json").is_file()
     assert (dropped / "requests" / "c02.json").is_file()
-    assert (dropped / "excerpts" / "x01.txt").is_file()  # the files of excerpts/c02/, not the folder
+    assert (
+        dropped / "excerpts" / "x01.txt"
+    ).is_file()  # the files of excerpts/c02/, not the folder
     assert (dropped / "keys" / "c02.key.json").is_file()
     assert (dropped / "keys" / "c02.build.json").is_file()
     assert sorted(p.relative_to(dropped).parts[0] for p in dropped.rglob("*") if p.is_file()) == [
@@ -451,18 +542,30 @@ def test_a_failed_case_is_dropped_with_no_replacement_and_its_files_are_found_at
     }  # fmt: skip
     assert rec["moved_to"] == "s1/dropped/c02"
     counts = env.record()["counts"]
-    assert counts["dropped"] == 1 and counts["survivors"] == 13 and counts["eligible_after"] == 13
+    assert (
+        counts["dropped"] == 1
+        and counts["survivors"] == 13
+        and counts["eligible_after"] == 13
+    )
 
 
-def test_guard_staged_catches_a_sentence_of_a_dropped_cases_key_quote_staged_elsewhere(env, repo):  # noqa: F811
+def test_guard_staged_catches_a_sentence_of_a_dropped_cases_key_quote_staged_elsewhere(
+    env,
+    repo,  # noqa: F811
+):
     env.build()
     env.fakes.script = scripted(map_by_case={"c02": MAP_BAD})
     assert env.run() == 0
-    assert not (env.root / "keys" / "c02.key.json").exists()  # a surviving-key scan cannot see it
+    assert not (
+        env.root / "keys" / "c02.key.json"
+    ).exists()  # a surviving-key scan cannot see it
     (repo / "scores.json").write_text(
-        json.dumps({"note": f"a line\n{OWNER.format(cid='c02')}\nanother line"}), encoding="utf-8"
+        json.dumps({"note": f"a line\n{OWNER.format(cid='c02')}\nanother line"}),
+        encoding="utf-8",
     )
-    (repo / "other.md").write_text("Pasted: Synthetic fact for c02: the queue holds 100 items.\n", encoding="utf-8")
+    (repo / "other.md").write_text(
+        "Pasted: Synthetic fact for c02: the queue holds 100 items.\n", encoding="utf-8"
+    )
     git(repo, "add", "scores.json", "other.md")
     hits, staged, scanned = leak.guard_staged(env.root, repo)
     assert staged == 2 and scanned > 0
@@ -482,7 +585,10 @@ def test_the_recount_stops_at_11_of_16_survivors_with_one_decision_line(env, cap
     assert "only 11 cases" in line and "n = 11" in line and "DECISION NEEDED" not in err
     record = env.record()
     assert record["counts"]["survivors"] == 11 and record["counts"]["dropped"] == 5
-    assert record["counts"]["eligible_before"] == 16 and record["counts"]["eligible_after"] == 11
+    assert (
+        record["counts"]["eligible_before"] == 16
+        and record["counts"]["eligible_after"] == 11
+    )
     assert env.public_ids() == ids[5:]  # nothing was replaced or renumbered
     assert sorted(p.name for p in (env.root / "dropped").iterdir()) == ids[:5]
 
@@ -500,7 +606,9 @@ def test_the_recount_continues_at_12_of_16_survivors(env, capsys):
 
 def test_the_recount_reads_e_from_selection_json_when_the_root_has_one(env):
     env.build()
-    (env.root / "selection.json").write_text(json.dumps({"eligible": 20}), encoding="utf-8")
+    (env.root / "selection.json").write_text(
+        json.dumps({"eligible": 20}), encoding="utf-8"
+    )
     env.fakes.script = scripted(map_by_case={"c01": MAP_BAD})
     assert env.run() == 0
     counts = env.record()["counts"]
@@ -512,21 +620,43 @@ def test_the_recount_reads_e_from_selection_json_when_the_root_has_one(env):
 
 def test_leak_audit_json_holds_ids_rule_ids_and_flags_only(env):
     env.build()
-    env.fakes.script = scripted(leak_by_case={"c02": LEAK_HIT}, map_by_case={"c03": MAP_BAD})
+    env.fakes.script = scripted(
+        leak_by_case={"c02": LEAK_HIT}, map_by_case={"c03": MAP_BAD}
+    )
     assert env.run() == 0
     text = (env.root / "leak-audit.json").read_text(encoding="utf-8")
-    assert text == json.dumps(env.record(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    for secret in ("Choose option three", "owner_words", "An invented sentence", "human_option_id", "o3"):
+    assert (
+        text
+        == json.dumps(env.record(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    )
+    for secret in (
+        "Choose option three",
+        "owner_words",
+        "An invented sentence",
+        "human_option_id",
+        "o3",
+    ):
         assert secret not in text
     for rec in env.record()["cases"].values():
         assert set(rec) >= {"status", "rules", "leak_reader", "mapping_reader", "moved"}
-    assert set(env.record()) == {"schema", "study_id", "reader_model", "complete", "counts", "cases"}
+    assert set(env.record()) == {
+        "schema",
+        "study_id",
+        "reader_model",
+        "complete",
+        "counts",
+        "cases",
+    }
 
 
-def test_development_cases_are_audited_dropped_to_dev_dropped_and_recorded_in_the_pilot_root(env):
+def test_development_cases_are_audited_dropped_to_dev_dropped_and_recorded_in_the_pilot_root(
+    env,
+):
     env.build()
     make_cases(env.dev, DEV_IDS)
-    env.fakes.script = scripted(leak_by_case={"c22": LEAK_HIT}, map_by_case={"c23": MAP_BAD})
+    env.fakes.script = scripted(
+        leak_by_case={"c22": LEAK_HIT}, map_by_case={"c23": MAP_BAD}
+    )
     assert env.run() == 0
     assert len(env.fakes.calls) == 2 * (len(STUDY_IDS) + len(DEV_IDS))
     # the study root keeps its own file, with no development case in it
@@ -547,7 +677,9 @@ def test_development_cases_are_audited_dropped_to_dev_dropped_and_recorded_in_th
         assert (dropped / "excerpts" / "x01.txt").is_file()
         assert (dropped / "keys" / f"{cid}.key.json").is_file()
         assert not (env.dev / "cases" / f"{cid}.public.json").exists()
-    assert env.public_ids(env.dev) == ["c21"]  # one survivor is fine for a development set
+    assert env.public_ids(env.dev) == [
+        "c21"
+    ]  # one survivor is fine for a development set
     assert not (env.root / "dropped").exists()
 
 
@@ -597,12 +729,16 @@ def test_a_run_stopped_between_calls_finishes_only_the_calls_that_were_not_done(
     assert 0 < len(done) < N_CALLS
     launched = len(env.fakes.calls)
     assert env.run() == 0
-    assert len(env.fakes.calls) - launched == N_CALLS - len(done)  # only the unfinished ones ran
+    assert len(env.fakes.calls) - launched == N_CALLS - len(
+        done
+    )  # only the unfinished ones ran
     assert len(list(env.root.glob("preflight/*/*/verdict.json"))) == N_CALLS
     assert env.record()["counts"]["passed"] == N_CASES
 
 
-def test_a_move_cut_short_is_finished_on_the_next_run_and_no_file_moves_twice(env, monkeypatch):
+def test_a_move_cut_short_is_finished_on_the_next_run_and_no_file_moves_twice(
+    env, monkeypatch
+):
     env.build()
     env.fakes.script = scripted(leak_by_case={"c02": LEAK_HIT})
     before = tree_bytes(env.root)
@@ -640,7 +776,10 @@ def test_a_move_cut_short_is_finished_on_the_next_run_and_no_file_moves_twice(en
         "keys/c02.key.json": "dropped/c02/keys/c02.key.json",
         "keys/c02.build.json": "dropped/c02/keys/c02.build.json",
     }.items():
-        assert not (env.root / old).exists() and (env.root / new).read_bytes() == before[old]
+        assert (
+            not (env.root / old).exists()
+            and (env.root / new).read_bytes() == before[old]
+        )
     assert env.public_ids() == [c for c in STUDY_IDS if c != "c02"]
 
 
@@ -652,17 +791,25 @@ def test_a_case_already_in_dropped_is_not_audited_again(env):
     env.fakes.script = scripted()
     launched = len(env.fakes.calls)
     assert env.run() == 0
-    assert len(env.fakes.calls) == launched and env.record()["cases"]["c02"]["status"] == "dropped"
+    assert (
+        len(env.fakes.calls) == launched
+        and env.record()["cases"]["c02"]["status"] == "dropped"
+    )
     assert not (env.root / "cases" / "c02.public.json").exists()
 
 
 # ---------------------------------------------------------------- a reader that cannot answer
 
 
-def test_a_reply_that_is_not_the_expected_json_leaves_the_case_unaudited_and_exits_1(env, capsys):
+def test_a_reply_that_is_not_the_expected_json_leaves_the_case_unaudited_and_exits_1(
+    env, capsys
+):
     env.build()
     env.fakes.script = scripted(
-        leak_by_case={"c03": "I think the answer is o3.", "c04": json.dumps({"already_chosen": "o9", "quote": ""})},
+        leak_by_case={
+            "c03": "I think the answer is o3.",
+            "c04": json.dumps({"already_chosen": "o9", "quote": ""}),
+        },
         map_by_case={"c02": MAP_BAD},
     )
     assert env.run() == 1
@@ -670,9 +817,15 @@ def test_a_reply_that_is_not_the_expected_json_leaves_the_case_unaudited_and_exi
     assert "E-READER-INVALID" in err and "2 case(s)" in err
     record = env.record()
     assert record["complete"] is False and record["counts"]["unaudited"] == 2
-    assert record["cases"]["c03"]["status"] == record["cases"]["c04"]["status"] == "unaudited"
+    assert (
+        record["cases"]["c03"]["status"]
+        == record["cases"]["c04"]["status"]
+        == "unaudited"
+    )
     assert record["cases"]["c03"]["leak_reader"]["parsed"] is False
-    assert record["cases"]["c02"]["status"] == "dropped"  # a clear failure elsewhere still drops
+    assert (
+        record["cases"]["c02"]["status"] == "dropped"
+    )  # a clear failure elsewhere still drops
     assert (env.root / "cases" / "c03.public.json").exists()  # an unaudited case stays
 
 
@@ -682,28 +835,48 @@ def test_an_invalid_reader_call_leaves_the_case_unaudited(env, capsys):
     def script(call: fk.Call) -> fk.Reply:
         reply = scripted()(call)
         if LEAK_MARK in call.prompt and "Synthetic fact for c05:" in call.prompt:
-            return fk.Reply(reply.text, served=["some-other-model"])  # the wrong model was served
+            return fk.Reply(
+                reply.text, served=["some-other-model"]
+            )  # the wrong model was served
         return reply
 
     env.fakes.script = script
     assert env.run() == 1
     assert "E-READER-INVALID" in capsys.readouterr().err
     assert env.record()["cases"]["c05"]["status"] == "unaudited"
-    verdict = json.loads((env.root / "preflight/c05/leak-reader/verdict.json").read_text())
+    verdict = json.loads(
+        (env.root / "preflight/c05/leak-reader/verdict.json").read_text()
+    )
     assert verdict["valid"] is False and verdict["parsed"] is False
 
 
 def test_the_reply_parsers_accept_only_the_expected_shapes():
     ids = ["o1", "o2", "o3"]
     ok = case_audit.parse_leak_reply(LEAK_HIT, ids)
-    assert ok == {"parsed": True, "already_chosen": "o3", "quote_present": True, "missing": False}
+    assert ok == {
+        "parsed": True,
+        "already_chosen": "o3",
+        "quote_present": True,
+        "missing": False,
+    }
     assert case_audit.parse_leak_reply(NO_LEAK, ids)["quote_present"] is False
-    no_missing = case_audit.parse_leak_reply('{"already_chosen":"NONE","quote":""}', ids)
+    no_missing = case_audit.parse_leak_reply(
+        '{"already_chosen":"NONE","quote":""}', ids
+    )
     assert no_missing["parsed"] is True and no_missing["missing"] is None
-    for bad in ("", "not json", "[1]", '{"already_chosen":"o7","quote":""}', '{"already_chosen":"o1","quote":3}',
-                '{"already_chosen":"o1","quote":"a","quote":"b"}'):
+    for bad in (
+        "",
+        "not json",
+        "[1]",
+        '{"already_chosen":"o7","quote":""}',
+        '{"already_chosen":"o1","quote":3}',
+        '{"already_chosen":"o1","quote":"a","quote":"b"}',
+    ):
         assert case_audit.parse_leak_reply(bad, ids)["parsed"] is False, bad
-    assert case_audit.parse_mapping_reply(MAP_OK, ids) == {"parsed": True, "option_id": "o3"}
+    assert case_audit.parse_mapping_reply(MAP_OK, ids) == {
+        "parsed": True,
+        "option_id": "o3",
+    }
     assert case_audit.parse_mapping_reply(MAP_NONE, ids)["option_id"] == "NONE"
     for bad in ("", "{}", '{"option_id":"o4"}', "plain words"):
         assert case_audit.parse_mapping_reply(bad, ids)["parsed"] is False, bad
@@ -711,14 +884,21 @@ def test_the_reply_parsers_accept_only_the_expected_shapes():
 
 def test_the_prompt_slots_are_filled_in_one_pass():
     template = judge.leak_audit_prompts()["mapping_reader"]
-    out = case_audit._fill(template, {"QUESTION": "ask {{ANSWER}}?", "OPTIONS": "o1: a", "ANSWER": "zzwordszz"})
+    out = case_audit._fill(
+        template,
+        {"QUESTION": "ask {{ANSWER}}?", "OPTIONS": "o1: a", "ANSWER": "zzwordszz"},
+    )
     assert "ask {{ANSWER}}?" in out and out.count("zzwordszz") == 1
 
 
 # ---------------------------------------------------------------- freeze after a drop
 
 
-def test_after_one_drop_freeze_accepts_n_equal_to_the_survivors_and_refuses_one_more(tmp_path, proc, monkeypatch):  # noqa: F811
+def test_after_one_drop_freeze_accepts_n_equal_to_the_survivors_and_refuses_one_more(
+    tmp_path,
+    proc,  # noqa: F811
+    monkeypatch,
+):
     fakes = fk.Fakes()
     fakes.delay = 0
     deps = fakes.deps(tmp_path)
@@ -729,10 +909,15 @@ def test_after_one_drop_freeze_accepts_n_equal_to_the_survivors_and_refuses_one_
     make_cases(fenv.private, ids)
     (fenv.private / "leak-audit.json").unlink()  # the placeholder of make_env
     fakes.script = scripted(leak_by_case={"c03": LEAK_HIT})
-    code = fk.invoke(case_audit.case_audit_main, ["--study", str(fenv.private), "--upstream", fk.UPSTREAM])
+    code = fk.invoke(
+        case_audit.case_audit_main,
+        ["--study", str(fenv.private), "--upstream", fk.UPSTREAM],
+    )
     assert code == 0 and len(fakes.calls) == 8
     assert sorted(p.name for p in (fenv.private / "cases").glob("*.public.json")) == [
-        "c01.public.json", "c02.public.json", "c04.public.json"
+        "c01.public.json",
+        "c02.public.json",
+        "c04.public.json",
     ]
     edit_json(fenv.study / "study.json", lambda c: c.update(n=4, E=4))
     with pytest.raises(freeze.FreezeError) as exc:

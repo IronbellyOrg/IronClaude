@@ -18,7 +18,13 @@ from superclaude.cli.main import main
 DATA = Path(__file__).resolve().parents[3] / "src/superclaude/cli/review/data"
 TIERS = DATA / "review-tiers.default.json"
 NAMES = ("solo-t1b", "solo-t3", "small3", "small2")
-EXCLUDE = ("--strict-distinct", "--hard-exclude-class", "gpt", "--hard-exclude-class", "muse")
+EXCLUDE = (
+    "--strict-distinct",
+    "--hard-exclude-class",
+    "gpt",
+    "--hard-exclude-class",
+    "muse",
+)
 
 
 def _file(name: str) -> Path:
@@ -27,7 +33,11 @@ def _file(name: str) -> Path:
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
-    for var in ("SUPERCLAUDE_REVIEW_PANEL", "SUPERCLAUDE_REVIEW_TIERS", "SUPERCLAUDE_REVIEW_ENV"):
+    for var in (
+        "SUPERCLAUDE_REVIEW_PANEL",
+        "SUPERCLAUDE_REVIEW_TIERS",
+        "SUPERCLAUDE_REVIEW_ENV",
+    ):
         monkeypatch.delenv(var, raising=False)
 
 
@@ -56,7 +66,9 @@ def test_template_ids_are_distinct_and_one_slot_is_fixed(name):
 
 
 def test_template_ids_and_versions_are_unique_per_file():
-    ids = [json.loads(_file(n).read_text(encoding="utf-8"))["template_id"] for n in NAMES]
+    ids = [
+        json.loads(_file(n).read_text(encoding="utf-8"))["template_id"] for n in NAMES
+    ]
     assert len(set(ids)) == len(NAMES)
 
 

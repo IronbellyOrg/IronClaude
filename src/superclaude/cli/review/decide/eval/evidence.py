@@ -53,9 +53,7 @@ OUTCOMES = ("ok", "timeout", "exit-nonzero", "incomplete", "leak")
 _STAMP = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d"
 # Every line that holds the marker after a leading stamp counts; the rest of the line is the id,
 # so an id with spaces (or none) still counts and then fails A1 or I3, never goes uncounted.
-SERVED_RE = re.compile(
-    rf"^{_STAMP} RESPONSE backend served model=(.*?)[ \t\r]*$", re.M
-)
+SERVED_RE = re.compile(rf"^{_STAMP} RESPONSE backend served model=(.*?)[ \t\r]*$", re.M)
 ALIAS_RE = re.compile(rf"^{_STAMP} REQUEST alias=", re.M)
 _ONE_M = re.compile(r"\[1m\]$")
 _KEYS_PATH = re.compile(r"(?:^|[/\\\s'\"=])keys[/\\]")

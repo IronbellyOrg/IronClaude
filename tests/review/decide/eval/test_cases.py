@@ -60,7 +60,9 @@ def repo(tmp_path: Path) -> Path:
     (path / "cache.py").write_text("TTL_SECONDS = 999\n", encoding="utf-8")
     git(path, "commit", "-q", "-am", "v2", date=V2_DATE)
     git(path, "update-ref", "refs/remotes/origin/integration", "HEAD")
-    (path / "cache.py").write_text("TTL_SECONDS = 12345\n", encoding="utf-8")  # working tree only
+    (path / "cache.py").write_text(
+        "TTL_SECONDS = 12345\n", encoding="utf-8"
+    )  # working tree only
     return path
 
 
@@ -84,14 +86,35 @@ def make_spec(tmp_path: Path, repo: Path, **over) -> dict:
         "files": ["cache.py"],
         "standing_rules": [{"path": "CLAUDE.md", "from": "repo"}],
         "issues": [
-            {"kind": "issue", "number": 7, "text": "Issue seven body.",
-             "created_at": "2026-01-10T00:00:00Z", "updated_at": "2026-01-12T00:00:00Z"},
-            {"kind": "issue", "number": 8, "text": "Issue eight edited late.",
-             "created_at": "2026-01-10T00:00:00Z", "updated_at": "2026-03-05T00:00:00Z"},
-            {"kind": "comment", "number": 7, "comment_id": 99, "text": "Comment edited late.",
-             "created_at": "2026-01-11T00:00:00Z", "updated_at": "2026-02-02T00:00:00Z"},
-            {"kind": "issue", "number": 9, "text": "Issue created late.",
-             "created_at": "2026-02-02T00:00:00Z", "updated_at": "2026-02-02T00:00:00Z"},
+            {
+                "kind": "issue",
+                "number": 7,
+                "text": "Issue seven body.",
+                "created_at": "2026-01-10T00:00:00Z",
+                "updated_at": "2026-01-12T00:00:00Z",
+            },
+            {
+                "kind": "issue",
+                "number": 8,
+                "text": "Issue eight edited late.",
+                "created_at": "2026-01-10T00:00:00Z",
+                "updated_at": "2026-03-05T00:00:00Z",
+            },
+            {
+                "kind": "comment",
+                "number": 7,
+                "comment_id": 99,
+                "text": "Comment edited late.",
+                "created_at": "2026-01-11T00:00:00Z",
+                "updated_at": "2026-02-02T00:00:00Z",
+            },
+            {
+                "kind": "issue",
+                "number": 9,
+                "text": "Issue created late.",
+                "created_at": "2026-02-02T00:00:00Z",
+                "updated_at": "2026-02-02T00:00:00Z",
+            },
         ],
         "options": ["Fixed time to live", "Sliding window (Recommended)"],
         "human_option_id": "o1",
@@ -125,9 +148,16 @@ def test_owner_turn_between_ask_and_answer_is_dropped(built):
     text = all_text(public_of(root))
     assert "purple walrus" not in text
     assert "per-entry timers" in text  # the agent turn in the gap is context
-    assert "Please settle how the sample cache should expire." in text  # owner turn before the ask
-    assert {"what": "transcript line 4", "reason": "owner turn between ask and answer"} in summary["dropped"]
-    assert "purple walrus" not in (root / "cases" / "c07.public.json").read_text(encoding="utf-8")
+    assert (
+        "Please settle how the sample cache should expire." in text
+    )  # owner turn before the ask
+    assert {
+        "what": "transcript line 4",
+        "reason": "owner turn between ask and answer",
+    } in summary["dropped"]
+    assert "purple walrus" not in (root / "cases" / "c07.public.json").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_cutoff_is_the_answer_time_and_nothing_later_enters(built):
@@ -135,7 +165,9 @@ def test_cutoff_is_the_answer_time_and_nothing_later_enters(built):
     public = public_of(root)
     assert public["cutoff_at"] == "2026-02-01T12:00:00Z"
     assert all(e["source_at"] <= public["cutoff_at"] for e in public["excerpts"])
-    assert "Understood, using the fixed time" not in all_text(public)  # line 8 is after the answer
+    assert "Understood, using the fixed time" not in all_text(
+        public
+    )  # line 8 is after the answer
 
 
 def test_file_comes_from_the_pre_cutoff_commit_not_the_working_tree(built, repo):
@@ -154,16 +186,24 @@ def test_issue_and_comment_edited_or_created_after_cutoff_are_excluded(built):
     refs = [e["origin_ref"] for e in public_of(root)["excerpts"]]
     assert "issue 7" in refs
     assert not any(r in refs for r in ("issue 8", "issue 7 comment 99", "issue 9"))
-    assert {d["what"] for d in summary["dropped"]} >= {"issue 8", "issue 7 comment 99", "issue 9"}
+    assert {d["what"] for d in summary["dropped"]} >= {
+        "issue 8",
+        "issue 7 comment 99",
+        "issue 9",
+    }
     assert "edited late" not in all_text(public_of(root))
 
 
-def test_standing_rule_is_included_only_when_the_transcript_shows_it_used(tmp_path, repo):
+def test_standing_rule_is_included_only_when_the_transcript_shows_it_used(
+    tmp_path, repo
+):
     used = tmp_path / "used"
     cases.build_case(make_spec(tmp_path, repo, files=[]), used)
     assert RULE_TEXT in all_text(public_of(used))
 
-    spec = make_spec(tmp_path, repo, files=[], transcript=str(transcript(tmp_path, rule_used=False)))
+    spec = make_spec(
+        tmp_path, repo, files=[], transcript=str(transcript(tmp_path, rule_used=False))
+    )
     unused = tmp_path / "unused"
     summary = cases.build_case(spec, unused)
     assert RULE_TEXT not in all_text(public_of(unused))
@@ -173,17 +213,22 @@ def test_standing_rule_is_included_only_when_the_transcript_shows_it_used(tmp_pa
 def test_memory_rule_file_needs_a_date_and_must_not_hold_the_answer(tmp_path, repo):
     rule = tmp_path / "memory-rule.md"
     rule.write_text("Memory rule: caches stay simple.\n", encoding="utf-8")
-    spec = make_spec(tmp_path, repo, files=[], standing_rules=[{"path": str(rule), "from": "file"}])
+    spec = make_spec(
+        tmp_path, repo, files=[], standing_rules=[{"path": str(rule), "from": "file"}]
+    )
     # the rule counts as used only if the transcript names it
     transcript_text = (tmp_path / "session.jsonl").read_text(encoding="utf-8")
-    (tmp_path / "session.jsonl").write_text(transcript_text.replace("CLAUDE.md", str(rule)), encoding="utf-8")
+    (tmp_path / "session.jsonl").write_text(
+        transcript_text.replace("CLAUDE.md", str(rule)), encoding="utf-8"
+    )
     with pytest.raises(CaseError, match="dated"):
         cases.build_case(spec, tmp_path / "a")
     spec["standing_rules"][0]["dated"] = "2026-01-20T00:00:00Z"
     cases.build_case(spec, tmp_path / "b")
     assert "Memory rule: caches stay simple." in all_text(public_of(tmp_path / "b"))
     rule.write_text(
-        "Note: Go with the fixed time to live, it is simpler for the sample cache.\n", encoding="utf-8"
+        "Note: Go with the fixed time to live, it is simpler for the sample cache.\n",
+        encoding="utf-8",
     )
     with pytest.raises(CaseError) as err:
         cases.build_case(spec, tmp_path / "c")
@@ -201,7 +246,13 @@ def test_recommendation_is_stripped_and_kept_only_in_the_key(built):
     root, _ = built
     public = public_of(root)
     decision = public["decision"]
-    shown = " ".join([decision["question"], decision["context"], *(o["text"] for o in decision["options"])])
+    shown = " ".join(
+        [
+            decision["question"],
+            decision["context"],
+            *(o["text"] for o in decision["options"]),
+        ]
+    )
     assert "recommend" not in shown.lower()
     assert "recommend" not in all_text(public).lower()
     assert [o["text"] for o in public["decision"]["options"]] == [
@@ -209,27 +260,52 @@ def test_recommendation_is_stripped_and_kept_only_in_the_key(built):
         "Sliding window",
     ]
     key = cases.load_key(root / "keys" / "c07.key.json")
-    assert key["agent_recommended_option_id"] == "o2" and key["had_recommendation"] is True
+    assert (
+        key["agent_recommended_option_id"] == "o2" and key["had_recommendation"] is True
+    )
     assert key["human_option_id"] == "o1"
     assert key["owner_words"].startswith("Go with the fixed time to live")
     assert public["strata"] == {
-        "option_count": 2, "binary": True, "override": True, "domain": "tooling", "week": "2026-W05",
+        "option_count": 2,
+        "binary": True,
+        "override": True,
+        "domain": "tooling",
+        "week": "2026-W05",
     }
 
 
-def test_recommendation_is_stripped_from_issue_comment_file_and_rule_excerpts(tmp_path, repo):
+def test_recommendation_is_stripped_from_issue_comment_file_and_rule_excerpts(
+    tmp_path, repo
+):
     tag = "Sliding window (recommended)"
     pick = "I recommend option B for this."
-    (repo / "notes.md").write_text(f"Notes line.\n{tag}\n{pick}\nLast line.\n", encoding="utf-8")
-    (repo / "CLAUDE.md").write_text(f"{RULE_TEXT}\n{pick}\nRule tail.\n", encoding="utf-8")
+    (repo / "notes.md").write_text(
+        f"Notes line.\n{tag}\n{pick}\nLast line.\n", encoding="utf-8"
+    )
+    (repo / "CLAUDE.md").write_text(
+        f"{RULE_TEXT}\n{pick}\nRule tail.\n", encoding="utf-8"
+    )
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "v1b", date="2026-01-20T00:00:00Z")
     snapshot = git(repo, "rev-parse", "HEAD")
-    comment = {"kind": "comment", "number": 7, "comment_id": 5, "text": f"Comment head.\n{tag}\n{pick}",
-               "created_at": "2026-01-11T00:00:00Z", "updated_at": "2026-01-12T00:00:00Z"}
-    issue = {"kind": "issue", "number": 7, "text": f"Issue head {tag}\n{pick}\nIssue tail.",
-             "created_at": "2026-01-10T00:00:00Z", "updated_at": "2026-01-12T00:00:00Z"}
-    spec = make_spec(tmp_path, repo, files=["notes.md"], commit=snapshot, issues=[issue, comment])
+    comment = {
+        "kind": "comment",
+        "number": 7,
+        "comment_id": 5,
+        "text": f"Comment head.\n{tag}\n{pick}",
+        "created_at": "2026-01-11T00:00:00Z",
+        "updated_at": "2026-01-12T00:00:00Z",
+    }
+    issue = {
+        "kind": "issue",
+        "number": 7,
+        "text": f"Issue head {tag}\n{pick}\nIssue tail.",
+        "created_at": "2026-01-10T00:00:00Z",
+        "updated_at": "2026-01-12T00:00:00Z",
+    }
+    spec = make_spec(
+        tmp_path, repo, files=["notes.md"], commit=snapshot, issues=[issue, comment]
+    )
     root = tmp_path / "private" / "owner30-s1"
     cases.build_case(spec, root)
     public = public_of(root)  # load_public checks the schema and every sha256
@@ -257,7 +333,9 @@ def test_bundle_files_and_transcript_hash_are_recorded(built):
 
 
 def test_secret_in_case_text_fails_the_build(tmp_path, repo):
-    spec = make_spec(tmp_path, repo, question="Which one? token = abcdefghijklmnopqrstuvwx")
+    spec = make_spec(
+        tmp_path, repo, question="Which one? token = abcdefghijklmnopqrstuvwx"
+    )
     with pytest.raises(CaseError) as err:
         cases.build_case(spec, tmp_path / "s")
     assert err.value.code == "E-SECRET"
@@ -283,7 +361,9 @@ def test_build_case_main_refuses_a_git_checkout_and_exits_1(tmp_path, repo, caps
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps(make_spec(tmp_path, repo)), encoding="utf-8")
     with pytest.raises(SystemExit) as exit_info:
-        cases.build_case_main(["--spec", str(spec), "--study", "s1", "--data-root", str(repo)])
+        cases.build_case_main(
+            ["--spec", str(spec), "--study", "s1", "--data-root", str(repo)]
+        )
     assert exit_info.value.code == 1
     assert "E-PRIVATE-ROOT" in capsys.readouterr().err
 
@@ -293,12 +373,17 @@ def test_build_case_main_writes_under_the_data_root(tmp_path, repo, capsys):
     spec.write_text(json.dumps(make_spec(tmp_path, repo)), encoding="utf-8")
     base = tmp_path / "data"
     with pytest.raises(SystemExit) as exit_info:
-        cases.build_case_main(["--spec", str(spec), "--study", "s1", "--data-root", str(base)])
+        cases.build_case_main(
+            ["--spec", str(spec), "--study", "s1", "--data-root", str(base)]
+        )
     assert exit_info.value.code == 0
     assert (base / "s1" / "cases" / "c07.public.json").is_file()
     with pytest.raises(SystemExit) as dev_exit:
         cases.build_case_main(["--spec", str(spec), "--dev", "--data-root", str(base)])
-    assert dev_exit.value.code == 0 and (base / "dev" / "cases" / "c07.public.json").is_file()
+    assert (
+        dev_exit.value.code == 0
+        and (base / "dev" / "cases" / "c07.public.json").is_file()
+    )
     assert json.loads(capsys.readouterr().out.splitlines()[0])["case_id"] == "c07"
 
 
@@ -344,7 +429,10 @@ def test_loader_rejects_a_duplicate_json_key(built):
     root, _ = built
     path = public_path(root)
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace('"case_id": "c07",', '"case_id": "c07",\n  "case_id": "c08",', 1), encoding="utf-8")
+    path.write_text(
+        text.replace('"case_id": "c07",', '"case_id": "c07",\n  "case_id": "c08",', 1),
+        encoding="utf-8",
+    )
     with pytest.raises(CaseError, match="duplicate JSON key"):
         cases.load_public(path)
 
@@ -352,7 +440,12 @@ def test_loader_rejects_a_duplicate_json_key(built):
 def test_loader_rejects_a_duplicate_key_in_a_key_file(built):
     root, _ = built
     path = root / "keys" / "c07.key.json"
-    path.write_text(path.read_text(encoding="utf-8").replace('"later_reversed"', '"later_reversed": false, "later_reversed"', 1), encoding="utf-8")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            '"later_reversed"', '"later_reversed": false, "later_reversed"', 1
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(CaseError, match="duplicate JSON key"):
         cases.load_key(path)
 
@@ -367,7 +460,9 @@ def test_loader_rejects_an_excerpt_id_not_of_the_form_x_two_digits(built, bad):
 
 def test_loader_rejects_a_duplicate_excerpt_id(built):
     root, _ = built
-    rewrite(public_path(root), lambda o: o["excerpts"][1].update(id=o["excerpts"][0]["id"]))
+    rewrite(
+        public_path(root), lambda o: o["excerpts"][1].update(id=o["excerpts"][0]["id"])
+    )
     with pytest.raises(CaseError, match="duplicate excerpt id"):
         cases.load_public(public_path(root))
 
@@ -388,7 +483,15 @@ def test_loader_rejects_an_excerpt_that_no_longer_matches_its_hash(built):
         cases.load_public(public_path(root))
 
 
-@pytest.mark.parametrize("bad", ["2026-02-01T12:00:00", "2026-02-01 12:00:00Z", "2026-02-01T12:00:00+00:00", "2026-02-01T12:00:00.5Z"])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "2026-02-01T12:00:00",
+        "2026-02-01 12:00:00Z",
+        "2026-02-01T12:00:00+00:00",
+        "2026-02-01T12:00:00.5Z",
+    ],
+)
 def test_loader_rejects_a_time_without_z(built, bad):
     root, _ = built
     rewrite(public_path(root), lambda o: o.update(cutoff_at=bad))
@@ -402,14 +505,20 @@ def test_loader_rejects_a_time_without_z(built, bad):
 
 def test_loader_rejects_an_excerpt_dated_after_the_cutoff(built):
     root, _ = built
-    rewrite(public_path(root), lambda o: o["excerpts"][0].update(source_at="2026-02-02T00:00:00Z"))
+    rewrite(
+        public_path(root),
+        lambda o: o["excerpts"][0].update(source_at="2026-02-02T00:00:00Z"),
+    )
     with pytest.raises(CaseError, match="later than cutoff_at"):
         cases.load_public(public_path(root))
 
 
 def test_loader_rejects_a_context_that_is_not_the_excerpts(built):
     root, _ = built
-    rewrite(public_path(root), lambda o: o["decision"].update(context="a builder-written fact"))
+    rewrite(
+        public_path(root),
+        lambda o: o["decision"].update(context="a builder-written fact"),
+    )
     with pytest.raises(CaseError, match="context is not the excerpts"):
         cases.load_public(public_path(root))
 
@@ -419,16 +528,23 @@ def test_loader_rejects_an_unknown_decision_key_and_a_bad_case_id(built):
     rewrite(public_path(root), lambda o: o["decision"].update(recommendation="o2"))
     with pytest.raises(CaseError, match="unknown key: recommendation"):
         cases.load_public(public_path(root))
-    rewrite(public_path(root), lambda o: (o["decision"].pop("recommendation"), o.update(case_id="c31")))
+    rewrite(
+        public_path(root),
+        lambda o: (o["decision"].pop("recommendation"), o.update(case_id="c31")),
+    )
     with pytest.raises(CaseError, match="case_id"):
         cases.load_public(public_path(root))
 
 
-def test_load_public_dir_rejects_duplicate_and_colliding_case_ids(built, tmp_path, repo):
+def test_load_public_dir_rejects_duplicate_and_colliding_case_ids(
+    built, tmp_path, repo
+):
     root, _ = built
     folder = root / "cases"
     assert [c["case_id"] for c in cases.load_public_dir(folder)] == ["c07"]
-    shutil.copy(public_path(root), folder / "c08.public.json")  # file says c07: ids collide
+    shutil.copy(
+        public_path(root), folder / "c08.public.json"
+    )  # file says c07: ids collide
     with pytest.raises(CaseError, match="collide"):
         cases.load_public_dir(folder)
     (folder / "c08.public.json").unlink()
@@ -436,7 +552,12 @@ def test_load_public_dir_rejects_duplicate_and_colliding_case_ids(built, tmp_pat
     assert [c["case_id"] for c in cases.load_public_dir(folder)] == ["c07", "c08"]
     # two case files that share one excerpt file also collide
     first = public_of(root, "c07")["excerpts"][0]["text_file"]
-    rewrite(folder / "c08.public.json", lambda o: o["excerpts"][0].update(text_file=first, sha256=public_of(root, "c07")["excerpts"][0]["sha256"]))
+    rewrite(
+        folder / "c08.public.json",
+        lambda o: o["excerpts"][0].update(
+            text_file=first, sha256=public_of(root, "c07")["excerpts"][0]["sha256"]
+        ),
+    )
     with pytest.raises(CaseError):
         cases.load_public_dir(folder)
 
@@ -447,7 +568,13 @@ def test_key_hygiene(built):
     rewrite(path, lambda o: o.update(had_recommendation=False))
     with pytest.raises(CaseError, match="had_recommendation"):
         cases.load_key(path)
-    rewrite(path, lambda o: (o.update(had_recommendation=True), o["owner_words_ref"].update(at="2026-02-01T12:00:00")))
+    rewrite(
+        path,
+        lambda o: (
+            o.update(had_recommendation=True),
+            o["owner_words_ref"].update(at="2026-02-01T12:00:00"),
+        ),
+    )
     with pytest.raises(CaseError, match="owner_words_ref"):
         cases.load_key(path)
 
@@ -455,13 +582,29 @@ def test_key_hygiene(built):
 # ------------------------------------------------------- contract compatibility (AC-A-20)
 
 CONTRACT_REQUEST_KEYS = {
-    "schema": str, "run_id": str, "output_dir": str, "repo": str, "decisions": list,
-    "sources": list, "records": list, "owner_origin": list, "depth": str, "config": str,
-    "call_cap": int, "max_parallel": (int, dict), "stage_timeout_s": (int, float), "origin": dict,
+    "schema": str,
+    "run_id": str,
+    "output_dir": str,
+    "repo": str,
+    "decisions": list,
+    "sources": list,
+    "records": list,
+    "owner_origin": list,
+    "depth": str,
+    "config": str,
+    "call_cap": int,
+    "max_parallel": (int, dict),
+    "stage_timeout_s": (int, float),
+    "origin": dict,
 }
 CONTRACT_DECISION_KEYS = {
-    "id": str, "title": str, "question": str, "options": list,
-    "source_refs": list, "context": str, "aliases": list,
+    "id": str,
+    "title": str,
+    "question": str,
+    "options": list,
+    "source_refs": list,
+    "context": str,
+    "aliases": list,
 }
 
 
@@ -475,7 +618,10 @@ def test_every_prebuilt_request_matches_contract_section_2(tmp_path, repo):
         assert set(request) <= set(CONTRACT_REQUEST_KEYS)
         for key, value in request.items():
             assert isinstance(value, CONTRACT_REQUEST_KEYS[key]), key
-        assert request["schema"] == "decide-request/1" and request["repo"] == "IronbellyOrg/IronClaude"
+        assert (
+            request["schema"] == "decide-request/1"
+            and request["repo"] == "IronbellyOrg/IronClaude"
+        )
         assert os.path.isabs(request["output_dir"]) and request["config"] == "v0"
         assert request["origin"] == {"kind": "eval"}
         assert not set(request) & set(contract.FORBIDDEN_FIELDS)
@@ -554,7 +700,9 @@ def test_model_input_path_never_touches_a_key_path(built, key_guard):
     public = cases.load_public(public_path(root))
     assert cases.load_public_dir(root / "cases")[0]["case_id"] == "c07"
     request = cases.build_request(public, config="v0", output_dir=root / "out")
-    assert request["decisions"][0]["context"] == cases.render_context(public["excerpts"])
+    assert request["decisions"][0]["context"] == cases.render_context(
+        public["excerpts"]
+    )
     assert key_guard == []
 
 
@@ -623,9 +771,18 @@ def test_key_openers_are_outside_the_model_input_path():
         assert _leaf(dotted) in reached, dotted
         assert not reached & openers, f"{dotted} reaches {sorted(reached & openers)}"
         assert "keys" not in {
-            n.value for f in reached for n in ast.walk(next(
-                d for d in tree.body if isinstance(d, ast.FunctionDef) and d.name == f))
-            if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value == "keys"
+            n.value
+            for f in reached
+            for n in ast.walk(
+                next(
+                    d
+                    for d in tree.body
+                    if isinstance(d, ast.FunctionDef) and d.name == f
+                )
+            )
+            if isinstance(n, ast.Constant)
+            and isinstance(n.value, str)
+            and n.value == "keys"
         }, f"{dotted} spells the key folder name"
 
 
@@ -655,7 +812,9 @@ ASK_AT = "2026-01-30T09:00:00Z"
 ANSWER_AT = "2026-02-01T12:00:00Z"
 
 
-def comment_obj(cid: int, body: str, created: str, updated: str | None, issue: int = 7) -> dict:
+def comment_obj(
+    cid: int, body: str, created: str, updated: str | None, issue: int = 7
+) -> dict:
     obj = {
         "id": cid,
         "user": {"login": "invented-user"},
@@ -668,17 +827,29 @@ def comment_obj(cid: int, body: str, created: str, updated: str | None, issue: i
     return obj
 
 
-def comment_list(ask_updated: str | None = ASK_AT, answer_created: str = ANSWER_AT) -> list[dict]:
+def comment_list(
+    ask_updated: str | None = ASK_AT, answer_created: str = ANSWER_AT
+) -> list[dict]:
     return [
         comment_obj(101, ASK_BODY, ASK_AT, ask_updated),
         comment_obj(102, ANSWER_BODY, answer_created, answer_created),
-        comment_obj(103, "A comment on another issue.", "2026-01-31T00:00:00Z", "2026-01-31T00:00:00Z", issue=8),
+        comment_obj(
+            103,
+            "A comment on another issue.",
+            "2026-01-31T00:00:00Z",
+            "2026-01-31T00:00:00Z",
+            issue=8,
+        ),
     ]
 
 
-def comment_spec(tmp_path: Path, repo: Path, comments: list[dict] | None = None, **over) -> dict:
+def comment_spec(
+    tmp_path: Path, repo: Path, comments: list[dict] | None = None, **over
+) -> dict:
     path = tmp_path / "comments.json"
-    path.write_text(json.dumps(comment_list() if comments is None else comments), encoding="utf-8")
+    path.write_text(
+        json.dumps(comment_list() if comments is None else comments), encoding="utf-8"
+    )
     spec = {
         "case_id": "c05",
         "comments_file": str(path),
@@ -687,9 +858,14 @@ def comment_spec(tmp_path: Path, repo: Path, comments: list[dict] | None = None,
         "repo": str(repo),
         "files": ["cache.py"],
         "issues": [
-            {"kind": "comment", "number": 7, "comment_id": 100,
-             "text": "Earlier note about the cache.\nI recommend B.",
-             "created_at": "2026-01-29T00:00:00Z", "updated_at": "2026-01-29T00:00:00Z"},
+            {
+                "kind": "comment",
+                "number": 7,
+                "comment_id": 100,
+                "text": "Earlier note about the cache.\nI recommend B.",
+                "created_at": "2026-01-29T00:00:00Z",
+                "updated_at": "2026-01-29T00:00:00Z",
+            },
         ],
         "standing_rules": [{"path": "CLAUDE.md", "from": "repo"}],
         "transcript_ranges": [[1, 2]],
@@ -709,23 +885,40 @@ def built_comment(tmp_path: Path, repo: Path):
     return root, summary
 
 
-def test_comment_form_builds_a_case_the_loader_and_key_check_accept(built_comment, repo):
+def test_comment_form_builds_a_case_the_loader_and_key_check_accept(
+    built_comment, repo
+):
     root, summary = built_comment
     public = cases.load_public(root / "cases" / "c05.public.json")
-    assert cases.validate_public(json.loads(public_path_of(root, "c05").read_text(encoding="utf-8"))) == []
+    assert (
+        cases.validate_public(
+            json.loads(public_path_of(root, "c05").read_text(encoding="utf-8"))
+        )
+        == []
+    )
     assert public["cutoff_at"] == ANSWER_AT
     assert public["strata"]["week"] == "2026-W05"
     decision = public["decision"]
     assert "how should the sample cache expire" in decision["question"]
     assert "recommend" not in (decision["question"] + all_text(public)).lower()
-    assert [o["text"] for o in decision["options"]] == ["Fixed time to live", "Sliding window"]
+    assert [o["text"] for o in decision["options"]] == [
+        "Fixed time to live",
+        "Sliding window",
+    ]
     by_ref = {e["origin_ref"]: e for e in public["excerpts"]}
-    assert set(by_ref) == {f"cache.py@{git(repo, 'rev-list', '-1', 'HEAD~1')}", "issue 7 comment 100"}
+    assert set(by_ref) == {
+        f"cache.py@{git(repo, 'rev-list', '-1', 'HEAD~1')}",
+        "issue 7 comment 100",
+    }
     assert by_ref["issue 7 comment 100"]["text"] == "Earlier note about the cache."
     assert not [e for e in public["excerpts"] if e["kind"] == "transcript-excerpt"]
     key = json.loads((root / "keys" / "c05.key.json").read_text(encoding="utf-8"))
     assert cases.validate_key(key) == []
-    assert key["owner_words_ref"] == {"kind": "comment", "ref": "issue 7 comment 102", "at": ANSWER_AT}
+    assert key["owner_words_ref"] == {
+        "kind": "comment",
+        "ref": "issue 7 comment 102",
+        "at": ANSWER_AT,
+    }
     assert key["owner_words"] == ANSWER_BODY and key["human_option_id"] == "o1"
     assert key["agent_recommended_option_id"] == "o2"
     assert (root / "requests" / "c05.json").is_file()
@@ -736,12 +929,16 @@ def public_path_of(root: Path, case_id: str) -> Path:
     return root / "cases" / f"{case_id}.public.json"
 
 
-def test_comment_form_build_record_has_the_comment_ids_and_no_transcript_hash(built_comment, repo):
+def test_comment_form_build_record_has_the_comment_ids_and_no_transcript_hash(
+    built_comment, repo
+):
     root, summary = built_comment
     record = json.loads((root / "keys" / "c05.build.json").read_text(encoding="utf-8"))
     assert "transcript_sha256" not in record
     assert (record["ask_comment_id"], record["answer_comment_id"]) == (101, 102)
-    expected = hashlib.sha256(json.dumps([ASK_BODY, ANSWER_BODY], ensure_ascii=False).encode("utf-8")).hexdigest()
+    expected = hashlib.sha256(
+        json.dumps([ASK_BODY, ANSWER_BODY], ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
     assert record["comment_texts_sha256"] == expected
     assert record["snapshot_commit"] == git(repo, "rev-list", "-1", "HEAD~1")
     dropped = {d["what"] for d in record["dropped"]}
@@ -752,13 +949,23 @@ def test_comment_form_build_record_has_the_comment_ids_and_no_transcript_hash(bu
 def test_comment_form_default_owner_words_can_be_narrowed_to_a_quote(tmp_path, repo):
     spec = comment_spec(tmp_path, repo, owner_words="fixed time to live")
     cases.build_case(spec, tmp_path / "a")
-    assert json.loads((tmp_path / "a" / "keys" / "c05.key.json").read_text(encoding="utf-8"))["owner_words"] == "fixed time to live"
+    assert (
+        json.loads(
+            (tmp_path / "a" / "keys" / "c05.key.json").read_text(encoding="utf-8")
+        )["owner_words"]
+        == "fixed time to live"
+    )
     with pytest.raises(CaseError) as err:
-        cases.build_case(comment_spec(tmp_path, repo, owner_words="not said by the owner"), tmp_path / "b")
+        cases.build_case(
+            comment_spec(tmp_path, repo, owner_words="not said by the owner"),
+            tmp_path / "b",
+        )
     assert err.value.code == "E-SPEC"
 
 
-def test_the_model_input_path_never_touches_a_key_path_for_a_comment_form_case(built_comment, key_guard):
+def test_the_model_input_path_never_touches_a_key_path_for_a_comment_form_case(
+    built_comment, key_guard
+):
     root, _ = built_comment
     public = cases.load_public(public_path_of(root, "c05"))
     assert cases.load_public_dir(root / "cases")[0]["case_id"] == "c05"
@@ -766,7 +973,9 @@ def test_the_model_input_path_never_touches_a_key_path_for_a_comment_form_case(b
     assert key_guard == []
 
 
-def test_the_leak_check_reads_a_comment_form_build_record_without_a_failure(built_comment):
+def test_the_leak_check_reads_a_comment_form_build_record_without_a_failure(
+    built_comment,
+):
     from superclaude.cli.review.decide.eval import leak
 
     root, _ = built_comment
@@ -781,7 +990,9 @@ def refused(tmp_path, repo, **over):
 
 
 def test_a_spec_naming_both_forms_or_neither_is_refused_with_e_spec(tmp_path, repo):
-    both = refused(tmp_path, repo, transcript=str(transcript(tmp_path)), ask_line=3, answer_line=7)
+    both = refused(
+        tmp_path, repo, transcript=str(transcript(tmp_path)), ask_line=3, answer_line=7
+    )
     assert both.code == "E-SPEC"
     spec = comment_spec(tmp_path, repo)
     for name in ("comments_file", "ask_comment_id", "answer_comment_id"):
@@ -799,7 +1010,9 @@ def test_a_comment_spec_missing_one_of_its_keys_is_refused_with_e_spec(tmp_path,
     assert err.value.code == "E-SPEC"
 
 
-def test_an_answer_comment_not_later_than_the_ask_is_refused_with_e_spec(tmp_path, repo):
+def test_an_answer_comment_not_later_than_the_ask_is_refused_with_e_spec(
+    tmp_path, repo
+):
     for answer_at in (ASK_AT, "2026-01-29T00:00:00Z"):
         comments = comment_list(answer_created=answer_at)
         assert refused(tmp_path, repo, comments=comments).code == "E-SPEC"
@@ -810,9 +1023,14 @@ def test_an_unknown_comment_id_is_refused_with_e_spec(tmp_path, repo):
     assert refused(tmp_path, repo, answer_comment_id=998).code == "E-SPEC"
 
 
-def test_comments_on_two_issues_or_an_unreadable_file_are_refused_with_e_spec(tmp_path, repo):
+def test_comments_on_two_issues_or_an_unreadable_file_are_refused_with_e_spec(
+    tmp_path, repo
+):
     assert refused(tmp_path, repo, answer_comment_id=103).code == "E-SPEC"
-    assert refused(tmp_path, repo, comments_file=str(tmp_path / "missing.json")).code == "E-SPEC"
+    assert (
+        refused(tmp_path, repo, comments_file=str(tmp_path / "missing.json")).code
+        == "E-SPEC"
+    )
 
 
 def test_an_ask_comment_edited_after_the_cutoff_is_refused_with_e_leak(tmp_path, repo):
@@ -822,7 +1040,10 @@ def test_an_ask_comment_edited_after_the_cutoff_is_refused_with_e_leak(tmp_path,
 
 
 def test_an_ask_comment_with_no_updated_at_is_refused_with_e_leak(tmp_path, repo):
-    assert refused(tmp_path, repo, comments=comment_list(ask_updated=None)).code == "E-LEAK"
+    assert (
+        refused(tmp_path, repo, comments=comment_list(ask_updated=None)).code
+        == "E-LEAK"
+    )
 
 
 def test_build_case_main_builds_a_comment_form_case(tmp_path, repo, capsys):
@@ -830,7 +1051,9 @@ def test_build_case_main_builds_a_comment_form_case(tmp_path, repo, capsys):
     spec.write_text(json.dumps(comment_spec(tmp_path, repo)), encoding="utf-8")
     base = tmp_path / "data"
     with pytest.raises(SystemExit) as exit_info:
-        cases.build_case_main(["--spec", str(spec), "--study", "s1", "--data-root", str(base)])
+        cases.build_case_main(
+            ["--spec", str(spec), "--study", "s1", "--data-root", str(base)]
+        )
     assert exit_info.value.code == 0
     assert (base / "s1" / "keys" / "c05.build.json").is_file()
     assert ANSWER_BODY not in capsys.readouterr().out
@@ -851,51 +1074,99 @@ def click_entries(
 ) -> list[dict]:
     """A synthetic session: a lead-in, an ask with two AskUserQuestion questions, a click."""
     questions = [
-        {"question": Q1, "header": "Expiry", "options": [{"label": lb} for lb in labels]},
-        {"question": Q2, "header": "Place", "options": [{"label": "In memory"}, {"label": "On disk"}]},
+        {
+            "question": Q1,
+            "header": "Expiry",
+            "options": [{"label": lb} for lb in labels],
+        },
+        {
+            "question": Q2,
+            "header": "Place",
+            "options": [{"label": "In memory"}, {"label": "On disk"}],
+        },
     ]
     picked = answers if answers is not None else {Q1: labels[0], Q2: "On disk"}
-    text = "User has answered your questions: " + ", ".join(f'"{q}"="{a}"' for q, a in picked.items())
-    blocks: list[dict] = [{"type": "tool_result", "tool_use_id": "tu9", "content": text + ". Continue."}]
+    text = "User has answered your questions: " + ", ".join(
+        f'"{q}"="{a}"' for q, a in picked.items()
+    )
+    blocks: list[dict] = [
+        {"type": "tool_result", "tool_use_id": "tu9", "content": text + ". Continue."}
+    ]
     if note:
         blocks.append({"type": "text", "text": note})
     return [
-        {"type": "user", "timestamp": "2026-02-01T10:00:00.000Z",
-         "message": {"role": "user", "content": "Please settle how the sample cache should expire."}},
-        {"type": "assistant", "timestamp": "2026-02-01T10:10:00.000Z",
-         "message": {"role": "assistant", "content": [
-             {"type": "text", "text": "Two questions for you."},
-             {"type": "tool_use", "id": "tu9", "name": "AskUserQuestion", "input": {"questions": questions}},
-         ]}},
-        {"type": "user", "timestamp": "2026-02-01T12:00:00.500Z",
-         "message": {"role": "user", "content": blocks}},
+        {
+            "type": "user",
+            "timestamp": "2026-02-01T10:00:00.000Z",
+            "message": {
+                "role": "user",
+                "content": "Please settle how the sample cache should expire.",
+            },
+        },
+        {
+            "type": "assistant",
+            "timestamp": "2026-02-01T10:10:00.000Z",
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {"type": "text", "text": "Two questions for you."},
+                    {
+                        "type": "tool_use",
+                        "id": "tu9",
+                        "name": "AskUserQuestion",
+                        "input": {"questions": questions},
+                    },
+                ],
+            },
+        },
+        {
+            "type": "user",
+            "timestamp": "2026-02-01T12:00:00.500Z",
+            "message": {"role": "user", "content": blocks},
+        },
     ]
 
 
-def click_spec(tmp_path: Path, repo: Path, entries: list[dict] | None = None, **over) -> dict:
+def click_spec(
+    tmp_path: Path, repo: Path, entries: list[dict] | None = None, **over
+) -> dict:
     path = tmp_path / "click-session.jsonl"
     path.write_text(
-        "\n".join(json.dumps(e) for e in (entries or click_entries())) + "\n", encoding="utf-8"
+        "\n".join(json.dumps(e) for e in (entries or click_entries())) + "\n",
+        encoding="utf-8",
     )
     spec = make_spec(
-        tmp_path, repo, transcript=str(path), ask_line=2, answer_line=3,
-        transcript_ranges=[[1, 1]], standing_rules=[],
-        options=["Fixed time to live", "Sliding window"], human_option_id="o1",
+        tmp_path,
+        repo,
+        transcript=str(path),
+        ask_line=2,
+        answer_line=3,
+        transcript_ranges=[[1, 1]],
+        standing_rules=[],
+        options=["Fixed time to live", "Sliding window"],
+        human_option_id="o1",
         agent_recommended_option_id=None,
     )
     spec.update(over)
     return spec
 
 
-def build_click(tmp_path: Path, repo: Path, entries=None, name: str = "click", **over) -> tuple[Path, dict]:
+def build_click(
+    tmp_path: Path, repo: Path, entries=None, name: str = "click", **over
+) -> tuple[Path, dict]:
     root = tmp_path / "private" / name
     cases.build_case(click_spec(tmp_path, repo, entries, **over), root)
-    return root, json.loads((root / "keys" / "c07.key.json").read_text(encoding="utf-8"))
+    return root, json.loads(
+        (root / "keys" / "c07.key.json").read_text(encoding="utf-8")
+    )
 
 
 def test_a_pure_click_builds_and_the_key_holds_the_label(tmp_path, repo):
     root, key = build_click(tmp_path, repo)
-    assert key["owner_words"] == "Fixed time to live" and key["selection_label"] == "Fixed time to live"
+    assert (
+        key["owner_words"] == "Fixed time to live"
+        and key["selection_label"] == "Fixed time to live"
+    )
     assert key["owner_words_ref"]["kind"] == "transcript"
     assert key["owner_words_ref"]["ref"].endswith("click-session.jsonl:3")
     assert key["owner_words_ref"]["at"] == "2026-02-01T12:00:00Z"
@@ -914,8 +1185,13 @@ def test_a_click_with_a_typed_note_has_owner_words_label_newline_note(tmp_path, 
 
 def test_the_recommended_tag_is_not_part_of_the_label(tmp_path, repo):
     answers = {Q1: "Sliding window (Recommended)", Q2: "On disk"}
-    _, key = build_click(tmp_path, repo, click_entries(answers=answers), human_option_id="o2")
-    assert key["owner_words"] == "Sliding window" and key["selection_label"] == "Sliding window"
+    _, key = build_click(
+        tmp_path, repo, click_entries(answers=answers), human_option_id="o2"
+    )
+    assert (
+        key["owner_words"] == "Sliding window"
+        and key["selection_label"] == "Sliding window"
+    )
 
 
 def test_ask_index_picks_the_second_question(tmp_path, repo):
@@ -923,13 +1199,23 @@ def test_ask_index_picks_the_second_question(tmp_path, repo):
     assert first["owner_words"] == "Fixed time to live"  # ask_index defaults to 0
     root = tmp_path / "private" / "second"
     cases.build_case(
-        click_spec(tmp_path, repo, ask_index=1, options=["In memory", "On disk"], human_option_id="o2"), root
+        click_spec(
+            tmp_path,
+            repo,
+            ask_index=1,
+            options=["In memory", "On disk"],
+            human_option_id="o2",
+        ),
+        root,
     )
     key = json.loads((root / "keys" / "c07.key.json").read_text(encoding="utf-8"))
     assert key["owner_words"] == "On disk" and key["selection_label"] == "On disk"
 
 
-@pytest.mark.parametrize("over", [{"ask_index": 2}, {"ask_index": -1}, {"ask_index": "1"}, {"ask_index": True}])
+@pytest.mark.parametrize(
+    "over",
+    [{"ask_index": 2}, {"ask_index": -1}, {"ask_index": "1"}, {"ask_index": True}],
+)
 def test_an_ask_index_outside_the_asks_is_e_spec(tmp_path, repo, over):
     with pytest.raises(CaseError) as err:
         cases.build_case(click_spec(tmp_path, repo, **over), tmp_path / "x")
@@ -937,28 +1223,47 @@ def test_an_ask_index_outside_the_asks_is_e_spec(tmp_path, repo, over):
 
 
 def test_a_question_with_no_pair_in_the_answer_is_e_spec(tmp_path, repo):
-    entries = click_entries(answers={Q1: "Fixed time to live"})  # question 2 has no pair
+    entries = click_entries(
+        answers={Q1: "Fixed time to live"}
+    )  # question 2 has no pair
     with pytest.raises(CaseError) as err:
-        cases.build_case(click_spec(tmp_path, repo, entries, ask_index=1), tmp_path / "x")
+        cases.build_case(
+            click_spec(tmp_path, repo, entries, ask_index=1), tmp_path / "x"
+        )
     assert err.value.code == "E-SPEC"
     assert not (tmp_path / "x" / "cases" / "c07.public.json").exists()
 
 
-def test_a_label_that_is_not_an_option_is_the_owners_own_text_and_is_checked_as_typed(tmp_path, repo):
+def test_a_label_that_is_not_an_option_is_the_owners_own_text_and_is_checked_as_typed(
+    tmp_path, repo
+):
     own = "Neither, expire entries when the process restarts"
-    _, key = build_click(tmp_path, repo, click_entries(answers={Q1: own, Q2: "On disk"}))
+    _, key = build_click(
+        tmp_path, repo, click_entries(answers={Q1: own, Q2: "On disk"})
+    )
     assert key["owner_words"] == own and "selection_label" not in key
     assert cases.typed_words(key) == own
 
 
 def test_an_owner_words_quote_must_be_part_of_label_plus_note(tmp_path, repo):
     entries = click_entries(note=NOTE)
-    _, key = build_click(tmp_path, repo, entries, owner_words="because the memory budget is tight")
-    assert "selection_label" not in key  # the quote leaves the label out: checked as typed words
-    _, whole = build_click(tmp_path, repo, entries, name="whole", owner_words=f"Fixed time to live\n{NOTE}")
+    _, key = build_click(
+        tmp_path, repo, entries, owner_words="because the memory budget is tight"
+    )
+    assert (
+        "selection_label" not in key
+    )  # the quote leaves the label out: checked as typed words
+    _, whole = build_click(
+        tmp_path, repo, entries, name="whole", owner_words=f"Fixed time to live\n{NOTE}"
+    )
     assert whole["selection_label"] == "Fixed time to live"
     with pytest.raises(CaseError) as err:
-        cases.build_case(click_spec(tmp_path, repo, entries, owner_words="never said by anyone here"), tmp_path / "x")
+        cases.build_case(
+            click_spec(
+                tmp_path, repo, entries, owner_words="never said by anyone here"
+            ),
+            tmp_path / "x",
+        )
     assert err.value.code == "E-SPEC"
 
 
@@ -969,9 +1274,13 @@ def test_a_typed_answer_key_has_no_selection_label(built):
     assert cases.typed_words(key) == key["owner_words"]
 
 
-def test_an_answer_that_is_neither_typed_nor_a_click_of_the_ask_is_e_spec(tmp_path, repo):
+def test_an_answer_that_is_neither_typed_nor_a_click_of_the_ask_is_e_spec(
+    tmp_path, repo
+):
     entries = click_entries()
-    entries[2]["message"]["content"][0]["tool_use_id"] = "other"  # answers some other call
+    entries[2]["message"]["content"][0]["tool_use_id"] = (
+        "other"  # answers some other call
+    )
     with pytest.raises(CaseError) as err:
         cases.build_case(click_spec(tmp_path, repo, entries), tmp_path / "x")
     assert err.value.code == "E-SPEC"
@@ -989,20 +1298,29 @@ def test_an_answer_that_is_neither_typed_nor_a_click_of_the_ask_is_e_spec(tmp_pa
 def test_validate_key_checks_the_optional_selection_label(tmp_path, repo, key_edit):
     _, key = build_click(tmp_path, repo)
     assert cases.validate_key({**key, **key_edit})
-    assert cases.validate_key({k: v for k, v in key.items() if k != "selection_label"}) == []
+    assert (
+        cases.validate_key({k: v for k, v in key.items() if k != "selection_label"})
+        == []
+    )
 
 
 def test_selection_ask_index_counts_asks_as_harvest_does(tmp_path):
     from superclaude.cli.review.decide.eval import harvest
 
     entry = click_entries()[1]
-    entry["message"]["content"][0]["text"] = "DECISION NEEDED: first, which way?\nA) Left\nB) Right"
+    entry["message"]["content"][0]["text"] = (
+        "DECISION NEEDED: first, which way?\nA) Left\nB) Right"
+    )
     asks = harvest._asks_in(entry)
     assert [a["tool_id"] for a in asks] == [None, "tu9", "tu9"]
     answer = click_entries()[2]
     for index in (1, 2):
         label, note, is_option = cases._selection_answer(entry, answer, index)
-        assert label == {1: "Fixed time to live", 2: "On disk"}[index] and note == "" and is_option
+        assert (
+            label == {1: "Fixed time to live", 2: "On disk"}[index]
+            and note == ""
+            and is_option
+        )
         assert asks[index]["raw_question"] == {1: Q1, 2: Q2}[index]
     with pytest.raises(CaseError):  # the text ask is not answered by a click
         cases._selection_answer(entry, answer, 0)
@@ -1015,7 +1333,9 @@ def test_harvest_reads_clicked_answers_through_the_moved_helpers():
     assert harvest._PAIR_RE is cases._PAIR_RE and harvest._DN_RE is cases._DN_RE
 
 
-def test_a_click_whose_label_is_option_text_passes_the_leak_check_and_a_note_run_fails_it(tmp_path, repo):
+def test_a_click_whose_label_is_option_text_passes_the_leak_check_and_a_note_run_fails_it(
+    tmp_path, repo
+):
     from superclaude.cli.review.decide.eval import leak
 
     entries = click_entries(labels=(LONG_LABEL, "Use a sliding window per entry"))
@@ -1024,19 +1344,28 @@ def test_a_click_whose_label_is_option_text_passes_the_leak_check_and_a_note_run
     )
     assert key["selection_label"] == LONG_LABEL
     assert str(LONG_LABEL) in json.dumps(public_of(root)["decision"]["options"])
-    assert {1, 5}.isdisjoint(f[1] for f in leak.check_case(root, "c07") if f[0] == "FAIL")
+    assert {1, 5}.isdisjoint(
+        f[1] for f in leak.check_case(root, "c07") if f[0] == "FAIL"
+    )
     # the same key without the label marker is checked in full and fails checks 1 and 5
     key_path = root / "keys" / "c07.key.json"
     rewrite(key_path, lambda o: o.pop("selection_label"))
     assert {1, 5} <= {f[1] for f in leak.check_case(root, "c07") if f[0] == "FAIL"}
 
 
-def test_the_leak_check_fails_when_the_public_file_holds_a_run_of_the_typed_note(tmp_path, repo):
+def test_the_leak_check_fails_when_the_public_file_holds_a_run_of_the_typed_note(
+    tmp_path, repo
+):
     from superclaude.cli.review.decide.eval import leak
 
     root, key = build_click(tmp_path, repo, click_entries(note=NOTE))
-    assert key["selection_label"] and {1, 5}.isdisjoint(f[1] for f in leak.check_case(root, "c07") if f[0] == "FAIL")
-    rewrite(public_path(root), lambda o: o["decision"].update(question=o["decision"]["question"] + " " + NOTE))
+    assert key["selection_label"] and {1, 5}.isdisjoint(
+        f[1] for f in leak.check_case(root, "c07") if f[0] == "FAIL"
+    )
+    rewrite(
+        public_path(root),
+        lambda o: o["decision"].update(question=o["decision"]["question"] + " " + NOTE),
+    )
     assert {1, 5} <= {f[1] for f in leak.check_case(root, "c07") if f[0] == "FAIL"}
 
 
@@ -1045,7 +1374,9 @@ def click_built(tmp_path, repo):
     return build_click(tmp_path, repo)
 
 
-def test_the_model_input_path_never_touches_a_key_path_for_a_clicked_case(click_built, key_guard):
+def test_the_model_input_path_never_touches_a_key_path_for_a_clicked_case(
+    click_built, key_guard
+):
     root, _ = click_built
     public = cases.load_public(root / "cases" / "c07.public.json")
     cases.load_public_dir(root / "cases")
@@ -1080,7 +1411,9 @@ KEPT_SENTENCES = (
         "   \n",
     ],
 )
-def test_strip_question_equals_strip_recommendation_when_the_line_strip_leaves_text(text):
+def test_strip_question_equals_strip_recommendation_when_the_line_strip_leaves_text(
+    text,
+):
     assert cases.strip_recommendation(text) or not text.strip()
     assert cases.strip_question(text) == cases.strip_recommendation(text)
 
@@ -1091,17 +1424,24 @@ def test_strip_recommendation_still_empties_a_one_line_keyword_question():
 
 def test_strip_question_drops_only_the_keyword_sentence_of_a_one_line_question():
     assert cases.strip_question(ONE_LINE_QUESTION) == KEPT_SENTENCES
-    assert cases.strip_question("One sentence; I suggest B; last part?") == "One sentence; last part?"
+    assert (
+        cases.strip_question("One sentence; I suggest B; last part?")
+        == "One sentence; last part?"
+    )
     assert cases.strip_question("Only this one: I recommend B.") == ""
 
 
-def test_a_one_line_question_with_one_keyword_sentence_builds_in_the_transcript_form(tmp_path, repo):
+def test_a_one_line_question_with_one_keyword_sentence_builds_in_the_transcript_form(
+    tmp_path, repo
+):
     root = tmp_path / "private" / "owner30-s1"
     cases.build_case(make_spec(tmp_path, repo, question=ONE_LINE_QUESTION), root)
     assert public_of(root)["decision"]["question"] == KEPT_SENTENCES
 
 
-def test_a_one_line_ask_comment_with_one_keyword_sentence_builds_in_the_comment_form(tmp_path, repo):
+def test_a_one_line_ask_comment_with_one_keyword_sentence_builds_in_the_comment_form(
+    tmp_path, repo
+):
     comments = comment_list()
     comments[0] = comment_obj(101, ONE_LINE_QUESTION, ASK_AT, ASK_AT)
     root = tmp_path / "private" / "owner30-s1"
@@ -1111,12 +1451,18 @@ def test_a_one_line_ask_comment_with_one_keyword_sentence_builds_in_the_comment_
 
 
 @pytest.mark.parametrize("make", ["transcript", "comment"])
-def test_a_question_that_is_one_keyword_sentence_is_still_refused_with_e_spec(tmp_path, repo, make):
+def test_a_question_that_is_one_keyword_sentence_is_still_refused_with_e_spec(
+    tmp_path, repo, make
+):
     only = "I recommend the sliding window."
     if make == "transcript":
         spec = make_spec(tmp_path, repo, question=only)
     else:
-        spec = comment_spec(tmp_path, repo, comments=[comment_obj(101, only, ASK_AT, ASK_AT), *comment_list()[1:]])
+        spec = comment_spec(
+            tmp_path,
+            repo,
+            comments=[comment_obj(101, only, ASK_AT, ASK_AT), *comment_list()[1:]],
+        )
     with pytest.raises(CaseError) as err:
         cases.build_case(spec, tmp_path / "x")
     assert err.value.code == "E-SPEC" and "question is empty" in str(err.value)

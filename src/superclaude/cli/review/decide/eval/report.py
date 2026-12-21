@@ -36,7 +36,9 @@ from superclaude.cli.review.decide.eval import leak, score
 DATA_DIR = Path(__file__).resolve().parent / "data"
 LIMITS_FILE = "limits-text.md"  # the n = 30 text; any other n uses limits-text-n<n>.md
 LIMITS_BASE_N = 30
-RANGE_FLAG = 0.20  # the stability range flag of FR-A-056, printed as a rate and as cases of n
+RANGE_FLAG = (
+    0.20  # the stability range flag of FR-A-056, printed as a rate and as cases of n
+)
 _ARM_ID_RE = re.compile(r"[A-Za-z0-9._-]+")
 _JUDGE_META = ("split_rate", "combined_equal_share")
 _OUTCOME_KEYS = ("agree", "better", "worse", "equal", "unknown", "failed")
@@ -69,7 +71,8 @@ def limits_text(n: int) -> str:
     name = limits_file(n)
     if name is None:
         raise ReportError(
-            f"no limits text for n = {n}: add data/limits-text-n{n}.md", "E-NO-LIMITS-TEXT"
+            f"no limits text for n = {n}: add data/limits-text-n{n}.md",
+            "E-NO-LIMITS-TEXT",
         )
     return (DATA_DIR / name).read_bytes().decode("utf-8").rstrip("\n")
 
@@ -180,7 +183,11 @@ def _limits_block(public: Mapping[str, Any]) -> list[str]:
     for comp in public.get("comparisons", []):
         total = comp["k_plus"] + comp["k_minus"]
         split = comp["min_split"]
-        floor = "none (no split reaches it)" if split is None else f"{split[0]} to {split[1]}"
+        floor = (
+            "none (no split reaches it)"
+            if split is None
+            else f"{split[0]} to {split[1]}"
+        )
         lines.append(
             f"- {comp['y']} against {comp['x']}: k+ + k- = {total}; "
             f"smallest split that reaches p < 0.05: {floor}"
@@ -382,9 +389,7 @@ def render_report(
     return "\n".join(out)
 
 
-def _differing_block(
-    arm_id: str, private: Mapping[str, Any]
-) -> list[str]:
+def _differing_block(arm_id: str, private: Mapping[str, Any]) -> list[str]:
     cases = private["cases"]
     pairs = {(v["case_id"], v["pair_key"]): v for v in private["verdicts"]}
     rows = [
@@ -396,11 +401,19 @@ def _differing_block(
     if not rows:
         return [*out, "No call of this arm differed from the owner.", ""]
     for case_id in sorted({r["case_id"] for r in rows}):
-        out += [f"### {case_id}", "", f"- Owner's pick: {cases[case_id]['human_option_id']}"]
-        mine = sorted((r for r in rows if r["case_id"] == case_id), key=lambda r: r["repeat"])
+        out += [
+            f"### {case_id}",
+            "",
+            f"- Owner's pick: {cases[case_id]['human_option_id']}",
+        ]
+        mine = sorted(
+            (r for r in rows if r["case_id"] == case_id), key=lambda r: r["repeat"]
+        )
         groups: dict[tuple[Any, ...], list[Mapping[str, Any]]] = {}
         for r in mine:
-            groups.setdefault((r["pair_key"], r["outcome"], r["pick_option_id"]), []).append(r)
+            groups.setdefault(
+                (r["pair_key"], r["outcome"], r["pick_option_id"]), []
+            ).append(r)
         for (pair_key, outcome, pick), members in groups.items():
             reps = ", ".join(str(r["repeat"]) for r in members)
             pick_txt = pick if pick is not None else "none (failed row)"
@@ -477,7 +490,9 @@ def report_main(args: Sequence[str]) -> None:
         prog="superclaude review decide eval report", allow_abbrev=False
     )
     parser.add_argument("--study", required=True, help="the private root")
-    parser.add_argument("--public-dir", help="where scores.json lives (default --study)")
+    parser.add_argument(
+        "--public-dir", help="where scores.json lives (default --study)"
+    )
     ns = parser.parse_args(list(args))
     study = Path(ns.study)
     leak.assert_private_root(study)

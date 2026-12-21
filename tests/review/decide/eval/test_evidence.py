@@ -410,7 +410,9 @@ def test_the_log_parser_reads_only_whole_timestamped_lines():
 
 
 def test_a_marker_line_whose_id_has_spaces_still_counts_as_a_served_line():
-    log = f"{served_line()}\n{STAMP} RESPONSE backend served model=model-b extra words\n"
+    log = (
+        f"{served_line()}\n{STAMP} RESPONSE backend served model=model-b extra words\n"
+    )
     assert evidence.SERVED_RE.findall(log) == [REQUESTED, "model-b extra words"]
     # an alias line with an empty alias is still an alias line
     assert len(evidence.ALIAS_RE.findall(f"{STAMP} REQUEST alias= -> real=x\n")) == 1

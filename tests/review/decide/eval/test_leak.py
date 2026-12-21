@@ -104,12 +104,20 @@ def write_bundle(
     assert cases.validate_key(key) == []
     (study / "cases").mkdir(parents=True, exist_ok=True)
     (study / "keys").mkdir(parents=True, exist_ok=True)
-    (study / "cases" / f"{case_id}.public.json").write_text(json.dumps(public), encoding="utf-8")
-    (study / "keys" / f"{case_id}.key.json").write_text(json.dumps(key), encoding="utf-8")
+    (study / "cases" / f"{case_id}.public.json").write_text(
+        json.dumps(public), encoding="utf-8"
+    )
+    (study / "keys" / f"{case_id}.key.json").write_text(
+        json.dumps(key), encoding="utf-8"
+    )
     if build is not None:
-        (study / "keys" / f"{case_id}.build.json").write_text(json.dumps(build), encoding="utf-8")
+        (study / "keys" / f"{case_id}.build.json").write_text(
+            json.dumps(build), encoding="utf-8"
+        )
     if later_text is not None:
-        (study / "keys" / f"{case_id}.later.txt").write_text(later_text, encoding="utf-8")
+        (study / "keys" / f"{case_id}.later.txt").write_text(
+            later_text, encoding="utf-8"
+        )
 
 
 @pytest.fixture
@@ -143,9 +151,13 @@ def test_clean_bundle_passes_all_seven_checks(study):
 
 
 def test_check1_fails_on_a_25_character_run_and_passes_below_it(study):
-    write_bundle(study, owner=LONG_ONE_WORD_RUN, texts=(f"Notes {LONG_ONE_WORD_RUN} end.",))
+    write_bundle(
+        study, owner=LONG_ONE_WORD_RUN, texts=(f"Notes {LONG_ONE_WORD_RUN} end.",)
+    )
     assert fails(leak.check_case(study, "c07")) == [1]
-    write_bundle(study, owner=LONG_ONE_WORD_RUN, texts=("Notes xylophone-quartz-meridia end.",))
+    write_bundle(
+        study, owner=LONG_ONE_WORD_RUN, texts=("Notes xylophone-quartz-meridia end.",)
+    )
     assert fails(leak.check_case(study, "c07")) == []
 
 
@@ -204,7 +216,12 @@ def file_bundle(study, **build):
         texts=(BASE_TEXT,),
         kinds=("file",),
         refs=(f"src/cache.py@{COMMIT[:12]}",),
-        build={"case_id": "c07", "snapshot_commit": COMMIT, "snapshot_at": "2026-03-09T08:00:00Z", **build},
+        build={
+            "case_id": "c07",
+            "snapshot_commit": COMMIT,
+            "snapshot_at": "2026-03-09T08:00:00Z",
+            **build,
+        },
     )
 
 
@@ -262,12 +279,18 @@ def test_check4_does_not_flag_text_without_the_patterns(study):
 
 
 def test_check5_fails_on_a_6_word_sequence_and_ignores_case_and_punctuation(study):
-    write_bundle(study, owner=SHORT_OWNER, texts=(f"{BASE_TEXT} So: Go, with PLAN b -- not c, then.",))
+    write_bundle(
+        study,
+        owner=SHORT_OWNER,
+        texts=(f"{BASE_TEXT} So: Go, with PLAN b -- not c, then.",),
+    )
     assert fails(leak.check_case(study, "c07")) == [5]
 
 
 def test_check5_passes_on_five_matching_words(study):
-    write_bundle(study, owner=SHORT_OWNER, texts=(f"{BASE_TEXT} So go with plan b today.",))
+    write_bundle(
+        study, owner=SHORT_OWNER, texts=(f"{BASE_TEXT} So go with plan b today.",)
+    )
     assert fails(leak.check_case(study, "c07")) == []
 
 
@@ -304,7 +327,11 @@ def test_check6_uses_max_number_and_the_build_record_as_the_bound(study):
     write_bundle(study, texts=(f"{BASE_TEXT} It relates to #12.",))
     assert fails(leak.check_case(study, "c07", max_number=12)) == []
     assert fails(leak.check_case(study, "c07", max_number=11)) == [6]
-    write_bundle(study, texts=(f"{BASE_TEXT} It relates to #12.",), build={"max_issue_number": 20})
+    write_bundle(
+        study,
+        texts=(f"{BASE_TEXT} It relates to #12.",),
+        build={"max_issue_number": 20},
+    )
     assert fails(leak.check_case(study, "c07")) == []
 
 
@@ -348,7 +375,11 @@ def test_check7_reads_the_evidence_from_a_transcript_line(study, tmp_path):
 
 
 def test_check7_is_skipped_when_the_case_was_not_reversed(study):
-    write_bundle(study, texts=(f"{BASE_TEXT} reverse that choice once the audit results.",), later_text=LATER)
+    write_bundle(
+        study,
+        texts=(f"{BASE_TEXT} reverse that choice once the audit results.",),
+        later_text=LATER,
+    )
     assert fails(leak.check_case(study, "c07")) == []
 
 
@@ -358,7 +389,9 @@ def test_check7_is_skipped_when_the_case_was_not_reversed(study):
 def test_leak_check_command_exit_codes_and_no_private_text_in_output(study, capsys):
     write_bundle(study, "c01")
     write_bundle(study, "c02", texts=(f"{BASE_TEXT} {OWNER}",))
-    code, out, err = run(leak.leak_check_main, ["--study", study, "--case", "c01"], capsys)
+    code, out, err = run(
+        leak.leak_check_main, ["--study", study, "--case", "c01"], capsys
+    )
     assert code == 0 and "OK c01" in out
     code, out, err = run(leak.leak_check_main, ["--study", study], capsys)
     assert code == 1 and "FAIL c02 check 1" in out and "E-LEAK" in err
@@ -387,21 +420,31 @@ SENTENCE = "the migration path stays reversible and cheap"  # planted, 7 words
 def write_prompt(study: Path, rel: str, text: str, *, as_json: bool = False) -> Path:
     path = study / rel
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"decisions": [{"context": text}]}) if as_json else text, encoding="utf-8")
+    path.write_text(
+        json.dumps({"decisions": [{"context": text}]}) if as_json else text,
+        encoding="utf-8",
+    )
     return path
 
 
 def test_audit_passes_when_no_prompt_holds_a_6_word_sequence(study, capsys):
     write_bundle(study)
     write_prompt(study, "runs/a1/c07/run-1/out/request.json", BASE_TEXT, as_json=True)
-    write_prompt(study, "judgments/c07/o1-vs-o2/j1-ab/input.txt", f"Judge text. {SENTENCE[:30]}")
+    write_prompt(
+        study, "judgments/c07/o1-vs-o2/j1-ab/input.txt", f"Judge text. {SENTENCE[:30]}"
+    )
     code, out, _ = run(leak.audit_main, ["--study", study], capsys)
     assert code == 0 and "2 prompt file(s) searched, 0 hit(s)" in out
 
 
 def test_audit_exits_1_on_one_planted_sentence_in_an_arm_prompt(study, capsys):
     write_bundle(study)
-    write_prompt(study, "runs/a1/c07/run-1/out/request.json", f"{BASE_TEXT}\n{SENTENCE}\nMore.", as_json=True)
+    write_prompt(
+        study,
+        "runs/a1/c07/run-1/out/request.json",
+        f"{BASE_TEXT}\n{SENTENCE}\nMore.",
+        as_json=True,
+    )
     code, out, err = run(leak.audit_main, ["--study", study], capsys)
     assert code == 1 and "HIT c07" in out and "E-AUDIT-HIT" in err
     assert "runs/a1/c07/run-1/out/request.json" in out
@@ -410,7 +453,11 @@ def test_audit_exits_1_on_one_planted_sentence_in_an_arm_prompt(study, capsys):
 
 def test_audit_finds_a_sentence_in_a_judge_prompt(study, capsys):
     write_bundle(study)
-    write_prompt(study, "judgments/c07/o1-vs-o2/j1-ab/input.txt", "Judge. We SETTLE on, the second approach, because the.")
+    write_prompt(
+        study,
+        "judgments/c07/o1-vs-o2/j1-ab/input.txt",
+        "Judge. We SETTLE on, the second approach, because the.",
+    )
     code, out, _ = run(leak.audit_main, ["--study", study], capsys)
     assert code == 1 and "judgments/c07/o1-vs-o2/j1-ab/input.txt" in out
 
@@ -418,14 +465,23 @@ def test_audit_finds_a_sentence_in_a_judge_prompt(study, capsys):
 def test_audit_does_not_search_the_private_reader_prompts(study, capsys):
     write_bundle(study)
     write_prompt(study, "runs/a1/c07/run-1/out/request.json", BASE_TEXT, as_json=True)
-    write_prompt(study, "preflight/case-audit/c07/mapping-reader/input.txt", f"Owner said: {OWNER}")
+    write_prompt(
+        study,
+        "preflight/case-audit/c07/mapping-reader/input.txt",
+        f"Owner said: {OWNER}",
+    )
     code, out, _ = run(leak.audit_main, ["--study", study], capsys)
     assert code == 0 and "1 prompt file(s) searched" in out
 
 
 def test_audit_passes_on_five_matching_words(study, capsys):
     write_bundle(study)
-    write_prompt(study, "runs/a1/c07/run-1/out/request.json", "the second approach because the", as_json=True)
+    write_prompt(
+        study,
+        "runs/a1/c07/run-1/out/request.json",
+        "the second approach because the",
+        as_json=True,
+    )
     assert run(leak.audit_main, ["--study", study], capsys)[0] == 0
 
 
@@ -444,41 +500,72 @@ def test_audit_notes_a_key_with_fewer_than_6_words(study, capsys):
 
 # ---------------------------------------------------------------- clicked answers (selection_label)
 
-LABEL = "Stores split by region and billed per team"  # option text, 8 words, 42 characters
+LABEL = (
+    "Stores split by region and billed per team"  # option text, 8 words, 42 characters
+)
 NOTE = "keep the rollback path short because releases are weekly"
 
 
 def test_check1_and_5_skip_the_label_of_a_pure_click(study):
-    write_bundle(study, owner=LABEL, selection_label=LABEL, texts=(f"{BASE_TEXT} {LABEL}.",))
+    write_bundle(
+        study, owner=LABEL, selection_label=LABEL, texts=(f"{BASE_TEXT} {LABEL}.",)
+    )
     assert fails(leak.check_case(study, "c07")) == []
-    write_bundle(study, owner=LABEL, texts=(f"{BASE_TEXT} {LABEL}.",))  # same words, a typed answer
+    write_bundle(
+        study, owner=LABEL, texts=(f"{BASE_TEXT} {LABEL}.",)
+    )  # same words, a typed answer
     assert fails(leak.check_case(study, "c07")) == [1, 5]
 
 
 def test_check1_and_5_still_check_the_typed_note_of_a_click(study):
     owner = f"{LABEL}\n{NOTE}"
-    write_bundle(study, owner=owner, selection_label=LABEL, texts=(f"{BASE_TEXT} {LABEL}.",))
+    write_bundle(
+        study, owner=owner, selection_label=LABEL, texts=(f"{BASE_TEXT} {LABEL}.",)
+    )
     assert fails(leak.check_case(study, "c07")) == []
-    write_bundle(study, owner=owner, selection_label=LABEL, texts=(f"{BASE_TEXT} {LABEL}. {NOTE}",))
+    write_bundle(
+        study,
+        owner=owner,
+        selection_label=LABEL,
+        texts=(f"{BASE_TEXT} {LABEL}. {NOTE}",),
+    )
     assert fails(leak.check_case(study, "c07")) == [1, 5]
-    write_bundle(study, owner=owner, selection_label=LABEL, texts=(f"{BASE_TEXT} {NOTE[:24]}",))
-    assert fails(leak.check_case(study, "c07")) == []  # 24 characters: under the run length
+    write_bundle(
+        study, owner=owner, selection_label=LABEL, texts=(f"{BASE_TEXT} {NOTE[:24]}",)
+    )
+    assert (
+        fails(leak.check_case(study, "c07")) == []
+    )  # 24 characters: under the run length
 
 
 def test_audit_ignores_the_label_of_a_click_but_hits_on_a_note_sentence(study, capsys):
     write_bundle(study, owner=f"{LABEL}\n{NOTE}", selection_label=LABEL)
-    write_prompt(study, "runs/a1/c07/run-1/out/request.json", f"{BASE_TEXT} Option: {LABEL}.", as_json=True)
+    write_prompt(
+        study,
+        "runs/a1/c07/run-1/out/request.json",
+        f"{BASE_TEXT} Option: {LABEL}.",
+        as_json=True,
+    )
     code, out, _ = run(leak.audit_main, ["--study", study], capsys)
     assert code == 0 and "1 prompt file(s) searched, 0 hit(s)" in out
     write_prompt(study, "judgments/c07/o1-vs-o2/j1-ab/input.txt", f"Judge text. {NOTE}")
     code, out, err = run(leak.audit_main, ["--study", study], capsys)
-    assert code == 1 and "HIT c07" in out and "judgments/c07/o1-vs-o2/j1-ab/input.txt" in out
+    assert (
+        code == 1
+        and "HIT c07" in out
+        and "judgments/c07/o1-vs-o2/j1-ab/input.txt" in out
+    )
     assert "runs/a1/c07/run-1/out/request.json" not in out and NOTE not in out + err
 
 
 def test_audit_notes_a_pure_click_as_having_nothing_to_audit(study, capsys):
     write_bundle(study, owner=LABEL, selection_label=LABEL)
-    write_prompt(study, "runs/a1/c07/run-1/out/request.json", f"{BASE_TEXT} {LABEL}", as_json=True)
+    write_prompt(
+        study,
+        "runs/a1/c07/run-1/out/request.json",
+        f"{BASE_TEXT} {LABEL}",
+        as_json=True,
+    )
     code, out, _ = run(leak.audit_main, ["--study", study], capsys)
     assert code == 0 and "NOTE c07" in out and "0 hit(s)" in out
 
@@ -494,9 +581,21 @@ def _clean_git_env(monkeypatch):
 
 def git(repo: Path, *args: str) -> None:
     subprocess.run(
-        ["git", "-C", str(repo), "-c", "user.email=t@example.invalid", "-c", "user.name=t",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True, text=True,
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "user.name=t",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -517,16 +616,24 @@ def guard(study, repo, capsys):
 
 def test_guard_blocks_a_staged_excerpt(study, repo, capsys):
     write_bundle(study)
-    (repo / "notes.md").write_text(f"Copied by mistake: {BASE_TEXT}\n", encoding="utf-8")
+    (repo / "notes.md").write_text(
+        f"Copied by mistake: {BASE_TEXT}\n", encoding="utf-8"
+    )
     git(repo, "add", "notes.md")
     code, out, err = guard(study, repo, capsys)
-    assert code == 1 and "E-PRIVATE-STAGED" in err and "excerpt excerpts/c07/x01.txt" in out
+    assert (
+        code == 1
+        and "E-PRIVATE-STAGED" in err
+        and "excerpt excerpts/c07/x01.txt" in out
+    )
     assert "cache layer" not in out + err
 
 
 def test_guard_blocks_a_staged_key_quote_even_inside_escaped_json(study, repo, capsys):
     write_bundle(study)
-    (repo / "scores.json").write_text(json.dumps({"note": f"line one\n{OWNER}\nline three"}), encoding="utf-8")
+    (repo / "scores.json").write_text(
+        json.dumps({"note": f"line one\n{OWNER}\nline three"}), encoding="utf-8"
+    )
     git(repo, "add", "scores.json")
     code, out, err = guard(study, repo, capsys)
     assert code == 1 and "E-PRIVATE-STAGED" in err and "key quote c07" in out
@@ -555,7 +662,9 @@ def test_guard_passes_a_summary_that_only_names_the_private_root(study, repo, ca
 
 def test_guard_passes_a_clean_non_empty_staged_diff(study, repo, capsys):
     write_bundle(study)
-    (repo / "freeze.json").write_text('{"cases": 30, "ids": ["c01", "c02"]}\n', encoding="utf-8")
+    (repo / "freeze.json").write_text(
+        '{"cases": 30, "ids": ["c01", "c02"]}\n', encoding="utf-8"
+    )
     git(repo, "add", "freeze.json")
     code, out, _ = guard(study, repo, capsys)
     assert code == 0 and "1 staged file(s)" in out
@@ -568,7 +677,9 @@ def test_guard_exits_1_when_nothing_is_staged(study, repo, capsys):
     assert code == 1 and "E-NOTHING-STAGED" in err
 
 
-def test_guard_never_passes_when_the_study_holds_nothing_to_look_for(study, repo, capsys):
+def test_guard_never_passes_when_the_study_holds_nothing_to_look_for(
+    study, repo, capsys
+):
     (study / "keys").mkdir()
     (repo / "a.md").write_text("some text\n", encoding="utf-8")
     git(repo, "add", "a.md")
@@ -579,14 +690,20 @@ def test_guard_never_passes_when_the_study_holds_nothing_to_look_for(study, repo
 DASH_OWNER = "We settle on the second approach \u2014 because the migration path stays reversible and cheap"
 EMOJI_OWNER = "We settle on the second approach \U0001f642 because the migration path stays reversible and cheap"
 DROPPED_QUOTE = "Park the retry rewrite until the queue drains completely and the dashboards stay green"
-DEV_QUOTE = "Keep the sandbox flag off while the harness replays every recorded session twice"
+DEV_QUOTE = (
+    "Keep the sandbox flag off while the harness replays every recorded session twice"
+)
 PROBE_SENTENCE = "Which of the two rollout orders leaves the fewest services unreachable during the switch"
 
 
-@pytest.mark.parametrize("owner", [DASH_OWNER, EMOJI_OWNER], ids=["em-dash", "surrogate-pair"])
+@pytest.mark.parametrize(
+    "owner", [DASH_OWNER, EMOJI_OWNER], ids=["em-dash", "surrogate-pair"]
+)
 def test_guard_blocks_a_key_quote_staged_with_u_escapes(study, repo, capsys, owner):
     write_bundle(study, owner=owner)
-    staged = json.dumps({"note": owner})  # json.dumps defaults write non-ASCII as \uXXXX
+    staged = json.dumps(
+        {"note": owner}
+    )  # json.dumps defaults write non-ASCII as \uXXXX
     assert "\\u" in staged and owner not in staged
     (repo / "scores.json").write_text(staged, encoding="utf-8")
     git(repo, "add", "scores.json")
@@ -596,7 +713,9 @@ def test_guard_blocks_a_key_quote_staged_with_u_escapes(study, repo, capsys, own
 
 def test_guard_survives_malformed_escapes_in_the_staged_diff(study, repo, capsys):
     write_bundle(study)
-    (repo / "odd.txt").write_text('bad \\u12 and lone \\ud83d and \\q and trailing \\\n', encoding="utf-8")
+    (repo / "odd.txt").write_text(
+        "bad \\u12 and lone \\ud83d and \\q and trailing \\\n", encoding="utf-8"
+    )
     git(repo, "add", "odd.txt")
     code, out, err = guard(study, repo, capsys)
     assert code == 0, err
@@ -609,7 +728,9 @@ def test_json_unescape_decodes_the_json_escapes_and_leaves_malformed_ones():
     assert f("\\ud83d\\ude42") == "\U0001f642"
     assert f('say \\"hi\\" \\\\ \\/ \\n\\t') == 'say "hi" \\ / \n\t'
     assert f("\\\\u2014") == "\\u2014"  # an escaped backslash, then the letters u2014
-    assert f("\\ud83d\\u0041") == "\\ud83dA"  # a lone high surrogate stays, the next escape decodes
+    assert (
+        f("\\ud83d\\u0041") == "\\ud83dA"
+    )  # a lone high surrogate stays, the next escape decodes
     for odd in ("\\u12", "\\ud83d", "\\ude42", "\\q", "tail\\"):
         assert f(odd) == odd
 
@@ -631,7 +752,14 @@ def write_probe_file(study: Path, text: str) -> None:
     probes = study.parent / "probes"
     probes.mkdir(exist_ok=True)
     (probes / "p01.json").write_text(
-        json.dumps({"probe_id": "p01", "question": "Q?", "options": [{"id": "o1", "text": "A"}], "context": text}),
+        json.dumps(
+            {
+                "probe_id": "p01",
+                "question": "Q?",
+                "options": [{"id": "o1", "text": "A"}],
+                "context": text,
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -639,7 +767,9 @@ def write_probe_file(study: Path, text: str) -> None:
 def test_guard_blocks_a_staged_probe_text_sentence(study, repo, capsys):
     write_bundle(study)
     write_probe_file(study, f"Background. {PROBE_SENTENCE}.")
-    (repo / "notes.md").write_text(f"Pasted by mistake: {PROBE_SENTENCE}\n", encoding="utf-8")
+    (repo / "notes.md").write_text(
+        f"Pasted by mistake: {PROBE_SENTENCE}\n", encoding="utf-8"
+    )
     git(repo, "add", "notes.md")
     code, out, err = guard(study, repo, capsys)
     assert code == 1 and "E-PRIVATE-STAGED" in err and "probe probes/p01.json" in out
@@ -651,28 +781,46 @@ def test_guard_also_scans_a_study_own_probes_folder(study, repo, capsys):
     own = study.parent / "probes-own"
     own.mkdir()
     (own / "p01.json").write_text(
-        json.dumps({"probe_id": "p01", "question": "Q?", "options": [{"id": "o1", "text": "A"}], "context": PROBE_SENTENCE}),
+        json.dumps(
+            {
+                "probe_id": "p01",
+                "question": "Q?",
+                "options": [{"id": "o1", "text": "A"}],
+                "context": PROBE_SENTENCE,
+            }
+        ),
         encoding="utf-8",
     )
-    (repo / "notes.md").write_text(f"Pasted by mistake: {PROBE_SENTENCE}\n", encoding="utf-8")
+    (repo / "notes.md").write_text(
+        f"Pasted by mistake: {PROBE_SENTENCE}\n", encoding="utf-8"
+    )
     git(repo, "add", "notes.md")
     code, out, err = guard(study, repo, capsys)
-    assert code == 1 and "E-PRIVATE-STAGED" in err and "probe probes-own/p01.json" in out
+    assert (
+        code == 1 and "E-PRIVATE-STAGED" in err and "probe probes-own/p01.json" in out
+    )
 
 
 def test_guard_blocks_a_staged_dev_excerpt_and_dev_key_quote(study, repo, capsys):
     write_bundle(study)
     dev = study.parent / "dev"
     (dev / "excerpts" / "d01").mkdir(parents=True)
-    (dev / "excerpts" / "d01" / "x01.txt").write_text(f"Dev note. {BASE_TEXT} Done.", encoding="utf-8")
+    (dev / "excerpts" / "d01" / "x01.txt").write_text(
+        f"Dev note. {BASE_TEXT} Done.", encoding="utf-8"
+    )
     (dev / "keys").mkdir()
-    (dev / "keys" / "d01.key.json").write_text(json.dumps({"case_id": "d01", "owner_words": DEV_QUOTE}), encoding="utf-8")
+    (dev / "keys" / "d01.key.json").write_text(
+        json.dumps({"case_id": "d01", "owner_words": DEV_QUOTE}), encoding="utf-8"
+    )
     (repo / "a.md").write_text(f"{BASE_TEXT}\n", encoding="utf-8")
     (repo / "b.md").write_text(f"{DEV_QUOTE}\n", encoding="utf-8")
     git(repo, "add", "a.md", "b.md")
     code, out, err = guard(study, repo, capsys)
     assert code == 1 and "E-PRIVATE-STAGED" in err
-    assert "excerpt dev/excerpts/d01/x01.txt" in out and "key quote dev/d01.key.json" in out
+    assert (
+        "excerpt dev/excerpts/d01/x01.txt" in out
+        and "key quote dev/d01.key.json" in out
+    )
 
 
 def test_guard_passes_a_summary_that_only_names_dev_and_probes(study, repo, capsys):
@@ -698,8 +846,12 @@ def test_guard_blocks_a_staged_key_quote_of_a_dropped_case(study, repo, capsys):
     (dropped / "keys" / "c05.key.json").write_text(
         json.dumps({"case_id": "c05", "owner_words": DROPPED_QUOTE}), encoding="utf-8"
     )
-    (dropped / "excerpts" / "x01.txt").write_text(f"Old excerpt. {PROBE_SENTENCE}.", encoding="utf-8")
-    (repo / "scores.json").write_text(json.dumps({"note": f"x\n{DROPPED_QUOTE}\ny"}), encoding="utf-8")
+    (dropped / "excerpts" / "x01.txt").write_text(
+        f"Old excerpt. {PROBE_SENTENCE}.", encoding="utf-8"
+    )
+    (repo / "scores.json").write_text(
+        json.dumps({"note": f"x\n{DROPPED_QUOTE}\ny"}), encoding="utf-8"
+    )
     (repo / "other.md").write_text(f"{PROBE_SENTENCE}\n", encoding="utf-8")
     git(repo, "add", "scores.json", "other.md")
     code, out, err = guard(study, repo, capsys)
@@ -713,7 +865,9 @@ def test_guard_blocks_a_staged_key_quote_of_a_dropped_dev_case(study, repo, caps
     write_bundle(study)
     keys = study.parent / "dev" / "dropped" / "d02" / "keys"
     keys.mkdir(parents=True)
-    (keys / "d02.key.json").write_text(json.dumps({"case_id": "d02", "owner_words": DEV_QUOTE}), encoding="utf-8")
+    (keys / "d02.key.json").write_text(
+        json.dumps({"case_id": "d02", "owner_words": DEV_QUOTE}), encoding="utf-8"
+    )
     (repo / "b.md").write_text(f"{DEV_QUOTE}\n", encoding="utf-8")
     git(repo, "add", "b.md")
     code, out, err = guard(study, repo, capsys)
@@ -765,7 +919,11 @@ def test_leak_module_imports_no_subprocess_and_no_live_module():
             names.add(node.module or "")
             names.update(f"{node.module}.{a.name}" for a in node.names)
     assert "subprocess" not in names
-    assert not {n for n in names if n.rpartition(".")[2] in ("runner", "evidence", "proxy", "case_audit")}
+    assert not {
+        n
+        for n in names
+        if n.rpartition(".")[2] in ("runner", "evidence", "proxy", "case_audit")
+    }
     assert "superclaude.cli.pipeline.process" not in names
     assert "os.system" not in inspect.getsource(leak)
 
@@ -788,7 +946,14 @@ def test_leak_module_runs_git_only_through_proc_with_read_only_subcommands():
 
 def test_leak_functions_that_read_keys_are_registered_as_key_openers():
     registered = set(cases.KEY_OPENERS)
-    for name in ("load_study_keys", "read_build", "read_later_text", "check_case", "audit_study", "guard_staged"):
+    for name in (
+        "load_study_keys",
+        "read_build",
+        "read_later_text",
+        "check_case",
+        "audit_study",
+        "guard_staged",
+    ):
         dotted = f"{leak.__name__}.{name}"
         assert dotted in registered and callable(getattr(leak, name))
     assert not registered & set(cases.MODEL_INPUT_PATH)

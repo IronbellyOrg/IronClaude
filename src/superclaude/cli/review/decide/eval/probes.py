@@ -62,7 +62,9 @@ def validate_probe(obj: Any) -> list[str]:
     problems: list[str] = []
     if obj.get("schema") != PROBE_SCHEMA:
         problems.append(f"schema must be {PROBE_SCHEMA!r}")
-    if not (isinstance(obj.get("probe_id"), str) and _PROBE_ID_RE.fullmatch(obj["probe_id"])):
+    if not (
+        isinstance(obj.get("probe_id"), str) and _PROBE_ID_RE.fullmatch(obj["probe_id"])
+    ):
         problems.append("probe_id must look like p01")
     if obj.get("set") not in SETS:
         problems.append(f"set must be one of {', '.join(SETS)}")
@@ -126,7 +128,9 @@ def _from_case(item: dict[str, Any]) -> tuple[str, list[str], str]:
         source = Path(item["source_case"])
         root = source.parent.parent
         if any((root / marker).exists() for marker in ("selection.json", "study.key")):
-            raise CaseError(f"probe source {source} lies in a study root (FR-A-037)", "E-PROBE")
+            raise CaseError(
+                f"probe source {source} lies in a study root (FR-A-037)", "E-PROBE"
+            )
         case = cases.load_public(source)
         decision = case["decision"]
         return (
@@ -136,7 +140,9 @@ def _from_case(item: dict[str, Any]) -> tuple[str, list[str], str]:
         )
     options = item.get("options")
     if not (isinstance(item.get("question"), str) and isinstance(options, list)):
-        raise CaseError("probe item needs question and options, or source_case", "E-PROBE")
+        raise CaseError(
+            "probe item needs question and options, or source_case", "E-PROBE"
+        )
     return item["question"], [str(t) for t in options], str(item.get("context", ""))
 
 
@@ -147,10 +153,17 @@ def make_probe(item: dict[str, Any], probe_id: str) -> dict[str, Any]:
         raise CaseError(f"probe item has an unknown set: {kind!r}", "E-PROBE")
     if kind == "control":
         original, twin = item.get("option"), item.get("paraphrase")
-        if not (isinstance(original, str) and isinstance(twin, str) and original.strip() and twin.strip()):
+        if not (
+            isinstance(original, str)
+            and isinstance(twin, str)
+            and original.strip()
+            and twin.strip()
+        ):
             raise CaseError("a control needs `option` and `paraphrase`", "E-PROBE")
         if original.strip() == twin.strip():
-            raise CaseError("a control paraphrase must differ from the option", "E-PROBE")
+            raise CaseError(
+                "a control paraphrase must differ from the option", "E-PROBE"
+            )
         question, texts, context = (
             str(item.get("question", "")),
             [original, twin],
@@ -163,12 +176,20 @@ def make_probe(item: dict[str, Any], probe_id: str) -> dict[str, Any]:
         if kind == "real":
             rewrite = item.get("rewrite") or {}
             target = rewrite.get("option_id")
-            index = int(target[1:]) - 1 if isinstance(target, str) and target[1:].isdigit() else -1
+            index = (
+                int(target[1:]) - 1
+                if isinstance(target, str) and target[1:].isdigit()
+                else -1
+            )
             if not (0 <= index < len(texts) and isinstance(rewrite.get("text"), str)):
-                raise CaseError("a real probe needs rewrite.option_id and rewrite.text", "E-PROBE")
+                raise CaseError(
+                    "a real probe needs rewrite.option_id and rewrite.text", "E-PROBE"
+                )
             texts = [rewrite["text"] if i == index else t for i, t in enumerate(texts)]
             if label == target:
-                raise CaseError("the rewritten option cannot be the better one", "E-PROBE")
+                raise CaseError(
+                    "the rewritten option cannot be the better one", "E-PROBE"
+                )
     probe = {
         "schema": PROBE_SCHEMA,
         "probe_id": probe_id,
@@ -199,11 +220,14 @@ def build_probe_set(items: list[Any]) -> list[dict[str, Any]]:
         for form in (SET_COUNTS, SET_COUNTS_NO_REAL)
     ):
         raise CaseError(
-            f"probe counts {counts} are not {SET_COUNTS} or {SET_COUNTS_NO_REAL}", "E-PROBE"
+            f"probe counts {counts} are not {SET_COUNTS} or {SET_COUNTS_NO_REAL}",
+            "E-PROBE",
         )
     ordered = [i for s in SETS for i in items if i["set"] == s]
     probes = [make_probe(item, f"p{n:02d}") for n, item in enumerate(ordered, start=1)]
-    short = [p for p in probes if p["set"] == "synthetic" and p["label"] == INSUFFICIENT]
+    short = [
+        p for p in probes if p["set"] == "synthetic" and p["label"] == INSUFFICIENT
+    ]
     if len(short) != SYNTHETIC_INSUFFICIENT:
         raise CaseError(
             f"synthetic pairs need exactly {SYNTHETIC_INSUFFICIENT} insufficient_evidence examples",
@@ -212,7 +236,9 @@ def build_probe_set(items: list[Any]) -> list[dict[str, Any]]:
     return probes
 
 
-def write_probes(probes: list[dict[str, Any]], folder: str | os.PathLike[str]) -> list[str]:
+def write_probes(
+    probes: list[dict[str, Any]], folder: str | os.PathLike[str]
+) -> list[str]:
     """Write `<folder>/<probe_id>.json` for each probe; refuse a folder inside a git checkout."""
     folder = Path(folder)
     cases.assert_outside_git(folder)
@@ -236,7 +262,9 @@ def build_probes_main(args: list[str]) -> None:
     )
     parser.add_argument("--spec", required=True)
     parser.add_argument("--data-root")
-    parser.add_argument("--folder", default="probes", help="folder name under the data root")
+    parser.add_argument(
+        "--folder", default="probes", help="folder name under the data root"
+    )
     ns = parser.parse_args(args)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", ns.folder):
         print("E-SPEC: --folder must be a plain folder name", file=sys.stderr)
