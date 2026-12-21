@@ -1,0 +1,5 @@
+tests/pr_submit/test_worktree_protocol.py ......                         [ 99%]
+tests/pr_submit/test_worktree_scripts.py .....                           [100%]
+
+============ 2706 passed, 1 skipped, 6 xfailed in 77.46s (0:01:17) =============
+rc=0

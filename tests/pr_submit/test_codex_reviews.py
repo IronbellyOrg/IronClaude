@@ -34,6 +34,7 @@ from superclaude.pr_submit import (
     dedup_groups,
     finding_from_comment,
     has_augment_activity,
+    list_review_threads,
     merge_wait,
     parse_codex_priority,
     pending_retriggers,
@@ -59,6 +60,28 @@ def badge(alt: str, url: str, title: str = "Fix it") -> str:
         f"?style=flat)</sub></sub>  {title}**\n\nBody text.\n\n"
         "<!-- codex-code-review-finding:v1 -->"
     )
+
+
+SECURITY_MARKER = "<!-- codex-security-review-finding:v1 -->"
+SECURITY_HEADING = "### 🛡️ Codex Security Review · _Automatically triggered_"
+
+
+def security_badge_line(alt: str, url: str, title: str = "Security: title") -> str:
+    return (
+        f"**<sub><sub>![{alt} Badge](https://img.shields.io/badge/{url}-orange"
+        f"?style=flat)</sub></sub> {title}**"
+    )
+
+
+def security_body(
+    badge_line: str,
+    *,
+    marker: str | None = SECURITY_MARKER,
+    heading: str | None = SECURITY_HEADING,
+) -> str:
+    """A Codex Security Review comment: marker, heading, badge line, then the text."""
+    parts = [p for p in (marker, heading, badge_line) if p is not None]
+    return "\n\n".join(parts) + "\n\nExplanation.\n\nUseful? React with 👍 / 👎."
 
 
 @pytest.fixture
@@ -112,6 +135,82 @@ def test_real_pr336_bodies_are_p2(findings336):
     assert [parse_codex_priority(b) for b in bodies] == ["P2", "P2", "P2"]
 
 
+@pytest.mark.parametrize(
+    ("priority", "hint", "expected_route"),
+    [
+        ("P0", "critical", "--depth deep --fix"),
+        ("P1", "high", "--depth deep --fix"),
+        ("P2", "medium", "--fix"),
+        ("P3", "low", "report-only"),
+    ],
+)
+def test_security_layout_priority_hint_and_route(priority, hint, expected_route):
+    body = security_body(security_badge_line(priority, priority))
+    assert parse_codex_priority(body) == priority
+    assert codex_severity_hint(priority) == hint
+    raw = {"path": "a.py", "line": 1, "body": body, "reviewer": "codex"}
+    finding = remap_severity(finding_from_comment({**raw, "severity_hint": hint}))
+    assert route(finding) == expected_route
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        security_body("**Security: title**"),
+        security_body(
+            security_badge_line("P1", "P1") + "\n" + security_badge_line("P2", "P2")
+        ),
+        security_body(security_badge_line("P1", "P2")),
+        security_body(security_badge_line("P4", "P4")),
+        "> " + badge("P1", "P1"),
+        security_body("> " + security_badge_line("P1", "P1")),
+        "`![P1 Badge](https://img.shields.io/badge/P1-orange?style=flat)`",
+        security_body(
+            "`![P1 Badge](https://img.shields.io/badge/P1-orange?style=flat)`"
+        ),
+        security_body(
+            "```\n![P1 Badge](https://img.shields.io/badge/P1-orange?style=flat)\n```"
+        ),
+        security_body("    " + security_badge_line("P1", "P1")),
+        security_body("Intro prose.\n\n" + security_badge_line("P1", "P1")),
+        security_body(security_badge_line("P1", "P1"), heading=None),
+        security_body(security_badge_line("P1", "P1"), marker=None),
+        f"{SECURITY_MARKER}\n\n### Codex Security Review "
+        + security_badge_line("P1", "P1"),
+    ],
+    ids=[
+        "security-no-badge",
+        "security-two-badges",
+        "security-alt-url-mismatch",
+        "security-P4",
+        "quote-first-line",
+        "quote-security-layout",
+        "inline-code-first-line",
+        "inline-code",
+        "fenced-block",
+        "indented-four-spaces",
+        "later-paragraph",
+        "marker-without-heading",
+        "heading-without-marker",
+        "no-line-after-marker-and-heading",
+    ],
+)
+def test_security_layout_rejected_shapes_give_no_priority(body):
+    assert parse_codex_priority(body) is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        security_body(security_badge_line("P1", "P1")).replace("\n", "\r\n"),
+        security_body(security_badge_line("P1", "P1"), marker=SECURITY_MARKER + "  "),
+    ],
+    ids=["carriage-return", "trailing-space"],
+)
+def test_security_marker_line_ending_is_ignored(body):
+    assert parse_codex_priority(body) == "P1"
+
+
 # --- 2. severity mapping -----------------------------------------------------------
 
 
@@ -151,6 +250,51 @@ def test_pr336_shape_has_three_p2_findings(findings336):
     findings = [remap_severity(finding_from_comment(r)) for r in roots]
     assert {route(f) for f in findings} == {"--fix"}
     assert {f.comment_id for f in findings} == {4432330726, 4432330727, 4432330729}
+
+
+def test_security_layout_p1_reaches_both_callers_of_the_parser(findings336):
+    # Any one of the three Codex threads can carry the Security Review layout.
+    changed = next(
+        t
+        for t in findings336["threads"]
+        if t["comments"]["nodes"][0]["author"]["login"] == CODEX
+    )["comments"]["nodes"][0]
+    changed["body"] = security_body(security_badge_line("P1", "P1"))
+    changed_id = changed["databaseId"]
+
+    assert classify_codex(findings336, CONTRACT) == "findings"
+    roots = {
+        finding_from_comment(r).comment_id: r
+        for r in codex_finding_comments(findings336, CONTRACT)
+    }
+    assert len(roots) == 3
+    root = roots[changed_id]
+    assert (root["codex_priority"], root["severity_hint"]) == ("P1", "high")
+    assert {
+        (r["codex_priority"], r["severity_hint"])
+        for comment_id, r in roots.items()
+        if comment_id != changed_id
+    } == {("P2", "medium")}
+    assert route(remap_severity(finding_from_comment(root))) == "--depth deep --fix"
+
+    rows = list_review_threads(findings336, CONTRACT)
+    assert len(rows) == 7
+    by_comment = {row["comment_id"]: row for row in rows}
+    assert (by_comment[changed_id]["priority"], by_comment[changed_id]["severity"]) == (
+        "P1",
+        "High",
+    )
+    other_codex = [
+        row
+        for row in rows
+        if row["reviewer"] == "codex" and row["comment_id"] != changed_id
+    ]
+    assert [(row["priority"], row["severity"]) for row in other_codex] == [
+        ("P2", "Medium")
+    ] * 2
+    augment = [row for row in rows if row["reviewer"] == "augment"]
+    assert len(augment) == 4
+    assert {(row["priority"], row["severity"]) for row in augment} == {(None, "Medium")}
 
 
 def test_resolved_codex_threads_with_review_on_head_are_clean(findings336):
