@@ -776,6 +776,13 @@ def test_freeze_refuses_an_audit_written_for_other_case_files(tmp_path, proc):
         do_freeze(env)
     assert code_of(exc) == "E-LEAK-AUDIT-STALE"
     request.write_text(original, encoding="utf-8")
+    key = next((env.private / "keys").glob("c01.*"))
+    key_text = key.read_text(encoding="utf-8")
+    key.write_text(key_text + " ", encoding="utf-8")  # a key edited after the audit
+    with pytest.raises(freeze.FreezeError) as exc:
+        do_freeze(env)
+    assert code_of(exc) == "E-LEAK-AUDIT-STALE"
+    key.write_text(key_text, encoding="utf-8")
     syn.write_case(env.private, "c04")  # a case added after the audit
     with pytest.raises(freeze.FreezeError) as exc:
         do_freeze(env)

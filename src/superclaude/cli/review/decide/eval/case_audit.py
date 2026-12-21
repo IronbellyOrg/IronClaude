@@ -28,7 +28,7 @@ Files written:
   the pilot root (the sibling `<study name>-pilot`) for the development cases. `freeze` hashes
   this file as a whole and no module reads its fields, so the shape is defined here:
   `{"schema", "study_id", "reader_model", "complete", "inputs_digest" (one sha256 of the case
-  files left in the root, so freeze refuses a case edited after the audit), "counts": {"audited",
+  and key files left in the root, so freeze refuses a case or key edited after the audit), "counts": {"audited",
   "passed", "dropped", "unaudited", "survivors", "missing", "eligible_before",
   "eligible_after"}, "cases": {<id>:
   {"status": "passed"|"dropped"|"unaudited", "rules": [...], "leak_reader": {"parsed",

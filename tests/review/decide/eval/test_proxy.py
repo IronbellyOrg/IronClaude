@@ -3,6 +3,7 @@ gateway proxy: no real proxy, gateway or network connection is used."""
 
 from __future__ import annotations
 
+import os
 import socket
 import subprocess
 import sys
@@ -213,6 +214,43 @@ def test_a_proxy_that_dies_at_start_raises_with_its_error_and_leaves_no_slot_tak
         start(1, dies, tmp_path, free_base(), ready_timeout_s=5)
     with pytest.raises(proxy.ProxyError):
         proxy.handle_of(1)
+
+
+def test_a_port_that_already_has_a_listener_is_refused_before_any_process_starts(
+    stub, tmp_path
+):
+    base = free_base()
+    squatter = socket.socket()
+    squatter.bind(("127.0.0.1", base + 1))
+    squatter.listen()
+    try:
+        with pytest.raises(proxy.ProxyError, match="already has a listener"):
+            start(1, stub, tmp_path, base)
+    finally:
+        squatter.close()
+    assert not (tmp_path / "slot1.log").exists()  # nothing was started or logged
+    with pytest.raises(proxy.ProxyError):
+        proxy.handle_of(1)
+
+
+@pytest.mark.skipif(
+    not os.path.exists("/proc/net/tcp"), reason="needs Linux /proc/net/tcp"
+)
+def test_a_listener_of_another_process_is_not_taken_for_the_proxy(tmp_path):
+    squatter = socket.socket()
+    squatter.bind(("127.0.0.1", 0))
+    squatter.listen()
+    port = squatter.getsockname()[1]
+    other = subprocess.Popen(["sleep", "30"])  # noqa: S607 - fixed argv
+    try:
+        assert proxy._listener_is_ours(os.getpid(), port) is True
+        assert proxy._listener_is_ours(other.pid, port) is False
+        # a live process that does not own the listener never becomes "ready"
+        assert proxy._ready(other, port, 0.5) is False
+    finally:
+        other.kill()
+        other.wait()
+        squatter.close()
 
 
 def test_a_missing_script_is_refused(tmp_path):

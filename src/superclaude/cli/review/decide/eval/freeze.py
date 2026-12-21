@@ -943,17 +943,16 @@ AUDITED_DIRS = ("requests", "cases", "excerpts", cases.KEYS_DIRNAME)  # not `dro
 
 def case_inputs_digest(case_root: str | os.PathLike[str]) -> str:
     """One sha256 over the case files of `case_root`: the relative path and content hash of every
-    file under `requests/`, `cases/` and `excerpts/`, and the relative path only of every file
-    under `keys/` (only the registered key openers of cases.py may read a key file, so a key's
-    content is left out). case-audit stores it in `leak-audit.json`; freeze recomputes it, so a
-    case edited, added or removed after the audit is refused."""
+    file under `requests/`, `cases/`, `excerpts/` and `keys/`. case-audit stores it in
+    `leak-audit.json` (a hash of a key file shows nothing of it); freeze recomputes it, so a
+    case or key edited, added or removed after the audit is refused. KEY OPENER: it reads the
+    key files, as freeze does to hash them."""
     root = Path(case_root)
     h = hashlib.sha256()
     for name in AUDITED_DIRS:
         for p in sorted(q for q in (root / name).rglob("*") if q.is_file()):
             h.update(f"{p.relative_to(root).as_posix()}\0".encode())
-            if name != cases.KEYS_DIRNAME:
-                h.update(hashlib.sha256(p.read_bytes()).digest())
+            h.update(hashlib.sha256(p.read_bytes()).digest())
     return h.hexdigest()
 
 

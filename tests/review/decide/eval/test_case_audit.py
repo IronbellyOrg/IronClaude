@@ -426,7 +426,7 @@ def test_no_leak_reader_call_of_a_whole_run_holds_key_bytes(env, key_opens):
             assert "Choose option three" not in text
             assert "human_option_id" not in text and "owner_words" not in text
     # the only functions that opened keys/ are the registered key openers of this module
-    allowed = {"read_key", "drop_case"}
+    allowed = {"read_key", "drop_case", "case_inputs_digest"}
     assert key_opens and all(allowed & set(stack) for stack in key_opens)
 
 

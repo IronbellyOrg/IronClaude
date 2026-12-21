@@ -94,6 +94,47 @@ def port_for(slot: int, base_port: int = BASE_PORT) -> int:
     return base_port + slot
 
 
+def _port_free(port: int) -> bool:
+    """True when nothing listens on 127.0.0.1:`port`. A listener that someone else started
+    first would be taken for our proxy and would receive the gateway credentials."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def _listener_is_ours(pid: int, port: int) -> bool | None:
+    """Whether the socket listening on `port` belongs to process `pid` (Linux: the socket inode
+    of `/proc/net/tcp` against the process's open files). None when this cannot be read."""
+    inodes: set[str] = set()
+    try:
+        for table in ("/proc/net/tcp", "/proc/net/tcp6"):
+            if not os.path.exists(table):
+                continue
+            with open(table, encoding="ascii") as fh:
+                for line in fh.readlines()[1:]:
+                    cols = line.split()
+                    if cols[3] == "0A" and int(cols[1].rsplit(":", 1)[1], 16) == port:
+                        inodes.add(cols[9])
+        if not inodes:
+            return False
+        fd_dir = f"/proc/{pid}/fd"
+        owned: set[str] = set()
+        for fd in os.listdir(fd_dir):
+            try:
+                owned.add(os.readlink(f"{fd_dir}/{fd}"))
+            except (
+                FileNotFoundError
+            ):  # the fd closed since the listing (the listing's own)
+                continue
+    except (OSError, ValueError, IndexError):
+        return None
+    return any(f"socket:[{ino}]" in owned for ino in inodes)
+
+
 def _ready(process: subprocess.Popen[bytes], port: int, timeout_s: float) -> bool:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
@@ -101,9 +142,15 @@ def _ready(process: subprocess.Popen[bytes], port: int, timeout_s: float) -> boo
             return False
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=0.2):
-                return True
+                pass
         except OSError:
             time.sleep(0.05)
+            continue
+        if _listener_is_ours(process.pid, port) is not False:
+            return True
+        time.sleep(
+            0.05
+        )  # someone else's listener: not ready; our proxy exits when it cannot bind
     return False
 
 
@@ -131,6 +178,11 @@ def open_proxy(
             "an explicit upstream URL is required (the proxy default is a placeholder)"
         )
     port = port_for(slot, base_port)
+    if not _port_free(port):
+        raise ProxyError(
+            f"port {port} for slot {slot} already has a listener; "
+            "not starting a proxy that could hand its credentials to it"
+        )
     script = Path(script)
     if not script.is_file():
         raise ProxyError(f"proxy script not found: {script}")
