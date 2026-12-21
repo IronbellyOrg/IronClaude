@@ -258,6 +258,18 @@ def test_setup_refuses_a_block_whose_pipeline_failed(live: Live) -> None:
     assert live.calls("orca") == []
 
 
+def test_setup_refuses_when_the_settings_file_cannot_be_written(live: Live) -> None:
+    # a file where the .claude folder must go: with --path-first the shim PATH would be lost
+    res = live.setup(
+        f'S=$(mktemp -d {live.scratch}.XXXXXX)\n: >"$S/.claude"\ncd "$S"\n',
+        "--path-first",
+        "../bin",
+    )
+    assert res.returncode == 1
+    assert "__RT_SAVE_FAILED settings" in last(res)
+    assert live.calls("orca") == []
+
+
 def test_setup_refuses_when_the_save_cannot_write(live: Live) -> None:
     # a folder where the env file's temporary file must go: the write fails
     res = live.setup(
