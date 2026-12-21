@@ -1,0 +1,3 @@
+src/superclaude/cli/asks/relay.py:244: error: Value of type "Any | None" is not indexable  [index]
+Found 1 error in 1 file (checked 1 source file)
+RESTORED relay.py

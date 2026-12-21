@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1238
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 152 items / 150 deselected / 2 selected
+
+tests/asks/test_asks.py FF                                               [100%]
+
+=================================== FAILURES ===================================
+___ test_own_project_keys_are_the_same_from_the_main_root_and_a_worker_root ____
+tests/asks/test_asks.py:182: in test_own_project_keys_are_the_same_from_the_main_root_and_a_worker_root
+    assert keys["main"] == keys["worker"]
+E   AssertionError: assert frozenset({'-...ude-issue-7'}) == frozenset({'-...ude-issue-7'})
+E     
+E     Extra items in the left set:
+E     '-tmp-pytest-of-coder-pytest-150-test-own-project-keys-are-the-0-worktrees'
+E     '-tmp-pytest-of-coder-pytest-150-test-own-project-keys-are-the-0-IronClaude'
+E     '-tmp-pytest-of-coder-pytest-150-test-own-project-keys-are-the-0-OtherProject'
+E     Use -v to get more diff
+___ test_a_worker_root_keeps_the_main_checkouts_ask_and_drops_other_projects ___
+tests/asks/test_asks.py:199: in test_a_worker_root_keeps_the_main_checkouts_ask_and_drops_other_projects
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == [
+E   AssertionError: assert ['ask1:W:rec:u#0'] == ['ask1:M:rec:...k1:W:rec:u#0']
+E     
+E     At index 0 diff: 'ask1:W:rec:u#0' != 'ask1:M:rec:u#0'
+E     Right contains one more item: 'ask1:W:rec:u#0'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/asks/test_asks.py::test_own_project_keys_are_the_same_from_the_main_root_and_a_worker_root
+FAILED tests/asks/test_asks.py::test_a_worker_root_keeps_the_main_checkouts_ask_and_drops_other_projects
+====================== 2 failed, 150 deselected in 1.28s =======================
+RESTORED relay.py
