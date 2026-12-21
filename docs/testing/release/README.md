@@ -2,7 +2,7 @@
 
 `/sc:release-testing` files one issue per row of the catalogue for a release candidate and posts the evidence of each. The text that says what to run lives in this folder. This README is the format guide; it is not a step file.
 
-The catalogue is `~/.claude/skills/sc-release-testing-protocol/templates/catalogue.md` (in a development checkout, the project copy `.claude/skills/sc-release-testing-protocol/templates/catalogue.md`). It has 18 surface groups (`G01` to `G18`) and 13 cross-cutting rows (`C1`, `B1`, `U1`, `U2`, `U3`, `A1` to `A6`, `P1`, `R1`). Every row is run for every candidate: no light set, no selection by path.
+The catalogue is `~/.claude/skills/sc-release-testing-protocol/templates/catalogue.md` (in a development checkout, the project copy `.claude/skills/sc-release-testing-protocol/templates/catalogue.md`). It has 18 surface groups (`G01` to `G18`) and 13 cross-cutting rows (`C1`, `B1`, `U1`, `U2`, `U3`, `A1` to `A6`, `P1`, `R1`). In full mode every row is run for every candidate, with no selection by path; a fast run (`/sc:release-testing --fast`) selects only the rows whose safety column is yes.
 
 ## Files in this folder
 

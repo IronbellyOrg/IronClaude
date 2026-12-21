@@ -1309,6 +1309,57 @@ def test_rows_a_partial_rerun_files_only_the_missing_rows(
     assert len(creates(repo)) == 3
 
 
+# -- the fast path: only the safety rows -----------------------------------------------
+
+FAST_LINE = "<!-- sc:release-testing tests=fast -->"
+
+
+def test_a_fast_open_writes_the_mode_line_and_rows_files_only_the_safety_rows(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    arm(repo)
+    assert run_open(repo, "--tests", "fast").code == 0
+    (sent,) = repo.gh.bodies()
+    marker = f"<!-- sc:release-testing candidate X={repo.x} -->"
+    assert sent["body"] == created_body(repo, repo.x).replace(
+        marker, f"{FAST_LINE}\n{marker}"
+    )
+    # rows on that parent, run with no mode flag (a resume), files only C1 (safety yes)
+    x = make_world(repo, skill)
+    list_issues(repo, existing(repo, PARENT_N, x, body=sent["body"].replace(repo.x, x)))
+    nums = arm_rows(repo, ["C1"])
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines == [
+        f"FILED C1 #{nums['C1']}",
+        f"SET C1 #{nums['C1']} ok",
+        "ROWS filed=1 exists=0 orphan=0 unset=0",
+    ]
+
+
+def test_a_mode_mismatch_refuses_mode_conflict_and_writes_nothing(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    fast_body = created_body(repo, repo.x).replace(
+        "<!-- sc:release-testing candidate",
+        f"{FAST_LINE}\n<!-- sc:release-testing candidate",
+    )
+    list_issues(repo, existing(repo, 41, repo.x, body=fast_body))
+    res = run_open(repo, "--tests", "full")
+    assert res.code == 1
+    assert res.stdout == "REFUSE mode_conflict P=41 tests=fast\n"
+    # rows on a fast parent that already holds a non-safety row issue
+    x = make_world(repo, skill)
+    parent = rows_parent(x)
+    list_issues(repo, {**parent, "body": f"{FAST_LINE}\n{parent['body']}"})
+    arm_rows(repo, existing={"G02": 201})
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.lines[-1].startswith("REFUSE mode_conflict: the fast parent #41 ")
+    assert "(G02)" in res.lines[-1]
+    assert creates(repo) == [] and prep.calls() == []
+
+
 def test_rows_ignores_a_lookalike_of_another_author_or_another_parent(
     repo: ScratchRepo, prep: FakePrepare, skill: Path
 ) -> None:
@@ -1737,6 +1788,37 @@ def test_rows_more_than_100_rows_refuses_before_any_create(
         "REFUSE too_many_rows: the catalogue expands to 101 rows and a parent holds at most 100"
     )
     assert creates(repo) == []
+
+
+def test_a_fast_parent_counts_the_100_row_limit_on_the_safety_rows(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    ids = [f"C{k}" for k in range(1, 102)]
+    rows = [
+        (
+            i,
+            f"Check {i}",
+            "",
+            "XC-cross-cutting.md",
+            "**",
+            "yes" if i == "C1" else "no",
+            "Simple",
+        )
+        for i in ids
+    ]
+    steps = {
+        "XC-cross-cutting.md": "".join(
+            f"#### row: {i}\n**Expected result:** ok\n\n" for i in ids
+        )
+    }
+    x = make_world(repo, skill, rows, steps)
+    parent = rows_parent(x)
+    list_issues(repo, {**parent, "body": f"{FAST_LINE}\n{parent['body']}"})
+    nums = arm_rows(repo, ["C1"])
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines[0] == f"FILED C1 #{nums['C1']}"
+    assert len(creates(repo)) == 1
 
 
 # -- failures of gh ------------------------------------------------------------------------------------

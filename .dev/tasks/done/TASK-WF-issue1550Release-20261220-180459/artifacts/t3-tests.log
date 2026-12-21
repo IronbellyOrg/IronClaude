@@ -1,0 +1,9 @@
+$ bash -n src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh
+bash -n: ok
+$ uv run ruff check tests/skills/test_release_testing_record.py
+All checks passed!
+1 file already formatted
+$ uv run pytest tests/skills/test_release_testing_record.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_file_tests.py -q
+........                                                                 [100%]
+
+======================= 569 passed in 242.38s (0:04:02) ========================

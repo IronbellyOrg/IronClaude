@@ -1,0 +1,16 @@
+pick: advice-3-b.md; runner-up: none; reason: only passing answer
+## Task 1: Add the mode flag, the mode reader and the guarded selection to common.sh
+Acceptance criteria:
+- `parse_flags` accepts `--tests fast` and `--tests full` only for a subcommand that lists `tests`, and any other value exits 2 with a usage error.
+- In full mode `select_rows` leaves `ROWS_JSON` byte for byte as `expand_rows` made it, so every existing test of `tests/skills/test_release_testing_file_tests.py` and `tests/skills/test_release_testing_record.py` passes unchanged.
+- The selection reads only the safety column (no row id in the code) and the guard refuses before any write.
+- Dependents keep working: every script that sources `common.sh` (`file-tests.sh`, `record.sh`, `promote.sh`, `run-test.sh`, `preflight.sh`, `build-template.sh`) and `tests/skills/test_release_testing_protocol.py` pass.
+- Start state: none, reads no runtime id at start: src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:86
+Steps:
+1. Start from attempt 2's tree and keep all of it: the common.sh changes (attempt-2.diff:18-123) and the line-number move in docs/testing/release/a6-baseline.md (attempt-2.diff:1-17).
+2. In `src/superclaude/skills/sc-release-testing-protocol/SKILL.md`, add one row directly after line 133 (the `REFUSE bad_catalogue` row). The Scenario cell starts with `` `REFUSE mode_conflict` `` and names both causes from plan line 94: the parent's mode differs from the one asked for, or a fast parent holds a non-safety row. The Behavior cell says what to do for each cause, again from plan line 94. For a mode mismatch: stop, and the owner runs again with the matching option or with none. For a stray non-safety row: stop, because running again or closing the stray issue does not clear it; the owner drops the candidate (`refs/promote.md`) or detaches the stray sub-issue, and `record.sh post --decision NO-GO` is refused the same way. The Stops? cell is `Yes`. Use plain English with no em or en dashes.
+3. Change nothing else in SKILL.md. The `--fast` option text, the Wave 1 (a) step, the sentence about resumed runs and the fast-mode stop questions (F11) stay in Task 4.
+4. Run `make sync-dev`, then `make verify-sync`. Stage only the `src/` side and never stage `.claude/` paths.
+5. Run `uv run pytest tests/skills/test_release_testing_protocol.py tests/skills/test_release_testing_baselines.py tests/skills/test_release_testing_file_tests.py tests/skills/test_release_testing_record.py -q` and expect 0 failures. `test_every_refusal_token_of_the_scripts_is_named_in_the_text` should now pass, because the new backtick span `REFUSE mode_conflict` supplies the missing word.
+6. In approach-3.md, write that the Task 4 error-table row is already in place, so the Task 4 implementer only checks it and does not add a second `mode_conflict` row. Also say that the row's first cause (the mode mismatch check in `open`) becomes true when Task 2 lands. That is the same kind of forward reference already accepted as a note in F2.1 (review-2.md:10).
+differs-by: Task 1 now edits SKILL.md as well. It adds Task 4's planned `REFUSE mode_conflict` row to the error table early. Both earlier attempts touched only common.sh (and attempt 2 also the a6 baseline) and left the token unnamed in the skill text.

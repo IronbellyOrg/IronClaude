@@ -283,8 +283,9 @@ There is no dry-run, yes or unattended option, because running it with no argume
 | Argument | Purpose | Values |
 |----------|---------|--------|
 | `--commit` | The development commit to test | 7 to 40 hex digits; default the merge commit of the merged prep pull request |
+| `--fast` | File and run only the catalogue tests whose safety column is yes; a resumed run keeps the mode the parent was filed with | Boolean (takes no value) |
 
-An unknown, valueless or repeated flag, a bad sha, or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
+An unknown or repeated flag, a valueless flag other than `--fast`, a bad sha, or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
 
 ### Release Command Flags (`/sc:release`)
 

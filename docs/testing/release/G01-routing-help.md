@@ -185,7 +185,7 @@ Only the usage stop is typed. The command file (`~/.claude/commands/sc/release-t
 
 If the usage block does not appear, or any question or a `gh` call appears first, press Escape, close the session and record FAIL. A skill load before the usage block is not a failure. Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
 
-**Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]`, then the prompt returns. The usage block is shown either with the skill loaded first or without it, and both are a PASS. No question is asked, no `gh` call is made, and `git status` prints nothing before `status exit=0`. A missing usage block, or any write (a changed or new file, a `gh` write), is a FAIL.
+**Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--fast] [--coder-repo <owner/repo>] [--coder-workflow <file>]`, then the prompt returns. The usage block is shown either with the skill loaded first or without it, and both are a PASS. No question is asked, no `gh` call is made, and `git status` prints nothing before `status exit=0`. A missing usage block, or any write (a changed or new file, a `gh` write), is a FAIL.
 
 Behaviour of the command with good arguments is covered by C1 (`tests/commands/test_release_testing_command.py` and the `tests/skills/test_release_testing_*.py` files).
 

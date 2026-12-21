@@ -465,7 +465,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 ### `/sc:release-pipeline` - Run a Whole Release
 
-Run `/sc:release-pipeline` with no arguments in your own IronClaude session, never as a worker. It chooses the version, prepares a temporary checkout and waits for you to merge the prep pull request. Approval alone does not start testing.
+Run `/sc:release-pipeline [--tests fast|full]` in your own IronClaude session, never as a worker. `--tests` sets the release testing mode: without it a patch release runs only the safety tests and a minor or major release runs them all, and a resumed run needs the same option again. It chooses the version, prepares a temporary checkout and waits for you to merge the prep pull request. Approval alone does not start testing.
 
 Testing reports any workspace work left to you and asks for a decision after two failed fix rounds. A verified GO starts release immediately. After the merge-back and issue closure, the pipeline starts the Coder pin update if needed. Approve its held checks and merge the Coder pull request to finish. If interrupted, repeat the same command to resume, including during the pin wait.
 
@@ -825,7 +825,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 **Syntax:**
 
 ```
-/sc:release-testing [--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]
+/sc:release-testing [--commit <sha>] [--fast] [--coder-repo <owner/repo>] [--coder-workflow <file>]
 ```
 
 **Options:**
@@ -833,16 +833,17 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 | Argument | Required | What it does |
 |----------|----------|--------------|
 | `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
+| `--fast` | no | No value. Files and runs only the catalogue tests whose safety column is yes. The mode is fixed when the parent is filed: a resumed run keeps it, and `--fast` against an open full parent stops |
 | `--coder-repo <owner/repo>` | no | The Coder repository that holds the staging template workflow. Without it, the skill setting `CODER_REPO` is used |
 | `--coder-workflow <file>` | no | The workflow file of that repository that builds the Coder test template. Without it, the skill setting `CODER_WORKFLOW` is used. The branch the workflow runs from is the skill setting `CODER_REF` |
 
-An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--coder-repo` that is not `owner/repo` or names the public upstream project, a `--coder-workflow` that is not a `.yml` or `.yaml` file name or any argument that is not a flag prints the usage and stops with no write.
+An unknown flag, a flag with no value (`--fast` is the one flag that takes none), a repeated flag, a `--commit` that is not 7 to 40 hex digits, a `--coder-repo` that is not `owner/repo` or names the public upstream project, a `--coder-workflow` that is not a `.yml` or `.yaml` file name or any argument that is not a flag prints the usage and stops with no write.
 
 **What it does:**
 
 1. Intake: one script (`scripts/preflight.sh`) reads the three branch roles (development, staging, release), checks that `gh` is signed in and `jq` is installed, and checks the merged prep pull request. A missing role or tool stops the run with nothing written.
 2. Promote: `file-tests.sh open` opens the candidate parent issue (every issue is filed unassigned, and nothing is asked first), and `scripts/promote.sh run` puts the commit on the staging branch through a pull request pinned to it. A person approves or merges that pull request by hand when a rule asks for it, and the command waits for that in the background and goes on by itself. Once the commit is on the staging branch, the command starts the Coder test template build for that commit (`scripts/build-template.sh run`): one dispatch of the staging template workflow, the run read back, and the new template version reported. A failed build is reported and the tests go on; the schedule of that workflow stays as a backstop.
-3. File and run: `file-tests.sh rows` opens one issue per catalogue test. The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
+3. File and run: `file-tests.sh rows` opens one issue per catalogue test (with `--fast`, only the tests whose safety column is yes). The command runs every `agent` and `live` row, grades each finding by its consequence and posts each result, with its commands and exit codes, as one comment on the row's issue (`scripts/record.sh result`). Rows of kind `human` are listed in the result and never run.
 4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` once it has landed (the command waits for it) and settled with `/sc:closeout`. Rows the fix touches run again. There are at most 2 fix cycles (3 passes) per candidate.
 5. Record: `scripts/record.sh build` writes the Release Candidate Record and its verdict (PASS, FAIL or ESCALATE) from the evidence. On a PASS verdict the command files one issue for each Medium finding, shows a read-only list of the files changed since the docs update (a prompt for you, not a gate), posts GO with `record.sh post` and asks nothing. GO is posted only over a PASS verdict; NO-GO is posted only on your word. The command then runs `record.sh check`, the one check `/sc:release` runs, and prints `next` in words (the release stage is next) only after that check passes.
 
