@@ -222,6 +222,26 @@ def test_lookalike_folders_are_dropped_from_both_roots(tmp_path):
         assert key(str(tools_worker)) not in keys
 
 
+def test_a_key_collision_with_an_owned_folder_is_a_known_limit(tmp_path):
+    # Augment finding on PR 1569: the owned child `worktrees/IronClaude/tools-issue-5` and the
+    # foreign `worktrees/IronClaude-tools/issue-5` encode to one project key, and an ask carries
+    # only that key, so the relay cannot tell them apart. The test pins the documented limit (see
+    # `own_project_keys`); a lossless key from the sweep would turn the last assert around.
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    owned = worker.parent / "tools-issue-5"
+    foreign = main.parent / "worktrees" / "IronClaude-tools" / "issue-5"
+    for folder in (owned, foreign):
+        folder.mkdir(parents=True)
+    key = relay._project_key
+    assert key(str(owned)) == key(str(foreign))
+    assert key(str(owned)) in _keys_from(tmp_path, main)
+    payload = payload_of(
+        tmp_path, [an_ask("ask1:F:rec:u#0", project_key=key(str(foreign)))]
+    )
+    payload["scope"]["root"] = str(main)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:F:rec:u#0"]
+
+
 def test_a_main_checkout_with_no_worktree_folder_raises_nothing(tmp_path):
     # Built inline: a `.git` folder, and no `worktrees/IronClaude` folder to list.
     main = tmp_path.resolve() / "IronClaude"

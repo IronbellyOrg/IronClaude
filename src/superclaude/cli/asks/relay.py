@@ -183,6 +183,12 @@ def own_project_keys(payload: dict) -> frozenset[str]:
     worktree folder is already removed is not in the set (read this as "for newly scanned asks":
     rows already stored are not touched).
 
+    Known limit: the key is the lossy Claude folder name (`/` and `-` both become `-`) and an ask
+    carries nothing else, so an owned child such as `worktrees/<main>/tools-issue-5` and the
+    foreign `worktrees/<main>-tools/issue-5` share one key and the foreign ask is kept. The
+    sweep's own scope filter (`sweep/probes.py`) has the same limit; only an ask that carries the
+    transcript's real folder would remove it (a change to the sweep's contract, not made here).
+
     ``own_project_asks`` keeps only the asks of these keys, and ``store.observe`` closes only the
     rows of these keys (issue 1324 item a), so both read one set.
     """
