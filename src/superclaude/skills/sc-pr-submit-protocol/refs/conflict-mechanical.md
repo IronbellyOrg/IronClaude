@@ -153,7 +153,7 @@ The impact advisory of VG-1 is not invoked for conflict cycles.
 
 ## 7. Publish
 
-Steps 10 to 12. This is the Wave 6 pre-push head guard with three deltas, in this order: head, parent, base ancestry (X-009).
+Steps 10 to 12. This is the Wave 6 pre-push head guard with four deltas, in this order: head, parent, base ancestry and, as the fourth, the open check (X-009).
 
 **Step 10(a). Head re-read.** The head re-read compares the stored `pre_push_sha`, never the local HEAD (which is now the merge commit):
 
@@ -175,6 +175,15 @@ git rev-list --parents -n 1 <target_sha>
 git fetch origin <base>
 git merge-base --is-ancestor <base_sha> origin/<base>
 ```
+
+**Step 10(d). Open check.** The sync push needs the same open check as the Wave 6 fix push (the Wave 6 open check of `SKILL.md`): the PR must still be open and its head branch must still be on origin.
+
+```bash
+gh pr view <N> --repo "$REPO" --json state -q .state
+git ls-remote origin "refs/heads/<HEAD_BRANCH>"
+```
+
+Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, <the printed output of the second read>)`; a failed, unparsable or empty read counts as False. Failure: `pr_not_open`, the same code as the Wave 6 check and never renamed with a `sync_` prefix. Append `sync_concluded{halted, reason: pr_not_open}` first, then `terminal_halted{reason: pr_not_open, pr_state, remote_branch}`, and name the local merge commit. A Branch B re-drive of kind `merge`, `sync` or `ci` (section 10) runs this open check before its push too.
 
 Every step 10 failure: nothing pushed, no push record, and the local merge commit is named so the operator can push or drop it. Before the first conflict push of the run, read the repository's merge settings once and print one advisory line (for example: merge commits are not allowed, so a squash or rebase merge of this PR flattens the merge commit); never halt on it (OQ-32):
 
@@ -302,6 +311,7 @@ The `merge_preflight_dirty` message: "Your checkout has uncommitted changes to t
 | `sync_head_mismatch` | step 1; step 10(a) | The PR head moved or the checkout is not the PR head; the local merge commit is named when one exists. |
 | `sync_range_mismatch` | step 10(b); `FINISH_FAIL parents_mismatch` | The commit's parents are not exactly the PR head and the recorded base tip. |
 | `sync_base_moved` | step 10(c) | The recorded base tip is no longer on `origin/<base>` (the base was rewritten). |
+| `pr_not_open` | step 10(d); the Wave 6 open check of `SKILL.md` (the same code, not renamed with a `sync_` prefix) | PR #N is not open (state <state>), its state could not be read, or its head branch is gone from origin. Nothing was pushed; the local merge commit is named so the operator can publish or drop it. |
 | `sync_tier3` | steps 5 to 6 (Tier 2 escalation: semantic, intent not statable, validator disagreement, evidence failure, unreadable file); step 5 lock trust gate (Tier 1 or Tier 2: the merged `pyproject.toml` names code `uv lock` would run) | The Tier 3 template plus the reason (for the lock trust gate, each finding); the merge was aborted; `resolution.md` kept (Tier 2). |
 | `sync_validation_failed` | step 7 | The red gate; a red base can cause this (the section 6 command shows the checks of `origin/<base>`); the merge was aborted. |
 | `push_rejected` | step 12; resume row 1 | git's rejection verbatim; never re-driven. |

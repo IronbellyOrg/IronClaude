@@ -26,6 +26,8 @@ The guard acts only at `--monitor 3` (`_MIN_ORDINAL = 3`, `merge_guard.py:45,418
 
 `--merge-guard off` also makes the skill print "Remediation is unprotected: --merge-guard off." once and make no draft-state call (`SKILL.md:241,327`).
 
+`mode_off` does not disable the universal open check: the Wave 6 open check of `SKILL.md` (and step 10(d) of `refs/conflict-mechanical.md` before a sync push) still reads the PR state and the head branch on origin before every remediation push and halts with `pr_not_open`, whatever `--merge-guard` says.
+
 ## The lifecycle of a guarded run
 
 ```text

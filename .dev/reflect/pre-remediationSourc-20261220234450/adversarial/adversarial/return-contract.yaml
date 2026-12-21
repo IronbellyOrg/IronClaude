@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-remediationSourc-20261220234450/adversarial/merged-output.md"
+  convergence_score: 0.80
+  artifacts_dir: ".dev/reflect/pre-remediationSourc-20261220234450/adversarial/adversarial"
+  status: "partial"
+  base_variant: "claude-sonnet-5-5:analyzer"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "state_variables"
+      assumption: "Moving Task 4's step 10(d) pins into tests/pr_submit/test_pr_open_check.py leaves Task 4's acceptance passable when Task 4 ends; that file does not exist until Task 7 creates it"
+      severity: "HIGH"
+    - id: "INV-007"
+      category: "sufficiency_challenge"
+      assumption: "The consensus repair alone makes the plan consistent with source.md:32 and keeps every task's acceptance passable when its task ends"
+      severity: "HIGH"

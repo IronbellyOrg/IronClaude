@@ -155,8 +155,11 @@ release, which releases; `terminal_timeout` never reaches a clean CI, so the dra
 Read with the script. The PR must show `OPEN`; otherwise halt `terminal_halted` with reason
 `pr_not_open`, push nothing, and report the local commit `<target_sha>` that holds the fixes. This
 read applies whatever the guard phase is, including `disabled`, and at every ordinal that reaches the
-push. It comes in addition to the head check of the pre-push head guard, never in place of it. After
-the pre-push check comes the checkpoint of section 4.
+push. It comes in addition to the head check of the pre-push head guard, never in place of it. The
+same open check also runs without the guard (`--merge-guard off`), through the Wave 6 open check of
+`SKILL.md`, which reads the head branch on origin as well, and step 10(d) of
+`refs/conflict-mechanical.md` runs it before a sync push. After the pre-push check comes the
+checkpoint of section 4.
 
 ## 4. Checkpoint, final release and post-ready window
 

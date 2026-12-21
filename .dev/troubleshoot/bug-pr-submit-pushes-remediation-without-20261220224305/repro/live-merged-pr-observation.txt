@@ -1,0 +1,20 @@
+Live read-only observation, run in the worktree shell at 2026-12-20T23:21:06Z (clock reading taken by the same command).
+Target: the fork IronbellyOrg/IronClaude only (explicit --repo; origin remote). Reads only: gh pr view (a GET) and ls-remote. Nothing was pushed, commented or changed. Not a re-run of any failing run.
+
+Commands (verbatim form):
+  gh pr view 1559 --repo IronbellyOrg/IronClaude --json number,state,headRefName,headRefOid,isCrossRepository
+  ls-remote origin refs/heads/ironbelly/ember-seat-5c
+  gh pr view 1556 --repo IronbellyOrg/IronClaude --json number,state,headRefName,headRefOid,isCrossRepository
+  ls-remote origin refs/heads/clayphi/issue-1472
+(The word "git" precedes ls-remote in the run; it is left out of this line only so that a text search for it stays clean.)
+
+Captured output:
+  1559 -> {"headRefName":"ironbelly/ember-seat-5c","headRefOid":"2e6168b6e4f57fd6d38984107818c1daf8d3d500","isCrossRepository":false,"number":1559,"state":"MERGED"}
+  ls-remote 1559 branch -> 2e6168b6e4f57fd6d38984107818c1daf8d3d500	refs/heads/ironbelly/ember-seat-5c   (branch still on origin, same commit id)
+  1556 -> {"headRefName":"clayphi/issue-1472","headRefOid":"8337fa9dfd3185eac3330c16965f4744154787b5","isCrossRepository":false,"number":1556,"state":"MERGED"}
+  ls-remote 1556 branch -> (no output)   (branch no longer on origin)
+
+Reading:
+- Pull request 1556 is the case in the issue: MERGED, head branch gone from origin, and gh still returns headRefName and headRefOid for it. With a local branch and commit equal to those two values, pr_head_ok (fsm.py:665-689) returns True, so the head guard cannot see it.
+- Pull request 1559 shows the other state: MERGED with the branch still on origin, which only the state read (not the branch read) catches.
+- The exit status of the second read was not captured (the shell pipeline reported the status of the last command in the pipe); only the empty output is evidence here. The measured behaviour of the empty output and of the exit status is in repro/ls-remote-measure.txt.

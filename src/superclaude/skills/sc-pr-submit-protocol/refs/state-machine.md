@@ -217,7 +217,10 @@ The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED
 > not a push decision: it appends `terminal_halted` with reason `pr_head_mismatch` or
 > `push_range_mismatch` and HALTs, and no `push_decision` record is written. The parent check applies
 > only when the cycle applied edits: a zero-edit cycle has no fix commit, so predicate (5) blocks its
-> push and the `push_decision` record is still written.
+> push and the `push_decision` record is still written. The open check that follows the head guard
+> (the Wave 6 open check of the SKILL, and step 10(d) of the conflict publication reference before a
+> sync push) is not a push decision either: a failure appends `terminal_halted` with reason
+> `pr_not_open` and writes no `push_decision` record.
 
 Predicate (5) closes the "announce-resolved with nothing actually changed" hole. The
 `push_decision` write-ahead record is the real safety layer (verified by **T-ZERO-EDIT-NO-PUSH**:
