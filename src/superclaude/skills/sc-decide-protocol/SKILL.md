@@ -20,7 +20,7 @@ Backs `/sc:decide` (`~/.claude/commands/sc/decide.md`, or `.claude/commands/sc/d
 ## Steps
 
 1. File form: the argument is the absolute path of a `decide-request/1` file. Free text: write a one-row `decide-request/1` to `<repo>/.dev/decide/<run_id>/request.json` with `config: "v0"`, `repo: "IronbellyOrg/IronClaude"`, `run_id` as `<UTC yyyymmddThhmmssZ>-<slug>`, the absolute `output_dir` of that folder, and one decision (`id`, `title`, `question`, `options` of `id` `o1`, `o2`, ... and `text`). `<repo>` is the checkout root.
-2. Run `superclaude review decide intake --request <path> --expect-version 1`. Exit 0 goes on; any other exit (2, 22) ends the run: print the standard error lines and the exit code.
+2. Run `superclaude review decide intake --request <path> --expect-version 1`. Exit 0 goes on; any other exit (2, 22) ends the run: print the standard error lines and the exit code. File form, on exit 0: unless the request file already is `<output_dir>/request.json`, copy it there unchanged (read it, write it; create `output_dir` if it is missing), so the run folder keeps the questions and options.
 3. Apply the config dispatch above to the request's `config`.
 4. A request with no decisions makes no model call: go to step 6 with no rows file.
 5. Read the prompt file, append the request JSON after `REQUEST:`, and answer it yourself in this session as one JSON object `{"decisions":[...]}`. Write that reply, unchanged, to a temporary file outside `output_dir`. Never repair or edit the reply.

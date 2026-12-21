@@ -480,6 +480,11 @@ def test_the_chair_waits_for_its_seats_and_sees_their_replies_in_a_seeded_order(
     )
     assert [r["role"] for r in calls.read_calls(base / "out/models.jsonl")] == ["chair"]
     assert calls.read_calls(base / "seats/seat-1/out/models.jsonl")[0]["role"] == "seat"
+    # the chair's full prompt, with both raw seat replies, is saved where the six-word audit looks
+    saved = base / "eval/prompt.txt"
+    assert saved in leak.prompt_files(env.root)
+    assert saved.read_text(encoding="utf-8") == chair.prompt
+    assert saved.read_text(encoding="utf-8").count("Synthetic rationale.") == 2
 
 
 def test_an_invalid_seat_makes_the_repeat_invalid_and_the_chair_never_runs(env):
