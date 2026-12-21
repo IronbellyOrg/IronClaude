@@ -55,9 +55,7 @@ _QUOTE_RULE = (
     "say so plainly and quote the record that exists, labelled with who wrote it."
 )
 
-_ASK_BLOCK_POINTER = (
-    "follows the rule on a person's earlier words under Plain English and writing conventions"
-)
+_ASK_BLOCK_POINTER = "follows the rule on a person's earlier words under Plain English and writing conventions"
 
 _WRAP_UP_HEADINGS = [
     "**What I did**",
@@ -99,7 +97,9 @@ def test_plain_english_bullets_sit_in_the_writing_conventions_section():
 
 def test_pragmatic_quote_rule_is_in_the_full_style_once_and_in_place():
     text = _text()
-    assert text.count(_QUOTE_RULE) == 1, "the quote rule bullet is missing or duplicated"
+    assert text.count(_QUOTE_RULE) == 1, (
+        "the quote rule bullet is missing or duplicated"
+    )
     section = text.split("#### Plain English and writing conventions", 1)[1].split(
         "#### How and why questions", 1
     )[0]
