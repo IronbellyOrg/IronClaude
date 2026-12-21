@@ -267,7 +267,9 @@ class TranscriptTail:
     # The real folder the session was launched in, read from the transcript's own ``cwd`` records
     # (issue 1238): the project key is lossy (`/` and `-` both become `-`), so only this tells
     # `worktrees/IronClaude/tools-issue-5` from `worktrees/IronClaude-tools/issue-5`. None when no
-    # record carries a ``cwd`` that encodes to ``project_key``.
+    # record has a ``cwd`` that encodes to ``project_key`` (the transcript is then judged by key
+    # alone), and ``""`` when a ``cwd`` is present but not a usable absolute path (such a
+    # transcript is never kept and its asks are never relayed).
     cwd: str | None = None
 
 

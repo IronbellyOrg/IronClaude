@@ -58,7 +58,10 @@ def test_the_launch_folder_is_the_first_cwd_that_encodes_to_the_key(tmp_path):
         {"cwd": str(owned)},
     ]
     assert probes._launch_folder(records, key) == str(foreign)
-    assert probes._launch_folder(records[:4], key) is None
+    # a cwd that is present but not an absolute text path cannot be judged by the key
+    assert probes._launch_folder(records[:4], key) == probes.UNUSABLE_CWD
+    # no cwd at all, or only a later `cd`: nothing to compare, the key decides as before
+    assert probes._launch_folder(records[:2], key) is None
     assert probes._launch_folder(["not a record", None], key) is None
 
 
@@ -78,10 +81,13 @@ def test_the_scope_guard_drops_the_foreign_transcript_and_keeps_the_owned_one(tm
         _tail(owned, str(owned), "S1"),
         _tail(foreign, str(foreign), "S2"),
         _tail(owned, None, "S3"),  # no folder recorded: kept by key, as before
+        _tail(
+            owned, "relative/dir", "S4"
+        ),  # a folder that is not usable: not provable, dropped
     )
     state = SimpleNamespace(admitted_dispatches={}, admitted_ready=frozenset())
     _obs, _contracts, kept, _tabs, _trees, removed = probes._scope_guard(
         scope, (owned,), state, [], (), transcripts, (), []
     )
     assert [t.session_id for t in kept] == ["S1", "S3"]
-    assert removed == 1
+    assert removed == 2
