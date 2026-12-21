@@ -988,7 +988,7 @@ def _tail_from_bytes(
         tail_complete=complete,
         mtime=mtime,
         project_key=path.parent.name,
-        cwd=_launch_folder(parsed, path.parent.name),
+        launch_folder=_launch_folder(parsed, path.parent.name),
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
         start_ts=start_ts if readable and not complete else None,
@@ -2130,7 +2130,10 @@ def _scope_guard(
         t
         for t in transcripts
         if t.project_key in keys
-        and (t.cwd is None or (t.cwd != UNUSABLE_CWD and scope.contains(t.cwd)))
+        and (
+            t.launch_folder is None
+            or (t.launch_folder != UNUSABLE_CWD and scope.contains(t.launch_folder))
+        )
     )
     kept_contracts = tuple(
         c for c in contracts if any(_inside(c.path, p) for p in paths)

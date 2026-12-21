@@ -1071,7 +1071,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             ask_coverage_unknown=tail.ask_coverage_unknown
             if tail is not None
             else False,
-            transcript_folder=tail.cwd if tail is not None else None,
+            transcript_folder=tail.launch_folder if tail is not None else None,
         )
         forced = list(joins.forced.get(o.dispatch, ()))
         if o.dispatch in conflicts:
@@ -1106,7 +1106,7 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             asks=tail.asks,
             ask_coverage_unknown=tail.ask_coverage_unknown and not excluded,
             ask_coverage_excluded=excluded,
-            transcript_folder=tail.cwd,
+            transcript_folder=tail.launch_folder,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))

@@ -67,10 +67,10 @@ def test_the_launch_folder_is_the_first_cwd_that_encodes_to_the_key(tmp_path):
 
 def test_a_tail_carries_the_real_folder_of_its_transcript(tmp_path):
     _main, owned, foreign = _layout(tmp_path)
-    assert _tail(owned, str(owned), "S1").cwd == str(owned)
-    assert _tail(foreign, str(foreign), "S2").cwd == str(foreign)
+    assert _tail(owned, str(owned), "S1").launch_folder == str(owned)
+    assert _tail(foreign, str(foreign), "S2").launch_folder == str(foreign)
     assert (
-        _tail(owned, None, "S3").cwd is None
+        _tail(owned, None, "S3").launch_folder is None
     )  # an older transcript: judged by key as before
 
 
