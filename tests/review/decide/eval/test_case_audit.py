@@ -644,6 +644,7 @@ def test_leak_audit_json_holds_ids_rule_ids_and_flags_only(env):
         "study_id",
         "reader_model",
         "complete",
+        "inputs_digest",
         "counts",
         "cases",
     }

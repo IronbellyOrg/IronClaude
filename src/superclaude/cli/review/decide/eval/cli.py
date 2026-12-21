@@ -7,6 +7,7 @@ the task that owns its module; this file only routes the raw arguments.
 from __future__ import annotations
 
 import importlib
+import os
 
 import click
 
@@ -24,7 +25,13 @@ def _forward(name: str, module: str, func: str, summary: str) -> None:
     @click.argument("args", nargs=-1, type=click.UNPROCESSED)
     def _cmd(args: tuple[str, ...]) -> None:
         fn = getattr(importlib.import_module(f"{_PKG}.{module}"), func)
-        fn(list(args))
+        # Every file and folder an eval command creates (case keys, the study key, call
+        # records) holds private text: owner-only modes whatever the shell's umask is.
+        old = os.umask(0o077)
+        try:
+            fn(list(args))
+        finally:
+            os.umask(old)
 
 
 _forward(

@@ -144,7 +144,9 @@ def make_env(root: Path, *, study: Path | None = None, pilot: bool = False) -> E
             public, config="v0", output_dir=private / "out" / cid
         )
         cases.write_json(private / "requests" / f"{cid}.json", request)
-    put(private / "leak-audit.json", json.dumps({"synthetic": "audit", "c01": "NONE"}))
+    audit = {"synthetic": "audit", "c01": "NONE", "complete": True}
+    audit["inputs_digest"] = freeze.case_inputs_digest(private)
+    put(private / "leak-audit.json", json.dumps(audit))
     put(private / "excluded.jsonl", '{"rule": "E1"}\n{"rule": "E1"}\n{"rule": "E7"}\n')
     if not pilot:
         for pid in ("p01", "p02"):
@@ -192,6 +194,14 @@ def proc(monkeypatch):
     fake = Proc()
     monkeypatch.setattr(_proc, "run_readonly", fake)
     return fake
+
+
+def reaudit(env: Env) -> None:
+    """Stand in for a new case-audit after the test changed the case files."""
+    path = env.private / "leak-audit.json"
+    audit = json.loads(path.read_text(encoding="utf-8"))
+    audit["inputs_digest"] = freeze.case_inputs_digest(env.private)
+    put(path, json.dumps(audit))
 
 
 def do_freeze(env: Env, **kw):
@@ -375,6 +385,13 @@ def variant(tmp_path, proc, mutate=None):
     env = make_env(tmp_path / "w")
     if mutate:
         mutate(env, proc)
+        if (env.private / "leak-audit.json").is_file():
+            try:
+                reaudit(env)
+            except (
+                ValueError
+            ):  # a mutation that wrote an unreadable audit stays as written
+                pass
     manifest = do_freeze(env)
     shutil.rmtree(tmp_path / "w")
     return {
@@ -396,7 +413,7 @@ def m_request(e, p):
 
 
 def m_leak_audit(e, p):
-    put(e.private / "leak-audit.json", json.dumps({"changed": True}))
+    put(e.private / "leak-audit.json", json.dumps({"changed": True, "complete": True}))
 
 
 def m_exclusions(e, p):
@@ -730,10 +747,14 @@ def test_freeze_keeps_the_specific_codes_where_verify_says_mismatch(tmp_path, pr
 
 
 def test_freeze_refuses_an_incomplete_or_unreadable_case_audit(tmp_path, proc):
-    """A case-audit reader that gave no valid answer leaves `"complete": false`: never frozen."""
+    """A case-audit reader that gave no valid answer, or a record without `"complete": true`,
+    is never frozen."""
     env = make_env(tmp_path)
+    good = json.loads((env.private / "leak-audit.json").read_text(encoding="utf-8"))
     for text in (
-        json.dumps({"complete": False, "c01": "NONE"}),
+        json.dumps({**good, "complete": False}),
+        json.dumps({k: v for k, v in good.items() if k != "complete"}),
+        json.dumps({**good, "complete": "yes"}),
         json.dumps(["not", "an", "object"]),
         INVALID,
     ):
@@ -741,8 +762,24 @@ def test_freeze_refuses_an_incomplete_or_unreadable_case_audit(tmp_path, proc):
         with pytest.raises(freeze.FreezeError) as exc:
             do_freeze(env)
         assert code_of(exc) == "E-LEAK-AUDIT-INCOMPLETE"
-    put(env.private / "leak-audit.json", json.dumps({"complete": True, "c01": "NONE"}))
+    put(env.private / "leak-audit.json", json.dumps(good))
     assert do_freeze(env)["root"]  # a complete audit freezes
+
+
+def test_freeze_refuses_an_audit_written_for_other_case_files(tmp_path, proc):
+    """A case edited or added after case-audit makes the audit stale: freeze refuses it."""
+    env = make_env(tmp_path)
+    request = env.private / "requests" / "c01.json"
+    original = request.read_text(encoding="utf-8")
+    request.write_text(original + " ", encoding="utf-8")
+    with pytest.raises(freeze.FreezeError) as exc:
+        do_freeze(env)
+    assert code_of(exc) == "E-LEAK-AUDIT-STALE"
+    request.write_text(original, encoding="utf-8")
+    syn.write_case(env.private, "c04")  # a case added after the audit
+    with pytest.raises(freeze.FreezeError) as exc:
+        do_freeze(env)
+    assert code_of(exc) == "E-LEAK-AUDIT-STALE"
 
 
 def test_an_environment_change_is_reported_and_never_fails_verify(frozen, proc):
@@ -817,6 +854,7 @@ def test_freeze_with_n_16_and_16_case_files_succeeds(tmp_path, proc):
         )
         cases.write_json(env.private / "requests" / f"{cid}.json", request)
     edit_json(env.study / "study.json", lambda c: c.update(n=16, E=16))
+    reaudit(env)
     manifest = do_freeze(env)
     assert manifest["counts"]["n"] == 16
     assert do_verify(env)["root"] == manifest["root"]
@@ -1007,6 +1045,7 @@ def m_bad_arm_kind(e, p):
 def test_freeze_refuses_incomplete_or_unfreezable_inputs(tmp_path, proc, mutate, code):
     env = make_env(tmp_path)
     mutate(env, proc)
+    reaudit(env)
     with pytest.raises(freeze.FreezeError) as exc:
         do_freeze(env)
     assert code_of(exc) == code

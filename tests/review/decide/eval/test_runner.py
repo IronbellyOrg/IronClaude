@@ -1171,9 +1171,9 @@ def frozen_study(tmp_path: Path, monkeypatch) -> Path:
     monkeypatch.setattr(_proc, "run_readonly", ResolveProc())
     study = tmp_path / "study"
     fk.write_study(study, arms=[fk.arm("solo-t1b")], n_cases=2, frozen=False)
-    (study / "leak-audit.json").write_text(
-        json.dumps({"synthetic": "audit"}), encoding="utf-8"
-    )
+    audit = {"synthetic": "audit", "complete": True}
+    audit["inputs_digest"] = freeze.case_inputs_digest(study)
+    (study / "leak-audit.json").write_text(json.dumps(audit), encoding="utf-8")
     (study / "study.key").write_bytes(bytes(range(32)))
     repo = tmp_path / "repo"
     project_copy = repo / ".claude" / freeze.V0_REL

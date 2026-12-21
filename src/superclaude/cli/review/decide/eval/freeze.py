@@ -938,9 +938,29 @@ def _now(now: str | None) -> str:
     return now or datetime.now(timezone.utc).strftime(cases.TIME_FORMAT)
 
 
-def _require_complete_audit(path: Path) -> None:
-    """Refuse a `leak-audit.json` that case-audit wrote as incomplete (`"complete": false`, a
-    reader that never answered) or that cannot be read: an unaudited case is never frozen."""
+AUDITED_DIRS = ("requests", "cases", "excerpts", cases.KEYS_DIRNAME)  # not `dropped/`
+
+
+def case_inputs_digest(case_root: str | os.PathLike[str]) -> str:
+    """One sha256 over the case files of `case_root`: the relative path and content hash of every
+    file under `requests/`, `cases/` and `excerpts/`, and the relative path only of every file
+    under `keys/` (only the registered key openers of cases.py may read a key file, so a key's
+    content is left out). case-audit stores it in `leak-audit.json`; freeze recomputes it, so a
+    case edited, added or removed after the audit is refused."""
+    root = Path(case_root)
+    h = hashlib.sha256()
+    for name in AUDITED_DIRS:
+        for p in sorted(q for q in (root / name).rglob("*") if q.is_file()):
+            h.update(f"{p.relative_to(root).as_posix()}\0".encode())
+            if name != cases.KEYS_DIRNAME:
+                h.update(hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def _require_complete_audit(path: Path, case_root: Path) -> None:
+    """Refuse a `leak-audit.json` that is unreadable, not marked `"complete": true` (a reader
+    never answered, or the field is missing), or written for other case files than the ones
+    now in `case_root`: an unaudited or changed case is never frozen."""
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -948,11 +968,17 @@ def _require_complete_audit(path: Path) -> None:
             f"{LEAK_AUDIT} cannot be read; run eval case-audit again",
             "E-LEAK-AUDIT-INCOMPLETE",
         ) from exc
-    if not isinstance(record, dict) or record.get("complete") is False:
+    if not isinstance(record, dict) or record.get("complete") is not True:
         raise FreezeError(
-            f"{LEAK_AUDIT} is incomplete (a case-audit reader gave no valid answer); "
+            f"{LEAK_AUDIT} is not marked complete (a case-audit reader gave no valid answer); "
             "run eval case-audit again until it passes",
             "E-LEAK-AUDIT-INCOMPLETE",
+        )
+    if record.get("inputs_digest") != case_inputs_digest(case_root):
+        raise FreezeError(
+            f"{LEAK_AUDIT} was written for other case files than the ones now in "
+            f"{case_root.name}; run eval case-audit again",
+            "E-LEAK-AUDIT-STALE",
         )
 
 
@@ -969,8 +995,9 @@ def freeze_study(
     """Resolve every arm, copy the frozen files and write `freeze.json`; returns the manifest.
 
     Refuses (`FreezeError`, exit 1 from the CLI): a v0 prompt copy difference (`E-V0-PROMPT`),
-    a missing `leak-audit.json` (`E-NO-LEAK-AUDIT`), one marked incomplete or unreadable
-    (`E-LEAK-AUDIT-INCOMPLETE`), a study already frozen
+    a missing `leak-audit.json` (`E-NO-LEAK-AUDIT`), one not marked complete or unreadable
+    (`E-LEAK-AUDIT-INCOMPLETE`), one written for other case files (`E-LEAK-AUDIT-STALE`),
+    a study already frozen
     (`E-ALREADY-FROZEN`), and missing inputs. Key opener: it hashes key files.
     """
     study = Path(study_dir)
@@ -994,7 +1021,7 @@ def freeze_study(
             f"{LEAK_AUDIT} is missing in the private root; run eval case-audit",
             "E-NO-LEAK-AUDIT",
         )
-    _require_complete_audit(private / LEAK_AUDIT)
+    _require_complete_audit(private / LEAK_AUDIT, _case_root(private, cfg))
     templates = {
         a["arm_id"]: _template_file(pkg, study, a["panel_template"])
         for a in arms

@@ -27,8 +27,10 @@ Files written:
 - `<root>/leak-audit.json` (`decide-eval-leak-audit/1`), where `<root>` is the study root, or
   the pilot root (the sibling `<study name>-pilot`) for the development cases. `freeze` hashes
   this file as a whole and no module reads its fields, so the shape is defined here:
-  `{"schema", "study_id", "reader_model", "complete", "counts": {"audited", "passed", "dropped",
-  "unaudited", "survivors", "missing", "eligible_before", "eligible_after"}, "cases": {<id>:
+  `{"schema", "study_id", "reader_model", "complete", "inputs_digest" (one sha256 of the case
+  files left in the root, so freeze refuses a case edited after the audit), "counts": {"audited",
+  "passed", "dropped", "unaudited", "survivors", "missing", "eligible_before",
+  "eligible_after"}, "cases": {<id>:
   {"status": "passed"|"dropped"|"unaudited", "rules": [...], "leak_reader": {"parsed",
   "names_key_option", "quote_present", "missing"}, "mapping_reader": {"parsed", "agrees"},
   "moved": {<group>: [file names]} | null, "moved_to": "<folder>/dropped/<id>"}}}`. It holds ids,
@@ -403,6 +405,7 @@ def _write_record(
             "study_id": out_root.name,
             "reader_model": READER_MODEL,
             "complete": counts["unaudited"] == 0,
+            "inputs_digest": freeze.case_inputs_digest(case_root),
             "counts": counts,
             "cases": shown,
         },
