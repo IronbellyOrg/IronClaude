@@ -139,10 +139,18 @@ excluded; older unresolved Codex roots stay visible. Each selected root gets `re
 `has_any_findings` true and a Codex formal review on the expected head (its threads all resolved) →
 `clean`; otherwise `polling`. Codex has no decline state.
 
-**Badge parser** (`parse_codex_priority(body)`): the first non-blank line must hold exactly one
-`![P<n> Badge](https://img.shields.io/badge/P<m>-<colour>...)` image with `n == m` and `n` in 0-3.
-Zero or two badges, `P4`, or alt/URL disagreement give `None` (the Medium fail-safe). Colour is not
-checked (only P2 yellow has been observed; P0, P1 and P3 colours are UNVERIFIED).
+**Badge parser** (`parse_codex_priority(body)`): the body must hold exactly one
+`![P<n> Badge](https://img.shields.io/badge/P<m>-<colour>...)` image with `n == m` and `n` in 0-3,
+and that image must lead its badge line (up to three spaces, then an optional `**` and `<sub>` tags
+may come first). The badge line is the first non-blank line, or, when the comment starts with the
+exact marker `<!-- codex-security-review-finding:v1 -->` followed by a `###` heading line (up to
+three leading spaces) containing `Codex Security Review`, the first non-blank line after that
+heading. A badge in a quote, in code or
+in later prose does not count. Zero or two badges, `P4`, alt/URL disagreement, or a badge that is not
+on the badge line give `None` (the Medium fail-safe). Colour is not checked (P0 and P3 colours
+unverified; P1 orange and P2 yellow observed). The finding marker `codex-security-review-finding:v1`
+is a different marker from the completion marker `codex-security-review:v1` read by
+`codex_security_review`.
 
 The `codex-review-state:v1` marker and the badge are **observed integration formats, not a stable
 public API** (same standing as the Cosmos marker). A marker format change leaves Codex `polling`,

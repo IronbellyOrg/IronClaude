@@ -170,6 +170,7 @@ HALT_REASONS: frozenset[str] = frozenset(
         "sync_base_moved",
         "sync_tier3",
         "sync_validation_failed",
+        "pr_not_open",  # the open check before the sync push (step 10(d))
         "push_rejected",
         "push_failed",
         "resume_unrepresentable",

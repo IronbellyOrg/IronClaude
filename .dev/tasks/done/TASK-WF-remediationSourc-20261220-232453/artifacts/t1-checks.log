@@ -1,0 +1,11 @@
+# T1 checks (run after the change at decision_store.py:745)
+## ruff check src/superclaude/cli/asks/decision_store.py
+All checks passed!
+## repro test (.dev/troubleshoot/.../repro_test.py): same input that raised RecursionError at decision_store.py:744 before the change
+.                                                                        [100%]
+
+============================== 2 passed in 0.45s ===============================
+## pytest tests/asks/test_decision_store.py tests/asks/test_decision_rollup.py
+..........................................................               [100%]
+
+============================= 203 passed in 3.98s ==============================

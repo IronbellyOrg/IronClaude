@@ -6,7 +6,7 @@ category: workflow
 complexity: advanced
 mcp-servers: []
 personas: []
-argument-hint: "[--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
+argument-hint: "[--commit <sha>] [--fast] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
 ---
 
 # /sc:release-testing: Test a Release Candidate
@@ -16,7 +16,7 @@ Running `/sc:release-testing` is the owner's "promote now". On the repository th
 - **Checks the start.** One script checks the repository, the branch roles, `gh` and `jq`, and the merged prep pull request first: it holds only the allowed release and docs files, and its merge commit is the commit to test (a read-only check; release prep is not run again after the merge).
 - **Promotes.** Puts one development commit on the staging branch through a pull request pinned to that commit, after the checks of the skill pass.
 - **Builds the Coder test template.** Starts the Coder test template build for the promoted commit, reads that one run back and reports the template version it built. A build that fails or cannot be proven is reported in one plain line and the tests go on.
-- **Files and runs.** Opens one candidate parent issue and one issue per catalogue test (every issue is filed unassigned and nothing is asked first), runs the tests, and posts each result as evidence on its issue.
+- **Files and runs.** Opens one candidate parent issue and one issue per catalogue test (with `--fast`, only the tests whose safety column is yes; every issue is filed unassigned and nothing is asked first), runs the tests, and posts each result as evidence on its issue.
 - **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, waits for that pull request to land (it asks nobody to run it again), and reruns the rows the fix touches, at most 2 fix cycles.
 - **Records.** Builds the Release Candidate Record and its verdict, files one issue for each Medium finding (a Medium finding never changes the verdict), shows the read-only list of files changed since the docs update, posts GO when the verdict is PASS without asking, and runs the one check that `/sc:release` runs.
 
@@ -29,7 +29,7 @@ Explicit only: the user types `/sc:release-testing`. Nothing starts it by itself
 ## Usage
 
 ```text
-/sc:release-testing [--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]
+/sc:release-testing [--commit <sha>] [--fast] [--coder-repo <owner/repo>] [--coder-workflow <file>]
 ```
 
 ## Options
@@ -37,18 +37,20 @@ Explicit only: the user types `/sc:release-testing`. Nothing starts it by itself
 | Argument | Required | Meaning |
 |---|---|---|
 | `--commit <sha>` | no | The development commit to test: 7 to 40 hex digits. Without it, the merge commit of the merged prep pull request (found by the prep check). A run in progress for another commit is not replaced |
+| `--fast` | no | No value. Files and runs only the catalogue rows whose safety column is yes. The mode is fixed when the parent is filed: a resumed run keeps it, and `--fast` against an open full parent stops |
 | `--coder-repo <owner/repo>` | no | The Coder repository that holds the staging template workflow. Without it, the skill setting `CODER_REPO` is used |
 | `--coder-workflow <file>` | no | The workflow file of that repository that builds the Coder test template. Without it, the skill setting `CODER_WORKFLOW` is used |
 
 ## STOP rules (checked before Activation)
 
-Print the usage block and stop, with no write, for: an unknown flag; a flag with no value; a repeated flag; a `--commit` that is not 7 to 40 hex digits; a `--coder-repo` that is not `owner/repo`; a `--coder-repo` that names the public upstream project (`superclaude-org/superclaude_framework`, in any letter case); a `--coder-workflow` that is not a file name ending `.yml` or `.yaml`; any argument that is not a flag.
+Print the usage block and stop, with no write, for: an unknown flag; a flag with no value (`--fast` is the one flag that takes none); a repeated flag; a `--commit` that is not 7 to 40 hex digits; a `--coder-repo` that is not `owner/repo`; a `--coder-repo` that names the public upstream project (`superclaude-org/superclaude_framework`, in any letter case); a `--coder-workflow` that is not a file name ending `.yml` or `.yaml`; any argument that is not a flag.
 
 ## Examples
 
 ```text
 /sc:release-testing
 /sc:release-testing --commit 3f2a9c1
+/sc:release-testing --fast
 ```
 
 ## Outputs

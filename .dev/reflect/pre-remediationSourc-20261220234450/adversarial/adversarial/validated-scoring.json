@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 2,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 0.85,
+      "variant_score": 0.7916666666666666,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block. The card verifies line facts, task order and the two Tier 1 findings, but never states or shows that it audited every acceptance bullet, the three Pipeline Hardening blockers (HC1, HC3, HC5) or the follow-up exclusion of the source.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1",
+          "evidence": "Findings F2: 'A fence line starting `ls-remote` would turn that Task 4 acceptance test red.'; F5: 'The fake `pr view` ... ignores `--json` and `-q` and always prints all of `view.json`.'; What I checked: 'Every test that slices Wave 6 up to `\\n- **Wave 6b` still finds its fragments with the new bullet inside the slice.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1",
+          "evidence": "What I checked, Task order: 'the `Depends on:` chain is sound. Task 4 needs Task 2, Task 5 needs Tasks 3 and 4, and Task 7 needs Tasks 1, 3 and 4.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block. The card gives a FAIL verdict and per-finding fixes but states no criterion for when the plan would pass review.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block. The card never states what its review did not cover.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-1",
+          "evidence": "F2 quotes `ALLOWED_PROGRAMS = frozenset({\"git\", \"gh\", \"uv\", \"make\", \"jq\"})` at test_conflict_sync_protocol.py line 40 (confirmed on disk, test at 724); F1 cites plan lines 41 and 68 for the test_conflicts_core.py and test_conflict_sync_protocol.py edits (confirmed in the plan); 'Task 7 needs Tasks 1, 3 and 4' matches plan line 102. No claim checked was found false.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1",
+          "evidence": "F1: 'The source puts the step 10(d) pins in `test_pr_open_check.py` and `test_static_grep.py`, so Task 4 can move them there.'; F2: 'The fence line must read `git ls-remote origin ...`' \u2014 both fixes stay inside the source's listed files and the ALLOWED_PROGRAMS constraint.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+          "evidence": "Findings labels match the YAML fields exactly, e.g. '**F2 (major, not blocking, unpassable check).**' against 'severity: MAJOR / blocking: false / category: unpassable-check'; names such as `pr_open_ok`, `HALT_REASONS` and 'Wave 6 open check' are used the same way throughout.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1",
+          "evidence": "Verdict: 'One real contradiction with the source's own acceptance list blocks it (F1).' agrees with F1 'blocking: true' and with F2-F5 all marked 'blocking: false' and described as 'not blocking' in Findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1",
+          "evidence": "Every finding cites file and line, e.g. F1: 'The change is limited to the files listed under Files' (`source.md:32`)... Task 2 (plan lines 39-41)...'; F5 cites `tests/pr_submit/test_set_draft_state.py:41-46`.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1",
+          "evidence": "Sections run '## Verdict', '## What I checked', '## Findings', '## Findings block': the checks that ground the findings come before the findings, and the machine block repeats them last.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1",
+          "evidence": "card_markdown uses four H2 headings ('## Verdict', '## What I checked', '## Findings', '## Findings block') and no subsection headings, so no subsection is orphaned.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1",
+          "evidence": "'## What I checked' holds only verified facts (bold-labelled per file: '**`fsm.py`:**', '**Fixtures:**', '**Task order:**'), '## Findings' holds only F1-F5, '## Findings block' holds only the findings-v2 JSON lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1",
+          "evidence": "Cross-references: Verdict 'blocks it (F1)'; F3 'Tier 1's finding 1 holds'; F4 'Tier 1's finding 2 holds'; What I checked 'Tier 1 findings: I confirmed both.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1",
+          "evidence": "Card has the review-card shape: header fields (reviewer, persona, model, verdict: FAIL), a findings list with id/severity/blocking/category/citations, card_markdown with Verdict and Findings, and a '```findings-v2' block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1",
+          "evidence": "Findings use definite statements: 'Executed as written, the plan fails that acceptance line'; 'The fence line must read `git ls-remote origin ...`'; 'It cannot treat stdout as the bare state word.' No 'should consider', 'might' or 'as appropriate' found.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1",
+          "evidence": "What I checked: '`_SHA40` is at 634 and `_BAD_BRANCH_NAMES` at 635. `pr_head_ok` ends at 689'; F2: 'requires it to be in `{git, gh, uv, make, jq}` (line 40)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1",
+          "evidence": "'## Verdict' opens 'FAIL. The plan's facts are true to the repository...'; '## What I checked' opens 'I read the plan ... and its source ... I then checked these against the repository'; '## Findings' and '## Findings block' each hold one kind of content.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block. Terms such as 'Tier 1', 'L3', 'HALT_REASONS', 'AUDIT_ROOTS', 'REQ-1153001' and 'Branch B' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1",
+          "evidence": "F1: 'the plan must either add `test_conflicts_core.py` to Files or drop the test'; F2: 'The fence line must read `git ls-remote origin ...`, and the plan should say so.'; F5: 'The driver must parse that JSON and take `[\"state\"]`.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections findings list, card_markdown (Verdict, What I checked, Findings), calibration. Findings carry severity (impact) but no likelihood of occurrence; the calibration per_finding values are confidence that each finding is valid, not a probability assessment of the risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Findings F1-F5. F1, F2 and F5 give fixes, but F3 ('No task cites `REQ-1153001` or `REQ-1153002`') and F4 ('No task or acceptance line in the plan runs a lint or type check') state no mitigation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1",
+          "evidence": "F2 names the failure mode 'A fence line starting `ls-remote` would turn that Task 4 acceptance test red' and the recovery 'The fence line must read `git ls-remote origin ...`'; F1 names the failure 'its post-execution scope check would fail too' and the recovery 'Task 4 can move them there'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1",
+          "evidence": "F5: 'The fake `pr view` in `tests/pr_submit/test_set_draft_state.py:41-46` ignores `--json` and `-q` and always prints all of `view.json`. The driver must parse that JSON' \u2014 the gh stub dependency and how relying on it breaks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1",
+          "evidence": "F1: 'its post-execution scope check would fail too'; F2 names `test_allowed_tools_cover_every_program` as the check that detects the fence problem; F4 notes the missing lint or type check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block. No empty, single-element or maximum-size case of any collection is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1",
+          "evidence": "What I checked: '`HALT_REASONS` is at 151 and has no `pr_not_open`. Only `tests/pr_submit/test_conflicts_core.py:1305` reads it. No test or doc cross-checks it against the halt table, so Task 2 does not turn the suite red before Task 4.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-1",
+          "evidence": "F5 identifies an unguarded type assumption: 'The driver must parse that JSON and take `[\"state\"]`. It cannot treat stdout as the bare state word.'; F2 identifies the first-word guard of `test_allowed_tools_cover_every_program` that the plan's fence line would trip.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in variant-1",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Findings block. The 'three-deltas wording' is mentioned only as a location ('No test pins the \"three deltas\" wording'), with no off-by-one or range analysis.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1",
+          "evidence": "What I checked: '`_guard_bullet` matches the prefix `- **Wave 6 merge guard `, and the check at `test_merge_guard_protocol.py:718` only looks at lines starting `- **Wave 6 (L3 only):**`, so a bullet titled \"Wave 6 open check\" does not collide with either.'; 'they build their own `Guarded` runs, so new `open_check` tests cannot disturb them.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 1,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 16,
+      "denominator": 30,
+      "qual_score": 0.5333333333333333,
+      "quant_score": 0.691667,
+      "variant_score": 0.6125001666666667,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant-2",
+          "evidence": "What I checked: 'I checked all twelve file deliverables, eight acceptance bullets, three hardening requirements, the retained blocked status and the explicit follow-up exclusion.'; Adherence summary: 'Spec units audited: 25'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2",
+          "evidence": "What I checked: 'The planned helper tests include passing cases and rejected inputs. The scenario tests cover both draft protection modes. The local-repository replay requires opposite results before and after applying the fix.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary, Findings block. The card does not discuss task dependencies or prerequisites.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary, Findings block. The adherence counts ('Fully covered in plan substance: 23') report status but no criterion for when the plan passes.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2",
+          "evidence": "Adherence summary: 'No commands or tests were run, and nothing was written. This review checks the plan, not whether a future implementation or its tests actually pass.'; What I checked: 'No execution diff was supplied.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-2",
+          "evidence": "F1: 'The final checks at ...:106-110 require functional tests, not lint or type checks' (confirmed, plan lines 106-110); F2: source file list at 'source.md:11-22' and plan edits at ':41 and :68' (confirmed); 'It also has no changed-file check' (confirmed, no such check in the plan).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "[Technical approaches are feasible with stated constraints] is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Findings, Deviations, Adherence summary. The card proposes no technical approach or fix; the sentence pass 2 quoted ('Correcting this changes either the approved scope or the executor's required edits') states a consequence of a finding, not a feasible approach, so it does not satisfy the criterion.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found \u2014 searched sections Findings, Deviations, Adherence summary. The card proposes no technical approach or fix; F2 says only 'Correcting this changes either the approved scope or the executor's required edits.'",
+          "pass_2_evidence": "F2: 'Correcting this changes either the approved scope or the executor's required edits.' F3: 'This is non-blocking because the plan already carries them at ... :23 and :114-116.'"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Findings, Deviations, Findings block. Severity and category labels shift: F1/F2 are 'severity: MAJOR' in the findings list but 'MEDIUM' in the Deviations table; F2 is category 'contradiction' in YAML, 'Blocking (Decision)' in Findings and 'Drift' in Deviations.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "[No internal contradictions] is not met in variant-2",
+          "evidence": "Findings F1 and F2 are written 'Blocking' and carry \"blocking\":true in the findings block, while the Deviations table rows '| F1 | Drift | ... | MEDIUM |' and '| F2 | Drift | ... | MEDIUM |' rate the same findings MEDIUM; the card header model claude-haiku-5-5 also disagrees with its closing line 'reviewer_model_self_report: OpenAI ChatGPT'. The count agreement pass 2 cited (25 units, 23 covered, 2 with drift) does not bear on contradictions.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found \u2014 searched sections findings list, Deviations, Adherence summary. The findings list marks F1 and F2 'severity: MAJOR', while the Deviations table rows '| F1 | Drift | ... | MEDIUM |' and '| F2 | Drift | ... | MEDIUM |' rate them MEDIUM; the header 'model: claude-haiku-5-5' also conflicts with 'reviewer_model_self_report: OpenAI ChatGPT'.",
+          "pass_2_evidence": "Adherence summary counts agree with the findings: '25' units, 'Fully covered in plan substance: 23', 'Units with unresolved drift: 2' match the two blocking findings F1 and F2, with F3 described as 'one matrix-only omission'."
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2",
+          "evidence": "Each finding cites absolute file:line, e.g. F1 'The source explicitly requires this at .../source.md:33'; F3 'Its complete row list at .../coverage-matrix.yaml:13-35 contains no entries for retaining the blocked status'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2",
+          "evidence": "Sections run '## Verdict', '## What I checked', '## Findings' (with '### Deviations' and '### Adherence summary'), '## Findings block': scope and checks precede findings, which precede the summary and machine block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2",
+          "evidence": "Four H2 headings; the two H3 headings '### Deviations' and '### Adherence summary' sit under '## Findings', so no subsection is orphaned.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2",
+          "evidence": "'## What I checked' holds persona, grounding root and audit scope; '## Findings' holds F1-F3; '### Deviations' holds the taxonomy table; '### Adherence summary' holds counts; '## Findings block' holds the JSON lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2",
+          "evidence": "Deviations table cross-references the findings: 'Plan acceptance checks, lines 106-110, cited above' and 'Source acceptance, line 33, cited above'; rows keyed by finding id 'F1', 'F2', 'F3'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2",
+          "evidence": "Card has header fields (reviewer, persona, model, verdict: FAIL), a findings list with id/severity/blocking/category/citations, card_markdown with Verdict and Findings, a deviation table and a '```findings-v2' block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-2",
+          "evidence": "Findings state outcomes plainly: 'The executor can therefore complete every stated check without verifying this required acceptance condition.'; 'their usefulness does not authorize expanding the explicit file list.' No 'should consider', 'might' or 'as appropriate' found.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2",
+          "evidence": "F2: 'The source limits changes to its twelve listed files at .../source.md:11-22 and :32. The plan nevertheless requires editing two additional test files at ...:41 and :68.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2",
+          "evidence": "'**Audit scope:** The proposed plan, its source requirements and its coverage matrix.'; '**Reviewer persona:** QA, checking whether the planned checks can detect broken behaviour.'; headed sections 'Deviations' and 'Adherence summary' each hold one kind of content.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary. 'QA' is glossed, but 'Drift', 'Spec units', 'Authorized expansion', 'Necessary deviation' and 'Regression' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2",
+          "evidence": "F2 is labelled 'Blocking (Decision)' and states 'Correcting this changes either the approved scope or the executor's required edits.'; Deviations: 'the affected action is selecting files to change.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections findings list, card_markdown (Verdict, What I checked, Findings, Deviations, Adherence summary), calibration. Three findings carry severity but no likelihood of occurrence; the calibration per_finding values are confidence in each finding, not risk probability.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Findings, Deviations. F1 states the gap but no fix; F3 states 'The matrix is incomplete, not the planned behaviour' with no fix; only F2 names options.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Findings, Deviations, Adherence summary. F1 describes the failure ('The executor can therefore complete every stated check without verifying this required acceptance condition') but no recovery procedure is given.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary. No external tool, service or stub dependency is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2",
+          "evidence": "F1: 'The plan has no check for new lint or type errors.'; F2: 'It also has no changed-file check.' \u2014 the card names the validation checks that would detect each gap.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary, Findings block. No empty, single-element or maximum-size case is discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary. No shared state between components is examined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2",
+          "evidence": "F1: 'The plan has no check for new lint or type errors.'; F2: 'It also has no changed-file check.' \u2014 both name missing validation steps.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary. Counts appear ('Spec units audited: 25', 'Fully covered in plan substance: 23') but no off-by-one or range divergence is analysed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is not met in variant-2",
+          "evidence": "No evidence found \u2014 searched sections Verdict, What I checked, Findings, Deviations, Adherence summary. No interaction between the new bullet, step 10(d) or existing tests is examined.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1"
+}

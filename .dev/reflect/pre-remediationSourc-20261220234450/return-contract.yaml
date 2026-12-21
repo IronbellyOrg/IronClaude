@@ -1,0 +1,170 @@
+contract_version: 1.9.0
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/audit.log
+confidence_calibrated: 0.73
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 0.0
+coverage_pct_union: 0.6522
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements:
+- REQ-1153001
+- REQ-1153002
+unmapped_requirements_union:
+- REQ-1153001
+- REQ-1153002
+- INF-002
+- INF-005
+- INF-006
+- INF-019
+- INF-020
+- INF-021
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class:
+  authorized: 0
+  necessary: 0
+  drift: 0
+  regression: 0
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+input_sha256:
+  tasklist: 51843e1a58403790018d07532e35cbe9ce014a43ad7dac0745cc3e631aaac383
+  spec: b246fd2e94ff3909706430bca00c93a29086e6b3220b3c23d8aa333737f25f20
+input_tree_sha256: 1cb99d1bcc43b22aaa6bb182a7b065bc93f73ae341f47639b8fd21fccab0497e
+input_tree_file_count: 20
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 90
+citations_revalidated: 90
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+- /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/reviewer-cards/reviewer-1-card.yaml
+- /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/reviewer-cards/reviewer-2-card.yaml
+reviewer_briefs_materialized: 2
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/adversarial/adversarial
+adversarial_convergence_score: 0.8
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts:
+  blocking: 1
+  label_high: 0
+  medium: 6
+  note: 3
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+telemetry:
+  wave_durations_ms: null
+  token_usage: null
+  wall_clock_ms: 2303585
+  started_at: '2026-12-20T23:46:23Z'
+  finished_at: '2026-12-21T00:24:46Z'
+  reviewer_models:
+  - claude-sonnet-5-5
+  - claude-haiku-5-5
+  reviewer_personas:
+  - analyzer
+  - qa
+  reviewer_vendors:
+  - anthropic
+  - anthropic
+  degraded_components: []
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  memory_persist_failed: 'partial: last-pass written to the untracked .superclaude store; the tracked docs/memory/reflect deviation-patterns file was not written because it would add an unrelated file to
+    the issue 1153 pull request'
+  verify_blocked: false
+  verify_blocked_reason: null
+  verify_timeout_hit: false
+  verify_flaky_suspected: false
+  handoff_memory_written: false
+  handoff_payload_size_bytes: 0
+  handoff_persist_failed: false
+  type_hierarchy_invoked: false
+  summarize_changes_invoked: false
+  references_extended_info_used: false
+  zero_drop_flag: true
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: null
+  calibration_coverage: 8/8
+  anchor_replaced: false
+  manifest_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  adversarial_status: partial
+  convergence_status: BLOCKED_BY_INVARIANTS
+  unaddressed_invariants:
+  - INV-001
+  - INV-007
+  reviewer_isolation: disabled

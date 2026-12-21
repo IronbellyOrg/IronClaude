@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261220-225028
+plan_path: ./TASK-WF-remediationSourc-20261220-225028.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-pr-submit-grades-codex-security-review-20261220215533/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1327/.dev/reflect/pre-remediationSourc-20261220221040/REREVIEW-FINAL.md
+unresolved: ["Final review left one Medium follow-up (Task 2 acceptance line 46 says every new case fails on the earlier rule; many return None on it too) and two Notes, not repaired", "medium-ids reported 3 unreadable Medium ids of an earlier review; not repaired", "first review was partial (one citation dropped, parsed-sparse coverage); the plan was then repaired and passed a scoped re-review and one final review"]
+supersedes: TASK-WF-remediationSourc-20261220-224745
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 7}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 286f32c8cb1b8950833ce11d0bdfcaf7ac6d19cc5bed8a1f20e1f66a770bfb18

@@ -201,8 +201,11 @@ def run_json(*args: str, env: dict[str, str], cwd: Path | None = None) -> dict:
 
 def git(cwd: Path, *args: str) -> str:
     env = dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
+    # GIT_CONFIG_GLOBAL does not cover git's default excludes file
+    # ($XDG_CONFIG_HOME/git/ignore); a host rule for .claude/settings.local.json
+    # there makes `git add` refuse the file the settings tests track.
     proc = subprocess.run(
-        ["git", "-C", str(cwd), *args],
+        ["git", "-C", str(cwd), "-c", "core.excludesFile=/dev/null", *args],
         capture_output=True,
         text=True,
         env=env,

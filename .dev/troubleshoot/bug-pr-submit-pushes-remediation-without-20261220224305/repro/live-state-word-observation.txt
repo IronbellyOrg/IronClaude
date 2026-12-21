@@ -1,0 +1,18 @@
+Live read-only observation, run in the worktree shell, clock readings taken by the same commands.
+Target: the fork IronbellyOrg/IronClaude only (explicit --repo; origin remote). Reads only. Nothing was pushed, commented or changed.
+
+2026-12-20T23:30:53Z
+  command: gh pr view 1556 --repo IronbellyOrg/IronClaude --json state -q .state | od -c
+  output : 0000000   M   E   R   G   E   D  \n          (the bare word MERGED and a newline, no quotes, no JSON)
+  command: gh pr list --repo IronbellyOrg/IronClaude --state open --limit 1 --json number -q '.[0].number'
+  output : 1563
+  command: ls-remote origin refs/heads/clayphi/issue-1472 > a temporary file (the word git precedes ls-remote in the run)
+  output : exit status 0, 0 bytes (the deleted branch prints nothing without the exit-code option)
+  command: the same with the exit-code option, output discarded
+  output : exit status 2 (no matching ref)
+
+2026-12-20T23:30:58Z
+  command: gh pr view 1563 --repo IronbellyOrg/IronClaude --json state,isDraft,headRefName -q '.state' | od -c
+  output : 0000000   O   P   E   N  \n                 (the bare word OPEN and a newline)
+
+Reading: `gh pr view <N> --repo "$REPO" --json state -q .state` prints the bare word on one line (MERGED for pull request 1556, OPEN for 1563), so a helper that strips the trailing newline and compares to OPEN works on live output. This confirms row 3 on the real deleted branch of pull request 1556 (exit 2 with the exit-code option, 0 and empty without it). Not observed: a CLOSED (not merged) pull request.

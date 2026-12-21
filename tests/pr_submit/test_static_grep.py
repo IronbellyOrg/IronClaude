@@ -1094,3 +1094,81 @@ def test_the_worktree_flag_still_tells_a_person_to_type_it_again_with_resume():
     assert "Type it again with `--resume`: nothing in the run log records it" in (
         _skill_line("| `--worktree <path>` |")
     )
+
+
+# --- Open check before every remediation push (issue 1153)
+
+
+def test_wave6_open_check_bullet_sits_right_after_the_wave6_line():
+    lines = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    starts = [i for i, ln in enumerate(lines) if ln.startswith("- **Wave 6 open check")]
+    assert len(starts) == 1
+    wave6 = next(
+        i for i, ln in enumerate(lines) if ln.startswith("- **Wave 6 (L3 only)")
+    )
+    wave6b = next(i for i, ln in enumerate(lines) if ln.startswith("- **Wave 6b"))
+    assert starts[0] == wave6 + 1 < wave6b
+    assert lines[wave6 + 2].startswith("- **Wave 6 merge guard")
+
+
+def test_wave6_open_check_bullet_names_the_reads_the_helper_and_the_stop():
+    bullet = _skill_line("- **Wave 6 open check")
+    for token in (
+        "pr_open_ok(",
+        '--repo "$REPO" --json state -q .state',
+        'ls-remote origin "refs/heads/$HEAD_BRANCH"',
+        'git -C "$WT" ls-remote origin "refs/heads/$HEAD_BRANCH"',
+        "`pr_not_open`",
+        "`pr_state`",
+        "`remote_branch`",
+        "before push_decision",
+        "Wave 6 fix push",
+        "Branch B",
+        "Wave 8 CI repair push",
+        "step 10(d) of `refs/conflict-mechanical.md`",
+        "zero-edit",
+        "local commit <target_sha>",
+        "no `push_decision`, `push_initiated` or `push_completed` record",
+    ):
+        assert token in bullet, token
+
+
+def test_wave6_open_check_bullet_uses_no_banned_text():
+    bullet = _skill_line("- **Wave 6 open check")
+    for banned in (
+        "--heads",
+        "--exit-code",
+        "merge-guard",
+        "merge_guard",
+        "merge guard",
+        "src/superclaude",
+        "git push",
+        "git add",
+        "git commit",
+        "git merge",
+        "gh api",
+        "the fixes are still in your working tree",
+    ):
+        assert banned not in bullet, banned
+    # every gh command of the bullet keeps the repo pin
+    for cmd in re.findall(r"`(gh [^`]*)`", bullet):
+        assert _repo_scoped(cmd), cmd
+
+
+def test_error_handling_has_a_pr_not_open_row_with_the_three_causes():
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    table = skill.split("## Error Handling", 1)[1]
+    row = next(
+        ln
+        for ln in table.splitlines()
+        if ln.startswith("|") and "reason `pr_not_open`" in ln
+    )
+    for token in (
+        "not `OPEN`",
+        "state cannot be read",
+        "head branch is not on origin",
+        "nothing pushed",
+        "no push record written",
+    ):
+        assert token in row, token
+    assert "gh pr" not in row and "git push" not in row

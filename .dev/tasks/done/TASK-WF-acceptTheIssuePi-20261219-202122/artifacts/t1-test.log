@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/approval-case
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 40 items
+
+tests/issue_pipeline/test_approval_line.py ............................. [ 72%]
+...........                                                              [100%]
+
+============================== 40 passed in 3.18s ==============================
+rc=0

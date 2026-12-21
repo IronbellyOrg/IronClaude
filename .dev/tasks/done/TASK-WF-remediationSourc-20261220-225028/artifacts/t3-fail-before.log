@@ -1,0 +1,4 @@
+current rule: new caller test passes
+earlier rule: new caller test FAILS as expected at test line 272: assert (root["codex_priority"], root["severity_hint"]) == ("P1", "high")
+earlier rule, list_review_threads row of the changed thread: None Medium
+current rule, list_review_threads row of the changed thread: P1 High

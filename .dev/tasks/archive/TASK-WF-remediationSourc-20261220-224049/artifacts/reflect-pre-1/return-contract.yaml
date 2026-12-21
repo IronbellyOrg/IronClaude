@@ -1,0 +1,95 @@
+# sc:reflect return contract (UC-1, mode pre), written 2026-12-20T23:32:19Z by the orchestrating session. Paths are absolute.
+contract_version: "1.9.0"
+status: partial                       # the evidence validator dropped 1 citation (artifacts/evidence-validation.md); the review verdict itself is FAIL (see finding_counts)
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/audit.log
+confidence_calibrated: 0.82           # mean of the three reviewer-card calibrations 0.81, 0.76, 0.89
+escalation_rule_matched: null         # pre-filter (coverage_degraded), no rubric row fired
+onboarding_ran: false
+
+# UC-1
+coverage_pct: 1.0                     # parsed-only: 2 of 2 labelled ids matched
+coverage_pct_union: 0.8182
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-008, INF-009]
+best_practice_grade: 3
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# Input integrity
+input_sha256: {tasklist: 2dac4e6622ca43706d8fb6b6e7820a13d42e299f611e952ee3968e7d168ca904, spec: 934284e7f5264f5714a3fc0480938790cdb3f59a75fa8541bf5d9e3eed1e36ce}
+input_tree_sha256: 0f5383f771e59af77da53cd92a2c9ed7087ff12d50057e4126b9b2b984f16541
+input_tree_file_count: 6
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/artifacts/input-snapshot.yaml
+input_drift_detected: false           # rechecked 2026-12-20T23:27:29Z after the debate: 6 files, 0 drifted
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 32
+citations_revalidated: 32
+citations_dropped: 1
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/reviewer-cards/reviewer-2-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/reviewer-cards/reviewer-3-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full        # three aliases name three distinct gateway models (claude-gw-tier1a, tier1b, tier2)
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded        # the calibrator agent is pinned to claude-gw-tier1b, which also names a reviewer class
+
+# Tier 3 (not requested)
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 2}
+
+# Flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+forced_tier: null
+promotion_action: not-applicable
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: gateway environment (alias variables name claude-gw-* models; rule D4)
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  reviewer_models: [sonnet, haiku, opus]
+  reviewer_personas: [analyzer, qa, refactorer]
+  degraded_components: [env-aliases-single-vendor, calibrator-class-collision]
+  fallback_path: null
+  verification_ran: false
+  metrics_export: skipped (metrics.json and runs.jsonl not written by this run)

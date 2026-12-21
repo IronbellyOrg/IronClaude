@@ -1,0 +1,9 @@
+FAILS-ON-EARLIER-RULE    security-layout P0 (want P0): earlier rule gave None
+FAILS-ON-EARLIER-RULE    security-layout P1 (want P1): earlier rule gave None
+FAILS-ON-EARLIER-RULE    security-layout P2 (want P2): earlier rule gave None
+FAILS-ON-EARLIER-RULE    security-layout P3 (want P3): earlier rule gave None
+FAILS-ON-EARLIER-RULE    quote-first-line (want None): earlier rule gave 'P1'
+FAILS-ON-EARLIER-RULE    inline-code first line (want None): earlier rule gave 'P1'
+FAILS-ON-EARLIER-RULE    carriage-return marker (want P1): earlier rule gave None
+FAILS-ON-EARLIER-RULE    trailing-space marker (want P1): earlier rule gave None
+cases the earlier rule got wrong: 8 of 8

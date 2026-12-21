@@ -1,0 +1,44 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/impact/return-contract.yaml
+input: {mode: symbols, symbols: [pr_head_ok, HALT_REASONS], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: mcp
+  index_state: stale
+  checked_at: 2026-12-20T23:39:48Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1153
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153
+  worktree_relation: own
+advisory: false
+degraded: [graph:stale]
+symbols:
+  - {name: pr_head_ok, file: src/superclaude/pr_submit/fsm.py, start_line: 665, end_line: 689, mapped_by: name, prod: {shown: 0, total: 0}, test: {shown: 15, total: 15}, unknown: {shown: 0, total: 0}, transitive: {count: 3, depth: 2}, truncated: false}
+  - {name: HALT_REASONS, file: src/superclaude/pr_submit/conflicts.py, start_line: 151, end_line: 178, mapped_by: name, prod: {shown: 0, total: 0}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+ambiguous: []
+unmapped_files: []
+dependents:
+  - {symbol: pr_head_ok, caller: test_head_binding_reads_the_named_folder, file: tests/pr_submit/test_worktree_binding.py, def_line: 76, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_unpublished_commit_in_the_named_folder_breaks_the_binding, file: tests/pr_submit/test_worktree_binding.py, def_line: 89, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_head_binding_matches_pr_head, file: tests/pr_submit/test_pre_pr_checks.py, def_line: 143, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_head_binding_requires_exact_branch, file: tests/pr_submit/test_pre_pr_checks.py, def_line: 153, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_head_binding_rejects_local_commit_ahead_or_behind, file: tests/pr_submit/test_pre_pr_checks.py, def_line: 159, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_head_binding_fails_closed_on_missing_or_detached_branch, file: tests/pr_submit/test_pre_pr_checks.py, def_line: 164, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_head_binding_fails_closed_on_bad_commit_ids, file: tests/pr_submit/test_pre_pr_checks.py, def_line: 173, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: test_head_binding_cross_repo_rule, file: tests/pr_submit/test_pre_pr_checks.py, def_line: 180, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: head_check, file: tests/pr_submit/test_conflict_e2e.py, def_line: 203, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: pre_push_guard, file: tests/pr_submit/test_conflict_e2e.py, def_line: 309, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: pr_head_ok, caller: start_tier2_cycle, file: tests/pr_submit/test_conflict_e2e.py, def_line: 777, call_site_line: null, resolution: def-line, partition: test, hop: 2, source: impact}
+  - {symbol: pr_head_ok, caller: run_tier1_sync_cycle, file: tests/pr_submit/test_conflict_e2e.py, def_line: 522, call_site_line: null, resolution: def-line, partition: test, hop: 2, source: impact}
+  - {symbol: pr_head_ok, caller: test_x3_tier2_merge_with_a_scripted_resolution, file: tests/pr_submit/test_conflict_e2e.py, def_line: 888, call_site_line: null, resolution: def-line, partition: test, hop: 2, source: impact}
+dependents_omitted: 5
+call_sites: {verified: 0, unresolved: 0, dropped: 0, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: []

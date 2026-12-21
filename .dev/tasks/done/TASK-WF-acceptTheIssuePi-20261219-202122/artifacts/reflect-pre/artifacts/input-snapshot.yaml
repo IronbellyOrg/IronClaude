@@ -1,0 +1,7 @@
+input_tree_sha256: pending-computed-from-file_list
+file_list:
+  - path: ../../source.md
+    sha256: dc1ec923fe663f25b1fab273bc5688d589139b1e3a22329be206a20062846b94
+  - path: ../../TASK-WF-acceptTheIssuePi-20261219-202122.md
+    sha256: ac9c8ac794ba8e30d6190961a805c4ee2f7fecc238aa3362576d3ea7641d5174
+file_count: 2

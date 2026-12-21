@@ -123,26 +123,52 @@ def test_projection_over_the_recorded_comments_has_every_field_with_its_type() -
 # --- the exact forms -----------------------------------------------------------
 
 
-def test_matches_approval_line_only_for_the_two_exact_forms() -> None:
-    bodies = [
+def test_matches_approval_line_for_the_two_forms_in_any_case_and_trimmed() -> None:
+    short = [
         "approved",
-        LONG,
+        "Approved",
+        "APPROVED",
+        " approved\n",
         "approved\n",
         "approved ",
         " approved",
+        "\tApproved\r\n",
+    ]
+    long_ = [
+        LONG,
+        LONG.replace("approved", "Approved", 1),
+        LONG.replace("approved", "APPROVED", 1),
+        LONG + "\n",
+        "  " + LONG.replace("approved", "Approved", 1) + "\r\n",
+    ]
+    no = [
         "> approved",
         f"> {LONG}",
         "I approved this",
-        LONG + "\n",
+        "approved, thanks",
+        "not approved",
+        "approved\napproved",
         LONG + " x",
-        "Approved",
+        LONG.replace(H, H.upper()),  # the hash stays lower-case hex
+        LONG.replace(RID, RID.upper()),
+        LONG.replace("plan-sha256", "Plan-sha256"),
+        "",
+        "  \n",
         None,
     ]
-    rows = project(bodies)
-    assert [r["matches_approval_line"] for r in rows] == [True, True] + [False] * 10
-    assert rows[0]["approval_form"] == "short" and rows[1]["approval_form"] == "long"
-    assert rows[1]["approval_record_id"] == RID and rows[1]["approval_hash"] == H
-    assert all(r["approval_record_id"] is None for i, r in enumerate(rows) if i != 1)
+    rows = project(short + long_ + no)
+    n_short, n_long = len(short), len(long_)
+    assert all(r["matches_approval_line"] for r in rows[: n_short + n_long])
+    assert not any(r["matches_approval_line"] for r in rows[n_short + n_long :])
+    assert [r["approval_form"] for r in rows] == (
+        ["short"] * n_short + ["long"] * n_long + [None] * len(no)
+    )
+    for row in rows[n_short : n_short + n_long]:
+        assert row["approval_record_id"] == RID and row["approval_hash"] == H
+    assert all(
+        r["approval_record_id"] is None and r["approval_hash"] is None
+        for r in rows[:n_short] + rows[n_short + n_long :]
+    )
 
 
 def test_the_plan_marker_is_read_with_its_hash() -> None:

@@ -541,19 +541,27 @@ def test_deleting_an_approving_comment_is_not_a_revocation() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "approved ",
-        " approved",
-        "approved\n",
-        "Approved",
         "approved.",
         "> approved",
         "I approved",
+        "approved, thanks",
+        "not approved",
     ],
 )
-def test_comment_text_that_is_not_exactly_an_approval_form_never_approves(
+def test_comment_text_that_is_not_an_approval_form_never_approves(
     text: str,
 ) -> None:
     assert not run([plan_reply(10, 0), approving(11, 2, text)]).comment.accepted
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["approved ", " approved", "approved\n", " approved\n", "Approved", "APPROVED"],
+)
+def test_the_short_form_in_any_case_with_surrounding_whitespace_approves(
+    text: str,
+) -> None:
+    assert run([plan_reply(10, 0), approving(11, 2, text)]).comment.accepted
 
 
 # --- Status move and host-login flags ------------------------------------------

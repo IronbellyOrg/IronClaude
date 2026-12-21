@@ -10,6 +10,7 @@ release_pipeline:
   parent: <candidate issue>
   promotion_pr: <url>
   fix_prs: <list>
+  tests: <fast | full>: <patch release, minor or major release, no release tag, the --tests override, or the mode of the open parent; null when testing was never reached>
   verdict: <testing verdict>
   issues_filed: <list>
   release_pr: <url>

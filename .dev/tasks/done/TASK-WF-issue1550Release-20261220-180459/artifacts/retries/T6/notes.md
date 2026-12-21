@@ -1,0 +1,4 @@
+9a3168a19c54fa36da80667c6c63268e7d2cbcbf
+A1 r1-1 F1.1 note docs/developer-guide/release-procedure.md:3 ac=scope n,n,n,n the file says to run /sc:release-pipeline "without arguments"; still true (the option is optional) and the file is not on the approved list, so it is left alone
+A1 r1-1 F1.2 note docs/testing/release/a6-baseline.md:27 ac=scope n,n,n,n the 11/11 line-number edit is outside decision D1's list; it is covered by the coordinator decisions msg_208750bca033 and msg_8610062eeaf8's standing approval, recorded in artifacts/comparison-note.md; the pull request names the file
+A1 r1-1 F1.3 note ./artifacts/retries/T6/prompt-1-1.md ac=scope n,n,n,n the review prompt that was sent replaced the two long diffs of the routing guide and its byte copy with a short pointer (git diff of the same start sha, and cmp); the saved prompt file keeps the full diffs, so the saved file is template-exact and the sent one was shorter at those two places

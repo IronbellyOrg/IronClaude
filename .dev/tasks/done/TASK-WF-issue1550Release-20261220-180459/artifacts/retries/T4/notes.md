@@ -1,0 +1,3 @@
+5579322f6571cfd135ea051e99417173b59ea4bb
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-release-testing-protocol/SKILL.md:86 ac=scope n,n,n,n the fast-mode sentence at SKILL.md:92 covers the stops its paragraph lists (ESCALATE, two failed fix rounds, REFUSE pass_cap, a waiver), not the Wave 4 stop for rows with no evidence; that stop's waiver option stays true for a non-safety owner-added row (refs/record.md:28)
+A1 r1-1 F1.2 note src/superclaude/skills/sc-release-testing-protocol/SKILL.md:92 ac=scope n,n,n,n the sentence says fast-mode questions offer new evidence or dropping the candidate instead of waiving; an owner-added row with Safety: no can still be waived in fast mode; plan wording, graded minor (N2) in the plan review

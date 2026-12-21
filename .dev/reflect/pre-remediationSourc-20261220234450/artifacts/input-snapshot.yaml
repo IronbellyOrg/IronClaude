@@ -1,0 +1,43 @@
+input_tree_sha256: 1cb99d1bcc43b22aaa6bb182a7b065bc93f73ae341f47639b8fd21fccab0497e
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261220-234135/TASK-WF-remediationSourc-20261220-234135.md
+    sha256: 51843e1a58403790018d07532e35cbe9ce014a43ad7dac0745cc3e631aaac383
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261220-234135/source.md
+    sha256: b246fd2e94ff3909706430bca00c93a29086e6b3220b3c23d8aa333737f25f20
+  - path: .dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/repro/live-merged-pr-observation.txt
+    sha256: 37e762e61bde8bd1ec389223686eb13eac39f56e4f98277c34fdc3d88322f3d6
+  - path: docs/developer-guide/pr-submit-merge-guard.md
+    sha256: 57892cebddb023080569247afb3bbc12a5f959cd5a877731be4ee9fb7dca1928
+  - path: src/superclaude/pr_submit/conflicts.py
+    sha256: 40f7c6c4f7e1c54d2642436d05057aca434d37bd79958bb9567441bfefc8ae0e
+  - path: src/superclaude/pr_submit/fsm.py
+    sha256: 2cfd296a5a9c9e6376c143aa135ff52ec9b12264a4c0fc95b7429b240c344ffb
+  - path: src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+    sha256: 6e3febe371b91fdaf26ef4e2dcf7578d5cc20f763c65d3c873a12d2a954b3b80
+  - path: src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md
+    sha256: a76fbfb5707382cccde6955eb591275fc685f037786eb149af0cb41e705cdf55
+  - path: src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md
+    sha256: 46cf91c56878533d4d10232816696cfdd212fa929ab5220e036b33be03c9bf9a
+  - path: src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md
+    sha256: c0a77b1b6192d5232ceafeea3bc8b8109cd4a397969cce7f82799b6687ede276
+  - path: tests/pr_submit/test_conflict_e2e.py
+    sha256: 7f4563d6ec32d0ca2d00b2609867bbc353c375dc669ed8824c5b992edccf5d8e
+  - path: tests/pr_submit/test_conflict_scripts.py
+    sha256: 40b5508986bee8b5e90bb4663779b1f192b01fa3d451ff3ce99b7a0db696e923
+  - path: tests/pr_submit/test_conflict_sync_protocol.py
+    sha256: 1720800bf45881b98b565b876baeff31da2e2fd1828daa67c32884d667263b29
+  - path: tests/pr_submit/test_conflicts_core.py
+    sha256: 3a39d9ef888635788a246d06119ffef0ba208105173d8a823f92e8afe3a4e4f8
+  - path: tests/pr_submit/test_merge_guard_protocol.py
+    sha256: d4cd999abc3ab57f7eb6dccf4d705af48b833854e3d18240d9740d19f07f6982
+  - path: tests/pr_submit/test_merge_guard_scenarios.py
+    sha256: bca5070b8b9908fc8650e67df8d15f9235f0f8533319c1acc922e8a57422fd5b
+  - path: tests/pr_submit/test_pre_pr_checks.py
+    sha256: 704b4ea89ddce265c3bc651bdc993075445b96063377574932ed24eef480a022
+  - path: tests/pr_submit/test_static_grep.py
+    sha256: 12069d2abef3bb76dcf119a9be8db59641170fb982b7abb1bdce5e92b764ba3e
+  - path: tests/skills/test_post_release_resolve.py
+    sha256: 41c6706cb3a6e20ba624eee71830f4cc86a9b1c43d16a08efbeaf3612a005497
+  - path: tests/skills/test_worker_contract.py
+    sha256: 23c80a2e2675c2f425771cd8cbb2982941ef266bcc524e246b2411bb233beafd
+file_count: 20

@@ -1,0 +1,36 @@
+{
+ "variant-1": {
+  "RC": 0.5,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant_score": 0.85,
+  "matched_bullet_lines": [
+   26,
+   27,
+   32,
+   33
+  ],
+  "claims": 5,
+  "concrete": 45,
+  "vague": 0,
+  "refs": 11
+ },
+ "variant-2": {
+  "RC": 0.25,
+  "IC": 0.6667,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant_score": 0.691667,
+  "matched_bullet_lines": [
+   32,
+   33
+  ],
+  "claims": 3,
+  "concrete": 15,
+  "vague": 0,
+  "refs": 9
+ }
+}

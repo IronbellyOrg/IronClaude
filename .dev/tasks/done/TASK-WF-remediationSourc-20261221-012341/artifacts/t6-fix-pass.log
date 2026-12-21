@@ -1,0 +1,6 @@
+--- fix pass: mode 755 restored on the two scripts the three mode tests name (the recorded mode is 755)
+
+============================== 16 passed in 0.64s ==============================
+--- settings test with an empty config dir (the machine-wide ignore file ignores settings.local.json)
+
+============================== 1 passed in 0.67s ===============================

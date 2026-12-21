@@ -1,0 +1,22 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261221-002142
++slug: TASK-WF-remediationSourc-20261221-012341
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -123,4 +123,10 @@
+ - `uv run pytest tests/hooks/test_pragmatic_subagent.py -q` passes (or skips with the node-missing reason when node is not installed, which the task result states).
+ - `uv run pytest tests/commands/test_plain_language_rule.py tests/commands/test_sweep_command.py tests/cli/test_ask_format.py tests/skills/test_review_severity_rule.py tests/skills/test_review_severity_mapping.py tests/skills/test_review_prompt_overrides.py tests/skills/test_release_testing_step_files.py tests/skills/test_workflow_remediation.py -q` passes, so every test that reads `pragmatic.md` as text is still green.
+ - `make sync-dev`, `make verify-sync` and `make lint` pass; `.claude/output-styles/` holds the regenerated copies and none of it is staged.
++- `git status --short`, ignoring `.dev/`, caches, the `.claude/` copies and the test log, lists only `src/superclaude/output-styles/pragmatic.md`, `src/superclaude/output-styles/pragmatic-helper.md`, `tests/cli/test_pragmatic_helper.py`, `tests/commands/test_pragmatic_plain_english.py` and `tests/hooks/test_pragmatic_subagent.py`.
++- `uv run mypy` on `tests/cli/test_pragmatic_helper.py`, `tests/commands/test_pragmatic_plain_english.py` and `tests/hooks/test_pragmatic_subagent.py` reports no error on any line that `git diff -U0` shows as added in those files.
+ - The full suite `make test` passes. It is long: run it in the background with its output in `./artifacts/t6-make-test.log` and poll that log until it ends; the log's last lines show the pass count and no failure.
++
++## Pull request note
++
++For the submit step, put this sentence in the pull request body: the troubleshoot report behind this change is partial only because one side citation (`ib_agent_core.md:745`) was dropped, and every citation the fix rests on was verified.

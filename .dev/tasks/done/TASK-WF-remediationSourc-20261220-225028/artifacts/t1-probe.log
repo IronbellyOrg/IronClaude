@@ -1,0 +1,23 @@
+ok   live P1: got='P1' want='P1'
+ok   live P0: got='P0' want='P0'
+ok   live P3: got='P3' want='P3'
+ok   fixture heading no emoji: got='P2' want='P2'
+ok   first line ordinary: got='P2' want='P2'
+ok   CR marker: got='P1' want='P1'
+ok   trailing space marker: got='P1' want='P1'
+ok   no badge: got=None want=None
+ok   two badges: got=None want=None
+ok   mismatch: got=None want=None
+ok   P4: got=None want=None
+ok   quote in security layout: got=None want=None
+ok   quote first line: got=None want=None
+ok   backticks: got=None want=None
+ok   fence: got=None want=None
+ok   four spaces: got=None want=None
+ok   later paragraph: got=None want=None
+ok   marker without heading: got=None want=None
+ok   heading without marker: got=None want=None
+ok   no line after heading: got=None want=None
+ok   intro line first: got=None want=None
+ok   not a string: got=None want=None
+failures: 0

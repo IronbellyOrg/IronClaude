@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261221-003117
+plan_path: ./TASK-WF-remediationSourc-20261221-003117.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-pr-submit-pushes-remediation-without-20261220224305/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1153/.dev/reflect/pre-remediationSourc-20261220234450/re-review-final/REPORT.md
+unresolved:
+  - "reflect_status records the final review of the placed plan (verdict PASS, scope: changed lines plus dependencies). The full first review is .dev/reflect/pre-remediationSourc-20261220234450/REPORT.md (verdict FAIL: 1 blocking and 6 Medium findings, all repaired by Wave 4R; reviewer identity was requested-pinned, not verified)."
+  - "Notes left unrepaired by design (first review): M8 coverage-matrix rows for source.md lines 48-50 and 57 (no plan change); M9 Task 6 wording of the fake gh state read; M10 Task 3 placement wording."
+  - "Notes of the final review: F1 Task 5 acceptance names test_worker_contract.py keys but its body does not say to edit that file; F2 make lint checks lint only, not types; F3 which check owns a merge or sync Branch B re-drive."
+supersedes: TASK-WF-remediationSourc-20261221-002610
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 1e8955d293bf50263fb8fdc223e06741ad834e9d9b9e0a35ed5f8168ea7f8dca
