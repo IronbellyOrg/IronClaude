@@ -1,0 +1,35 @@
+handle: term_068973ec-6be7-4e75-8b4d-1f6544c51b1d
+status: running
+source: screen
+cursor: 1877
+oldest cursor: 0
+latest cursor: 1877
+
+  - /sc:help: List the SuperClaude commands and skills installed here, show the six process levels, and point to the
+    routing guide
+  Skills
+  Nothing installed at ~/.claude/skills/.
+  Project-local
+  Nothing installed at .claude/commands/ and .claude/skills/ in this project.
+  Plugin install
+  Skipped: CLAUDE_PLUGIN_ROOT isn't set.
+  ---
+  Routing guide not found. pipx/pip install: run superclaude update. Plugin install: update the SuperClaude plugin.
+  Until then, recommendations do not use the routing guide.
+  The guide also uses two Claude Code built-in commands: /code-review (bug review of your changes) and /security-review
+  (security review). They come with Claude Code and are not files in your install.
+  ---
+  - Full workflows, in order, with required flags: no routing guide was found. pipx/pip install: run superclaude update,
+    which installs it at ~/.claude/HOW-WE-WORK.md. Plugin install: update the SuperClaude plugin.
+  - Not sure which tool fits your job: run /sc:recommend "<what you want to do, and why>".
+  - Options for one command: read its file. Installed /sc: commands are at $HOME/.claude/commands/sc/<name>.md.
+    Project-local commands are under .claude/commands/. Plugin commands are at ${CLAUDE_PLUGIN_ROOT}/commands/<name>.md.
+    Inside an IronClaude checkout, read src/superclaude/commands/<name>.md under the repository root.
+  /sc:help is the only SuperClaude file installed, and there's no routing guide. That means /sc:recommend and the other
+  commands aren't installed, so the install looks incomplete. Running superclaude install (or superclaude update) should
+  add the rest.
+✻ Baked for 32s · done 10:12 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)                                           ✔ Update installed · restart to apply

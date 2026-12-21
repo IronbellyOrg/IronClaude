@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/adversarial/merged-output.md
+  convergence_score: 0.9167
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/adversarial/adversarial
+  status: partial
+  base_variant: reviewer-1-analyzer-sonnet
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - "INV-001 (HIGH): A5 Part 2 and G06 Step 5 get no --path-first ../bin, so their sessions would run the real logged-in gh and git with permission prompts off (merged row 12)"
+  notes: "Debate ended BLOCKED_BY_INVARIANTS (convergence 11/12 = 0.9167 met the 0.80 threshold, but one HIGH invariant stays unaddressed); S-002 (severity label convention) unresolved. Merge applied 9/9 planned changes (merge-log.md)."

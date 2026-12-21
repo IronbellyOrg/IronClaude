@@ -1,0 +1,34 @@
+handle: term_315cd76d-ab53-4f59-99b4-068a4514800b
+status: running
+source: screen
+cursor: 1356
+oldest cursor: 0
+latest cursor: 1356
+
+  - /sc:help: List the SuperClaude commands and skills installed here, show the six process levels, and point to the
+    routing guide
+  Skills
+  Nothing installed at ~/.claude/skills/.
+  Project-local
+  Nothing installed at .claude/commands/ and .claude/skills/ in this project.
+  (Claude Code wasn't loaded with SuperClaude as a plugin, so there's no plugin group.)
+  Process levels
+  Routing guide not found. pipx/pip install: run superclaude update. Plugin install: update the SuperClaude plugin.
+  Until then, recommendations do not use the routing guide.
+  Built-ins
+  The guide also uses two Claude Code built-in commands: /code-review (bug review of your changes) and /security-review
+  (security review). They come with Claude Code and are not files in your install.
+  Next steps
+  - Full workflows, in order, with required flags: there's no routing guide installed. Run superclaude update (pipx/pip)
+    or update the SuperClaude plugin, which should place it at ~/.claude/HOW-WE-WORK.md.
+  - Not sure which tool fits your job: /sc:recommend "<what you want to do, and why>".
+  - Options for one command: read its file. Installed /sc: commands are at $HOME/.claude/commands/sc/<name>.md,
+    project-local commands are under .claude/commands/, and plugin commands are at
+    ${CLAUDE_PLUGIN_ROOT}/commands/<name>.md.
+  Only /sc:help is installed, so /sc:recommend isn't available yet. It looks like the install didn't finish. Running
+  superclaude install (or superclaude update) should add the rest of the commands and the guide.
+✻ Brewed for 23s · done 11:31 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

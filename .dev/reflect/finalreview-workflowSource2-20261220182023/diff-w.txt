@@ -1,0 +1,8 @@
+6c6
+< slug: TASK-WF-workflowSource2-20261220-181213
+---
+> slug: TASK-WF-workflowSource2-20261220-181924
+102c102
+< - The reuse entries of those tiers (G01 Step 5, G02 Step 3, G04 Step 3, G17 Step 4 hold only a `reuse:` line, which `run-test.sh` reports `NOBLOCK` and leaves to the session; D-006): after `LIVE ready` and again after every later `ready` (each one empties `/tmp`), one `check` per reused block, with the workspace's real HOME and never inside `run-test.sh` (G01 Step 16 compares `/tmp/d05/real.cksum` with the real `~/.claude`), so the folders the live parts use exist.
+---
+> - The reuse entries of those tiers (G01 Step 5, G02 Step 3, G04 Step 3, G17 Step 4 hold only a `reuse:` line, which `run-test.sh` reports `NOBLOCK` and leaves to the session; D-006): after `LIVE ready` and again after every later `ready` (each one empties `/tmp`), one `check` per reused block, with the workspace's real HOME and never inside `run-test.sh` (G01 Step 16 compares `/tmp/d05/real.cksum` with the real `~/.claude`), so the folders the live parts use exist; G04 Step 3 is skipped when G02 Step 3 ran in the same pass, because both make `/tmp/d06` and the D06 block refuses an existing folder (R1:F1).

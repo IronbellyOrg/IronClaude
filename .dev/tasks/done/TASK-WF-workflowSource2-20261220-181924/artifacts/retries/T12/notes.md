@@ -1,0 +1,5 @@
+2e8cdcc9ce861bcd1a32cc3027fa36a4c55d6315
+A1 r1-1 note .dev/issues/1479/proof/run3/07-g01-evidence.txt ac=T12.AC1 the evidence read of the G01 scripted tiers used a wrong path from the proof driver; reread at the real path, re-review marked F1.2 and F2.1 resolved
+A2 r2-1 note .dev/issues/1479/proof/README.md:26 ac=T12.AC2 the plan wording 'LIVE idle after each send' does not fit the two first-run answers of G01 Step 8, which end LIVE blocked by design; recorded as a deviation in the proof README, not a script defect
+A2 r2-1 note .dev/issues/1479/proof/run3/07b-g01-evidence-outputs.txt:1 ac=T12.AC1 the last open finding asked for the scripted-tier outputs read against the expected results; resolved by evidence (07b and README), not by another attempt (Clay's review cap: no wrong result in ordinary use)
+note: the three step files and 3 lines of live-session.sh (open registers the folder) changed during this task because the live runs showed defects, see .dev/issues/1479/proof/defects-found.md

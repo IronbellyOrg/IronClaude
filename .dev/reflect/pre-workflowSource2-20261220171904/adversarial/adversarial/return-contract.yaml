@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-workflowSource2-20261220171904/adversarial/merged-output.md
+  convergence_score: 1.0
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-workflowSource2-20261220171904/adversarial/adversarial
+  status: success
+  base_variant: reviewer-1-analyzer-sonnet
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []
+  notes: "CONVERGED 13 of 13 after Round 2; invariant probe 0 HIGH UNADDRESSED (MEDIUM INV-003, INV-004, INV-008 folded into the merged rows 6, 9, 11); base chosen by tiebreaker level 1 (debate points 6 to 3; combined 0.7365 against 0.7131); merge applied 12 of 12 changes (merge-log.md)."

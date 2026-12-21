@@ -1,0 +1,16 @@
+# T12 part 1 after: active version unchanged
+$ coder templates versions list VSCode-AIDev02-Staging (after)
+NAME                            CREATED AT            CREATED BY  STATUS     ACTIVE  
+precious_willis62               2026-12-17T03:10:18Z  ryan        Succeeded          
+stg-35c13f457b94-49965437255-1  2026-12-17T03:11:06Z  ryan        Succeeded          
+stg-35c13f457b94-49969847578-1  2026-12-17T03:42:56Z  ryan        Succeeded  Active  
+stg-5afaa2037c38-50453431383-1  2026-12-19T06:17:20Z  ryan        Succeeded          
+stg-85cb8f4683c3-50503702027-1  2026-12-19T15:15:56Z  ryan        Succeeded          
+$ coder list (after)
+WORKSPACE               TEMPLATE                STATUS   HEALTHY  LAST BUILT  CURRENT VERSION                   OUTDATED  STARTS AT  STOPS AFTER  
+  clay/rt-staging-1478  VSCode-AIDev02-Staging  Started  true     4m          stg-85cb8f4683c3-50503702027-1    true                 1d           
+$ coder ssh clay/rt-staging-1478 -- sed -n s/^git_sha=//p /etc/aidev02/ironclaude-provenance
+85cb8f4683c3ce3a127635eb722e82a5af2fd3c6
+$ gh api repos/IronbellyOrg/IronClaude/commits/staging --jq .sha
+85cb8f4683c3ce3a127635eb722e82a5af2fd3c6
+run file: 0 handles

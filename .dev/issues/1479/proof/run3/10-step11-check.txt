@@ -1,0 +1,7 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-11.sh   # the shell part of D05 Step 11
+cd /tmp/d05/proj && cksum src/utils/timefmt.py src/report/*.py | diff /tmp/d05/proj.cksum - && echo fixture-unchanged
+git status --porcelain --untracked-files=all; echo "status exit=$?"
+fixture-unchanged
+status exit=0
+LIVE check exit=0
+exit=0

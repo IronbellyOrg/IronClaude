@@ -1,0 +1,3 @@
+$ live-session.sh send ... --line ''   # first-run security notes: Enter
+LIVE blocked terminal=term_068973ec-6be7-4e75-8b4d-1f6544c51b1d reason=agent-trust-workspace screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/g01-3-step8-screen-3.txt
+exit=1

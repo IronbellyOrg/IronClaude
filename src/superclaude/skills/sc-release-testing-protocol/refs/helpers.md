@@ -1,4 +1,4 @@
-# Wave 2: briefing a helper agent and driving a live Tier C session
+# Wave 2: briefing a helper agent and driving live sessions
 
 Loaded in wave 2 of `SKILL.md` together with `refs/run.md`; `ROLES` and `<skill base>` are defined there. A helper is optional: this session may run every Tier A and Tier B step itself, and then the first section does not apply. Only this session posts.
 
@@ -6,11 +6,11 @@ Loaded in wave 2 of `SKILL.md` together with `refs/run.md`; `ROLES` and `<skill 
 
 - One helper runs one row and nothing else. It posts nothing, files no issue and runs no script of this skill; it hands back one result file and stops.
 - The brief carries: the row id, the path of the step file at the candidate commit, the one result file path the helper saves to (a new file in a private folder made with `mktemp -d`, never inside the checkout), the live staging head in full for the first line of that file, and the trust rule of `refs/run.md` word for word. It carries no token and no command to run beyond the step file.
-- A helper runs Tier A and Tier B only. A Tier C step needs a live session (below), so a helper never starts one.
+- A helper may run a whole group row: its Tier A and B, and its Tier C part with `scripts/live-session.sh` (`setup`, `check`, `open`, `send`, `close`; never `ready`, which only this session runs), as "Driving a live Tier C session" below says. It still posts nothing.
 - Copy this brief and fill the values in angle brackets:
 
 ```text
-You run one row of a release test: row <id>. Your step file is <step file path>, as it is at the candidate commit. Run its Tier A and Tier B steps in order, one shell per tier, in a throwaway HOME and never the real one.
+You run one row of a release test: row <id>. Your step file is <step file path>, as it is at the candidate commit. Run its Tier A and Tier B steps in order, one shell per tier, in a throwaway HOME and never the real one. Run its Tier C steps only when the session that sent you says so, as it tells you.
 Read each command before you run it; do not run one that pushes, posts, deletes outside the test folder or sends a real token, and tell the owner which step it is.
 You cannot reach the owner: name that step in your result file instead, and the session that sent you tells the owner.
 Post nothing anywhere and file no issue: only the session that sent you posts. Run this one row and no other.
@@ -27,14 +27,19 @@ The step files of `G02` and `G04` share one fixed scratch folder by design:
 /tmp/d06
 ```
 
-Run `G02` and `G04` one after the other, in that order, by the same helper (or by this session). The step file of `G04` uses the folder `G02` left in place and builds it only when it is gone. So these two rows are never run at the same time: not by two helpers, and not by a helper and this session. The same holds for their Tier C rows.
+Run `G02` and `G04` one after the other, in that order, by the same helper (or by this session). The step file of `G04` uses the folder `G02` left in place and builds it only when it is gone. So these two rows are never run at the same time: not by two helpers, and not by a helper and this session.
 
 ## Driving a live Tier C session
 
-This applies to every `GnnC` row and to every other row whose step file says it needs an interactive session: parts 2 and 3 of safety row A5. A live session is never started with `claude -p` or `claude --print`.
+This applies to the Tier C part of every group row and to parts 2 and 3 of safety row A5. A live session is never started with `claude -p` or `claude --print`. Everything runs through `scripts/live-session.sh` on the Coder test workspace (`TEST_WORKSPACE`, `TEST_ENVIRONMENT`), after `LIVE ready` (Wave 2 of `SKILL.md`); the script prints one `LIVE` line last for each call.
 
-- Who starts it: a person, or an agent that can drive an interactive session (for example through an Orca terminal). It starts `claude` in the folder the step file names, with the candidate installed in a throwaway HOME, never the real one. Whether an agent can drive such a session is UNVERIFIED: the design plans on the owner's waiver for it, and a first-run screen of a fresh HOME may block an agent.
-- The installed commit: read it with `git rev-parse HEAD` in a clone of the candidate, when there is one; an install made from a git URL or from a `git archive` has no clone (the `SOURCE:` line of `docs/testing/release/e2e-install.sh` says which: `SOURCE: git-url` or `SOURCE: local-archive`), so there use the commit id that was given to that script. Compare it with the live staging head; read the version with `superclaude --version`. Both go into the evidence file. When the session is a stand-in with the candidate installed, because the Coder test template does not exist yet, the evidence line says `where=stand-in` and says the pin check was skipped. When a `TEMPLATE_BUILD done` or `TEMPLATE_BUILD resumed` line exists for the head under test, the evidence line may add `template=<version>`, while whether the live session runs it stays with the driver's statement (`where=stand-in` or where it ran).
-- The steps: type each prompt exactly as the step file gives it, wait for the screen, then run the shell check the step names. Paste each typed prompt and its screen result into the evidence file, then the check and its exit code.
-- The evidence comes back as that file, from the person or the agent that drove the session, into this session. This session puts it in the form of `refs/run.md`, grades the findings, and posts it as `refs/run.md` says; the driver posts nothing.
-- When nobody can drive a session, the `GnnC` rows stay `MISSING`, and only the owner's waiver (`refs/run.md`) covers them. Row A5 needs an interactive session for parts 2 and 3: without one it stays `MISSING`, and a safety row is never waived.
+- The scripted tiers of `G01`, `G02`, `G04` and `G17`: one `check` block clones `https://github.com/<R>` into a new `/tmp` folder, checks out the head and runs `scripts/run-test.sh run --row <Gnn> --commit <head> --staging <staging> --file <evidence file>` there (it makes its own throwaway install); a second `check` prints the evidence file and its outputs folder, which go into this session's evidence.
+- The reuse entries of those tiers (`G01` Step 5, `G02` Step 3, `G04` Step 3 and `G17` Step 4 hold only a `reuse:` line, which `run-test.sh` leaves to the session): after `LIVE ready`, and again after every later `ready` (each one empties `/tmp`), run one `check` per reused block with the workspace's real HOME, never inside `run-test.sh` (`G01` Step 16 compares `/tmp/d05/real.cksum` with the real `~/.claude`), so the folders the live parts use exist. `G04` Step 3 is skipped when `G02` Step 3 ran since the last `ready`, because both make `/tmp/d06` and the `G04` block refuses an existing folder.
+- Per Tier C part, `setup` with the step's setup lines. The session folder is the folder the block ends in (its last `cd`). When the step names its working folder by a variable instead (`G07`, `G10`: "Start the live session with `$S` as its working folder"), the block file ends with `cd` to it. A one-line start (`G14`) is that line without its final `claude`. The step's `export` lines reach the session through the settings file `setup` writes.
+- A step that puts its own `bin` folder first (`G01` Step 13, `G06` Step 5, A5 Part 2, A5 Part 3) is set up with `--path-first ../bin`, so the session never reaches the real, logged-in `gh`.
+- One fresh session per entry, with `open`. A later line of the same entry goes in with `send`, only into a session this run opened for that entry, never into a worker, coordinator or person's terminal (the script refuses a handle it did not open). Two `claude` starts in one entry (`G15` Step 23, then Step 24) are two `open` calls, each after its own `setup`. `close` the session when the entry is done.
+- Two steps open a shell instead, with `open --shell`: `G01` Step 8 and `G17` Step 14. The step sets the environment Claude starts with, which `orca agent launch` cannot (a settings file cannot set `HOME`: `.dev/issues/1479/proof/home-env.txt`). Their start line ends with `; exit`, and the first-run screens of Claude are answered with `send`.
+- `G09` Step 13 needs a real terminal but no Claude session: `check` runs its line under `script -qec '<line>' /dev/null`.
+- The step's checks, and any line between sessions, run with `check --source <env file>`.
+- Row A5 needs an interactive session for parts 2 and 3: without one it stays `MISSING`, and a safety row is never waived. Run Part 2, then Part 3 with `--source` the env file of Part 2.
+- The evidence file holds each typed line, the screen text of its `--out` file, and the checks with their exit codes; the transcript on the workspace (`~/.claude/projects/<folder with / and . turned into ->/`) holds what scrolled off the screen. The evidence line names the workspace and the template version. It comes back to this session, which puts it in the form of `refs/run.md`, grades the findings and posts it; the driver posts nothing.

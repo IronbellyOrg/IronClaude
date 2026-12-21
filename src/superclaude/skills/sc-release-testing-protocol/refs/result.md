@@ -13,7 +13,7 @@ Loaded in wave 4 of `SKILL.md`. The fixed shape is `templates/result.md`: copy i
 | `verdict` | the `VERDICT` line of the same report | `PASS`, `FAIL` | `none` before `build` ran |
 | `owner_decision` | the decision word of the `POSTED record #<P> <decision> <sha>` line of `record.sh post`, or `decision=` of an `already_final record` line | `GO`, `NO-GO`, `pending` | `pending` until the record is posted |
 | `record_check` | the whole `RECORD ok` or `RECORD refuse` line of `record.sh check` | that line, `not_run` | `not_run` |
-| `human_open` | the ids of the rows whose Runner line is `human` and whose `ROW <id> MISSING` line is in the report | ids separated by commas | `none` |
+| `human_open` | the ids of the rows whose Runner line is `human` and whose `ROW <id> MISSING` line is in the report, and each `[PERSON]` step reported as not run (for example `G17 Step 8`); such a step changes neither `status` nor the verdict | ids and steps separated by commas | `none` |
 | `escalations` | the text after `ESCALATE` in the same report, copied | that sentence | `none` when no `ESCALATE` line came |
 | `stop` | the `<token>` of a `REFUSE` line that stopped the run (its row says `Yes`; a `No` row is not a stop), or `unset` or `orphan` when a `ROWS` line shows that count above 0 | that code, token or word | `none` |
 | `next` | after a `RECORD ok commit=<sha> version=X.Y.Z parent=<n>` line, the words `the release stage is next for X.Y.Z` (with the `version=` value; no command to type) | those words, `none` | `none`, also after any `RECORD refuse` |

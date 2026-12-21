@@ -1,0 +1,3 @@
+$ live-session.sh send ... --line '<Down arrow>'   # trust screen: move to 'Yes, I trust this folder' and Enter
+LIVE idle terminal=term_068973ec-6be7-4e75-8b4d-1f6544c51b1d screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/g01-3-step8-screen-4.txt
+exit=0

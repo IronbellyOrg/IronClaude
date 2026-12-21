@@ -413,8 +413,8 @@ append_row() {
         <<<"$ROWS_JSON") || refuse gh_failed "jq failed while expanding the catalogue"
 }
 
-# expand_rows: ROWS_JSON = the rows to file (D5.3): Gnn, GnnC when the step file at X holds a
-# Tier C entry, and the cross-cutting rows as they are. Reads only git and the catalogue.
+# expand_rows: ROWS_JSON = the rows to file (D5.3): one row per group, all its tiers, and the
+# cross-cutting rows as they are. Reads only git and the catalogue.
 expand_rows() {
     local cat humans id name covers steps paths safety cx ab c e us=$'\037'
     cat=$(catalogue_rows) || {
@@ -441,16 +441,13 @@ expand_rows() {
             R_ID=$id R_CHECK=$(neutral "$name") R_RUNNER=agent R_ENTRIES=$ab
             R_TIERS="Tier A and Tier B steps, run by an agent"
             R_TESTS="the Tier A and Tier B steps of \`$steps\`, in order, one shell per tier; a pytest folder a step names as covered by C1 is not rerun"
+            if [ -n "$c" ]; then
+                R_RUNNER=live R_ENTRIES=${ab:+$ab$'\n'}$c
+                R_TIERS="Tier A and Tier B steps by the runner, Tier C steps in live sessions on the Coder test workspace"
+                R_TESTS+="; then the Tier C steps, typed into live sessions on the Coder test workspace"
+            fi
             [ "$R_HUMAN" = 0 ] || R_RUNNER=human
             append_row
-            if [ -n "$c" ]; then
-                R_ID="${id}C" R_CHECK=$(neutral "$name (Tier C, live session)") R_RUNNER=live R_ENTRIES=$c
-                R_TIERS="Tier C steps, run in a live Claude Code session"
-                R_TESTS="the Tier C steps of \`$steps\`, typed into a live session of the installed candidate"
-                R_CX=complex
-                [ "$R_HUMAN" = 0 ] || R_RUNNER=human
-                append_row
-            fi
         else
             e=$(step_entries row "$id" <<<"$STEP_TEXT")
             [ -n "$e" ] || refuse no_steps "$steps has no entry '#### row: $id' at $X; nothing was created"

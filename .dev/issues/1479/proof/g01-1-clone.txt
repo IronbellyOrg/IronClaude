@@ -1,0 +1,13 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file clone-g01.sh   # clone block of refs/helpers.md for G01
+H=13d0aa6decc74427697b31170be1458f6255b3c6   # the staging head 85cb8f468 predates the INSTALL scenario of e2e-install.sh; this commit (origin/integration, the base of this branch) has it
+C=$(mktemp -d /tmp/rt-clone.XXXXXXXX); echo "C=$C"
+git clone -q https://github.com/IronbellyOrg/IronClaude "$C/repo" && git -C "$C/repo" checkout -q "$H" && echo "cloned at $(git -C "$C/repo" rev-parse HEAD)"
+cd "$C/repo" && bash /tmp/rt-skill/scripts/run-test.sh run --row G01 --commit "$H" --staging staging --file "$C/G01.evidence"
+echo "evidence: $C/G01.evidence"
+-----
+C=/tmp/rt-clone.KSTgzrS1
+cloned at 13d0aa6decc74427697b31170be1458f6255b3c6
+RAN G01 evidence=/tmp/rt-clone.KSTgzrS1/G01.evidence outputs=/tmp/rt-clone.KSTgzrS1/G01.evidence.out
+evidence: /tmp/rt-clone.KSTgzrS1/G01.evidence
+LIVE check exit=0
+exit=0

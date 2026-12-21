@@ -1,0 +1,9 @@
+$ live-session.sh close --environment rt-staging-1478 --terminal 
+live-session.sh: missing --terminal
+usage: live-session.sh ready --workspace <ws> --environment <name> --head <40 hex> --version <template version>
+       live-session.sh setup --workspace <ws> --environment <name> --file <block> [--source <env file>] [--path-first <dir>]
+       live-session.sh check --workspace <ws> --file <block> [--source <env file>]
+       live-session.sh open --environment <name> --folder <folder> --line <text> --out <screen file> [--shell]
+       live-session.sh send --environment <name> --terminal <handle> --line <text> --out <screen file>
+       live-session.sh close --environment <name> --terminal <handle>
+exit=2

@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder /tmp/rt-g01s13.SAQMhJAU/sandbox --line 'File a backlog issue in this repository: the CSV export ignores the --delimiter flag. We tried passing ';' and still got commas. Done when the export honours the flag and has a test. Use the template ~/.claude/ISSUE-BACKLOG.md: copy it to a temporary file, fill every section in the copy, then file it with gh issue create using --title, --body-file and --repo.' --out 11-g01-step13-2-screen.txt
+LIVE idle terminal=term_da9b119f-3681-47ca-bdf5-c877c24b7ed9 screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run3/11-g01-step13-2-screen.txt
+exit=0

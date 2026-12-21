@@ -920,6 +920,33 @@ def _head_start(handle: BinaryIO) -> datetime | None:
     return None
 
 
+UNUSABLE_CWD = ""  # a transcript names a ``cwd`` that is not a usable absolute path
+
+
+def _launch_folder(records: list[object], key: str) -> str | None:
+    """The first ``cwd`` among ``records`` that is an absolute path encoding to ``key``.
+
+    The project key is lossy, so two real folders can share one Claude project folder (issue 1238);
+    a record's ``cwd`` is the real folder. A usable ``cwd`` that does not encode to ``key`` is a
+    later ``cd`` of the session, not its launch folder, so it is skipped; with no ``cwd`` at all the
+    result is None and the transcript is judged by its key as before. A ``cwd`` that is present but
+    not an absolute text path is evidence the key alone cannot judge, so it gives ``UNUSABLE_CWD``
+    (never relayed or kept) unless a usable one is found. shortcut: a session whose records show only
+    a ``cd`` away from its launch folder gives None and is judged by key; no real layout shares a
+    key that way, so this is not upgraded.
+    """
+    unusable = False
+    for record in records:
+        if not isinstance(record, dict) or "cwd" not in record:
+            continue
+        cwd = record["cwd"]
+        if not (isinstance(cwd, str) and cwd.startswith("/") and "\x00" not in cwd):
+            unusable = True
+        elif _project_key(Path(cwd)) == key:
+            return cwd
+    return UNUSABLE_CWD if unusable else None
+
+
 def _tail_from_bytes(
     path: Path,
     data: bytes,
@@ -961,6 +988,7 @@ def _tail_from_bytes(
         tail_complete=complete,
         mtime=mtime,
         project_key=path.parent.name,
+        launch_folder=_launch_folder(parsed, path.parent.name),
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
         start_ts=start_ts if readable and not complete else None,
@@ -2096,7 +2124,17 @@ def _scope_guard(
         for p in (paths if transcript_paths is None else transcript_paths)
     }
     kept_worktrees = [w for w in worktrees if scope.contains(w.path)]
-    kept_transcripts = tuple(t for t in transcripts if t.project_key in keys)
+    # The key is lossy: a transcript that names its real folder must also lie in the scope
+    # (issue 1238), so `worktrees/<main>-tools/issue-5` is dropped beside `worktrees/<main>/tools-issue-5`.
+    kept_transcripts = tuple(
+        t
+        for t in transcripts
+        if t.project_key in keys
+        and (
+            t.launch_folder is None
+            or (t.launch_folder != UNUSABLE_CWD and scope.contains(t.launch_folder))
+        )
+    )
     kept_contracts = tuple(
         c for c in contracts if any(_inside(c.path, p) for p in paths)
     )

@@ -1,0 +1,8 @@
+handle: term_d4ab1bfe-d0fd-4329-af6d-f506e0e852a1
+status: exited
+source: screen-unavailable
+cursor: 0
+oldest cursor: 0
+latest cursor: 0
+warning: no rendered screen was available, so this is accumulated output; repainted lines may appear as stacked fragments
+

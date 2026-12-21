@@ -1,0 +1,35 @@
+handle: term_21e65fbf-8731-4041-ab41-8fe3f3aa078d
+status: running
+source: screen
+cursor: 1416
+oldest cursor: 0
+latest cursor: 1416
+
+  Project-local
+  Nothing installed at .claude/commands/ and .claude/skills/ in this project.
+  Plugin install
+  Skipped. CLAUDE_PLUGIN_ROOT is empty, so SuperClaude isn't loaded as a plugin here.
+  ---
+  Process levels
+  Routing guide not found. pipx/pip install: run superclaude update. Plugin install: update the SuperClaude plugin.
+  Until then, recommendations do not use the routing guide.
+  ---
+  The guide also uses two Claude Code built-in commands: /code-review (bug review of your changes) and /security-review
+  (security review). They come with Claude Code and are not files in your install.
+  ---
+  Next steps
+  - Full workflows, in order, with required flags: these are in the routing guide, which isn't installed. If you used
+    pipx/pip, run superclaude update (or superclaude install) to get ~/.claude/HOW-WE-WORK.md. If you use the plugin,
+    update the SuperClaude plugin.
+  - Not sure which tool fits your job: /sc:recommend "<what you want to do, and why>". That command isn't installed here
+    either, so it will only work after the update.
+  - Options for one command: read its file. Installed /sc: commands are at $HOME/.claude/commands/sc/<name>.md, and
+    project-local commands are under .claude/commands/. Plugin commands are at ${CLAUDE_PLUGIN_ROOT}/commands/<name>.md.
+    In an IronClaude checkout, read src/superclaude/commands/<name>.md under the repository root.
+  Only /sc:help itself is installed, which suggests the install is incomplete. Running superclaude install again should
+  fix it.
+✻ Crunched for 24s · done 10:56 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)                                           ✔ Update installed · restart to apply

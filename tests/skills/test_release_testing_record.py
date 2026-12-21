@@ -1012,6 +1012,7 @@ STEP_DIR = "docs/testing/release"
 # (id, name, covers, steps file, paths, safety, complexity): a fixture catalogue.
 BUILD_CATALOGUE = [
     ("G01", "Routing", "cmd:help", "G01-a.md", "src/a/**", "no", "Medium"),
+    ("B1", "Build check", "", "XC-cross-cutting.md", "src/a/**", "no", "Medium"),
     ("G02", "Review", "cmd:review", "G02-b.md", "src/b/**", "no", "Simple"),
     ("C1", "CI green", "", "XC-cross-cutting.md", "**", "yes", "Simple"),
     ("U1", "Fresh install", "", "XC-cross-cutting.md", "**", "no", "Medium"),
@@ -1029,13 +1030,14 @@ BUILD_STEPS = {
     ),
     "XC-cross-cutting.md": (
         "# Cross-cutting rows\n\n"
+        "#### row: B1\n**Expected result:** builds\n\n"
         "#### row: C1\n**Expected result:** green\n\n"
         "#### row: U1\n**Expected result:** counts equal\n\n"
         "#### row: R1\n**Expected result:** clean\n"
     ),
 }
 # The rows `file-tests.sh rows` files for that catalogue, and their issue numbers.
-ROW_NUMS = {"G01": 101, "G01C": 102, "G02": 103, "C1": 104, "U1": 105, "R1": 106}
+ROW_NUMS = {"G01": 101, "B1": 102, "G02": 103, "C1": 104, "U1": 105, "R1": 106}
 BLOCKING = "FINDING Blocking Decision Step 8: a documented command is broken"
 RECORD_TEMPLATE = SKILL_DIR / "templates" / "record.md"
 CAP_SENTENCE = (
@@ -1288,12 +1290,12 @@ def test_a_row_with_no_result_is_missing_and_fails_the_verdict(
     repo: ScratchRepo, world: World
 ) -> None:
     results = all_pass(repo.base)
-    del results["G01C"]
+    del results["B1"]
     arm_build(repo, world, repo.base, results)
     res = run_build(repo, world)
     assert res.code == 10
-    assert row_lines(res)["G01C"] == ("MISSING", "CURRENT", "-", "#102")
-    assert reasons(res) == ["G01C MISSING"]
+    assert row_lines(res)["B1"] == ("MISSING", "CURRENT", "-", "#102")
+    assert reasons(res) == ["B1 MISSING"]
 
 
 def test_a_row_that_was_never_filed_is_missing(repo: ScratchRepo, world: World) -> None:
@@ -1302,8 +1304,8 @@ def test_a_row_that_was_never_filed_is_missing(repo: ScratchRepo, world: World) 
     assert res.code == 10
     got = row_lines(res)
     assert got["U1"] == ("MISSING", "CURRENT", "-", "-")
-    assert got["R1"][0] == "MISSING" and got["G01C"][0] == "MISSING"
-    assert reasons(res) == ["3 rows MISSING: G01C, U1, R1"]
+    assert got["R1"][0] == "MISSING" and got["B1"][0] == "MISSING"
+    assert reasons(res) == ["3 rows MISSING: B1, U1, R1"]
 
 
 def test_with_no_sub_issue_at_all_every_row_is_missing(
@@ -1433,7 +1435,7 @@ def test_a_waiver_of_a_non_safety_row_is_accepted_and_printed(
     assert "VERDICT PASS" in res.lines and reasons(res) == []
     assert "FINDINGS blocking_open=0 medium=1 note=0" in res.lines
     assert [ln for ln in res.lines if ln.startswith("COVERAGE X ")] == [
-        "COVERAGE X selected=3 passed=2 failed=0 waived=1 missing=0"
+        "COVERAGE X selected=4 passed=3 failed=0 waived=1 missing=0"
     ]
     _, rec = record_of(res)
     assert json.loads(rec["waivers"]) == [
@@ -1454,13 +1456,13 @@ def test_a_waiver_covers_a_missing_row_and_names_many_rows(
 ) -> None:
     head = repo.base
     results = all_pass(head)
-    del results["G01C"], results["U1"]
-    arm_build(repo, world, head, results, on_parent=[waive("G01C,U1,Q9", head)])
+    del results["B1"], results["U1"]
+    arm_build(repo, world, head, results, on_parent=[waive("B1,U1,Q9", head)])
     res = run_build(repo, world)
     assert res.code == 0, (res.stdout, res.stderr)
-    assert statuses(res)["G01C"] == statuses(res)["U1"] == "WAIVED"
+    assert statuses(res)["B1"] == statuses(res)["U1"] == "WAIVED"
     _, rec = record_of(res)
-    assert json.loads(rec["waivers"])[0]["rows"] == ["G01C", "U1"]
+    assert json.loads(rec["waivers"])[0]["rows"] == ["B1", "U1"]
 
 
 def test_a_waiver_of_a_safety_row_is_ignored_and_prints_never_waived(
@@ -1607,13 +1609,13 @@ def test_older_evidence_holds_only_when_no_changed_file_matches_the_paths(
     got = row_lines(res)
     short = first[:7]
     assert got["G01"] == ("MISSING", "RERUN", "-", "#101")  # src/a/** matches
-    assert got["G01C"] == ("MISSING", "RERUN", "-", "#102")
+    assert got["B1"] == ("MISSING", "RERUN", "-", "#102")
     assert got["G02"] == ("PASS", "CURRENT", short, "#103")  # src/b/** does not
     assert got["C1"][:2] == ("MISSING", "RERUN")  # ** always runs again
     assert got["U1"][:2] == ("MISSING", "RERUN")
     assert got["R1"] == ("PASS", "CURRENT", short, "#106")  # no paths: for good
     assert res.code == 10
-    assert reasons(res) == ["4 rows MISSING: G01, G01C, C1, U1"]
+    assert reasons(res) == ["4 rows MISSING: G01, B1, C1, U1"]
 
 
 MOVED_TEXT = "".join(f"line {i} of a file that is moved whole\n" for i in range(30))
@@ -1830,10 +1832,10 @@ def test_never_run_rows_do_not_escalate_a_third_pass(
     repo: ScratchRepo, world: World
 ) -> None:
     _, _, third, results = three_passes(repo, g02="PASS")
-    del results["G01C"]  # never run: it can still run on the third head
+    del results["B1"]  # never run: it can still run on the third head
     arm_build(repo, world, third, results)
     res = run_build(repo, world)
-    assert res.code == 10 and reasons(res) == ["G01C MISSING"]
+    assert res.code == 10 and reasons(res) == ["B1 MISSING"]
 
 
 # -- owner extras, fixes, version ------------------------------------------------
@@ -1863,7 +1865,7 @@ def test_an_owner_extra_is_counted_on_top_of_the_catalogue_rows(
     got = row_lines(res)
     assert got["Z1"][0] == "PASS" and got["Z2"] == ("MISSING", "CURRENT", "-", "#108")
     assert [ln for ln in res.lines if ln.startswith("COVERAGE X ")] == [
-        "COVERAGE X selected=5 passed=4 failed=0 waived=0 missing=1"
+        "COVERAGE X selected=6 passed=5 failed=0 waived=0 missing=1"
     ]
     assert res.code == 10 and reasons(res) == ["Z2 MISSING"]
     # an extra with no Safety line is a safety row: it is never waived
@@ -1908,23 +1910,23 @@ def test_the_coverage_has_one_line_per_group_with_x_for_the_cross_cutting_rows(
     head = repo.base
     results = all_pass(head)
     results["G01"] = [rcomment("G01", head, "FAIL", BLOCKING)]
-    del results["G01C"]
+    del results["B1"]
     arm_build(repo, world, head, results)
     res = run_build(repo, world)
     cov = [ln for ln in res.lines if ln.startswith("COVERAGE ")]
     assert cov == [
-        "COVERAGE G01 selected=2 passed=0 failed=1 waived=0 missing=1",
+        "COVERAGE G01 selected=1 passed=0 failed=1 waived=0 missing=0",
         "COVERAGE G02 selected=1 passed=1 failed=0 waived=0 missing=0",
-        "COVERAGE X selected=3 passed=3 failed=0 waived=0 missing=0",
+        "COVERAGE X selected=4 passed=3 failed=0 waived=0 missing=1",
     ]
     _, rec = record_of(res)
     assert json.loads(rec["coverage"])[0] == {
         "group": "G01",
-        "selected": 2,
+        "selected": 1,
         "passed": 0,
         "failed": 1,
         "waived": 0,
-        "missing": 1,
+        "missing": 0,
     }
     rows = json.loads(rec["rows"])
     assert rows[0] == {
@@ -3137,10 +3139,10 @@ def noisy_results(head: str, findings_per_row: int = 80) -> dict[str, list[dict]
 
 def many_waivers(head: str, count: int = 400) -> list[dict]:
     """``count`` waivers of U1 (a row that passes, so they change no status) and, last, the
-    one waiver of G01C that the build has to find among them."""
+    one waiver of B1 that the build has to find among them."""
     words, reason = f'"{"w" * 190}"', "r" * 190
     decoys = [waive("U1", head, words, reason) for _ in range(count - 1)]
-    return decoys + [waive("G01C", head, '"the last of many"', "the host is down")]
+    return decoys + [waive("B1", head, '"the last of many"', "the host is down")]
 
 
 def test_the_noisy_results_and_the_many_waivers_are_each_below_and_together_above_one_argument(
@@ -3175,19 +3177,19 @@ def test_build_accepts_waivers_larger_than_one_argument_can_carry(
 ) -> None:
     head = repo.base
     results = all_pass(head)
-    del results["G01C"]
+    del results["B1"]
     arm_build(repo, world, head, results, on_parent=many_waivers(head))
     res = run_build(repo, world)
     assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
     assert "jq failed while computing the statuses" not in res.stdout
-    assert statuses(res)["G01C"] == "WAIVED"
+    assert statuses(res)["B1"] == "WAIVED"
     assert any(
-        line.startswith("WAIVER rows=G01C ") and 'words="the last of many"' in line
+        line.startswith("WAIVER rows=B1 ") and 'words="the last of many"' in line
         for line in res.lines
     ), res.lines
     assert "VERDICT PASS" in res.lines
     _, pairs = record_of(res)
-    assert json.loads(pairs["waivers"])[0]["rows"] == ["G01C"]
+    assert json.loads(pairs["waivers"])[0]["rows"] == ["B1"]
 
 
 def test_a_jq_failure_computing_the_statuses_is_still_refused(

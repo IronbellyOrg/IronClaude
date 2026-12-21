@@ -1,0 +1,12 @@
+$ coder templates versions list VSCode-AIDev02-Staging  (and coder list)
+NAME                            CREATED AT            CREATED BY  STATUS     ACTIVE  
+precious_willis62               2026-12-17T03:10:18Z  ryan        Succeeded          
+stg-35c13f457b94-49965437255-1  2026-12-17T03:11:06Z  ryan        Succeeded          
+stg-35c13f457b94-49969847578-1  2026-12-17T03:42:56Z  ryan        Succeeded  Active  
+stg-5afaa2037c38-50453431383-1  2026-12-19T06:17:20Z  ryan        Succeeded          
+stg-85cb8f4683c3-50503702027-1  2026-12-19T15:15:56Z  ryan        Succeeded          
+WORKSPACE               TEMPLATE                STATUS   HEALTHY  LAST BUILT  CURRENT VERSION                   OUTDATED  STARTS AT  STOPS AFTER  
+  clay/Master           VSCode-AIDev02          Started  true     22h18m      proof-ab7f274aa740-50524710577-2  true                              
+  clay/orca-handson     VSCode-AIDev02          Started  true     4d22h       main-3c7f953a7ef7-49665354080-1   true                              
+  clay/rt-staging-1478  VSCode-AIDev02-Staging  Started  true     <1m         stg-85cb8f4683c3-50503702027-1    true                 1d           
+exit=0

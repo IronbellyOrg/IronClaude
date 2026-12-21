@@ -1,0 +1,17 @@
+# The four setup calls rerun on clay/rt-staging-1478 with live-session.sh at a5f718f85 (setup runs with set -e -o pipefail), 2026-12-21T01:26:59Z
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file g01-13.sh --path-first ../bin
+S=/tmp/rt-g01s13.CAKwJpuH
+LIVE setup folder=/tmp/rt-g01s13.CAKwJpuH/sandbox env=/tmp/rt-g01s13.CAKwJpuH/sandbox.rt-env
+exit=0
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file g06-5.sh --path-first ../bin
+S=/tmp/rt-g06s5.2qLZmLza
+LIVE setup folder=/tmp/rt-g06s5.2qLZmLza/scratch env=/tmp/rt-g06s5.2qLZmLza/scratch.rt-env
+exit=0
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file a5-2.sh --path-first ../bin
+S=/tmp/rt-a5.9K8jNCW1
+LIVE setup folder=/tmp/rt-a5.9K8jNCW1/scratch env=/tmp/rt-a5.9K8jNCW1/scratch.rt-env
+exit=0
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file a5-4.sh --source <the env file of the A5 Part 2 setup> --path-first ../bin
+head=7bfa8331e6991222cf064a1b33dd8212ea13377e
+LIVE setup folder=/tmp/rt-a5.iJGF7qYk/scratch env=/tmp/rt-a5.iJGF7qYk/scratch.rt-env
+exit=0

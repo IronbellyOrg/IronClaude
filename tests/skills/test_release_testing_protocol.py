@@ -1029,10 +1029,6 @@ def test_the_run_md_merged_row_starts_one_build_per_cycle_for_merge_and_nothing_
         "The same lines printed by `promote.sh run` start nothing: its `PROMOTED` line does."
         in text
     )
-    assert (
-        "except that one dispatch" in text
-        and "is a person's step and is said in words only" in text
-    )
     # the key words of the row are still lines that promote.sh prints
     assert printed_in_code("MERGED") and printed_in_code("already_final", "merge")
 
@@ -1045,10 +1041,6 @@ def test_skill_md_and_run_md_carry_the_same_once_per_cycle_rule() -> None:
         "after an earlier session-started build has ended",
     ):
         assert phrase in skill and phrase in run, phrase
-    assert (
-        "A `live` row waits for the ending line of the build of the head it runs on"
-        in run
-    )
 
 
 def test_the_promote_md_build_section_states_no_number_or_bound_and_names_the_states() -> (
@@ -1083,26 +1075,11 @@ def test_the_promote_md_build_section_states_no_number_or_bound_and_names_the_st
         "prints the progress line `TEMPLATE_BUILD dispatched` and then one ending line",
     ):
         assert old not in body, old
-    assert "a person with template admin rights makes it the active version" in body
     assert not re.search(
         r"\b(?:30|3600|120|600|20)\b|\b(?:second|seconds|minute|minutes|hour|hours)\b",
         body,
     )
     assert not re.search(r"`(?:not_started|uncertain|resumed|timeout)`", text)
-
-
-def test_helpers_md_names_template_equals_only_with_a_template_build_full_form() -> (
-    None
-):
-    text = read(HELPERS_MD)
-    bullets = [ln for ln in text.splitlines() if "template=" in ln]
-    assert len(bullets) == 1, bullets
-    bullet = flat(bullets[0])
-    assert "`TEMPLATE_BUILD done`" in bullet and "`TEMPLATE_BUILD resumed`" in bullet
-    assert "`template=<version>`" in bullet
-    assert (
-        "stays with the driver's statement (`where=stand-in` or where it ran)" in bullet
-    )
 
 
 def test_the_drop_commands_list_only_open_sub_issues() -> None:
@@ -1317,8 +1294,6 @@ def test_the_reactions_row_names_every_state_the_script_prints_and_claims_no_ver
         in row
     )
     assert "that no version is claimed, and that release testing goes on" in row
-    assert "makes it the active version and updates the test workspace" in row
-    assert "prints no command for it" in row
     # no lone backticked state word: the word is always inside the full line form
     assert not re.search(r"`(not_started|uncertain|resumed|timeout)`", skill)
 
@@ -1498,38 +1473,6 @@ def test_the_session_checks_the_first_line_of_the_result_file_before_it_posts() 
     # The form it names is the form of the evidence section of run.md.
     assert "`RESULT <id> <40-hex> PASS|FAIL|SKIP`" in helpers
     assert "`RESULT <id> <40-hex> PASS|FAIL|SKIP`" in read(RUN_MD)
-
-
-def test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one() -> (
-    None
-):
-    live = flat(section(read(HELPERS_MD), "Driving a live Tier C session"))
-    sentence = next(s for s in re.split(r"(?<=\.) ", live) if "Row A5" in s)
-    assert "interactive session" in sentence and "stays `MISSING`" in sentence
-    assert "a safety row is never waived" in sentence
-    # Parts 2 and 3 of A5 and every Tier C row share the one procedure.
-    assert "parts 2 and 3 of safety row A5" in live and "`GnnC`" in live
-    # Who starts it, how the commit is read, how the evidence comes back, and what is UNVERIFIED.
-    assert "a person, or an agent that can drive an interactive session" in live
-    assert "throwaway HOME" in live and "`git rev-parse HEAD`" in live
-    # An install from a git archive has no clone: the ref says what to use there, and the script says so.
-    assert (
-        "`SOURCE: local-archive`" in live
-        and "commit id that was given to that script" in live
-    )
-    assert "SOURCE: local-archive" in read(
-        REPO_ROOT / "docs/testing/release/e2e-install.sh"
-    )
-    assert (
-        "paste each typed prompt" in live.lower() or "Paste each typed prompt" in live
-    )
-    assert "UNVERIFIED" in live
-    assert "never started with `claude -p` or `claude --print`" in live
-    assert "`where=stand-in`" in live
-    # The commit command is the one the step files use.
-    assert "git rev-parse HEAD" in read(
-        REPO_ROOT / "docs/testing/release/XC-cross-cutting.md"
-    )
 
 
 def test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together() -> (

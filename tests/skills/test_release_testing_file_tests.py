@@ -884,7 +884,7 @@ DEFAULT_STEPS = {
     "G02-b.md": G02_STEPS,
     "XC-cross-cutting.md": XC_STEPS,
 }
-DEFAULT_IDS = ["G01", "G01C", "G02", "C1", "U1"]
+DEFAULT_IDS = ["G01", "G02", "C1", "U1"]
 STEP_DIR = "docs/testing/release"
 
 
@@ -1101,14 +1101,13 @@ def test_rows_files_every_row_and_prints_the_summary(
     assert res.stderr == ""
     assert res.lines == [
         "FILED G01 #101",
-        "FILED G01C #102",
-        "FILED G02 #103",
-        "FILED C1 #104",
-        "FILED U1 #105",
+        "FILED G02 #102",
+        "FILED C1 #103",
+        "FILED U1 #104",
         *[f"SET {rid} #{nums[rid]} ok" for rid in DEFAULT_IDS],
-        "ROWS filed=5 exists=0 orphan=0 unset=0",
+        "ROWS filed=4 exists=0 orphan=0 unset=0",
     ]
-    assert_rows_writes_only_the_creates(repo, 5)
+    assert_rows_writes_only_the_creates(repo, 4)
 
 
 def test_rows_create_argument_vector_is_exact(
@@ -1119,12 +1118,11 @@ def test_rows_create_argument_vector_is_exact(
     made = creates(repo)
     titles = [
         "[TEST G01] Routing and help (candidate #41)",
-        "[TEST G01C] Routing and help (Tier C, live session) (candidate #41)",
         "[TEST G02] Review (candidate #41)",
         "[TEST C1] CI green (candidate #41)",
         "[TEST U1] Fresh install (candidate #41)",
     ]
-    assert len(made) == 5
+    assert len(made) == 4
     for call, title, rid in zip(made, titles, DEFAULT_IDS, strict=True):
         assert call[:-1] == [
             "issue",
@@ -1151,21 +1149,22 @@ def test_rows_body_is_the_template_filled(
     assert run_rows(repo, skill, x).code == 0
     bodies = create_bodies(repo)
     g01 = bodies["G01"]
-    assert g01.startswith("Runner: agent\nSafety: no\n## Feature Summary\n")
+    assert g01.startswith("Runner: live\nSafety: no\n## Feature Summary\n")
     assert "{{" not in g01
-    assert "- [ ] cmd: help. Expected result: prints the usage block" in g01
-    assert "- [ ] Step 2. Expected result: exit=0" in g01
-    assert "cmd: recommend" not in g01  # a Tier C step is not a criterion of G01
+    ac = g01.split("## Acceptance Criteria")[1].split("\n## ")[0]
+    assert ac.index(
+        "- [ ] cmd: help. Expected result: prints the usage block"
+    ) < ac.index("- [ ] Step 2. Expected result: exit=0")
+    # the Tier C step follows the Tier A and B steps in the one row of the group
+    assert ac.index("- [ ] Step 2.") < ac.index(
+        "- [ ] cmd: recommend. Expected result: loads its skill"
+    )
     assert "Parent: #41. Promotion pull request: #33; no search is run." in g01
     assert f"Repo: {REPO_SLUG}. Base branch: {repo.roles.staging}." in g01
     assert "Covers: cmd:help. Paths: src/a/**." in g01
     assert "## Priority\nHigh: " in g01
     assert g01.endswith(f"<!-- sc:release-testing row=G01 parent=41 -->\n{CLOSING}\n")
-    g01c = bodies["G01C"]
-    assert g01c.startswith("Runner: live\nSafety: no\n")
-    assert "- [ ] cmd: recommend. Expected result: loads its skill" in g01c
-    assert "cmd: help" not in g01c.split("## Acceptance Criteria")[1].split("##")[0]
-    assert g01c.endswith(f"<!-- sc:release-testing row=G01C parent=41 -->\n{CLOSING}\n")
+    assert bodies["G02"].startswith("Runner: agent\n")  # an empty Tier C heading
     c1 = bodies["C1"]
     assert c1.startswith("Runner: agent\nSafety: yes\n")
     assert "## Priority\nUrgent: " in c1
@@ -1185,7 +1184,7 @@ def test_rows_runs_the_helper_after_all_rows_are_created(
     assert names.index(["issue", "view"]) > last_create
     calls = helper_args(prep)
     assert list(calls) == [str(nums[r]) for r in DEFAULT_IDS]  # catalogue order
-    assert len(prep.uv_calls()) == 5
+    assert len(prep.uv_calls()) == 4
 
     def vec(n: int, who: list[str], prio: str, cx: str) -> list[str]:
         return [
@@ -1209,10 +1208,9 @@ def test_rows_runs_the_helper_after_all_rows_are_created(
 
     want = {
         "G01": vec(101, ["--no-assign"], "high", "medium"),
-        "G01C": vec(102, ["--no-assign"], "high", "complex"),
-        "G02": vec(103, ["--no-assign"], "high", "simple"),
-        "C1": vec(104, ["--no-assign"], "urgent", "simple"),
-        "U1": vec(105, ["--no-assign"], "high", "medium"),
+        "G02": vec(102, ["--no-assign"], "high", "simple"),
+        "C1": vec(103, ["--no-assign"], "urgent", "simple"),
+        "U1": vec(104, ["--no-assign"], "high", "medium"),
     }
     for rid, args in want.items():
         got = calls[str(nums[rid])]
@@ -1226,26 +1224,25 @@ def test_rows_runs_the_helper_after_all_rows_are_created(
 def test_rows_expansion_group_with_and_without_tier_c(
     repo: ScratchRepo, prep: FakePrepare, skill: Path
 ) -> None:
-    # G01 has a Tier C entry (two rows); G02 has an empty Tier C heading (one row)
+    # G01 has a Tier C entry (live); G02 has an empty Tier C heading (agent): one row each
     x, _ = setup_rows(repo, skill)
     res = run_rows(repo, skill, x)
     assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
-    # a group with entries in Tier C only: its Gnn row still exists, with the fixed note
+    bodies = create_bodies(repo)
+    assert bodies["G01"].startswith("Runner: live\n")
+    assert bodies["G02"].startswith("Runner: agent\n")
+    assert not any(
+        "(Tier C, live session)" in c[c.index("--title") + 1] for c in creates(repo)
+    )
+    # a group with entries in Tier C only: one live row holding its Tier C step
     steps = {**DEFAULT_STEPS, "G02-b.md": "### Tier C\n#### cmd: review\n"}
     repo2 = repo
-    x2, _ = setup_rows(
-        repo2, skill, steps=steps, ids=["G01", "G01C", "G02", "G02C", "C1", "U1"]
-    )
+    x2, _ = setup_rows(repo2, skill, steps=steps)
     res2 = run_rows(repo2, skill, x2)
-    assert [line.split()[1] for line in row_lines(res2, "FILED")] == [
-        "G01",
-        "G01C",
-        "G02",
-        "G02C",
-        "C1",
-        "U1",
-    ]
-    assert "The step file has no step of this tier" in create_bodies(repo2)["G02"]
+    assert [line.split()[1] for line in row_lines(res2, "FILED")] == DEFAULT_IDS
+    g02 = create_bodies(repo2)["G02"]
+    assert g02.startswith("Runner: live\n")
+    assert "- [ ] cmd: review" in g02
 
 
 def test_rows_a_heading_inside_a_fenced_block_is_not_a_step(
@@ -1260,6 +1257,8 @@ def test_rows_a_heading_inside_a_fenced_block_is_not_a_step(
     res = run_rows(repo, skill, x)
     assert res.code == 0, res.stdout
     assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
+    g02 = create_bodies(repo)["G02"]
+    assert g02.startswith("Runner: agent\n") and "cmd: fake" not in g02
 
 
 def test_rows_cross_cutting_rows_are_taken_as_they_are(
@@ -1285,7 +1284,7 @@ def test_rows_rerun_finds_every_row_by_its_marker_and_creates_nothing(
     assert res.lines == [
         *[f"EXISTS {rid} #{n}" for rid, n in existing.items()],
         *[f"SET {rid} #{n} ok" for rid, n in existing.items()],
-        "ROWS filed=0 exists=5 orphan=0 unset=0",
+        "ROWS filed=0 exists=4 orphan=0 unset=0",
     ]
     assert creates(repo) == []
     assert_rows_writes_only_the_creates(repo, 0)
@@ -1300,13 +1299,9 @@ def test_rows_a_partial_rerun_files_only_the_missing_rows(
     res = run_rows(repo, skill, x)
     assert res.code == 0, res.stdout
     assert row_lines(res, "EXISTS") == ["EXISTS G01 #201", "EXISTS C1 #202"]
-    assert [line.split()[1] for line in row_lines(res, "FILED")] == [
-        "G01C",
-        "G02",
-        "U1",
-    ]
-    assert res.lines[-1] == "ROWS filed=3 exists=2 orphan=0 unset=0"
-    assert len(creates(repo)) == 3
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == ["G02", "U1"]
+    assert res.lines[-1] == "ROWS filed=2 exists=2 orphan=0 unset=0"
+    assert len(creates(repo)) == 2
 
 
 # -- the fast path: only the safety rows -----------------------------------------------
@@ -1383,7 +1378,7 @@ def test_rows_ignores_a_lookalike_of_another_author_or_another_parent(
     res = run_rows(repo, skill, x)
     assert res.code == 0, res.stdout
     assert row_lines(res, "EXISTS") == []
-    assert len(row_lines(res, "FILED")) == 5
+    assert len(row_lines(res, "FILED")) == 4
 
 
 def test_rows_reads_a_paginated_sub_issue_list(
@@ -1396,7 +1391,7 @@ def test_rows_reads_a_paginated_sub_issue_list(
     repo.gh.on(SUBS_PATH, stdout=json.dumps(items[:2]) + json.dumps(items[2:]))
     res = run_rows(repo, skill, x)
     assert res.code == 0, res.stdout
-    assert res.lines[-1] == "ROWS filed=0 exists=5 orphan=0 unset=0"
+    assert res.lines[-1] == "ROWS filed=0 exists=4 orphan=0 unset=0"
     call = next(c for c in repo.gh.calls() if c[0] == "api" and "sub_issues" in c[1])
     assert call == ["api", f"repos/{REPO_SLUG}/issues/41/sub_issues", "--paginate"]
 
@@ -1411,11 +1406,11 @@ def test_rows_a_created_row_that_is_not_listed_is_an_orphan(
     res = run_rows(repo, skill, x)
     assert res.code == 1, (res.stdout, res.stderr)
     (orphan,) = row_lines(res, "orphan")
-    assert orphan.startswith("orphan C1 #104: ")
+    assert orphan.startswith("orphan C1 #103: ")
     assert "BEFORE any rerun" in orphan and "duplicate" in orphan
-    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=1 unset=0"
+    assert res.lines[-1] == "ROWS filed=4 exists=0 orphan=1 unset=0"
     # the orphan is still given its settings
-    assert "SET C1 #104 ok" in res.lines
+    assert "SET C1 #103 ok" in res.lines
     assert res.lines.index(orphan) < res.lines.index("SET G01 #101 ok")
     # the list is read twice and no more
     reads = [c for c in repo.gh.calls() if c[0] == "api" and "sub_issues" in c[1]]
@@ -1479,12 +1474,12 @@ def selective_prepare(repo: ScratchRepo, bad: dict[int, tuple[str, int, str]]) -
                 0,
                 "",
             ),
-            "UNSET G02 #103 Iteration current: no iteration covers today",
+            "UNSET G02 #102 Iteration current: no iteration covers today",
         ),
-        (("prepare: partial\n", 0, ""), "UNSET G02 #103 settings: "),
+        (("prepare: partial\n", 0, ""), "UNSET G02 #102 settings: "),
         (
             ("", 2, "unrecognized arguments: --iteration x\n"),
-            "UNSET G02 #103 settings: ",
+            "UNSET G02 #102 settings: ",
         ),
     ],
 )
@@ -1502,18 +1497,13 @@ def test_rows_a_failed_set_on_one_row_never_stops_the_pass(
     (got,) = row_lines(res, "UNSET")
     assert got.startswith(line)
     # every other row was visited and is SET; the failed row has no SET line
-    assert [x.split()[1] for x in row_lines(res, "SET")] == [
-        "G01",
-        "G01C",
-        "C1",
-        "U1",
-    ]
+    assert [x.split()[1] for x in row_lines(res, "SET")] == ["G01", "C1", "U1"]
     assert calls.read_text(encoding="utf-8").split() == [
         str(nums[r]) for r in DEFAULT_IDS
     ]
-    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=0 unset=1"
+    assert res.lines[-1] == "ROWS filed=4 exists=0 orphan=0 unset=1"
     # the failed row stays filed: a rerun repeats the call
-    assert len(creates(repo)) == 5
+    assert len(creates(repo)) == 4
 
 
 def test_rows_unset_counts_every_unset_line_and_exit_code_follows(
@@ -1532,9 +1522,9 @@ def test_rows_unset_counts_every_unset_line_and_exit_code_follows(
     assert row_lines(res, "UNSET") == [
         "UNSET G01 #101 a: x",
         "UNSET G01 #101 b: y",
-        "UNSET U1 #105 c: z",
+        "UNSET U1 #104 c: z",
     ]
-    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=0 unset=3"
+    assert res.lines[-1] == "ROWS filed=4 exists=0 orphan=0 unset=3"
 
 
 def test_rows_read_back_failures_are_unset_lines_of_the_row(
@@ -1542,10 +1532,11 @@ def test_rows_read_back_failures_are_unset_lines_of_the_row(
 ) -> None:
     views = {
         "G01": view_json(row_body("G01"), type_name=None),
-        "G01C": view_json(
-            row_body("G01C"), type_name="Test", labels=("enhancement", TRIGGER)
+        "G02": view_json(
+            "## Feature Summary\nplain text\n",
+            type_name="Test",
+            labels=("enhancement", TRIGGER),
         ),
-        "G02": view_json("## Feature Summary\nplain text\n", type_name="Test"),
         "C1": view_json(
             row_body("C1").replace("<!-- sc:release-testing row=C1", "<!-- x"),
             type_name="Test",
@@ -1558,15 +1549,15 @@ def test_rows_read_back_failures_are_unset_lines_of_the_row(
     got = row_lines(res, "UNSET")
     assert [line.split(": ")[0] for line in got] == [
         "UNSET G01 #101 type",
-        "UNSET G01C #102 label",
-        "UNSET G02 #103 body",
-        "UNSET C1 #104 body",
-        "UNSET U1 #105 type",
+        "UNSET G02 #102 label",
+        "UNSET G02 #102 body",
+        "UNSET C1 #103 body",
+        "UNSET U1 #104 type",
     ]
     assert "the row marker for C1 is missing" in got[3]
     assert TRIGGER in got[1]
     assert row_lines(res, "SET") == []
-    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=0 unset=5"
+    assert res.lines[-1] == "ROWS filed=4 exists=0 orphan=0 unset=5"
 
 
 def test_rows_a_failed_view_is_an_unset_for_type_label_and_body(
@@ -1577,11 +1568,11 @@ def test_rows_a_failed_view_is_an_unset_for_type_label_and_body(
     res = run_rows(repo, skill, x)
     assert res.code == 1
     assert [line.split(":")[0] for line in row_lines(res, "UNSET")] == [
-        "UNSET U1 #105 type",
-        "UNSET U1 #105 label",
-        "UNSET U1 #105 body",
+        "UNSET U1 #104 type",
+        "UNSET U1 #104 label",
+        "UNSET U1 #104 body",
     ]
-    assert len(row_lines(res, "SET")) == 4
+    assert len(row_lines(res, "SET")) == 3
 
 
 # -- human rows, safety ---------------------------------------------------------
@@ -1611,11 +1602,10 @@ def test_rows_a_group_with_one_agent_step_is_not_human(
         skill,
         rows=HUMAN_ROWS,
         steps=steps,
-        ids=["G03", "G03C"],
+        ids=["G03"],
     )
     assert run_rows(repo, skill, x).code == 0
-    assert create_bodies(repo)["G03"].startswith("Runner: agent\n")
-    assert create_bodies(repo)["G03C"].startswith("Runner: live\n")
+    assert create_bodies(repo)["G03"].startswith("Runner: live\n")
 
 
 def test_rows_a_safety_row_gets_urgent_and_the_others_high(
@@ -1630,14 +1620,13 @@ def test_rows_a_safety_row_gets_urgent_and_the_others_high(
     }
     assert prios == {
         "G01": "high",
-        "G01C": "high",
         "G02": "high",
         "C1": "urgent",
         "U1": "high",
     }
     bodies = create_bodies(repo)
     assert "## Priority\nUrgent: " in bodies["C1"]
-    assert all("## Priority\nHigh: " in bodies[r] for r in ("G01", "G01C", "G02", "U1"))
+    assert all("## Priority\nHigh: " in bodies[r] for r in ("G01", "G02", "U1"))
     assert "Safety: yes\n" in bodies["C1"] and "Safety: no\n" in bodies["U1"]
 
 
@@ -1839,7 +1828,7 @@ def test_rows_a_failed_create_stops_the_run_and_names_the_row(
     assert res.code == 1
     assert res.lines[0] == "FILED G01 #101"
     assert res.lines[1].startswith(
-        "REFUSE gh_failed: gh issue create failed for row G01C"
+        "REFUSE gh_failed: gh issue create failed for row G02"
     )
     assert len(res.lines) == 2
     assert "\x1b" not in res.stdout and "G09" not in res.stdout
@@ -1996,7 +1985,7 @@ def test_rows_catalogue_text_cannot_forge_a_slot_or_a_marker(
             "Medium",
         )
     ]
-    x, _ = setup_rows(repo, skill, rows=rows, ids=["G01", "G01C"])
+    x, _ = setup_rows(repo, skill, rows=rows, ids=["G01"])
     res = run_rows(repo, skill, x)
     assert res.code == 0, (res.stdout, res.stderr)
     for text in create_bodies(repo).values():
@@ -2023,7 +2012,7 @@ def test_rows_helper_and_gh_text_never_forge_a_line(
     assert res.code == 1
     assert not re.search(r"[\x00-\x09\x0b-\x1f\x7f]", res.stdout)
     assert len(row_lines(res, "ROWS")) == 1 and res.lines[-1].startswith(
-        "ROWS filed=5 "
+        "ROWS filed=4 "
     )
     assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
     assert all(len(line) < 300 for line in res.lines)

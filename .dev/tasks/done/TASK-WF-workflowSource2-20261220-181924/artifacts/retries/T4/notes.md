@@ -1,0 +1,6 @@
+002254171132d049e830512890b8abdcdd5f6a71
+A5 r5-1 F5.1 minor tests/skills/test_release_testing_live_session.py:68 ac=scope n,n,n,n the fake orca default for terminal wait ends at the first }, so a FAKE_WAIT value is echoed with three stray braces; jq still reads the first JSON value, so no test result is wrong (test-only)
+superseded A1 r1-1 F1.4 minor src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:223 ac=scope n,n,n,n a failed wait and a failed screen read (server gone) are reported as LIVE exited
+superseded A1 r1-1 F1.5 minor src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:246 ac=scope n,n,n,n open appends to and close rewrites the run file with no lock; parallel helpers on one environment can lose a handle
+superseded A3 r3-1 F3.2 minor src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:228 ac=scope n,n,n,n close rewrites the run file while open appends, with no lock; a handle appended in between is lost (rare)
+superseded A4 r4-1 F4.2 minor src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh:230 ac=scope n,n,n,n open appends to and close rewrites the run file with no lock; parallel helpers can lose a handle (not reproduced)

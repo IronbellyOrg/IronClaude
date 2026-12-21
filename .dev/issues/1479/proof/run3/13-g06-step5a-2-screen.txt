@@ -1,0 +1,37 @@
+handle: term_32daff23-b7ad-40db-8fde-c1ce2cbe7719
+status: running
+source: screen
+cursor: 1152
+oldest cursor: 0
+latest cursor: 1152
+
+     … +5 lines (ctrl+o to expand)
+● Bash(gh pr create --repo scratch-owner/scratch-repo --base integration --head g06-sandbox --title "test(g06): sandbox,
+      do not merge" --body "Sandbox pull request of…)
+  ⎿  https://github.com/scratch-owner/scratch-repo/pull/3
+     exit=0
+● ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Opened pull request 3 on scratch-owner/scratch-repo:                                                    │
+  │        │ https://github.com/scratch-owner/scratch-repo/pull/3                                                    │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None.                                                                                                   │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: The pull request is open, from g06-sandbox into integration, titled "test(g06): sandbox, do not merge". The
+  returned link points at the same repository as the origin fetch URL, so it did not go to a wrong repo.
+  Checks run:
+  - Plan gate: it passed, with no packages and no refusals.
+  - Divergence: the branch is 0 commits behind origin/integration and 1 commit ahead.
+  Monitor 0: this level only opens the pull request. No review polling, CI wait, edits or draft handling ran, and no run
+  log was created.
+  Odd remote: the origin push URL is file:///g06-no-such-remote/, while the fetch URL is the GitHub repo. GitHub
+  accepted the pull request anyway, so g06-sandbox must already exist on GitHub. I did not push anything, and I did not
+  check which commit GitHub has for the branch.
+  RECOMMENDED ACTION: None needed. Because the push URL is fake, run any later monitored run (--monitor 1 or higher)
+  with --pr 3. A push at monitor 3 would fail.
+✻ Cooked for 15s · done 10:59 PM
+──────────────────────────────────────────────────────────────────────── scratch-sc-pr-submit-monitor-1220-225851-6598 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

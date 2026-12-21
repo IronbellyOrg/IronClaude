@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1479
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 209 items
+
+tests/skills/test_release_testing_protocol.py .......................... [ 12%]
+...............................                                          [ 27%]
+tests/skills/test_release_testing_promote.py ........................... [ 40%]
+........................................................................ [ 74%]
+..............                                                           [ 81%]
+tests/skills/test_release_testing_templates.py ...................       [ 90%]
+tests/commands/test_release_testing_command.py ....................      [100%]
+
+============================= 209 passed in 33.43s =============================
+rc=0

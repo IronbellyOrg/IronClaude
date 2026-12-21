@@ -1,0 +1,34 @@
+handle: term_d4ab1bfe-d0fd-4329-af6d-f506e0e852a1
+status: running
+source: screen
+cursor: 1413
+oldest cursor: 0
+latest cursor: 1413
+
+  Commands (/sc:)
+  - /sc:help: Lists the SuperClaude commands and skills installed here, shows the six process levels, and points to the
+    routing guide
+  Skills
+  Nothing installed at ~/.claude/skills/.
+  Project-local
+  Nothing installed at .claude/commands/ and .claude/skills/ in this project.
+  Process levels
+  Routing guide not found. pipx/pip install: run superclaude update. Plugin install: update the SuperClaude plugin.
+  Until then, recommendations do not use the routing guide.
+  Built-ins
+  The guide also uses two Claude Code built-in commands: /code-review (bug review of your changes) and /security-review
+  (security review). They come with Claude Code and are not files in your install.
+  Next steps
+  - Full workflows, in order, with required flags: these are in the routing guide, which isn't installed. If you
+    installed with pipx or pip, run superclaude update; it normally puts the guide at ~/.claude/HOW-WE-WORK.md. If you
+    installed SuperClaude as a plugin, update the plugin.
+  - Not sure which tool fits your job: /sc:recommend "<what you want to do, and why>".
+  - Options for one command: read its file. Installed /sc: commands are at $HOME/.claude/commands/sc/<name>.md.
+    Project-local commands are under .claude/commands/. Plugin commands are at ${CLAUDE_PLUGIN_ROOT}/commands/<name>.md.
+  /sc:help is the only SuperClaude command installed, and there's no routing guide, so the install looks incomplete.
+  /sc:recommend itself isn't installed either. Running superclaude install or superclaude update should fix both.
+✻ Worked for 24s · done 10:38 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)                                           ✔ Update installed · restart to apply

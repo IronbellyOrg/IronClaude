@@ -284,6 +284,6 @@ reuse: docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md Steps 23 and 24
 
 **Expected result:** with `AUGGIE_FIRST_DISABLE=1` the `turn=2` block has no `auggie_` line and no dismiss file is created; without it the same session shows `auggie_project_not_indexed=1 (...)`; or SKIP with the reason when `jq -e '.mcpServers // {} | has("auggie")' ~/.claude.json` does not print `true`.
 
-Step 23 expects `ls ~/.claude/state/auggie-no-warn/tmp-d09-live` to say `No such file or directory` and the `grep -c` count to be `0`. Step 24 expects the dismiss file to exist afterwards and one log row `{"event":"warn_emitted","cause":"threshold"}` for `/tmp/d09/live`. After both steps run the guide's Cleanup block.
+Read the `grep -c` count of `auggie-first.jsonl` for `/tmp/d09/live` with `check` before the session starts. Step 23 expects `ls ~/.claude/state/auggie-no-warn/tmp-d09-live` to say `No such file or directory` and that count not to grow during the step (the workspace's real home keeps the rows of Step 24 from an earlier run). Step 24 expects the dismiss file to exist afterwards and one more log row `{"event":"warn_emitted","cause":"threshold"}` for `/tmp/d09/live` than before it. After both steps run the guide's Cleanup block.
 
 **Result:** (the runner fills this in)

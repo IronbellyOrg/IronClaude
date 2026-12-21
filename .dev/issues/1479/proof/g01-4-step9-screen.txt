@@ -1,0 +1,34 @@
+handle: term_6991e006-725f-48ab-afe7-9143bc058cbb
+status: running
+source: screen
+cursor: 1567
+oldest cursor: 0
+latest cursor: 1567
+
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: No delegation adds value here. The change is one file with 3 edits, which is under the guide's limit of 5 edits
+  and one source file, so a plain edit is the right route.
+  Goal: Rename the parameter tz_offest to tz_offset in src/utils/timefmt.py (3 uses)
+  Level: 2 (small, direct change). Guide section 1, 3.3, row `small-change`.
+  Changes files: yes, only src/utils/timefmt.py.
+  Run these in order:
+  1. Read /tmp/d05/proj/src/utils/timefmt.py, then Edit it with replace_all, changing tz_offest to tz_offset. This
+  covers the parameter in the def line (line 1) and the two uses in the body (lines 2 and 3).
+  2. Run the related test. None exists here: I found no test file anywhere in the repo, and nothing else references this
+  parameter. Re-read the file or run `python -c "from src.utils.timefmt import fmt; print(fmt(0, tz_offset=1))"` to
+  confirm it works.
+  Notes:
+  - Any caller that passes the misspelled name as a keyword (tz_offest=...) would break. A repo-wide search found none.
+  Sources verified:
+  - /home/coder/.claude/HOW-WE-WORK.md (level table and routing table, row `small-change`)
+  - /tmp/d05/proj/src/utils/timefmt.py (Read)
+  - auggie semantic rank: skipped (matched row)
+  WHY: The guide says a one-file change with 5 edits or fewer and an exactly known result is done with a plain edit.
+  RECOMMENDED ACTION: Paste the block above to do it, or ask me to make the edit. I have not changed anything.
+  - Yes (ask me to make the edit): I rename all 3 uses in src/utils/timefmt.py and confirm the result.
+  - No: the file stays as it is.
+✻ Churned for 20s · done 10:13 PM
+──────────────────────────────────────────────────────────────────────── proj-sc-recommend-rename-the-1220-221243-2d05 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

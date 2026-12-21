@@ -1,0 +1,105 @@
+$ orca terminal send --terminal term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8 --text 'Reply with the single word TWO and nothing else.' --enter --wait-submit 20 --environment rt-staging-1478 --json
+{
+  "id": "b057eec5-7993-4bd9-b2b5-26daa44e18c4",
+  "ok": true,
+  "result": {
+    "send": {
+      "handle": "term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8",
+      "accepted": true,
+      "bytesWritten": 61,
+      "prompt": {
+        "requestId": "6b403a74-38fc-434b-a7a3-1ef1a1a0df04",
+        "stages": [
+          "input_accepted",
+          "turn_started"
+        ],
+        "provider": "claude",
+        "observation": "supported",
+        "processIncarnation": "492cbb85-4a5c-4b7e-a97f-4d13085d203c",
+        "generation": 1,
+        "baselineWorkingSequence": 0,
+        "baselineExplicitWorkingStartedAt": null,
+        "baselinePermissionSequence": 0,
+        "submit": {
+          "pastedAt": 1797781859410,
+          "renderWait": "cap",
+          "enteredAt": 1797781867412
+        }
+      }
+    },
+    "mutation": {
+      "requestId": "6b403a74-38fc-434b-a7a3-1ef1a1a0df04",
+      "replayed": false
+    }
+  },
+  "_meta": {
+    "runtimeId": "6f1cad12-ad76-4d94-a55c-a1588449e18f"
+  }
+}
+exit=0
+$ orca terminal wait --terminal term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8 --for tui-idle --timeout-ms 150000 --environment rt-staging-1478 --json
+{
+  "id": "6c3842f5-dba5-4f8c-817d-fdac3b02d42a",
+  "ok": true,
+  "result": {
+    "wait": {
+      "handle": "term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8",
+      "condition": "tui-idle",
+      "satisfied": true,
+      "status": "running",
+      "exitCode": null
+    }
+  },
+  "_meta": {
+    "runtimeId": "6f1cad12-ad76-4d94-a55c-a1588449e18f"
+  }
+}
+exit=0
+$ orca terminal read --terminal term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8 --screen --environment rt-staging-1478
+handle: term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8
+status: running
+source: screen
+cursor: 394
+oldest cursor: 0
+latest cursor: 394
+
+aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary
+rt-probe-1479 master > /home/coder/.local/bin/ccsession-orca '--dangerously-skip-permissions' 'Reply with the single wor
+d ONE and nothing else.'
+[ccsession] tier1b (Tier 1b: claude-sonnet-5-5, gpt-6.1-sol, muse-wonder-full-1.0): model claude-gw-tier1b[1m], context
+850000, auto-compact window 850000
+[ccsession] Shim already running on 127.0.0.1:4078 (reusing)
+[ccsession] Cached 22 curated gateway models before launch
+[ccsession] Starting new session labeled 'rt-probe-1479-reply-with-the-single-1220-155045-3449'
+ ▐▛███▛█   Claude Code v2.1.348
+▝▜██████▀  Tier 1b: Claude Sonnet 5.5, GPT 6.1 Sol, Muse Wonder Full 1.0 with high effort · API Usage Billing
+ ▝▝   ▝▝   /tmp/rt-probe-1479
+  Updated: 19 features, 61 fixes, 29 other changes
+  /changelog for details
+❯ Reply with the single word ONE and nothing else.
+● ONE
+✻ Churned for 3s · done 3:50 PM
+❯ Reply with the single word TWO and nothing else.
+● TWO
+✻ Churned for 2s · done 3:51 PM
+───────────────────────────────────────────────────────────────── rt-probe-1479-reply-with-the-single-1220-155045-3449 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+exit=0
+$ orca terminal close --terminal term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8 --environment rt-staging-1478 --json
+{
+  "id": "635babbe-431d-4cbe-99ae-4ba7ea102913",
+  "ok": true,
+  "result": {
+    "close": {
+      "handle": "term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8",
+      "tabId": "093036f4-c027-4455-9686-d72ac2a8f17d",
+      "ptyKilled": true
+    }
+  },
+  "_meta": {
+    "runtimeId": "6f1cad12-ad76-4d94-a55c-a1588449e18f"
+  }
+}
+exit=0

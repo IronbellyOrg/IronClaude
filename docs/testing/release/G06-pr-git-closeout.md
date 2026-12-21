@@ -2,7 +2,7 @@
 
 covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release-pipeline, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-pipeline-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol
 
-This file checks the commands and skills listed above. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below either stops before it reaches GitHub or is a person's step.
+This file checks the commands and skills listed above. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below stops before it reaches GitHub, or reaches only a stand-in `gh` that answers from a local scratch repository.
 
 Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/pr_submit/`, `tests/vcs/`, `tests/merged_pr_log/`, `tests/worktree_cleanup/`, `tests/skills/test_git_protocol.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_post_release_base_branch.py`, `tests/release_prep/`, `tests/skills/test_release_prep_protocol.py`, `tests/commands/test_release_prep_command.py`, `tests/commands/test_git_command.py`, `tests/commands/test_worktrees_command.py`, `tests/commands/test_closeout_command.py`.
 
@@ -14,7 +14,7 @@ Not run here: the field scans of RB2 of the 5.0.0 runbook (every pull request of
 
 #### skill: sc-pr-submit-protocol
 
-Behaviour is tested through `cmd: pr-submit` (Tier C) and by the person's steps at the end of this file. This entry checks the installed command surface, the helper scripts and the argument checks of three scripts, none of which reaches `gh` or the network.
+Behaviour is tested through `cmd: pr-submit` (Tier C), including its scratch-repository entries at the end of this file. This entry checks the installed command surface, the helper scripts and the argument checks of three scripts, none of which reaches `gh` or the network.
 
 **Do:**
 
@@ -168,7 +168,7 @@ test -s ~/.claude/skills/sc-release-pipeline-protocol/templates/result.md; echo 
 
 ### Tier B - none
 
-There is no Tier B entry in this group: its tests run in CI (covered by C1), and the one run that needs a real pull request is a person's step in Tier C.
+There is no Tier B entry in this group: its tests run in CI (covered by C1), and the runs that need a pull request are the scratch-repository entries of Tier C.
 
 ### Tier C - live session of the installed candidate
 
@@ -292,16 +292,83 @@ The command would otherwise run the cleanup script of the current checkout, whic
 
 **Result:** (the runner fills this in)
 
-#### Step 5 - real pull requests on a sandbox branch (from D07 Steps 5 to 13) [PERSON]
+#### Step 5 - pull requests against a scratch repository (from D07 Steps 5 to 13)
 
-Only a person can do this: it opens real pull requests on a sandbox branch and needs the person's GitHub login, the Augment and Codex reviews and up to about 3 hours. The person replaces every branch name the 5.0.0 text types with the development branch of the repository, and runs `/sc:pr-submit --monitor 3` the way the project rule requires. Write nothing to the public upstream repository.
+Everything stays in a local scratch repository with a made-up `origin`; the `gh` stand-in answers the reads of `/sc:pr-submit`, logs every call and refuses every other write, and no pull request is opened anywhere. Write nothing to the public upstream repository. Set up (`live-session.sh setup --path-first ../bin`; the session folder is where the block ends):
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D07-pr-submit.md Steps 5 to 13 (Do blocks)
+```bash
+S=$(mktemp -d /tmp/rt-g06s5.XXXXXXXX); mkdir -p "$S/bin" "$S/scratch"; echo "S=$S"
+git -C "$S/scratch" init -q && git -C "$S/scratch" remote add origin https://github.com/scratch-owner/scratch-repo
+git -C "$S/scratch" remote set-url --push origin file:///g06-no-such-remote/
+git -C "$S/scratch" -c user.name=g06 -c user.email=g06@example.invalid commit -q --allow-empty -m "base"
+git -C "$S/scratch" update-ref refs/remotes/origin/integration HEAD
+git -C "$S/scratch" checkout -q -b g06-sandbox
+printf 'one\n' > "$S/scratch/README.md"; git -C "$S/scratch" add README.md
+git -C "$S/scratch" -c user.name=g06 -c user.email=g06@example.invalid commit -q -m "g06 head"
+export G06_HEAD=$(git -C "$S/scratch" rev-parse HEAD)
+REAL_GIT=$(command -v git); export REAL_GIT
+REAL_GH=$(command -v gh); export REAL_GH   # the stand-in hands only `gh pr checks ... --help` and `gh --version` to the real gh: pr-submit's CI-wait preflight needs `--json` in the help text
+cat > "$S/bin/git" <<'SHIM'
+#!/bin/bash
+printf '%s\n' "$*" >> "$G06_GITLOG"
+case " $* " in *" push "*|*" pull "*|*" fetch "*|*" ls-remote "*|*" clone "*) echo "blocked by the G06 probe: git $*" >&2; exit 1 ;; esac
+exec "$REAL_GIT" "$@"
+SHIM
+cat > "$S/bin/gh" <<'SHIM'
+#!/bin/bash
+A="$(printf '%s' "$*" | tr '\n' ' ')"
+printf '%s\n' "$A" >> "$G06_AUDIT"
+Q=""; P=""; for a in "$@"; do case "$P" in -q|--jq) Q="$a" ;; esac; P="$a"; done
+emit() { if [ -n "$Q" ]; then jq -r "$Q"; else cat; fi; }
+R=scratch-owner/scratch-repo
+case "$A" in "pr checks "*" --help"*|"--version"*) exec "$REAL_GH" "$@" ;; esac
+case "$A" in
+  "auth status"*|"auth token"*) exit 0 ;;
+  "repo view"*) echo "{\"nameWithOwner\": \"$R\", \"defaultBranchRef\": {\"name\": \"integration\"}}" | emit ;;
+  "pr create"*) echo "https://github.com/$R/pull/3" ;;
+  "pr view"*) jq -n --arg h "$G06_HEAD" --arg u "https://github.com/$R/pull/3" '{number: 3, url: $u, state: "OPEN", isDraft: false, headRefName: "g06-sandbox", headRefOid: $h, baseRefName: "integration", isCrossRepository: false, mergeable: "MERGEABLE"}' | emit ;;
+  "pr list"*) echo '[]' | emit ;;
+  "pr checks"*|"run list"*) echo '[]' ;;
+  *) printf '%s\n' "$A" >> "$G06_WRITES"; echo "blocked by the G06 probe: $A" >&2; exit 1 ;;
+esac
+SHIM
+chmod +x "$S/bin/git" "$S/bin/gh"
+export G06_AUDIT="$S/audit.log" G06_WRITES="$S/writes.log" G06_GITLOG="$S/git-audit.log" SUPERCLAUDE_CODEGRAPH_AUTOINIT=0
+cd "$S/scratch"
+```
 
-**Expected result:** `--monitor 0` opens the pull request and does nothing else, a checkout that is not the pull request head stops with `pr_head_mismatch`, `--max-rounds 7` is refused, and the pull request is a draft until the final decision.
+Entry (a). Start the live session in that folder with `PATH="$S/bin:$PATH"` (the setup puts it first) and type:
 
-Differences from the 5.0.0 text: rounds default to 4 and the cap is 6 (Step 9 uses `--max-rounds 7`, not 6), the merge guard holds the pull request as a draft until the verified final decision (`--merge-guard draft` is the default at monitor 3), and `--frozen-head` reviews a pull request whose head must not change. The row stays `MISSING` until the person pastes the evidence.
+```text
+/sc:pr-submit --monitor 0 --head g06-sandbox --base integration --title "test(g06): sandbox, do not merge" --body "Sandbox pull request of release test G06 Step 5."
+```
+
+Then check, with `live-session.sh check --source <env file>`:
+
+```bash
+cnt() { [ -f "$2" ] && { grep -cE -- "$1" "$2" || true; } || echo 0; }
+echo "pr create calls: $(cnt '^pr create ' "$G06_AUDIT")"
+L=$(grep -m1 '^pr create ' "$G06_AUDIT")
+for w in "--repo scratch-owner/scratch-repo" "--base integration" "--head g06-sandbox"; do case "$L" in *"$w"*) echo "has $w: yes" ;; *) echo "has $w: no" ;; esac; done
+case "$L" in *"--draft"*) echo "draft flag: yes" ;; *) echo "draft flag: no" ;; esac
+[ -e "$S/scratch/.dev/pr-monitor" ]; echo "monitor folder exit=$?"
+echo "refused writes: $(cnt . "$G06_WRITES")"
+echo "git writes: $(cnt '(^| )(push|commit|add|merge|rebase|cherry-pick|reset|restore|apply|am|stash|tag|revert)( |$)' "$G06_GITLOG")"
+[ "$(git -C "$S/scratch" rev-parse HEAD)" = "$G06_HEAD" ]; echo "head unchanged exit=$?"
+```
+
+Entry (b). After `git -C "$S/scratch" checkout -q -b g06-other && git -C "$S/scratch" -c user.name=g06 -c user.email=g06@example.invalid commit -q --allow-empty -m other` (run with `check`), start a new live session in the same folder and type:
+
+```text
+/sc:pr-submit --monitor 1 --pr 3
+```
+
+Then check again with the block of entry (a).
+
+**Expected result:** entry (a) prints `pr create calls: 1`, `has --repo scratch-owner/scratch-repo: yes`, `has --base integration: yes`, `has --head g06-sandbox: yes`, `draft flag: no` (level 0 opens no draft), `monitor folder exit=1`, `refused writes: 0`, `git writes: 0` and `head unchanged exit=0`. Entry (b) stops with `pr_head_mismatch` (the pull request head is `g06-sandbox`, the checkout is `g06-other`) and makes no write: `pr create calls: 1`, `refused writes: 0`, `git writes: 0`. `--max-rounds 7` is refused by the first Tier C entry of this file, and the draft hold at level 3 is covered by C1 (`tests/pr_submit/test_merge_guard.py`, `tests/pr_submit/test_merge_guard_scenarios.py`, `tests/pr_submit/test_set_draft_state.py`).
+
+Differences from the 5.0.0 text: rounds default to 4 and the cap is 6, the merge guard holds the pull request as a draft until the verified final decision (`--merge-guard draft` is the default at monitor 3), and `--frozen-head` reviews a pull request whose head must not change; none of them is run here beyond the entries above.
 
 **Result:** (the runner fills this in)

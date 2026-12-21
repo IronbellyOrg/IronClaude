@@ -1,0 +1,10 @@
+$ tar -C <skill folder of this checkout> -cf - . | coder ssh clay/rt-staging-1478 -- (rm -rf /tmp/rt-skill; mkdir -p /tmp/rt-skill; tar -xf - -C /tmp/rt-skill)   # the skill scripts of this branch, because the staging head holds the older skill
+build-template.sh
+common.sh
+file-tests.sh
+live-session.sh
+preflight.sh
+promote.sh
+record.sh
+run-test.sh
+exit=0

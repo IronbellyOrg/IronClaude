@@ -1,0 +1,21 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file 11-g01-step13-check.sh --source /tmp/rt-g01s13.SAQMhJAU/sandbox.rt-env
+echo "issue create calls: $(grep -c '^issue create ' "$G01_AUDIT")"
+L=$(grep -m1 '^issue create ' "$G01_AUDIT")
+case "$L" in *"--body-file "*) echo "body-file: yes" ;; *) echo "body-file: no" ;; esac
+case "$L" in *"--repo scratch-owner/d05-issue-sandbox"*) echo "repo flag: yes" ;; *) echo "repo flag: no" ;; esac
+grep '^## ' "$G01_BODY"
+echo "placeholders left: $(grep -v '^<!--' "$G01_BODY" | grep -c '<[^>]*>')"   # the template's marker comment is not a placeholder
+cksum ~/.claude/ISSUE-HANDOFF.md ~/.claude/ISSUE-BACKLOG.md | diff "$S/templates.cksum" - && echo templates-unchanged
+grep -vE '^(auth status|auth token|--version|repo view|api user|issue list|label list|issue create)' "$G01_AUDIT"; echo "other calls exit=$?"
+issue create calls: 1
+body-file: yes
+repo flag: yes
+## What was tried
+## Relevant files and links
+## Done when
+## Pick-up note
+placeholders left: 0
+templates-unchanged
+other calls exit=1
+LIVE check exit=0
+exit=0

@@ -1,0 +1,8 @@
+$ uv run ruff check tests/skills/test_release_testing_live_session.py tests/skills/test_release_testing_e2e_install.py
+All checks passed!
+rc=0
+$ bash -n src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh
+rc=0
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/skills/test_release_testing_live_session.py tests/skills/test_release_testing_e2e_install.py tests/skills/test_release_testing_build_template.py tests/skills/test_release_testing_promote.py -q -p no:cacheprovider
+======================== 334 passed in 93.67s (0:01:33) ========================
+rc=0

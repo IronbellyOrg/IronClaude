@@ -326,13 +326,10 @@ def complexity_problems(rows: list[Row], root: Path) -> list[str]:
     return problems
 
 
-def row_counts(rows: list[Row], root: Path) -> tuple[int, int, int]:
-    """(group rows, cross-cutting rows, expanded rows): a group with a Tier C step adds GnnC."""
+def row_counts(rows: list[Row]) -> tuple[int, int, int]:
+    """(group rows, cross-cutting rows, expanded rows): one filed row per catalogue row."""
     groups = [r for r in rows if is_group(r)]
-    with_c = sum(
-        any(t == "C" for t, _ in scan_steps(step_text(root, r) or "")) for r in groups
-    )
-    return len(groups), len(rows) - len(groups), len(rows) + with_c
+    return len(groups), len(rows) - len(groups), len(rows)
 
 
 def named_row_problems(rows: list[Row], texts: dict[str, str]) -> list[str]:
@@ -436,17 +433,13 @@ def test_every_pytest_path_named_in_a_step_file_exists(rows):
 
 
 def test_the_catalogue_expands_to_the_expected_row_count(rows):
-    groups, cross, expanded = row_counts(rows, REPO_ROOT)
+    groups, cross, expanded = row_counts(rows)
     assert (groups, cross) == (18, 13)
     # a parent holds at most as many sub-issues as file-tests.sh allows (GitHub's own limit)
     script = (SKILL_DIR / "scripts" / "file-tests.sh").read_text()
     limit = int(re.search(r"^ROW_CAP=(\d+)", script, re.M).group(1))
     assert expanded <= limit
-    assert expanded == 13 + 18 + sum(
-        any(t == "C" for t, _ in scan_steps(step_text(REPO_ROOT, r) or ""))
-        for r in rows
-        if is_group(r)
-    )
+    assert expanded == 31
 
 
 def test_ids_are_unique_and_safety_and_complexity_hold_their_values(rows):
@@ -635,7 +628,7 @@ def test_a_wrong_complexity_fails(copy):
 
 
 def test_a_row_id_the_skill_text_names_but_the_catalogue_lacks_fails(rows):
-    texts = {"SKILL.md": "Rows `C1`, `U1` to `U3`, `G05C` and `A1` to `A9`."}
+    texts = {"SKILL.md": "Rows `C1`, `U1` to `U3` and `A1` to `A9`."}
     assert named_row_problems(rows, texts) == [
         "SKILL.md names the row A7, which is not in the catalogue",
         "SKILL.md names the row A8, which is not in the catalogue",

@@ -1,0 +1,3 @@
+# live-session.sh size
+
+`wc -l src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh`: 239 lines (236 when task 4 closed; the three lines that register the folder with orca repo add came with the task 12 proof). The header comment is lines 1-17; the save step that setup runs on the workspace is lines 123-143 (21 lines); the rest is the usage lines, the flag reading, the six verbs and the wait. The design and plan target is about 200 lines with the header; the first version had 278 lines and was cut to 233 (the header shortened, the remote block runner shared by setup and check, the bounds read in four lines); the confirmed close and the read-failure rule of the retry attempts add the rest.
