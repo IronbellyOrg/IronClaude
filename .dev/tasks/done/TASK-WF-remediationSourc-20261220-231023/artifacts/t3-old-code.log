@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1238
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 1 item
+
+tests/asks/test_asks.py F                                                [100%]
+
+=================================== FAILURES ===================================
+________ test_main_checkout_root_keeps_workers_and_drops_other_projects ________
+tests/asks/test_asks.py:166: in test_main_checkout_root_keeps_workers_and_drops_other_projects
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == [
+E   AssertionError: assert ['ask1:W:rec:...k1:O:rec:u#0'] == ['ask1:W:rec:...k1:M:rec:u#0']
+E     
+E     Left contains one more item: 'ask1:O:rec:u#0'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/asks/test_asks.py::test_main_checkout_root_keeps_workers_and_drops_other_projects
+============================== 1 failed in 1.08s ===============================
+RESTORED relay.py

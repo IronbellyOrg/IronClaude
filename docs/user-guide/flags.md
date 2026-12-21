@@ -232,7 +232,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 
 The monitor ceiling and conflict cap are independent: monitor defaults to `3`, conflict cap to `0`. Raising the cap does not authorize Tier 3 resolution or bypass monitor limits; monitor `0` skips conflict handling entirely. Eligible Tier 1 cases at monitor `1` propose, at `2` leave a validated uncommitted merge, and at `3` may push. Tier 2 requires monitor `3`, cap `2`, at least two remaining rounds and at most eight text-conflict files, and runs only before the first review. Thus `--max-rounds 1` cannot fund Tier 2 resolution. Only one conflict cycle is allowed per run; late text conflicts halt. A conflict that first appears while the CI wait is running gets one more Tier 1 sync only when no conflict cycle started earlier in the run; it needs `--conflict-max-tier` of at least 1 at every monitor level (with the default cap of 0 it ends with `tier_above_cap`), and with a cap of at least 1 monitor 1 only proposes and monitor 2 only leaves a validated uncommitted merge, both only after a `clean` or `report_only` review, and only monitor 3 pushes; a late text (Tier 2) conflict halts.
 
-The merge guard keeps the PR a draft from the moment the run creates or attaches to it until one final decision, which marks it ready once after every review and check on the final head is answered; every other exit leaves it a draft. Its limits: no compare-and-set (a push that lands between the read and the ready call is detected afterwards, not prevented); a same-direction toggle by a person during an uncertain call looks like the run's own; concurrent guard writers are unsupported; and a repository whose workflows skip drafts always holds, so `--merge-guard off` is its supported path.
+The merge guard keeps the PR a draft from the moment the run creates or attaches to it until one final decision, which marks it ready once when CI is clean on the final head and every thread is answered, also when a review never answered or the round cap was reached (the report and one pull request comment name the review that is missing). It is left a draft when the run never reaches a clean CI, or when a verified finding on the pull request's own lines is neither fixed nor answered. Its limits: no compare-and-set (a push that lands between the read and the ready call is detected afterwards, not prevented); a same-direction toggle by a person during an uncertain call looks like the run's own; concurrent guard writers are unsupported; and a repository whose workflows skip drafts always holds, so `--merge-guard off` is its supported path.
 
 Opt in only for PRs from collaborators trusted with your credentials: lock regeneration, validation and commit hooks execute project code. The lock trust gate is not a sandbox and does not cover Git/URL dependency sources; without a TOML parser (including Python 3.10) it fails closed. See [the command guide](commands.md#scpr-submit---pr-review-auto-remediation-monitor) for examples, review/CI behavior, safety and recovery.
 
@@ -283,9 +283,8 @@ There is no dry-run, yes or unattended option, because running it with no argume
 | Argument | Purpose | Values |
 |----------|---------|--------|
 | `--commit` | The development commit to test | 7 to 40 hex digits; default the merge commit of the merged prep pull request |
-| `--team` | The team file (or its pointer file) that proposes who each issue is assigned to | Path; default the default team file, else the owner names the people |
 
-An unknown, valueless or repeated flag, a bad sha, a `--team` that starts with a dash or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
+An unknown, valueless or repeated flag, a bad sha, or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
 
 ### Release Command Flags (`/sc:release`)
 

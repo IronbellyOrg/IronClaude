@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1561
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 553 items
+
+tests/engine/test_allowlist_asks.py .................................... [  6%]
+..............................                                           [ 11%]
+tests/engine/test_allowlist_isolation.py .................               [ 15%]
+tests/engine/test_allowlist_sweep.py .................                   [ 18%]
+tests/engine/test_allowlist_watch.py .................                   [ 21%]
+tests/engine/test_callsite_inventory.py ...............                  [ 23%]
+tests/engine/test_callsite_static.py ........                            [ 25%]
+tests/engine/test_cli.py ........................................        [ 32%]
+tests/engine/test_clock_identity.py ...                                  [ 33%]
+tests/engine/test_discover.py .......................................... [ 40%]
+..                                                                       [ 41%]
+tests/engine/test_import_boundaries.py ....................              [ 44%]
+tests/engine/test_orca_identity.py ..                                    [ 45%]
+tests/engine/test_quiet_tick.py ............                             [ 47%]
+tests/engine/test_registry.py .............                              [ 49%]
+tests/engine/test_registry_modules.py .......                            [ 50%]
+tests/engine/test_runbook.py ..........                                  [ 52%]
+tests/engine/test_schedule.py ..........................                 [ 57%]
+tests/engine/test_state_identity.py ......                               [ 58%]
+tests/engine/test_state_record.py ...................................... [ 65%]
+................                                                         [ 68%]
+tests/engine/test_worker.py ............................................ [ 76%]
+.........................................................                [ 86%]
+tests/engine/test_workspace.py .....................                     [ 90%]
+tests/engine/test_zero_invocation.py ................................... [ 96%]
+...................                                                      [100%]
+
+======================== 553 passed in 62.36s (0:01:02) ========================
+pytest exit 0

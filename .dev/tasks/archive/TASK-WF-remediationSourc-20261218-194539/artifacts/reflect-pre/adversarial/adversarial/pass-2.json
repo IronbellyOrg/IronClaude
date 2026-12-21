@@ -1,0 +1,373 @@
+{
+ "pass": 2,
+ "order": [
+  "variant-2-original",
+  "variant-1-original"
+ ],
+ "variants": {
+  "variant-2-original": [
+   {
+    "id": "COMP-1",
+    "claim": "The card checks the plan against the spec spans including the rule proposal, the split rule, the full gate and the coverage matrix.",
+    "evidence": "F1 (source.md:41 diff cap), F2 (source.md:40 full gate), F3 (source.md:7 rule proposal), F7 walks spec lines 7, 11, 12, 13 and 30 and says which are carried by plan lines 20, 21, 29, 71 and 86.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-2",
+    "claim": "The card covers edge cases such as the expected split, a hand-made payload with five ids, and a later reply settling the old view.",
+    "evidence": "F4: 'a hand-made payload with five ids relays five messages, and one with a single ask proves nothing about the merge'; F5: 'tick, skipped copy, then a person's reply in a later tick'; F1: 'The plan expects 410 to 470 lines, so it expects the split to happen'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-3",
+    "claim": "The card addresses task dependencies and ordering.",
+    "evidence": "F1: 'Task 5 depends only on Task 1 and runs last, so its code lands on the same branch before anyone measures'; F2: 'Task 5 is the task the plan's own Constraints remove when the diff passes 400'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-4",
+    "claim": "The card states what completion should look like for the plan through concrete added acceptance steps.",
+    "evidence": "F1 consequence: 'Adds an acceptance step after Task 4 that counts the changed lines'; F2 consequence: 'make test, make lint, make verify-sync and a file-list check move to Task 4'; F3 consequence lists all three description duties.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-5",
+    "claim": "The card marks what is outside the plan-against-spec check.",
+    "evidence": "F9: 'This is outside the plan-against-spec check and is a question about the spec's wording' with consequence 'None for this plan'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-1",
+    "claim": "One central claim is overstated against the launch instructions, and the card misses the impossible Task 1 test.",
+    "evidence": "F2: 'the first pull request never runs the full test suite, the lint check or the sync check', but .dev/issues/1452/launch-prompt.md step 2 requires the repository test and lint gate before commit; F7 says plan line 29 carries spec line 11 while plan lines 31 and 35 demand two asks that sweep/asks.py:108 cannot give.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-2",
+    "claim": "The remedies it proposes are feasible within the plan.",
+    "evidence": "F1 consequence drops the optional `check` skip first and decides the Task 5 split; F5 adds a fourth test; F4 names `detect_asks` then `relay.send` as the payload source, which relay.py:489-513 supports.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-3",
+    "claim": "Terminology and grade labels are used consistently and mapped to the plan's names.",
+    "evidence": "'Phase 4 (the plan's name for the spec's phase 3)'; every grade pairs as 'Blocking (Missing)' with the Missing meaning matching the omission described; Tier 1 card F1 is cross-named consistently.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-4",
+    "claim": "The card does not contradict itself.",
+    "evidence": "Checked for conflicting statements across F1 to F9 claims and consequences: none conflict; F3 and F7 agree that line 7 is the one missing span.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-5",
+    "claim": "Each finding carries cited evidence lines.",
+    "evidence": "Every finding has an evidence list, for example F4 cites src/superclaude/cli/asks/relay.py:489-513 and src/superclaude/cli/asks/store.py:174-180, which the code confirms (send loops all pending rows; observe stores one row per ask id).",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-1",
+    "claim": "Findings are ordered by severity then by topic.",
+    "evidence": "F1 to F3 Blocking, F4 and F5 Medium, F6 to F9 Note.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-2",
+    "claim": "Every finding uses the same flat field set.",
+    "evidence": "Each of F1 to F9 has id, grade, claim, evidence, consequence, inferred.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-3",
+    "claim": "Claim, evidence and consequence are kept in separate fields.",
+    "evidence": "Each finding separates 'claim:', 'evidence:' and 'consequence:' keys.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-4",
+    "claim": "Findings have ids and refer to each other and to the Tier 1 card.",
+    "evidence": "F7: 'Line 7 (the rule proposal) is missing and becomes F3'; F4: 'This agrees with the Tier 1 card's F1'; F3: 'The Tier 1 card graded this Medium'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-5",
+    "claim": "The card follows the reviewer card schema.",
+    "evidence": "Header lines model_class, model_alias, reviewer, persona, verdict, then findings list, then self_confidence.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-1",
+    "claim": "Two Notes leave the decision open with either/or wording.",
+    "evidence": "F6 consequence: 'Either a direct `record_scan` test, or reword the acceptance to name `own_project_asks`'; F9 consequence: 'At most, a sentence in the pull request description'.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CLR-2",
+    "claim": "Findings name concrete files, lines and tests.",
+    "evidence": "F5 names Task 5's three tests and the missing fourth; F8 names 'the 38 test callers listed in the grounding note' against codegraph-grounding.md:31, which names only three.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-3",
+    "claim": "Each finding states one point in its claim line.",
+    "evidence": "F1 opens 'Blocking (Missing). The spec's acceptance rule ... has no task step that counts the diff'; F5 opens 'Task 5's acceptance says ... but none of Task 5's three listed tests covers it'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-4",
+    "claim": "Some internal codes and terms are used without an explanation.",
+    "evidence": "F7 uses 'INF-009 and INF-011' with no definition and 'Tier 1 card' without saying what it is, even though 'the matrix' and 'the plan's name' are explained.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CLR-5",
+    "claim": "Each finding ends in an action for the plan author.",
+    "evidence": "Every finding has a consequence such as 'Add a fourth test: tick, skipped copy, then a person's reply in a later tick writes an answered event for the first ask'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-1",
+    "claim": "Findings carry an impact grade but no probability.",
+    "evidence": "No evidence found, searched: all nine findings for a likelihood statement; only grade (Blocking, Medium, Note) and a single overall self_confidence: 0.78.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-2",
+    "claim": "Each finding has a fix or mitigation.",
+    "evidence": "F1 to F9 each carry a consequence field with the change to the plan.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-3",
+    "claim": "It describes how the expected split fails and how to recover.",
+    "evidence": "F2: 'In the expected split, the first pull request never runs the full test suite, the lint check or the sync check'; consequence moves the checks 'to a final step that runs whether or not Task 5 is split off'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-4",
+    "claim": "The card does not consider failure of external dependencies.",
+    "evidence": "No evidence found, searched: F1 to F9 for GitHub, CI, reviewer or owner-availability failure; the owner ruling is cited only as a source of requirement (F3, F9).",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-5",
+    "claim": "It adds validation steps that detect the risks.",
+    "evidence": "F1: 'an acceptance step ... that counts the changed lines'; F2: file-list check and make test, lint, verify-sync; F6: a direct `record_scan` test.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-1",
+    "claim": "It addresses collection-size boundary cases for the relay payload.",
+    "evidence": "F4: 'a hand-made payload with five ids relays five messages, and one with a single ask proves nothing about the merge'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-2",
+    "claim": "It follows state across component boundaries (detector, store, relay, ledger).",
+    "evidence": "F4: '`send` relays every pending row, and `observe` stores one row per ask id'; F6: '`record_scan` reads `relay.own_project_asks`'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-3",
+    "claim": "It identifies guards that nothing in the plan checks.",
+    "evidence": "F1: no step measures the 400-line limit; F2: no task compares the changed-file list with the spec's Files list; F6: the guarantee holds only through `own_project_asks`.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-4",
+    "claim": "It finds count mismatches between spec and plan.",
+    "evidence": "F1: spec cap 400 against 'expects 410 to 470 lines'; F8: '38 test callers' against three named; F4: five ids relay five messages, not one.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-5",
+    "claim": "It examines how components combine, such as the split with the final gate.",
+    "evidence": "F2: Task 5 carries the gate and is the task removed by the split; F1: Task 5 lands on the same branch before measuring; F4: detect_asks through observe through send.",
+    "verdict": "MET"
+   }
+  ],
+  "variant-1-original": [
+   {
+    "id": "COMP-1",
+    "claim": "The card finds only two issues and leaves most spec requirements unchecked.",
+    "evidence": "Only F1 and F2 exist; nothing on the 400-line cap (source.md:41), the full gate (source.md:40), the split notice, or the relay payload test; limitations says only 'the five planned tasks' were compared on selected code.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "COMP-2",
+    "claim": "It covers the edge case of a person's reply between two equal marker questions.",
+    "evidence": "F1: 'Task 1 requires the sweep test helpers to return two asks when a person's reply separates equal marker questions, but those helpers return only open asks'; sweep/asks.py:108 confirms the filter.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-3",
+    "claim": "The card does not address task dependencies or prerequisites.",
+    "evidence": "No evidence found, searched: F1 and F2 claims and consequences for 'depends', 'Task 5', ordering or prerequisites.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "COMP-4",
+    "claim": "F1 states a corrected acceptance check for Task 1.",
+    "evidence": "F1 consequence: 'test the two historical asks through the decision-ledger reader, and check that the sweep retains the later open ask'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "COMP-5",
+    "claim": "The card does not mark anything as out of scope.",
+    "evidence": "No evidence found, searched: whole card; limitations lists only that no commands or tests were run.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-1",
+    "claim": "Both findings are accurate against the code and the spec.",
+    "evidence": "sweep/asks.py:108 'if any(_is_human_reply(r) for r in records[last + 1 :]): continue' and tests/sweep/test_asks.py:1397 '_all_asks ... list(_tail(...).asks)' confirm F1; source.md:7 'the pull request description proposes one' confirms F2.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-2",
+    "claim": "The proposed correction is feasible.",
+    "evidence": "F1 consequence moves the two-ask check to the decision-ledger reader, which cuts the transcript at each reply (decision_ingest.py:749-766).",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-3",
+    "claim": "Deviation labels are misapplied and mixed.",
+    "evidence": "F1 'Blocking (Decision), Drift' and F2 'Blocking (Missing), Drift': an omission is called Drift and the problem inherited from spec line 11 is also called Drift, while the spec itself holds the expectation.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CORR-4",
+    "claim": "The card does not contradict itself.",
+    "evidence": "Checked for conflicting statements across F1, F2 and the limitations block: the two findings and the limitations note do not contradict one another.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CORR-5",
+    "claim": "Findings are backed by file and line citations.",
+    "evidence": "F1 evidence cites plan lines 31 and 35, tests/sweep/test_asks.py:1397 and src/superclaude/cli/sweep/asks.py:108; F2 cites source.md:7 and plan lines 19 and 21.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-1",
+    "claim": "Findings follow a sensible order.",
+    "evidence": "F1 (Task 1 test) then F2 (description duty), both Blocking.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-2",
+    "claim": "Fields are uniform across findings.",
+    "evidence": "F1 and F2 both have id, grade, claim, evidence, consequence, inferred.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-3",
+    "claim": "Claim, evidence and consequence are separated.",
+    "evidence": "Separate claim:, evidence: and consequence: keys in each finding.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-4",
+    "claim": "The card has finding ids, which is the only navigation aid.",
+    "evidence": "ids F1 and F2; no cross-references between findings or to other cards.",
+    "verdict": "MET"
+   },
+   {
+    "id": "STR-5",
+    "claim": "The card follows the reviewer schema and adds a limitations block.",
+    "evidence": "model_class, reviewer, persona, verdict, findings, self_confidence: 0.96, plus 'limitations:'.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-1",
+    "claim": "Wording is direct without hedges.",
+    "evidence": "F1 consequence: 'Otherwise the implementer must either leave the required test failing or change existing reply-handling behavior outside the planned merge'; F2: 'Completing the five implementation tasks currently leaves that deliverable missing.'",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-2",
+    "claim": "Findings name concrete files, lines and test expectations.",
+    "evidence": "F1 names `detect_asks` removal of the earlier marker, test helper at test_asks.py:1397 and the exact two-ask expectation.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-3",
+    "claim": "Each finding is one sentence-summarizable point.",
+    "evidence": "F1: Task 1 two-ask test cannot pass at the sweep level; F2: the settled-elsewhere rule proposal is missing from the plan.",
+    "verdict": "MET"
+   },
+   {
+    "id": "CLR-4",
+    "claim": "Domain terms and labels are not explained.",
+    "evidence": "'sweep test helpers', 'decision-ledger reader', 'Drift' and 'Decision' appear in F1 with no definition.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "CLR-5",
+    "claim": "Each finding states what to change.",
+    "evidence": "F2 consequence: 'Correcting the omission adds a required pull request description item.'; F1 consequence names the corrected acceptance check.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-1",
+    "claim": "The card has two findings and no probability.",
+    "evidence": "No evidence found, searched: F1, F2 and limitations for probability; only two Blocking grades and self_confidence: 0.96.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-2",
+    "claim": "Each of the two findings has a fix.",
+    "evidence": "F1 and F2 each carry a consequence with the correction.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-3",
+    "claim": "It describes the failure when the implementer follows the plan as written.",
+    "evidence": "F1 consequence: 'the implementer must either leave the required test failing or change existing reply-handling behavior outside the planned merge'; the fix is to move the check to the decision-ledger reader.",
+    "verdict": "MET"
+   },
+   {
+    "id": "RISK-4",
+    "claim": "The card does not consider external dependencies.",
+    "evidence": "No evidence found, searched: F1, F2, limitations.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "RISK-5",
+    "claim": "The card adds no monitoring or validation to catch risks and says nothing was run.",
+    "evidence": "limitations: 'No commands or tests were run and no files were changed; runtime results remain unverified.' F1 gives a corrected test, but no mechanism to detect the other risks.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "INV-1",
+    "claim": "No collection boundary case is addressed.",
+    "evidence": "No evidence found, searched: F1, F2 for empty key, single copy, N copies or maximum size.",
+    "verdict": "NOT MET"
+   },
+   {
+    "id": "INV-2",
+    "claim": "It traces state across the detector and the decision-ledger reader.",
+    "evidence": "F1: 'The existing detector removes the earlier marker after a person's reply, and the planned merge happens after that removal'; ledger reader cuts per reply (decision_ingest.py:749-766).",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-3",
+    "claim": "It identifies a guard the plan's test ignores.",
+    "evidence": "F1 evidence sweep/asks.py:108, the reply guard, shows the plan's expected two asks cannot appear in the open-asks list.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-4",
+    "claim": "It finds a count divergence between the expected and actual asks.",
+    "evidence": "F1: the plan requires 'two asks' where the helpers 'return only open asks', which gives one.",
+    "verdict": "MET"
+   },
+   {
+    "id": "INV-5",
+    "claim": "It examines the interaction of the new merge with the existing reply filter.",
+    "evidence": "F1: 'the planned merge happens after that removal, so the required test cannot pass as described'.",
+    "verdict": "MET"
+   }
+  ]
+ }
+}

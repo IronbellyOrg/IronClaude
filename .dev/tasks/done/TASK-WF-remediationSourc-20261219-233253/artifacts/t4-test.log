@@ -1,0 +1,25 @@
+== real run
+
+tests/cli/test_install_hooks.py .                                        [100%]
+
+======================= 1 passed, 54 deselected in 0.68s =======================
+== mutation A: line 10 reverted to CLAUDE_PROJECT_DIR (presence assertion)
+>       assert prefix + "reject-workspace-writes.sh" in commands
+E       AssertionError: assert ('$HOME/.claude/hooks/' + 'reject-workspace-writes.sh') in ['$CLAUDE_PROJECT_DIR/.claude/hooks/reject-workspace-writes.sh']
+1 failed, 54 deselected in 0.65s
+== mutation B: extra project-relative hook, guard kept (prefix assertion)
+        assert prefix + "reject-workspace-writes.sh" in commands
+>               assert command.startswith(prefix), command
+E               AssertionError: $CLAUDE_PROJECT_DIR/.claude/hooks/x.sh
+E               assert False
+E                +  where False = <built-in method startswith of str object at 0x79b625e5de90>('$HOME/.claude/hooks/')
+E                +    where <built-in method startswith of str object at 0x79b625e5de90> = '$CLAUDE_PROJECT_DIR/.claude/hooks/x.sh'.startswith
+== mutation C: guard deleted (presence assertion)
+E       AssertionError: assert ('$HOME/.claude/hooks/' + 'reject-workspace-writes.sh') in []
+1 failed, 54 deselected in 0.61s
+== mutation D: project recommend entry restored
+E           AssertionError: $HOME/.claude/hooks/sc-recommend-phase0.sh
+E           assert 'sc-recommend-phase0' not in '$HOME/.clau...nd-phase0.sh'
+E             
+E             'sc-recommend-phase0' is contained here:
+scratch removed

@@ -1,0 +1,48 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261220-223455
++slug: TASK-WF-remediationSourc-20261220-232853
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -61,7 +61,7 @@
+ Acceptance criteria:
+ - The three tests named above take `patch_git` and keep their assertions unchanged.
+ - `uv run pytest tests/sweep/test_quiet_publication.py tests/sweep/test_project_scope.py -v` passes.
+-- No test in tests/sweep starts a real process except tests that carry the `integration` mark on the test function itself.
++- No test in tests/sweep starts a real process except tests that carry the `integration` mark on the test function itself; the whole-folder run of Task 6 checks it (B-01).
+ 
+ ## Phase 3: Real-git proof
+ 
+@@ -71,9 +71,10 @@
+ 
+ Covers: REQ-1278001
+ 
+-Create tests/sweep/test_trim_tracked_real_git.py with one test carrying the `integration` mark on the function itself (the guard at tests/sweep/conftest.py:30-33 reads only a function's own marks; tests/sweep/test_git_config_hole.py:19-20 does both module and function). Reuse the isolated git environment of tests/sweep/test_git_config_hole.py (its `_isolated_git` fixture at lines 28-46 and its `git(...)` helper at lines 49-57) and drive `superclaude sweep run --root <checkout>` through the same Orca fake and run arguments as the `env` fixture and `_run` helper of tests/sweep/test_cli_contract.py (lines 81-108), but leave `probes._git` real. Build a temporary `git init` checkout whose `.dev/sweeps/` holds old report-named files (for example `20200101-000000-sweep.md`) that are committed, plus one old report-named file that is not committed.
++Create tests/sweep/test_trim_tracked_real_git.py with one test carrying the `integration` mark on the function itself (the guard at tests/sweep/conftest.py:30-33 reads only a function's own marks; tests/sweep/test_git_config_hole.py:19-20 does both module and function). Reuse the isolated git environment of tests/sweep/test_git_config_hole.py (its `_isolated_git` fixture at lines 28-46 and its `git(...)` helper at lines 49-57) and drive `superclaude sweep run --root <checkout>` through the same Orca fake and run arguments as the `env` fixture and `_run` helper of tests/sweep/test_cli_contract.py (lines 81-108), but leave `probes._git` real. Before invoking, bind a Run the way `_bind` does (tests/sweep/test_cli_contract.py:172-174) and answer the Run reads the way `_world` does (tests/sweep/test_cli_contract.py:177-181), or pass `--run <id>`; pass `--root` of the fresh checkout; assert the run exits 0 before checking files and `git status` (B-02). Build a temporary `git init` checkout whose `.dev/sweeps/` holds old report-named files (for example `20200101-000000-sweep.md`) that are committed, plus one old report-named file that is not committed.
+ 
+ Acceptance criteria:
++- The run exits 0 before any file or status check (B-02).
+ - After the run, `git status --porcelain .dev/sweeps` in the temporary checkout shows no deleted entry and only untracked entries for the new report files (issue criterion that a run leaves the status empty apart from new untracked reports).
+ - The committed old report still exists on disk, and the old uncommitted report is gone.
+ - The test fails against the code from before Task 1 (the committed file is deleted there), which is the negative witness for the real boundary.
+@@ -90,3 +91,15 @@
+ Acceptance criteria:
+ - docs/developer-guide/sweep-engine.md holds one added sentence that names the tracked-file rule and the fail-safe, next to the existing `keep_newest` sentence.
+ - No other documentation file is changed.
++
++## Phase 5: Final gate
++
++## Task 6: Run the final gate (B-01)
++
++Depends on: Task 5
++
++Run lint and the whole sweep test folder once all other tasks are done.
++
++Acceptance criteria:
++- `make lint` passes.
++- `uv run pytest tests/sweep -v` passes.

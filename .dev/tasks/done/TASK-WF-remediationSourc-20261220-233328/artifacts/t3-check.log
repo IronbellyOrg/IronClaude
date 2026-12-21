@@ -1,0 +1,66 @@
+All checks passed!
+1 file already formatted
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1278/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1278
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 54 items
+
+tests/sweep/test_quiet_publication.py::test_two_runs_over_an_unchanged_payload_write_one_pair_and_rewrite_latest_both_times PASSED [  1%]
+tests/sweep/test_quiet_publication.py::test_a_clock_that_advances_between_two_runs_still_writes_one_pair PASSED [  3%]
+tests/sweep/test_quiet_publication.py::test_on_a_quiet_tick_the_payload_is_this_ticks_scan_and_names_the_newest_pair PASSED [  5%]
+tests/sweep/test_quiet_publication.py::test_a_changed_row_writes_a_new_pair PASSED [  7%]
+tests/sweep/test_quiet_publication.py::test_a_pair_older_than_30_minutes_writes_a_new_pair PASSED [  9%]
+tests/sweep/test_quiet_publication.py::test_a_publish_record_that_cannot_be_read_writes_a_new_pair[missing] PASSED [ 11%]
+tests/sweep/test_quiet_publication.py::test_a_publish_record_that_cannot_be_read_writes_a_new_pair[garbage] PASSED [ 12%]
+tests/sweep/test_quiet_publication.py::test_a_publish_record_that_cannot_be_read_writes_a_new_pair[wrong-type] PASSED [ 14%]
+tests/sweep/test_quiet_publication.py::test_a_report_that_was_removed_writes_a_new_pair PASSED [ 16%]
+tests/sweep/test_quiet_publication.py::test_trim_history_keeps_the_newest_pair_when_it_is_older_than_the_retention PASSED [ 18%]
+tests/sweep/test_quiet_publication.py::test_trim_history_without_keep_newest_still_removes_every_old_pair PASSED [ 20%]
+tests/sweep/test_quiet_publication.py::test_the_newest_pair_is_the_one_with_the_highest_suffix_of_the_latest_second PASSED [ 22%]
+tests/sweep/test_quiet_publication.py::test_a_quiet_tick_keeps_its_pair_even_when_the_retention_has_passed PASSED [ 24%]
+tests/sweep/test_quiet_publication.py::test_the_real_to_json_gives_equal_quiet_fingerprints_for_two_scans_at_different_times PASSED [ 25%]
+tests/sweep/test_quiet_publication.py::test_sweep_run_still_writes_a_pair_on_every_run PASSED [ 27%]
+tests/sweep/test_quiet_publication.py::test_the_fingerprint_reads_only_the_listed_paths PASSED [ 29%]
+tests/sweep/test_quiet_publication.py::test_the_same_scan_in_another_order_with_the_future_note_elsewhere_has_an_equal_fingerprint PASSED [ 31%]
+tests/sweep/test_quiet_publication.py::test_two_rows_that_swap_their_classes_have_different_fingerprints PASSED [ 33%]
+tests/sweep/test_quiet_publication.py::test_a_row_gaining_an_unreadable_note_has_a_different_fingerprint PASSED [ 35%]
+tests/sweep/test_quiet_publication.py::test_a_changed_unscanned_text_has_a_different_fingerprint PASSED [ 37%]
+tests/sweep/test_quiet_publication.py::test_six_shuffled_copies_of_one_scan_give_six_equal_fingerprints PASSED [ 38%]
+tests/sweep/test_quiet_publication.py::test_the_fingerprint_does_not_change_its_input PASSED [ 40%]
+tests/sweep/test_quiet_publication.py::test_a_malformed_scan_is_fingerprinted_without_an_exception[data0] PASSED [ 42%]
+tests/sweep/test_quiet_publication.py::test_a_malformed_scan_is_fingerprinted_without_an_exception[data1] PASSED [ 44%]
+tests/sweep/test_quiet_publication.py::test_a_malformed_scan_is_fingerprinted_without_an_exception[data2] PASSED [ 46%]
+tests/sweep/test_quiet_publication.py::test_a_malformed_scan_is_fingerprinted_without_an_exception[data3] PASSED [ 48%]
+tests/sweep/test_quiet_publication.py::test_a_malformed_scan_is_fingerprinted_without_an_exception[data4] PASSED [ 50%]
+tests/sweep/test_quiet_publication.py::test_a_malformed_scan_is_fingerprinted_without_an_exception[None] PASSED [ 51%]
+tests/sweep/test_project_scope.py::test_collect_reads_no_foreign_worktree PASSED [ 53%]
+tests/sweep/test_project_scope.py::test_collect_reads_no_foreign_transcript_or_contract PASSED [ 55%]
+tests/sweep/test_project_scope.py::test_bound_run_never_shows_foreign_worker PASSED [ 57%]
+tests/sweep/test_project_scope.py::test_bound_run_keeps_its_ready_task_through_the_guard PASSED [ 59%]
+tests/sweep/test_project_scope.py::test_foreign_show_path_is_replaced_by_the_list_path PASSED [ 61%]
+tests/sweep/test_project_scope.py::test_relative_contract_is_read_through_the_admitted_path PASSED [ 62%]
+tests/sweep/test_project_scope.py::test_symlinked_transcript_folder_of_another_project_is_not_read PASSED [ 64%]
+tests/sweep/test_project_scope.py::test_mixed_run_publishes_no_foreign_ready_task PASSED [ 66%]
+tests/sweep/test_project_scope.py::test_untied_run_reads_only_worker_list PASSED [ 68%]
+tests/sweep/test_project_scope.py::test_unknown_run_id_keeps_the_run_not_confirmed_note PASSED [ 70%]
+tests/sweep/test_project_scope.py::test_ledger_fallback_keeps_own_runs_and_drops_foreign PASSED [ 72%]
+tests/sweep/test_project_scope.py::test_own_ledger_run_without_workers_is_pruned_and_header_says_none PASSED [ 74%]
+tests/sweep/test_project_scope.py::test_failed_worker_list_of_ledger_run_gives_generic_row PASSED [ 75%]
+tests/sweep/test_project_scope.py::test_failed_worker_list_of_named_run_keeps_origin_note PASSED [ 77%]
+tests/sweep/test_project_scope.py::test_pathless_worker_is_foreign_and_counted PASSED [ 79%]
+tests/sweep/test_project_scope.py::test_stale_repo_id_is_rescued_by_name_and_mismatch_is_counted PASSED [ 81%]
+tests/sweep/test_project_scope.py::test_root_without_listing_row_admits_by_path_and_says_so PASSED [ 83%]
+tests/sweep/test_project_scope.py::test_root_outside_main_and_worktree_folder_is_kept PASSED [ 85%]
+tests/sweep/test_project_scope.py::test_truncated_listing_adds_scope_row PASSED [ 87%]
+tests/sweep/test_project_scope.py::test_orca_unavailable_reads_root_and_shows_folders PASSED [ 88%]
+tests/sweep/test_project_scope.py::test_unknown_identity_reads_root_only PASSED [ 90%]
+tests/sweep/test_project_scope.py::test_main_checkout_is_read_when_root_is_a_linked_worktree PASSED [ 92%]
+tests/sweep/test_project_scope.py::test_tab_map_filters_by_launch_dir PASSED [ 94%]
+tests/sweep/test_project_scope.py::test_whole_payload_has_no_foreign_text PASSED [ 96%]
+tests/sweep/test_project_scope.py::test_invariance_when_foreign_objects_are_deleted PASSED [ 98%]
+tests/sweep/test_project_scope.py::test_scope_guard_removes_a_leaked_item PASSED [100%]
+
+============================== 54 passed in 2.69s ==============================

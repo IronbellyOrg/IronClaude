@@ -1,0 +1,48 @@
+# Tier 1 reflection card (UC-1, mode pre). Spec: ../../source.md. Tasklist: ../../TASK-WF-issue1469Release-20261219-151829.md
+mode: pre
+tier: 1
+parsed_requirement_ids: 0            # the source carries no labeled requirement IDs (Step 1B.0 Pass 1 finds none)
+inferred_requirements:               # Pass 2: id, verbatim quote (source.md line), mapped tasks
+  - {id: INF-001, quote: "`/sc:release` asks nothing.", cite: "source.md:17", tasks: [1, 6, 7]}
+  - {id: INF-002, quote: "`release.sh merge` and `tag` drop `--go`; the search for the release merge commit on master uses the record commit.", cite: "source.md:17", tasks: [1]}
+  - {id: INF-003, quote: "Removed: the go prompt (\"The go\"), \"Declined or unanswered go\", the `go merge-back X.Y.Z at <sha8>` line, the go asked again before closing issues, the `--go` option and its `go_mismatch` stop, the `partial` result of a declined tag, and the REVIEW hand-off text.", cite: "source.md:17", tasks: [1, 6, 7, 8]}
+  - {id: INF-004, quote: "what exists only for a declined tag goes; what a tag step that failed after the merge still needs stays.", cite: "source.md:17", tasks: [6]}
+  - {id: INF-005, quote: "it waits in the background on the pull request with `branch-landed.sh <n>` and reruns `release.sh state` to carry on.", cite: "source.md:18", tasks: [2, 6]}
+  - {id: INF-006, quote: "If someone other than the author approved it, `release.sh` makes its pinned merge as today; otherwise the wait is for Ryan's merge.", cite: "source.md:18", tasks: [2, 6]}
+  - {id: INF-007, quote: "After the release merge it tags and publishes at once, opens the merge-back, and after that merge posts the evidence and closes the issues.", cite: "source.md:18", tasks: [6]}
+  - {id: INF-008, quote: "`publish` (notes from the merge commit to a private file; create the GitHub release with `--verify-tag` when missing)", cite: "source.md:19", tasks: [3]}
+  - {id: INF-009, quote: "`back` (read the merge-back pull request and its CI with `poll-ci-checks.sh`; pinned merge when approved, otherwise report that it waits)", cite: "source.md:19", tasks: [4]}
+  - {id: INF-010, quote: "`close` (fill the evidence from `templates/result.md`, post it once with its marker, read it back, close open test issues as \"not planned\", then the parent with the tag link).", cite: "source.md:19", tasks: [5]}
+  - {id: INF-011, quote: "A release from an approved or hand-merged release pull request to a closed parent issue asks no question; Ryan's two merges are its only waits.", cite: "source.md:27", tasks: [6]}
+  - {id: INF-012, quote: "Every check that runs before the merge and before the tag today still runs", cite: "source.md:28", tasks: [1]}
+  - {id: INF-013, quote: "A rerun after any failure resumes from `release.sh state` with no typed input.", cite: "source.md:29", tasks: [2, 3, 4, 5, 6]}
+  - {id: INF-014, quote: "The skill text holds no typed `gh release`, `gh pr merge`, `gh issue comment` or `gh issue close` line", cite: "source.md:30", tasks: [6]}
+  - {id: INF-015, quote: "`release.sh` has no `--go`; `publish`, `back` and `close` each have a test with fake GitHub answers, including a rerun after a stop half way.", cite: "source.md:31", tasks: [1, 3, 4, 5]}
+  - {id: INF-016, quote: "Delete first. Most of this work removes things. A pull request that removes a section also removes that section's tests.", cite: "source.md:44", tasks: [6, 7, 8]}
+  - {id: INF-017, quote: "One small test per behaviour ... No test pins the wording of skill or command prose", cite: "source.md:46", tasks: [1, 2, 3, 4, 5]}
+  - {id: INF-018, quote: "Report the size. The pull request states the lines it added and removed, code and tests apart.", cite: "source.md:49", tasks: [9]}
+  - {id: INF-019, quote: "So the waits ... read, on `OPEN`, the review decision too (`gh pr view <n> --repo <R> --json reviewDecision`); on `APPROVED` they rerun `release.sh merge` or `back`", cite: "source.md:55", tasks: [2, 6]}
+  - {id: INF-020, quote: "`CLOSED`, `NONE`, and `UNKNOWN` with a lasting reason (`usage`, `no_origin`, `foreign_repo`, `no_jq`) stop the stage with one line naming the pull request; other `UNKNOWN` reasons are read again.", cite: "source.md:56", tasks: [2]}
+  - {id: INF-021, quote: "Each wait prints one line when it ends, merges nothing itself, and leaves nothing half-written if the session closes.", cite: "source.md:56", tasks: [2]}
+  - {id: INF-022, quote: "The `/sc:release` rows of `src/superclaude/core/HOW-WE-WORK.md` are lines 237 and 310", cite: "source.md:62", tasks: [8]}
+  - {id: INF-023, quote: "Every heading this change adds to `CHANGELOG.md` uses the five labels", cite: "source.md:58", tasks: [9]}
+coverage_pct_union: 1.0               # 23 of 23 inferred rows map to at least one task
+unmapped_requirements_union: []
+findings:
+  - id: F1
+    grade: Medium
+    claim: "Task 2 adds a `wait` subcommand and a `--pr` option that the issue does not list among the new subcommands (publish, back, close). The issue requires the wait rules of corrections 1 and 2 (INF-019 to INF-021) and forbids a new wait script, so the rules need a home; Task 2 keeps them in release.sh (no new script) instead of typed shell in the skill (which the Build-small rule 5 forbids)."
+    cite: "TASK-WF-issue1469Release-20261219-151829.md:51"
+  - id: F2
+    grade: Medium
+    claim: "Task 1 also removes `--title` and makes `tag` read the title from the notes at the record commit. The issue says only that `merge` and `tag` drop `--go`. The title file belonged to the removed 'The go' section, so something must replace it; reading it in the script removes the typed git/sed lines from the skill. This is the one place the plan goes past the literal list; a reviewer may ask for `--title` to stay."
+    cite: "TASK-WF-issue1469Release-20261219-151829.md:28"
+  - id: F3
+    grade: Medium
+    claim: "Task 8 edits docs/developer-guide/release-pipeline.md and docs/user-guide/commands.md, which the issue does not list; both state the go and would become false. Kept, and to be named in the pull request."
+    cite: "TASK-WF-issue1469Release-20261219-151829.md:145"
+  - id: F4
+    grade: Note
+    claim: "Task 5 leaves staging_tip null in the posted evidence (it cannot be read after the merge); the template allows null."
+    cite: "TASK-WF-issue1469Release-20261219-151829.md:97"
+self_reported_confidence: 0.88

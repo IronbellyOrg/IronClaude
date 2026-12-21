@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261220-220637
++slug: TASK-WF-remediationSourc-20261220-224745
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -54,11 +54,11 @@
+ 
+ Depends on: Task 1
+ 
+-Edit `tests/pr_submit/test_codex_reviews.py`, in the Codex gate-state section near `test_pr336_shape_has_three_p2_findings`. Using the `findings336` fixture, replace the root body of the Codex-authored thread (`findings336["threads"][i]["comments"]["nodes"][0]["body"]`, the author login is `CODEX`) with the P1 security-layout body from Task 2, leaving the other two threads as they are. Assert `classify_codex(findings336, CONTRACT) == "findings"`, that `codex_finding_comments(findings336, CONTRACT)` returns the changed root with `codex_priority == "P1"` and `severity_hint == "high"` while the other two keep `("P2", "medium")`, and that `route(remap_severity(finding_from_comment(root)))` for the changed root is `--depth deep --fix`. Then call `list_review_threads(findings336, CONTRACT)` (exported from `superclaude.pr_submit`; no test in `tests/` calls it today) and assert the row for the changed thread has `priority == "P1"` and `severity == "High"` while the other rows have `priority == "P2"` and `severity == "Medium"`. Import `list_review_threads` in the existing import block of the file.
++Edit `tests/pr_submit/test_codex_reviews.py`, in the Codex gate-state section near `test_pr336_shape_has_three_p2_findings`. Using the `findings336` fixture, replace the root body of one of the three Codex-authored threads (any one of them may be the one edited; `findings336["threads"][i]["comments"]["nodes"][0]["body"]`, the author login is `CODEX`) with the P1 security-layout body from Task 2, leaving the other two Codex threads as they are. Assert `classify_codex(findings336, CONTRACT) == "findings"`, that `codex_finding_comments(findings336, CONTRACT)` returns the changed root with `codex_priority == "P1"` and `severity_hint == "high"` while the other two keep `("P2", "medium")`, and that `route(remap_severity(finding_from_comment(root)))` for the changed root is `--depth deep --fix`. Then call `list_review_threads(findings336, CONTRACT)` (exported from `superclaude.pr_submit`; no test in `tests/` calls it today) and assert the row for the changed thread has `priority == "P1"` and `severity == "High"` while the other two rows with reviewer "codex" have `priority == "P2"` and `severity == "Medium"`, and the 4 Augment rows (7 rows in all) keep `priority is None` and `severity == "Medium"`. Import `list_review_threads` in the existing import block of the file.
+ 
+ Acceptance criteria:
+ - `_codex_selection` through `codex_finding_comments`, and `list_review_threads`, are both exercised on a Security Review body and both report the P1 priority and its High severity, so a regression in either caller of `parse_codex_priority` fails a test.
+-- The two unchanged P2 threads still report priority `"P2"`, hint `"medium"` and severity Medium.
++- The two unchanged Codex threads still report priority `"P2"`, hint `"medium"` and severity Medium, and the 4 Augment rows from `list_review_threads` keep priority None and severity Medium.
+ - `uv run pytest tests/pr_submit/test_codex_reviews.py -q` passes, then `uv run pytest tests/pr_submit -q` passes in full (no other reviewer's grading changes), and `uv run ruff check tests/pr_submit/test_codex_reviews.py` passes.
+ 
+ ## Phase 4: Reader description

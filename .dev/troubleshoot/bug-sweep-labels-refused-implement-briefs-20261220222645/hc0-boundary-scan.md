@@ -1,0 +1,16 @@
+# Wave 4.5 HC0: applicability and boundary scan
+
+Decision: `pipeline_hardening_applicable = false`. Verdict `not_applicable` (truth-table row 1). Set once, here.
+
+Mechanism statement (feature-agnostic): the defect is a drift between a documented rule and the one code evaluator of that rule, at a status-label boundary that only reports. It admits one proof substitution: a green test of the exempt codes in isolation could hide a second code path (a fallback on the command text) that still labels the same record. The proof for this fix is therefore taken at the same boundary, by tests of `classify` and `policy_of` and by the full sweep run, not by a test of the shared filter alone.
+
+| boundary_type | producer / transformers / consumer | evidence_source | risk | decision | rationale |
+|---|---|---|---|---|---|
+| gate-status-enum | producer: contract `worker_status` + STOP-code text; transformers: `_stop_codes`, `_freeze_codes`, `policy_of` (classify.py:184-190, 528-540); consumers: report text and JSON (report.py:652, :1028), removal advice (classify.py:604, :999-1023), change-watcher comparison (coord_watch/observation.py:109) | classify.py read in full for those ranges; callers grep-confirmed in tier1-callers.md | a wrong label over-freezes or under-freezes advice | not_applicable | the label drives no HALT, WARN or CONTINUE of any pipeline: WORKER-CONTRACT.md:362 says it is "a report only" and the coordinator follows the contract text; the sweep itself "changes nothing" and only advises on removal |
+| duplicate-evaluator | contract prose (WORKER-CONTRACT.md:355) and `_freeze_codes` | doc-context.md; branch B note that the freeze logic in the coordinator is prose with no script (docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:687, currency unknown) | two copies of one rule can drift (they did) | not_applicable | only one code evaluator exists, so there is no second evaluator to sweep; the drift is between prose and that code, and the fix aligns the code to the prose |
+| generated-artifact-parser | `return-contract.yaml` `reason` and `blocked_question` text parsed by the `_STOP_CODE` regex (classify.py:109, :184-186) | probe REF lines: stop codes extracted exactly (`('E-NO-SOURCE', 'E-QA-FAIL')`) | substring match could exempt a longer code | not_applicable | the regex has a word boundary and returns whole tokens, and the fix compares whole tokens by equality, never by substring |
+| persisted-state | none: rows are rebuilt on every sweep | classify.py:1105-1143 | none | not_applicable | no state survives between runs |
+| sibling-pipeline | coord_watch reads `rows[].policy` as an opaque string (sweep/contract.py:59, observation.py:109) | grep | field shape must not change | not_applicable | value set stays `frozen` or None; no shape change |
+| review-selector, CLI/subprocess, file-stdin-prompt, prior-escape-unmask | none touched | grep of the changed surface | none | not_applicable | the fix edits one module and its test file |
+
+Residual risk carried into the plan (not a hardening gate): the plan's tests must include a worktree with two rows, one exempt and one frozen, and a worktree with only an exempt row, so that the removal-advice consumer is covered.

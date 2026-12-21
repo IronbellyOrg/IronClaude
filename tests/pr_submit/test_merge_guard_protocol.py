@@ -181,7 +181,7 @@ def test_the_final_release_is_the_only_release_and_runs_after_wave_8b_and_the_ci
     text = _text()
     final = _subsection("Final release")
     assert "the only place where the skill makes a ready call" in final
-    assert "CI is clean" in final and "`mergeable` re-read" in final
+    assert "`mergeable` re-read" in final
     assert final.index("Disposition replies (Wave 8b)") < final.index("**Decide**")
     assert final.index("**Evidence.**") < final.index("**Decide**")
     assert "Retry once" in final and "`changed: false`" in final
@@ -242,7 +242,6 @@ def test_the_security_review_row_names_its_four_values_and_holds_any_other():
         "one fresh comment poll taken right before the evidence is built",
         "`codex-security-review:v1` marker",
         "full `headSha` names the live head",
-        "There is no bounded wait",
         # the fresh poll is also read for open bot threads, which the marker helper ignores
         "`codex_security_review` reads comments and ignores threads",
         "`fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>, dispositioned_thread_ids=<the run log's resolved_thread_ids>)`",
@@ -346,8 +345,6 @@ def test_every_reason_the_ref_names_is_returned_by_the_module():
         "ci_green_sha_unknown",
         "push_unconfirmed",
         "redraft_without_progress",
-        "review_pending",
-        "rereview_pending",
         "threads_blocking",
         "threads_unanswered",
         "finalized_resume",
@@ -821,7 +818,6 @@ def test_the_final_release_text_in_skill_md_states_once_after_the_ci_wait():
         "the final release happens once, after the CI wait and the `mergeable` re-read"
         in final
     )
-    assert "every other exit leaves the PR held as a draft" in final
     assert "`source=post_ready`" in final and "no state change" in final
     assert "never merges and never enables auto-merge" in final
     skill = _skill()
@@ -1248,7 +1244,6 @@ def test_the_rules_for_unknown_are_stated():
     probe = _section("Probe table")
     assert "`ready_starts_review: unknown` is treated as `yes`" in probe
     assert "`draft_trigger: unknown` posts the initial trigger once" in probe
-    assert "`no` posts nothing and holds with the stream named" in probe
     assert "Auto-merge after a conversion to draft is unverified" in probe
     assert "a draft is a workflow barrier, not a universal lock" in probe
 

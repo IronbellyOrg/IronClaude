@@ -188,7 +188,9 @@ def test_case_8_release_testing_has_docs_drift_before_go_and_the_fix_ref_says_fo
     ) in row
     waves = _flat(_section(skill, "Waves"))
     wave4 = waves[waves.index("**Wave 4") :]
-    assert wave4.index("`DOCS_DRIFT`") < wave4.index("Go or no-go is asked once")
+    assert wave4.index("`DOCS_DRIFT`") < wave4.index(
+        "`scripts/record.sh post --decision GO"
+    )
     assert "this is a prompt for you, not a gate" in wave4
     fix = _flat((RELEASE_TESTING_DIR / "refs/fix.md").read_text(encoding="utf-8"))
     assert "four rules" in fix and "three rules" not in fix
@@ -316,20 +318,11 @@ def test_m9_the_user_guide_names_no_this_change():
 
 def test_round_1_release_testing_step_0_can_check_a_repair_merge():
     """Codex P2: a merged fix pull request was never found, so the check stayed failed."""
-    testing = ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md"
-    flat = re.sub(r"\s+", " ", testing.read_text(encoding="utf-8"))
-    assert (
-        "When the owner typed `--commit`, take `n` from the merged pull request whose merge "
-        "commit it is (`gh api repos/<R>/commits/<C>/pulls`, the one merged into `<development>`)"
-    ) in flat
-    assert "`release_prep.py propose V --pr <n>`" in flat
-    assert "`release_prep.py check V --pr <n>`" in flat
-    (row,) = [
-        ln
-        for ln in testing.read_text(encoding="utf-8").splitlines()
-        if ln.startswith("| The prep check")
-    ]
-    assert "with `--commit` set to the merge commit of the fix pull request" in row
+    skill = ROOT / "src/superclaude/skills/sc-release-testing-protocol"
+    script = (skill / "scripts/preflight.sh").read_text(encoding="utf-8")
+    assert 'gh api "repos/$R/commits/$C/pulls"' in script
+    assert 'ARGS+=(--pr "$N")' in script
+    assert 'prep_at "$M" check "$V" --pr "$N"' in script
 
 
 def test_round_1_repository_text_is_data_on_the_docs_update_route():

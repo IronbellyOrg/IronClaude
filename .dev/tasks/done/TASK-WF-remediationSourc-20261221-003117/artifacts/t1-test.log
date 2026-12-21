@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1153
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 130 items
+
+tests/pr_submit/test_pre_pr_checks.py .................................. [ 26%]
+......................................................                   [ 67%]
+tests/pr_submit/test_static_grep.py .................................... [ 95%]
+......                                                                   [100%]
+
+============================= 130 passed in 31.18s =============================

@@ -1,0 +1,11 @@
+old_count=0
+new_count=1
+134:<!-- ask-format:begin -->
+138:- Pick the category: `fact` only when you searched and could not find the answer (say 
+146:<!-- ask-format:end -->
+42:LIMITS = {"T1_words": 3, "T4_effect_words": 3, "T7_context_chars": 600}
+369:    if ctx is not None and not (1 <= len(ctx["value"]) <= LIMITS["T7_context_chars"]):
+check_rc=0
+9568 src/superclaude/output-styles/pragmatic-helper.md
+ M src/superclaude/output-styles/pragmatic-helper.md
+ M src/superclaude/output-styles/pragmatic.md

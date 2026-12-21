@@ -1051,6 +1051,8 @@ GOLDEN_V1 = {
             "quality": [str],
             "repairs": (str, type(None)),
             "fields": (dict, type(None)),
+            # Issue 1452, additive: the session was idle over 72 hours; the relay skips the ask.
+            "expired": bool,
         }
     ],
     # Issue 980, additive: the ask safety net's last complete scan, for the dashboard.

@@ -1,0 +1,11 @@
+{wave: 0, step: 1, timestamp: "2026-12-19T15:24:01Z", outcome: ok, evidence_ref: null}   # mode pre (explicit), spec source.md, tasklist <id>.md
+{wave: 0, step: 2, timestamp: "2026-12-19T15:24:01Z", outcome: ok, evidence_ref: null}   # both inputs exist
+{wave: 0, step: 4, timestamp: "2026-12-19T15:24:30Z", outcome: ok, evidence_ref: input-snapshot.yaml}   # tree sha e13c5d3f..., 24 files; output root excluded
+{wave: 0, step: 5, timestamp: "2026-12-19T15:24:30Z", outcome: warn, evidence_ref: null}   # three ANTHROPIC_DEFAULT_*_MODEL variables set; distinct-model count not read (Tier 2 not run)
+{wave: 0, step: 7, timestamp: "2026-12-19T15:24:31Z", outcome: skip, evidence_ref: null}   # memory hydrate: tracked baseline docs/memory/reflect/deviation-patterns-IronClaude.md not read in this reduced run (memory miss)
+{wave: 1, step: "1A", timestamp: "2026-12-19T15:25:00Z", outcome: ok, evidence_ref: ../codegraph-grounding.md}   # codegraph index fresh but empty for bash/Markdown (graph:empty); Grep/Read floor
+{wave: 1, step: "1B.0", timestamp: "2026-12-19T15:26:00Z", outcome: ok, evidence_ref: reflection-card.yaml}   # Pass 1: 0 parsed ids; Pass 2: 23 inferred rows, all quote-pinned
+{wave: 1, step: "1B.2b", timestamp: "2026-12-19T15:26:00Z", outcome: warn, evidence_ref: tier_decision.yaml}   # coverage_degraded parsed-sparse; T1 stop forbidden; orchestrator pinned T1 (see tier_decision.yaml)
+{wave: 1, step: "1D", timestamp: "2026-12-19T15:27:00Z", outcome: ok, evidence_ref: calibration.md}   # blind calibration by confidence-calibrator agent
+{wave: 2, step: 1, timestamp: "2026-12-19T15:27:30Z", outcome: warn, evidence_ref: tier_decision.yaml}   # routed to T2 by the pre-filter, not run
+{wave: 5, step: 1, timestamp: "2026-12-19T15:28:00Z", outcome: ok, evidence_ref: REPORT.md}   # report written, then evidence-validator gate

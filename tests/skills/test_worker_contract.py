@@ -3478,6 +3478,22 @@ WRITE_VERB_CLASSIFICATION = {
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
     ),
     (
+        "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
+        "gh pr",
+        '- **Wave 6 open check (L3 only; runs with the draft guard on or off):** it runs immediately before push_decision, after the pre-push head guard and its parent check, for the Wave 6 fix push, the Branch B crash re-drive and the Wave 8 CI repair push; the Tier 1 sync and Tier 2 merge push run the same check at step 10(d) of `refs/conflict-mechanical.md`. Read the PR state with `gh pr view <N> --repo "$REPO" --json state -q .state` and the head branch with `git ls-remote origin "refs/heads/$HEAD_BRANCH"` (`git -C "$WT" ls-remote origin "refs/heads/$HEAD_BRANCH"` under `--worktree`); use neither the heads option nor the exit-code option of that read, because the exit-code form reports a deleted branch as present when a decoy ref `refs/heads/refs/heads/<branch>` exists. Require `superclaude.pr_submit.fsm.pr_open_ok(state, HEAD_BRANCH, output)`, where `output` is the printed text of the branch read; a failed, unparsable or empty read counts as False. False → append `terminal_halted` (reason `pr_not_open`, plus `pr_state` and `remote_branch`, true or false), HALT with nothing pushed, write no `push_decision`, `push_initiated` or `push_completed` record, and tell the operator: "PR #<N> is not open (state <state>) or its branch `<HEAD_BRANCH>` is gone from origin. Nothing was pushed. Check the PR on GitHub, and re-run with `--pr <N>` only if it is open and its branch exists." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the branch you want and publish it yourself." A zero-edit cycle has no fix commit and skips this check, like the parent check.',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md",
+        "gh pr",
+        'gh pr view <N> --repo "$REPO" --json state -q .state',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
         "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md",
         "gh api",
         "gh api repos/<owner/repo>/commits/<sha>/check-runs --jq .total_count",
@@ -4220,6 +4236,14 @@ WRITE_VERB_CLASSIFICATION = {
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
     ),
     (
+        "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md",
+        "gh pr",
+        '| `RELEASE` | Request `ready` (`purpose` `final`, `watermark`, `deadline`), run `--to ready --expect-head <expected_head>`, settle `confirmed` with cause `final`. `head_matches: false` in the answer means the outcome `head_moved`: go to the Post-ready window. The answer\'s `notes` (`review_unanswered`, `rereview_pending`, `security_review_pending`, `security_review_unobservable`) name each missing review: print them as `reviews_missing`, adding the last commit Codex did review (`last_codex_reviewed_head(payload, contract)` of the fresh poll, or `none`) when the security review is missing, and post one pull request comment with `gh pr comment <N> --repo "$REPO" --body "<the same in plain words>"` (skip it when this run already posted it). With no notes nothing is printed or posted. |',
+    ): (
+        "never-worker",
+        "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
+    ),
+    (
         "src/superclaude/commands/pr-submit.md",
         "gh pr",
         'gh pr ready <N> --repo "$REPO"',
@@ -4842,32 +4866,12 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_FILE_TESTS,
         "gh api",
-        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
         "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
     ): ("read-only", _RT_COMMENT),
     (
         _RT_FILE_TESTS,
         "gh api",
         "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
     ): ("read-only", _RT_COMMENT),
     (
         _RT_COMMON,
@@ -4887,11 +4891,6 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_FILE_TESTS,
         "gh api",
-        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
-    ): ("read-only", _RT_READ),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
         'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
     ): ("read-only", _RT_READ),
     (
@@ -4899,11 +4898,6 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
     ): ("read-only", _RT_READ),
-    (
-        _RT_FILE_TESTS,
-        "gh api",
-        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
-    ): ("read-only", _RT_MESSAGE),
     (
         _RT_FILE_TESTS,
         "gh api",
@@ -5040,16 +5034,6 @@ WRITE_VERB_CLASSIFICATION = {
         'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
     ): ("never-worker", _RT_REASON),
     (
-        _RT_PROMOTE,
-        "git worktree add",
-        'if git worktree add --detach "$tmp/checkout" "$X" </dev/null >/dev/null 2>&1; then',
-    ): ("never-worker", _RT_REASON),
-    (
-        _RT_PROMOTE,
-        "git worktree remove",
-        'git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf \'warning: the prep checkout %s stays; remove it with git worktree remove\\n\' "$tmp/checkout" >&2',
-    ): ("never-worker", _RT_REASON),
-    (
         _RT_RECORD,
         "gh api",
         "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
@@ -5090,11 +5074,6 @@ WRITE_VERB_CLASSIFICATION = {
         '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
     ): ("read-only", _RT_MESSAGE),
     (
-        _RT_SKILL,
-        "gh api",
-        "- When the owner typed `--commit`, take `n` from the merged pull request whose merge commit it is (`gh api repos/<R>/commits/<C>/pulls`, the one merged into `<development>`), so that a merged fix pull request is checked and not only the first prep pull request, and run `release_prep.py propose V --pr <n>` first; with `--commit`, skip the plain `propose V` call.",
-    ): ("read-only", _RT_READ),
-    (
         _RT_RECORD,
         "gh api",
         'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
@@ -5109,33 +5088,28 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
     ): ("read-only", _RT_MESSAGE),
-    # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
-    # writer functions (the one pinned merge, the tag push, the temporary checkout).
     (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+        "git worktree add",
+        """`folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && git worktree add -b "release-prep-$(date -u +%Y%m%d-%H%M%S)" "$folder" "origin/<development>"`""",
+    ): ("never-worker", "Only a person's release pipeline creates a prep checkout."),
+    (
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
+        "git worktree remove",
+        '`git worktree remove "<folder>"`',
+    ): ("never-worker", "Only a personal session removes the clean prep checkout."),
+    (
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "gh pr",
-        "2. **Open the pull request, ask for the go.** From `NO_PR` run `release.sh open X.Y.Z --kind release`: it prepares a checkout and prints `cd <folder>` and the `/sc:pr-submit --monitor 3 --frozen-head ...` line; run both, then change back to the project folder (a later `open` removes that checkout and stops while you are inside it) and run `open` again. A pull request with no pr-submit result gets `/sc:pr-submit --monitor 3 --frozen-head --pr <n>` first, run from your clone switched to the staging branch and equal to the pull request head (in any other checkout pr-submit stops with `pr_head_mismatch`). In `PR_OPEN` read the review: `gh pr view <n> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup`. Not approved (the normal case): stop `REVIEW` with the hand-off below.",
-    ): ("read-only", _RELEASE_READ_REASON),
+        """`gh pr list --repo IronbellyOrg/Coder --head <branch> --base main --state all --json number,url,state,isCrossRepository,body,isDraft --jq '.[] | {number, url, state, isCrossRepository, isDraft, newPinLine: ((.body // "") | test("New pin: .?<SHA>"))}'`""",
+    ): ("read-only", "List Coder pin requests."),
     (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "src/superclaude/skills/sc-release-pipeline-protocol/SKILL.md",
         "gh pr",
-        "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
-    ): ("read-only", _RELEASE_READ_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh pr",
-        "Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.",
-    ): ("read-only", _RELEASE_READ_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh pr",
-        "gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>",
-    ): ("never-worker", _RELEASE_WRITE_REASON),
-    (
-        "src/superclaude/skills/sc-release-protocol/SKILL.md",
-        "gh api",
-        "gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate",
-    ): ("read-only", _RELEASE_READ_REASON),
+        "`gh pr view <n> --repo IronbellyOrg/Coder --json state`",
+    ): ("read-only", "Read the Coder request state until a person merges."),
+    # /sc:release (issues 1269 and 1469): the script's reads and its writer functions (the one
+    # pinned merge, the tag push, the temporary checkout); the skill types none of them.
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "gh pr",
@@ -5198,9 +5172,69 @@ WRITE_VERB_CLASSIFICATION = {
     ): ("read-only", _RELEASE_READ_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh api",
+        'rows=$(gh api "repos/$REPO/issues/$parent/sub_issues" --paginate 2>/dev/null |',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$DEV" --head "$REL" --limit 20 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'mpr=$(gh pr list --repo "$REPO" --state merged --base "$DEV" --head "$REL" --limit 1000 --json number,mergeCommit 2>/dev/null) ||',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'review=$(gh pr view "$PR_ARG" --repo "$REPO" --json reviewDecision 2>/dev/null |',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
         "git push",
         'git push origin "v$VERSION" >/dev/null 2>&1 || fail tag why=push_failed',
     ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-testing-protocol/refs/fix.md",
+        "gh pr",
+        "This session does not wait for a message from the fix agent: it finds the pull request itself. The branch of the fix is the one `orca worktree list` shows for the worktree it made. Read `gh pr list --repo <R> --head <branch> --base <staging> --state all --json number,state` until a pull request is listed (the pause between reads is a minute). Between two reads, read `orca agent list --json` for the agent of that worktree: when its state is `idle` or `done` and no pull request is listed, the agent ended without opening one. Stop the search with one line that names the agent. That fix round counts as failed (`refs/run.md`). When a pull request is listed, wait for it as `refs/promote.md` says.",
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE_MD,
+        "gh pr",
+        '1) gh pr view "$n" --repo <R> --json reviewDecision </dev/null | grep -q APPROVED && { echo "WAIT pr=$n ended: APPROVED"; break; } ;;',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_COMMON,
+        "git worktree add",
+        'if git worktree add --detach "$tmp/checkout" "$commit" </dev/null >/dev/null 2>&1; then',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_COMMON,
+        "git worktree remove",
+        'git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf \'warning: the prep checkout %s stays; remove it with git worktree remove\\n\' "$tmp/checkout" >&2',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   'gh api repos/<R>/issue-types', 'gh label list', 'gh issue view'. Values reach the issue",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh",
+        "gh api",
+        'N=$(gh api "repos/$R/commits/$C/pulls" </dev/null 2>/dev/null |',
+    ): ("read-only", _RT_READ),
+    (
+        "src/superclaude/skills/sc-release-testing-protocol/scripts/preflight.sh",
+        "gh pr",
+        'M=$(gh pr view "$N" --repo "$R" --json mergeCommit </dev/null 2>/dev/null | jq -r \'.mergeCommit.oid // empty\' 2>/dev/null)',
+    ): ("read-only", _RT_READ),
 }
 
 

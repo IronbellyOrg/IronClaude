@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1469Release-20261219-151829
+plan_path: ./TASK-WF-issue1469Release-20261219-151829.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: ./artifacts/reflect-pre-20261219152401/REPORT.md
+unresolved:
+  - "Advisory plan review ran at Tier 1 only: the source has no labeled requirement IDs, so reflect's parse-density guard routes to Tier 2, and the orchestrator pinned Tier 1 for cost (blind calibrated confidence 0.59, 0 blocking, 0 medium, 4 notes). The Tier 2 panel and the adversarial debate were not run."
+reviewed_plan_sha256: 6c6ef16b496769df920ddc5b70d5e3722a6de8ff6b8fc6b517f36c70f74f8766

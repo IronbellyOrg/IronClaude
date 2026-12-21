@@ -1,0 +1,15 @@
+input_tree_sha256: 0f5383f771e59af77da53cd92a2c9ed7087ff12d50057e4126b9b2b984f16541
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/TASK-WF-remediationSourc-20261220-224049.md
+    sha256: 2dac4e6622ca43706d8fb6b6e7820a13d42e299f611e952ee3968e7d168ca904
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/source.md
+    sha256: 934284e7f5264f5714a3fc0480938790cdb3f59a75fa8541bf5d9e3eed1e36ce
+  - path: src/superclaude/cli/sweep/classify.py
+    sha256: 9fa04792fad13f334ccbdb3f4e11d107c1d15281970b0c49c4362afba190e5d4
+  - path: src/superclaude/cli/sweep/report.py
+    sha256: 7ed296f409586caa6ccf92eca38d059daf55e9ac3a49090d7e267ede17c773cd
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 3af05cd6a5914761abea186b717dd91d70f3981cb475125257d5a6be6face0f5
+  - path: tests/sweep/test_classify.py
+    sha256: 941f84414aa0e9dc1803397207cb497ccec8e665f81e882e66c09b6cd20f4deb
+file_count: 6

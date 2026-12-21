@@ -17,6 +17,17 @@ from superclaude.cli.asks import commands, decision_ingest, net, relay, store
 from superclaude.cli.asks.decision_store import Failure, Source, read_source
 from superclaude.cli.sweep import ledger as run_ledger
 
+# The fixtures of the sweep tests (only the ones the real-sweep test below asks for, none of the
+# autouse ones, which would change every test of this file).
+from tests.sweep.conftest import (  # noqa: F401
+    fixed_now,
+    patch_git,
+    patch_orca,
+    sweep_home,
+    sweep_root,
+)
+from tests.sweep.test_relay_contract import _run_sweep
+
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
 RUN = "run_0123456789ab"
 
@@ -58,7 +69,14 @@ def payload_of(
 
 
 def test_only_the_destination_projects_asks_are_kept(tmp_path):
-    base = tmp_path / "worktrees"
+    # The layout the sweep sees: a main checkout whose `.git` knows the worktree `issue-980`, the
+    # worktree folder `<tmp>/worktrees/IronClaude` holding both workers, and a `.git` pointer file
+    # in `issue-980` (the root). `project_scope` reads the pointer, so the sibling `issue-981`
+    # is found through the worktree folder.
+    top = tmp_path.resolve()
+    main = top / "IronClaude"
+    (main / ".git" / "worktrees" / "issue-980").mkdir(parents=True)
+    base = top / "worktrees"
     root = base / "IronClaude" / "issue-980"
     sibling = base / "IronClaude" / "issue-981"
     lookalike = (
@@ -66,6 +84,7 @@ def test_only_the_destination_projects_asks_are_kept(tmp_path):
     )  # same prefix once `/` becomes `-`
     for folder in (root, sibling, lookalike):
         folder.mkdir(parents=True)
+    (root / ".git").write_text(f"gitdir: {main}/.git/worktrees/issue-980\n")
     key = relay._project_key
     asks = [
         an_ask(
@@ -109,6 +128,209 @@ def test_a_main_checkout_root_keeps_the_asks_of_its_worktrees(tmp_path):
     payload["scope"]["root"] = str(main)
     assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:A:rec:u#0"]
     assert key(str(worker)) in relay.own_project_keys(payload)
+
+
+def _build_project_layout(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
+    """One project beside an unrelated one, all under ``tmp_path`` (the paths are resolved).
+
+    Returns ``(main, worker, other, foreign_worker)``: the main checkout ``IronClaude`` (its ``.git``
+    folder knows the worktree ``issue-7``), the worker worktree ``worktrees/IronClaude/issue-7``
+    (a ``.git`` pointer file leads to that admin folder), the unrelated project ``OtherProject``
+    beside the main checkout (its own ``.git`` folder) and its worker ``worktrees/OtherProject/issue-9``.
+    """
+    top = tmp_path.resolve()
+    main = top / "IronClaude"
+    worker = top / "worktrees" / "IronClaude" / "issue-7"
+    other = top / "OtherProject"
+    foreign = top / "worktrees" / "OtherProject" / "issue-9"
+    for project, tree, name in ((main, worker, "issue-7"), (other, foreign, "issue-9")):
+        (project / ".git" / "worktrees" / name).mkdir(parents=True)
+        tree.mkdir(parents=True)
+        (tree / ".git").write_text(f"gitdir: {project}/.git/worktrees/{name}\n")
+    return main, worker, other, foreign
+
+
+def test_main_checkout_root_keeps_workers_and_drops_other_projects(tmp_path):
+    # Issue 1238: from the main checkout, a worker ask under `<tmp>/worktrees/<Project>/<worker>`
+    # is kept and the ask of another project beside the main checkout is dropped.
+    main, worker, other, foreign = _build_project_layout(tmp_path)
+    key = relay._project_key
+    asks = [
+        an_ask("ask1:W:rec:u#0", project_key=key(str(worker))),
+        an_ask("ask1:M:rec:u#0", project_key=key(str(main))),
+        an_ask("ask1:O:rec:u#0", project_key=key(str(other))),
+        an_ask("ask1:X:rec:u#0", project_key=key(str(foreign))),
+    ]
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(main)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == [
+        "ask1:W:rec:u#0",
+        "ask1:M:rec:u#0",
+    ]
+
+
+def test_own_project_keys_are_the_same_from_the_main_root_and_a_worker_root(tmp_path):
+    # Issue 1238 (REQ-1238001): the answer comes from the sweep's project scope, so it does not
+    # depend on which checkout runs the relay. The equality holds for a worker that is a direct
+    # child of the worktree folder.
+    main, worker, other, _foreign = _build_project_layout(tmp_path)
+    keys = {}
+    for name, root in (("main", main), ("worker", worker)):
+        payload = payload_of(tmp_path, [])
+        payload["scope"]["root"] = str(root)
+        keys[name] = relay.own_project_keys(payload)
+    assert keys["main"] == keys["worker"]
+    key = relay._project_key
+    assert key(str(other)) not in keys["main"]
+    assert key(str(main.parent)) not in keys["main"]  # the folder of all main checkouts
+
+
+def test_a_worker_root_keeps_the_main_checkouts_ask_and_drops_other_projects(tmp_path):
+    main, worker, other, foreign = _build_project_layout(tmp_path)
+    key = relay._project_key
+    asks = [
+        an_ask("ask1:M:rec:u#0", project_key=key(str(main))),
+        an_ask("ask1:W:rec:u#0", project_key=key(str(worker))),
+        an_ask("ask1:O:rec:u#0", project_key=key(str(other))),
+        an_ask("ask1:X:rec:u#0", project_key=key(str(foreign))),
+    ]
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(worker)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == [
+        "ask1:M:rec:u#0",
+        "ask1:W:rec:u#0",
+    ]
+
+
+def _keys_from(tmp_path: Path, root: Path) -> frozenset[str]:
+    payload = payload_of(tmp_path, [])
+    payload["scope"]["root"] = str(root)
+    return relay.own_project_keys(payload)
+
+
+def test_lookalike_folders_are_dropped_from_both_roots(tmp_path):
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    beside = main.parent / "IronClaude-tools"  # same prefix once `/` becomes `-`
+    tools_worker = main.parent / "worktrees" / "IronClaude-tools" / "issue-5"
+    for folder in (beside, tools_worker):
+        folder.mkdir(parents=True)
+    key = relay._project_key
+    for root in (main, worker):
+        keys = _keys_from(tmp_path, root)
+        assert key(str(worker)) in keys
+        assert key(str(beside)) not in keys
+        assert key(str(tools_worker)) not in keys
+
+
+def test_a_key_collision_with_an_owned_folder_is_a_known_limit(tmp_path):
+    # Augment finding on PR 1569: the owned child `worktrees/IronClaude/tools-issue-5` and the
+    # foreign `worktrees/IronClaude-tools/issue-5` encode to one project key, and an ask carries
+    # only that key, so the relay cannot tell them apart. The test pins the documented limit (see
+    # `own_project_keys`); a lossless key from the sweep would turn the last assert around.
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    owned = worker.parent / "tools-issue-5"
+    foreign = main.parent / "worktrees" / "IronClaude-tools" / "issue-5"
+    for folder in (owned, foreign):
+        folder.mkdir(parents=True)
+    key = relay._project_key
+    assert key(str(owned)) == key(str(foreign))
+    assert key(str(owned)) in _keys_from(tmp_path, main)
+    payload = payload_of(
+        tmp_path, [an_ask("ask1:F:rec:u#0", project_key=key(str(foreign)))]
+    )
+    payload["scope"]["root"] = str(main)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:F:rec:u#0"]
+
+
+def test_a_main_checkout_with_no_worktree_folder_raises_nothing(tmp_path):
+    # Built inline: a `.git` folder, and no `worktrees/IronClaude` folder to list.
+    main = tmp_path.resolve() / "IronClaude"
+    (main / ".git").mkdir(parents=True)
+    key = relay._project_key
+    assert _keys_from(tmp_path, main) == {
+        key(str(main)),
+        key(str(main.parent / "worktrees" / "IronClaude")),
+    }
+
+
+@pytest.mark.parametrize("pointer", [None, "not a gitdir line\n"])
+def test_a_root_without_a_usable_git_yields_only_its_own_key(tmp_path, pointer):
+    # Built inline: no `.git` (None) or a `.git` file whose first line is not `gitdir: ...`.
+    root = tmp_path.resolve() / "worktrees" / "IronClaude" / "issue-3"
+    (root.parent / "issue-4").mkdir(parents=True)  # a folder beside it stays out
+    root.mkdir()
+    if pointer is not None:
+        (root / ".git").write_text(pointer)
+    assert _keys_from(tmp_path, root) == {relay._project_key(str(root))}
+
+
+def test_a_symlinked_worker_root_adds_only_the_links_own_key(tmp_path):
+    # Built inline: the link lives beside the main checkout, outside the worktree folder.
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    link = tmp_path.resolve() / "link-to-issue-7"
+    link.symlink_to(worker, target_is_directory=True)
+    link_key = relay._project_key(str(link))
+    linked = _keys_from(tmp_path, link)
+    assert link_key in linked
+    assert linked - {link_key} == _keys_from(tmp_path, worker)
+
+
+def test_a_linked_worktree_outside_the_worktree_folder_keeps_its_own_key(tmp_path):
+    # Built inline: a worktree of the main checkout that lives in `<tmp>/elsewhere`.
+    main, worker, other, _foreign = _build_project_layout(tmp_path)
+    (main / ".git" / "worktrees" / "issue-8").mkdir()
+    external = tmp_path.resolve() / "elsewhere" / "issue-8"
+    external.mkdir(parents=True)
+    (external / ".git").write_text(f"gitdir: {main}/.git/worktrees/issue-8\n")
+    key = relay._project_key
+    keys = _keys_from(tmp_path, external)
+    assert keys == {
+        key(str(external)),
+        key(str(main)),
+        key(str(main.parent / "worktrees" / "IronClaude")),
+        key(str(worker)),
+    }
+    assert key(str(other)) not in keys and key(str(external.parent)) not in keys
+
+
+def test_keyless_rows_keep_their_behaviour_from_both_roots(tmp_path):
+    # An `orca:` row with no project key is kept, a `transcript:` row with no key is dropped, and
+    # a payload with no `scope.root` keeps only the `orca:` row (REQ-1238003).
+    main, worker, _other, _foreign = _build_project_layout(tmp_path)
+    asks = [
+        an_ask("ask1:D:tu:t", project_key=None, row_id="orca:term_1"),
+        an_ask("ask1:E:tu:t", project_key=None, row_id="transcript:E"),
+    ]
+    for root in (main, worker):
+        payload = payload_of(tmp_path, asks)
+        payload["scope"]["root"] = str(root)
+        assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:D:tu:t"]
+    no_root = payload_of(tmp_path, asks)
+    no_root["scope"] = {"runs": [RUN]}
+    assert [a["ask_id"] for a in relay.own_project_asks(no_root)] == ["ask1:D:tu:t"]
+
+
+def test_a_foreign_stored_row_stays_pending_and_an_own_row_closes(tmp_path, files):
+    # Rows already stored under a foreign key are not migrated: a complete scan from the main
+    # root closes only the row of this project's key (the worker's) and leaves the foreign one.
+    ledger_file, run_file = files
+    main, worker, other, _foreign = _build_project_layout(tmp_path)
+    own_id, foreign_id = "ask1:W:rec:u#0", "ask1:O:rec:u#0"
+    store.observe(
+        ledger_file,
+        [
+            an_ask(own_id, project_key=relay._project_key(str(worker))),
+            an_ask(foreign_id, project_key=relay._project_key(str(other))),
+        ],
+        NOW,
+        True,
+        run_id=RUN,
+    )
+    payload = payload_of(tmp_path, [])
+    payload["scope"]["root"] = str(main)
+    relay.check(NOW, ledger_file, run_file, sweep_of(payload))
+    assert row_of(ledger_file, foreign_id)["resolution"] == "pending"
+    assert row_of(ledger_file, own_id)["resolution"] == "reply_observed"
 
 
 def test_a_foreign_ask_is_never_recorded_or_sent(tmp_path, files):
@@ -813,6 +1035,304 @@ def test_send_skips_an_ask_and_leaves_it_open_when_ready_says_no(tmp_path, files
     assert sent == []  # no send started
     row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
     assert row["delivery"] == "open"  # begin_relay was never called
+
+
+# --- an ask of a session idle over 72 hours is not relayed (issue 1452, owner ruling D2) ---------------
+
+STALE = "ask1:S5:rec:u-5#0"
+
+
+def stale_ask(ask_id: str = STALE, **kw) -> dict:
+    """An ask the sweep marked expired: its session was last active more than 72 hours ago."""
+    return an_ask(
+        ask_id, "Still waiting?", **{"row_id": "transcript:S5", "expired": True, **kw}
+    )
+
+
+def send_nothing(sent: list):
+    return lambda *a: sent.append(a) or (True, "m")
+
+
+def test_stale_ask_is_dropped_by_own_project_asks_and_one_without_the_key_is_kept(
+    tmp_path,
+):
+    asks = [
+        stale_ask(),
+        an_ask("ask1:S1:rec:u-1#0"),  # no expired key: an older sweep
+        an_ask("ask1:S2:rec:u-2#0", expired=False),
+        an_ask("ask1:S3:rec:u-3#0", expired="yes"),  # not a boolean: not expired
+    ]
+    kept = [a["ask_id"] for a in relay.own_project_asks(payload_of(tmp_path, asks))]
+    assert kept == ["ask1:S1:rec:u-1#0", "ask1:S2:rec:u-2#0", "ask1:S3:rec:u-3#0"]
+
+
+def test_stale_record_scan_writes_no_asked_event_for_an_expired_ask(tmp_path):
+    work, sources, payload = ledgered(tmp_path, stale_ask(), record=False)
+    written = decision_ingest.record_scan(payload, NOW, sources=sources)
+    assert written.asked == 0 and not written.unwritten
+    assert not (work / ".dev" / "decisions" / "issue-989.jsonl").exists()
+
+
+def test_stale_scan_closes_the_already_pending_row_as_coverage_excluded(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    pending = an_ask(STALE, row_id="transcript:S5")
+    store.observe(ledger_file, [pending], NOW, True, run_id=RUN)
+    payload = payload_of(tmp_path, [stale_ask()])
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 1
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "coverage_excluded"  # never reply_observed
+
+
+def test_stale_undelivered_row_is_not_sent_on_an_incomplete_scan_and_is_listed_in_summary_expired(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    payload = payload_of(tmp_path, [stale_ask()], unknown=True)
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert sent == [] and out["relayed"] == [] and out["expired"] == [STALE]
+    assert store.read_store(ledger_file)["asks"][STALE]["resolution"] == "pending"
+
+
+def test_stale_expiry_is_kept_when_a_later_incomplete_sweep_omits_the_session(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    first = payload_of(tmp_path, [stale_ask()], unknown=True)
+    second = payload_of(tmp_path, [], unknown=True)  # the transcript could not be read
+    sent: list = []
+    relay.send(NOW, ledger_file, run_file, sweep_of(first), send_nothing(sent))
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(second),
+        send_nothing(sent),
+    )
+    assert sent == [] and out["relayed"] == [] and out["expired"] == [STALE]
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "pending" and row["expired_at"]
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(second)) == 0
+    )  # not complete
+
+
+def test_stale_expiry_marker_is_cleared_when_the_ask_is_listed_again_as_not_expired(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    sent: list = []
+    relay.send(
+        NOW,
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [stale_ask()], unknown=True)),
+        send_nothing(sent),
+    )
+    assert "expired_at" in store.read_store(ledger_file)["asks"][STALE]
+    # the session wakes: an incomplete sweep lists the ask without the expired flag
+    awake = payload_of(tmp_path, [an_ask(STALE, row_id="transcript:S5")], unknown=True)
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(awake),
+        send_nothing(sent),
+    )
+    assert out["relayed"] == [STALE] and out["expired"] == [] and len(sent) == 1
+    assert "expired_at" not in store.read_store(ledger_file)["asks"][STALE]
+
+
+def test_stale_marked_row_closes_as_coverage_excluded_when_a_complete_sweep_omits_the_session(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    first = payload_of(tmp_path, [stale_ask()], unknown=True)  # marks the row
+    relay.send(NOW, ledger_file, run_file, sweep_of(first), send_nothing([]))
+    assert "expired_at" in store.read_store(ledger_file)["asks"][STALE]
+    # a later COMPLETE sweep no longer names the session at all
+    relay.check(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, [])),
+    )
+    row = store.read_store(ledger_file)["asks"][STALE]
+    assert row["resolution"] == "coverage_excluded"  # idle is not an answer
+
+
+def test_stale_orca_row_is_skipped_through_its_session(tmp_path, files):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="orca:D5")], NOW, True, run_id=RUN
+    )  # first stored on the worker's Orca row; the sweep names it by its transcript now
+    payload = payload_of(tmp_path, [stale_ask()], unknown=True)
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert sent == [] and out["expired"] == [STALE]
+
+
+def test_stale_transcript_row_is_skipped_when_the_sweep_names_it_as_orca(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    store.observe(
+        ledger_file, [an_ask(STALE, row_id="transcript:S5")], NOW, True, run_id=RUN
+    )
+    payload = payload_of(
+        tmp_path, [stale_ask(row_id="orca:D5")], unknown=True
+    )  # the sweep now holds the ask on an Orca row
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert sent == [] and out["expired"] == [STALE]
+
+
+def test_stale_session_that_wakes_again_returns_to_pending_and_a_delivered_ask_is_not_sent_twice(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    delivered, waiting = "ask1:S5:rec:u-5#0", "ask1:S5:rec:u-6#0"
+    both = [
+        an_ask(delivered, row_id="transcript:S5"),
+        an_ask(waiting, row_id="transcript:S5"),
+    ]
+    store.observe(ledger_file, both, NOW, True, run_id=RUN)
+    assert store.begin_relay(ledger_file, delivered, NOW)
+    store.finish_relay(ledger_file, delivered, NOW, True, "msg_1")
+    idle = payload_of(tmp_path, [stale_ask(delivered), stale_ask(waiting)])
+    relay.check(NOW, ledger_file, run_file, sweep_of(idle))
+    rows = store.read_store(ledger_file)["asks"]
+    assert {rows[i]["resolution"] for i in (delivered, waiting)} == {
+        "coverage_excluded"
+    }
+    sent: list = []
+    out = relay.send(
+        NOW + timedelta(minutes=5),
+        ledger_file,
+        run_file,
+        sweep_of(payload_of(tmp_path, both)),
+        send_nothing(sent),
+    )
+    assert (
+        out["relayed"] == [waiting] and len(sent) == 1
+    )  # the delivered ask is not sent twice
+    rows = store.read_store(ledger_file)["asks"]
+    assert rows[delivered]["resolution"] == "pending"
+    assert rows[delivered]["delivery"] == "delivered"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"asks": None},
+        {"asks": "transcript:S1"},
+        {
+            "asks": [
+                None,
+                5,
+                "x",
+                {"expired": True},  # no row id and no ask id
+                {"expired": 1, "row_id": "transcript:S1"},
+                {"expired": "true", "row_id": "transcript:S2"},
+                {"expired": True, "row_id": 7, "ask_id": 9},
+            ]
+        },
+    ],
+    ids=["no-asks", "none", "not-a-list", "entries-that-are-not-expired-asks"],
+)
+def test_stale_expired_rows_returns_an_empty_set_for_malformed_input(payload):
+    assert relay.expired_rows(payload) == frozenset()
+
+
+def test_five_equal_marker_copies_from_a_transcript_relay_exactly_one_message(
+    tmp_path, files
+):
+    from superclaude.cli.engine.clock import parse_time
+    from superclaude.cli.sweep.asks import detect_asks
+
+    question = "DECISION NEEDED: Which rollout order should the release train use?"
+    records = []
+    for k in range(5):  # five equal copies with an injected wake record after each
+        records.append(
+            {
+                "type": "assistant",
+                "uuid": f"a-{k}",
+                "sessionId": "S1",
+                "timestamp": f"2026-11-08T11:{2 * k:02d}:00.000Z",
+                "message": {
+                    "role": "assistant",
+                    "content": [{"type": "text", "text": question}],
+                },
+            }
+        )
+        records.append(
+            {
+                "type": "user",
+                "uuid": f"m-{k}",
+                "sessionId": "S1",
+                "isMeta": True,
+                "timestamp": f"2026-11-08T11:{2 * k + 1:02d}:00.000Z",
+                "message": {
+                    "role": "user",
+                    "content": [{"type": "text", "text": "wake up"}],
+                },
+            }
+        )
+    found = detect_asks(records, "S1", parse_time)
+    assert [a.ask_id for a in found] == ["ask1:S1:rec:a-0#0"]
+    payload = payload_of(
+        tmp_path, [an_ask(a.ask_id, a.question, kind=a.kind) for a in found]
+    )
+    ledger_file, run_file = files
+    sent: list = []
+    out = relay.send(NOW, ledger_file, run_file, sweep_of(payload), send_nothing(sent))
+    assert len(sent) == 1 and out["relayed"] == ["ask1:S1:rec:a-0#0"]
+
+
+def test_stale_transcript_older_than_72_hours_from_a_real_sweep_payload_is_not_relayed(
+    tmp_path,
+    files,
+    sweep_root,  # noqa: F811
+    patch_orca,  # noqa: F811
+    patch_git,  # noqa: F811
+    monkeypatch,
+    fixed_now,  # noqa: F811
+):
+    """The payload is a real ``sweep run`` of a transcript whose last activity is 73 hours before
+    ``now`` (the helper of tests/sweep/test_relay_contract.py): nothing is sent and
+    ``summary["expired"]`` names the ask."""
+    monkeypatch.setenv(
+        "SUPERCLAUDE_RUN_LEDGER", str(tmp_path / "no-run-ledger" / "run-ledger.json")
+    )
+    payload = _run_sweep(
+        sweep_root, patch_orca, patch_git, monkeypatch, fixed_now, timedelta(hours=73)
+    )
+    (ask,) = payload["asks"]
+    assert ask["expired"] is True
+    ledger_file, run_file = files
+    sent: list = []
+    out = relay.send(
+        fixed_now, ledger_file, run_file, sweep_of(payload), send_nothing(sent)
+    )
+    assert sent == [] and out["relayed"] == []
+    assert out["expired"] == [ask["ask_id"]]
+    assert relay.own_project_asks(payload) == []
+    assert relay.expired_rows(payload) >= {ask["row_id"]}
 
 
 def test_a_failed_scan_sends_nothing(files):

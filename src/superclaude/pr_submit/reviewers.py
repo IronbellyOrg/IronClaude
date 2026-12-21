@@ -43,6 +43,11 @@ REVIEWERS = ("augment", "codex")
 
 _CODEX_HINTS = {"P0": "critical", "P1": "high", "P2": "medium", "P3": "low"}
 _BADGE = re.compile(r"!\[P(\d) Badge\]\(https://img\.shields\.io/badge/P(\d)-[^)\s]*\)")
+# A Codex Security Review comment opens with this marker and a heading line; the badge
+# line follows. The badge must lead its line, so a quote, code or prose badge is refused.
+_FINDING_MARKER = "<!-- codex-security-review-finding:v1 -->"
+_SECURITY_HEADING = re.compile(r" {0,3}### .*Codex Security Review.*")
+_BADGE_LINE = re.compile(r" {0,3}(?:\*\*)?(?:<sub>)*" + _BADGE.pattern)
 
 
 def reviewer_identities(contract: Any, reviewer: str) -> set[str]:
@@ -80,10 +85,14 @@ def reviewer_activity(payload: dict, contract: Any) -> dict[str, bool]:
 
 
 def parse_codex_priority(body: Any) -> str | None:
-    """``"P0".."P3"`` from the one Codex badge on the first non-blank line, else None.
+    """``"P0".."P3"`` from the one Codex badge on its badge line, else None.
 
     The body must hold exactly one ``![P<n> Badge](https://img.shields.io/badge/P<m>-...)``
-    image with ``n == m`` in 0-3, on the first non-blank line. Colour is ignored.
+    image with ``n == m`` in 0-3. Colour is ignored. The badge must lead its line (up to
+    three spaces, an optional ``**`` and ``<sub>`` tags may come first), and that line is
+    either the first non-blank line, or the first non-blank line after the finding marker
+    ``<!-- codex-security-review-finding:v1 -->`` and a ``###`` heading that names
+    ``Codex Security Review``. A badge in a quote, in code or in later prose gives None.
     """
     if not isinstance(body, str):
         return None
@@ -93,8 +102,15 @@ def parse_codex_priority(body: Any) -> str | None:
     alt, url = badges[0]
     if alt != url or alt not in "0123":
         return None
-    first = next((line for line in body.splitlines() if line.strip()), "")
-    if not _BADGE.search(first):
+    lines = [line for line in body.splitlines() if line.strip()]
+    if (
+        len(lines) > 1
+        and lines[0].strip() == _FINDING_MARKER
+        and _SECURITY_HEADING.fullmatch(lines[1])
+    ):
+        lines = lines[2:]
+    first = lines[0] if lines else ""
+    if not _BADGE_LINE.match(first):
         return None
     return f"P{alt}"
 
@@ -231,12 +247,22 @@ def codex_security_review(
     # are not ranked against each other; upgrade when a trigger-time answer is needed.
     if not isinstance(payload, dict):
         return "unobservable"
-    identities = reviewer_identities(contract, "codex")
     head = _sha(
         current_head_sha if current_head_sha is not None else payload.get("head_sha")
     )
-    if not identities or head is None:
-        return "unobservable"
+    if head is not None and head in _completed_security_heads(payload, contract):
+        return "answered"
+    return "unobservable"
+
+
+def _completed_security_heads(payload: dict, contract: Any) -> list[str]:
+    """Full head SHA of every completed Codex security marker, in comment order."""
+    # shortcut: comment order stands for time order, so "last" is the last comment in
+    # the poll; upgrade to the marker's own timestamp if a poll ever returns them unordered.
+    identities = reviewer_identities(contract, "codex")
+    heads = []
+    if not identities or not isinstance(payload, dict):
+        return heads
     for comment in _augment_entries(payload.get("comments"), identities):
         body = comment.get("body")
         if not isinstance(body, str) or body.count(_SECURITY_TOKEN) != 1:
@@ -248,13 +274,17 @@ def codex_security_review(
             marker = json.loads(match[1], object_pairs_hook=_json_object)
         except (ValueError, RecursionError):
             continue
-        if (
-            isinstance(marker, dict)
-            and marker.get("status") == "completed"
-            and _sha(marker.get("headSha")) == head
-        ):
-            return "answered"
-    return "unobservable"
+        if isinstance(marker, dict) and marker.get("status") == "completed":
+            head = _sha(marker.get("headSha"))
+            if head is not None:
+                heads.append(head)
+    return heads
+
+
+def last_codex_reviewed_head(payload: dict, contract: Any) -> str | None:
+    """The head Codex last completed a security review of, or ``None`` when none did."""
+    heads = _completed_security_heads(payload, contract)
+    return heads[-1] if heads else None
 
 
 def open_bot_threads(

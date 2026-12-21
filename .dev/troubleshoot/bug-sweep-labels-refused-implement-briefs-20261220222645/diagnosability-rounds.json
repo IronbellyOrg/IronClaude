@@ -1,0 +1,5 @@
+{
+  "ironbelly/issue-1363": {
+    "uv run pytest probe_policy.py": 1
+  }
+}

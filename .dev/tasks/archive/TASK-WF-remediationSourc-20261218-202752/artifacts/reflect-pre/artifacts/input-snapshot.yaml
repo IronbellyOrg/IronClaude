@@ -1,0 +1,47 @@
+input_tree_sha256: dab69c7d4466b040db739650627fb381b9938167baf11c1334ac618452c13ac6
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/TASK-WF-remediationSourc-20261218-202752.md
+    sha256: 0b7126610e8ca88feb1bfd1e9f62f65bd1d55dc168b83e9c93c023c53ce03597
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/codegraph-grounding.md
+    sha256: 4a969fa23441d1cf684e780d49e31b868fc69ab1720c43b61c8ce53c0b865f49
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/return-contract.yaml
+    sha256: f38cfe2474ffaa83e825e1985291bca8683024c052bd5766e379dc36be264f15
+  - path: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/source.md
+    sha256: caf3ceec2118f9139efee3c690a95d07d5bb4c4663a1c46d9d3c7350f78e347e
+  - path: src/superclaude/cli/asks/decision_ingest.py
+    sha256: f93b61383931a667d923882d1bdcc3679bd4cc609075ea593080a997b3e92d93
+  - path: src/superclaude/cli/asks/module.py
+    sha256: a3fbdcef1fc690b90f409208d74fec2ad0b61d11accfd2708be7b3d8335bc667
+  - path: src/superclaude/cli/asks/relay.py
+    sha256: 85c9ab93142e1af890e1163af3cabeeceb0465d1e68587982b27a0450f1c0933
+  - path: src/superclaude/cli/asks/store.py
+    sha256: f7d7a5fb92564251b4eaaf602b10e1c9e94e7881e5e2d286ff81a102ae7c3152
+  - path: src/superclaude/cli/sweep/ask_format.py
+    sha256: 0dc2eea4875e4ad15afb908348f1c8f807adc32a5091ff23ad8ce6cbb7f99138
+  - path: src/superclaude/cli/sweep/asks.py
+    sha256: 0c3ae88b491402ae8103f3763d4fa7052e63f7ba5a89ac9552b1f19c9d53d55a
+  - path: src/superclaude/cli/sweep/commands.py
+    sha256: b4be79e93355cdca0bf2a939cc68ee19a60c5f3be1837834df5e992bc6d602db
+  - path: src/superclaude/cli/sweep/contract.py
+    sha256: 68b240926d2106d2b501ad34bf74e65794d8c6d89535ec6cd899f9ffc2fe684b
+  - path: src/superclaude/cli/sweep/module.py
+    sha256: 80e025eef27726bc6be687fef9602c3877846c86592a4af92c0df7ca9a3c65bf
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: a761733da28438c52f0c000c84541f9809bdf2c961e7023ce04c54b2e3ed2250
+  - path: src/superclaude/cli/sweep/report.py
+    sha256: a874f9271538ffd4059b4cb0ec183ed9e7c0ee564bb18b0366e825c5a452b927
+  - path: tests/asks/test_asks.py
+    sha256: 6c4adbbf4252c3991b4c4603731b68ebfb4ab09de7efb99138c91661819693f0
+  - path: tests/asks/test_decision_cursor.py
+    sha256: 6a6ec57d6847f99425ca1526f38a320b2a7e0ce2b4a7cdcbbfea406d6fd36506
+  - path: tests/asks/test_decision_matching.py
+    sha256: 1ca2becb4f24d54d766e7abbf5bd8829c9b17ff08999f6b8c329839edf6acbc3
+  - path: tests/sweep/test_asks.py
+    sha256: 376122b07ad880c7c125458d9638e6c9afa5fbb828ac2b2c9d98d0d075a1c8a5
+  - path: tests/sweep/test_cli_contract.py
+    sha256: 3783fa9132e051bfff81042a804c068fa25eb3278715be853a3b5cb3d2a970d4
+  - path: tests/sweep/test_relay_contract.py
+    sha256: e76862e703f5b53bde7cf6e2235c7dd31f232304b19dc9e53b15f7b442d48f5d
+  - path: tests/sweep/test_report.py
+    sha256: 36be23895180e26cf52f04a5a9ac68ebea6a4fe35f054a0b9d09c15bcd612993
+file_count: 22

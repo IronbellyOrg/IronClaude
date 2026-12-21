@@ -120,6 +120,7 @@ from .reviewers import (
     codex_wait_outcome,
     dedup_groups,
     fresh_poll_evidence,
+    last_codex_reviewed_head,
     list_review_threads,
     merge_wait,
     open_bot_threads,
@@ -232,6 +233,7 @@ __all__ = [
     "merge_wait",
     "open_bot_threads",
     "fresh_poll_evidence",
+    "last_codex_reviewed_head",
     "dedup_groups",
     "pending_retriggers",
     # severity routing

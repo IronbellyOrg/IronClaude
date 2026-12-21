@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1278/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1278
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/sweep/test_trim_tracked_real_git.py::test_a_sweep_run_keeps_a_committed_old_report_and_removes_an_uncommitted_one FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_a_sweep_run_keeps_a_committed_old_report_and_removes_an_uncommitted_one _
+tests/sweep/test_trim_tracked_real_git.py:100: in test_a_sweep_run_keeps_a_committed_old_report_and_removes_an_uncommitted_one
+    assert (sweeps / f"{COMMITTED}.{ext}").is_file()
+E   AssertionError: assert False
+E    +  where False = is_file()
+E    +    where is_file = (PosixPath('/tmp/pytest-of-coder/pytest-189/test_a_sweep_run_keeps_a_commi0/checkout/.dev/sweeps') / '20200101-000000-sweep.md').is_file
+=========================== short test summary info ============================
+FAILED tests/sweep/test_trim_tracked_real_git.py::test_a_sweep_run_keeps_a_committed_old_report_and_removes_an_uncommitted_one - AssertionError: assert False
+ +  where False = is_file()
+ +    where is_file = (PosixPath('/tmp/pytest-of-coder/pytest-189/test_a_sweep_run_keeps_a_commi0/checkout/.dev/sweeps') / '20200101-000000-sweep.md').is_file
+============================== 1 failed in 2.05s ===============================

@@ -1,0 +1,47 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261220-234135
++slug: TASK-WF-remediationSourc-20261221-002610
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -38,12 +38,14 @@
+ 
+ ## Task 2: Add pr_not_open to HALT_REASONS
+ 
+-Edit src/superclaude/pr_submit/conflicts.py: add the string pr_not_open to the frozenset HALT_REASONS (lines 151-178), whose comment says it lists every reason written to terminal_halted by a conflict path; the sync push now writes it at step 10(d). Add one test to tests/pr_submit/test_conflicts_core.py, next to the overlap test at lines 1304-1314, asserting that pr_not_open is in HALT_REASONS and not in REPORT_REASONS.
++Depends on: Task 1
++
++Edit src/superclaude/pr_submit/conflicts.py: add the string pr_not_open to the frozenset HALT_REASONS (lines 151-178), whose comment says it lists every reason written to terminal_halted by a conflict path; the sync push now writes it at step 10(d). Add one test to tests/pr_submit/test_pre_pr_checks.py (add HALT_REASONS and REPORT_REASONS to its import from superclaude.pr_submit.conflicts), asserting that pr_not_open is in HALT_REASONS and not in REPORT_REASONS; the overlap test at lines 1304-1314 of tests/pr_submit/test_conflicts_core.py stays untouched.
+ 
+ Acceptance criteria:
+ - HALT_REASONS in src/superclaude/pr_submit/conflicts.py contains pr_not_open and REPORT_REASONS does not
+-- The existing test test_report_and_halt_reasons_overlap_in_exactly_eight in tests/pr_submit/test_conflicts_core.py still passes, so the overlap stays at eight reasons
+-- The new membership test passes and tests/pr_submit/test_conflicts_core.py passes
++- The existing test test_report_and_halt_reasons_overlap_in_exactly_eight in tests/pr_submit/test_conflicts_core.py is not edited and still passes, so the overlap stays at eight reasons
++- The new membership test in tests/pr_submit/test_pre_pr_checks.py passes and tests/pr_submit/test_pre_pr_checks.py passes
+ 
+ ## Phase 2: Open check on the Wave 6, CI and re-drive pushes
+ 
+@@ -65,7 +67,7 @@
+ 
+ Depends on: Task 1, Task 2
+ 
+-Edit src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md: add the step 10(d) Open check after step 10(c) (which ends at line 177) and before the paragraph that starts Every step 10 failure (line 179), with the same two reads in a fenced block (gh pr view <N> --repo "$REPO" --json state -q .state and ls-remote origin "refs/heads/<HEAD_BRANCH>"), the helper pr_open_ok, the failure code pr_not_open preceded by the sync_concluded halted record that line 284 requires, and the local merge commit named; add a pr_not_open row to the halt reason table next to sync_base_moved (line 304); change the wording three deltas head, parent, base ancestry at line 156 to name four deltas. Leave step 10(a) and its sync_head_mismatch code unchanged. Add the whole-line classification key for the new state read line to WRITE_VERB_CLASSIFICATION in tests/skills/test_worker_contract.py (verb gh pr, category never-worker), and static pins for step 10(d) in tests/pr_submit/test_conflict_sync_protocol.py.
++Edit src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md: add the step 10(d) Open check after step 10(c) (which ends at line 177) and before the paragraph that starts Every step 10 failure (line 179), with the same two reads in a fenced block (gh pr view <N> --repo "$REPO" --json state -q .state and ls-remote origin "refs/heads/<HEAD_BRANCH>"), the helper pr_open_ok, the failure code pr_not_open preceded by the sync_concluded halted record that line 284 requires, and the local merge commit named; add a pr_not_open row to the halt reason table next to sync_base_moved (line 304); change the wording three deltas head, parent, base ancestry at line 156 to name four deltas. Leave step 10(a) and its sync_head_mismatch code unchanged. Add the whole-line classification key for the new state read line to WRITE_VERB_CLASSIFICATION in tests/skills/test_worker_contract.py (verb gh pr, category never-worker), and create tests/pr_submit/test_pr_open_check.py holding the static pins for step 10(d).
+ 
+ Acceptance criteria:
+ - Step 10(d) lies between the --is-ancestor read of step 10(c) and the sentence The deterministic core DECIDES, so the order pinned at tests/pr_submit/test_conflict_sync_protocol.py lines 165-170 still holds, and its fenced block holds the two reads while the file contains none of git config, git worktree, git rebase or git stash (lines 629-645 of that test file)
+@@ -101,7 +103,7 @@
+ 
+ Depends on: Task 1, Task 3, Task 4
+ 
+-Create tests/pr_submit/test_pr_open_check.py using make_repos from tests/pr_submit/test_conflict_scripts.py (defined at line 161) and its env, with git called through subprocess against a local bare origin and a stub for the state read. Tests: the exact branch present gives its line and pr_open_ok True, and after the branch is deleted on origin the printed output is empty and pr_open_ok is False; a decoy refs/heads/refs/heads/branch pushed after the deletion prints the decoy line and pr_open_ok stays False while the exit status of the exit-code form is 0 (the negative witness for an exit-status design); an unreachable origin (the origin directory removed) gives a nonzero return, empty output and False; a replay of the written protocol for a MERGED pull request whose branch was deleted, in which the old guard alone (pr_head_ok) lets the push proceed and the push into the local bare origin recreates the deleted branch, while the new check stops before the push and the branch stays absent on origin (the fix-reverted and fix-applied pair); and a parametrized static test over the four consumers (Wave 6 fix push, CI repair push, Branch B re-drive, Tier 1 sync and Tier 2 merge push) asserting that the new SKILL.md bullet names the first three and step 10(d) of the conflict publication reference covers the fourth, each ending in the stop terminal_halted with reason pr_not_open.
++Append to tests/pr_submit/test_pr_open_check.py (created by Task 4) tests using make_repos from tests/pr_submit/test_conflict_scripts.py (defined at line 161) and its env, with git called through subprocess against a local bare origin and a stub for the state read. Tests: the exact branch present gives its line and pr_open_ok True, and after the branch is deleted on origin the printed output is empty and pr_open_ok is False; a decoy refs/heads/refs/heads/branch pushed after the deletion prints the decoy line and pr_open_ok stays False while the exit status of the exit-code form is 0 (the negative witness for an exit-status design); an unreachable origin (the origin directory removed) gives a nonzero return, empty output and False; a replay of the written protocol for a MERGED pull request whose branch was deleted, in which the old guard alone (pr_head_ok) lets the push proceed and the push into the local bare origin recreates the deleted branch, while the new check stops before the push and the branch stays absent on origin (the fix-reverted and fix-applied pair); and a parametrized static test over the four consumers (Wave 6 fix push, CI repair push, Branch B re-drive, Tier 1 sync and Tier 2 merge push) asserting that the new SKILL.md bullet names the first three and step 10(d) of the conflict publication reference covers the fourth, each ending in the stop terminal_halted with reason pr_not_open.
+ 
+ Acceptance criteria:
+ - All the real-origin tests pass using only a temporary local bare repository, with no network access, no push to any real remote and no read of a real pull request

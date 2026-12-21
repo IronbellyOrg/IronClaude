@@ -1,0 +1,6 @@
+T2 revert check: new test FAILED with RecursionError when line 745 was 'except ValueError:' (1 failed, 108 deselected)
+ src/superclaude/cli/asks/decision_store.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+============================= 109 passed in 1.02s ==============================
+All checks passed!

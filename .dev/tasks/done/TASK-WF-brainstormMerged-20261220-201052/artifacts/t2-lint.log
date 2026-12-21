@@ -1,0 +1,2 @@
+ruff check src/superclaude/cli/engine/discover.py tests/engine/test_discover.py
+All checks passed!

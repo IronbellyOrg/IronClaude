@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261220-231023
+plan_path: ./TASK-WF-remediationSourc-20261220-231023.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1238/.dev/troubleshoot/bug-relay-allowlist-still-treats-unrelated-20261220221718/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1238/.dev/reflect/pre-remediationSourc-20261220223628/REPORT.md
+unresolved: ["final review (artifacts/final-review.md) PASS with 1 Medium (Task 1 code block line would be re-wrapped by ruff format) and 2 Notes, left as follow-up candidates", "6 Note findings F8 to F13 of the first review are not repaired by design", "REQ-1238001 wording in source.md:16 is not narrowed (spec owner)"]
+supersedes: TASK-WF-remediationSourc-20261220-223431
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 7, "note": 6}
+medium_pass: used
+reviewed_plan_sha256: 9251d7a312a10c1af2f001ed58f1f92aab2876b09f70ecf718b2684c039a2039

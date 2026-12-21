@@ -378,6 +378,69 @@ def test_check_runs_the_checker_of_the_candidate_and_not_the_working_tree(
 
 
 # ---------------------------------------------------------------------------
+# preflight.sh
+# ---------------------------------------------------------------------------
+
+PREFLIGHT = SCRIPTS_DIR / "preflight.sh"
+
+
+def write_roles(repo: ScratchRepo) -> None:
+    r = repo.roles
+    folder = repo.work / ".github"
+    folder.mkdir(exist_ok=True)
+    (folder / "branch-roles.conf").write_text(
+        f"[roles]\n\tdevelopment = {r.development}\n\tstaging = {r.staging}\n"
+        f"\trelease = {r.release}\n",
+        encoding="utf-8",
+    )
+
+
+def test_preflight_prints_one_line_for_a_merged_prep_pull_request(
+    repo: ScratchRepo,
+) -> None:
+    write_roles(repo)
+    # a changed checker in the working tree must not run: only the merged commit's copy does
+    marker = repo.root / "working-tree-checker-ran"
+    (repo.work / "scripts" / "release_prep.py").write_text(
+        f"open({str(marker)!r}, 'w').close()\n", encoding="utf-8"
+    )
+    repo.gh.on(r"^auth status")
+    repo.gh.on(
+        rf"^pr view 7 --repo {REPO_SLUG} --json mergeCommit",
+        stdout={"mergeCommit": {"oid": repo.x}},
+    )
+    res = repo.run(PREFLIGHT, env={"FAKE_PREP_COMMIT": repo.x})
+    assert res.code == 0, (res.stdout, res.stderr)
+    r = repo.roles
+    work = res.line.rsplit(" work=", 1)[1]
+    assert res.line == (
+        f"PREFLIGHT repo={REPO_SLUG} development={r.development} staging={r.staging} "
+        f"release={r.release} version=6.2.0 commit={repo.x} work={work}"
+    )
+    assert Path(work).is_dir() and not marker.exists()
+    assert repo.git(repo.work, "worktree", "list").count("\n") == 0
+
+
+def test_preflight_refuses_a_commit_that_is_not_on_the_development_branch(
+    repo: ScratchRepo,
+) -> None:
+    write_roles(repo)
+    repo.gh.on(r"^auth status")
+    side = repo.commit(
+        "side-" + repo.roles.release, {"side.txt": "s\n"}, "side work", start=repo.base
+    )
+    refused(repo.run(PREFLIGHT, "--commit", side), "not_on_development")
+
+
+def test_preflight_refuses_the_public_upstream_before_any_gh_call(
+    repo: ScratchRepo,
+) -> None:
+    res = repo.run(PREFLIGHT, env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL})
+    refused(res, "upstream_origin")
+    assert repo.gh.calls() == []
+
+
+# ---------------------------------------------------------------------------
 # Text checks on the script and the harness
 # ---------------------------------------------------------------------------
 
@@ -422,7 +485,10 @@ def test_no_script_holds_a_banned_flag() -> None:
 
 
 def test_no_script_reads_the_identity_file() -> None:
+    # preflight.sh is the one script that reads it: it reads the three roles once (Wave 0)
     for path in script_files():
+        if path == PREFLIGHT:
+            continue
         text = path.read_text(encoding="utf-8")
         assert "branch-roles" not in text, path.name
         assert ".github/" not in text, path.name
@@ -706,10 +772,23 @@ def test_run_refuses_when_no_tests_run_is_listed(repo: ScratchRepo) -> None:
     gh_pr(repo)
     poll = Poll(repo, [poll_json(repo.x, "clean", workflows=("Lint",))])
     res = run_cmd(repo, poll)
-    line = run_refused(res, "checks_not_green")
+    line = run_refused(res, "checks_pending")
     assert "Tests" in line
     assert poll.count > 1, "the loop should poll until its bound"
     assert bookmark_on_origin(repo) and checkout_exists(repo)
+    assert merge_calls(repo) == []
+
+
+@pytest.mark.parametrize(
+    ("state", "token"),
+    [("polling", "checks_pending"), ("findings", "checks_not_green")],
+)
+def test_a_slow_ci_is_checks_pending_and_a_red_check_is_checks_not_green(
+    repo: ScratchRepo, state: str, token: str
+) -> None:
+    gh_pr(repo)
+    poll = Poll(repo, [poll_json(repo.x, state, bucket="fail")])
+    run_refused(run_cmd(repo, poll), token)
     assert merge_calls(repo) == []
 
 
@@ -737,7 +816,7 @@ def test_the_ci_wait_is_bounded_by_wall_time_not_by_attempts(
     began = time.monotonic()
     res = run_cmd(repo, env=env)
     took = time.monotonic() - began
-    line = run_refused(res, "checks_not_green")
+    line = run_refused(res, "checks_pending")
     assert poll.count == 2, "stops after the poll that passes the bound"
     assert took < 2 + 1 + 1.5, f"took {took:.1f}s: more than the bound plus one poll"
     waited = re.search(r"after waiting (\d+) seconds \(the bound is 2\)", line)
@@ -1147,7 +1226,7 @@ def test_merge_refuses_red_checks(repo: ScratchRepo) -> None:
 def test_merge_refuses_when_no_tests_run_is_listed(repo: ScratchRepo) -> None:
     head = gh_fix_pr(repo)
     poll = Poll(repo, [poll_json(head, "clean", workflows=("Lint",))])
-    line = run_refused(merge_cmd(repo, poll), "checks_not_green")
+    line = run_refused(merge_cmd(repo, poll), "checks_pending")
     assert "Tests" in line
     assert poll.count > 1
     assert merge_calls(repo) == []

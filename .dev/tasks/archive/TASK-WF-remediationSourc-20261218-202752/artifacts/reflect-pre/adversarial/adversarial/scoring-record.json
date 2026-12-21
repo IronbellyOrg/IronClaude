@@ -1,0 +1,846 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "The card should cover every requirement of the source against the plan; it raises one defect only.",
+     "evidence": "Single finding F1 (split count). No findings on named-test runs (source.md:79), the Task 4 fixture placement, the missing PR-description limits (source.md:86), or the split procedure; searched all of variant-1-original.md.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The card addresses a failure scenario at a boundary of the size rule.",
+     "evidence": "F1 claim: 'keeps that task in the same pull request whenever the current count is below 400. Adding that task can then exceed the required limit, and its closing checks never count the final changes again.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The card names dependencies and prerequisites of the plan steps.",
+     "evidence": "No evidence found, searched: F1 claim, evidence and consequence. It never mentions Task 5's 'Depends on: Task 4' line or any fixture or helper prerequisite.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The card defines what a corrected plan must satisfy.",
+     "evidence": "F1 consequence: 'The plan needs a final line-count check when that task stays in the first pull request, with a split if the completed changes reach 400 lines.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The card states the limits of the review.",
+     "evidence": "F1 consequence: 'This was a read-only review; no tests were run or files changed.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Facts and citations in the card are real.",
+     "evidence": "Checked: source.md:71 is the M4 text ('decides the split before the decision-ledger guard task starts'); plan lines 112 and 132 hold the split rule and Task 5's closing run (plan has 132 lines). The claim that the count precedes Task 5 and is not repeated holds.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The proposed fix is feasible under the executor's constraints.",
+     "evidence": "F1 consequence asks for a final line-count check after Task 5 with a split at 400. It is a plan-text edit and the executor still completes every task (managed-workspace.md requires every task complete), so it is feasible.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terms are used consistently.",
+     "evidence": "'pull request', 'that task', 'decision-ledger guard', 'the final task' are used for the same objects throughout F1; no term drifts.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "The card has no internal contradictions.",
+     "evidence": "Checked claim, evidence and consequence of F1 against each other: the claim (count taken before the last task, below 400 keeps it) and the consequence (add a final count) agree. Holds.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "The finding is backed by evidence.",
+     "evidence": "Evidence list: source.md:71, plan:112, plan:132, plus the claim's own reasoning about the sequence of count then Task 5.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Sections are in a logical order.",
+     "evidence": "Header fields (model_class, persona, verdict) then findings then self_confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Hierarchy depth is consistent.",
+     "evidence": "findings list entry has id, grade, claim, evidence, consequence, inferred at one level; no orphan keys.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Concerns are separated.",
+     "evidence": "Separate keys: claim, evidence, consequence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids exist.",
+     "evidence": "'id: F1' and file:line entries such as '.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/source.md:71'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The card follows the reviewer-card convention.",
+     "evidence": "Fields model_class, model_alias, reviewer, persona, verdict, findings (id, grade, claim, evidence, consequence, inferred), self_confidence all present.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is unambiguous.",
+     "evidence": "Checked for hedges: none such as 'might' or 'as appropriate'; F1 uses 'The plan needs a final line-count check' and 'split if ... reach 400 lines'. Holds.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Content is concrete.",
+     "evidence": "Names the 400 limit, plan:112, plan:132 and the final task.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "The card has a clear purpose per section.",
+     "evidence": "The whole card reduces to one sentence: the split count is made before Task 5 and never repeated; F1 'Blocking (Decision)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Domain terms are defined.",
+     "evidence": "Plain wording ('changed lines', 'pull request', 'closing checks'); no undefined codes or acronyms in the text.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Next steps are clear.",
+     "evidence": "consequence: 'Correcting this changes the decision about which pull request contains the decision-ledger guard. The plan needs a final line-count check...'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least 3 risks with probability and impact.",
+     "evidence": "Only one risk (F1) is raised, graded Blocking; no probability; searched whole card.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "A mitigation is given for the risk raised.",
+     "evidence": "consequence: 'with a split if the completed changes reach 400 lines'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure mode and recovery are addressed.",
+     "evidence": "Failure: 'Adding that task can then exceed the required limit'; recovery: 'a final line-count check ... with a split'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failure are considered.",
+     "evidence": "No evidence found, searched: F1 and the header; no mention of fixtures, helpers, the executor or other external dependencies.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "A validation mechanism for risk detection is given.",
+     "evidence": "'The plan needs a final line-count check when that task stays in the first pull request'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions of collections are covered.",
+     "evidence": "No evidence found, searched: F1; nothing on empty, single or maximum collections.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State shared across component boundaries is handled.",
+     "evidence": "F1: the line count is taken at one task and 'its closing checks never count the final changes again' - the count is stale across the Task 4 to Task 5 boundary.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps are identified.",
+     "evidence": "F1: the guard 'keeps that task in the same pull request whenever the current count is below 400' with no re-check.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence between partial and final counts is covered.",
+     "evidence": "F1: partial count 'below 400' versus the final changes that 'exceed the required limit'; fix at 'reach 400 lines'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction of combined components is considered.",
+     "evidence": "F1: the split rule in the closing checks combined with 'Adding that task' changes which pull request holds the guard.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "The card covers one requirement (the 400-line split rule) and leaves other source requirements unreviewed.",
+     "evidence": "No evidence found, searched: the single finding F1 and the footer. Only source.md:71 and plan lines 112 and 132 are cited; nothing on test ids, PR-description duties, matrix, or fixtures.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The card names one failure scenario: the cap is exceeded after the count.",
+     "evidence": "F1: 'Adding that task can then exceed the required limit, and its closing checks never count the final changes again.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The card names no prerequisites or dependencies.",
+     "evidence": "No evidence found, searched: F1 claim, evidence and consequence for dependency or prerequisite wording.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The finding states what a corrected plan must show.",
+     "evidence": "F1 consequence: 'The plan needs a final line-count check when that task stays in the first pull request, with a split if the completed changes reach 400 lines.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The card does not say what is out of scope.",
+     "evidence": "No evidence found, searched: F1 and footer. 'This was a read-only review; no tests were run or files changed' describes what the review did not do, not what the plan or fix excludes.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "The claim holds against the plan.",
+     "evidence": "Checked: plan line 112 sets the split from the Task 4 count; Task 5 acceptance (lines 129-132) has no recount; source.md:71 is the M4 diff-measure note. F1 'its closing checks never count the final changes again' is accurate.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The suggested fix is feasible.",
+     "evidence": "F1 consequence: 'a final line-count check when that task stays in the first pull request, with a split if the completed changes reach 400 lines.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terms are used consistently.",
+     "evidence": "F1 uses 'pull request', 'split', 'that task', 'decision-ledger guard' for the same Task 5 throughout; no term switches meaning.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "The card has no internal contradiction.",
+     "evidence": "Checked: F1 claim and consequence both say the count is taken too early and a final recount is needed; no conflict. Holds.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "The claim is backed by cited lines.",
+     "evidence": "evidence: 'source.md:71', 'TASK-WF-remediationSourc-20261218-202752.md:112', '...md:132'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Sections follow a logical order.",
+     "evidence": "Header ('verdict: FAIL'), then 'findings:' with F1, then 'self_confidence: 0.94'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Hierarchy depth is consistent.",
+     "evidence": "F1 carries id, grade, claim, evidence, consequence, inferred at one depth.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Claim, evidence and consequence are separate.",
+     "evidence": "Separate keys 'claim: >-', 'evidence:' list, 'consequence: >-' in F1.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "The card has an id and file:line cross-references.",
+     "evidence": "'id: F1' and three evidence citations; with one finding the id is a thin index, but present.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The card follows the reviewer-card schema.",
+     "evidence": "Header 'model_class: haiku', 'reviewer: 1', 'persona: analyzer', 'verdict: FAIL', 'self_confidence: 0.94'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is direct.",
+     "evidence": "Searched for 'might', 'as appropriate', 'should consider': none. Example: 'The plan needs a final line-count check'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "The finding is concrete (numbers, lines).",
+     "evidence": "'reach 400 lines', 'closing checks never count the final changes again', cited plan lines 112 and 132.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "The one finding has a clear one-sentence purpose.",
+     "evidence": "'Blocking (Decision): The split decision counts changed lines before the final task is implemented and keeps that task in the same pull request whenever the current count is below 400.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Domain terms are not defined for the reader.",
+     "evidence": "No evidence found, searched: F1. 'Blocking (Decision)', 'decision-ledger guard' and 'final task' (Task 5 is never named) are used without a definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "The next step is clear.",
+     "evidence": "F1 consequence: 'The plan needs a final line-count check when that task stays in the first pull request, with a split if the completed changes reach 400 lines.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "The card has one risk and no probability.",
+     "evidence": "No evidence found, searched: F1 and footer. One finding (Blocking), no second or third risk, no probability beyond whole-card 'self_confidence: 0.94'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "The single finding has a mitigation.",
+     "evidence": "F1 consequence: 'a final line-count check ... with a split if the completed changes reach 400 lines.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "The card gives a failure mode and a recovery.",
+     "evidence": "Failure: 'Adding that task can then exceed the required limit'; recovery: 'a split if the completed changes reach 400 lines'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "The card does not consider external dependencies.",
+     "evidence": "No evidence found, searched: F1 for fixtures, other files, reviewers or services.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "The card names a validation to detect the risk.",
+     "evidence": "F1 consequence: 'The plan needs a final line-count check when that task stays in the first pull request'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "No collection boundary cases are examined.",
+     "evidence": "No evidence found, searched: F1 for empty, single-element or maximum-size cases.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "No cross-component state interaction is identified.",
+     "evidence": "No evidence found, searched: F1 for state shared between tasks or modules; it is about a line count only.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "No code-level guard or type-assumption gap is identified.",
+     "evidence": "No evidence found, searched: F1. It concerns a process rule's timing, not a missing validation or unguarded type.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "The card finds a count divergence between the early count and the final total.",
+     "evidence": "F1: 'counts changed lines before the final task is implemented ... Adding that task can then exceed the required limit'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "No interaction effects across components are examined beyond the single count timing.",
+     "evidence": "No evidence found, searched: F1 for effects of combined tasks, fixtures or files.",
+     "verdict": "NOT MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-5",
+     "claim": "COMP-5: re-evaluated with both passes' evidence side by side. The card states no scope boundary of the plan or of its own fix; the quoted 'read-only review; no tests were run' says what the review did, not what is out of scope.",
+     "evidence": "Pass 1 (MET): F1 consequence: 'This was a read-only review; no tests were run or files changed.' | Pass 2 (NOT MET): No evidence found, searched: F1 and footer. 'This was a read-only review; no tests were run or files changed' describes what the review did not do, not what the plan or fix excludes.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F1 consequence: 'This was a read-only review; no tests were run or files changed.'",
+     "pass_2_evidence": "No evidence found, searched: F1 and footer. 'This was a read-only review; no tests were run or files changed' describes what the review did not do, not what the plan or fix excludes."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4: re-evaluated with both passes' evidence side by side. 'Decision-ledger guard' and 'the final task' are used without saying which task (Task 5) or what the guard is; the grade label 'Blocking (Decision)' is not defined in the card.",
+     "evidence": "Pass 1 (MET): Plain wording ('changed lines', 'pull request', 'closing checks'); no undefined codes or acronyms in the text. | Pass 2 (NOT MET): No evidence found, searched: F1. 'Blocking (Decision)', 'decision-ledger guard' and 'final task' (Task 5 is never named) are used without a definition.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Plain wording ('changed lines', 'pull request', 'closing checks'); no undefined codes or acronyms in the text.",
+     "pass_2_evidence": "No evidence found, searched: F1. 'Blocking (Decision)', 'decision-ledger guard' and 'final task' (Task 5 is never named) are used without a definition."
+    },
+    {
+     "id": "INV-2",
+     "claim": "INV-2: re-evaluated with both passes' evidence side by side. The finding is about a line count taken once, not about state shared across component boundaries.",
+     "evidence": "Pass 1 (MET): F1: the line count is taken at one task and 'its closing checks never count the final changes again' - the count is stale across the Task 4 to Task 5 boundary. | Pass 2 (NOT MET): No evidence found, searched: F1 for state shared between tasks or modules; it is about a line count only.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F1: the line count is taken at one task and 'its closing checks never count the final changes again' - the count is stale across the Task 4 to Task 5 boundary.",
+     "pass_2_evidence": "No evidence found, searched: F1 for state shared between tasks or modules; it is about a line count only."
+    },
+    {
+     "id": "INV-3",
+     "claim": "INV-3: re-evaluated with both passes' evidence side by side. The finding names a guard gap: the size check runs once after Task 4 and 'its closing checks never count the final changes again', which is a missing re-validation of a guard condition (plan line 112).",
+     "evidence": "Pass 1 (MET): F1: the guard 'keeps that task in the same pull request whenever the current count is below 400' with no re-check. | Pass 2 (NOT MET): No evidence found, searched: F1. It concerns a process rule's timing, not a missing validation or unguarded type.",
+     "verdict": "MET",
+     "pass_1_evidence": "F1: the guard 'keeps that task in the same pull request whenever the current count is below 400' with no re-check.",
+     "pass_2_evidence": "No evidence found, searched: F1. It concerns a process rule's timing, not a missing validation or unguarded type."
+    },
+    {
+     "id": "INV-5",
+     "claim": "INV-5: re-evaluated with both passes' evidence side by side. The finding is an interaction effect: the count taken after Task 4 and the later addition of Task 5 combine to cross the cap (plan lines 112 and 132).",
+     "evidence": "Pass 1 (MET): F1: the split rule in the closing checks combined with 'Adding that task' changes which pull request holds the guard. | Pass 2 (NOT MET): No evidence found, searched: F1 for effects of combined tasks, fixtures or files.",
+     "verdict": "MET",
+     "pass_1_evidence": "F1: the split rule in the closing checks combined with 'Adding that task' changes which pull request holds the guard.",
+     "pass_2_evidence": "No evidence found, searched: F1 for effects of combined tasks, fixtures or files."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 2,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 3,
+    "Invariant & Edge Case Coverage": 3
+   },
+   "total_met": 22,
+   "denominator": 30,
+   "qual_score": 0.7333333333333333,
+   "quant_score": 0.742857,
+   "variant_score": 0.7380951666666666,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "The card covers the main requirements of the source against the plan.",
+     "evidence": "F1 split limit (source.md:41), F2 split step, F3 named tests (source.md:79), F4 test placement, F5 helper key, F6 PR-description limits (source.md:86), F7 matrix, F8 test conditions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Edge cases and failure scenarios are addressed.",
+     "evidence": "F1: 'Tasks 1 to 4 can come in under 400 while the final pull request, with Task 5 added, goes over 400'; F4: 'a 73-hour-old transcript needs a new variant of it'; F3: 'it holds even if a new test is missing or failing'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Dependencies and prerequisites are covered.",
+     "evidence": "F2: 'Its Depends on: Task 4 line and its acceptance checks apply in every case'; F4: fixtures 'sweep_root, patch_orca, patch_git and fixed_now. All four are defined in tests/sweep/conftest.py'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "The card defines what completion looks like.",
+     "evidence": "F1 consequence: 'split when the Task 1 to 4 count plus Task 5's estimate reaches 400'; F3: 'name its new test ids and require them to pass'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Out-of-scope limits are stated.",
+     "evidence": "F5 consequence 'Nothing else changes.'; F6 'no task changes'; F8 'no behaviour changes'; F7 'Only the matrix rows and the coverage figure change.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "No factual errors or invented claims.",
+     "evidence": "F3 cites plan line 198 but the plan has 132 lines (checked with wc -l: 132). F7 claims a coverage matrix with rows 'INF-001 maps only to Task 1' and 'INF-018 (M3) maps to Task 4' in the plan, but the plan holds no matrix; the advocate conceded 'F7: no plan change; the matrix is the review's own artifact'. Other citations (conftest.py:22, 45, 358; test_relay_contract.py:47, 71; asks.py:153) check out.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The proposed fixes are feasible under the executor's constraints.",
+     "evidence": "F2 consequence: 'stop after Task 4 and record Task 5 as deferred to a new branch. Or open the first pull request at that point'. managed-workspace.md says the archive gate needs every task complete and the plan is frozen after the first task starts, and the executor opens no pull request, so deferral is not a supported repair.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terminology is consistent.",
+     "evidence": "'Task 5', 'Phase 4', 'pull request', 'split' are used consistently across F1 and F2; F5 uses '_marker_key' the same way in claim and consequence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No internal contradictions.",
+     "evidence": "Checked F1, F2, F5 and F7 against each other: F1 (recount) and F2 (procedure) are complementary, F5 confirms the Tier 1 F1 without disagreeing, F7 'In substance the plan covers all of these except the items in F6' agrees with F6. Holds.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Claims are supported by evidence.",
+     "evidence": "F1 cites plan:112, plan:23, plan:132, source.md:41 and the 460 to 530 estimate; F4 cites tests/sweep/conftest.py:22, :45, :358 and tests/asks/test_asks.py:16; F8 cites src/superclaude/cli/sweep/asks.py:656 and relay.py:181.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Findings are ordered logically.",
+     "evidence": "Ordered by grade: F1, F2 Blocking; F3 to F6 Medium; F7, F8 Note.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Hierarchy depth is consistent.",
+     "evidence": "All eight findings use the same keys id, grade, claim, evidence, consequence, inferred.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Concerns are separated.",
+     "evidence": "Each finding separates claim, evidence and consequence; findings are one defect each.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Navigation aids exist.",
+     "evidence": "ids F1 to F8; cross-references 'This confirms the Tier 1 card's finding F1' (F5) and 'repeats the earlier review's finding M12' (F3).",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The card follows the reviewer-card convention.",
+     "evidence": "Same fields as the schema: model_class, model_alias, reviewer, persona, verdict, findings, self_confidence 0.80.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is unambiguous.",
+     "evidence": "Checked for 'might', 'should consider', 'as appropriate': none; consequences are explicit ('split when the Task 1 to 4 count plus Task 5's estimate reaches 400'). Some 'Either ... or' alternatives are offered but each is concrete.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Content is concrete.",
+     "evidence": "F4 names test_stale_transcript_older_than_72_hours_from_a_real_sweep_payload_is_not_relayed and the fixture names; F3 names Tasks 1, 2, 3, 5 and 'ten named tests'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each section has a clear purpose.",
+     "evidence": "Each finding has a type label such as 'Blocking (Missing)' and a one-sentence defect (F2: no step carries out the split).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Domain terms and codes are defined on first use.",
+     "evidence": "F3 'finding M12', F6 'notes M17 to M21', 'M18', 'M21', F7 'M15, M16, M22 and M23', 'INF-001' and 'INF-018' are used without definition in the card; 'Tier 1 card' is not defined.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Next steps are clear.",
+     "evidence": "F4 consequence: 'put this test in tests/sweep/test_relay_contract.py, which is already on the file list'; F5: 'Task 5 should call it with view[\"question\"]'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "At least 3 risks with probability and impact.",
+     "evidence": "Eight findings, each graded (Blocking, Medium, Note) with a consequence, and likelihood reasoning in F1: 'The plan expects 460 to 530 lines in total. So Tasks 1 to 4 can come in under 400'. Probability is stated by reasoning, not as a number.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Each risk has a mitigation.",
+     "evidence": "Every finding has a consequence with the fix: F1 'split when ... reaches 400', F3 'name its new test ids', F5 'call it with view[\"question\"]', F6 'Two more sentences in the pull request description duties'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Failure modes and recovery are addressed.",
+     "evidence": "F2: 'The pull request opened after implementation contains Phase 4 anyway' with recovery 'open the first pull request at that point and run Task 5 on a separate branch'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "External dependencies and their failure are considered.",
+     "evidence": "F4: fixtures live in tests/sweep/conftest.py, 'pytest does not make them visible under tests/asks' and 'the two automatic safety fixtures ... would not apply there'; F8: 'own_project_asks drops them'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "A validation or monitoring mechanism is given.",
+     "evidence": "F3: 'run with -v and confirms the ten named tests passed'; F1: 'Task 5's closing acceptance must count the diff again'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Boundary conditions of collections are covered.",
+     "evidence": "No evidence found, searched: F1 to F8; no discussion of empty, single-element or maximum-size collections (F8's 'five equal marker copies' is a test case, not a boundary analysis).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "State interactions across component boundaries are handled.",
+     "evidence": "F5: ask object read through _block_text versus 'plain dictionaries with a question key' in the cursor's saved pending views; F4: fixtures from tests/sweep/conftest.py not visible in tests/asks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Guard condition gaps are identified.",
+     "evidence": "F5: 'calling it on a view dictionary as written would raise an AttributeError'; F3: Task 1's check 'holds even if a new test is missing or failing'; F1 split guard counts only Tasks 1 to 4.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Count divergence scenarios are covered.",
+     "evidence": "F1: 'Tasks 1 to 4 can come in under 400 while the final pull request, with Task 5 added, goes over 400'; F4: 'hard-codes the record time to 10 minutes before now, so a 73-hour-old transcript needs a new variant'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Interaction effects when components combine are considered.",
+     "evidence": "F2: Task 5 'Depends on: Task 4' combined with a chosen split means the PR 'contains Phase 4 anyway'; F8: 'detect_asks's evidence objects' must become payload dictionaries or 'own_project_asks drops them'.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "The card checks the plan against the source's split rule, test-run rule, PR-description duties and coverage matrix.",
+     "evidence": "F7: 'In substance the plan covers all of these except the items in F6.' F6: 'Source line 86 sends the earlier review's notes M17 to M21 into the pull request description's duties as limits.' F1/F2 cite source.md:41.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "The card names edge cases and failure scenarios the plan omits.",
+     "evidence": "F8: 'needs a refusal record between the two copies, because _annotate links a repair only across a refusal'; F5: 'calling it on a view dictionary as written would raise an AttributeError.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "The card identifies a missing prerequisite (fixtures) and the task dependency that breaks the split.",
+     "evidence": "F4: 'Those lines are a fixture that depends on sweep_root, patch_orca, patch_git and fixed_now. All four are defined in tests/sweep/conftest.py'; F2: 'Its \"Depends on: Task 4\" line and its acceptance checks apply in every case.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Each finding states what a fixed plan must show.",
+     "evidence": "F3 consequence: 'Each task's run step should name its new test ids and require them to pass, including the rewritten repair test.' F1 consequence: 'The rule must include Task 5's expected size ... split when the Task 1 to 4 count plus Task 5's estimate reaches 400'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "The card bounds what each fix touches and what does not change.",
+     "evidence": "F6: 'Two more sentences in the pull request description duties; no task changes.' F7: 'Only the matrix rows and the coverage figure change.' F3: 'so no outcome changes'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "The card's factual claims hold against the repo and plan.",
+     "evidence": "Checked: tests/sweep/conftest.py defines no_subprocess (23), no_real_run_ledger (46), patch_git (112), patch_orca (160), fixed_now (170), sweep_root (358), matching F4; src/superclaude/cli/sweep/asks.py:153 is _block_text(ask: AskEvidence) using ask.question, matching F5; M18 and M21 exist in the archived merged-reviewer-card.md, matching F6. No error found.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "The proposed remedies are feasible within the plan's constraints.",
+     "evidence": "F4 consequence: 'put this test in tests/sweep/test_relay_contract.py, which is already on the file list, or say how the fixtures are imported'; F5: 'Task 5 should call it with view[\"question\"]. Nothing else changes.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Terms (Task N, Phase 4, marker ask, pull request, Tier 1 card) are used consistently.",
+     "evidence": "F2: 'the pull request opened after implementation contains Phase 4 anyway' with Phase 4 = Task 5 as in plan lines 115-117; 'Task 5' used identically in F1, F2, F5.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "No finding contradicts another.",
+     "evidence": "Checked all 8: F1 (recount rule) and F2 (no split procedure) are complementary; F7 says the plan covers everything 'except the items in F6' and F6 lists M18/M21 as the gaps; F5 'confirms the Tier 1 card's finding F1' without reversing it. Holds.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Each claim is backed by file:line evidence and reasoning.",
+     "evidence": "F5 evidence list: 'src/superclaude/cli/sweep/asks.py:153', 'src/superclaude/cli/asks/decision_ingest.py:818', '...:1032', plan ':32', ':121'; F1 lists plan lines 112, 23, 132 and source.md:41.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Findings run in a logical order, most severe first.",
+     "evidence": "F1, F2 grade Blocking; F3, F4, F5, F6 Medium; F7, F8 Note; then self_confidence and reviewer_model_self_report at the end.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Every finding has the same field hierarchy.",
+     "evidence": "All eight entries carry id, grade, claim, evidence (list), consequence, inferred at the same indent depth.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Claim, evidence and consequence are kept in separate fields.",
+     "evidence": "F3: 'claim: >- Constraint line 25 says...', 'evidence: - \".dev/tasks/.../...md:25\"', 'consequence: >- Each task's run step should name...'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "The card has ids and cross-references.",
+     "evidence": "Ids F1 to F8; F3: 'This repeats the earlier review's finding M12'; F5: 'This confirms the Tier 1 card's finding F1'; F7 points to F6: 'except the items in F6'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "The card follows the reviewer-card schema.",
+     "evidence": "Header 'model_class: opus', 'reviewer: 2', 'persona: qa', 'verdict: FAIL', 'findings:' list with grades Blocking/Medium/Note, 'self_confidence: 0.80'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Language is direct, without hedging phrases.",
+     "evidence": "Searched the whole card for 'might', 'as appropriate', 'should consider': none found. Typical: 'An executor that follows the plan therefore builds Task 5 on the same branch'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Findings are concrete.",
+     "evidence": "F4 names 'test_stale_transcript_older_than_72_hours_from_a_real_sweep_payload_is_not_relayed', the fixtures and 'tests/asks/test_asks.py:16'; F1 gives '460 to 530 lines' against 400.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each finding has a one-sentence purpose.",
+     "evidence": "F2 claim opens 'Blocking (Missing). When the split is chosen, no step says how to carry it out.' F1 opens 'Blocking (Decision). The split rule counts only the lines of Tasks 1 to 4.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Domain terms and prior ids are explained where first used.",
+     "evidence": "F6 glosses M18 '(the owner's ruling says a question \"may still be re-asked\", while the plan targets one relay message)' and M21 '(the guard and _settle treat a question-mark reply differently)'; F4 explains the fixtures and the two safety fixtures '(no_subprocess, no_real_run_ledger)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Each finding gives a clear next step or decision.",
+     "evidence": "F2 consequence: 'stop after Task 4 and record Task 5 as deferred to a new branch. Or open the first pull request at that point and run Task 5 on a separate branch.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "The card does not give probability for its risks.",
+     "evidence": "No evidence found, searched: all 8 findings and the footer for likelihood wording. Only a severity grade (Blocking/Medium/Note) and one whole-card 'self_confidence: 0.80' appear; no per-risk probability.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Every finding carries a mitigation.",
+     "evidence": "Each of F1-F8 has a 'consequence:' field with the fix, e.g. F8: 'Clearer test descriptions; no behaviour changes.' F5: 'Task 1 should define the key over the question text, and Task 5 should call it with view[\"question\"].'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "The card describes a failure mode and the recovery.",
+     "evidence": "F2: 'The pull request opened after implementation contains Phase 4 anyway' (failure) with recovery 'stop after Task 4 and record Task 5 as deferred to a new branch'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "The card considers failure when a dependency is not available.",
+     "evidence": "F4: 'pytest does not make them visible under tests/asks' and 'the two automatic safety fixtures in tests/sweep/conftest.py (no_subprocess, no_real_run_ledger) would not apply there.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "The card names validation mechanisms that would detect each risk.",
+     "evidence": "F3: 'Only Task 4 does this: it runs with -v and confirms the ten named tests passed' and requires every task to name test ids and require them to pass; F1: 'Task 5's closing acceptance must count the diff again'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "The card does not examine empty, single or maximum collection cases.",
+     "evidence": "No evidence found, searched: F1-F8 for empty/one-element/maximum-size cases. F8 mentions 'five equal marker copies' only to say how the test payload is built, not as a boundary.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "The card finds state shared across component boundaries.",
+     "evidence": "F5: 'The cursor's saved pending views that Task 5 compares against are plain dictionaries with a \"question\" key' while the Task 1 helper needs an object with '.question'; F8: 'own_project_asks drops them'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "The card finds an unguarded type assumption.",
+     "evidence": "F5: 'calling it on a view dictionary as written would raise an AttributeError.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "The card finds a count divergence between measured and final totals.",
+     "evidence": "F1: 'The plan expects 460 to 530 lines in total. So Tasks 1 to 4 can come in under 400 while the final pull request, with Task 5 added, goes over 400.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "The card finds effects when pieces combine.",
+     "evidence": "F4: tests moved into tests/asks lose the sweep conftest fixtures and 'the two automatic safety fixtures ... would not apply there'; F2: Task 5's 'Depends on: Task 4' plus no skip means the split case still builds Phase 4.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1: re-evaluated with both passes' evidence side by side. F3 cites plan line 198 and the plan has 132 lines (the calibrator and the orchestrator both checked); a citation to a line that does not exist is a factual error, and F7 describes a coverage matrix as part of the plan when it is the review's own artifact.",
+     "evidence": "Pass 1 (NOT MET): F3 cites plan line 198 but the plan has 132 lines (checked with wc -l: 132). F7 claims a coverage matrix with rows 'INF-001 maps only to Task 1' and 'INF-018 (M3) maps to Task 4' in the plan, but the plan holds no matrix; the advocate conceded 'F7: no plan change; the matrix is the review's own artifact'. Other citations (conftest.py:22, 45, 358; test_relay_contract.py:47, 71; asks.py:153) check out. | Pass 2 (MET): Checked: tests/sweep/conftest.py defines no_subprocess (23), no_real_run_ledger (46), patch_git (112), patch_orca (160), fixed_now (170), sweep_root (358), matching F4; src/superclaude/cli/sweep/asks.py:153 is _block_text(ask: AskEvidence) using ask.question, matching F5; M18 and M21 exist in the archived merged-reviewer-card.md, matching F6. No error found.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F3 cites plan line 198 but the plan has 132 lines (checked with wc -l: 132). F7 claims a coverage matrix with rows 'INF-001 maps only to Task 1' and 'INF-018 (M3) maps to Task 4' in the plan, but the plan holds no matrix; the advocate conceded 'F7: no plan change; the matrix is the review's own artifact'. Other citations (conftest.py:22, 45, 358; test_relay_contract.py:47, 71; asks.py:153) check out.",
+     "pass_2_evidence": "Checked: tests/sweep/conftest.py defines no_subprocess (23), no_real_run_ledger (46), patch_git (112), patch_orca (160), fixed_now (170), sweep_root (358), matching F4; src/superclaude/cli/sweep/asks.py:153 is _block_text(ask: AskEvidence) using ask.question, matching F5; M18 and M21 exist in the archived merged-reviewer-card.md, matching F6. No error found."
+    },
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2: re-evaluated with both passes' evidence side by side. F2's first suggested remedy, stop after Task 4 and record Task 5 as deferred, is not supported by the executor, which freezes the plan and requires every task complete (refs/managed-workspace.md:44-48); the debate found the feasible form to be a split by file after Task 5.",
+     "evidence": "Pass 1 (NOT MET): F2 consequence: 'stop after Task 4 and record Task 5 as deferred to a new branch. Or open the first pull request at that point'. managed-workspace.md says the archive gate needs every task complete and the plan is frozen after the first task starts, and the executor opens no pull request, so deferral is not a supported repair. | Pass 2 (MET): F4 consequence: 'put this test in tests/sweep/test_relay_contract.py, which is already on the file list, or say how the fixtures are imported'; F5: 'Task 5 should call it with view[\"question\"]. Nothing else changes.'",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F2 consequence: 'stop after Task 4 and record Task 5 as deferred to a new branch. Or open the first pull request at that point'. managed-workspace.md says the archive gate needs every task complete and the plan is frozen after the first task starts, and the executor opens no pull request, so deferral is not a supported repair.",
+     "pass_2_evidence": "F4 consequence: 'put this test in tests/sweep/test_relay_contract.py, which is already on the file list, or say how the fixtures are imported'; F5: 'Task 5 should call it with view[\"question\"]. Nothing else changes.'"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4: re-evaluated with both passes' evidence side by side. F3 refers to 'the earlier review's finding M12', F7 to 'INF-001', 'INF-018' and 'M15, M16, M22 and M23', and F5 to 'the Tier 1 card' without defining them in the card.",
+     "evidence": "Pass 1 (NOT MET): F3 'finding M12', F6 'notes M17 to M21', 'M18', 'M21', F7 'M15, M16, M22 and M23', 'INF-001' and 'INF-018' are used without definition in the card; 'Tier 1 card' is not defined. | Pass 2 (MET): F6 glosses M18 '(the owner's ruling says a question \"may still be re-asked\", while the plan targets one relay message)' and M21 '(the guard and _settle treat a question-mark reply differently)'; F4 explains the fixtures and the two safety fixtures '(no_subprocess, no_real_run_ledger)'.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "F3 'finding M12', F6 'notes M17 to M21', 'M18', 'M21', F7 'M15, M16, M22 and M23', 'INF-001' and 'INF-018' are used without definition in the card; 'Tier 1 card' is not defined.",
+     "pass_2_evidence": "F6 glosses M18 '(the owner's ruling says a question \"may still be re-asked\", while the plan targets one relay message)' and M21 '(the guard and _settle treat a question-mark reply differently)'; F4 explains the fixtures and the two safety fixtures '(no_subprocess, no_real_run_ledger)'."
+    },
+    {
+     "id": "RISK-1",
+     "claim": "RISK-1: re-evaluated with both passes' evidence side by side. The card grades impact (Blocking, Medium, Note) but states no probability for three risks; one overall self_confidence is not a probability assessment of a risk.",
+     "evidence": "Pass 1 (MET): Eight findings, each graded (Blocking, Medium, Note) with a consequence, and likelihood reasoning in F1: 'The plan expects 460 to 530 lines in total. So Tasks 1 to 4 can come in under 400'. Probability is stated by reasoning, not as a number. | Pass 2 (NOT MET): No evidence found, searched: all 8 findings and the footer for likelihood wording. Only a severity grade (Blocking/Medium/Note) and one whole-card 'self_confidence: 0.80' appear; no per-risk probability.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Eight findings, each graded (Blocking, Medium, Note) with a consequence, and likelihood reasoning in F1: 'The plan expects 460 to 530 lines in total. So Tasks 1 to 4 can come in under 400'. Probability is stated by reasoning, not as a number.",
+     "pass_2_evidence": "No evidence found, searched: all 8 findings and the footer for likelihood wording. Only a severity grade (Blocking/Medium/Note) and one whole-card 'self_confidence: 0.80' appear; no per-risk probability."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 3,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 25,
+   "denominator": 30,
+   "qual_score": 0.8333333333333334,
+   "quant_score": 1.0,
+   "variant_score": 0.9166666666666667,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-2-original"
+}

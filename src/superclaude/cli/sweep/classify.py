@@ -103,6 +103,8 @@ POLICY_FROZEN = "frozen"
 
 _RESUME_CODE = "E-RESUME-NEEDED"
 _RULING_HALT_CODES = ("E-HALT-QA", "E-NO-RULING")
+# Input and review refusals that WORKER-CONTRACT.md:355 exempts from a freeze.
+_REFUSAL_CODES = ("E-NO-SOURCE", "E-SOURCE-MISSING", "E-LEGACY", "E-PLAN-NOT-REVIEWED")
 _SETTLED_OUTCOMES = ("succeeded", "partial", "failed")
 _GUARD_REFUSED = "guard refused:"
 
@@ -187,7 +189,11 @@ def _stop_codes(contract: ContractRecord) -> tuple[str, ...]:
 
 
 def _freeze_codes(contract: ContractRecord) -> tuple[str, ...]:
-    return tuple(c for c in _stop_codes(contract) if c != _RESUME_CODE)
+    return tuple(
+        c
+        for c in _stop_codes(contract)
+        if c != _RESUME_CODE and c not in _REFUSAL_CODES
+    )
 
 
 def _ruling_halt(contract: ContractRecord) -> tuple[str, ...]:
@@ -535,7 +541,8 @@ def policy_of(row: SessionRow) -> str | None:
         return POLICY_FROZEN
     if contract.worker_status == "blocked":
         implement = contract.command is not None and "sc:implement" in contract.command
-        if other_codes or implement:
+        refused = any(c in _REFUSAL_CODES for c in _stop_codes(contract))
+        if other_codes or (implement and not refused):
             return POLICY_FROZEN
     return None
 

@@ -1268,18 +1268,6 @@ FINAL_ROW_CASES = {
         "redraft_without_progress",
         None,
     ),
-    "row_11_review_pending": (
-        {"evidence": clean_evidence(reviews_unanswered=1)},
-        A.HOLD,
-        "review_pending",
-        None,
-    ),
-    "row_12_rereview_pending": (
-        {"evidence": clean_evidence(rereview_pending=True)},
-        A.HOLD,
-        "rereview_pending",
-        None,
-    ),
     "row_13_threads_blocking": (
         {"evidence": clean_evidence(threads_blocking=2)},
         A.HOLD,
@@ -1343,10 +1331,6 @@ def test_final_release_row_9_reports_the_first_unknown_in_the_documented_order()
 @pytest.mark.parametrize(
     ("overrides", "reason"),
     [
-        ({"reviews_unanswered": 3}, "review_pending"),
-        ({"security_review": "pending"}, "review_pending"),
-        ({"security_review": "unobservable"}, "review_pending"),
-        ({"rereview_pending": True}, "rereview_pending"),
         ({"threads_blocking": 1}, "threads_blocking"),
         ({"threads_unanswered": 4}, "threads_unanswered"),
         ({"pushes_unconfirmed": 2}, "push_unconfirmed"),
@@ -1357,22 +1341,33 @@ def test_final_release_each_failing_value_holds(overrides, reason):
     assert (decision.action, decision.reason, decision.cause) == (A.HOLD, reason, None)
 
 
-def test_final_release_security_streams_note_their_value():
+def test_final_release_at_the_round_cap_with_a_reviewer_that_never_answered_releases():
+    capped = run_guard(round_counter=6, max_rounds=6)  # extra keys are never read
+    evidence = clean_evidence(reviews_unanswered=1, rereview_pending=True)
+    decision = final(guard=capped, evidence=evidence)
+    assert (decision.action, decision.reason) == (A.RELEASE, "final")
+    assert decision.notes == ("review_unanswered", "rereview_pending")
+
+
+def test_final_release_without_a_security_review_of_the_head_releases_and_names_it():
     for value in ("pending", "unobservable"):
         decision = final(evidence=clean_evidence(security_review=value))
+        assert (decision.action, decision.reason) == (A.RELEASE, "final")
         assert decision.notes == (f"security_review_{value}",)
-    # An unanswered review is named without the security note.
-    both = final(
-        evidence=clean_evidence(reviews_unanswered=1, security_review="pending")
-    )
-    assert both.notes == ()
-    for value in ("answered", "absent"):
-        check(
-            final(evidence=clean_evidence(security_review=value)),
-            A.RELEASE,
-            "final",
-            cause="final",
-        )
+    assert final(evidence=clean_evidence(security_review="answered")).notes == ()
+
+
+def test_final_release_a_finding_outside_the_changed_lines_with_its_reply_releases():
+    # Step 1 of the Final release replies to and resolves such a thread, so the run
+    # counts no blocking and no unanswered thread for it.
+    evidence = clean_evidence(threads_blocking=0, threads_unanswered=0)
+    check(final(evidence=evidence), A.RELEASE, "final", cause="final")
+
+
+def test_final_release_an_unfixed_finding_on_the_changed_lines_holds_also_at_the_cap():
+    capped = run_guard(round_counter=6, max_rounds=6)
+    evidence = clean_evidence(threads_blocking=1)
+    check(final(guard=capped, evidence=evidence), A.HOLD, "threads_blocking")
 
 
 @pytest.mark.parametrize(
@@ -1446,11 +1441,6 @@ def test_final_release_ignores_the_two_disclosure_fields():
             "final",
             cause="final",
         )
-
-
-def test_final_release_has_no_round_input_so_a_clean_last_round_releases():
-    state = run_guard(round_counter=6, max_rounds=6)  # extra keys are never read
-    check(final(guard=state), A.RELEASE, "final", cause="final")
 
 
 def test_final_release_second_release_needs_progress_since_the_last_ready():

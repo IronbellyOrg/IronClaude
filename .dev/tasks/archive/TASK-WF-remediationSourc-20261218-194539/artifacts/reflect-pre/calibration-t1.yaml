@@ -1,0 +1,21 @@
+# Blind calibration of the Tier 1 card (agent confidence-calibrator, model class sonnet, returned text persisted by the orchestrator)
+calibrator_model_class: sonnet
+calibrator_diversity: full          # sonnet is disjoint from the Tier 2 reviewer classes {haiku, opus}; it equals the executor class (partition degraded on that axis only)
+card_self_reported_confidence: 0.80
+calibration:
+  citation_grounding: 0.75
+  coverage_completeness: 0.70
+  deviation_classification_clarity: 0.80
+  risk_surface_coverage: 0.60
+  recommendation_actionability: 0.50
+  C: 0.67
+citations_that_failed:
+  - "F4 cost statement wrong (relay.py line 442 returns 0 on an incomplete scan whatever is pending). Orchestrator verified: true. Card corrected: the check skip changes no exit code."
+  - "F3 named the wrong bullets (the 'never settle' text is bullet 1, plan line 19). Orchestrator verified: true. Card corrected."
+missing_risks_returned:
+  - "phase numbering: spec phase 3 vs plan Phase 4 (card F6, added)"
+  - "no task owns the pull request description (card F5, added)"
+  - "expiry not applied on the forward-reader path (card F7, added as an unverified lead)"
+  - "last_activity may not exist on every sweep row (card F8, added as an unverified lead)"
+  - "blast radius of the detect_asks merge not assessed in the card (covered in the workflow grounding note, flagged in the card's grounding gaps)"
+notes: "The calibrator did not open coverage-matrix.json, so the 12-of-15 count was unverified by it; the orchestrator computed it by script (artifacts/coverage.py)."

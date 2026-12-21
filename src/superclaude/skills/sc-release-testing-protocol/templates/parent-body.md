@@ -21,6 +21,5 @@ High: the release is blocked until this candidate is tested.
 A Blocking finding is fixed in its own pull request cut from {{STAGING}}; anything else waits for the next release.
 ## Test plan
 - [ ] The newest comment is the record; it names the staging head and the status of every row.
-{{ASSIGNEES}}
 <!-- sc:release-testing candidate X={{COMMIT}} -->
 <!-- sc:issue:create template=issue-feature-simple -->

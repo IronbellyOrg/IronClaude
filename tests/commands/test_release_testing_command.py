@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/release-testing.md"
 SKILL = ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md"
 
-OPTION_ROWS = ["--commit", "--team", "--coder-repo", "--coder-workflow"]
+OPTION_ROWS = ["--commit", "--coder-repo", "--coder-workflow"]
 FORBIDDEN_OPTIONS = [
     "--repo",
     "--dry-run",
@@ -66,7 +66,7 @@ def test_frontmatter_fields():
     assert "mcp-servers" in fields
     assert "personas" in fields
     assert fields["argument-hint"] == (
-        '"[--commit <sha>] [--team <path>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"'
+        '"[--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"'
     )
 
 
@@ -75,7 +75,7 @@ def test_no_model_is_set():
     assert not re.search(r"^model:", _text(), re.M)
 
 
-def test_options_table_lists_exactly_the_four_arguments():
+def test_options_table_lists_exactly_the_three_arguments():
     assert _options_first_cells() == OPTION_ROWS
 
 
@@ -88,18 +88,18 @@ def test_no_forbidden_option_is_listed():
 
 
 def test_options_agree_with_the_skill_text():
-    """The skill's opening paragraph names the same four options."""
+    """The skill's opening paragraph names the same three options."""
     skill = SKILL.read_text(encoding="utf-8")
-    # the sentence keeps its old pin and names the two new options after it
-    assert "`--commit <sha>` and `--team <path>`" in skill
+    for option in (
+        "`--commit <sha>`",
+        "`--coder-repo <owner/repo>`",
+        "`--coder-workflow <file>`",
+    ):
+        assert option in skill and option in _text()
+    assert "--team" not in skill and "--team" not in _text()
+    usage = _text().split("## Usage", 1)[1].split("```", 2)[1]
     assert (
-        "`--coder-repo <owner/repo>`" in skill and "`--coder-workflow <file>`" in skill
-    )
-    text = _text()
-    assert "`--commit <sha>`" in text and "`--team <path>`" in text
-    usage = text.split("## Usage", 1)[1].split("```", 2)[1]
-    assert (
-        "[--commit <sha>] [--team <path>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
+        "[--commit <sha>] [--coder-repo <owner/repo>] [--coder-workflow <file>]"
         in usage
     )
 
@@ -114,7 +114,6 @@ def test_stop_rules_come_before_activation():
         "a flag with no value",
         "a repeated flag",
         "a `--commit` that is not 7 to 40 hex digits",
-        "a `--team` whose value starts with a dash",
         "a `--coder-repo` that is not `owner/repo`",
         "a `--coder-repo` that names the public upstream project "
         "(`superclaude-org/superclaude_framework`, in any letter case)",
@@ -195,29 +194,8 @@ def test_boundaries_match_the_skill_will_do_and_will_not_do():
     assert will_not == skill_will_not
 
 
-def test_the_command_names_the_one_question_and_the_resume_rule():
-    text = _text()
-    assert "who each issue is assigned to" in text
-    assert "running the command again resumes an interrupted run" in text
-
-
-def test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line():
-    outputs = _text().split("## Outputs", 1)[1].split("\n## ", 1)[0]
-    flat = " ".join(outputs.split())
-    assert (
-        "Each time the session waits on the owner (the assignee question, a pull request "
-        "approval, an escalation, the follow-up question, go or no-go) it ends its message "
-        "with a last line that starts exactly `DECISION NEEDED:` and holds the question, "
-        "placed after the result block."
-    ) in flat
-
-
-def test_the_records_bullet_says_the_go_question_comes_with_the_docs_drift_list():
-    text = " ".join(_text().split())
-    assert (
-        "asks the owner for go or no-go in chat (with the read-only list of files changed "
-        "since the docs update), posts it"
-    ) in text
+def test_the_command_names_the_resume_rule():
+    assert "running the command again resumes an interrupted run" in _text()
 
 
 def test_the_related_commands_name_the_read_only_drift_route_of_post_release():
@@ -231,7 +209,10 @@ def test_the_related_commands_name_the_read_only_drift_route_of_post_release():
 def test_the_boundaries_hold_the_drift_will_do_and_the_no_docs_update_will_not():
     will = _bullets(_text(), "**Will:**", "**Will Not:**")
     will_not = _bullets(_text(), "**Will Not:**", "## Activation")
-    assert "Run `DOCS_DRIFT` once before go or no-go and show its list." in will
+    assert (
+        "Run `DOCS_DRIFT` once before posting the record and show its list as information."
+        in will
+    )
     assert "Run a docs update, or print a command for a person to run one." in will_not
 
 
@@ -272,15 +253,15 @@ def test_the_boundaries_carry_the_template_build_and_its_exceptions():
     ) in will
     assert (
         "Resolve `<R>` from `origin` only, and pass the three role values to every script "
-        "except `scripts/build-template.sh`."
+        "except `scripts/preflight.sh` and `scripts/build-template.sh`."
     ) in will
     assert (
         "Start a fourth pass on one candidate, or write to the Coder repo other than the one "
         "dispatch of `scripts/build-template.sh`."
     ) in will_not
     assert (
-        "Type a branch name of the origin repository, or use the identity file anywhere but "
-        "Wave 0."
+        "Type a branch name of the origin repository, or read the identity file anywhere but "
+        "in `scripts/preflight.sh`."
     ) in will_not
 
 

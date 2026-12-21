@@ -4,6 +4,34 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: `/sc:release` asks nothing and waits instead of stopping (issue 1469)
+
+- There is no typed go. The commit it merges, tags and checks is the record commit that `record.sh check` prints; `release.sh merge` and `tag` no longer take `--go`, and `tag` reads its title from the release notes of that commit.
+- Where it used to stop at a review hand-off, it waits in the background (`release.sh wait`, which reads the pull request with `branch-landed.sh`) for an approval or the release owner's merge, then carries on from `release.sh state`. It does so for the release pull request and for the merge-back.
+- The typed publish, merge-back merge and issue-closing lines of the skill are now the `release.sh` subcommands `publish`, `back` and `close`. Each is safe to rerun. `close` fills `templates/result.md`, posts it once with its marker, reads it back, closes the open row issues as "not planned" and then the parent.
+
+### Removed: the typed go and the review hand-offs of `/sc:release` (issue 1469)
+
+- The go prompt, the declined or unanswered go, the separate `go merge-back` line, the go asked again before closing issues, `--go` with its `go_mismatch` stop, the `partial` result of a declined tag, and the review hand-off text that told a person to merge and run the command again.
+- The tests that only pinned that wording, and the two tests of the closed review ledger of issue 1385 (they named tests that no longer exist).
+
+### Changed: release testing runs without stops (issue 1471)
+
+- A new script, `scripts/preflight.sh`, makes every check of the start in one call (origin and the public upstream, the three branch roles, `gh`, `jq`, the version, the merged prep pull request) and prints one line. It runs `release_prep.py` as the merged commit holds it, in a private checkout, and never the working tree's copy; `promote.sh` and the preflight share that one helper (`prep_at` in `common.sh`).
+- Every issue, the parent included, is filed unassigned, and nothing is asked before filing.
+- The session waits for a pull request in the background (`branch-landed.sh` of the closeout skill, plus the review decision) instead of asking a person to run it again, for the promotion and for each fix. `promote.sh` now refuses `checks_pending` when the checks had not finished, and keeps `checks_not_green` for a red check. A fix agent that ends with no pull request counts as a failed fix round.
+- Each Medium finding is filed as its own issue without asking, and `record.sh post --follow-up` takes a comma-separated list of those issues. A PASS verdict posts GO with no question. The one stop for the owner left is the escalation after two failed fix rounds. The `next` of the result says in words that the release stage is next.
+
+### Removed: the assignee question, `--team` and `file-tests.sh propose` of release testing (issue 1471)
+
+- The assignee question and its table, the `--team` and `--assignees` options, the team file proposal, `file-tests.sh propose`, `templates/assignees.md`, the follow-up question of `record.sh build` and the go or no-go question are gone, with the tests that pinned them.
+
+### Fixed: /sc:pr-submit no longer leaves a pull request as a draft forever (issue 1549)
+
+- A run that ends at the round cap, or after a reviewer never answered, now marks the pull request ready once CI is clean and every thread is answered. The report and one pull request comment name the review that is missing, and, when it is the security review, the last commit Codex did review.
+- A security review that has not answered yet is waited for with a fresh `--timeout` at the existing `--poll-interval`; when it still has not answered, the pull request is marked ready and the missing review is named, instead of holding it.
+- A verified finding about lines the pull request did not change gets a reply and an issue that tracks it, and no longer holds the release. A finding on the pull request's own lines still holds, also at the cap.
+
 ### Changed: release prep picks the version by rule and every changelog heading carries a label (issue 1470)
 
 - `scripts/release_prep.py propose` with no version now picks one version and prints the part it raised and why, in place of three candidates. X is given when something users type or set up stops working (a removed command, a removed skill users type, a removed or renamed flag, a removed MCP server, or a `Breaking:` heading) or when 20 or more headings under `[Unreleased]` are not `Fixed`; Y for anything added or any other heading that is not `Fixed`; Z for `Fixed:` headings only. The script reads only command, skill and agent names, so a removed flag or MCP server reaches X through its `Breaking:` heading and not through a `Removed:` heading. Numbers do not roll over, so 6.9.0 is followed by 6.10.0. A version typed after `/sc:release-prep` still works.
@@ -75,8 +103,10 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - `/sc:release-testing` passes large values to `jq` through files and fixes gaps in its rehearsal runbook (issue 1423).
 - The coordinator change watcher is seeded when settled workers or removed worktrees leave rows unread (pull request 1445), and the issue pipeline's worker brief documents one `worker_done` call that the launch guard accepts (pull request 1447).
 - `remediate.py route` of `/sc:workflow` stops on a repeated blocker (issue 1414).
+- The release install test `docs/testing/release/e2e-install.sh` sorts the shipped command names again after removing `.md`, so row A1 no longer prints `comm: file 2 is not in sorted order` and mistakes a shipped command such as `cleanup` for a retired one (issue 1536).
 - The `gpt-6-astra` model is replaced by `gpt-6.3-astra`, which is first in Tier 0 of the ccsession model tiers (issue 1444).
 - The `issue-watch` approvers list for the GFxAI repository is added under `.github/issue-watch-approvers/` (pull request 1441).
+- `superclaude install --force` no longer copies Python bytecode caches (`__pycache__`, `.pyc`) into `~/.claude/skills`, so a second `update.sh` leaves the installed files unchanged apart from the `settings.json` backup (issue 1535).
 - Internal only: old `.dev` folders archived (pull request 1440), reviewer-first pull request template research (issue 961), tests that close the release ledger gaps (issue 1416), and the 6.4.1 post-release docs (pull request 1422).
 
 ### Changed: release testing starts the Coder test template build
@@ -121,6 +151,10 @@ Minor release. Read the [6.5.0 release notes](docs/releases/v6.5.0.md).
 - The shipped user settings now set `PONYTAIL_DEFAULT_MODE` to `off` instead of `lite`. `ponytail@ironclaude` stays enabled at its pin (v5.4.0), so its `/ponytail` command and `ponytail-*` skills stay installed. With the default `off`, a startup, resume or clear session start sends no Ponytail rules, and a subagent start sends none until you turn Ponytail on with `/ponytail <level>` in that project directory; after that, a compact sends the rules again.
 - To use Ponytail, type `/ponytail lite` (or `/ponytail full` or `/ponytail ultra`) in a session. Setting `"ponytail@ironclaude": false` still turns off the whole plugin; the default only sets the level a new session starts in.
 - Existing workspaces keep the value they have, `lite` included: the installer adds `PONYTAIL_DEFAULT_MODE` only when it is missing. To move to `off`, back up `~/.claude/settings.json` and set the value yourself; the steps are in the "Existing workspaces" paragraph of the Ponytail section in [docs/getting-started/installation.md](docs/getting-started/installation.md).
+
+### Fixed: `superclaude install` no longer prints a traceback when `~/.claude` is read-only (issue 1534)
+
+- A step that cannot create or write its folder (commands, agents, skills, the ccsession wiring, hooks, templates, user setup) is now reported as a failed step with the operating-system message, for example `❌ install_commands failed: [Errno 13] Permission denied: ...`, and the later steps still run. The command exits 1 and prints no traceback. Other errors still surface as before. `superclaude update` is not changed.
 
 ## [6.4.1] - 2026-12-16
 

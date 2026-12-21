@@ -75,8 +75,10 @@ from superclaude.cli.engine.state import (
 )
 from superclaude.cli.sweep.asks import (
     _PENDING_RESULT,
+    AskEvidence,
     _blocks,
     _is_human_reply,
+    _marker_key,
     _result_text,
     _text_of,
     _usable,
@@ -829,6 +831,41 @@ def _build(ask: Any, records: list[dict[str, Any]], session: str) -> tuple[dict,
     return payload, view
 
 
+def _repeats_pending(
+    ask: Any, pending: list[dict[str, Any]], usable: list[dict[str, Any]]
+) -> bool:
+    """True when a marker ``ask`` only repeats a marker view that the cursor still holds pending.
+
+    A person's reply before the ask's own record in this batch makes it a new question again. The
+    question is compared by ``_marker_key`` on both sides; a view always carries its raw question,
+    so there is no ``payload_hash`` fallback (issue 1452, owner ruling D1).
+
+    shortcut: the guard sees a person's reply only inside the current batch, so a question mark
+    reply or a machine record reply in an earlier read keeps the old view pending, and ``_settle``
+    and this guard also differ on a question mark reply inside the batch (see ``_settle``); carry
+    the last reply in the cursor if a real transcript shows it.
+    shortcut: ``record_scan`` and the forward reader write rows from different earliest copies, so
+    one question can still get two rows; give the sweep copy's id to the reader if that shows up.
+    """
+    if ask.kind != "marker":
+        return False
+    key = _marker_key(ask)
+    if not key[0]:
+        return False
+    at = _position(usable, ask.ask_id)
+    if at < 0 or any(_is_human_reply(r) for r in usable[:at]):
+        return False
+    return any(
+        v["kind"] == "marker"
+        and isinstance(v.get("question"), str)
+        and _marker_key(
+            AskEvidence(ask_id=v["ask_id"], kind="marker", question=v["question"])
+        )
+        == key
+        for v in pending
+    )
+
+
 def _settled_by(ask: Any, records: list[dict[str, Any]]) -> str | None:
     """The ``uuid`` of the record that settled ``ask`` inside ``records`` (the detector's rule)."""
     first = next((i for i, r in enumerate(records) if r["uuid"] == ask.record_uuid), -1)
@@ -1053,6 +1090,8 @@ class ForwardReader:
         events: list[dict[str, Any]] = []
         built: list[tuple[Any, dict, dict, dict]] = []
         for ask in _all_asks(usable, session):
+            if _repeats_pending(ask, pending, usable):
+                continue  # an equal copy of a still-pending question: no event, no new view
             payload, view = _build(ask, usable, session)
             ask_id = payload["ask_id"]
             held = state.rows.get(ask_id)

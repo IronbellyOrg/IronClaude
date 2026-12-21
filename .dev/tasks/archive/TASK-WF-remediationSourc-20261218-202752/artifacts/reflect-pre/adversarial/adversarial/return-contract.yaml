@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/adversarial/merged-reviewer-card.md"
+  convergence_score: 1.0            # 14 of 14 diff points agreed after round 2
+  convergence_status: BLOCKED_BY_INVARIANTS   # extra field: INV-016 (HIGH, UNADDRESSED) with INV-003, INV-005, INV-006 blocks the convergence declaration; folded into the merge, not debated
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/adversarial/adversarial"
+  status: "partial"
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-016, category: sufficiency_challenge, assumption: "applying the consensus corrections alone makes the plan satisfy the spec; falsified by INV-003, INV-005, INV-006 (and INV-007 if committed)", severity: HIGH}
+    - {id: INV-003, category: state_variables, assumption: "a restore step can sit in Task 5's closing acceptance", severity: HIGH}
+    - {id: INV-005, category: count_divergence, assumption: "counting the first pull request alone is a sufficient remedy", severity: HIGH}
+    - {id: INV-006, category: count_divergence, assumption: "'the integration branch' names an unambiguous base", severity: HIGH}

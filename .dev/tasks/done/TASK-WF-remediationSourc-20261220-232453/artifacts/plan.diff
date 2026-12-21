@@ -1,0 +1,18 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-remediationSourc-20261220-231944
++slug: TASK-WF-remediationSourc-20261220-232453
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -67,5 +67,5 @@
+ - the first test shows the damaged line does not turn a kept mirror into an exception, and the second shows a readable `repaired` event after a damaged line still triggers the rename-and-recopy, matching the existing behavior covered by `tests/asks/test_decision_rollup.py`
+ - `uv run pytest tests/asks/test_decision_store.py tests/asks/test_decision_rollup.py -q` passes, with `tests/asks/test_decision_rollup.py` unmodified
+ - `uv run ruff check tests/asks/test_decision_store.py` reports no new error
+-- with Tasks 1 to 3 applied, `make lint`, `make test` and `make verify-sync` are run and their output is saved to `./artifacts/t3-make-checks.log`; `make lint` and `make test` report no failure in `src/superclaude/cli/asks/decision_store.py` or `tests/asks/test_decision_store.py`, and every `make verify-sync` failure line is a `MISSING in .claude/` line
++- with Tasks 1 to 3 applied, `make lint`, `make test` and `make verify-sync` are run and their output is saved to `./artifacts/t3-make-checks.log`; `make lint` and `make test` report no failure in `src/superclaude/cli/asks/decision_store.py` or `tests/asks/test_decision_store.py`, and the only `make verify-sync` failure lines are `MISSING in .claude/` lines, the closing `Drift detected!` line that they cause and make's own error line for the `verify-sync` target; any other failure line, or any failure line other than those two closing lines that names a path outside `.claude/`, is a new failure
+ - only `tests/asks/test_decision_store.py` changes in this task, and the whole change stays within the two allowed files

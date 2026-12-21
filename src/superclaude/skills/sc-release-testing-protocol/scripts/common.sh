@@ -30,8 +30,6 @@ BASELINE_ARG=""
 COMMIT=""
 PARENT_ARG=""
 PR=""
-TEAM_ARG=""
-ASSIGNEES_ARG=""
 ROW_ARG=""
 FILE_ARG=""
 DECISION=""
@@ -59,12 +57,10 @@ UPSTREAM='superclaude-org/superclaude_framework'
 
 # The row expansion (expand_rows and what it calls).
 ROWS_JSON='[]'  # the expanded rows: one object per issue to file
-TABLE=""        # the lines '<row> <login|->' of the parent's assignee block
-MISSING_ROWS="" # row ids with no line in the assignee block
 STEP_TEXT=""    # the text of the step file last read by load_steps
 declare -A STEP_CACHE=()
 # the row being built (set by expand_rows, read by append_row)
-R_ID="" R_KEY="" R_CHECK="" R_STEPS="" R_COVERS="" R_PATHS="" R_SAFETY="" R_CX="" R_PRIO=""
+R_ID="" R_CHECK="" R_STEPS="" R_COVERS="" R_PATHS="" R_SAFETY="" R_CX="" R_PRIO=""
 R_RUNNER="" R_TIERS="" R_TESTS="" R_ENTRIES="" R_HUMAN=0
 
 # ---------------------------------------------------------------------------
@@ -93,7 +89,7 @@ parse_flags() {
     SEEN_FLAGS=" "
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --baseline | --commit | --parent | --pr | --team | --assignees | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
+            --development | --staging | --release | --baseline | --commit | --parent | --pr | --row | --file | --decision | --repo | --head | --follow-up | --coder-repo | --coder-workflow | --coder-ref) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -124,10 +120,6 @@ parse_flags() {
             file)
                 [[ "$value" != -* ]] || usage_error "--file needs a file path"
                 [[ "$value" != *[[:cntrl:]]* ]] || usage_error "--file holds a control character"
-                ;;
-            team | assignees)
-                [[ "$value" != -* ]] || usage_error "--$name needs a file path"
-                [[ "$value" != *[[:cntrl:]]* ]] || usage_error "--$name holds a control character"
                 ;;
             parent)
                 [[ "$value" =~ ^[0-9]+$ ]] || usage_error "--parent needs an issue number"
@@ -162,8 +154,6 @@ parse_flags() {
             commit) COMMIT=$value ;;
             parent) PARENT_ARG=$value ;;
             pr) PR=$value ;;
-            team) TEAM_ARG=$value ;;
-            assignees) ASSIGNEES_ARG=$value ;;
             row) ROW_ARG=$value ;;
             file) FILE_ARG=$value ;;
             decision) DECISION=$value ;;
@@ -217,6 +207,26 @@ origin_repo() {
 # of the helper that is printed in a line of ours: it can never forge a line).
 clip() {
     printf '%s' "$1" | tr -d '\000-\037\177' | cut -c1-200
+}
+
+# prep_at <commit> <release_prep.py arguments...>: the last line that scripts/release_prep.py
+# prints as <commit> holds it, run in a private detached checkout of that commit that is removed
+# again, never the working tree's copy (a later commit of the checkout must not run with this
+# operator's environment). GH_TOKEN and GITHUB_TOKEN are withheld unless PREP_WITH_GH=1 (check --at
+# reads git only; propose and check --pr call gh). Prints nothing when the checkout cannot be made.
+prep_at() {
+    local commit=$1 tmp line=""
+    local -a envp=(env -u GH_TOKEN -u GITHUB_TOKEN)
+    shift
+    [ "${PREP_WITH_GH:-}" != 1 ] || envp=(env)
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/release-prep.XXXXXXXX" </dev/null 2>/dev/null) || return 0
+    if git worktree add --detach "$tmp/checkout" "$commit" </dev/null >/dev/null 2>&1; then
+        line=$(cd "$tmp/checkout" && "${envp[@]}" uv run --no-project python scripts/release_prep.py "$@" </dev/null 2>/dev/null | tail -n 1)
+        # never forced: the check writes nothing, and a checkout that stays is named (stderr only)
+        git worktree remove "$tmp/checkout" </dev/null >/dev/null 2>&1 || printf 'warning: the prep checkout %s stays; remove it with git worktree remove\n' "$tmp/checkout" >&2
+    fi
+    rmdir "$tmp" 2>/dev/null
+    printf '%s\n' "$line"
 }
 
 make_work() {
@@ -375,30 +385,9 @@ criteria_text() {
     printf '%s' "${out%$'\n'}"
 }
 
-# lookup_login <id> <key>: the login of the row's own line of the block, else of the line of
-# <key> (the group of a GnnC row); returns 1 when neither line exists.
-lookup_login() {
-    local k v own="" grp=""
-    while read -r k v; do
-        [ "$k" != "$1" ] || own=$v
-        [ "$k" != "$2" ] || grp=$v
-    done <<<"$TABLE"
-    if [ -n "$own" ]; then
-        printf '%s\n' "$own"
-    elif [ -n "$grp" ]; then
-        printf '%s\n' "$grp"
-    else
-        return 1
-    fi
-}
-
 # append_row: adds the row held by the R_ variables to ROWS_JSON.
 append_row() {
-    local login crit
-    if ! login=$(lookup_login "$R_ID" "$R_KEY"); then
-        login="-"
-        [ "$R_HUMAN" = 1 ] || MISSING_ROWS="$MISSING_ROWS $R_ID"
-    fi
+    local crit
     crit=$(criteria_text <<<"$R_ENTRIES")
     [ -n "$crit" ] || crit="- [ ] The step file has no step of this tier for the row: say so in the RESULT note."
     # The criteria text grows with the steps of the row, more than one command-line argument
@@ -406,10 +395,10 @@ append_row() {
     ROWS_JSON=$(jq -c --arg id "$R_ID" --arg check "$R_CHECK" --arg steps "$R_STEPS" \
         --arg covers "$R_COVERS" --arg paths "$R_PATHS" --arg safety "$R_SAFETY" \
         --arg cx "$R_CX" --arg prio "$R_PRIO" --arg runner "$R_RUNNER" --arg tiers "$R_TIERS" \
-        --arg tests "$R_TESTS" --rawfile crit <(printf '%s' "$crit") --arg login "$login" --arg human "$R_HUMAN" \
+        --arg tests "$R_TESTS" --rawfile crit <(printf '%s' "$crit") --arg human "$R_HUMAN" \
         '. + [{id: $id, check: $check, steps: $steps, covers: $covers, paths: $paths,
                safety: $safety, complexity: $cx, priority: $prio, runner: $runner, tiers: $tiers,
-               tests: $tests, criteria: $crit, login: $login, human: $human}]' \
+               tests: $tests, criteria: $crit, human: $human}]' \
         <<<"$ROWS_JSON") || refuse gh_failed "jq failed while expanding the catalogue"
 }
 
@@ -428,7 +417,7 @@ expand_rows() {
         load_steps "$steps"
         R_HUMAN=0
         ! jq -e --arg id "$id" 'index($id) != null' <<<"$humans" >/dev/null 2>&1 || R_HUMAN=1
-        R_KEY=$id R_STEPS=$steps R_SAFETY=$safety
+        R_STEPS=$steps R_SAFETY=$safety
         R_COVERS=$(neutral "${covers:-$name}")
         R_PATHS=$(neutral "${paths:-none}")
         R_PRIO=high

@@ -1,0 +1,77 @@
+== make lint
+
+=== Check 11: Contract Constant Anti-Duplication (Contract #5 + #8) ===
+  ✅ [Check 11]: no contract-constant duplications
+
+=== Checks 5/7: NEEDS DESIGN (skipped) ===
+  ℹ️  Check 5 (inline protocol detection) — pending design
+  ℹ️  Check 7 (activation references correct skill) — pending design
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+lint exit=0
+== make verify-sync
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-task-research-alignment_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/analyst-synthesis-review_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/research-notes_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/synthetic-dnsp-finding.contract
+  ❌ MISSING in .claude/templates/: modularization-template-review/INDEX.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-task-validation-structure_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-cross-source-contradictions_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/track-scope-map_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/claim-evidence-matrix_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-inventory_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/analyst-coverage-matrix_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/codebase-research_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/analyst-completeness_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/analyst-gap-analysis_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-lens_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-consolidated-findings_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-task-validation-b2_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-research-gap_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-research-evidence_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-qualitative-operational_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-qualitative-sufficiency_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/analyst-cross-validation_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-acceptance-methodology-audit_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/pipeline-complete_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-source-fidelity_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/qa-research-depth_report_template.md
+  ❌ MISSING in .claude/templates/: modularization-template-review/web-research_template.md
+
+=== Output styles ===
+  ❌ MISSING in .claude/output-styles/: pragmatic-helper.md (run 'make sync-dev')
+  ❌ MISSING in .claude/output-styles/: pragmatic.md (run 'make sync-dev')
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+verify-sync exit=2
+== make verify-sync (full run): exit=2; MISSING-in lines=201; other failure lines: only the closing Drift detected line and make's own error line for verify-sync
+== make test: exit=2, 21 failed, 42909 passed, 90 skipped, 8 xfailed, 11 errors in 3055s
+failures by file (none in tests/asks/, none names decision_store; causes: dev-copy folder absent, file-mode asserts, a test fixture add refused):
+      4 tests/audit/test_axis_column_populated.py
+      2 tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py
+      1 tests/audit/test_dynamic_enumeration_inv_010.py
+      5 tests/audit/test_five_axes_overlay.py
+      3 tests/audit/test_nfr_conv_9_zero_trust.py
+      3 tests/audit/test_self_audit_inv_019.py
+      1 tests/audit/test_sequencing_PR06_before_PR04.py
+      4 tests/audit/test_severity_floor_unweakened.py
+      2 tests/cli/eval/test_claude_process_adapter.py
+      3 tests/cli/test_verify_sync_hooks.py
+      1 tests/hooks/test_ask_format_check.py
+      1 tests/hooks/test_ask_format_check_registration.py
+      1 tests/skills/test_issue_orca_worktree.py
+      1 tests/skills/test_release_testing_build_template.py
+== tests/asks decision store + rollup with the change: 206 passed

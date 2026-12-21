@@ -1,0 +1,15 @@
+{
+  "variant-1": {},
+  "variant-2": {
+    "CORR-2": {
+      "claim": "[Technical approaches are feasible with stated constraints] is not met in variant-2",
+      "evidence": "No evidence found — searched sections Findings, Deviations, Adherence summary. The card proposes no technical approach or fix; the sentence pass 2 quoted ('Correcting this changes either the approved scope or the executor's required edits') states a consequence of a finding, not a feasible approach, so it does not satisfy the criterion.",
+      "verdict": "NOT MET"
+    },
+    "CORR-4": {
+      "claim": "[No internal contradictions] is not met in variant-2",
+      "evidence": "Findings F1 and F2 are written 'Blocking' and carry \"blocking\":true in the findings block, while the Deviations table rows '| F1 | Drift | ... | MEDIUM |' and '| F2 | Drift | ... | MEDIUM |' rate the same findings MEDIUM; the card header model claude-haiku-5-5 also disagrees with its closing line 'reviewer_model_self_report: OpenAI ChatGPT'. The count agreement pass 2 cited (25 units, 23 covered, 2 with drift) does not bear on contradictions.",
+      "verdict": "NOT MET"
+    }
+  }
+}

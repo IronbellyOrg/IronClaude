@@ -194,7 +194,7 @@ def stamped(folder: Path, stamp: str, *extensions: str) -> list[Path]:
 
 
 def test_trim_history_keeps_the_newest_pair_when_it_is_older_than_the_retention(
-    tmp_path, fixed_now
+    tmp_path, fixed_now, patch_git
 ):
     old_pair = stamped(tmp_path, "20200101-000000", "md", "json")
     newest_pair = stamped(tmp_path, "20200101-000100", "md", "json")
@@ -209,7 +209,7 @@ def test_trim_history_keeps_the_newest_pair_when_it_is_older_than_the_retention(
 
 
 def test_trim_history_without_keep_newest_still_removes_every_old_pair(
-    tmp_path, fixed_now
+    tmp_path, fixed_now, patch_git
 ):
     pair = stamped(tmp_path, "20200101-000100", "md", "json")
 
@@ -219,7 +219,7 @@ def test_trim_history_without_keep_newest_still_removes_every_old_pair(
 
 
 def test_the_newest_pair_is_the_one_with_the_highest_suffix_of_the_latest_second(
-    tmp_path, fixed_now
+    tmp_path, fixed_now, patch_git
 ):
     first = stamped(tmp_path, "20200101-000100", "md", "json")
     second = [

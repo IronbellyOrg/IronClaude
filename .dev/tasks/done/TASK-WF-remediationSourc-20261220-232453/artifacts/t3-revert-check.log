@@ -1,0 +1,1 @@
+revert check T3: all 3 deeply_nested tests failed with RecursionError (_repaired_ids:744, via _install:857 and copy_mirror:934) when line 745 was 'except ValueError:'

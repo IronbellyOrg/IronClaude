@@ -1,0 +1,25 @@
+# sc:reflect audit log (UC-1, mode pre), run reflect-pre-1363-1
+header: mode=pre tier_flag=auto depth=unset t2_engine=panel(default) output=/home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1
+{wave: 0, step: 1, timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: null}   # flags parsed; --mode pre given, rule 1
+{wave: 0, step: 2, timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: null}   # spec and tasklist exist
+{wave: 0, step: 3, timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: null}   # sc-adversarial-protocol is listed in the session skills; probe repeated at wave 5 step 5.0
+{wave: 0, step: 4, timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # input_tree_sha256 0f5383f771e59af77da53cd92a2c9ed7087ff12d50057e4126b9b2b984f16541, 6 files
+{wave: 0, step: 5, timestamp: 2026-12-20T22:45:59Z, outcome: warn, evidence_ref: null}   # aliases claude-gw-tier1a, claude-gw-tier1b, claude-gw-tier2: 3 distinct models, t2_model_class_diversity full; executor_class_source unknown (executor_class_resolved false: anti-self-confirmation guarantee weakened)
+{wave: 0, step: 6, timestamp: 2026-12-20T22:45:59Z, outcome: warn, evidence_ref: null}   # single vendor: t2_vendor_diversity single (warn-only)
+{wave: 0, step: 7, timestamp: 2026-12-20T22:45:59Z, outcome: skip, evidence_ref: null}   # memory hydrate: no memory files read in this run (memory_misses 2)
+{wave: 0, step: 8, timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: audit.log}
+codegraph: index_state=fresh checked_at=2026-12-20T22:39:22Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1363 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1363
+{wave: 1, step: "1A", timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: reviewer-briefs/}   # grounding by Read of classify.py, test_classify.py, WORKER-CONTRACT.md:355,362
+{wave: 1, step: "1B.0", timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: artifacts/coverage-matrix.md}   # parsed 2, inferred 9, coverage_pct 1.0, coverage_pct_union 0.8182
+{wave: 1, step: "1B.2b", timestamp: 2026-12-20T22:45:59Z, outcome: warn, evidence_ref: artifacts/tier_decision.yaml}   # coverage_degraded parsed-sparse: tier 1 stop forbidden
+{wave: 1, step: "1C", timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: reflection-card.md}   # inline orchestrator card
+{wave: 2, step: 1, timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}   # selected tier 2, pre-filter
+{wave: 3, step: "3A", timestamp: 2026-12-20T22:45:59Z, outcome: warn, evidence_ref: artifacts/tier_decision.yaml}   # panel engine requested; gateway cell -> legacy rotation sonnet/haiku/opus, personas analyzer/qa/refactorer
+{wave: 3, step: "3B.0", timestamp: 2026-12-20T22:45:59Z, outcome: ok, evidence_ref: reviewer-briefs/}   # 3 briefs materialized
+{wave: 3, step: "3B", timestamp: 2026-12-20T22:47:00Z, outcome: ok, evidence_ref: reviewer-cards/}   # 3 read-only reflect-reviewer agents (sonnet, haiku, opus) returned cards
+{wave: 3, step: "3C", timestamp: 2026-12-20T22:51:45Z, outcome: warn, evidence_ref: artifacts/reviewer-calibration-1.md}   # calibrated 0.81, 0.76, 0.89; calibrator_diversity degraded
+{wave: 4, step: 1, timestamp: 2026-12-20T23:27:14Z, outcome: ok, evidence_ref: adversarial/adversarial/return-contract.yaml}   # sc-adversarial-protocol, depth standard, convergence 1.0, status partial (BLOCKED_BY_INVARIANTS INV-001 and INV-003 folded into F-2)
+{wave: 5, step: "5.0", timestamp: 2026-12-20T23:27:14Z, outcome: ok, evidence_ref: null}   # adversarial pipeline ran; merge_method adversarial; merged-verdict.yaml written
+{wave: 5, step: "5.x", timestamp: 2026-12-20T23:27:29Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # input_tree_sha256 unchanged, no drift
+{wave: 5, step: "5.1", timestamp: 2026-12-20T23:32:19Z, outcome: warn, evidence_ref: artifacts/evidence-validation.md}   # evidence-validator: 1 dropped citation, header counts corrected, status partial
+{wave: 5, step: "5.2", timestamp: 2026-12-20T23:32:19Z, outcome: skip, evidence_ref: null}   # memory write and metrics.json export not performed in this run

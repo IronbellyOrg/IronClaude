@@ -1,0 +1,24 @@
+# sc:adversarial return contract (Mode A, --compare, --depth standard)
+# Verdict of the merged output: FAIL (two Blocking findings stand: F-1 Decision, F-2 Missing).
+# Status is partial because convergence was BLOCKED_BY_INVARIANTS: the debate reached 19 of 19 diff points,
+# but two HIGH-severity UNADDRESSED invariants (INV-001, INV-003) remained after Round 2.5. Depth standard has
+# no Round 3, so they were not re-debated; both concern the corrected text of F-2 and are folded into that fix.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/adversarial/adversarial/merged-verdict.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-224049/artifacts/reflect-pre-1/adversarial/adversarial"
+  status: "partial"
+  base_variant: "reviewer-3-card.yaml (reviewer 3, refactorer, opus class)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "state_variables"
+      assumption: "A mypy count taken before Task 1 is comparable with one taken in Task 5, so 'after <= before' is a valid test (F-2 fix)."
+      severity: "HIGH"
+    - id: "INV-003"
+      category: "sufficiency_challenge"
+      assumption: "The F-2 fix alone satisfies source.md:32 because the Task 5 reviewer can compare the before and after logs."
+      severity: "HIGH"

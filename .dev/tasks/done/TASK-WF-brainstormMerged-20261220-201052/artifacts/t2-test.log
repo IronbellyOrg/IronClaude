@@ -1,0 +1,2 @@
+uv run pytest tests/engine -q
+502 passed in 59.48s

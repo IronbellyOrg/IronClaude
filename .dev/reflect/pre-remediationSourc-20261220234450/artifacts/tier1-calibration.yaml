@@ -1,0 +1,17 @@
+card: artifacts/tier1-card.md
+calibration: blind
+calibrator: confidence-calibrator (default model; Tier 1 card only, before the Tier 2 disjoint-set rule applies)
+dimension_scores:
+  citation_grounding: 0.85
+  coverage_completeness: 0.65
+  deviation_classification_clarity: 0.55
+  risk_surface_coverage: 0.60
+  recommendation_actionability: 0.45
+calibrated_confidence: 0.62
+self_reported_confidence: 0.82
+reasons:
+  citation_grounding: "file:line anchors for fsm.py, conflicts.py, SKILL.md, conflict-mechanical.md and five test files; a few claims (grep results on the plan folder, 'Tasks 3, 4 and 7 deliver REQ-1153001') have no line anchor."
+  coverage_completeness: "coverage_pct_union 0.6522 (15 of 23), S_dev_density 0.3478; the claim that four unmapped rows are covered in substance is asserted, not shown."
+  deviation_classification_clarity: "findings are graded Medium or Note with a rationale; none uses the rubric's Aligned/Refinement/Drift/Regression taxonomy."
+  risk_surface_coverage: "traceability gap and missing lint and changed-files check found; HALT_REASONS blast radius and SKILL.md-slicing tests checked; no risk register."
+  recommendation_actionability: "fixes are implied (add REQ ids, add a lint check, place the bullet after SKILL.md:338) but no recommendations section names a task, command or success criterion."

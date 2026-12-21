@@ -1,0 +1,14 @@
+jq_rc=0
+pretooluse_count=1
+write_edit_count=1
+skill_count=0
+command=$HOME/.claude/hooks/reject-workspace-writes.sh timeout=3
+claude_project_dir_count=0
+hooks_substrings:
+$HOME/.claude/hooks/
+guard_rc=2
+1:Workspace path rejected: write to `.claude/skills/demo-workspace/a.md` blocked. Use `.dev/eval-workspaces/demo/a.md` instead.
+scope_extra:
+scope_extra_rc=1
+ M .claude/settings.json
+?? .dev/troubleshoot/bug-hook-paths-claude-settings-json-point-20261219222710/

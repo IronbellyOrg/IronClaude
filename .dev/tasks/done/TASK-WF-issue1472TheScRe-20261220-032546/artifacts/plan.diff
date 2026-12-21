@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1472TheScRe-20261220-032216
++slug: TASK-WF-issue1472TheScRe-20261220-032546
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -53,7 +53,7 @@
+ Add a row by the release rows in src/superclaude/core/HOW-WE-WORK.md and mirror it byte for byte in plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md. Add the command to docs/user-guide/commands.md and name it as the whole agent path in docs/developer-guide/release-procedure.md.
+ 
+ Acceptance criteria:
+-- Both guides and the procedure explain personal use through the merged Coder pin, not a template activation. Preserve manual and standalone paths and historical counts.
++- Both guides and the procedure explain personal use through the merged Coder pin, not a template activation, once issue 1479 has merged (R2:F4); until then the result lists the testing stage's activation step as human work, with no check or stop added. Preserve manual and standalone paths and historical counts.
+ - Check tests/commands/test_routing_plugin_parity.py, tests/core/test_how_we_work_routing_table.py and tests/docs/test_release_procedure.py without changing them.
+ 
+ ## Phase 4: Release coverage

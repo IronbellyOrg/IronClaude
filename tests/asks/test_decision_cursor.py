@@ -1333,3 +1333,73 @@ def test_a_second_pass_over_the_check_a_transcript_writes_nothing(world, tmp_pat
     ]  # the marker copy is no fourth ask
     again = tick(world, tmp_path, tape)
     assert again.asks == [] and snapshot(world) == written
+
+
+# ----------------------------- a repeated marker question across reads (issue 1452, owner ruling D1)
+
+REPEATED = "Which rollout order should the release train use?"
+
+
+def wake(uuid: str, minute: int) -> dict:
+    """An injected wake record: a user record with ``isMeta``, never a person's reply."""
+    return {
+        "type": "user",
+        "uuid": uuid,
+        "timestamp": f"2026-12-18T08:{minute:02d}:00Z",
+        "isMeta": True,
+        "message": {"role": "user", "content": "wake up"},
+    }
+
+
+def pending_ids(world: World, tmp_path: Path, tape: Path) -> list[str]:
+    return [v["ask_id"] for v in cursor_entry(world, tmp_path, tape)["pending"]]
+
+
+def test_three_ticks_of_one_repeated_marker_question_write_one_asked_event(
+    world, tmp_path
+):
+    tape = tape_path(world, tmp_path)
+    for k in range(3):  # each tick reads one equal copy, with a wake record before it
+        put(tape, wake(f"w{k}", 3 * k), tm.says(f"c{k}", REPEATED, 3 * k + 1))
+        tick(world, tmp_path, tape)
+    [event] = asked_events(world.w1_file)
+    assert event["ask_id"] == f"ask1:{SESSION}:rec:c0#0"  # the earliest copy
+    assert outstanding_ids(world) == [event["ask_id"]]  # one open row, not three
+    assert pending_ids(world, tmp_path, tape) == [event["ask_id"]]
+
+
+def test_a_persons_reply_between_two_copies_gives_two_asked_events(world, tmp_path):
+    tape = tape_path(world, tmp_path)
+    put(tape, tm.says("c0", REPEATED, 1))
+    tick(world, tmp_path, tape)
+    put(tape, tm.person("p1", "Take the first order.", 2), tm.says("c1", REPEATED, 3))
+    tick(world, tmp_path, tape)
+    ids = [e["ask_id"] for e in asked_events(world.w1_file)]
+    assert ids == [f"ask1:{SESSION}:rec:c0#0", f"ask1:{SESSION}:rec:c1#0"]
+
+
+def test_a_different_question_after_a_pending_one_is_still_recorded(world, tmp_path):
+    tape = tape_path(world, tmp_path)
+    put(tape, tm.says("c0", REPEATED, 1))
+    tick(world, tmp_path, tape)
+    put(tape, wake("w1", 2), tm.says("c1", "Which branch should I use?", 3))
+    tick(world, tmp_path, tape)
+    ids = [e["ask_id"] for e in asked_events(world.w1_file)]
+    assert ids == [f"ask1:{SESSION}:rec:c0#0", f"ask1:{SESSION}:rec:c1#0"]
+
+
+def test_a_later_reply_in_a_later_tick_settles_the_old_pending_view_after_a_skipped_copy(
+    world, tmp_path
+):
+    tape = tape_path(world, tmp_path)
+    old = f"ask1:{SESSION}:rec:c0#0"
+    put(tape, tm.says("c0", REPEATED, 1))
+    tick(world, tmp_path, tape)
+    put(tape, wake("w1", 2), tm.says("c1", REPEATED, 3))  # an equal copy: skipped
+    tick(world, tmp_path, tape)
+    assert pending_ids(world, tmp_path, tape) == [old]  # the old view stays waiting
+    put(tape, tm.person("p1", "Take the first order.", 4))  # the reply, one read later
+    tick(world, tmp_path, tape)
+    assert [e["ask_id"] for e in flags_of(world.w1_file, "unverified_source")] == [old]
+    assert pending_ids(world, tmp_path, tape) == []  # the reply settled it
+    assert [e["ask_id"] for e in asked_events(world.w1_file)] == [old]

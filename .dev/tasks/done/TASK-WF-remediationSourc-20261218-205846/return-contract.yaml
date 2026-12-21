@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261218-205846
+plan_path: ./TASK-WF-remediationSourc-20261218-205846.md
+source_path: ./source.md
+source_origin: .dev/issues/1452/worker-debug/troubleshoot/remediation-source-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1452/.dev/tasks/archive/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/REPORT.md
+unresolved:
+  - "reflect_status records the review of the plan this package replaced plus the re-review of this package (scoped PASS: changed lines plus prior blockers, ./artifacts/re-review-1.md). Medium findings M3 to M6 (first review) and R2-1, R2-2 (re-review), and the Notes, stay open as follow-up candidates; none blocks."
+supersedes: TASK-WF-remediationSourc-20261218-202752
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 4}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: e9939ae1416fd02fc0e4eb79b8531917ea8a82c33e476375541553821e249def

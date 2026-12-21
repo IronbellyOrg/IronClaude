@@ -1,0 +1,2 @@
+# implement ledger — source: ./TASK-WF-issue1472TheScRe-20261220-013359.md — created: 2026-12-20T01:43:28Z
+PLAN: sha256=c27ac8a7b7076b17e56b2ebf996a05bbde93f6219c35e19ad10321220c1ef452 source_sha256=80da1e494293db9f82c82e569868d4bb83da88ad625a2800d198eb54569a3cb5

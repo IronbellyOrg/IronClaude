@@ -157,6 +157,36 @@ def _block_text(ask: AskEvidence) -> str:
     )
 
 
+def _marker_key(ask: AskEvidence) -> tuple[str, bool]:
+    """Merge key of a marker ask: its normalised block and whether that block fails the format check.
+
+    The second part keeps a failing copy and an indentation-only repaired copy apart: the key line is
+    read at column 0 only (``ask_format._scan``), and ``_annotate`` still links the repair."""
+    block = _norm_block(_strip_marker(ask.question))
+    return block, ask_format.check(_block_text(ask), source="chat").result == "invalid"
+
+
+# shortcut: the earliest copy keeps its id only while it lies inside the transcript tail window (4 MiB
+# read from the end, probes.py TRANSCRIPT_TAIL); when it slides out the next copy's id is used; replace
+# this by an id kept in the ledger if a real transcript shows it
+def _first_copies(asks: list[AskEvidence]) -> list[AskEvidence]:
+    """Keep the earliest copy of every equal marker ask of one session (issue 1452).
+
+    An open marker lies after the last person's reply (``_marker_asks``), so no reply check is needed
+    here. Other kinds and an ask whose normalised block is empty are never merged."""
+    seen: set[tuple[str, bool]] = set()
+    kept: list[AskEvidence] = []
+    for ask in asks:
+        if ask.kind == "marker":
+            key = _marker_key(ask)
+            if key[0]:
+                if key in seen:
+                    continue
+                seen.add(key)
+        kept.append(ask)
+    return kept
+
+
 def _selection_asks(
     records: list[dict], session_id: str, parse_time: ParseTime
 ) -> list[AskEvidence]:
@@ -720,9 +750,9 @@ def detect_asks(
                 return True
         return False
 
-    markers = [
-        a for a in _marker_asks(records, session_id, parse_time) if not is_copy(a)
-    ]
+    markers = _first_copies(
+        [a for a in _marker_asks(records, session_id, parse_time) if not is_copy(a)]
+    )
     files = _file_asks(records, session_id, parse_time)
     asks = _selection_asks(records, session_id, parse_time) + dispatch + markers
     asks = _dedupe_announcements(asks, files, answered_dispatch, records, index)

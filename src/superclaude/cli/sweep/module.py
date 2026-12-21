@@ -39,6 +39,7 @@ from superclaude.cli.engine.contract import (
 from . import commands, contract, probes
 from .models import SweepContext
 
+REASON_SCOPE = "scope_unknown"
 REASON_COVERAGE = "coverage_incomplete"
 REASON_LATEST = "latest_not_written"
 
@@ -285,8 +286,10 @@ class SweepModule:
     def output(self, result: Processed, ctx: ModuleContext) -> ModuleOutput:
         """Publish through the same stages as ``run``; write nothing to stdout or stderr.
 
-        ``reason`` is ``coverage_incomplete`` when ``ask_coverage.complete`` is not the boolean
-        ``True``, else ``latest_not_written`` when the latest file was not written, else None.
+        ``reason`` is ``scope_unknown`` when the project of the root is not known (a scan of a
+        folder that is not a checkout), else ``coverage_incomplete`` when ``ask_coverage.complete``
+        is not the boolean ``True``, else ``latest_not_written`` when the latest file was not
+        written, else None.
         """
         lines: list[str] = []
         # Only the default folder has a ``latest.json``, so only there can a tick be quiet.
@@ -330,8 +333,11 @@ class SweepModule:
         data = json.loads(payload)
         coverage = data.get("ask_coverage")
         complete = coverage.get("complete") if isinstance(coverage, dict) else None
+        scope = result.ctx.scope
         reason = None
-        if complete is not True:
+        if scope is None or not scope.known:
+            reason = REASON_SCOPE
+        elif complete is not True:
             reason = REASON_COVERAGE
         elif not latest_written:
             reason = REASON_LATEST
