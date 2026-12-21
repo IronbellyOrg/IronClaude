@@ -485,9 +485,12 @@ def _trim_history(
     removes ``latest.json`` or ``latest.json.bak``. A failed delete adds one stderr line and the
     others go on. With ``keep_newest`` the newest report pair (the ``.md`` and ``.json`` of the
     latest name) is never removed, however old: a quiet engine tick publishes no new pair, so
-    ``latest.json`` still names that one (issue 1347).
+    ``latest.json`` still names that one (issue 1347). A report that git tracks is never
+    removed: the tracked list is read once, at the first file that would go, and if git cannot
+    give it nothing more is removed and one stderr line says so (issue 1278).
     """
     cutoff = now.timestamp() - retention
+    tracked: set[bytes] | None = None
     try:
         names = sorted(os.listdir(output_dir))
     except OSError as exc:
@@ -525,9 +528,23 @@ def _trim_history(
         try:
             if not stat.S_ISREG(os.lstat(path).st_mode):
                 continue
+            if tracked is None:
+                # shortcut: the 10 s limit is a literal, probes keeps no shared constant for it;
+                # upgrade if the git calls ever get one.
+                listing = probes._git(
+                    output_dir, *probes.LS_FILES, timeout=10.0, binary=True
+                )
+                tracked = set(listing.split(b"\0"))
+            if os.fsencode(name) in tracked:
+                continue
             os.unlink(path)
         except FileNotFoundError:
             continue
+        except probes.GitCallFailed as exc:
+            return (
+                *failed,
+                f"[sweep publish] could not remove old report: {sanitize(exc)}",
+            )
         except OSError:
             failed.append(
                 f"[sweep publish] could not remove old report: {sanitize(name)}"

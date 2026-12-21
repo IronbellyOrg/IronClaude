@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261220-233328
+plan_path: ./TASK-WF-remediationSourc-20261220-233328.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-sweep-run-deletes-git-tracked-20261220222052/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1278/.dev/reflect/pre-remediationSourc-20261220223715/final-review/REPORT.md
+unresolved: ["The first review (tier 2, FAIL) found 2 blocking and 4 Medium findings; the blockers were repaired in a surgical cycle and the Medium findings in one Medium pass; the re-review and the final review passed (scope: changed lines plus prior blockers). One Medium follow-up candidate remains from the final review (Tasks 2 and 4: the test-first sentence versus their Depends on: Task 1 lines). Notes N-01 to N-05 are not repaired."]
+supersedes: TASK-WF-remediationSourc-20261220-232853
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: a4b093b6cacea375bcb8c994ee6fb00101538a83e306f74eb8f5a12cdb51e392
