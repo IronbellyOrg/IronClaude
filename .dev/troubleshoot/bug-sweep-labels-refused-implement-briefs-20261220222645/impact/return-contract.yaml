@@ -1,0 +1,40 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/troubleshoot/bug-sweep-labels-refused-implement-briefs-20261220222645/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/troubleshoot/bug-sweep-labels-refused-implement-briefs-20261220222645/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/troubleshoot/bug-sweep-labels-refused-implement-briefs-20261220222645/impact/return-contract.yaml
+input: {mode: symbols, symbols: [policy_of, _freeze_codes], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: mcp
+  index_state: fresh
+  checked_at: 2026-12-20T22:39:22Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1363
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363
+  worktree_relation: own
+advisory: false
+degraded: [graph:ambiguous, graph:unresolved]
+symbols:
+  - {name: policy_of, file: src/superclaude/cli/sweep/classify.py, start_line: 528, end_line: 540, mapped_by: name, prod: {shown: 1, total: 1}, test: {shown: 4, total: 4}, unknown: {shown: 0, total: 0}, transitive: {count: 84, depth: 2}, truncated: false}
+  - {name: _freeze_codes, file: src/superclaude/cli/sweep/classify.py, start_line: 189, end_line: 190, mapped_by: name, prod: {shown: 2, total: 2}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 12, depth: 2}, truncated: false}
+ambiguous:
+  - {name: policy_of, definitions: [{file: src/superclaude/cli/sweep/classify.py, line: 528}, {file: tests/issue_pipeline/test_membership_parity.py, line: 154}]}
+unmapped_files: []
+dependents:
+  - {symbol: _freeze_codes, caller: _rule_waiting_signal, file: src/superclaude/cli/sweep/classify.py, def_line: 293, call_site_line: 305, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: _freeze_codes, caller: policy_of, file: src/superclaude/cli/sweep/classify.py, def_line: 528, call_site_line: 533, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: policy_of, caller: classify_all, file: src/superclaude/cli/sweep/classify.py, def_line: 1036, call_site_line: 1111, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: policy_of, caller: classify_all, file: src/superclaude/cli/sweep/classify.py, def_line: 1036, call_site_line: 1140, resolution: call-site-verified, partition: prod, hop: 1, source: callers}
+  - {symbol: policy_of, caller: classify_step, file: src/superclaude/cli/sweep/module.py, def_line: 66, call_site_line: null, resolution: def-line, partition: prod, hop: 2, source: impact}
+  - {symbol: policy_of, caller: real, file: tests/sweep/test_report.py, def_line: 209, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: policy_of, caller: test_policy_of_is_independent_of_the_class, file: tests/sweep/test_classify.py, def_line: 461, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+  - {symbol: policy_of, caller: test_resume_needed_alone_is_not_a_frozen_plan, file: tests/sweep/test_classify.py, def_line: 444, call_site_line: null, resolution: def-line, partition: test, hop: 1, source: callers}
+dependents_omitted: 80
+call_sites: {verified: 4, unresolved: 0, dropped: 0, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: []

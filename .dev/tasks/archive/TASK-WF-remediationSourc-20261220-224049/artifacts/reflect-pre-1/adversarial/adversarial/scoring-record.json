@@ -1,0 +1,1197 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "reviewer-1-card.yaml",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in reviewer-1-card.yaml",
+          "evidence": "Covers 2 of the 6 facts a correct merge must settle (R1-F1 pre-fix bullet, R1-F2 stale WORKER-CONTRACT.md:362). Misses the type-check gap (source.md:32), the D2 contract path, the whole-token test and the coverage matrix; checked bullet 7 asserts spec coverage is complete, which source.md:32 refutes.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 2 traces blocked cases: exempt-only, exempt beside E-QA-FAIL, no code at all, E-RESUME-NEEDED with the implement command, a code named only in blocked_question (classify.py:184-186).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in reviewer-1-card.yaml",
+          "evidence": "R1-F1 states that Task 3 depends on Task 2, which depends on Task 1 (plan:62), as the reason the check cannot run in task order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in reviewer-1-card.yaml",
+          "evidence": "Each finding has consequence_if_corrected and suggested_fix; R1-F3 states 'A single extra parameter would be added'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in reviewer-1-card.yaml",
+          "evidence": "R1-F2 states 'The spec and plan both forbid editing that file' (source.md:31, plan:19); checked bullet 6 scopes the consumers that need no change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in reviewer-1-card.yaml",
+          "evidence": "R1-F1 evidence says probe_before.txt lines 1-6 and 12 show policy=frozen for the None cases, but line 12 is the blocked no-code control that stays frozen (probe_before.txt:12); checked bullet 7 'No Drift or Regression' omits source.md:32, which has no task.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in reviewer-1-card.yaml",
+          "evidence": "R1-F1 names a non-mutating alternative, 'a temporary copy under ./artifacts/', which stays inside plan:22; R1-F2 and R1-F3 fixes are one-line additions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in reviewer-1-card.yaml",
+          "evidence": "R1-F2 calls the stale sentence 'a Necessary deviation or Authorized expansion', which are post-execution (UC-2) categories used in a pre-execution review; the V1 advocate conceded this (rounds/round2-advocate-v1.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in reviewer-1-card.yaml",
+          "evidence": "No finding contradicts another; R1-F1 'also unnecessary' and its Blocking grade are compatible because the spec has no before-fix item and the plan wrote the check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in reviewer-1-card.yaml",
+          "evidence": "Every finding lists file:line evidence (R1-F1: plan:62, plan:68, classify.py:189, probe_before.txt:1) with a traced rationale.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in reviewer-1-card.yaml",
+          "evidence": "Order is findings R1-F1..R1-F3, then checked, then self-report, matching the card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-1-card.yaml",
+          "evidence": "Flat YAML; every finding uses the same keys (id, grade, blocking_reason, claim, evidence, consequence_if_corrected, suggested_fix).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in reviewer-1-card.yaml",
+          "evidence": "Defects (findings) are separated from verified items (checked) and from reviewer_model_self_report.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in reviewer-1-card.yaml",
+          "evidence": "Stable ids R1-F1..R1-F3, file:line evidence lists, and a header comment that defines the PKG shorthand.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in reviewer-1-card.yaml",
+          "evidence": "Matches the reviewer card schema: reviewer, persona, model_class, verdict, calibration_hint, findings, checked, reviewer_model_self_report.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is not met in reviewer-1-card.yaml",
+          "evidence": "R1-F2 hedges: 'This is a Necessary deviation or Authorized expansion in the narrow sense that the spec forbids the edit'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in reviewer-1-card.yaml",
+          "evidence": "Findings cite concrete lines and functions (classify.py:189-190, :533-539) and give concrete rewordings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in reviewer-1-card.yaml",
+          "evidence": "Each finding opens with one claim, e.g. R1-F1: 'Task 3's second acceptance bullet cannot be run as written'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in reviewer-1-card.yaml",
+          "evidence": "Header defines PKG; reasons Decision and Missing are used as the grading rule defines them; plan terms (Task N) are used as in the plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in reviewer-1-card.yaml",
+          "evidence": "suggested_fix in every finding: reword the bullet or use a temp copy (R1-F1), add a line to the final report (R1-F2), add one optional case (R1-F3).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-1-card.yaml",
+          "evidence": "Three findings give consequences but none states a probability; R1-F3 says 'correct by code reading' without a likelihood. No evidence found - searched findings R1-F1..R1-F3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in reviewer-1-card.yaml",
+          "evidence": "Every finding has a suggested_fix (R1-F1..R1-F3).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in reviewer-1-card.yaml",
+          "evidence": "R1-F1 names the failure mode, an executor 'forced into an unplanned git operation such as a stash, which is risky in a shared-stash environment', and the unobserved Task 3 claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 6: report.py, observation.py, observe/view.py and sweep/contract.py read only the policy value; tests/sweep/test_report.py:214 calls policy_of.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-1-card.yaml",
+          "evidence": "Validation mechanisms are named: probe_before.txt evidence, the probe re-run and Task 2's t2-probe-after check (checked bullet 8).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 5: two rows versus one row in a worktree; the _contract_for branch at classify.py:739 returns None when the worktree holds more than one row.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 5: an exempt-only worktree has empty frozen_paths so frozen stays None and removable gives the not-observable reason; a mixed worktree gives ('no', 'frozen plan') (classify.py:604-605).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 2: a blocked record with no code stays frozen because refused is false; E-RESUME-NEEDED with the command stays frozen.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 3 recounts the cases: 4 + 4 + 1 = 9 None and 3 + 2 + 1 + 1 + 1 = 8 frozen, matching plan:64-67.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in reviewer-1-card.yaml",
+          "evidence": "checked bullet 2: an exempt code beside E-QA-FAIL stays frozen through other_codes; checked bullet 1: one shared _freeze_codes filter serves rule 4 and policy_of.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Covers 2 of the 6 facts a correct merge must settle (R1-F1 pre-fix bullet, R1-F2 stale WORKER-CONTRACT.md:362). Misses the type-check gap (source.md:32), the D2 contract path, the whole-token test and the coverage matrix; checked bullet 7 asserts spec coverage is complete, which source.md:32 refutes.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 2 traces blocked cases: exempt-only, exempt beside E-QA-FAIL, no code at all, E-RESUME-NEEDED with the implement command, a code named only in blocked_question (classify.py:184-186).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R1-F1 states that Task 3 depends on Task 2, which depends on Task 1 (plan:62), as the reason the check cannot run in task order.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Each finding has consequence_if_corrected and suggested_fix; R1-F3 states 'A single extra parameter would be added'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R1-F2 states 'The spec and plan both forbid editing that file' (source.md:31, plan:19); checked bullet 6 scopes the consumers that need no change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R1-F1 evidence says probe_before.txt lines 1-6 and 12 show policy=frozen for the None cases, but line 12 is the blocked no-code control that stays frozen (probe_before.txt:12); checked bullet 7 'No Drift or Regression' omits source.md:32, which has no task.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in reviewer-1-card.yaml",
+          "evidence": "R1-F1's first fix rewords the bullet to rely on probe_before.txt, which sits under .dev/troubleshoot/ and which the QA reviewer may not cite (qa.md:350); the probe covers 6 of the 9 None cases.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R1-F2 calls the stale sentence 'a Necessary deviation or Authorized expansion', which are post-execution (UC-2) categories used in a pre-execution review; the V1 advocate conceded this (rounds/round2-advocate-v1.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No finding contradicts another; R1-F1 'also unnecessary' and its Blocking grade are compatible because the spec has no before-fix item and the plan wrote the check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Every finding lists file:line evidence (R1-F1: plan:62, plan:68, classify.py:189, probe_before.txt:1) with a traced rationale.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Order is findings R1-F1..R1-F3, then checked, then self-report, matching the card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Flat YAML; every finding uses the same keys (id, grade, blocking_reason, claim, evidence, consequence_if_corrected, suggested_fix).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Defects (findings) are separated from verified items (checked) and from reviewer_model_self_report.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Stable ids R1-F1..R1-F3, file:line evidence lists, and a header comment that defines the PKG shorthand.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Matches the reviewer card schema: reviewer, persona, model_class, verdict, calibration_hint, findings, checked, reviewer_model_self_report.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is not met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R1-F2 hedges: 'This is a Necessary deviation or Authorized expansion in the narrow sense that the spec forbids the edit'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Findings cite concrete lines and functions (classify.py:189-190, :533-539) and give concrete rewordings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Each finding opens with one claim, e.g. R1-F1: 'Task 3's second acceptance bullet cannot be run as written'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Header defines PKG; reasons Decision and Missing are used as the grading rule defines them; plan terms (Task N) are used as in the plan.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: suggested_fix in every finding: reword the bullet or use a temp copy (R1-F1), add a line to the final report (R1-F2), add one optional case (R1-F3).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Three findings give consequences but none states a probability; R1-F3 says 'correct by code reading' without a likelihood. No evidence found - searched findings R1-F1..R1-F3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Every finding has a suggested_fix (R1-F1..R1-F3).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in reviewer-1-card.yaml",
+          "evidence": "R1-F1 names the stash risk as a failure mode but gives no recovery procedure beyond rewording.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 6: report.py, observation.py, observe/view.py and sweep/contract.py read only the policy value; tests/sweep/test_report.py:214 calls policy_of.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Validation mechanisms are named: probe_before.txt evidence, the probe re-run and Task 2's t2-probe-after check (checked bullet 8).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 5: two rows versus one row in a worktree; the _contract_for branch at classify.py:739 returns None when the worktree holds more than one row.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 5: an exempt-only worktree has empty frozen_paths so frozen stays None and removable gives the not-observable reason; a mixed worktree gives ('no', 'frozen plan') (classify.py:604-605).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 2: a blocked record with no code stays frozen because refused is false; E-RESUME-NEEDED with the command stays frozen.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 3 recounts the cases: 4 + 4 + 1 = 9 None and 3 + 2 + 1 + 1 + 1 = 8 frozen, matching plan:64-67.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in reviewer-1-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 2: an exempt code beside E-QA-FAIL stays frozen through other_codes; checked bullet 1: one shared _freeze_codes filter serves rule 4 and policy_of.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in reviewer-1-card.yaml",
+          "evidence": "Comparison: pass 1 credits the non-mutating temp-copy alternative in plan:22; pass 2 faults the probe_before.txt citation. R1-F1 offers both, so the alternative is feasible and the weak option does not remove it; R1-F2 and R1-F3 fixes are feasible too. Final: MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "R1-F1 names a non-mutating alternative, 'a temporary copy under ./artifacts/', which stays inside plan:22; R1-F2 and R1-F3 fixes are one-line additions.",
+          "pass_2_evidence": "R1-F1's first fix rewords the bullet to rely on probe_before.txt, which sits under .dev/troubleshoot/ and which the QA reviewer may not cite (qa.md:350); the probe covers 6 of the 9 None cases."
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in reviewer-1-card.yaml",
+          "evidence": "Comparison: pass 1 credits the named failure mode; pass 2 wants a recovery. R1-F1's consequence_if_corrected supplies the recovery (reword to an observable check, or use a temp copy under ./artifacts/), so the failure mode and its recovery are both stated. Final: MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "R1-F1 names the failure mode, an executor 'forced into an unplanned git operation such as a stash, which is risky in a shared-stash environment', and the unobserved Task 3 claim.",
+          "pass_2_evidence": "R1-F1 names the stash risk as a failure mode but gives no recovery procedure beyond rewording."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.7409090909090909,
+      "variant_score": 0.7871212121212121,
+      "eligible": true
+    },
+    {
+      "id": "reviewer-2-card.yaml",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in reviewer-2-card.yaml",
+          "evidence": "Covers 3 of the 6 facts (qa-1 pre-fix bullet, qa-2 type-check gap, qa-3 matrix). Misses the D2 contract path (classify.py:723-742), the whole-token test and the stale WORKER-CONTRACT.md:362.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is not met in reviewer-2-card.yaml",
+          "evidence": "No edge case or failure scenario of the code is analysed; checked bullets 1-6 only count cases and map tasks to spec items. No evidence found - searched findings qa-1..qa-3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in reviewer-2-card.yaml",
+          "evidence": "qa-1 evidence cites plan:45 and plan:62, the Task 3 -> Task 2 -> Task 1 dependency chain.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in reviewer-2-card.yaml",
+          "evidence": "qa-1..qa-3 each carry consequence_if_corrected and suggested_fix; qa-2 asks for a named saved result and a baseline comparison.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in reviewer-2-card.yaml",
+          "evidence": "Last checked bullet: 'No commands were run and no files were changed. This was a pre-execution review; passing tests and type correctness remain unverified.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in reviewer-2-card.yaml",
+          "evidence": "Cited lines hold: source.md:32 text, Makefile:47-50 (lint = lint-architecture + ruff check .) and plan:94-98 (Task 5 commands); calibrator 2 verified every cited line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in reviewer-2-card.yaml",
+          "evidence": "qa-2's fix (a type-check procedure that names a saved result and a baseline comparison) is feasible inside plan:22; qa-1's fix names a non-destructive procedure or a reordering.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in reviewer-2-card.yaml",
+          "evidence": "qa-1 is labelled Blocking (Missing) but the spec has no before-fix item; the plan wrote the check, so the reason is Decision (conceded by the V2 advocate, rounds/round2-advocate-v2.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in reviewer-2-card.yaml",
+          "evidence": "No finding contradicts another; checked says all acceptance items are covered 'except the type-error portion', which is qa-2.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in reviewer-2-card.yaml",
+          "evidence": "Each finding lists file:line evidence (qa-2: source.md:32, plan:94-98, Makefile:47-50).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in reviewer-2-card.yaml",
+          "evidence": "Order is findings qa-1..qa-3, then checked, then self-report, matching the card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-2-card.yaml",
+          "evidence": "Flat YAML; every finding uses the same keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in reviewer-2-card.yaml",
+          "evidence": "Defects, verified items and the self-report are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in reviewer-2-card.yaml",
+          "evidence": "Stable ids qa-1..qa-3, file:line evidence lists and a header comment that defines PKG.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in reviewer-2-card.yaml",
+          "evidence": "Matches the reviewer card schema (reviewer, persona, model_class, verdict, calibration_hint, findings, checked, self-report).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in reviewer-2-card.yaml",
+          "evidence": "The three claims are stated without hedges ('The final verification task does not check the required absence of new type errors').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is not met in reviewer-2-card.yaml",
+          "evidence": "qa-1 fix 'Add an explicit, non-destructive procedure' and qa-2 fix 'Add a concrete type-check procedure' name no command, file or path (calibrator 2 actionability note).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in reviewer-2-card.yaml",
+          "evidence": "Each finding opens with 'Blocking (Missing):' or 'Medium:' and one claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in reviewer-2-card.yaml",
+          "evidence": "Header defines PKG; the Missing reason is used as the grading rule defines it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in reviewer-2-card.yaml",
+          "evidence": "suggested_fix present in qa-1, qa-2 and qa-3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-2-card.yaml",
+          "evidence": "Three findings, none states a probability. No evidence found - searched findings qa-1..qa-3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in reviewer-2-card.yaml",
+          "evidence": "Every finding has a suggested_fix (qa-1 procedure or reorder, qa-2 type-check procedure, qa-3 matrix entries).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in reviewer-2-card.yaml",
+          "evidence": "No failure mode or recovery path beyond 'recording only an after-fix pass' (qa-1). No evidence found - searched qa-1..qa-3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in reviewer-2-card.yaml",
+          "evidence": "qa-2: the Makefile lint target runs architecture checks and ruff, not a type checker (Makefile:47-50).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-2-card.yaml",
+          "evidence": "qa-2 asks for a saved type-check result compared with an earlier one; qa-1 asks for saved before-fix failure evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in reviewer-2-card.yaml",
+          "evidence": "No collection boundary is analysed. No evidence found - searched checked bullets 1-6 and findings qa-1..qa-3.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in reviewer-2-card.yaml",
+          "evidence": "No state interaction across components is analysed. No evidence found - searched checked bullets 1-6.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is not met in reviewer-2-card.yaml",
+          "evidence": "No guard condition gap in the code is identified. No evidence found - searched checked bullets 1-6.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in reviewer-2-card.yaml",
+          "evidence": "checked bullet 3: 4 failed + 4 blocked + 1 blocked-question = 9 None; 3 failed + 2 blocked + 2 mixed + 1 resume = 8 frozen (plan:64-67).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is not met in reviewer-2-card.yaml",
+          "evidence": "Mixed-code cases are counted but their interaction is not analysed. No evidence found - searched checked bullets 3 and 4.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Covers 3 of the 6 facts (qa-1 pre-fix bullet, qa-2 type-check gap, qa-3 matrix). Misses the D2 contract path (classify.py:723-742), the whole-token test and the stale WORKER-CONTRACT.md:362.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No edge case or failure scenario of the code is analysed; checked bullets 1-6 only count cases and map tasks to spec items. No evidence found - searched findings qa-1..qa-3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-1 evidence cites plan:45 and plan:62, the Task 3 -> Task 2 -> Task 1 dependency chain.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-1..qa-3 each carry consequence_if_corrected and suggested_fix; qa-2 asks for a named saved result and a baseline comparison.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is not met in reviewer-2-card.yaml",
+          "evidence": "The last checked bullet states what the reviewer did not do (no commands run), not what the plan leaves out of scope.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Cited lines hold: source.md:32 text, Makefile:47-50 (lint = lint-architecture + ruff check .) and plan:94-98 (Task 5 commands); calibrator 2 verified every cited line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-2's fix (a type-check procedure that names a saved result and a baseline comparison) is feasible inside plan:22; qa-1's fix names a non-destructive procedure or a reordering.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-1 is labelled Blocking (Missing) but the spec has no before-fix item; the plan wrote the check, so the reason is Decision (conceded by the V2 advocate, rounds/round2-advocate-v2.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No finding contradicts another; checked says all acceptance items are covered 'except the type-error portion', which is qa-2.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Each finding lists file:line evidence (qa-2: source.md:32, plan:94-98, Makefile:47-50).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Order is findings qa-1..qa-3, then checked, then self-report, matching the card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Flat YAML; every finding uses the same keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Defects, verified items and the self-report are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Stable ids qa-1..qa-3, file:line evidence lists and a header comment that defines PKG.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Matches the reviewer card schema (reviewer, persona, model_class, verdict, calibration_hint, findings, checked, self-report).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is not met in reviewer-2-card.yaml",
+          "evidence": "qa-1's suggested_fix 'an explicit, non-destructive procedure' leaves the procedure unspecified, which is ambiguous.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-1 fix 'Add an explicit, non-destructive procedure' and qa-2 fix 'Add a concrete type-check procedure' name no command, file or path (calibrator 2 actionability note).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Each finding opens with 'Blocking (Missing):' or 'Medium:' and one claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Header defines PKG; the Missing reason is used as the grading rule defines it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: suggested_fix present in qa-1, qa-2 and qa-3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Three findings, none states a probability. No evidence found - searched findings qa-1..qa-3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Every finding has a suggested_fix (qa-1 procedure or reorder, qa-2 type-check procedure, qa-3 matrix entries).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No failure mode or recovery path beyond 'recording only an after-fix pass' (qa-1). No evidence found - searched qa-1..qa-3 and checked.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-2: the Makefile lint target runs architecture checks and ruff, not a type checker (Makefile:47-50).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: qa-2 asks for a saved type-check result compared with an earlier one; qa-1 asks for saved before-fix failure evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No collection boundary is analysed. No evidence found - searched checked bullets 1-6 and findings qa-1..qa-3.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No state interaction across components is analysed. No evidence found - searched checked bullets 1-6.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No guard condition gap in the code is identified. No evidence found - searched checked bullets 1-6.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked bullet 3: 4 failed + 4 blocked + 1 blocked-question = 9 None; 3 failed + 2 blocked + 2 mixed + 1 resume = 8 frozen (plan:64-67).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is not met in reviewer-2-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Mixed-code cases are counted but their interaction is not analysed. No evidence found - searched checked bullets 3 and 4.",
+          "verdict": "NOT MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in reviewer-2-card.yaml",
+          "evidence": "Comparison: pass 1 reads the last checked bullet as a scope statement; pass 2 reads it as a process note. The bullet also says 'passing tests and type correctness remain unverified', which is an explicit limit on what the review covers, so the scope statement stands. Final: MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "Last checked bullet: 'No commands were run and no files were changed. This was a pre-execution review; passing tests and type correctness remain unverified.'",
+          "pass_2_evidence": "The last checked bullet states what the reviewer did not do (no commands run), not what the plan leaves out of scope."
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in reviewer-2-card.yaml",
+          "evidence": "Comparison: pass 2 finds the fix wording vague; pass 1 finds the claims unambiguous. The criterion concerns hedging language in claims; the vague fix wording is scored under CLR-2 and not counted twice. Final: MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "The three claims are stated without hedges ('The final verification task does not check the required absence of new type errors').",
+          "pass_2_evidence": "qa-1's suggested_fix 'an explicit, non-destructive procedure' leaves the procedure unspecified, which is ambiguous."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 20,
+      "denominator": 30,
+      "qual_score": 0.6666666666666666,
+      "quant_score": 0.8166666666666668,
+      "variant_score": 0.7416666666666667,
+      "eligible": true
+    },
+    {
+      "id": "reviewer-3-card.yaml",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in reviewer-3-card.yaml",
+          "evidence": "Covers 3 of the 6 facts (R3-1 pre-fix bullet, R3-2 D2 path, R3-3 near-miss). Misses qa-2's type-check gap (its checked note says 'make lint ... unknown' but raises no finding), the stale line 362 and the matrix.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in reviewer-3-card.yaml",
+          "evidence": "R3-3 near-miss E-NO-SOURCES or E-LEGACY-X; R3-2 two-row worktree; checked: the blocked branch cannot derive from _freeze_codes alone because an empty result cannot tell 'no code' from 'only E-RESUME-NEEDED'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in reviewer-3-card.yaml",
+          "evidence": "R3-1: 'Task 3 depends on Task 2'; checked: Task 4 needs only Task 1, Task 5 waits for Tasks 3 and 4 only so the final suite runs last.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in reviewer-3-card.yaml",
+          "evidence": "Each finding has consequence_if_corrected and suggested_fix; R3-2 'Task 5's second test can be written from the task text alone'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in reviewer-3-card.yaml",
+          "evidence": "checked: 'Nothing off-limits is touched' lists WORKER-CONTRACT.md, report.py, contract.py, models.py, coord_watch, observe and the docs (plan:19); 'Not run by the reviewer: make lint and the probe'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in reviewer-3-card.yaml",
+          "evidence": "R3-1 says 'probe_before.txt shows all nine of those rows as frozen', but the probe holds six None-case rows (probe_before.txt:1-6); conceded by the V3 advocate (rounds/round2-advocate-v3.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in reviewer-3-card.yaml",
+          "evidence": "R3-2 (state D2's contract path) and R3-3 (add one near-miss case) are concrete and inside the plan's constraints; R3-1 option 2 (tests before edits) is workable if larger.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in reviewer-3-card.yaml",
+          "evidence": "R3-1 is labelled Decision, R3-2 and R3-3 Medium; these match the debate outcome (rounds/round2-advocate-v1.md to v3.md section 4).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in reviewer-3-card.yaml",
+          "evidence": "No finding contradicts another; checked's statement that Task 5 test 1 works is consistent with R3-2's two-row concern.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in reviewer-3-card.yaml",
+          "evidence": "Every finding lists file:line evidence (R3-2: plan:92, test_classify.py:154-159, classify.py:723-742).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in reviewer-3-card.yaml",
+          "evidence": "Order is findings R3-1..R3-3, then checked, then self-report, matching the card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-3-card.yaml",
+          "evidence": "Flat YAML; every finding uses the same keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in reviewer-3-card.yaml",
+          "evidence": "Defects, verified items and the self-report are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in reviewer-3-card.yaml",
+          "evidence": "Stable ids R3-1..R3-3, file:line evidence lists and a header comment that defines PKG.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in reviewer-3-card.yaml",
+          "evidence": "Matches the reviewer card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in reviewer-3-card.yaml",
+          "evidence": "Claims are plain and qualified explicitly ('the plan does spell out the equality form, which lowers the risk').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in reviewer-3-card.yaml",
+          "evidence": "R3-2's fix gives the exact path /w1/.dev/reports/run2/return-contract.yaml; R3-3's fix gives the exact reasons E-NO-SOURCES or E-LEGACY-X.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in reviewer-3-card.yaml",
+          "evidence": "Each finding states its claim first and then the affected action (R3-1: 'Affected action: the Task 3 compliance check').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in reviewer-3-card.yaml",
+          "evidence": "Header defines PKG; code symbols are named with file:line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in reviewer-3-card.yaml",
+          "evidence": "suggested_fix in each finding, with two options in R3-1.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in reviewer-3-card.yaml",
+          "evidence": "R3-2: 'The person running the plan would notice and repair it' (low probability, small impact); R3-3: 'the plan does spell out the equality form, which lowers the risk'; R3-1: the check 'cannot be run' (high probability, Task 3 compliance impact).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in reviewer-3-card.yaml",
+          "evidence": "Every finding has a suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in reviewer-3-card.yaml",
+          "evidence": "R3-1: the person running the plan 'must either skip the check without evidence or change files outside the plan'; R3-2: 'would notice and repair'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in reviewer-3-card.yaml",
+          "evidence": "checked: lint baseline unknown, _freeze_codes callers via codegraph, consumers and off-limits files.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-3-card.yaml",
+          "evidence": "R3-3's near-miss test is the detection mechanism; R3-1 option 2 asks for an expected-fail run recorded in ./artifacts/.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in reviewer-3-card.yaml",
+          "evidence": "R3-2: a worktree with exactly one row versus two rows (classify.py:739).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in reviewer-3-card.yaml",
+          "evidence": "checked: wtree() defaults frozen=None and _prepare_worktrees keeps the value when the path is not in the frozen set (test_classify.py:2055; classify.py:1015).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in reviewer-3-card.yaml",
+          "evidence": "checked: an empty _freeze_codes result cannot tell 'no code at all' from 'only E-RESUME-NEEDED', so the blocked branch needs its own refused term.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in reviewer-3-card.yaml",
+          "evidence": "checked: 9 cases expect None and 8 expect frozen, recounted against plan:64.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in reviewer-3-card.yaml",
+          "evidence": "checked: the blocked branch versus _freeze_codes interaction, and Task 5's dependency on Tasks 3 and 4.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Covers 3 of the 6 facts (R3-1 pre-fix bullet, R3-2 D2 path, R3-3 near-miss). Misses qa-2's type-check gap (its checked note says 'make lint ... unknown' but raises no finding), the stale line 362 and the matrix.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-3 near-miss E-NO-SOURCES or E-LEGACY-X; R3-2 two-row worktree; checked: the blocked branch cannot derive from _freeze_codes alone because an empty result cannot tell 'no code' from 'only E-RESUME-NEEDED'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-1: 'Task 3 depends on Task 2'; checked: Task 4 needs only Task 1, Task 5 waits for Tasks 3 and 4 only so the final suite runs last.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Each finding has consequence_if_corrected and suggested_fix; R3-2 'Task 5's second test can be written from the task text alone'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked: 'Nothing off-limits is touched' lists WORKER-CONTRACT.md, report.py, contract.py, models.py, coord_watch, observe and the docs (plan:19); 'Not run by the reviewer: make lint and the probe'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-1 says 'probe_before.txt shows all nine of those rows as frozen', but the probe holds six None-case rows (probe_before.txt:1-6); conceded by the V3 advocate (rounds/round2-advocate-v3.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in reviewer-3-card.yaml",
+          "evidence": "R3-1 option 1 cites probe_before.txt (unusable by QA, qa.md:350) and option 2 moves Tasks 3 and 4 ahead of Tasks 1 and 2, which contradicts Task 3's own pass bullet (conceded in rounds/round2-advocate-v3.md section 1).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-1 is labelled Decision, R3-2 and R3-3 Medium; these match the debate outcome (rounds/round2-advocate-v1.md to v3.md section 4).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: No finding contradicts another; checked's statement that Task 5 test 1 works is consistent with R3-2's two-row concern.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Every finding lists file:line evidence (R3-2: plan:92, test_classify.py:154-159, classify.py:723-742).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Order is findings R3-1..R3-3, then checked, then self-report, matching the card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Flat YAML; every finding uses the same keys.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Defects, verified items and the self-report are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Stable ids R3-1..R3-3, file:line evidence lists and a header comment that defines PKG.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Matches the reviewer card schema.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no \"should consider\", \"might\", \"as appropriate\") is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Claims are plain and qualified explicitly ('the plan does spell out the equality form, which lowers the risk').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-2's fix gives the exact path /w1/.dev/reports/run2/return-contract.yaml; R3-3's fix gives the exact reasons E-NO-SOURCES or E-LEGACY-X.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Each finding states its claim first and then the affected action (R3-1: 'Affected action: the Task 3 compliance check').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Header defines PKG; code symbols are named with file:line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: suggested_fix in each finding, with two options in R3-1.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-2: 'The person running the plan would notice and repair it' (low probability, small impact); R3-3: 'the plan does spell out the equality form, which lowers the risk'; R3-1: the check 'cannot be run' (high probability, Task 3 compliance impact).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: Every finding has a suggested_fix.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-1: the person running the plan 'must either skip the check without evidence or change files outside the plan'; R3-2: 'would notice and repair'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked: lint baseline unknown, _freeze_codes callers via codegraph, consumers and off-limits files.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-3's near-miss test is the detection mechanism; R3-1 option 2 asks for an expected-fail run recorded in ./artifacts/.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: R3-2: a worktree with exactly one row versus two rows (classify.py:739).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked: wtree() defaults frozen=None and _prepare_worktrees keeps the value when the path is not in the frozen set (test_classify.py:2055; classify.py:1015).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked: an empty _freeze_codes result cannot tell 'no code at all' from 'only E-RESUME-NEEDED', so the blocked branch needs its own refused term.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked: 9 cases expect None and 8 expect frozen, recounted against plan:64.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in reviewer-3-card.yaml",
+          "evidence": "Pass 2 (reverse order 3, 2, 1) confirms: checked: the blocked branch versus _freeze_codes interaction, and Task 5's dependency on Tasks 3 and 4.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in reviewer-3-card.yaml",
+          "evidence": "Comparison: pass 2 shows both R3-1 options are weak (one unusable by QA, one large); pass 1 credits R3-2 and R3-3, whose fixes are concrete and feasible, and option 2 is workable if larger. Most of the card's approaches are feasible, so the criterion is met. Final: MET.",
+          "verdict": "MET",
+          "pass_1_evidence": "R3-2 (state D2's contract path) and R3-3 (add one near-miss case) are concrete and inside the plan's constraints; R3-1 option 2 (tests before edits) is workable if larger.",
+          "pass_2_evidence": "R3-1 option 1 cites probe_before.txt (unusable by QA, qa.md:350) and option 2 moves Tasks 3 and 4 ahead of Tasks 1 and 2, which contradicts Task 3's own pass bullet (conceded in rounds/round2-advocate-v3.md section 1)."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 28,
+      "denominator": 30,
+      "qual_score": 0.9333333333333333,
+      "quant_score": 0.8321428571428572,
+      "variant_score": 0.8827380952380952,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "reviewer-3-card.yaml"
+}

@@ -1,0 +1,42 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261220-224049
++slug: TASK-WF-remediationSourc-20261220-233226
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -27,6 +27,8 @@
+ ## Task 1: Exempt the four refusal codes in `_freeze_codes` in src/superclaude/cli/sweep/classify.py
+ 
+ Covers: REQ-1363001
++
++First step (F-2), before any edit: run `uv run --extra dev mypy src/superclaude/cli/sweep/classify.py tests/sweep/test_classify.py` from the repository root and save its output to `./artifacts/t1-mypy-before.txt`.
+ 
+ In `src/superclaude/cli/sweep/classify.py`, add a module constant directly after `_RULING_HALT_CODES` (line 105): `_REFUSAL_CODES = ("E-NO-SOURCE", "E-SOURCE-MISSING", "E-LEGACY", "E-PLAN-NOT-REVIEWED")`, with a one-line comment above it that cites `WORKER-CONTRACT.md` line 355 (input and review refusals that the contract exempts from a freeze). Change the filter in `_freeze_codes` (lines 189 to 190) so that it drops a code when it equals `_RESUME_CODE` or is in `_REFUSAL_CODES`, for example `if c != _RESUME_CODE and c not in _REFUSAL_CODES`. This one change corrects rule 4 in `_rule_waiting_signal` (lines 304 to 311, the "frozen plan" waiting explanation) and the failed branch of `policy_of` (lines 534 to 535); `classify_all` (lines 1111 and 1140) reads `policy_of`, so the frozen-worktree set and each row's `policy` follow without a further edit. Do not touch `policy_of` in this task.
+ 
+@@ -65,7 +67,7 @@
+ 
+ Acceptance criteria:
+ - The new test holds the cases listed above as separate parameters: nine cases that expect None and eight that expect `"frozen"` (seven that must stay frozen plus the pinned `E-RESUME-NEEDED` case), and the existing parameters at lines 453 to 455 are unchanged.
+-- Run against the code before Tasks 1 and 2, the None cases fail; run against the current code, all of them pass: `uv run pytest tests/sweep/test_classify.py -q -k test_policy_of_follows_the_contract_freeze_exemption` passes.
++- Run against the current code (Tasks 1 and 2 applied), every case passes: `uv run pytest tests/sweep/test_classify.py -q -k test_policy_of_follows_the_contract_freeze_exemption` passes.
+ - No production file is edited in this task.
+ 
+ ## Task 4: Add the rule 4 waiting explanation cases to tests/sweep/test_classify.py
+@@ -89,10 +91,11 @@
+ 
+ Depends on: Task 3, Task 4
+ 
+-In `tests/sweep/test_classify.py`, directly after `test_fr013_frozen_row_makes_its_worktree_a_frozen_plan` (line 2207), add two tests that use the same builders (`orca`, `contract`, `run`, `sweep_input`, `wtree`, `by_id`, `make_ctx`). The first has one Orca row `D1` with `worktree_path="/w1"` and `task_spec_text` naming `--report-dir /w1/.dev/reports/run`, plus an exempt `failed` contract (reason `E-NO-SOURCE`) at `/w1/.dev/reports/run/return-contract.yaml`; assert `by_id(result)["orca:D1"].policy is None`, that the worktree `/w1` has `frozen is None` and that its `removable_reason` is not "frozen plan". The second adds a second Orca row `D2` in the same worktree `/w1` whose `task_spec_text` names `--report-dir /w1/.dev/reports/run2` and whose contract is `failed` with reason `E-QA-FAIL`; assert `D1` has policy None, `D2` has policy `"frozen"`, the worktree `/w1` has `frozen is True` and `(removable, removable_reason) == ("no", "frozen plan")`, so an exempt refusal never lifts a freeze that another row proves. Then run the whole sweep suite and the linters.
++In `tests/sweep/test_classify.py`, directly after `test_fr013_frozen_row_makes_its_worktree_a_frozen_plan` (line 2207), add two tests that use the same builders (`orca`, `contract`, `run`, `sweep_input`, `wtree`, `by_id`, `make_ctx`). The first has one Orca row `D1` with `worktree_path="/w1"` and `task_spec_text` naming `--report-dir /w1/.dev/reports/run`, plus an exempt `failed` contract (reason `E-NO-SOURCE`) at `/w1/.dev/reports/run/return-contract.yaml`; assert `by_id(result)["orca:D1"].policy is None`, that the worktree `/w1` has `frozen is None` and that its `removable_reason` is not "frozen plan". The second adds a second Orca row `D2` in the same worktree `/w1` whose `task_spec_text` names `--report-dir /w1/.dev/reports/run2` and whose contract is `failed` with reason `E-QA-FAIL`; assert `D1` has policy None, `D2` has policy `"frozen"`, the worktree `/w1` has `frozen is True` and `(removable, removable_reason) == ("no", "frozen plan")`, so an exempt refusal never lifts a freeze that another row proves. Then run the whole sweep suite and the linters. After all edits (F-2), run `uv run --extra dev mypy src/superclaude/cli/sweep/classify.py tests/sweep/test_classify.py` and save its output to `./artifacts/t5-mypy-after.txt`.
+ 
+ Acceptance criteria:
+ - Both new tests exist as separate tests and pass: one exempt row alone leaves its worktree not frozen, and an exempt row beside a frozen row in the same worktree leaves it frozen with the "frozen plan" removal reason.
+ - `uv run pytest tests/sweep -q` passes.
+ - `make lint` passes and `uv run ruff format --check src/superclaude/cli/sweep/classify.py tests/sweep/test_classify.py` reports no change.
++- `./artifacts/t5-mypy-after.txt` records the baseline error count, the after error count, the mypy version and the exit status, and no error line present after (compared without line numbers) is absent from `./artifacts/t1-mypy-before.txt` (F-2).
+ - The diff touches only `src/superclaude/cli/sweep/classify.py` and `tests/sweep/test_classify.py` (plus this package's `./artifacts/`).

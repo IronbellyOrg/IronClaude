@@ -1,0 +1,25 @@
+REF status=failed reason=E-NO-SOURCE -> stop_codes=('E-NO-SOURCE',) freeze_codes=('E-NO-SOURCE',)
+PROBE status=failed reason=E-NO-SOURCE -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=failed reason=E-SOURCE-MISSING -> stop_codes=('E-SOURCE-MISSING',) freeze_codes=('E-SOURCE-MISSING',)
+PROBE status=failed reason=E-SOURCE-MISSING -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=failed reason=E-LEGACY -> stop_codes=('E-LEGACY',) freeze_codes=('E-LEGACY',)
+PROBE status=failed reason=E-LEGACY -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=failed reason=E-PLAN-NOT-REVIEWED -> stop_codes=('E-PLAN-NOT-REVIEWED',) freeze_codes=('E-PLAN-NOT-REVIEWED',)
+PROBE status=failed reason=E-PLAN-NOT-REVIEWED -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=blocked reason=E-PLAN-NOT-REVIEWED -> stop_codes=('E-PLAN-NOT-REVIEWED',) freeze_codes=('E-PLAN-NOT-REVIEWED',)
+PROBE status=blocked reason=E-PLAN-NOT-REVIEWED -> policy=frozen class=could not determine rule=fallback kind=None
+REF status=blocked reason=E-NO-SOURCE -> stop_codes=('E-NO-SOURCE',) freeze_codes=('E-NO-SOURCE',)
+PROBE status=blocked reason=E-NO-SOURCE -> policy=frozen class=could not determine rule=fallback kind=None
+REF status=failed reason=E-NO-RULING -> stop_codes=('E-NO-RULING',) freeze_codes=('E-NO-RULING',)
+PROBE status=failed reason=E-NO-RULING -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=failed reason=E-HALT-QA -> stop_codes=('E-HALT-QA',) freeze_codes=('E-HALT-QA',)
+PROBE status=failed reason=E-HALT-QA -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=blocked reason=E-HALT-QA -> stop_codes=('E-HALT-QA',) freeze_codes=('E-HALT-QA',)
+PROBE status=blocked reason=E-HALT-QA -> policy=frozen class=waiting on a person rule=blocked_contract kind=a
+REF status=failed reason=E-NO-SOURCE E-QA-FAIL -> stop_codes=('E-NO-SOURCE', 'E-QA-FAIL') freeze_codes=('E-NO-SOURCE', 'E-QA-FAIL')
+PROBE status=failed reason=E-NO-SOURCE E-QA-FAIL -> policy=frozen class=waiting on a person rule=waiting_signal kind=b
+REF status=failed reason=E-RESUME-NEEDED -> stop_codes=('E-RESUME-NEEDED',) freeze_codes=()
+PROBE status=failed reason=E-RESUME-NEEDED -> policy=None class=could not determine rule=fallback kind=None
+REF status=blocked reason=None -> stop_codes=() freeze_codes=()
+PROBE status=blocked reason=None -> policy=frozen class=could not determine rule=fallback kind=None
+============================== 1 passed in 0.39s ===============================
