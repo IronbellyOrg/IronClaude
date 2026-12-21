@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -95,6 +96,9 @@ class Live:
             (tmp / decoy).write_text("", encoding="utf-8")
         self.prov = tmp / "provenance"
         self.state = tmp / "state"
+        self.scratch = Path(
+            f"/tmp/rt-live-test-{uuid.uuid4().hex[:8]}"
+        )  # this test's folders
         self.env = {
             **os.environ,
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
@@ -148,9 +152,10 @@ class Live:
 def live(tmp_path: Path):
     made = Live(tmp_path)
     yield made
+    # only what this test made: the prefix holds a name of its own
     for made_path in Path("/tmp").glob(
-        "rt-live-test.*"
-    ):  # folders and their .rt-env files
+        f"{made.scratch.name}.*"
+    ):  # folders and .rt-env files
         if made_path.is_dir():
             shutil.rmtree(made_path, ignore_errors=True)
         else:
@@ -209,7 +214,7 @@ def test_ready_refuses_while_a_session_is_open(live: Live) -> None:
 
 def test_setup_saves_the_env_file_and_the_settings_with_path_first(live: Live) -> None:
     res = live.setup(
-        'S=$(mktemp -d /tmp/rt-live-test.XXXXXX)\nmkdir -p "$S/bin" "$S/w"\n'
+        f'S=$(mktemp -d {live.scratch}.XXXXXX)\nmkdir -p "$S/bin" "$S/w"\n'
         'export G_AUDIT="$S/audit log"\nstand_in() { echo hi; }\ncd "$S/w"\n',
         "--path-first",
         "../bin",
@@ -229,11 +234,30 @@ def test_setup_saves_the_env_file_and_the_settings_with_path_first(live: Live) -
 
 
 def test_setup_writes_no_settings_file_when_nothing_is_exported(live: Live) -> None:
-    res = live.setup('S=$(mktemp -d /tmp/rt-live-test.XXXXXX)\ncd "$S"\n')
+    res = live.setup(f'S=$(mktemp -d {live.scratch}.XXXXXX)\ncd "$S"\n')
     assert res.returncode == 0, res.stdout
     folder = last(res).split()[2].removeprefix("folder=")
     assert os.listdir(folder) == []  # a check such as ls -A "$S" still holds
     assert Path(f"{folder}.rt-env").is_file()
+
+
+def test_setup_refuses_a_block_whose_command_failed(live: Live) -> None:
+    # the final cd succeeds, but the command before it failed: no save, no orca call
+    res = live.setup(f'S=$(mktemp -d {live.scratch}.XXXXXX)\nfalse\ncd "$S"\n')
+    assert res.returncode == 1
+    assert last(res).startswith("LIVE refuse ssh_failed: ")
+    assert live.calls("orca") == []
+
+
+def test_setup_refuses_when_the_save_cannot_write(live: Live) -> None:
+    # a folder where the env file's temporary file must go: the write fails
+    res = live.setup(
+        f'S=$(mktemp -d {live.scratch}.XXXXXX)\nmkdir "$S.rt-env.tmp"\ncd "$S"\n'
+    )
+    assert res.returncode == 1
+    assert last(res).startswith("LIVE refuse ssh_failed: ")
+    assert "__RT_SAVE_FAILED" in last(res)
+    assert live.calls("orca") == []
 
 
 def test_setup_refuses_a_folder_outside_tmp(live: Live) -> None:

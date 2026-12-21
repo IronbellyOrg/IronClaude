@@ -122,23 +122,24 @@ cmd_ready() {
 read -r -d '' SAVE <<'EOF'
 set +eu; IFS=$' \t\n'; __rt_dir=$(pwd -P)
 case "$__rt_dir" in /tmp/?*) ;; *) printf '\n__RT_NOT_SCRATCH %s\n' "$__rt_dir"; exit 0 ;; esac
-__rt_env=$__rt_dir.rt-env __rt_json='{}' __rt_x=0 && : >"$__rt_env.tmp"
+__rt_bad() { printf '\n__RT_SAVE_FAILED %s\n' "$1"; exit 0; } # a failed write is never __RT_SAVED
+__rt_env=$__rt_dir.rt-env __rt_json='{}' __rt_x=0; : >"$__rt_env.tmp" || __rt_bad env
 for __rt_n in $(compgen -v); do
     case $__rt_n in __rt_* | BASH* | FUNCNAME | PIPESTATUS | _ | SECONDS | RANDOM | SRANDOM | LINENO | OLDPWD | PWD | PATH | SHLVL | EPOCH* | HISTCMD | COLUMNS | LINES | DIRSTACK | GROUPS | PPID) continue ;; esac
     __rt_d=$(declare -p "$__rt_n" 2>/dev/null) && [ "${__rt_v0[$__rt_n]-}" != "$__rt_d" ] || continue
-    printf '%s\n' "$__rt_d" >>"$__rt_env.tmp"
+    printf '%s\n' "$__rt_d" >>"$__rt_env.tmp" || __rt_bad env
     __rt_fl=${__rt_d#declare -}
-    case ${__rt_fl%% *} in *x*) __rt_json=$(jq -c --arg k "$__rt_n" --arg v "${!__rt_n}" '.[$k] = $v' <<<"$__rt_json") && __rt_x=1 ;; esac
+    case ${__rt_fl%% *} in *x*) __rt_json=$(jq -c --arg k "$__rt_n" --arg v "${!__rt_n}" '.[$k] = $v' <<<"$__rt_json") || __rt_bad json; __rt_x=1 ;; esac
 done
 for __rt_n in $(compgen -A function); do
     __rt_d=$(declare -f "$__rt_n")
-    [[ $__rt_n == __rt_* || "${__rt_f0[$__rt_n]-}" == "$__rt_d" ]] || printf '%s\n' "$__rt_d" >>"$__rt_env.tmp"
+    [[ $__rt_n == __rt_* || "${__rt_f0[$__rt_n]-}" == "$__rt_d" ]] || printf '%s\n' "$__rt_d" >>"$__rt_env.tmp" || __rt_bad env
 done
-mv "$__rt_env.tmp" "$__rt_env"
+mv "$__rt_env.tmp" "$__rt_env" || __rt_bad env
 if [ "$__rt_x" = 1 ] || [ -n "$__rt_pf" ]; then
-    [ -z "$__rt_pf" ] || __rt_json=$(jq -c --arg v "$__rt_dir/$__rt_pf:$PATH" '.PATH = $v' <<<"$__rt_json")
+    [ -z "$__rt_pf" ] || __rt_json=$(jq -c --arg v "$__rt_dir/$__rt_pf:$PATH" '.PATH = $v' <<<"$__rt_json") || __rt_bad json
     __rt_s=$__rt_dir/.claude/settings.local.json
-    mkdir -p "${__rt_s%/*}" && jq '{env: .}' <<<"$__rt_json" >"$__rt_s.tmp" && mv "$__rt_s.tmp" "$__rt_s"
+    { mkdir -p "${__rt_s%/*}" && jq '{env: .}' <<<"$__rt_json" >"$__rt_s.tmp" && mv "$__rt_s.tmp" "$__rt_s"; } || __rt_bad settings
 fi
 printf '\n__RT_SAVED %s\n' "$__rt_dir"
 EOF
@@ -147,7 +148,7 @@ cmd_setup() {
     local snap='declare -A __rt_v0=() __rt_f0=()
 for __rt_n in $(compgen -v); do __rt_v0[$__rt_n]=$(declare -p "$__rt_n" 2>/dev/null); done
 for __rt_n in $(compgen -A function); do __rt_f0[$__rt_n]=$(declare -f "$__rt_n"); done
-{' dir
+{ set -e # a failing command ends the block before the save step' dir
     run_block "$snap" "__rt_pf=$(printf '%q' "${F[path-first]:-}")"$'\n'"$SAVE"$'\n} </dev/null'
     dir=${LAST#* }
     case "$LAST" in
