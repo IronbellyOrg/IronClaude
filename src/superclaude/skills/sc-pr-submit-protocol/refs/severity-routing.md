@@ -20,7 +20,8 @@ same seam: after `classify_codex` returns `findings`, `codex_finding_comments` (
 context) feeds the same `finding_from_comment(raw)` → `remap_severity` → `route` calls. Each `Finding`
 carries `reviewer` (`"augment"` or `"codex"`); the rules below are reviewer-neutral.
 
-**Codex priority → severity hint.** Codex marks each finding with a P0-P3 badge on its first line
+**Codex priority → severity hint.** Codex marks each finding with a P0-P3 badge, read from the badge
+line: the first line, or the line after the Codex Security Review marker and `###` heading
 (`parse_codex_priority`, see `detection-contract.md`); `codex_finding_comments` turns it into an
 explicit `severity_hint`, exactly like Augment's `**Severity:**` line:
 
