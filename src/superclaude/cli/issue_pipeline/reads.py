@@ -10,9 +10,12 @@ inside jq (whether the whole body matches an approval form, the record id and ha
 form, and the plan-reply marker with its hash). Python re-validates every captured value
 against a fixed pattern before it is used.
 
-Portability note: ``gh --jq`` runs gojq, not jq. The projection uses only ``test``, ``scan``,
-``split``, ``ltrimstr``, ``\\A`` and ``\\z`` with no named groups, which both accept; FU-1
-(precondition j) re-checks it against a live reply.
+Portability note: ``gh --jq`` runs gojq, not jq. The projection uses only ``sub``, ``test``,
+``scan``, ``split``, ``ltrimstr``, ``\\A``, ``\\z`` and the inline ``(?i:...)`` group with no
+named groups, which both accept. The tests here run jq only; the projection was also run
+through ``gh api --jq`` (gojq, gh 2.103.3) on literal comment bodies and gave the same output
+as jq for every approval form tested here. FU-1 (precondition j) re-checks it against a live
+reply.
 """
 
 from __future__ import annotations
