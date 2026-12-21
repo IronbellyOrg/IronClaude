@@ -1910,12 +1910,16 @@ def _transcript_records(rng):
     records = []
     for i in range(rng.randint(3, 12)):
         variant = rng.choice(("First", "Second"))
-        block = BLOCK_NAMING_THE_FILE.replace("Recommend: First", f"Recommend: {variant}")
+        block = BLOCK_NAMING_THE_FILE.replace(
+            "Recommend: First", f"Recommend: {variant}"
+        )
         path = rng.choice((HOLD_PATH, "/work/holds/hold-2.md"))
         block = block.replace(HOLD_PATH, path)
         piece = rng.choice(("bash", "bash-answered", "marker", "reply", "file", "file"))
         if piece.startswith("bash"):
-            command = f"orca-ide orchestration ask --question '{block}' --timeout-ms 1500000"
+            command = (
+                f"orca-ide orchestration ask --question '{block}' --timeout-ms 1500000"
+            )
             records.append(_bash(f"toolu_B{i}", command))
             if piece == "bash-answered":
                 records.append(_result(f"toolu_B{i}"))
@@ -1951,9 +1955,7 @@ def test_detect_asks_agrees_with_the_reference_loop_on_real_records(
 
 
 def test_every_ask_sits_on_an_assistant_record():
-    command = (
-        f"orca-ide orchestration ask --question '{BLOCK_NAMING_THE_FILE}' --timeout-ms 1500000"
-    )
+    command = f"orca-ide orchestration ask --question '{BLOCK_NAMING_THE_FILE}' --timeout-ms 1500000"
     records = [
         _text("user", "go"),
         _text("assistant", "I wrote the hold.\n\n" + BLOCK_NAMING_THE_FILE),

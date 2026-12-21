@@ -605,7 +605,9 @@ def _dedupe_announcements(
             if m is None
             else slots.get((_norm_path(f.source_path or ""), bisect_right(humans, m)))
         )
-        equal = None if slot is None else slot.get(_norm_block(_strip_marker(f.question)))
+        equal = (
+            None if slot is None else slot.get(_norm_block(_strip_marker(f.question)))
+        )
         removed = False
         if equal is not None:
             removed = equal[0]
@@ -615,7 +617,9 @@ def _dedupe_announcements(
         if removed:
             continue
         kept_files.append(
-            f if slot is not None else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
+            f
+            if slot is not None
+            else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
         )
     return [a for a in asks if a.ask_id not in drop] + kept_files
 
