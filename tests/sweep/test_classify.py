@@ -448,6 +448,41 @@ def test_resume_needed_alone_is_not_a_frozen_plan(now):
 
 
 @pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param("E-NO-SOURCE", id="no-source"),
+        pytest.param("E-SOURCE-MISSING", id="source-missing"),
+        pytest.param("E-LEGACY", id="legacy"),
+        pytest.param("E-PLAN-NOT-REVIEWED", id="plan-not-reviewed"),
+    ],
+)
+def test_rule_4_does_not_explain_a_refusal_as_a_frozen_plan(now, code):
+    refused = row(contract=contract("failed", reason=code))
+    cls = classify(refused, make_ctx(now))
+    assert cls.class_name == UNKNOWN
+    assert not (cls.rule == "waiting_signal" and cls.waiting_kind == "b")
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        pytest.param("E-NO-RULING", id="no-ruling"),
+        pytest.param("E-HALT-QA", id="halt-qa"),
+        pytest.param("E-NO-SOURCE E-QA-FAIL", id="exempt-code-beside-a-freezing-code"),
+    ],
+)
+def test_rule_4_still_explains_a_freezing_code_as_a_frozen_plan(now, reason):
+    frozen = row(contract=contract("failed", reason=reason))
+    cls = classify(frozen, make_ctx(now))
+    assert (cls.rule, cls.class_name, cls.waiting_kind) == (
+        "waiting_signal",
+        WAITING,
+        "b",
+    )
+    assert cls.evidence.startswith("frozen plan")
+
+
+@pytest.mark.parametrize(
     "case_row, expected",
     [
         (row(contract=contract("failed", reason="E-QA-FAIL")), "frozen"),
@@ -459,6 +494,123 @@ def test_resume_needed_alone_is_not_a_frozen_plan(now):
     ],
 )
 def test_policy_of_is_independent_of_the_class(case_row, expected):
+    assert policy_of(case_row) == expected
+
+
+IMPLEMENT = "/sc:implement x"
+
+
+@pytest.mark.parametrize(
+    "case_row, expected",
+    [
+        pytest.param(
+            row(contract=contract("failed", reason="E-NO-SOURCE")),
+            None,
+            id="failed-no-source",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-SOURCE-MISSING")),
+            None,
+            id="failed-source-missing",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-LEGACY")),
+            None,
+            id="failed-legacy",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-PLAN-NOT-REVIEWED")),
+            None,
+            id="failed-plan-not-reviewed",
+        ),
+        pytest.param(
+            row(
+                contract=contract(
+                    "blocked", command=IMPLEMENT, reason="E-PLAN-NOT-REVIEWED"
+                )
+            ),
+            None,
+            id="blocked-implement-plan-not-reviewed",
+        ),
+        pytest.param(
+            row(contract=contract("blocked", command=IMPLEMENT, reason="E-NO-SOURCE")),
+            None,
+            id="blocked-implement-no-source",
+        ),
+        pytest.param(
+            row(
+                contract=contract(
+                    "blocked", command=IMPLEMENT, reason="E-SOURCE-MISSING"
+                )
+            ),
+            None,
+            id="blocked-implement-source-missing",
+        ),
+        pytest.param(
+            row(contract=contract("blocked", command=IMPLEMENT, reason="E-LEGACY")),
+            None,
+            id="blocked-implement-legacy",
+        ),
+        pytest.param(
+            row(
+                contract=contract(
+                    "blocked", command=IMPLEMENT, blocked_question="E-PLAN-NOT-REVIEWED"
+                )
+            ),
+            None,
+            id="blocked-implement-question-names-plan-not-reviewed",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-NO-RULING")),
+            "frozen",
+            id="failed-no-ruling",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-HALT-QA")),
+            "frozen",
+            id="failed-halt-qa",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-NO-TASKS")),
+            "frozen",
+            id="failed-no-tasks",
+        ),
+        pytest.param(
+            row(contract=contract("blocked", command=IMPLEMENT, reason="E-NO-RULING")),
+            "frozen",
+            id="blocked-implement-no-ruling",
+        ),
+        pytest.param(
+            row(contract=contract("blocked", command=IMPLEMENT, reason="E-HALT-QA")),
+            "frozen",
+            id="blocked-implement-halt-qa",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-NO-SOURCE E-QA-FAIL")),
+            "frozen",
+            id="failed-exempt-code-beside-a-freezing-code",
+        ),
+        pytest.param(
+            row(
+                contract=contract(
+                    "blocked", command=IMPLEMENT, reason="E-PLAN-NOT-REVIEWED E-QA-FAIL"
+                )
+            ),
+            "frozen",
+            id="blocked-implement-exempt-code-beside-a-freezing-code",
+        ),
+        pytest.param(
+            row(
+                contract=contract(
+                    "blocked", command=IMPLEMENT, reason="E-RESUME-NEEDED"
+                )
+            ),
+            "frozen",
+            id="blocked-implement-resume-needed-unchanged",
+        ),
+    ],
+)
+def test_policy_of_follows_the_contract_freeze_exemption(case_row, expected):
     assert policy_of(case_row) == expected
 
 
@@ -2228,6 +2380,72 @@ def test_fr013_frozen_row_makes_its_worktree_a_frozen_plan(now):
     assert second.frozen is None
     assert by_id(result)["orca:D1"].policy == "frozen"
     assert by_id(result)["orca:D1"].safe.worktree == "no"
+
+
+def test_an_exempt_refusal_alone_does_not_freeze_its_worktree(now):
+    host = orca(
+        "D1",
+        worktree_path="/w1",
+        task_spec_text="--report-dir /w1/.dev/reports/run",
+    )
+    refused = contract(
+        "failed",
+        path="/w1/.dev/reports/run/return-contract.yaml",
+        reason="E-NO-SOURCE",
+    )
+    result = run(
+        sweep_input(
+            now, orca_rows=(host,), contracts=(refused,), worktrees=(wtree("/w1"),)
+        ),
+        make_ctx(now),
+    )
+    (first,) = result.worktrees
+    d1 = by_id(result)["orca:D1"]
+    assert d1.row.contract is not None  # the exempt contract reached the row
+    assert d1.row.contract.reason == "E-NO-SOURCE"
+    assert d1.policy is None
+    assert first.frozen is None
+    assert first.removable_reason != "frozen plan"
+
+
+def test_an_exempt_refusal_never_lifts_a_freeze_another_row_proves(now):
+    first_host = orca(
+        "D1",
+        worktree_path="/w1",
+        task_spec_text="--report-dir /w1/.dev/reports/run",
+    )
+    second_host = orca(
+        "D2",
+        worktree_path="/w1",
+        task_spec_text="--report-dir /w1/.dev/reports/run2",
+    )
+    refused = contract(
+        "failed",
+        path="/w1/.dev/reports/run/return-contract.yaml",
+        reason="E-NO-SOURCE",
+    )
+    frozen = contract(
+        "failed",
+        path="/w1/.dev/reports/run2/return-contract.yaml",
+        reason="E-QA-FAIL",
+    )
+    result = run(
+        sweep_input(
+            now,
+            orca_rows=(first_host, second_host),
+            contracts=(refused, frozen),
+            worktrees=(wtree("/w1"),),
+        ),
+        make_ctx(now),
+    )
+    (only,) = result.worktrees
+    rows = by_id(result)
+    assert rows["orca:D1"].row.contract.reason == "E-NO-SOURCE"
+    assert rows["orca:D2"].row.contract.reason == "E-QA-FAIL"
+    assert rows["orca:D1"].policy is None
+    assert rows["orca:D2"].policy == "frozen"
+    assert only.frozen is True
+    assert (only.removable, only.removable_reason) == ("no", "frozen plan")
 
 
 def test_fr005_three_workers_two_worktrees_one_active_person_session(now, path_a):

@@ -1,0 +1,20 @@
+# Machine-readable copy of adversarial/adversarial/merged-verdict.md (written by the orchestrator from the debate's merged output and return contract; no value invented).
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: reviewer-3-card.yaml
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - reviewer-cards/reviewer-3-card.yaml
+merged_output_path: adversarial/adversarial/merged-verdict.md
+debate_status: partial   # BLOCKED_BY_INVARIANTS: INV-001 and INV-003 (HIGH, concern the F-2 fix text) were folded into F-2, not re-debated (depth standard has no round 3)
+findings:
+  - {id: F-1, grade: Blocking, blocking_reason: Decision, applies_to: "Task 3 acceptance bullet 2 (plan:68)", merged_from: [R1-F1, qa-1, R3-1]}
+  - {id: F-2, grade: Blocking, blocking_reason: Missing, applies_to: "Task 1 and Task 5; source.md:32 (type half of 'no new lint or type errors')", merged_from: [qa-2]}
+  - {id: F-3, grade: Medium, blocking_reason: null, applies_to: "plan Constraints and final report (WORKER-CONTRACT.md:362 goes stale; pinned by tests/skills/test_worker_contract.py:7525)", merged_from: [R1-F2]}
+  - {id: F-4, grade: Medium, blocking_reason: null, applies_to: "Task 5 second test (D2 contract path)", merged_from: [R3-2]}
+  - {id: F-5, grade: Medium, blocking_reason: null, applies_to: "Task 3 case list (whole-token near-miss case)", merged_from: [R3-3]}
+  - {id: F-6, grade: Note, blocking_reason: null, applies_to: "Task 3 case list (blocked, exempt code, no command)", merged_from: [R1-F3]}
+  - {id: F-7, grade: Note, blocking_reason: null, applies_to: "the review's coverage matrix, not the plan", merged_from: [qa-3]}
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 2}

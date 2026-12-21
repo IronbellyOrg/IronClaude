@@ -1,0 +1,16 @@
+selected_tier: 2
+fired_rule_number: null          # no STOP row may fire: coverage_degraded is a table-wide pre-filter (SKILL 5.3)
+coverage_degraded: parsed-sparse # 9 inferred rows > 2 parsed rows (Step 1B.2b)
+surface_unreached: null
+composite_score: 3
+per_signal_breakdown:
+  scope_size: 0
+  task_count: 1
+  blast_radius: 0
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: coverage_degraded_parsed_sparse
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: gateway environment (the three alias variables name claude-gw-tier1a, claude-gw-tier1b and claude-gw-tier2; rule D4 sends a gateway cell to the legacy rotation)
+decided_at: 2026-12-20T22:45:59Z

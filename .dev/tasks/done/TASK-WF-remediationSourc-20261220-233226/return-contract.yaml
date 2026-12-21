@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261220-233226
+plan_path: ./TASK-WF-remediationSourc-20261220-233226.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/troubleshoot/bug-sweep-labels-refused-implement-briefs-20261220222645/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1363/.dev/tasks/to-do/TASK-WF-remediationSourc-20261220-233226/artifacts/reflect-pre-2/REPORT.md
+unresolved:
+  - "Scoped re-review (review 2 of 4, changed lines plus prior blockers) is PASS: F-1 and F-2 resolved. Medium findings stay unrepaired: F-3 (WORKER-CONTRACT.md:362 goes stale, pinned by tests/skills/test_worker_contract.py:7525), F-4 (Task 5 second test must give D2 its contract path), F-5 (near-miss case E-NO-SOURCES), re-review N1 (Task 5 step should append the mypy version and exit status to the saved file). The Medium pass was skipped because remediate.py medium-ids read no id (unreadable 6)."
+supersedes: TASK-WF-remediationSourc-20261220-224049
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 2}
+fix_cycles: 1
+reviewed_plan_sha256: 5de98ff5c8cd702624c7f017b424eea4a1d623c669647c2ec910044f2a9c3d42
