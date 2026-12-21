@@ -90,6 +90,9 @@ class Outcome:
 
     questions: int = 0
     named: list = field(default_factory=list)
+    quotes: list = field(
+        default_factory=list
+    )  # new-description quote of each ruling named
     choices: list = field(default_factory=list)
     shown: str | None = None
     issues_created: int = 0
@@ -243,6 +246,9 @@ def decide(
             + (["contradiction"] if contradiction else [])
             + [f"#{r.issue} {r.kind}" for r in deps]
         )
+        # The Wave 4 question rule names each ruling by the quote of the new description,
+        # never a word of the existing issue.
+        out.quotes = [r.new_quote for r in dups + overs + deps]
         if dups:
             out.choices = list(DUPLICATE_CHOICES)
         elif overs:
@@ -762,6 +768,9 @@ def test_a_merged_ruling_keeps_its_kind_through_the_question_rule(kind):
     assert [(r.issue, r.kind) for r in read] == [(702, kind)]
     asked = decide(read, True, merged=True)
     assert asked.questions == 1 and asked.named == [f"#702 {kind}"]
+    assert asked.quotes == [NEW_QUOTE] and OLD_QUOTE not in " ".join(
+        asked.quotes + asked.named
+    )
     unattended = decide(read, False, merged=True)
     if kind == "Duplicate":
         assert (unattended.issues_created, unattended.stop_code) == (0, "E-DUPLICATE")
