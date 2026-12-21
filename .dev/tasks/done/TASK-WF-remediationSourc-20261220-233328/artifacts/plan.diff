@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261220-232853
++slug: TASK-WF-remediationSourc-20261220-233328
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-20"
+@@ -43,7 +43,7 @@
+ 
+ Covers: REQ-1278002
+ 
+-Create tests/sweep/test_trim_tracked.py using the `patch_git` fixture (tests/sweep/conftest.py:111-118) and `GitFake.respond_inspect(cwd, "ls-files", output)` (conftest.py:75-76), with the helpers style of tests/sweep/test_quiet_publication.py:189-193 (`stamped`) and the `fixed_now` fixture (conftest.py:169-172). Cover: an old tracked pair survives while an old untracked pair in the same folder is removed (the regression test the issue asks for); `probes.GitCallFailed` from `ls-files` removes nothing and returns exactly one line; the recorded git call in `patch_git.precheck_calls` has `args == ("ls-files", "-z")` and `cwd` equal to the folder; a trim whose folder holds nothing old makes no git call; the newest-pair rule still keeps a pair when `keep_newest=True` and a tracked name is present.
++Create tests/sweep/test_trim_tracked.py using the `patch_git` fixture (tests/sweep/conftest.py:111-118) and `GitFake.respond_inspect(cwd, "ls-files", output)` (conftest.py:75-76), with the helpers style of tests/sweep/test_quiet_publication.py:189-193 (`stamped`) and the `fixed_now` fixture (conftest.py:169-172). Cover: an old tracked pair survives while an old untracked pair in the same folder is removed (the regression test the issue asks for); `probes.GitCallFailed` from `ls-files` removes nothing and returns exactly one line; the recorded git call in `patch_git.precheck_calls` has `args == ("ls-files", "-z")` and `cwd` equal to the folder; a trim whose folder holds nothing old makes no git call; the newest-pair rule still keeps a pair when `keep_newest=True` and a tracked name is present. Write this test before Task 1 changes commands.py, run it, and record the failing output in progress.md; then apply Task 1 (or revert Task 1 through a temporary WIP commit, never a bare `git stash`) (M-01).
+ 
+ Acceptance criteria:
+ - tests/sweep/test_trim_tracked.py holds a test that calls `commands._trim_history` with an old git-tracked report and asserts the file still exists afterwards, and that test fails against the code from before Task 1 (the file is deleted there).
+@@ -71,11 +71,11 @@
+ 
+ Covers: REQ-1278001
+ 
+-Create tests/sweep/test_trim_tracked_real_git.py with one test carrying the `integration` mark on the function itself (the guard at tests/sweep/conftest.py:30-33 reads only a function's own marks; tests/sweep/test_git_config_hole.py:19-20 does both module and function). Reuse the isolated git environment of tests/sweep/test_git_config_hole.py (its `_isolated_git` fixture at lines 28-46 and its `git(...)` helper at lines 49-57) and drive `superclaude sweep run --root <checkout>` through the same Orca fake and run arguments as the `env` fixture and `_run` helper of tests/sweep/test_cli_contract.py (lines 81-108), but leave `probes._git` real. Before invoking, bind a Run the way `_bind` does (tests/sweep/test_cli_contract.py:172-174) and answer the Run reads the way `_world` does (tests/sweep/test_cli_contract.py:177-181), or pass `--run <id>`; pass `--root` of the fresh checkout; assert the run exits 0 before checking files and `git status` (B-02). Build a temporary `git init` checkout whose `.dev/sweeps/` holds old report-named files (for example `20200101-000000-sweep.md`) that are committed, plus one old report-named file that is not committed.
++Create tests/sweep/test_trim_tracked_real_git.py with one test carrying the `integration` mark on the function itself (the guard at tests/sweep/conftest.py:30-33 reads only a function's own marks; tests/sweep/test_git_config_hole.py:19-20 does both module and function). Copy or import the isolated git environment of tests/sweep/test_git_config_hole.py (its `_isolated_git` fixture at lines 28-46, which is local to that module, and its `git(...)` helper at lines 49-57) and drive `superclaude sweep run --root <checkout>` with the run arguments of the `_run` helper of tests/sweep/test_cli_contract.py (lines 184-188). Do not request the `env` or `patch_git` fixtures, because they fake git; build the Orca fake, the clock patch and `sweep_home` directly, in the shapes of tests/sweep/test_cli_contract.py:89-98 and tests/sweep/conftest.py:181-189, and leave `probes._git` real. Create the checkout with `git init` in a fresh folder under `tmp_path`, not `sweep_root.root`, and add `skipif(shutil.which('git') is None)` to the test (M-02). Before invoking, bind a Run the way `_bind` does (tests/sweep/test_cli_contract.py:172-174) and answer the Run reads the way `_world` does (tests/sweep/test_cli_contract.py:177-181), or pass `--run <id>`; pass `--root` of the fresh checkout; assert the run exits 0 before checking files and `git status` (B-02). Build the temporary `git init` checkout with no `.gitignore` copied into it (M-03), so `.dev/sweeps/` is not ignored; its `.dev/sweeps/` holds old report-named files (for example `20200101-000000-sweep.md`) that are committed, plus one old report-named file that is not committed. Write this test before Task 1 changes commands.py, run it, and record the failing output in progress.md; then apply Task 1 (or revert Task 1 through a temporary WIP commit, never a bare `git stash`) (M-01).
+ 
+ Acceptance criteria:
+ - The run exits 0 before any file or status check (B-02).
+-- After the run, `git status --porcelain .dev/sweeps` in the temporary checkout shows no deleted entry and only untracked entries for the new report files (issue criterion that a run leaves the status empty apart from new untracked reports).
++- After the run, `git status --porcelain .dev/sweeps` in the temporary checkout shows no deleted entry and no untracked entry other than the new report `.md` and `.json` pair and `latest.json` (M-03; issue criterion that a run leaves the status empty apart from new untracked reports).
+ - The committed old report still exists on disk, and the old uncommitted report is gone.
+ - The test fails against the code from before Task 1 (the committed file is deleted there), which is the negative witness for the real boundary.
+ - The test starts a process only because it carries the `integration` mark, and `uv run pytest tests/sweep/test_trim_tracked_real_git.py -v` passes.
+@@ -86,7 +86,7 @@
+ 
+ Depends on: Task 1
+ 
+-In docs/developer-guide/sweep-engine.md, at the sentence that says a tick on the default folder trims old reports but keeps the newest pair (around line 69, `keep_newest` and `_trim_history` in `sweep/commands.py`), add one sentence saying a report that git tracks is never removed, and that a failed tracked-list read leaves every old report in place with one stderr line. Do not edit the other guides that repeat "deletes its own reports older than one hour" (docs/user-guide/observer.md, docs/user-guide/commands.md, docs/user-guide/cli-groups.md, docs/user-guide/orchestrator-mode.md).
++In docs/developer-guide/sweep-engine.md, at the sentence that says a tick on the default folder trims old reports but keeps the newest pair (around line 69, `keep_newest` and `_trim_history` in `sweep/commands.py`), add one sentence saying a report that git tracks is never removed, and that a failed tracked-list read leaves every old report in place with one stderr line; the same sentence states the accepted risk that an inherited `GIT_INDEX_FILE` or an absolute `GIT_DIR` can make the tracked list read as empty, with no production-code change (M-04). Do not edit the other guides that repeat "deletes its own reports older than one hour" (docs/user-guide/observer.md, docs/user-guide/commands.md, docs/user-guide/cli-groups.md, docs/user-guide/orchestrator-mode.md).
+ 
+ Acceptance criteria:
+ - docs/developer-guide/sweep-engine.md holds one added sentence that names the tracked-file rule and the fail-safe, next to the existing `keep_newest` sentence.

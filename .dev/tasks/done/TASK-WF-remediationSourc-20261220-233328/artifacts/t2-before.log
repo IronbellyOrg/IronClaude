@@ -1,0 +1,57 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1278/.venv/bin/python
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1278
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collecting ... collected 8 items
+
+tests/sweep/test_trim_tracked.py::test_an_old_tracked_report_survives_and_an_old_untracked_one_is_removed FAILED [ 12%]
+tests/sweep/test_trim_tracked.py::test_an_old_untracked_report_is_still_removed_when_git_tracks_nothing PASSED [ 25%]
+tests/sweep/test_trim_tracked.py::test_a_failed_tracked_list_removes_nothing_and_returns_one_line FAILED [ 37%]
+tests/sweep/test_trim_tracked.py::test_the_tracked_list_is_read_once_in_the_sweep_folder_with_the_allowed_call FAILED [ 50%]
+tests/sweep/test_trim_tracked.py::test_no_git_call_is_made_when_nothing_is_old PASSED [ 62%]
+tests/sweep/test_trim_tracked.py::test_no_git_call_is_made_for_an_empty_folder PASSED [ 75%]
+tests/sweep/test_trim_tracked.py::test_keep_newest_and_a_tracked_name_work_together FAILED [ 87%]
+tests/sweep/test_trim_tracked.py::test_a_tracked_stale_latest_temp_file_is_not_removed FAILED [100%]
+
+=================================== FAILURES ===================================
+___ test_an_old_tracked_report_survives_and_an_old_untracked_one_is_removed ____
+tests/sweep/test_trim_tracked.py:51: in test_an_old_tracked_report_survives_and_an_old_untracked_one_is_removed
+    assert all(p.exists() for p in tracked)
+E   assert False
+E    +  where False = all(<generator object test_an_old_tracked_report_survives_and_an_old_untracked_one_is_removed.<locals>.<genexpr> at 0x7af05350c380>)
+_______ test_a_failed_tracked_list_removes_nothing_and_returns_one_line ________
+tests/sweep/test_trim_tracked.py:75: in test_a_failed_tracked_list_removes_nothing_and_returns_one_line
+    assert len(notes) == 1
+E   assert 0 == 1
+E    +  where 0 = len(())
+_ test_the_tracked_list_is_read_once_in_the_sweep_folder_with_the_allowed_call _
+tests/sweep/test_trim_tracked.py:89: in test_the_tracked_list_is_read_once_in_the_sweep_folder_with_the_allowed_call
+    (call,) = patch_git.precheck_calls
+    ^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+______________ test_keep_newest_and_a_tracked_name_work_together _______________
+tests/sweep/test_trim_tracked.py:121: in test_keep_newest_and_a_tracked_name_work_together
+    assert all(p.exists() for p in tracked)  # tracked: kept
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert False
+E    +  where False = all(<generator object test_keep_newest_and_a_tracked_name_work_together.<locals>.<genexpr> at 0x7af05350d8a0>)
+_____________ test_a_tracked_stale_latest_temp_file_is_not_removed _____________
+tests/sweep/test_trim_tracked.py:136: in test_a_tracked_stale_latest_temp_file_is_not_removed
+    assert temp.exists()
+E   AssertionError: assert False
+E    +  where False = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-181/test_a_tracked_stale_latest_te0/.latest.json.123.456.tmp').exists
+=========================== short test summary info ============================
+FAILED tests/sweep/test_trim_tracked.py::test_an_old_tracked_report_survives_and_an_old_untracked_one_is_removed - assert False
+ +  where False = all(<generator object test_an_old_tracked_report_survives_and_an_old_untracked_one_is_removed.<locals>.<genexpr> at 0x7af05350c380>)
+FAILED tests/sweep/test_trim_tracked.py::test_a_failed_tracked_list_removes_nothing_and_returns_one_line - assert 0 == 1
+ +  where 0 = len(())
+FAILED tests/sweep/test_trim_tracked.py::test_the_tracked_list_is_read_once_in_the_sweep_folder_with_the_allowed_call - ValueError: not enough values to unpack (expected 1, got 0)
+FAILED tests/sweep/test_trim_tracked.py::test_keep_newest_and_a_tracked_name_work_together - assert False
+ +  where False = all(<generator object test_keep_newest_and_a_tracked_name_work_together.<locals>.<genexpr> at 0x7af05350d8a0>)
+FAILED tests/sweep/test_trim_tracked.py::test_a_tracked_stale_latest_temp_file_is_not_removed - AssertionError: assert False
+ +  where False = exists()
+ +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-181/test_a_tracked_stale_latest_te0/.latest.json.123.456.tmp').exists
+========================= 5 failed, 3 passed in 1.56s ==========================
