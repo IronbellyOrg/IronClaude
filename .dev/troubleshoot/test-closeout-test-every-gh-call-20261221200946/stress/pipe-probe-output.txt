@@ -1,0 +1,10 @@
+--- lines=6
+pipe_failures=1 here_string_failures=0
+table_lines=6 table_bytes=95 iterations_per_worker=1500 workers=20
+--- lines=3000
+pipe_failures=8184 here_string_failures=0
+table_lines=3000 table_bytes=55892 iterations_per_worker=1500 workers=20
+--- lines=12000
+/tmp/issue1022-stress/pipe-probe.sh: line 23: /usr/bin/awk: Argument list too long
+/tmp/issue1022-stress/pipe-probe.sh: line 23: /usr/bin/seq: Argument list too long
+table_lines=12000 table_bytes=228893 iterations_per_worker=1500 workers=20
