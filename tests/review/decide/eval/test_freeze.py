@@ -789,6 +789,31 @@ def test_freeze_refuses_an_audit_written_for_other_case_files(tmp_path, proc):
     assert code_of(exc) == "E-LEAK-AUDIT-STALE"
 
 
+def test_freeze_refuses_a_request_that_differs_from_its_public_case(tmp_path, proc):
+    """An edited public case with the old prebuilt request would be audited as one question and
+    put to the arms as another."""
+    env = make_env(tmp_path)
+    request = env.private / "requests" / "c01.json"
+    original = json.loads(request.read_text(encoding="utf-8"))
+    changed = json.loads(request.read_text(encoding="utf-8"))
+    changed["decisions"][0]["question"] = "A different question entirely?"
+    put(request, json.dumps(changed))
+    reaudit(
+        env
+    )  # the audit covers the files as they now are: only the mismatch is left
+    with pytest.raises(freeze.FreezeError) as exc:
+        do_freeze(env)
+    assert code_of(exc) == "E-REQUEST-MISMATCH"
+    request.unlink()
+    reaudit(env)
+    with pytest.raises(freeze.FreezeError) as exc:
+        do_freeze(env)
+    assert code_of(exc) == "E-REQUEST-MISMATCH"
+    put(request, json.dumps(original))
+    reaudit(env)
+    assert do_freeze(env)["root"]
+
+
 def test_an_environment_change_is_reported_and_never_fails_verify(frozen, proc):
     env, manifest = frozen
     proc.version, proc.head = "9.9.9 (Claude Code)", "b" * 40

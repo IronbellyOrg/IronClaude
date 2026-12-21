@@ -956,6 +956,25 @@ def case_inputs_digest(case_root: str | os.PathLike[str]) -> str:
     return h.hexdigest()
 
 
+def _require_requests_match_cases(case_root: Path) -> None:
+    """Every public case needs a prebuilt request that holds exactly its decision: a case edited
+    after `build-case` would otherwise be audited and judged as one question and put to the
+    arms as another."""
+    for path in sorted((case_root / leak.CASES_DIRNAME).glob("*.public.json")):
+        request = case_root / "requests" / f"{path.name[: -len('.public.json')]}.json"
+        try:
+            decision = json.loads(path.read_text(encoding="utf-8"))["decision"]
+            got = json.loads(request.read_text(encoding="utf-8")).get("decisions")
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            got, decision = None, None
+        if got != [decision]:
+            raise FreezeError(
+                f"requests/{request.name} is missing or does not hold the decision of "
+                f"{path.name}; rebuild the case",
+                "E-REQUEST-MISMATCH",
+            )
+
+
 def _require_complete_audit(path: Path, case_root: Path) -> None:
     """Refuse a `leak-audit.json` that is unreadable, not marked `"complete": true` (a reader
     never answered, or the field is missing), or written for other case files than the ones
@@ -995,8 +1014,8 @@ def freeze_study(
 
     Refuses (`FreezeError`, exit 1 from the CLI): a v0 prompt copy difference (`E-V0-PROMPT`),
     a missing `leak-audit.json` (`E-NO-LEAK-AUDIT`), one not marked complete or unreadable
-    (`E-LEAK-AUDIT-INCOMPLETE`), one written for other case files (`E-LEAK-AUDIT-STALE`),
-    a study already frozen
+    (`E-LEAK-AUDIT-INCOMPLETE`), one written for other case files (`E-LEAK-AUDIT-STALE`), a
+    prebuilt request that differs from its public case (`E-REQUEST-MISMATCH`), a study already frozen
     (`E-ALREADY-FROZEN`), and missing inputs. Key opener: it hashes key files.
     """
     study = Path(study_dir)
@@ -1021,6 +1040,7 @@ def freeze_study(
             "E-NO-LEAK-AUDIT",
         )
     _require_complete_audit(private / LEAK_AUDIT, _case_root(private, cfg))
+    _require_requests_match_cases(_case_root(private, cfg))
     templates = {
         a["arm_id"]: _template_file(pkg, study, a["panel_template"])
         for a in arms

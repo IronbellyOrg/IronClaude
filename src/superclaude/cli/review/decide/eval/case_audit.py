@@ -377,8 +377,15 @@ def _eligible_before(out_root: Path, audited: int) -> int:
 
 
 def _write_record(
-    case_root: Path, out_root: Path, records: dict[str, dict[str, Any]], moved_to: str
+    case_root: Path,
+    out_root: Path,
+    records: dict[str, dict[str, Any]],
+    moved_to: str,
+    *,
+    final: bool = True,
 ) -> dict[str, int]:
+    """Write `leak-audit.json`. The record written before the drops move any file is not final:
+    it says `"complete": false`, so a run interrupted before the moves can never be frozen."""
     by = [r["status"] for r in records.values()]
     survivors = len(list((case_root / leak.CASES_DIRNAME).glob("*.public.json")))
     before = _eligible_before(out_root, len(records))
@@ -404,7 +411,7 @@ def _write_record(
             "schema": AUDIT_SCHEMA,
             "study_id": out_root.name,
             "reader_model": READER_MODEL,
-            "complete": counts["unaudited"] == 0,
+            "complete": final and counts["unaudited"] == 0,
             "inputs_digest": freeze.case_inputs_digest(case_root),
             "counts": counts,
             "cases": shown,
@@ -483,7 +490,7 @@ def audit_root(
                 _record_of(outcomes[2 * i]), _record_of(outcomes[2 * i + 1]), keys[cid]
             )
     _write_record(
-        case_root, out_root, records, moved_to
+        case_root, out_root, records, moved_to, final=False
     )  # the decisions, before any file moves
     for cid, rec in sorted(records.items()):
         if rec["status"] == "dropped" and not rec.get("moved"):

@@ -253,6 +253,12 @@ def test_a_listener_of_another_process_is_not_taken_for_the_proxy(tmp_path):
         squatter.close()
 
 
+def test_ownership_is_unknown_where_proc_net_tcp_does_not_exist(monkeypatch):
+    """Outside Linux the connect check stands: the answer is "cannot tell", never "not ours"."""
+    monkeypatch.setattr(proxy.os.path, "exists", lambda path: False)
+    assert proxy._listener_is_ours(os.getpid(), 41101) is None
+
+
 def test_a_missing_script_is_refused(tmp_path):
     with pytest.raises(proxy.ProxyError, match="not found"):
         start(1, tmp_path / "nope.py", tmp_path, free_base())

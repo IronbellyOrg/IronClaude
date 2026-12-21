@@ -111,9 +111,10 @@ def _listener_is_ours(pid: int, port: int) -> bool | None:
     of `/proc/net/tcp` against the process's open files). None when this cannot be read."""
     inodes: set[str] = set()
     try:
-        for table in ("/proc/net/tcp", "/proc/net/tcp6"):
-            if not os.path.exists(table):
-                continue
+        tables = [t for t in ("/proc/net/tcp", "/proc/net/tcp6") if os.path.exists(t)]
+        if not tables:
+            return None  # not Linux: no way to tell, the connect check stands
+        for table in tables:
             with open(table, encoding="ascii") as fh:
                 for line in fh.readlines()[1:]:
                     cols = line.split()

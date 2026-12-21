@@ -710,6 +710,31 @@ def test_a_second_run_launches_nothing_and_changes_nothing(env):
     assert env.run() == 0 and len(env.fakes.calls) == launched
 
 
+def test_a_run_stopped_before_the_drops_move_leaves_the_record_incomplete(
+    env, monkeypatch
+):
+    """The decisions are written before any file moves; until the moves are done the record
+    says `complete: false`, so freeze cannot accept a study that still holds a dropped case."""
+    env.build()
+    env.fakes.script = scripted(leak_by_case={"c02": LEAK_HIT})
+
+    def stop(case_root, case_id):
+        raise RuntimeError("the machine stopped before the first move")
+
+    real_drop = case_audit.drop_case
+    monkeypatch.setattr(case_audit, "drop_case", stop)
+    try:
+        env.run()
+    except RuntimeError:
+        pass
+    assert env.record()["complete"] is False
+    assert (env.root / "cases" / "c02.public.json").is_file()  # nothing moved yet
+    monkeypatch.setattr(case_audit, "drop_case", real_drop)
+    assert env.run() == 0  # the rerun finishes the moves without a new call
+    assert env.record()["complete"] is True
+    assert not (env.root / "cases" / "c02.public.json").exists()
+
+
 def test_a_run_stopped_between_calls_finishes_only_the_calls_that_were_not_done(env):
     env.build()
     started = []
