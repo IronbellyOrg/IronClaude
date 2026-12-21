@@ -742,7 +742,7 @@ def _repaired_ids(data: bytes) -> set[str]:
             continue
         try:
             event = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):  # a damaged line may be anything
             continue
         if isinstance(event, dict) and event.get("event") == "repaired":
             if isinstance(event.get("event_id"), str):
