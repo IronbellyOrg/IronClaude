@@ -11,6 +11,7 @@ import copy
 import dataclasses
 import itertools
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -18,7 +19,15 @@ import pytest
 from superclaude.cli.asks import decision_fold as df
 from superclaude.cli.asks import decision_record as rec
 from superclaude.cli.asks.decision_record import Problem, build_event_id, validate_line
-from superclaude.cli.asks.decision_store import ReadResult, Source, append, read_source
+from superclaude.cli.asks.decision_store import (
+    Checkout,
+    ReadResult,
+    Source,
+    _repaired_ids,
+    append,
+    copy_mirror,
+    read_source,
+)
 from superclaude.cli.asks.store import payload_hash
 
 ASK = "ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0"
@@ -1183,3 +1192,66 @@ def test_a_file_level_problem_is_the_coverage_label(root):
     out = df.fold([(W, broken)])
     assert out.coverage == {W: "unreadable:EACCES"} and out.complete is False
     assert [p.reason for p in out.problems] == ["unreadable:EACCES"]
+
+
+def deep_damaged_line() -> bytes:
+    """A line nested far past any parser's depth that still holds the text ``"repaired"``."""
+    depth = 100_000
+    return b"[" * depth + b'"repaired"' + b"]" * depth
+
+
+def test_a_deeply_nested_damaged_line_is_skipped_by_the_repair_event_scan():
+    readable = b'{"event": "repaired", "event_id": "r1"}\n'
+
+    # the damaged line is skipped and the readable repair line after it still counts
+    assert _repaired_ids(deep_damaged_line() + b"\n" + readable) == {"r1"}
+    # a damaged line with no readable line behind it gives nothing
+    assert _repaired_ids(deep_damaged_line() + b"\n") == set()
+    # the behavior for a readable repair line alone is unchanged
+    assert _repaired_ids(readable) == {"r1"}
+
+
+COPY_NOW = datetime(2026, 12, 18, 10, 15, tzinfo=timezone.utc)
+FIRST_LINE = b'{"v": 1, "event": "asked"}\n'
+# a mirror that is not a byte prefix of any source below
+OLD_MIRROR = FIRST_LINE + b'{"event_id": "m2"}\n'
+
+
+def mirror_scene(tmp_path: Path, source_bytes: bytes) -> tuple[Source, Checkout]:
+    """A source holding ``source_bytes`` and a Coordinator mirror that is not a prefix of it."""
+    source = Source("issue-989", tmp_path / "issue-989")
+    coordinator = Checkout(tmp_path / "Coordinator")
+    source.path.parent.mkdir(parents=True)
+    coordinator.folder.mkdir(parents=True)
+    source.path.write_bytes(source_bytes)
+    (coordinator.folder / "issue-989.jsonl").write_bytes(OLD_MIRROR)
+    return source, coordinator
+
+
+def test_a_deeply_nested_damaged_line_does_not_stop_the_copy_that_keeps_a_diverged_mirror(
+    tmp_path,
+):
+    source, coordinator = mirror_scene(
+        tmp_path, FIRST_LINE + deep_damaged_line() + b"\n"
+    )
+
+    result = copy_mirror(source, coordinator, lambda: 100.0, now=COPY_NOW)
+
+    assert (result.status, result.reason) == ("diverged", "mirror_diverged")
+    assert (coordinator.folder / "issue-989.jsonl").read_bytes() == OLD_MIRROR
+    assert list(coordinator.folder.glob("issue-989.diverged-*")) == []
+
+
+def test_a_readable_repair_event_after_a_deeply_nested_damaged_line_still_renames_and_recopies(
+    tmp_path,
+):
+    repair = b'{"event": "repaired", "event_id": "repaired:issue-989.jsonl:later"}\n'
+    committed = FIRST_LINE + deep_damaged_line() + b"\n" + repair
+    source, coordinator = mirror_scene(tmp_path, committed)
+
+    result = copy_mirror(source, coordinator, lambda: 100.0, now=COPY_NOW)
+
+    renamed = coordinator.folder / "issue-989.diverged-20261218T101500Z.jsonl"
+    assert (result.status, result.renamed) == ("copied", renamed)
+    assert renamed.read_bytes() == OLD_MIRROR
+    assert (coordinator.folder / "issue-989.jsonl").read_bytes() == committed

@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-remediationSourc-20261220-231944
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 2}
+fix_cycles: 2
+reviewed_plan_sha256: 25f92410b19af97f6dfa329ebfdf206b8542a63b4cbaac5466c87061b0513fb7
+status: success
+slug: TASK-WF-remediationSourc-20261220-232453
+plan_path: ./TASK-WF-remediationSourc-20261220-232453.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-repaired-ids-recursionerror-20261220220921/remediation-source.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1465/.dev/reflect/pre-remediationSourc-20261220222731/rereview-2/REPORT.md
+unresolved:
+  - "Medium pass skipped: medium-ids could not read the Medium findings (ids empty, unreadable 1) from .dev/reflect/pre-remediationSourc-20261220222731/rereview-2/REPORT.md; the open Medium findings F4 and R2 (Task 3 does not stand alone) and S1 (no run recorded before the change to tell an existing verify-sync failure from a new one) stay as follow-up candidates, along with the Notes N1 to N5, R3 and S2"
+  - "scope of the last review: changed lines plus prior blockers (review 3 of 4); the first review (Tier 2, 2 reviewers, debate convergence 0.947) is .dev/reflect/pre-remediationSourc-20261220222731/REPORT.md with status partial because 4 citations were dropped; the run was started at depth standard and the plan declares depth quick to match its 2 phases (finding F2)"
