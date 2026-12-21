@@ -1,0 +1,2 @@
+uv run pytest tests/sweep tests/engine tests/coord_watch tests/asks -q
+3180 passed in 103.88s (0:01:43)

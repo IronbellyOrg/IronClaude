@@ -1,0 +1,1 @@
+run state: index_state=fresh access=mcp checked_at=2026-12-20T20:21:04Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1561 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1561

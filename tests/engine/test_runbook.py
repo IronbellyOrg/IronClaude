@@ -75,6 +75,49 @@ def test_the_module_named_in_stage_one_is_a_registered_tick_module():
     assert name in ticking
 
 
+def workspace_section(text: str) -> str:
+    """The text of the ``## Workspace cron line`` section, up to the next ``## `` heading."""
+    found = re.search(r"^## Workspace cron line\n(.*?)(?=^## )", text, re.S | re.M)
+    assert found, "no 'Workspace cron line' section"
+    return found.group(1)
+
+
+def test_the_workspace_line_uses_only_options_engine_tick_has_and_keeps_the_sweep_limit():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    line = fenced_block(text, "cron-workspace")
+    assert unknown_options(line, command_options(tick_command)) == set()
+    assert "--workspace" in tick_options(line) and "--root" not in tick_options(line)
+    assert (
+        "--module sweep" in line
+    )  # the stage-one limit stays until the owner's go wake
+
+
+def test_the_workspace_section_names_the_capability_check_the_fallback_and_the_rollout():
+    section = workspace_section(RUNBOOK.read_text(encoding="utf-8"))
+    assert "superclaude engine tick --help" in section  # the check the template makes
+    assert (
+        "--root ${HOME}/.aidev/engine-root" in section
+    )  # the old line stays the fallback
+    assert "`mkdir -p`" in section and "drops that `mkdir -p` only when" in section
+    assert (
+        "Rollout order" in section and "Rollback: revert the template change" in section
+    )
+    assert "separate pull request" in section
+    for folder in (
+        "orchestrator-sandbox",
+        "rehearsal-release-testing-20261216",
+        "run-evidence",
+    ):
+        assert folder in section
+    assert "~/.aidev/engine-exclude" in section
+
+
+def test_the_workspace_section_asks_for_no_edit_outside_this_repository():
+    section = workspace_section(RUNBOOK.read_text(encoding="utf-8"))
+    assert "this runbook neither creates nor edits it" in section
+    assert "makes no change there" in section
+
+
 RUN_ID = "run_0123456789ab"
 
 

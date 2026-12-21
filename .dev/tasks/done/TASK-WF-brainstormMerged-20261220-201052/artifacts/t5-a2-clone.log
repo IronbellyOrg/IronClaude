@@ -1,0 +1,21 @@
+commits in the source repository: 2966
+commits in the clone: 2966
+command: env HOME=<tmp>/home XDG_STATE_HOME=<tmp>/xdg SUPERCLAUDE_RUN_LEDGER=/tmp/briefparts-1561/a2-ledger.json ORCA_CLI_COMMAND=<missing file> superclaude engine tick --module sweep --workspace <tmp>/ws
+exit code: 0
+elapsed seconds: 1.5
+stdout JSON:
+{"candidates": 1, "deferred": [], "projects": [{"modules": [{"duration_s": 0.0, "name": "sweep", "reason_code": null, "status": "success"}], "root": "/tmp/sc1561-a2.MNHUsrQY/ws/clone", "status": "ran"}], "schema_version": 1, "status": "ran", "workspace": "/tmp/sc1561-a2.MNHUsrQY/ws"}
+stderr:
+[engine workspace] projects=1 orca=none reason=set_changed
+[engine workspace] ran project=/tmp/sc1561-a2.MNHUsrQY/ws/clone
+report folder:
+20261220-204313-sweep.json
+20261220-204313-sweep.md
+latest.json
+report project-scope lines (grep of the newest report):
+report: ws/clone/.dev/sweeps/20261220-204313-sweep.md
+1:READ ONLY . observed 2026-12-20T20:43:13Z . collected 2026-12-20T20:43:13Z to 2026-12-20T20:43:13Z (not an atomic runtime snapshot)
+2:Scope: Runs none . worktrees 1 . sessions 0/0 (lower bound: remote hosts not scanned) . window 6h
+4:Project folders: /tmp/sc1561-a2.MNHUsrQY/ws/clone . /tmp/sc1561-a2.MNHUsrQY/ws/worktrees/clone
+86:Inspection only.
+clone folder: /tmp/sc1561-a2.MNHUsrQY/ws/clone (disposable, removed after this log)
