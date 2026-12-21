@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import subprocess
@@ -32,6 +33,7 @@ from superclaude.cli.review.decide.eval import (  # noqa: E402
     cases,
     evidence,
     freeze,
+    leak,
     runner,
     runner_env,
     runner_supervisor,
@@ -319,6 +321,11 @@ def test_files_are_written_under_a_temporary_name_and_renamed(env):
                 "eval/timing.json", "eval/complete.json", "eval/attempt-1/stdout.jsonl",
                 "eval/attempt-1/raw-reply.txt", "eval/attempt-1/proxy.log", "eval/attempt-1/complete.json"):  # fmt: skip
         assert (base / rel).is_file(), rel
+    # the full prompt is saved where the six-word audit looks (`runs/**/prompt.txt`), beside its hash
+    prompt = base / "eval/prompt.txt"
+    assert prompt.is_file() and prompt in leak.prompt_files(env.root)
+    digest = hashlib.sha256(prompt.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+    assert (base / "eval/prompt.sha256").read_text().strip() == digest
     assert sorted(p.name for p in (base / "out").iterdir()) == [
         "models.jsonl",
         "request.json",
@@ -1074,6 +1081,8 @@ def test_one_changed_byte_after_freeze_makes_run_judge_and_score_refuse(
     deps = fakes.deps(tmp_path)
     deps.verify = runner_env._verify  # the real verify
     monkeypatch.setattr(runner, "make_deps", lambda: deps)
+    # this fixture has no keys, and the audit that gates scoring needs some (tested below)
+    monkeypatch.setattr(runner.leak, "audit_study", lambda study: ([], [], 1))
     where = ["--study", str(study), "--private", str(study)]
     # a positive control: the untouched study passes the prelude and reaches the frozen entry
     assert fk.invoke(runner.score_main, where) == 0 and len(fakes.entry_calls) == 1
@@ -1093,6 +1102,28 @@ def test_one_changed_byte_after_freeze_makes_run_judge_and_score_refuse(
         )  # nothing launched, nothing scored
     finally:
         (study / rel).write_bytes(original)
+
+
+def test_score_refuses_on_an_audit_hit_and_on_an_audit_that_searched_nothing(
+    tmp_path, monkeypatch, capsys
+):
+    """Scoring runs the six-word audit itself: a hit, or an audit with nothing to search, scores nothing."""
+    study = frozen_study(tmp_path, monkeypatch)
+    fakes = fk.Fakes()
+    deps = fakes.deps(tmp_path)
+    deps.verify = runner_env._verify
+    monkeypatch.setattr(runner, "make_deps", lambda: deps)
+    where = ["--study", str(study), "--private", str(study)]
+    monkeypatch.setattr(
+        runner.leak, "audit_study", lambda s: ([("c01", "runs/x/prompt.txt")], [], 3)
+    )
+    assert fk.invoke(runner.score_main, where) == 1
+    assert "E-AUDIT-HIT" in capsys.readouterr().err and fakes.entry_calls == []
+    # the fixture has no keys: the real audit searches nothing and never passes
+    monkeypatch.undo()
+    monkeypatch.setattr(runner, "make_deps", lambda: deps)
+    assert fk.invoke(runner.score_main, where) == 1
+    assert "E-NOTHING-AUDITED" in capsys.readouterr().err and fakes.entry_calls == []
 
 
 # ---------------------------------------------------------------- process.py is reused, never edited

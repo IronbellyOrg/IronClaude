@@ -929,6 +929,17 @@ def score_main(args: list[str]) -> None:
     ns = parser.parse_args(args)
     deps = make_deps()
     study = open_study(ns, deps, entry=False)
+    # The six-word audit gates scoring: `eval audit` says "scoring is blocked" on a hit, so
+    # scoring runs the same audit and refuses on a hit (it never reads a saved result).
+    try:
+        audit_hits, _, _ = leak.audit_study(study.private)
+    except cases.CaseError as exc:
+        die(exc.code, str(exc))
+    if audit_hits:
+        die(
+            "E-AUDIT-HIT",
+            f"{len(audit_hits)} hit(s) of owner words in the arm and judge prompts; scoring is blocked",
+        )
     public_dir = ns.public_dir or (
         str(study.committed) if study.committed != study.private else None
     )

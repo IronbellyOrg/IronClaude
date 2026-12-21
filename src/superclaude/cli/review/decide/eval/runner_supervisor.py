@@ -510,6 +510,10 @@ class Supervisor:
         wanted = dict(unit.inputs)
         sha_rel = (unit.eval_dir / "prompt.sha256").relative_to(unit.base).as_posix()
         wanted[sha_rel] = sha256_bytes(unit.prompt.encode("utf-8")) + "\n"
+        # The full prompt, so the six-word audit (`leak.PROMPT_GLOBS` has `runs/**/prompt.txt`)
+        # also sees what a chair is given: the raw seat replies are in no other saved file.
+        txt_rel = (unit.eval_dir / "prompt.txt").relative_to(unit.base).as_posix()
+        wanted[txt_rel] = unit.prompt
         for rel, text in wanted.items():
             path = unit.base / rel
             if path.exists():
