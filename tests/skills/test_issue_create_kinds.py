@@ -147,6 +147,11 @@ def build_related(rulings, recommendation=None, dependencies=(), template=None) 
     return "\n".join(out)
 
 
+def _quote_cell(cell: str) -> str:
+    """The quote of a table cell; the merged file writes a dash for a quote it dropped."""
+    return "" if cell == "-" else cell.strip('"')
+
+
 def read_related(text: str):
     """The rulings, the recommendation and the dependency lines."""
     visible = COMMENT.sub("", text)
@@ -167,8 +172,8 @@ def read_related(text: str):
                     issue=int(number.group(1)) if number else 0,
                     kind=cells[1],
                     why=cells[2].replace(" (closed)", ""),
-                    new_quote=cells[3].strip('"'),
-                    old_quote=cells[4].strip('"'),
+                    new_quote=_quote_cell(cells[3]),
+                    old_quote=_quote_cell(cells[4]),
                     closed="(closed)" in cells[2],
                 )
             )
@@ -207,6 +212,7 @@ def decide(
     new_number=900,
     new_id=9001,
     confirm=(),
+    merged=False,
 ) -> Outcome:
     """Apply the Wave 4 question rule and the Wave 5 steps of refs/create.md.
 
@@ -215,9 +221,14 @@ def decide(
     outcome is the pending question and nothing else. `confirm` holds the issue
     numbers of the Blocked by and Blocks pairs the person chose to record; nobody
     can confirm when no person is there, so an unattended run records none.
+
+    `merged` marks rulings read from the joined related-issues.md: the judge reply
+    was already settled by the evidence rule and the check script, and the join keeps
+    no quote of an existing issue (issue 1080), so `settle` is not applied again and
+    the body lines are written from the quote of the new description alone.
     """
     out = Outcome()
-    settled = [settle(r) for r in rulings]
+    settled = list(rulings) if merged else [settle(r) for r in rulings]
     dups = [r for r in settled if r.kind == "Duplicate"]
     overs = [r for r in settled if r.kind == "Overlap"]
     deps = [r for r in settled if r.kind in ("Blocked by", "Blocks")]
@@ -274,9 +285,9 @@ def decide(
     out.issues_created = 1
     for r in settled:
         if r.kind == "Overlap":
-            out.body_lines.append(f"Overlaps #{r.issue}: {r.why}")
+            out.body_lines.append(f"Overlaps #{r.issue}: {r.new_quote}")
         elif r.kind in ("Blocked by", "Blocks"):
-            out.body_lines.append(f"{r.kind} #{r.issue}: {r.why}")
+            out.body_lines.append(f"{r.kind} #{r.issue}: {r.new_quote}")
             if r.kind == "Blocked by":
                 path = f"repos/<R>/issues/{new_number}/dependencies/blocked_by"
                 payload, word = r.issue_id, "blocked-by"
@@ -730,9 +741,34 @@ def test_the_pair_flows_through_the_scripts_and_is_ruled_an_overlap_with_real_qu
     read, recommendation, dependencies = read_related(joined)
     assert [(r.issue, r.kind) for r in read] == [(702, "Overlap")]
     assert recommendation == ["post with the overlap stated"] and dependencies == []
-    assert settle(read[0]).kind == "Overlap"
-    out = decide(read, False, recommendation=recommendation[0])
+    # Issue 1080: the joined file keeps the quote of the new description and none of
+    # the existing issue (a worker that holds a shell reads it).
+    assert OLD_QUOTE not in joined and NEW_QUOTE in joined
+    assert (read[0].new_quote, read[0].old_quote) == (NEW_QUOTE, "")
+    out = decide(read, False, recommendation=recommendation[0], merged=True)
     assert out.issues_created == 1 and out.body_lines[0].startswith("Overlaps #702")
+    assert NEW_QUOTE in out.body_lines[0] and OLD_QUOTE not in out.body_lines[0]
+
+
+@pytest.mark.parametrize("kind", sorted(NEEDS_BOTH_QUOTES))
+def test_a_merged_ruling_keeps_its_kind_through_the_question_rule(kind):
+    """The joined file holds one quote, so the judge-level evidence rule (`settle`) is
+    not applied to it again: each merged kind still reaches the person or the body."""
+    merge = _load("merge_related_issues")
+    ruling = Ruling(702, kind, "x", NEW_QUOTE, OLD_QUOTE, issue_id=7020)
+    found, joined = merge.merge([702], [build_related([ruling])])
+    assert found == [] and OLD_QUOTE not in joined
+    read, _recommendation, _dependencies = read_related(joined)
+    assert [(r.issue, r.kind) for r in read] == [(702, kind)]
+    asked = decide(read, True, merged=True)
+    assert asked.questions == 1 and asked.named == [f"#702 {kind}"]
+    unattended = decide(read, False, merged=True)
+    if kind == "Duplicate":
+        assert (unattended.issues_created, unattended.stop_code) == (0, "E-DUPLICATE")
+    else:
+        assert unattended.issues_created == 1
+        assert NEW_QUOTE in unattended.body_lines[0]
+        assert OLD_QUOTE not in "\n".join(unattended.body_lines + unattended.printed)
 
 
 def test_723_is_closed_and_a_closed_duplicate_is_named_as_closed():

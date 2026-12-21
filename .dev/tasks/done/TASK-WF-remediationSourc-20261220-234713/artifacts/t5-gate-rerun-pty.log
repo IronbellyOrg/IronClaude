@@ -1,0 +1,201 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1080
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 508 items / 500 deselected / 8 selected
+
+tests/unit/test_ccsession_tag.py FFFFFFFF                                [100%]
+
+=================================== FAILURES ===================================
+_______________ test_orca_ctrl_c_cancels_without_starting_claude _______________
+tests/unit/test_ccsession_tag.py:2281: in test_orca_ctrl_c_cancels_without_starting_claude
+    assert proc.wait(timeout=60) == 130, output
+E   AssertionError: ^C
+E     [ccsession] Shim already running on 127.0.0.1:4555 (reusing)
+E     Traceback (most recent call last):
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 1348, in do_open
+E         h.request(req.get_method(), req.selector, req.data, headers,
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1323, in request
+E         self._send_request(method, url, body, headers, encode_chunked)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1369, in _send_request
+E         self.endheaders(body, encode_chunked=encode_chunked)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1318, in endheaders
+E         self._send_output(message_body, encode_chunked=encode_chunked)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1078, in _send_output
+E         self.send(msg)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1016, in send
+E         self.connect()
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 982, in connect
+E         self.sock = self._create_connection(
+E                     ^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socket.py", line 863, in create_connection
+E         raise exceptions[0]
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socket.py", line 848, in create_connection
+E         sock.connect(sa)
+E     ConnectionRefusedError: [Errno 111] Connection refused
+E     
+E     During handling of the above exception, another exception occurred:
+E     
+E     Traceback (most recent call last):
+E       File "<stdin>", line 21, in <module>
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 216, in urlopen
+E         return opener.open(url, data, timeout)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 519, in open
+E         response = self._open(req, data)
+E                    ^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 536, in _open
+E         result = self._call_chain(self.handle_open, protocol, protocol +
+E                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 496, in _call_chain
+E         result = func(*args)
+E                  ^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 1377, in http_open
+E         return self.do_open(http.client.HTTPConnection, req)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 1351, in do_open
+E         raise URLError(err)
+E     urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+E     [ccsession] WARNING: could not pre-load gateway models; Claude Code will retry discovery after launch
+E     [ccsession] Starting new session labeled 'work-1221-022028-7c27'
+E     
+E   assert 0 == 130
+E    +  where 0 = wait(timeout=60)
+E    +    where wait = <Popen: returncode: 0 args: ['/home/coder/workspaces/worktrees/IronClaude/is...>.wait
+________ test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal _________
+tests/unit/test_ccsession_tag.py:2318: in test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal
+    assert proc.wait(timeout=60) == 130, output
+E   AssertionError: ^CSession name (Enter = auto-named, Ctrl+C = cancel; auto-named after 30s): 
+E     [ccsession] Shim already running on 127.0.0.1:4555 (reusing)
+E     Traceback (most recent call last):
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 1348, in do_open
+E         h.request(req.get_method(), req.selector, req.data, headers,
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1323, in request
+E         self._send_request(method, url, body, headers, encode_chunked)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1369, in _send_request
+E         self.endheaders(body, encode_chunked=encode_chunked)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1318, in endheaders
+E         self._send_output(message_body, encode_chunked=encode_chunked)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1078, in _send_output
+E         self.send(msg)
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 1016, in send
+E         self.connect()
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/http/client.py", line 982, in connect
+E         self.sock = self._create_connection(
+E                     ^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socket.py", line 863, in create_connection
+E         raise exceptions[0]
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/socket.py", line 848, in create_connection
+E         sock.connect(sa)
+E     ConnectionRefusedError: [Errno 111] Connection refused
+E     
+E     During handling of the above exception, another exception occurred:
+E     
+E     Traceback (most recent call last):
+E       File "<stdin>", line 21, in <module>
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 216, in urlopen
+E         return opener.open(url, data, timeout)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 519, in open
+E         response = self._open(req, data)
+E                    ^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 536, in _open
+E         result = self._call_chain(self.handle_open, protocol, protocol +
+E                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 496, in _call_chain
+E         result = func(*args)
+E                  ^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 1377, in http_open
+E         return self.do_open(http.client.HTTPConnection, req)
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       File "/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/urllib/request.py", line 1351, in do_open
+E         raise URLError(err)
+E     urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+E     [ccsession] WARNING: could not pre-load gateway models; Claude Code will retry discovery after launch
+E     [ccsession] Starting new session labeled 'work-1221-022102-6cec'
+E     
+E   assert 0 == 130
+E    +  where 0 = wait(timeout=60)
+E    +    where wait = <Popen: returncode: 0 args: ['/home/coder/workspaces/worktrees/IronClaude/is...>.wait
+________ test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores _________
+tests/unit/test_ccsession_tag.py:2349: in test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores
+    assert proc.communicate(timeout=30)[0] == b""
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1253: in _check_timeout
+    raise TimeoutExpired(
+E   subprocess.TimeoutExpired: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-1080/src/superclaude/skills/ccsession-tag/ccsession', '--ask']' timed out after 30 seconds
+___________________ test_ask_prints_only_the_name_on_stdout ____________________
+tests/unit/test_ccsession_tag.py:2965: in test_ask_prints_only_the_name_on_stdout
+    assert proc.communicate(timeout=30)[0] == b""
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1253: in _check_timeout
+    raise TimeoutExpired(
+E   subprocess.TimeoutExpired: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-1080/src/superclaude/skills/ccsession-tag/ccsession', '--ask']' timed out after 30 seconds
+________ test_ask_default_limit_is_30_seconds_and_shown_in_the_question ________
+tests/unit/test_ccsession_tag.py:3230: in test_ask_default_limit_is_30_seconds_and_shown_in_the_question
+    assert (status, stdout) == (130, b"")
+E   AssertionError: assert (1, b'') == (130, b'')
+E     
+E     At index 0 diff: 1 != 130
+E     Use -v to get more diff
+____ test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question _____
+tests/unit/test_ccsession_tag.py:3247: in test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question
+    status, stdout, shown, _, _ = _ask_on_pty(tmp_path, [(1.5, b"\x03")], env=env)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/test_ccsession_tag.py:3215: in _ask_on_pty
+    stdout = proc.communicate(timeout=60)[0]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1253: in _check_timeout
+    raise TimeoutExpired(
+E   subprocess.TimeoutExpired: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-1080/src/superclaude/skills/ccsession-tag/ccsession', '--ask']' timed out after 60 seconds
+_________________ test_ask_hint_placeholder_follows_the_limit __________________
+tests/unit/test_ccsession_tag.py:3291: in test_ask_hint_placeholder_follows_the_limit
+    _, _, shown, _, _ = _ask_on_pty(tmp_path, [(0.3, b"\x03")], hint, env=env)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/test_ccsession_tag.py:3215: in _ask_on_pty
+    stdout = proc.communicate(timeout=60)[0]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/subprocess.py:1253: in _check_timeout
+    raise TimeoutExpired(
+E   subprocess.TimeoutExpired: Command '['/home/coder/workspaces/worktrees/IronClaude/issue-1080/src/superclaude/skills/ccsession-tag/ccsession', '--ask', 'Enter = auto-named; auto-named after @LIMIT@s']' timed out after 60 seconds
+____ test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores _____
+tests/unit/test_ccsession_tag.py:3396: in test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores
+    assert (status, stdout) == (130, b"")
+E   AssertionError: assert (0, b'some name\n') == (130, b'')
+E     
+E     At index 0 diff: 0 != 130
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_cancels_without_starting_claude
+FAILED tests/unit/test_ccsession_tag.py::test_orca_ctrl_c_while_line_mode_is_off_restores_the_terminal
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_line_mode_is_off_exits_130_and_restores
+FAILED tests/unit/test_ccsession_tag.py::test_ask_prints_only_the_name_on_stdout
+FAILED tests/unit/test_ccsession_tag.py::test_ask_default_limit_is_30_seconds_and_shown_in_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_limit_0_waits_for_ever_and_drops_the_limit_from_the_question
+FAILED tests/unit/test_ccsession_tag.py::test_ask_hint_placeholder_follows_the_limit
+FAILED tests/unit/test_ccsession_tag.py::test_ask_ctrl_c_while_pasted_text_is_collected_exits_130_and_restores
+================ 8 failed, 500 deselected in 325.88s (0:05:25) =================
+rc=1
