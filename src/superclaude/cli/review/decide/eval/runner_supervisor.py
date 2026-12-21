@@ -472,7 +472,12 @@ class Supervisor:
                 open_dirs.append((n, path))
         for n, path in open_dirs:
             self.set_state(unit.key, n, "interrupted")
-            if (path / "stdout.jsonl").exists():
+            # A killed supervisor never renames `stdout.jsonl.part`, so a reply that arrived
+            # sits there: a non-empty partial stream counts as an arrived reply (the safe side).
+            part = path / "stdout.jsonl.part"
+            if (path / "stdout.jsonl").exists() or (
+                part.is_file() and part.stat().st_size > 0
+            ):
                 self.interrupted.append(unit.call_id(n))
                 self.departure(
                     f"{unit.call_id(n)}: a reply arrived without a completion record; "

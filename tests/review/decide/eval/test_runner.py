@@ -224,21 +224,41 @@ def test_resolve_upstream_order_ends_with_the_ccsession_gateway_variable(tmp_pat
     is not an http(s) address is skipped."""
     none = tmp_path / "none.json"  # no settings file
     with_url = tmp_path / "s.json"
-    with_url.write_text(json.dumps({"env": {"ANTHROPIC_BASE_URL": "http://settings.test/cli"}}))
+    with_url.write_text(json.dumps({"env": {"ANTHROPIC_BASE_URL": "https://settings.test/cli"}}))
     env_all = {
-        "GW_PROXY_UPSTREAM": "http://gw.test/cli",
-        "CCSESSION_GATEWAY_URL": "http://ccsession.test/cli",
-        "ANTHROPIC_BASE_URL": "http://session.test",
+        "GW_PROXY_UPSTREAM": "https://gw.test/cli",
+        "CCSESSION_GATEWAY_URL": "https://ccsession.test/cli",
+        "ANTHROPIC_BASE_URL": "https://session.test",
     }
     resolve = runner_env.resolve_upstream
-    assert resolve("http://explicit.test/cli", env_all, with_url) == "http://explicit.test/cli"
-    assert resolve(None, env_all, with_url) == "http://gw.test/cli"
+    assert resolve("https://explicit.test/cli", env_all, with_url) == "https://explicit.test/cli"
+    assert resolve(None, env_all, with_url) == "https://gw.test/cli"
     del env_all["GW_PROXY_UPSTREAM"]
-    assert resolve(None, env_all, with_url) == "http://settings.test/cli"
-    assert resolve(None, env_all, none) == "http://ccsession.test/cli"  # the new last source
+    assert resolve(None, env_all, with_url) == "https://settings.test/cli"
+    assert resolve(None, env_all, none) == "https://ccsession.test/cli"  # the new last source
     assert resolve(None, {"CCSESSION_GATEWAY_URL": "not-a-url"}, none) is None
     # the launching session's own ANTHROPIC_BASE_URL is never used
-    assert resolve(None, {"ANTHROPIC_BASE_URL": "http://session.test"}, none) is None
+    assert resolve(None, {"ANTHROPIC_BASE_URL": "https://session.test"}, none) is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://gw.test/cli", "http://10.0.0.5:8080", "http://[2001:db8::1]/x", "http://127.0.0.1.evil.test/"],
+)
+def test_resolve_upstream_refuses_cleartext_remote_addresses_without_echoing_them(tmp_path, url):
+    """Credentials and prompts never cross the network unencrypted: `http` is for loopback only."""
+    with pytest.raises(runner_env.RunnerError) as caught:
+        runner_env.resolve_upstream(url, {}, tmp_path / "none.json")
+    assert caught.value.code == "E-UPSTREAM-CLEARTEXT" and url not in str(caught.value)
+    with pytest.raises(runner_env.RunnerError):  # every source goes through the same check
+        runner_env.resolve_upstream(None, {"GW_PROXY_UPSTREAM": url}, tmp_path / "none.json")
+
+
+@pytest.mark.parametrize(
+    "url", ["http://127.0.0.1:9000", "http://localhost/x", "http://[::1]:80/", "https://gw.test/cli"]
+)
+def test_resolve_upstream_accepts_loopback_http_and_any_https(tmp_path, url):
+    assert runner_env.resolve_upstream(url, {}, tmp_path / "none.json") == url
 
 
 def test_credentials_are_never_written_and_logs_redact_them(env, tmp_path):
@@ -725,6 +745,32 @@ def test_a_reply_without_a_completion_record_is_listed_blocks_scoring_and_never_
     assert (
         env.run() == 1 and len(env.fakes.calls) == total
     )  # and again: still never re-run
+
+
+def test_a_reply_left_in_the_partial_stream_of_a_killed_supervisor_is_not_relaunched(
+    env, monkeypatch, capsys
+):
+    """SIGKILL never renames `stdout.jsonl.part`: a non-empty partial stream is an arrived reply."""
+    env.build(arms=[T1B], n_cases=2, repeats=1, proxy_slots=1)
+    real_commit = runner_supervisor.Supervisor._commit
+    boom = {"left": 1}
+
+    def commit(self, *a, **k):
+        if boom["left"]:
+            boom["left"] -= 1
+            raise Crash("killed between the reply and its completion record")
+        return real_commit(self, *a, **k)
+
+    monkeypatch.setattr(runner_supervisor.Supervisor, "_commit", commit)
+    with pytest.raises(Crash):
+        env.run()
+    crashed = env.fakes.calls[0]
+    attempt = env.root / "runs/v0-t1b" / crashed.case / "run-1/eval/attempt-1"
+    (attempt / "stdout.jsonl").rename(attempt / "stdout.jsonl.part")  # as if killed mid-launch
+    assert env.run() == 1 and "E-CALLS-OPEN" in capsys.readouterr().err
+    assert [c.case for c in env.fakes.calls].count(crashed.case) == 1  # never launched again
+    blocked = [e for e in calls.blocking_calls(env.state()) if e["case_id"] == crashed.case]
+    assert [e["state"] for e in blocked] == ["interrupted"]
 
 
 def test_a_call_folder_is_created_exclusively_and_a_unit_runs_once_at_a_time(env):

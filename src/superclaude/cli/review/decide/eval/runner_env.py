@@ -20,6 +20,7 @@ else `~/.claude/settings.json`) and passed in memory through `env_vars`. Logs re
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -31,6 +32,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from superclaude.cli.pipeline.process import ClaudeProcess
 from superclaude.cli.review.decide.eval import cases, evidence, freeze, proxy
@@ -257,8 +259,34 @@ def resolve_upstream(
         environ.get("CCSESSION_GATEWAY_URL"),
     ):
         if value and value.startswith(("http://", "https://")):
+            if not _upstream_is_safe(value):
+                raise RunnerError(
+                    "the gateway upstream is a cleartext http address that is not on this "
+                    "machine; its credentials and every prompt would cross the network "
+                    "unencrypted. Use an https address",
+                    "E-UPSTREAM-CLEARTEXT",
+                )
             return value
     return None
+
+
+def _upstream_is_safe(url: str) -> bool:
+    """True for any `https` address and for `http` only on a loopback host (never echoes the URL)."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return False
+    if parts.scheme == "https":
+        return bool(host)
+    if parts.scheme != "http" or not host:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def gateway_credentials(environ: Mapping[str, str], settings: Path) -> dict[str, str]:

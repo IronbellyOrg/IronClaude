@@ -26,7 +26,7 @@ from superclaude.cli.review.decide.eval.runner_env import Deps
 
 ROOT = "fake-freeze-root-0001"
 STAMP = "2026-12-18T10:00:00"
-UPSTREAM = "http://upstream.invalid"
+UPSTREAM = "https://upstream.invalid"
 OWNER_WORDS = "Zebra quartz owner words marker alpha bravo charlie delta echo foxtrot."
 JUDGES = [
     {"id": "J1", "model": "judge-model-1", "effort": "high"},
