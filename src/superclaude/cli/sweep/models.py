@@ -264,6 +264,13 @@ class TranscriptTail:
     # (``tail_complete`` False); None when the tail is complete or no such record lies in the
     # first TRANSCRIPT_HEAD bytes. It is the session start that ``first_record_ts`` is not.
     start_ts: datetime | None = None
+    # The real folder the session was launched in, read from the transcript's own ``cwd`` records
+    # (issue 1238): the project key is lossy (`/` and `-` both become `-`), so only this tells
+    # `worktrees/IronClaude/tools-issue-5` from `worktrees/IronClaude-tools/issue-5`. None when no
+    # record has a ``cwd`` that encodes to ``project_key`` (the transcript is then judged by key
+    # alone), and ``""`` when a ``cwd`` is present but not a usable absolute path (such a
+    # transcript is never kept and its asks are never relayed).
+    launch_folder: str | None = None
 
 
 @dataclass(frozen=True)
@@ -304,6 +311,8 @@ class SessionRow:
     # The row would have been "ask coverage unknown" but the stale rule leaves it out of ask
     # coverage: idle past the sweep window, no Orca join and not left by the join code.
     ask_coverage_excluded: bool = False
+    # The real launch folder of the transcript (``TranscriptTail.launch_folder``); None without a transcript.
+    transcript_folder: str | None = None
 
 
 @dataclass(frozen=True)

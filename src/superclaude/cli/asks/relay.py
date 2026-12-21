@@ -183,11 +183,11 @@ def own_project_keys(payload: dict) -> frozenset[str]:
     worktree folder is already removed is not in the set (read this as "for newly scanned asks":
     rows already stored are not touched).
 
-    Known limit: the key is the lossy Claude folder name (`/` and `-` both become `-`) and an ask
-    carries nothing else, so an owned child such as `worktrees/<main>/tools-issue-5` and the
-    foreign `worktrees/<main>-tools/issue-5` share one key and the foreign ask is kept. The
-    sweep's own scope filter (`sweep/probes.py`) has the same limit; only an ask that carries the
-    transcript's real folder would remove it (a change to the sweep's contract, not made here).
+    The key is the lossy Claude folder name (`/` and `-` both become `-`), so an owned child such
+    as `worktrees/<main>/tools-issue-5` and the foreign `worktrees/<main>-tools/issue-5` share
+    one key. The key set alone cannot tell them apart; an ask that carries the transcript's real
+    folder (``project_folder``, issue 1238) is also checked against the project's real folders by
+    ``_in_project``. An ask of an older sweep without ``project_folder`` is judged by its key alone.
 
     ``own_project_asks`` keeps only the asks of these keys, and ``store.observe`` closes only the
     rows of these keys (issue 1324 item a), so both read one set.
@@ -223,30 +223,56 @@ def own_project_asks(payload: dict) -> list[dict]:
     or relayed here.
     """
     own = own_project_keys(payload)
+    scope = _payload_scope(payload)
     kept = []
     for ask in payload.get("asks") or []:
         if _is_expired(ask):
             continue  # a session idle over 72 hours: listed as unanswered, never relayed or recorded
-        if _in_project(ask, own):
+        if _in_project(ask, own, scope):
             kept.append(ask)
     return kept
 
 
-def _in_project(ask: dict, own: frozenset[str]) -> bool:
+def _payload_scope(payload: dict):
+    """The sweep's project scope of the payload's root, or None when it has no root."""
+    root = _scope_root(payload)
+    return project_scope(Path(root)) if root else None
+
+
+def _in_project(ask: dict, own: frozenset[str], scope=None) -> bool:
+    """True when the ask belongs to the project.
+
+    A transcript ask needs its key in ``own``. When it also carries ``project_folder`` (the real
+    folder of its transcript, issue 1238), that folder must be an absolute path inside the project's
+    real folders: the key is lossy, so `worktrees/<main>-tools/issue-5` shares the key of the owned
+    `worktrees/<main>/tools-issue-5`. A missing ``project_folder`` (an older sweep, or no ``cwd`` in
+    the transcript) is judged by the key alone; one that is not a string is dropped.
+    """
     key = ask.get("project_key")
-    if isinstance(key, str):
-        return key in own
-    return key is None and str(ask.get("row_id", "")).startswith("orca:")
+    if not isinstance(key, str):
+        return key is None and str(ask.get("row_id", "")).startswith("orca:")
+    if key not in own:
+        return False
+    folder = ask.get("project_folder")
+    if folder is None:
+        return True
+    return (
+        isinstance(folder, str)
+        and folder.startswith("/")
+        and scope is not None
+        and scope.contains(folder)
+    )
 
 
 def expired_asks(payload: dict) -> list[str]:
     """The ids of the destination project's expired asks, in the sweep's order (issue 1452)."""
     own = own_project_keys(payload)
+    scope = _payload_scope(payload)
     return [
         ask["ask_id"]
         for ask in payload.get("asks") or []
         if _is_expired(ask)
-        and _in_project(ask, own)
+        and _in_project(ask, own, scope)
         and isinstance(ask.get("ask_id"), str)
     ]
 

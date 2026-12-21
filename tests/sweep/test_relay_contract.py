@@ -164,6 +164,7 @@ TYPES = {
     "asks[].question": lambda v: isinstance(v, str),  # store.observe, format_body
     "asks[].options": _options_ok,  # store.observe, format_body
     "asks[].project_key": lambda v: v is None or isinstance(v, str),  # own_project_asks
+    "asks[].project_folder": lambda v: v is None or isinstance(v, str),  # _in_project
     "asks[].source_path": lambda v: (
         v is None or isinstance(v, str)
     ),  # store.observe, format_body
@@ -268,6 +269,7 @@ MUTATION_CLASS = {
     "asks[].question": "fail-open",  # recorded as None; the ask is still pending
     "asks[].options": "fail-open",  # recorded as []; the ask is still pending
     "asks[].project_key": "must-fail",
+    "asks[].project_folder": "tolerated",  # issue 1238: an older sweep omits it; the key decides
     "asks[].source_path": "tolerated",  # issue 1298: read with .get; an older sweep omits it
     "asks[].quality": "tolerated",
     "asks[].repairs": "tolerated",
