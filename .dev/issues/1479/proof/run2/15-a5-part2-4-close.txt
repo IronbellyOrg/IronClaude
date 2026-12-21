@@ -1,0 +1,3 @@
+$ live-session.sh close --environment rt-staging-1478 --terminal term_a2d911b1-bbac-4d89-b4fc-122f770122f4
+LIVE closed terminal=term_a2d911b1-bbac-4d89-b4fc-122f770122f4
+exit=0

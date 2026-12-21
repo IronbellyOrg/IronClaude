@@ -1,0 +1,7 @@
+SWEEP refs/superclaude/implement/TASK-WF-workflowSource2-20261220-181924/retry/T4/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/testing/release/G01-routing-help.md
+DELETED src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh
+RESTORED tests/skills/test_release_testing_e2e_install.py
+DELETED tests/skills/test_release_testing_live_session.py
+DONE

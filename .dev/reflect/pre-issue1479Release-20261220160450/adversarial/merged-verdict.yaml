@@ -1,0 +1,32 @@
+merge_method: adversarial
+verdict: FAIL   # 12 blocking rows in the merged card
+convergence_score: 0.9167
+base_variant: reviewer-1-analyzer-sonnet
+adversarial_status: partial   # BLOCKED_BY_INVARIANTS (INV-001 HIGH unaddressed)
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/adversarial/merged-output.md
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/reviewer-cards/reviewer-2-card.yaml
+counts: {blocking: 12, medium: 7, note: 2, label_high: 5}
+findings:   # copied from merged-output.md (row, category, grade, label, evidence)
+  - {row: 1, category: Drift, grade: "Blocking (Decision)", label: HIGH, evidence: "refs/promote.md:71; test_release_testing_protocol.py:1086"}
+  - {row: 2, category: Drift, grade: "Blocking (Decision)", label: HIGH, evidence: "refs/run.md:33; test_release_testing_protocol.py:1032-1035"}
+  - {row: 3, category: Regression, grade: "Blocking (Missing)", label: HIGH, evidence: "test_release_testing_e2e_install.py:849-857; test_release_testing_build_template.py:1772-1777; G01-routing-help.md:68"}
+  - {row: 4, category: Drift, grade: "Blocking (Missing)", label: HIGH, evidence: "design.md:94; plan lines 86, 98"}
+  - {row: 5, category: Drift, grade: "Blocking (Decision)", label: MEDIUM, evidence: "plan:147; XC-cross-cutting.md:289-291, :364-366; plan:125, :136"}
+  - {row: 6, category: Drift, grade: "Blocking (Missing)", label: MEDIUM, evidence: "source.md:1; plan:125, :136, :147, :166-169"}
+  - {row: 7, category: Drift, grade: Medium, label: MEDIUM, evidence: "design.md:119; plan lines 67-68, 166"}
+  - {row: 8, category: Drift, grade: Medium, label: MEDIUM, evidence: "plan lines 121, 132, 143, 166"}
+  - {row: 9, category: Drift, grade: Note, label: LOW, evidence: "test_release_testing_step_files.py:53, :55"}
+  - {row: 10, category: Drift, grade: Note, label: LOW, evidence: "source.md:1; plan:19, :52, :56; test_release_testing_step_files.py:1008-1018; design.md:77, :84"}
+  - {row: 11, category: Drift, grade: "Blocking (Decision)", label: MEDIUM, evidence: "plan:86, :143; design.md:93; XC-cross-cutting.md:236; test_release_testing_step_files.py:55; refs/run.md:17"}
+  - {row: 12, category: Drift, grade: "Blocking (Safety)", label: HIGH, evidence: "plan:143, :132, :121, :65; design.md:46, :30; XC-cross-cutting.md:276, :285, :289; proof/typing-2.txt:28, :46"}
+  - {row: 13, category: Drift, grade: Medium, label: MEDIUM, evidence: "G07-issue-pipeline.md:147, :150; G10-eval.md:56, :59, :90, :93; G14-specialist-agents.md:19-27"}
+  - {row: 14, category: Drift, grade: "Blocking (Decision)", label: MEDIUM, evidence: "design.md:46, :30; plan:65; G07-issue-pipeline.md:158; G10-eval.md:67, :101"}
+  - {row: 15, category: Drift, grade: "Blocking (Missing)", label: MEDIUM, evidence: "G01-routing-help.md:152-156; D05:168, :171; G09-swarm.md:161; D14:13, :407; D09:441, :466; plan:15, :21, :67"}
+  - {row: 16, category: Drift, grade: "Blocking (Decision)", label: MEDIUM, evidence: "SKILL.md:104; plan:86, :89-91, :101, :111, :143"}
+  - {row: 17, category: Drift, grade: Medium, label: MEDIUM, evidence: "common.sh:427-442; refs/run.md:12, :17; plan:24, :30, :86, :111"}
+  - {row: 18, category: Regression, grade: "Blocking (Decision)", label: MEDIUM, evidence: "test_release_testing_file_tests.py:887, :1288, :1335, :1348, :1363, :1365, :1484-1486, :1529-1533"}
+  - {row: 19, category: Drift, grade: Medium, label: MEDIUM, evidence: "refs/helpers.md:36; design.md:30, :95; G15-freshness-hooks.md:261, :287; D09:454, :476, :493-497"}
+  - {row: 20, category: Drift, grade: Medium, label: MEDIUM, evidence: "design.md:49, :62, :95; plan:21, :22, :64, :68-69, :71"}
+  - {row: 21, category: Drift, grade: Medium, label: LOW, evidence: "test_release_testing_protocol.py:135-140, :596, :608; test_release_testing_promote.py:448, :469-477; plan:74"}

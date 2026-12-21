@@ -4,6 +4,16 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: release testing runs the live-session tests itself (issue 1479)
+
+- The Coder test workspace moves to the candidate's template version with no person step: `scripts/live-session.sh ready` reads the installed commit, runs `coder update --template-version` only when it differs from the staging head, and restarts the port forward when the paired Orca server stops answering. The template's active version is never changed.
+- Live entries run in Orca terminal sessions through the same script (`setup`, `check`, `open`, `send`, `close`). A second line of an entry is typed with `send` only into a session release testing opened for that entry. `G01` Step 8 and `G17` Step 14 run in a shell, because they set the environment Claude starts with.
+- One test issue per group now holds all its tiers (31 for the current catalogue), and the Tier C part runs on the test workspace after `LIVE ready`. A `[PERSON]` step is reported as not run, listed in `human_open`, and never holds the verdict.
+- `G01` Step 13 and `G06` Step 5 run against local scratch repositories with a stand-in `gh`, so they need no person and no real repository. Row A5 Parts 2 and 3 switch the codegraph start hook off and save the tree hash right before the Part 3 session.
+
+### Removed: the separate live test issues and the owner waiver route for live tests (issue 1479)
+
+- The `GnnC` test issues (one per group with a Tier C step), the stand-in install for live parts, and the owner waiver that let a candidate pass without its live tests are gone. A candidate with no test workspace on the staging head leaves its live rows without a result.
 ### New: a fast release testing path that runs only the safety tests (issue 1550)
 
 - `/sc:release-testing --fast` files, runs and counts only the catalogue rows whose safety column is yes.

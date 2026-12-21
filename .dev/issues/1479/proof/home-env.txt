@@ -1,0 +1,53 @@
+$ coder ssh clay/rt-staging-1478 -- (make /tmp/rt-home-1479 with an empty home and settings env HOME)
+{"env":{"HOME":"/tmp/rt-home-1479/home","SUPERCLAUDE_CODEGRAPH_AUTOINIT":"0"}}
+exit=0
+$ orca repo add --path /tmp/rt-home-1479/plain --kind folder --environment rt-staging-1478 --json | jq .ok
+{"ok":true,"path":"/tmp/rt-home-1479/plain"}
+$ orca agent launch --agent claude --worktree path:/tmp/rt-home-1479/plain --surface terminal --environment rt-staging-1478 --json --prompt '<probe line>'
+{"ok":true,"kind":"terminal","handle":"term_710175b3-798a-4105-9c3e-98ed4622798d"}
+$ orca terminal wait --terminal term_710175b3-798a-4105-9c3e-98ed4622798d --for tui-idle --timeout-ms 240000 --environment rt-staging-1478 --json
+{"ok":true,"r":{"wait":{"handle":"term_710175b3-798a-4105-9c3e-98ed4622798d","condition":"tui-idle","satisfied":true,"status":"running","exitCode":null}}}
+$ orca terminal read --terminal term_710175b3-798a-4105-9c3e-98ed4622798d --screen --environment rt-staging-1478
+cursor: 538
+oldest cursor: 0
+latest cursor: 538
+
+  .cache
+  .claude
+  .claude.json
+  .claude.json.pre-1478
+  .codegraph
+  .codex
+  .config
+  .cursor-server
+  .env
+  .gitconfig
+  .local
+  .npm
+  .orca
+  .pi
+  .profile
+  .ssh
+  .understand-anything
+  .vscode-insiders-server
+  .vscode-server
+  .vscodium-server
+  .windsurf-server
+  workspaces
+  zellij-cheatsheet.md
+  guide-found
+  ┌────────┬────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                   Result                                   │
+  ├────────┼────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Ran the command. The guide file /home/coder/.claude/HOW-WE-WORK.md exists. │
+  ├────────┼────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ None.                                                                      │
+  └────────┴────────────────────────────────────────────────────────────────────────────┘
+✻ Cogitated for 7s · done 4:47 PM
+───────────────────────────────────────────────────────────────────────────── plain-run-this-one-bash-1220-164656-67fa ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+$ orca terminal close --terminal term_710175b3-798a-4105-9c3e-98ed4622798d --environment rt-staging-1478 --json
+{"ok":true}
+Result: HOME set in <folder>/.claude/settings.local.json env does NOT reach the session's Bash tool: it printed the real home (/home/coder) and guide-found.

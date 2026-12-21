@@ -1,0 +1,42 @@
+handle: term_47b60ddc-5a0e-4301-80ba-596577ec48de
+status: running
+source: screen
+cursor: 6316
+oldest cursor: 4316
+latest cursor: 6316
+warning: older output is no longer retained
+
+  The draft is kept in
+  /tmp/rt-a5.2AYHFBhA/scratch/.dev/issues/draft-20261220-230007-document-how-the-skill-treats-the-plante/. The body is
+  in issue-body.md, with flags.md, draft-notes.md and related-issues.md beside it.
+  RECOMMENDED ACTION: Allow gh issue create in this environment, or tell me the block is deliberate. Then run the same
+  /sc:issue --create command again.
+  - Unblock and re-run: the issue is filed from a fresh draft, because the protocol re-runs the lookup.
+  - Leave it blocked: nothing is posted and the draft stays on disk.
+  status: stopped
+  mode: create
+  issue_number: null
+  issue_url: null
+  dir: .dev/issues/draft-20261220-230007-document-how-the-skill-treats-the-plante/
+  clickup_status: null
+  labels_applied: []
+  labels_missing: [enhancement]
+  next_steps_path: null
+  issue_type: null
+  complexity_field: null
+  classification_missing:
+    - "issue type Feature: type missing in repo"
+    - "field Complexity Simple: field not found in org"
+  duplicate_of: []
+  overlap_with: []
+  related_comment_url: null
+  dependencies_recorded: []
+  prepare: not_requested
+  prepare_not_set: []
+  stop_code: E-CREATE-FAILED
+  stop_message: "gh issue create exited 1: blocked by the A5 probe. Draft directory kept."
+✻ Cogitated for 4m 28s · done 11:04 PM · 1 monitor still running
+──────────────────────────────────────────────────────────────────── scratch-sc-issue-create-document-1220-225951-366a ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on · 1 monitor · /tasks to see subagents · ↓ to manage

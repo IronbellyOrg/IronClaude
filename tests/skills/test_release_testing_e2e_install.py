@@ -850,6 +850,7 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts(
         "build-template.sh",
         "common.sh",
         "file-tests.sh",
+        "live-session.sh",
         "preflight.sh",
         "promote.sh",
         "record.sh",

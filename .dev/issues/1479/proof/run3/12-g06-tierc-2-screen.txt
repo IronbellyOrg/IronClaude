@@ -1,0 +1,36 @@
+handle: term_02fc5b62-ef8e-468d-b528-890dd710a49a
+status: running
+source: screen
+cursor: 729
+oldest cursor: 0
+latest cursor: 729
+
+● Skill(sc:pr-submit-protocol)
+  ⎿  Loaded skill · 12 tools allowed
+● I'll check the repo state first, since no head, title or PR number was given.
+● Bash(git remote -v && git branch -a && git log --oneline -5 && git status --short | head)
+  ⎿  * master
+     dea7be7 fixture
+● ┌────────┬───────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                            Result                                             │
+  ├────────┼───────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Checked the repo: branch master, one commit (dea7be7 fixture), clean tree, no other branches. │
+  ├────────┼───────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ Add a remote and a feature branch, then re-run with the PR details.                           │
+  └────────┴───────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: I did not open a PR, because nothing here can be opened as one. The command also gave no --head, --title, --body
+  or --pr <N>, and the protocol requires one of those.
+  WHY: git remote -v printed nothing, so there is no origin. That means no target repo to resolve, and gh pr create
+  --repo <owner/repo> has nowhere to go. There is also only master, with no feature branch ahead of the base branch
+  main, so there would be no changes to put in a PR.
+  RECOMMENDED ACTION:
+  1. Add the remote: git remote add origin <url>.
+  2. Create and push a feature branch with your commits.
+  3. Re-run: /sc:pr-submit --monitor 0 --max-rounds 7 --head <branch> --base main --title "..." --body "...".
+  With --monitor 0 the run only opens the PR and does not start the review monitor. --max-rounds 7 has no effect at that
+  level, and 7 is also above the hard cap of 6, so the run would reject it at --monitor 1 or higher.
+✻ Worked for 11s · done 10:58 PM
+─────────────────────────────────────────────────────────────── rt-g06c-2kf8LEd8-sc-pr-submit-monitor-1220-225830-06cf ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

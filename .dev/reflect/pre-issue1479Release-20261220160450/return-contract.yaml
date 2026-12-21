@@ -1,0 +1,125 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/audit.log
+confidence_calibrated: 0.76
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null
+coverage_pct_union: 0.8333
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-002, INF-003, INF-018]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 (not applicable in pre mode)
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 19, regression: 2}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reachability_gate_ran: false
+reachability_ledger_path: null
+reachability_requirements_scanned: 0
+reachability_unreachable: 0
+reachability_unproven: 0
+reachability_real_boot_ran: false
+reachability_skip_reason: null
+reuse_sweep_ran: false
+reuse_audit_path: null
+
+# Input integrity
+input_sha256:
+  tasklist: 758fc6bd4c30c69edf88fd38cc39c586d1ae480216914170a4224b46d12cab17
+  spec: c61dd2e7b1bc27edc677e7986885459e719933c4860dcb079ae089651ca79e7a
+input_tree_sha256: 66cb24bb476155cd49fd99ad153d6ef0074bdd601bacc60e5f05f14523432a90
+input_tree_file_count: 21
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 152
+citations_revalidated: 151
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-issue1479Release-20261220160450/adversarial/adversarial
+adversarial_convergence_score: 0.9167
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 12, label_high: 5, medium: 7, note: 2}
+
+# Flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: true
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+# Promotion (UC-2 only)
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "gateway cell (T3Model01 set), rule D4"
+  memory_retention_actions: 0
+  zero_drop_flag: false

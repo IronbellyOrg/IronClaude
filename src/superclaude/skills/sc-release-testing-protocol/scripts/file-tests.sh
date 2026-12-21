@@ -67,6 +67,9 @@
 #   catalogue is malformed (bad_catalogue) or expands to more than 100 rows (too_many_rows),
 #   when the parent is not an open candidate parent of the login (no_parent), and when the
 #   issue type Test, the label enhancement or the helper is missing.
+#   Expansion: a group row Gnn becomes one row with the Tier A and B entries of its step file,
+#   then its Tier C entries; its Runner is live when the step file at X has a '#### ' entry under
+#   '### Tier C', else agent. Every other row is taken as it is, with
 #   Fast parent (the mode line of open): only the catalogue rows whose safety is yes are filed,
 #   set and counted (select_rows in common.sh), so a rerun or a resume files the same rows. A
 #   sub-issue of the login that already holds the row marker of a row whose safety is not yes
@@ -95,7 +98,7 @@
 #   number,author'); none: the words 'none found' and one WARN line.
 # Output  : rows prints, one stdout line each, in this order:
 #   WARN promotion_pr: ...                    only when no promotion pull request was found
-#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order (Gnn before GnnC)
+#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order
 #   orphan <id> #<n>: ...                     zero or more
 #   SET <id> #<n> ok | UNSET <id> #<n> <item>: <reason>   one SET or one or more UNSET per row
 #   ROWS filed=<a> exists=<b> orphan=<c> unset=<d>        always the last line (unset counts

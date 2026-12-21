@@ -1,0 +1,15 @@
+$ coder start clay/rt-staging-1478 --template-version stg-85cb8f4683c3-50503702027-1 --yes   (workspace already running)
+=== ✔ Starting workspace [2414ms]
+==> ⧗ Cleaning Up
+=== ✔ Cleaning Up [12ms]
+
+The rt-staging-1478 workspace has been started at Dec 20 15:53:35!
+exit=0
+$ coder update clay/rt-staging-1478 --template-version stg-85cb8f4683c3-50503702027-1 -y   (already on that version)
+Output: docker_container.workspace: Creating...
+Output: docker_container.workspace: Creation complete after 1s [id=e93892210a8f85a8b16875230f38886ab00f9ff5d541eea10a1f413347431267]
+Output: Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+Output: Outputs: 0
+Output: 
+exit=0
+  clay/rt-staging-1478  VSCode-AIDev02-Staging  Started  false    <1m         stg-85cb8f4683c3-50503702027-1    true                 1d           

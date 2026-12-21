@@ -1,0 +1,3 @@
+$ live-session.sh send --environment rt-staging-1478 --terminal term_d4ab1bfe-d0fd-4329-af6d-f506e0e852a1 --line '/exit' --out 09-step8-screen-6.txt
+LIVE exited terminal=term_d4ab1bfe-d0fd-4329-af6d-f506e0e852a1 screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run2/09-step8-screen-6.txt
+exit=1

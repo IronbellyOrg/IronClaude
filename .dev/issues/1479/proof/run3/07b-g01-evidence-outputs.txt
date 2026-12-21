@@ -1,0 +1,47 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-evid-outputs.sh   # the output files of the G01 scripted tiers, read against the step's expected results
+--- A-001.out
+BASH_INSPECTION_POLICY.md BUSINESS_PANEL_EXAMPLES.md BUSINESS_SYMBOLS.md CLAUDE.md CODEGRAPH.md HOW-WE-WORK.md ISSUE-BACKLOG.md ISSUE-FULL.md ISSUE-HANDOFF.md ISSUE-STANDARD.md ISSUE-TIERS.md PRINCIPLES.md RESEARCH_CONFIG.md RULES.md WORKER-CONTRACT.md 
+15
+45
+Core: 15 available, 15 installed
+Commands: 45 available, 45 installed
+7
+--- A-002.out
+exit=0
+1
+1
+guide exit=0
+3
+--- A-003.out
+exit=0
+1
+1
+files done
+--- A-004.out
+T=/tmp/rt-g01.hZz9fPFU
+recommend help exit=0
+recommend cache get help exit=0
+recommend cache put help exit=0
+recommend dispatch help exit=0
+recommend eval plugin help exit=0
+recommend eval run help exit=0
+recommend telemetry append help exit=0
+[recommend cache get] No row for key 'nokey'
+exit=1
+{"outcome": "miss", "cache_result": "miss_no_key", "miss_reason": "miss_no_key", "recommendation": null, "best_model_hint": null, "candidate": null, "needs_cold_path": true}
+exit=0
+--- A.shell.out
+--- install.out (last 6 lines)
+.local/bin: 64951f50c1351838
+claude core files: 1a8f0c47a29c64cd
+pipx: 
+REAL_HOME_UNCHANGED
+kept: /tmp/rt-install.g0xzDEyF (the caller uses the install; remove it with its literal path)
+RESULT: GREEN
+--- rc files
+0
+0
+0
+0
+LIVE check exit=0
+exit=0

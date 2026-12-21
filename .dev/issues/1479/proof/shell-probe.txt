@@ -1,0 +1,43 @@
+$ orca terminal create --worktree path:/tmp/rt-probe-1479 --command 'echo shell-ready' --environment rt-staging-1478 --json
+{
+  "id": "0c2dcf49-6230-476c-a728-54adf725b3f8",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 5175,
+      "handle": "term_82ef4fb6-58be-4319-be65-09b91820be70",
+      "tabId": "d9739cf1-7fe5-407c-abc5-c1a6b4dad3cd",
+      "paneKey": "d9739cf1-7fe5-407c-abc5-c1a6b4dad3cd:76f9b0db-b1c5-4902-a8e1-036bd24a550c",
+      "ptyId": "1318df56-5e63-48dc-ae9a-9600a4fc9389::/tmp/rt-probe-1479@@2cc2a297",
+      "worktreeId": "1318df56-5e63-48dc-ae9a-9600a4fc9389::/tmp/rt-probe-1479",
+      "title": null,
+      "executionHostId": "local",
+      "incarnationId": "0b438d68-82fe-4a85-9a07-23129d2b3741",
+      "hostPlatform": "linux",
+      "surface": "background"
+    }
+  },
+  "_meta": {
+    "runtimeId": "52098146-ec5e-4bdc-b0bf-cdd7ce65c621"
+  }
+}
+handle=term_82ef4fb6-58be-4319-be65-09b91820be70
+$ orca terminal wait --terminal term_82ef4fb6-58be-4319-be65-09b91820be70 --for tui-idle --timeout-ms 20000 --environment rt-staging-1478 --json
+{
+  "id": "520693fc-631f-4692-b16a-f20987b21277",
+  "ok": false,
+  "error": {
+    "code": "timeout",
+    "message": "timeout"
+  },
+  "_meta": {
+    "runtimeId": "52098146-ec5e-4bdc-b0bf-cdd7ce65c621"
+  }
+}
+exit=1 waited=20s
+
+aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary
+/tmp/rt-probe-1479 > echo shell-ready
+shell-ready
+/tmp/rt-probe-1479 >
+{"close":{"handle":"term_82ef4fb6-58be-4319-be65-09b91820be70","tabId":"d9739cf1-7fe5-407c-abc5-c1a6b4dad3cd","ptyKilled":true}}

@@ -1,0 +1,277 @@
+$ live-session.sh ready --workspace clay/rt-staging-1478 --environment rt-staging-1478 --head 85cb8f4683c3ce3a127635eb722e82a5af2fd3c6 --version stg-85cb8f4683c3-50503702027-1
+=== ✔ Queued [0ms]
+==> ⧗ Running
+==> ⧗ Running
+=== ✔ Running [30ms]
+==> ⧗ Setting up
+=== ✔ Setting up [95ms]
+==> ⧗ Initializing Terraform Directory
+2026-12-20 22:51:05.490Z Initializing the backend...
+2026-12-20 22:51:05.491Z Initializing modules...
+2026-12-20 22:51:05.494Z - test_slug in image/catalogue/test-slug
+2026-12-20 22:51:05.494Z - claude_code in image/catalogue/claude-code
+2026-12-20 22:51:05.495Z - vibe_kanban in image/catalogue/vibe-kanban
+2026-12-20 22:51:05.496Z - bmad in image/catalogue/bmad
+2026-12-20 22:51:05.497Z - orca in image/catalogue/orca
+2026-12-20 22:51:05.497Z - ironclaude in image/catalogue/ironclaude
+2026-12-20 22:51:05.498Z - mcp_bundle_core in image/catalogue/mcp-bundle-core
+2026-12-20 22:51:05.505Z Initializing provider plugins...
+2026-12-20 22:51:05.505Z coder/coder: Reusing version 2.17.0 from the dependency lock file
+2026-12-20 22:51:05.566Z kreuzwerker/docker: Reusing version 3.9.0 from the dependency lock file
+2026-12-20 22:51:05.602Z coder/coder v2.17.0: Using from the shared cache directory
+2026-12-20 22:51:05.674Z kreuzwerker/docker v3.9.0: Using from the shared cache directory
+2026-12-20 22:51:05.765Z Terraform has been successfully initialized!
+2026-12-20 22:51:05.765Z You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+=== ✔ Initializing Terraform Directory [357ms]
+==> ⧗ Planning Infrastructure
+2026-12-20 22:51:06.190Z data.coder_workspace.me: Refreshing...
+2026-12-20 22:51:06.190Z data.coder_provisioner.me: Refreshing...
+2026-12-20 22:51:06.190Z data.coder_parameter.repo_url: Refreshing...
+2026-12-20 22:51:06.190Z data.coder_workspace_owner.me: Refreshing...
+2026-12-20 22:51:06.192Z data.coder_parameter.profile: Refreshing...
+2026-12-20 22:51:06.192Z data.coder_parameter.runtime: Refreshing...
+2026-12-20 22:51:06.193Z data.coder_provisioner.me: Refresh complete after 0s [id=32ab3e26-eba6-48e7-9a5e-4f05c58edf1f]
+2026-12-20 22:51:06.193Z data.coder_workspace_owner.me: Refresh complete after 0s [id=2579e355-f275-49f5-94e7-fdcc6150d57b]
+2026-12-20 22:51:06.194Z data.coder_workspace.me: Refresh complete after 0s [id=bf64200b-4aa5-41c0-8c62-a2783a645391]
+2026-12-20 22:51:06.194Z data.coder_parameter.repo_url: Refresh complete after 0s [id=746aa6bd-c78b-4089-8380-f7cae579c1ce]
+2026-12-20 22:51:06.194Z data.coder_parameter.runtime: Refresh complete after 0s [id=1c6ead35-f294-4a66-8742-42a1bf4797f7]
+2026-12-20 22:51:06.195Z data.coder_parameter.profile: Refresh complete after 0s [id=99fa02ca-97b1-45bb-a131-a7bff9323d28]
+2026-12-20 22:51:06.196Z docker_volume.workspace: Refreshing state... [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-workspace]
+2026-12-20 22:51:06.196Z docker_volume.docker_data: Refreshing state... [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-docker-data-sysbox-runc]
+2026-12-20 22:51:06.197Z docker_volume.home: Refreshing state... [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-home]
+2026-12-20 22:51:06.198Z docker_image.workspace: Refreshing state... [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+2026-12-20 22:51:06.199Z coder_agent.main: Refreshing state... [id=2829b329-1b7c-4c05-be65-3ab89babf907]
+2026-12-20 22:51:06.203Z coder_agent.main: Refresh complete [id=2829b329-1b7c-4c05-be65-3ab89babf907]
+2026-12-20 22:51:06.207Z docker_volume.home: Refresh complete [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-home]
+2026-12-20 22:51:06.207Z docker_volume.docker_data: Refresh complete [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-docker-data-sysbox-runc]
+2026-12-20 22:51:06.207Z docker_volume.workspace: Refresh complete [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-workspace]
+2026-12-20 22:51:06.209Z coder_env.repo_url: Refreshing state... [id=55825e39-5595-486d-86fd-0ea7700a323c]
+2026-12-20 22:51:06.211Z coder_env.jev_api_url: Refreshing state... [id=a49c022c-2215-4380-9655-e5e9f150f7d1]
+2026-12-20 22:51:06.211Z coder_env.workspace_owner_roles: Refreshing state... [id=8e6d7714-2371-4d4b-b331-b047e372c581]
+2026-12-20 22:51:06.212Z coder_env.codex_base_url: Refreshing state... [id=b3602522-a605-4630-8299-d689b0d229fc]
+2026-12-20 22:51:06.212Z coder_env.aidev_profile: Refreshing state... [id=c683cbf6-845e-40b0-a6b9-c177aadfe624]
+2026-12-20 22:51:06.212Z coder_env.repo_url: Refresh complete [id=55825e39-5595-486d-86fd-0ea7700a323c]
+2026-12-20 22:51:06.212Z coder_script.bmad_first_use_stub[0]: Refreshing state... [id=f1c6bd2d-f634-4822-9032-12c33daab2eb]
+2026-12-20 22:51:06.213Z coder_script.code_server: Refreshing state... [id=4fc671dc-0ae0-416d-9a6f-017044c1e47a]
+2026-12-20 22:51:06.213Z coder_env.workspace_owner_roles: Refresh complete [id=8e6d7714-2371-4d4b-b331-b047e372c581]
+2026-12-20 22:51:06.213Z coder_env.workspace_owner_name: Refreshing state... [id=1a891a94-d387-4a6e-9396-9fd4aa6e032f]
+2026-12-20 22:51:06.213Z coder_env.jev_api_url: Refresh complete [id=a49c022c-2215-4380-9655-e5e9f150f7d1]
+2026-12-20 22:51:06.215Z coder_app.code_server: Refreshing state... [id=43971c6f-644b-42a7-9239-b3d81471fc4b]
+2026-12-20 22:51:06.215Z coder_script.bmad_first_use_stub[0]: Refresh complete [id=f1c6bd2d-f634-4822-9032-12c33daab2eb]
+2026-12-20 22:51:06.215Z coder_env.workspace_owner_name: Refresh complete [id=1a891a94-d387-4a6e-9396-9fd4aa6e032f]
+2026-12-20 22:51:06.215Z coder_env.codex_base_url: Refresh complete [id=b3602522-a605-4630-8299-d689b0d229fc]
+2026-12-20 22:51:06.215Z coder_script.code_server: Refresh complete [id=4fc671dc-0ae0-416d-9a6f-017044c1e47a]
+2026-12-20 22:51:06.215Z coder_env.aidev_profile: Refresh complete [id=c683cbf6-845e-40b0-a6b9-c177aadfe624]
+2026-12-20 22:51:06.217Z coder_app.code_server: Refresh complete [id=43971c6f-644b-42a7-9239-b3d81471fc4b]
+2026-12-20 22:51:06.220Z coder_script.orca_retirement: Refreshing state... [id=bc8ad422-376c-4711-9c94-ba798caff23e]
+2026-12-20 22:51:06.221Z coder_env.openai_base_url: Refreshing state... [id=86ab76e4-5de5-4b5d-a040-e6089fefb9f1]
+2026-12-20 22:51:06.221Z coder_env.anthropic_base_url: Refreshing state... [id=a00622cc-4eb9-4488-bc58-5f71bbc9da6a]
+2026-12-20 22:51:06.222Z coder_script.orca_retirement: Refresh complete [id=bc8ad422-376c-4711-9c94-ba798caff23e]
+2026-12-20 22:51:06.222Z coder_env.openai_base_url: Refresh complete [id=86ab76e4-5de5-4b5d-a040-e6089fefb9f1]
+2026-12-20 22:51:06.223Z module.orca[0].coder_script.orca: Refreshing state... [id=719f1d4f-8c56-4c81-a852-e4656d0275a1]
+2026-12-20 22:51:06.223Z module.orca[0].coder_app.orca: Refreshing state... [id=33bf9138-0623-4440-a798-a16727ed54c3]
+2026-12-20 22:51:06.223Z coder_env.anthropic_base_url: Refresh complete [id=a00622cc-4eb9-4488-bc58-5f71bbc9da6a]
+2026-12-20 22:51:06.224Z module.orca[0].coder_app.orca_pair: Refreshing state... [id=91df5f4b-2369-4534-bfa3-5103f72f1701]
+2026-12-20 22:51:06.224Z coder_script.central_defaults_restore: Refreshing state... [id=93961485-523a-46d4-a622-d0e5cba57881]
+2026-12-20 22:51:06.224Z module.orca[0].coder_script.orca_stop: Refreshing state... [id=f8b6d826-8826-44bc-a943-333c939cf8e8]
+2026-12-20 22:51:06.225Z coder_script.startup: Refreshing state... [id=60b68566-cb18-4be7-8f4f-e84a085d9414]
+2026-12-20 22:51:06.225Z module.orca[0].coder_script.orca: Refresh complete [id=719f1d4f-8c56-4c81-a852-e4656d0275a1]
+2026-12-20 22:51:06.226Z coder_script.central_defaults_restore: Refresh complete [id=93961485-523a-46d4-a622-d0e5cba57881]
+2026-12-20 22:51:06.226Z module.orca[0].coder_app.orca_pair: Refresh complete [id=91df5f4b-2369-4534-bfa3-5103f72f1701]
+2026-12-20 22:51:06.226Z module.orca[0].coder_app.orca: Refresh complete [id=33bf9138-0623-4440-a798-a16727ed54c3]
+2026-12-20 22:51:06.227Z module.orca[0].coder_script.orca_stop: Refresh complete [id=f8b6d826-8826-44bc-a943-333c939cf8e8]
+2026-12-20 22:51:06.227Z coder_script.startup: Refresh complete [id=60b68566-cb18-4be7-8f4f-e84a085d9414]
+2026-12-20 22:51:06.228Z module.claude_code[0].coder_app.claude-code: Refreshing state... [id=c07d6dd5-fbb1-4ce7-af2e-e2124ebe7954]
+2026-12-20 22:51:06.231Z module.claude_code[0].coder_app.claude-code: Refresh complete [id=c07d6dd5-fbb1-4ce7-af2e-e2124ebe7954]
+2026-12-20 22:51:06.240Z docker_image.workspace: Refresh complete [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+2026-12-20 22:51:06.254Z docker_container.workspace: Refreshing state... [id=37688ed654cfb5bf16a4b87e9793b408dd038fa87b0f7313d29740bf23ece18a]
+2026-12-20 22:51:06.368Z docker_container.workspace: Refresh complete [id=37688ed654cfb5bf16a4b87e9793b408dd038fa87b0f7313d29740bf23ece18a]
+2026-12-20 22:51:06.408Z docker_image.workspace: Drift detected (update)
+2026-12-20 22:51:06.408Z docker_container.workspace: Drift detected (update)
+2026-12-20 22:51:06.408Z coder_agent.main: Drift detected (update)
+2026-12-20 22:51:06.408Z docker_container.workspace: Plan to replace
+2026-12-20 22:51:06.409Z Plan: 1 to add, 0 to change, 1 to destroy.
+2026-12-20 22:51:06.655Z Resource replacements:
+2026-12-20 22:51:06.655Z   -/+ docker_container.workspace (replace)
+2026-12-20 22:51:06.655Z       ~ env: (sensitive value) -> (sensitive value) (forces replacement)
+=== ✔ Planning Infrastructure [836ms]
+==> ⧗ Stopping workspace
+2026-12-20 22:51:06.734Z Terraform 1.17.2
+2026-12-20 22:51:06.928Z docker_container.workspace: Plan to replace
+2026-12-20 22:51:07.017Z docker_container.workspace: Destroying... [id=37688ed654cfb5bf16a4b87e9793b408dd038fa87b0f7313d29740bf23ece18a]
+2026-12-20 22:51:07.801Z docker_container.workspace: Destruction complete after 1s
+2026-12-20 22:51:07.820Z docker_container.workspace: Creating...
+2026-12-20 22:51:08.324Z docker_container.workspace: Creation complete after 0s [id=f6ceb9f6456f0de9a073527cd0c74c79a561a6dfe5ba5e360f5876515d877321]
+2026-12-20 22:51:08.339Z Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+2026-12-20 22:51:08.339Z Outputs: 0
+=== ✔ Stopping workspace [2246ms]
+==> ⧗ Cleaning Up
+=== ✔ Cleaning Up [14ms]
+Parameter "runtime" is not mutable, and cannot be customized after workspace creation.
+Planning workspace...
+=== ✔ Queued [0ms]
+==> ⧗ Running
+==> ⧗ Running
+=== ✔ Running [13ms]
+==> ⧗ Setting up
+=== ✔ Setting up [95ms]
+==> ⧗ Initializing Terraform Directory
+=== ✔ Initializing Terraform Directory [333ms]
+==> ⧗ Detecting persistent resources
+=== ✔ Detecting persistent resources [1136ms]
+==> ⧗ Cleaning Up
+=== ✔ Cleaning Up [12ms]
+┌────────────────────────────────────────────────────────────────┐
+│ Workspace Preview                                              │
+├────────────────────────────────────────────────────────────────┤
+│ RESOURCE                         ACCESS                        │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.aidev_profile                                        │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.anthropic_base_url                                   │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.codex_base_url                                       │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.workspace_owner_roles                                │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.workspace_owner_name                                 │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.jev_api_url                                          │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.openai_base_url                                      │
+├────────────────────────────────────────────────────────────────┤
+│ coder_env.repo_url                                             │
+├────────────────────────────────────────────────────────────────┤
+│ docker_container.workspace                                     │
+│ └─ main (linux, amd64)           coder ssh rt-staging-1478     │
+├────────────────────────────────────────────────────────────────┤
+│ docker_image.workspace                                         │
+├────────────────────────────────────────────────────────────────┤
+│ docker_volume.workspace                                        │
+├────────────────────────────────────────────────────────────────┤
+│ docker_volume.home                                             │
+├────────────────────────────────────────────────────────────────┤
+│ docker_volume.docker_data                                      │
+└────────────────────────────────────────────────────────────────┘
+Output: 
+Output: Terraform 1.17.2
+Output: Initializing the backend...
+Output: Initializing modules...
+Output: - ironclaude in image/catalogue/ironclaude
+Output: - orca in image/catalogue/orca
+Output: - mcp_bundle_core in image/catalogue/mcp-bundle-core
+Output: - bmad in image/catalogue/bmad
+Output: - test_slug in image/catalogue/test-slug
+Output: - claude_code in image/catalogue/claude-code
+Output: - vibe_kanban in image/catalogue/vibe-kanban
+Output: Initializing provider plugins...
+Output: coder/coder: Reusing version 2.17.0 from the dependency lock file
+Output: kreuzwerker/docker: Reusing version 3.9.0 from the dependency lock file
+Output: coder/coder v2.17.0: Using from the shared cache directory
+Output: kreuzwerker/docker v3.9.0: Using from the shared cache directory
+Output: Terraform has been successfully initialized!
+Output: You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+Output: Terraform 1.17.2
+Output: data.coder_parameter.profile: Refreshing...
+Output: data.coder_provisioner.me: Refreshing...
+Output: data.coder_parameter.repo_url: Refreshing...
+Output: data.coder_workspace_owner.me: Refreshing...
+Output: data.coder_workspace.me: Refreshing...
+Output: data.coder_parameter.runtime: Refreshing...
+Output: data.coder_provisioner.me: Refresh complete after 0s [id=7af7b129-22bf-4982-a530-ab7f0da0aaff]
+Output: data.coder_workspace.me: Refresh complete after 0s [id=bf64200b-4aa5-41c0-8c62-a2783a645391]
+Output: data.coder_workspace_owner.me: Refresh complete after 0s [id=2579e355-f275-49f5-94e7-fdcc6150d57b]
+Output: data.coder_parameter.repo_url: Refresh complete after 0s [id=72b1b301-511f-41c8-a241-15cda52028b2]
+Output: data.coder_parameter.runtime: Refresh complete after 0s [id=f8dec54c-186d-4de2-958d-ddebf479b533]
+Output: data.coder_parameter.profile: Refresh complete after 0s [id=aa4fbe29-b619-46c0-9e14-03f9549176d2]
+Output: docker_volume.workspace: Refreshing state... [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-workspace]
+Output: docker_volume.home: Refreshing state... [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-home]
+Output: docker_volume.docker_data: Refreshing state... [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-docker-data-sysbox-runc]
+Output: docker_image.workspace: Refreshing state... [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+Output: coder_agent.main: Refreshing state... [id=2829b329-1b7c-4c05-be65-3ab89babf907]
+Output: coder_agent.main: Refresh complete [id=2829b329-1b7c-4c05-be65-3ab89babf907]
+Output: docker_volume.workspace: Refresh complete [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-workspace]
+Output: docker_volume.docker_data: Refresh complete [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-docker-data-sysbox-runc]
+Output: docker_volume.home: Refresh complete [id=coder-bf64200b-4aa5-41c0-8c62-a2783a645391-home]
+Output: coder_env.codex_base_url: Refreshing state... [id=b3602522-a605-4630-8299-d689b0d229fc]
+Output: coder_env.anthropic_base_url: Refreshing state... [id=a00622cc-4eb9-4488-bc58-5f71bbc9da6a]
+Output: coder_env.jev_api_url: Refreshing state... [id=a49c022c-2215-4380-9655-e5e9f150f7d1]
+Output: coder_env.openai_base_url: Refreshing state... [id=86ab76e4-5de5-4b5d-a040-e6089fefb9f1]
+Output: coder_script.central_defaults_restore: Refreshing state... [id=93961485-523a-46d4-a622-d0e5cba57881]
+Output: coder_env.codex_base_url: Refresh complete [id=b3602522-a605-4630-8299-d689b0d229fc]
+Output: coder_script.central_defaults_restore: Refresh complete [id=93961485-523a-46d4-a622-d0e5cba57881]
+Output: coder_env.anthropic_base_url: Refresh complete [id=a00622cc-4eb9-4488-bc58-5f71bbc9da6a]
+Output: coder_env.repo_url: Refreshing state... [id=55825e39-5595-486d-86fd-0ea7700a323c]
+Output: coder_env.openai_base_url: Refresh complete [id=86ab76e4-5de5-4b5d-a040-e6089fefb9f1]
+Output: coder_env.jev_api_url: Refresh complete [id=a49c022c-2215-4380-9655-e5e9f150f7d1]
+Output: coder_script.startup: Refreshing state... [id=60b68566-cb18-4be7-8f4f-e84a085d9414]
+Output: coder_script.orca_retirement: Refreshing state... [id=bc8ad422-376c-4711-9c94-ba798caff23e]
+Output: coder_script.code_server: Refreshing state... [id=4fc671dc-0ae0-416d-9a6f-017044c1e47a]
+Output: coder_script.startup: Refresh complete [id=60b68566-cb18-4be7-8f4f-e84a085d9414]
+Output: coder_env.repo_url: Refresh complete [id=55825e39-5595-486d-86fd-0ea7700a323c]
+Output: coder_script.orca_retirement: Refresh complete [id=bc8ad422-376c-4711-9c94-ba798caff23e]
+Output: coder_script.code_server: Refresh complete [id=4fc671dc-0ae0-416d-9a6f-017044c1e47a]
+Output: coder_env.workspace_owner_name: Refreshing state... [id=1a891a94-d387-4a6e-9396-9fd4aa6e032f]
+Output: coder_env.aidev_profile: Refreshing state... [id=c683cbf6-845e-40b0-a6b9-c177aadfe624]
+Output: coder_env.workspace_owner_roles: Refreshing state... [id=8e6d7714-2371-4d4b-b331-b047e372c581]
+Output: coder_script.bmad_first_use_stub[0]: Refreshing state... [id=f1c6bd2d-f634-4822-9032-12c33daab2eb]
+Output: coder_env.workspace_owner_roles: Refresh complete [id=8e6d7714-2371-4d4b-b331-b047e372c581]
+Output: coder_env.workspace_owner_name: Refresh complete [id=1a891a94-d387-4a6e-9396-9fd4aa6e032f]
+Output: coder_env.aidev_profile: Refresh complete [id=c683cbf6-845e-40b0-a6b9-c177aadfe624]
+Output: coder_script.bmad_first_use_stub[0]: Refresh complete [id=f1c6bd2d-f634-4822-9032-12c33daab2eb]
+Output: coder_app.code_server: Refreshing state... [id=43971c6f-644b-42a7-9239-b3d81471fc4b]
+Output: module.claude_code[0].coder_app.claude-code: Refreshing state... [id=c07d6dd5-fbb1-4ce7-af2e-e2124ebe7954]
+Output: module.orca[0].coder_script.orca_stop: Refreshing state... [id=f8b6d826-8826-44bc-a943-333c939cf8e8]
+Output: module.orca[0].coder_script.orca: Refreshing state... [id=719f1d4f-8c56-4c81-a852-e4656d0275a1]
+Output: module.orca[0].coder_app.orca_pair: Refreshing state... [id=91df5f4b-2369-4534-bfa3-5103f72f1701]
+Output: module.claude_code[0].coder_app.claude-code: Refresh complete [id=c07d6dd5-fbb1-4ce7-af2e-e2124ebe7954]
+Output: module.orca[0].coder_script.orca_stop: Refresh complete [id=f8b6d826-8826-44bc-a943-333c939cf8e8]
+Output: module.orca[0].coder_script.orca: Refresh complete [id=719f1d4f-8c56-4c81-a852-e4656d0275a1]
+Output: coder_app.code_server: Refresh complete [id=43971c6f-644b-42a7-9239-b3d81471fc4b]
+Output: module.orca[0].coder_app.orca_pair: Refresh complete [id=91df5f4b-2369-4534-bfa3-5103f72f1701]
+Output: module.orca[0].coder_app.orca: Refreshing state... [id=33bf9138-0623-4440-a798-a16727ed54c3]
+Output: module.orca[0].coder_app.orca: Refresh complete [id=33bf9138-0623-4440-a798-a16727ed54c3]
+Output: docker_image.workspace: Refresh complete [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+Output: docker_container.workspace: Refreshing state... [id=f6ceb9f6456f0de9a073527cd0c74c79a561a6dfe5ba5e360f5876515d877321]
+Output: docker_container.workspace: Refresh complete [id=f6ceb9f6456f0de9a073527cd0c74c79a561a6dfe5ba5e360f5876515d877321]
+Output: docker_container.workspace: Drift detected (update)
+Output: coder_agent.main: Drift detected (update)
+Output: docker_image.workspace: Plan to replace
+Output: docker_container.workspace: Plan to replace
+Output: Plan: 2 to add, 0 to change, 2 to destroy.
+Output: Resource replacements:
+Output:   -/+ docker_container.workspace (replace)
+Output:       ~ env: (sensitive value) -> (sensitive value) (forces replacement)
+Output:       ~ image: "coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062" -> "coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892" (forces replacement)
+Output:   -/+ docker_image.workspace (replace)
+Output:       ~ name: "coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062" -> "coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892" (forces replacement)
+Output:       ~ triggers: {"image_inputs":"1e7744e7ccb0c06219ddffa5a6b19f5d121fa9a13661ed466a6d3da8772381c9"} -> {"image_inputs":"02ed837ea4135892dbb1c3ade6efc51118ca85a54e756d4815f132bbd39e1e02"} (forces replacement)
+Output: 
+Output: Terraform 1.17.2
+Output: docker_image.workspace: Plan to replace
+Output: docker_container.workspace: Plan to replace
+Output: docker_container.workspace: Destroying... [id=f6ceb9f6456f0de9a073527cd0c74c79a561a6dfe5ba5e360f5876515d877321]
+Output: docker_container.workspace: Destruction complete after 5s
+Output: docker_image.workspace: Destroying... [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+Output: docker_image.workspace: Destruction complete after 0s
+Output: docker_image.workspace: Creating...
+Output: docker_image.workspace: Creation complete after 1s [id=sha256:f2bb2b4fa8bf3cf0d2ce7b69a6db8b12d2e7e2bc6e347528263d0451cf9c6589coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892]
+Output: docker_container.workspace: Creating...
+Output: docker_container.workspace: Creation complete after 0s [id=aed211ad55ac05e1a9d5faf2e7cf35acdbac9b51934002971a367081633d6b91]
+Output: Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+Output: Outputs: 0
+Output: 
+LIVE ready workspace=clay/rt-staging-1478 head=85cb8f4683c3ce3a127635eb722e82a5af2fd3c6 version=stg-85cb8f4683c3-50503702027-1
+exit=0

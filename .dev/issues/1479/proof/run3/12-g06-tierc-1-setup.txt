@@ -1,0 +1,10 @@
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file 12-g06-tierc-setup.sh
+S=$(mktemp -d /tmp/rt-g06c.XXXXXXXX); echo "S=$S"
+git -C "$S" init -q
+printf 'one line of text\n' > "$S/notes.txt"
+git -C "$S" add notes.txt && git -C "$S" -c user.name=rt -c user.email=rt@example.invalid commit -q -m fixture
+export SUPERCLAUDE_CODEGRAPH_AUTOINIT=0
+cd "$S"
+S=/tmp/rt-g06c.2kf8LEd8
+LIVE setup folder=/tmp/rt-g06c.2kf8LEd8 env=/tmp/rt-g06c.2kf8LEd8.rt-env
+exit=0

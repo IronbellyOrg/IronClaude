@@ -1,0 +1,42 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-evid.sh   # the evidence file of the scripted tiers and its outputs folder
+evidence folder: /tmp/rt-clone.KSTgzrS1/
+RESULT G01 13d0aa6decc74427697b31170be1458f6255b3c6 {{VERDICT}}
+who: run-test.sh run, a throwaway HOME with the candidate installed, in a checkout of the commit
+cmd: e2e-install.sh --scenario INSTALL --candidate 13d0aa6decc74427697b31170be1458f6255b3c6 (exit 0) output: /tmp/rt-clone.KSTgzrS1/G01.evidence.out/install.out
+cmd: ls ~/.claude/*.md | xargs -n1 basename | tr '\n' ' '; echo (exit 0) output: /tmp/rt-clone.KSTgzrS1/G01.evidence.out/A-001.out
+cmd: test -f ~/.claude/skills/sc-recommend/SKILL.md; echo "exit=$?" (exit 0) output: /tmp/rt-clone.KSTgzrS1/G01.evidence.out/A-002.out
+cmd: B=~/.claude/skills/sc-release-testing-protocol (exit 0) output: /tmp/rt-clone.KSTgzrS1/G01.evidence.out/A-003.out
+cmd: T=$(mktemp -d /tmp/rt-g01.XXXXXXXX); echo "T=$T" (exit 0) output: /tmp/rt-clone.KSTgzrS1/G01.evidence.out/A-004.out
+cmd: the shell of tier A (exit 0) output: /tmp/rt-clone.KSTgzrS1/G01.evidence.out/A.shell.out
+not run: Step 1 - core files, routing guide, issue templates and retired items (from D05 Steps 1 to 3, plus a new-user check): its reuse: part, the session runs it
+not run: Step 5 - fixtures for the Tier C sessions (from D05 Step 5): no fenced Do block, the session runs it
+not run: Step 17 - the recommend helpers that write (from D16 Steps 17 to 19): no fenced Do block, the session runs it
+...
+11
+A-001.out
+A-001.rc
+A-002.out
+A-002.rc
+A-003.out
+A-003.rc
+A-004.out
+A-004.rc
+LIVE check exit=0
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-step5.sh   # reuse entry: G01 Step 5, real HOME
+[ ! -e /tmp/d05 ] || { echo "remove /tmp/d05 first"; false; }
+mkdir -p /tmp/d05/proj/src/utils /tmp/d05/proj/src/report /tmp/d05/plain /tmp/d05/home/.claude/commands/sc
+cd /tmp/d05/proj && git init -q .
+...
+2454548768 85235 /home/coder/.claude/HOW-WE-WORK.md
+2128383213 2007 /home/coder/.claude/ISSUE-HANDOFF.md
+880833361 1987 /home/coder/.claude/ISSUE-BACKLOG.md
+230378248 8160 /home/coder/.claude/commands/sc/help.md
+1477511822 12535 /home/coder/.claude/commands/sc/recommend.md
+/tmp/d05/home/.claude:
+commands
+
+/tmp/d05/home/.claude/commands/sc:
+help.md
+
+/tmp/d05/plain:
+LIVE check exit=0

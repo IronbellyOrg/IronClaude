@@ -1,0 +1,14 @@
+card: t1-card.md
+calibrator_model_class: opus
+reviewer_model_classes: [sonnet, haiku]
+executor_model_class: opus
+calibrator_diversity: full
+calibration:
+  citation_grounding: 0.85
+  coverage_completeness: 0.68
+  deviation_classification_clarity: 0.78
+  risk_surface_coverage: 0.58
+  recommendation_actionability: 0.65
+  C: 0.71
+  notes: "Deviation summary claim 'no contradiction' is false: plan Task 10 (line 143) keeps A5 'never SKIP' while design line 93 and plan Task 5 (line 86) post SKIP for every affected row, A5 too. Missed risk: Tasks 8-10 run live with no ready first, and Task 12's ready likely finds the commit equal, so the update and forward-restart paths may never run live. open --shell has no fake test either (plan line 71)."
+note: "calibrator class opus is disjoint from the reviewers but equals the executor class (only three Anthropic slots exist); three-way partition degraded on the calibrator side"

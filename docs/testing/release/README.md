@@ -19,14 +19,13 @@ The catalogue is `~/.claude/skills/sc-release-testing-protocol/templates/catalog
 
 | Row | Tiers | Who runs it |
 |---|---|---|
-| `Gnn` (a group) | Tier A and Tier B | an agent, in a throwaway HOME |
-| `GnnC` (the same group, only when its file has Tier C steps) | Tier C | a live, interactive Claude Code session of the installed candidate: an agent session in the Coder test template, or a stand-in session with the candidate installed, or a person. Never a headless run |
+| `Gnn` (a group) | Tier A and Tier B, then Tier C when its file has Tier C steps | an agent runs Tier A and B with the runner, in a throwaway HOME; Tier C runs in live, interactive Claude Code sessions of the installed candidate on the Coder test workspace. Never a headless run |
 | `C1` to `R1` | one entry each | an agent |
 
 - **Tier A**: free, read-only smoke on the installed candidate (`--help`, version, file presence).
 - **Tier B**: a script or hook run with a fed input in a throwaway HOME, and its exit code and output checked.
 - **Tier C**: text typed into a live session, then the file or screen checked afterwards.
-- There is no headless fallback. A candidate with no live session leaves every `GnnC` row `MISSING`, and only the owner's waiver (with the owner's own words) lets the verdict pass.
+- There is no headless fallback. A candidate with no test workspace on the staging head leaves its live rows without a result.
 - Run the tiers of a file in order, **one shell per tier**: the helper functions a Tier B file defines in its first step are used by its later steps. Every cross-cutting entry is one shell of its own.
 - Where a step says "covered by C1", the group's pytest folders already ran in the CI `Tests` workflow on this commit. Cite the path and do not rerun it.
 - The build helper `scripts/build-template.sh` is tested only with fake GitHub answers, and no release test row dispatches a live build.
@@ -77,7 +76,7 @@ covers: cmd:<name>, skill:<name>, agent:<name>, hook:<name>, cli:<name> (copied 
 
 ## Markers
 
-- **`[PERSON]`** goes at the end of the `####` heading of a step that only a person can do (for example a real pull request on a sandbox branch). The step stays in its `GnnC` row; the session posts the evidence the person pastes, and the row stays `MISSING` until it is posted. A row whose `####` headings all carry `[PERSON]` is a `human` row (its runner is `human`); one ordinary step in the file stops that.
+- **`[PERSON]`** goes at the end of the `####` heading of a step that only a person can do (for example a real pull request on a sandbox branch). The step stays in its row; the session reports it as not run and lists it in `human_open` of the result block, which is never a failure, and the rest of the row is posted. A row whose `####` headings all carry `[PERSON]` is a `human` row (its runner is `human`); one ordinary step in the file stops that.
 - **`[NOT RUN: 16 Nov ruling]`** goes at the end of the heading of a step that exists only as a headless or proxy run, which the owner's ruling of 16 Nov 2026 puts in the backlog. The runner does not run it, writes `NOT RUN: 16 Nov ruling` as its Result, and it is not a failure. A headless command may be written in a step file only inside such a step. The interactive steps of the same guide stay and run.
 
 ## Reusing the 5.0.0 guides

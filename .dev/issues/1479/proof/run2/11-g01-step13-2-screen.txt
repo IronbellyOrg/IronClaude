@@ -1,0 +1,40 @@
+handle: term_f9e4de22-a639-4f33-ade1-f1a2c185cde9
+status: running
+source: screen
+cursor: 2026
+oldest cursor: 26
+latest cursor: 2026
+warning: older output is no longer retained
+
+         +e the two meet rather than adding a special case in the caller.
+      31 +- Decide what the default is when the flag is absent (expected: comma, unchanged) and add a test for th
+         +at too.
+      32 +- This checkout has no commits, so work from the real source branch. Do not push or merge without the o
+         +wner's typed go in chat.
+      33
+      34  <!-- issue-template: lite -->
+● Bash(gh issue create --repo scratch-owner/d05-issue-sandbox --title "CSV export ignores the --delimiter flag"
+      --body-file /tmp/issue-backlog.dvblFD.md)
+  ⎿  https://github.com/scratch-owner/d05-issue-sandbox/issues/1
+● ┌────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Status │                                                 Result                                                  │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ DONE   │ Filed issue 1 in scratch-owner/d05-issue-sandbox:                                                       │
+  │        │ https://github.com/scratch-owner/d05-issue-sandbox/issues/1                                             │
+  ├────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ NEXT   │ Someone with the real source branch reproduces the bug, fixes it and adds the test.                     │
+  └────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  WHAT: I copied ~/.claude/ISSUE-BACKLOG.md to /tmp/issue-backlog.dvblFD.md, filled every section and filed it with gh
+  issue create --repo scratch-owner/d05-issue-sandbox --title ... --body-file .... I set the priority to Medium. The
+  "Done when" line says the export must produce ;-separated output and a new test must fail before the fix and pass
+  after it.
+  WHY: This checkout has no commits and no files, and a search for "delimiter" found nothing. So I couldn't reproduce
+  the bug or name the faulty code. The issue marks your report and the likely causes as UNVERIFIED instead of guessing.
+  The test command in "Done when" is also left as "not known".
+  RECOMMENDED ACTION: Hand the issue to someone who has the real source branch, and have them add the file path and test
+  command to the issue once they find them.
+✻ Baked for 29s · done 10:41 PM
+──────────────────────────────────────────────────────────────────────── sandbox-file-a-backlog-issue-1220-224032-3ec6 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

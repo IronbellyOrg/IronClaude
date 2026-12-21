@@ -1,0 +1,42 @@
+$ live-session.sh ready --workspace clay/rt-staging-1478 --environment rt-staging-1478 --head 5afaa2037c388e2ac7a23d126873e3ed3d6197b6 --version stg-5afaa2037c38-50453431383-1
+Output: coder_agent.main: Drift detected (update)
+Output: docker_container.workspace: Drift detected (update)
+Output: docker_image.workspace: Plan to replace
+Output: docker_container.workspace: Plan to replace
+Output: Plan: 2 to add, 0 to change, 2 to destroy.
+Output: Resource replacements:
+Output:   -/+ docker_container.workspace (replace)
+Output:       ~ env: (sensitive value) -> (sensitive value) (forces replacement)
+Output:       ~ image: "coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892" -> "coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062" (forces replacement)
+Output:   -/+ docker_image.workspace (replace)
+Output:       ~ name: "coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892" -> "coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062" (forces replacement)
+Output:       ~ triggers: {"image_inputs":"02ed837ea4135892dbb1c3ade6efc51118ca85a54e756d4815f132bbd39e1e02"} -> {"image_inputs":"1e7744e7ccb0c06219ddffa5a6b19f5d121fa9a13661ed466a6d3da8772381c9"} (forces replacement)
+Output: 
+Output: Terraform 1.17.2
+Output: docker_image.workspace: Plan to replace
+Output: docker_container.workspace: Plan to replace
+Output: docker_container.workspace: Destroying... [id=653b0583d97edfa2da6d66c92848bdea4b0bf95e88c263edb84169ba295ef9e0]
+Output: docker_container.workspace: Destruction complete after 6s
+Output: docker_image.workspace: Destroying... [id=sha256:f2bb2b4fa8bf3cf0d2ce7b69a6db8b12d2e7e2bc6e347528263d0451cf9c6589coder-aidev02-clay-rt-staging-1478-img:sha-02ed837ea4135892]
+Output: docker_image.workspace: Destruction complete after 0s
+Output: docker_image.workspace: Creating...
+Output: docker_image.workspace: Still creating... [10s elapsed]
+Output: docker_image.workspace: Still creating... [20s elapsed]
+Output: docker_image.workspace: Still creating... [30s elapsed]
+Output: docker_image.workspace: Still creating... [40s elapsed]
+Output: docker_image.workspace: Still creating... [50s elapsed]
+Output: docker_image.workspace: Still creating... [1m0s elapsed]
+Output: docker_image.workspace: Still creating... [1m10s elapsed]
+Output: docker_image.workspace: Still creating... [1m20s elapsed]
+Output: docker_image.workspace: Still creating... [1m30s elapsed]
+Output: docker_image.workspace: Still creating... [1m40s elapsed]
+Output: docker_image.workspace: Still creating... [1m50s elapsed]
+Output: docker_image.workspace: Still creating... [2m0s elapsed]
+Output: docker_image.workspace: Creation complete after 2m4s [id=sha256:744c33aa3ec5d8729850e76a4d1c510a9eb2a33c328ac723fdb37a4d818c2cc8coder-aidev02-clay-rt-staging-1478-img:sha-1e7744e7ccb0c062]
+Output: docker_container.workspace: Creating...
+Output: docker_container.workspace: Creation complete after 0s [id=e43ddd2918b4bc21b73773c7688801df769b438dfbe0f9441fcc1e7e4aaa189e]
+Output: Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+Output: Outputs: 0
+Output: 
+LIVE ready workspace=clay/rt-staging-1478 head=5afaa2037c388e2ac7a23d126873e3ed3d6197b6 version=stg-5afaa2037c38-50453431383-1
+exit=0

@@ -1,0 +1,13 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file clone-g01.sh   # clone block of refs/helpers.md for G01
+H=85cb8f4683c3ce3a127635eb722e82a5af2fd3c6
+C=$(mktemp -d /tmp/rt-clone.XXXXXXXX); echo "C=$C"
+git clone -q https://github.com/IronbellyOrg/IronClaude "$C/repo" && git -C "$C/repo" checkout -q "$H" && echo "cloned at $(git -C "$C/repo" rev-parse HEAD)"
+cd "$C/repo" && bash /tmp/rt-skill/scripts/run-test.sh run --row G01 --commit "$H" --staging staging --file "$C/G01.evidence"
+echo "evidence: $C/G01.evidence"
+-----
+C=/tmp/rt-clone.hnpFWBlp
+cloned at 85cb8f4683c3ce3a127635eb722e82a5af2fd3c6
+REFUSE install_failed: the install of the candidate did not end GREEN with REAL_HOME_UNCHANGED and a ROOT= line (see /tmp/rt-clone.hnpFWBlp/G01.evidence.out/install.out)
+evidence: /tmp/rt-clone.hnpFWBlp/G01.evidence
+LIVE check exit=0
+exit=0

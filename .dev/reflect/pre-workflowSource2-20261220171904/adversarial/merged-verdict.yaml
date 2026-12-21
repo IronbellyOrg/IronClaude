@@ -1,0 +1,28 @@
+merge_method: adversarial
+verdict: FAIL   # 7 blocking rows in the merged card
+convergence_score: 1.0
+base_variant: reviewer-1-analyzer-sonnet
+adversarial_status: success
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-workflowSource2-20261220171904/adversarial/merged-output.md
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-workflowSource2-20261220171904/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/reflect/pre-workflowSource2-20261220171904/reviewer-cards/reviewer-2-card.yaml
+counts: {blocking: 7, medium: 6, note: 4, label_high: 7}
+findings:   # copied from merged-output.md (row, category, grade, label)
+  - {row: 1, category: Drift, grade: "Blocking (Decision)", label: HIGH, evidence: "plan:72, :75; test_release_testing_build_template.py:1770; G01-routing-help.md:68"}
+  - {row: 2, category: Drift, grade: "Blocking (Decision)", label: HIGH, evidence: "plan:137; G01-routing-help.md:28"}
+  - {row: 3, category: Drift, grade: "Blocking (Missing)", label: HIGH, evidence: "plan:145, :148; G06-pr-git-closeout.md:5, :17, :171, :295, :305"}
+  - {row: 4, category: Drift, grade: "Blocking (Decision)", label: HIGH, evidence: "plan:87, :93; test_release_testing_protocol.py:1048-1051; refs/run.md:12"}
+  - {row: 5, category: Drift, grade: "Blocking (Missing)", label: HIGH, evidence: "plan:64, :75; common.sh:92-93, :106, :167, :77-80; design.md:36, :41-58, :48, :51"}
+  - {row: 6, category: Drift, grade: "Blocking (Missing)", label: HIGH, evidence: "plan:23, :101, :182; G01:99-107; G02:83-91; G04:51-59; G17:133-137; run-test.sh:51, :228, :150-157; D05:107-108, :300"}
+  - {row: 7, category: Drift, grade: "Blocking (Decision)", label: HIGH, evidence: "plan:105, :182, :190; D05:174-175; design.md:56"}
+  - {row: 8, category: Drift, grade: Medium, label: MEDIUM, evidence: "D05:168, :171; G17:207; plan:134, :182, :189"}
+  - {row: 9, category: Drift, grade: Medium, label: MEDIUM, evidence: "plan:87; SKILL.md:82; test_release_testing_protocol.py:1345-1347"}
+  - {row: 10, category: Drift, grade: Medium, label: MEDIUM, evidence: "plan:181, :182, :189-190; source.md:25; design.md:47, :102, :121; proof/before.txt:5-6"}
+  - {row: 11, category: Drift, grade: Medium, label: MEDIUM, evidence: "plan:66, :68, :105, :182"}
+  - {row: 12, category: "Risk note", grade: Medium, label: MEDIUM, evidence: "plan:65, :70, :190; design.md:128"}
+  - {row: 13, category: "Risk note", grade: Medium, label: MEDIUM, evidence: "plan:65, :23; design.md:50, :54"}
+  - {row: 14, category: "Risk note", grade: Note, label: LOW, evidence: "plan:65, :72, :76"}
+  - {row: 15, category: "Coverage note; Risk note", grade: Note, label: LOW, evidence: "source.md:1; plan:65, :69-70, :72"}
+  - {row: 16, category: Drift, grade: Note, label: LOW, evidence: "plan:69-71, :72; proof/typing-3.txt:1; proof/home-env.txt:8"}
+  - {row: 17, category: "Risk note", grade: Note, label: LOW, evidence: "plan:101"}

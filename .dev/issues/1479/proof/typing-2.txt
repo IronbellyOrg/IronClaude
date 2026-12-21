@@ -1,0 +1,47 @@
+$ orca terminal wait --terminal term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8 --for tui-idle --timeout-ms 150000 --environment rt-staging-1478 --json
+{
+  "id": "e4dd16d8-6693-495c-8381-c5f273921acb",
+  "ok": true,
+  "result": {
+    "wait": {
+      "handle": "term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8",
+      "condition": "tui-idle",
+      "satisfied": true,
+      "status": "running",
+      "exitCode": null
+    }
+  },
+  "_meta": {
+    "runtimeId": "6f1cad12-ad76-4d94-a55c-a1588449e18f"
+  }
+}
+exit=0
+$ orca terminal read --terminal term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8 --screen --environment rt-staging-1478
+handle: term_99b47a9e-396a-4da3-b0c8-490a2e0f38f8
+status: running
+source: screen
+cursor: 225
+oldest cursor: 0
+latest cursor: 225
+
+aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary
+rt-probe-1479 master > /home/coder/.local/bin/ccsession-orca '--dangerously-skip-permissions' 'Reply with the single wor
+d ONE and nothing else.'
+[ccsession] tier1b (Tier 1b: claude-sonnet-5-5, gpt-6.1-sol, muse-wonder-full-1.0): model claude-gw-tier1b[1m], context
+850000, auto-compact window 850000
+[ccsession] Shim already running on 127.0.0.1:4078 (reusing)
+[ccsession] Cached 22 curated gateway models before launch
+[ccsession] Starting new session labeled 'rt-probe-1479-reply-with-the-single-1220-155045-3449'
+ ▐▛███▛█   Claude Code v2.1.348
+▝▜██████▀  Tier 1b: Claude Sonnet 5.5, GPT 6.1 Sol, Muse Wonder Full 1.0 with high effort · API Usage Billing
+ ▝▝   ▝▝   /tmp/rt-probe-1479
+  Updated: 19 features, 61 fixes, 29 other changes
+  /changelog for details
+❯ Reply with the single word ONE and nothing else.
+● ONE
+✻ Churned for 3s · done 3:50 PM
+───────────────────────────────────────────────────────────────── rt-probe-1479-reply-with-the-single-1220-155045-3449 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents                                        ● high · /effort
+exit=0

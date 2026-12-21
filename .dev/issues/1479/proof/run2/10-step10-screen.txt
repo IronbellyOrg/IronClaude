@@ -1,0 +1,39 @@
+handle: term_f9bc5f19-becd-422c-819e-19f57caa3158
+status: running
+source: screen
+cursor: 2907
+oldest cursor: 907
+latest cursor: 2907
+warning: older output is no longer retained
+
+  1. Write the plan first:
+  /sc:workflow "Add a CSV export option to the report tool. Change src/report/cli.py (new export option),
+  src/report/model.py and src/report/format.py. Add src/report/csv_writer.py. Each of the four files needs its own
+  tests." --depth standard --handoff none
+  2. Read the plan path it prints (.dev/tasks/to-do/<id>/<id>.md) and the advisory check result. Fix any blockers it
+     reports, because /sc:implement refuses a plan that still has blockers.
+  3. Once you are happy with the plan, run this with the actual printed path in place of the placeholder: /sc:implement
+     <actual printed plan path>. If it is interrupted, run the same command again and it continues from the first
+     unfinished step.
+  Notes:
+  - --depth standard and --handoff none are the defaults. I wrote them out to make "plan only, no execution" explicit.
+  - /sc:workflow writes the plan and does not change any code. Code changes happen only in step 3.
+  - On a non-Linux system, the finished plan folder stays in .dev/tasks/to-do/ and the run reports "archive-blocked".
+    That is expected.
+  - src/report/ currently has cli.py, format.py and model.py. csv_writer.py does not exist yet, which matches your
+    request to add it. I found no tests folder there, so the plan will need to say where the tests go.
+  My recommendation: Run step 1 now. Yes: you get a reviewed plan, then execute it with step 3. No: nothing changes. I
+  would not use /sc:implement with a plain description, because the guide's hard limit requires a written plan for this
+  size of change.
+  Sources verified:
+  - /home/coder/.claude/HOW-WE-WORK.md (level table and routing table, row simple-plan)
+  - /home/coder/.claude/commands/sc/workflow.md (Usage and flag table: --depth, --handoff)
+  - /home/coder/.claude/commands/sc/implement.md (Usage: /sc:implement <path>)
+  - /home/coder/.claude/skills/sc-workflow-protocol/SKILL.md and
+    /home/coder/.claude/skills/sc-implement-protocol/SKILL.md (confirmed installed)
+  - auggie semantic rank: skipped (matched row)
+✻ Crunched for 15s · done 10:39 PM
+──────────────────────────────────────────────────────────────────────── proj-sc-recommend-rename-the-1220-223827-20c4 ─
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

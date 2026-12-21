@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder /tmp/rt-g01s13.NWEhoMLd/sandbox --line 'File a backlog issue in this repository: the CSV export ignores the --delimiter flag. We tried passing ';' and still got commas. Done when the export honours the flag and has a test.' --out g01-5-step13-screen.txt
+LIVE idle terminal=term_628e7dca-0f94-4c5e-a463-0ef34fd3ca1b screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/g01-5-step13-screen.txt
+exit=0

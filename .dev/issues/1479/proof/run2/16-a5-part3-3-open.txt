@@ -1,0 +1,3 @@
+$ live-session.sh open --environment rt-staging-1478 --folder /tmp/rt-a5.dtR8ES9U/scratch --line '/sc:pr-submit --monitor 3 --frozen-head --pr 2 --base integration --output-dir /tmp/rt-a5.dtR8ES9U/pr-out --poll-interval 30 --timeout 120' --out 16-a5-part3-3-screen.txt
+LIVE idle terminal=term_5e678317-9374-4f02-827a-a945dab54d03 screen=/home/coder/workspaces/worktrees/IronClaude/issue-1479/.dev/issues/1479/proof/run2/16-a5-part3-3-screen.txt
+exit=0

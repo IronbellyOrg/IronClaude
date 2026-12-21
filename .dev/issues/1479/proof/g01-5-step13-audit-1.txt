@@ -1,0 +1,12 @@
+$ coder ssh clay/rt-staging-1478 -- cat audit.log
+auth token
+auth status
+auth status
+issue list -R scratch-owner/d05-issue-sandbox --state all --limit 20
+label list -R scratch-owner/d05-issue-sandbox
+audit.log
+bin
+sandbox
+sandbox.rt-env
+templates.cksum
+exit=0

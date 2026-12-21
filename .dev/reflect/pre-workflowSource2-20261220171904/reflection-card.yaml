@@ -1,0 +1,15 @@
+card: t1-card.md
+calibrator_model_class: opus
+reviewer_model_classes: [sonnet, haiku]
+executor_model_class: opus
+calibrator_diversity: full
+calibration:
+  citation_grounding: 0.80
+  coverage_completeness: 0.72
+  deviation_classification_clarity: 0.60
+  risk_surface_coverage: 0.74
+  recommendation_actionability: 0.82
+  C: 0.74
+  escalate: true
+  notes: "C-01 overstates 'forbids': plan Constraints line 19 says a prose pin of changed text is deleted, so the plan contradicts itself against Task 5's 'and only those'. The card does not map the first review's seven Medium findings (D-007, D-008, D-013, D-017, D-019, D-020, D-021) to tasks. Coverage 0.8947 is below the 0.90 floor."
+note: "calibrator class opus is disjoint from the reviewers but equals the executor class (only three Anthropic slots exist); three-way partition degraded on the calibrator side"

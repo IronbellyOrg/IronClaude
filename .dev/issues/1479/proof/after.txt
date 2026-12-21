@@ -1,0 +1,69 @@
+2026-12-20T15:47:44Z
+$ coder templates versions list VSCode-AIDev02-Staging
+NAME                            CREATED AT            CREATED BY  STATUS     ACTIVE  
+precious_willis62               2026-12-17T03:10:18Z  ryan        Succeeded          
+stg-35c13f457b94-49965437255-1  2026-12-17T03:11:06Z  ryan        Succeeded          
+stg-35c13f457b94-49969847578-1  2026-12-17T03:42:56Z  ryan        Succeeded  Active  
+stg-5afaa2037c38-50453431383-1  2026-12-19T06:17:20Z  ryan        Succeeded          
+stg-85cb8f4683c3-50503702027-1  2026-12-19T15:15:56Z  ryan        Succeeded          
+$ coder list
+WORKSPACE               TEMPLATE                STATUS   HEALTHY  LAST BUILT  CURRENT VERSION                   OUTDATED  STARTS AT  STOPS AFTER  
+  clay/Master           VSCode-AIDev02          Started  true     15h30m      proof-ab7f274aa740-50524710577-2  true                              
+  clay/orca-handson     VSCode-AIDev02          Started  true     4d15h       main-3c7f953a7ef7-49665354080-1   true                              
+  clay/rt-staging-1478  VSCode-AIDev02-Staging  Started  true     2m          stg-85cb8f4683c3-50503702027-1    true                 1d           
+$ coder ssh clay/rt-staging-1478 -- "sed -n 's/^git_sha=//p' /etc/aidev02/ironclaude-provenance"
+==> ⧗ Running workspace agent startup scripts
+==> ℹ︎ To connect immediately, reconnect with --wait=no or CODER_SSH_WAIT=no, see --help for more information.
+2026-12-20 15:47:37.036Z AI env release restore: [reapply-central-defaults] no pushed release saved; image copy stays
+2026-12-20 15:47:37.042Z aidev-startup: [reapply-central-defaults] no pushed release saved; image copy stays
+2026-12-20 15:47:37.937Z code-server: code-server: owned loopback root ready; UI acceptance unobserved
+2026-12-20 15:47:38.864Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:38.888Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:38.911Z aidev-startup: startup §6 workspace-defaults: login route preserved (not verified)
+2026-12-20 15:47:38.934Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:38.958Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:38.980Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.005Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.030Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.054Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.080Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.107Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.133Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.160Z aidev-startup: startup §6 workspace-defaults: existing file preserved
+2026-12-20 15:47:39.506Z aidev-startup: startup §7 gh-auth: gh credential helper active (GH_TOKEN via Coder user secret or existing gh login).
+2026-12-20 15:47:40.298Z Orca private runtime: Orca listening on loopback; retrieve offer in private Terminal.
+2026-12-20 15:47:40.665Z aidev-startup: startup §8 seed-repo-clone: skipped (optional; continuing)
+2026-12-20 15:47:40.665Z aidev-startup: startup §9 catalogue-installs: 'bmad' (scope=hybrid) installed.
+2026-12-20 15:47:40.665Z aidev-startup: /usr/local/lib/aidev/spec2-health.sh: line 110: /home/coder/.aidev/status/seed-repo-path: No such file or directory
+2026-12-20 15:47:40.665Z aidev-startup: startup §9 catalogue-installs: 'bmad' health healthy (exit_class=0, 731ms, budget 15s, attempts=1) (non-blocking, NFR-8).
+2026-12-20 15:47:40.665Z aidev-startup: startup §9 catalogue-installs: 'bmad' welcome rendered to /home/coder/.aidev/status/welcome/bmad.txt and appended to /tmp/catalogue-bmad.log (OQ-1).
+2026-12-20 15:47:40.665Z aidev-startup: /usr/local/bin/aidev-startup: line 913: /proc/1749/stat: No such file or directory
+2026-12-20 15:47:40.665Z aidev-startup: startup §9 catalogue-installs: 'claude-code' (scope=hybrid) installed.
+2026-12-20 15:47:40.665Z aidev-startup: startup §9 catalogue-installs: 'claude-code' health healthy (exit_class=0, 109ms, budget 15s, attempts=1) (non-blocking, NFR-8).
+2026-12-20 15:47:40.677Z aidev-startup: startup §9 catalogue-installs: 'claude-code' welcome rendered to /home/coder/.aidev/status/welcome/claude-code.txt and appended to /tmp/catalogue-claude-code.log (OQ-1).
+2026-12-20 15:47:54.714Z aidev-startup: /usr/local/bin/aidev-startup: line 913: /proc/1954/stat: No such file or directory
+2026-12-20 15:47:55.738Z aidev-startup: startup §9 catalogue-installs: 'ironclaude' (scope=hybrid) installed.
+2026-12-20 15:47:55.738Z aidev-startup: startup §9 catalogue-installs: 'ironclaude' health healthy (exit_class=0, 522ms, budget 15s, attempts=1) (non-blocking, NFR-8).
+2026-12-20 15:47:55.738Z aidev-startup: startup §9 catalogue-installs: 'ironclaude' welcome rendered to /home/coder/.aidev/status/welcome/ironclaude.txt and appended to /tmp/catalogue-ironclaude.log (OQ-1).
+2026-12-20 15:47:55.738Z aidev-startup: /usr/local/bin/aidev-startup: line 913: /proc/3743/stat: No such file or directory
+2026-12-20 15:47:55.738Z aidev-startup: startup §9 catalogue-installs: 'mcp-bundle-core' (scope=hybrid) installed.
+2026-12-20 15:47:56.747Z aidev-startup: startup §9 catalogue-installs: 'mcp-bundle-core' health healthy (exit_class=0, 1148ms, budget 30s, attempts=1) (non-blocking, NFR-8).
+2026-12-20 15:47:56.755Z aidev-startup: startup §9 catalogue-installs: 'mcp-bundle-core' welcome rendered to /home/coder/.aidev/status/welcome/mcp-bundle-core.txt and appended to /tmp/catalogue-mcp-bundle-core.log (OQ-1).
+2026-12-20 15:47:56.991Z aidev-startup: /usr/local/bin/aidev-startup: line 913: /proc/4104/stat: No such file or directory
+2026-12-20 15:47:58.239Z aidev-startup: startup §9 catalogue-installs: 'orca' (scope=workspace) installed.
+2026-12-20 15:47:58.239Z aidev-startup: startup §9 catalogue-installs: 'orca' health healthy (exit_class=0, 314ms, budget 15s, attempts=1) (non-blocking, NFR-8).
+2026-12-20 15:47:58.239Z aidev-startup: startup §9 catalogue-installs: 'orca' welcome rendered to /home/coder/.aidev/status/welcome/orca.txt and appended to /tmp/catalogue-orca.log (OQ-1).
+2026-12-20 15:47:58.239Z aidev-startup: [§9] slug=test-slug not selected — marker=absent leftover=unknown
+2026-12-20 15:47:58.239Z aidev-startup: [§9] slug=test-slug out of profile 'orca' — skipping install
+2026-12-20 15:47:58.239Z aidev-startup: [§9] slug=vibe-kanban not selected — marker=absent leftover=unknown
+2026-12-20 15:47:58.239Z aidev-startup: [§9] slug=vibe-kanban out of profile 'orca' — skipping install
+2026-12-20 15:47:58.239Z aidev-startup: startup §9 catalogue-installs: summary installed=5 skipped=2 failed=0 (non-blocking, NFR15).
+2026-12-20 15:47:58.239Z aidev-startup: startup §10 affordance-render: Surface 1 = Installed.
+2026-12-20 15:47:58.239Z aidev-startup: startup §10 affordance-render: startup credential present; endpoint reachability unverified; shell auth unverified (non-blocking, NFR15).
+2026-12-20 15:48:21.604Z aidev-startup: startup §12 done: startup-summary written (overall=warn warn=2 fail=0) at /home/coder/.aidev/status/startup-summary (T-13 / T08.09).
+2026-12-20 15:48:21.610Z aidev-startup: startup §12 done: workspace startup complete (boot epoch=1797781655 iso=2026-12-20T15:47:35Z); wrote /home/coder/.aidev/status/startup-complete (P-6 / C-11 fallback).
+=== ✔ Running workspace agent startup scripts [44595ms]
+85cb8f4683c3ce3a127635eb722e82a5af2fd3c6
+exit=0
+$ gh api repos/IronbellyOrg/IronClaude/commits/staging --jq .sha
+85cb8f4683c3ce3a127635eb722e82a5af2fd3c6

@@ -1,0 +1,7 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-evid.sh   # the evidence file of the scripted tiers and its outputs folder
+cat: '/tmp/rt-clone.IGXSVKbn; echo C=/G01.evidence': No such file or directory
+0
+ls: cannot access '/tmp/rt-clone.q5eqTpVc; echo C=/G01.evidence.out': No such file or directory
+ls: cannot access '/tmp/rt-clone.VcMmIia5; echo C=/G01.evidence.out': No such file or directory
+LIVE check exit=2
+exit=0

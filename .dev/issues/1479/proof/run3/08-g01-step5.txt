@@ -1,0 +1,33 @@
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-5.sh   # reuse entry: D05 Step 5, real HOME
+[ ! -e /tmp/d05 ] || { echo "remove /tmp/d05 first"; false; }
+mkdir -p /tmp/d05/proj/src/utils /tmp/d05/proj/src/report /tmp/d05/plain /tmp/d05/home/.claude/commands/sc
+cd /tmp/d05/proj && git init -q .
+cat > src/utils/timefmt.py <<'EOF'
+def fmt(ts, tz_offest=0):
+    shifted = ts + tz_offest
+    return f"{shifted} (offset {tz_offest})"
+EOF
+for m in cli model format; do printf '# report %s module\n' "$m" > "src/report/$m.py"; done
+git add -A && git -c user.name=d05 -c user.email=d05@example.invalid commit -qm fixture
+cp ~/.claude/commands/sc/help.md /tmp/d05/home/.claude/commands/sc/help.md
+cksum ~/.claude/HOW-WE-WORK.md ~/.claude/ISSUE-HANDOFF.md ~/.claude/ISSUE-BACKLOG.md ~/.claude/commands/sc/help.md ~/.claude/commands/sc/recommend.md > /tmp/d05/real.cksum
+cksum src/utils/timefmt.py src/report/*.py > /tmp/d05/proj.cksum
+cat /tmp/d05/real.cksum; ls -A /tmp/d05/home/.claude /tmp/d05/home/.claude/commands/sc /tmp/d05/plain
+2454548768 85235 /home/coder/.claude/HOW-WE-WORK.md
+2128383213 2007 /home/coder/.claude/ISSUE-HANDOFF.md
+880833361 1987 /home/coder/.claude/ISSUE-BACKLOG.md
+230378248 8160 /home/coder/.claude/commands/sc/help.md
+1477511822 12535 /home/coder/.claude/commands/sc/recommend.md
+/tmp/d05/home/.claude:
+commands
+
+/tmp/d05/home/.claude/commands/sc:
+help.md
+
+/tmp/d05/plain:
+LIVE check exit=0
+exit=0
+$ live-session.sh check --workspace clay/rt-staging-1478 --file g01-5-lines.sh   # real.cksum has 5 lines before Step 8
+5
+LIVE check exit=0
+exit=0

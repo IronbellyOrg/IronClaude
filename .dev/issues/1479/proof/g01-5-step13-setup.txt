@@ -1,0 +1,4 @@
+$ live-session.sh setup --workspace clay/rt-staging-1478 --environment rt-staging-1478 --file g01-step13-setup.sh --path-first ../bin
+S=/tmp/rt-g01s13.NWEhoMLd
+LIVE setup folder=/tmp/rt-g01s13.NWEhoMLd/sandbox env=/tmp/rt-g01s13.NWEhoMLd/sandbox.rt-env
+exit=0
