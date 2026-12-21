@@ -1,0 +1,20 @@
+contract_version: "1.1"
+supersedes: TASK-WF-remediationSourc-20261221-205107
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 1, "note": 3}
+fix_cycles: 1
+reviewed_plan_sha256: e93fa9a9ea878a9eafc65e06f008df09a39ddcc60c63fd93b6e8f361302061f6
+status: success
+slug: TASK-WF-remediationSourc-20261221-211922
+plan_path: ./TASK-WF-remediationSourc-20261221-211922.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-sweep-ask-matching-compares-every-20261221201346/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1451/.dev/reflect/pre-remediationSourc-20261221205613/rereview-2-REPORT.md
+unresolved:
+  - "reflect review 1 (full, panel) is .dev/reflect/pre-remediationSourc-20261221205613/REPORT.md: 3 blocking repaired in one surgical cycle; re-review 2 of 4 is scoped (changed lines plus prior blockers) and ends scoped PASS"
+  - "Medium pass skipped: remediate.py medium-ids gave 2 Medium findings but both ids were unreadable (the first report is prose, the re-review marks F1 MINOR); follow-up candidates: D-4 (drop-once test cannot see re-adds of the stored id list) and F1 (line 20 condition looser than the exact one)"

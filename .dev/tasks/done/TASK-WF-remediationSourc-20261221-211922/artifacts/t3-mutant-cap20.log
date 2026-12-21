@@ -1,0 +1,27 @@
+1
+tests/sweep/test_asks.py:1624: in test_an_old_answered_dispatch_in_the_same_exchange_still_removes_the_file_ask
+    kept, _ = _dedupe_checked([], [_file_ask("file-0", "w")], answered, records)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/sweep/test_asks.py:1593: in _dedupe_checked
+    assert [(a.ask_id, a.quality) for a in kept] == [
+E   AssertionError: assert [('file-0', ())] == []
+E     
+E     Left contains one more item: ('file-0', ())
+E     Use -v to get more diff
+________ test_every_equal_open_announcement_in_one_exchange_is_dropped _________
+tests/sweep/test_asks.py:1632: in test_every_equal_open_announcement_in_one_exchange_is_dropped
+    kept, quality = _dedupe_checked(opened, [_file_ask("file-0", "w")], [], records)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/sweep/test_asks.py:1593: in _dedupe_checked
+    assert [(a.ask_id, a.quality) for a in kept] == [
+E   AssertionError: assert [('d-0', ()),...'file-0', ())] == [('file-0', ())]
+E     
+E     At index 0 diff: ('d-0', ()) != ('file-0', ())
+E     Left contains 5 more items, first extra item: ('d-1', ())
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_person_reply_cut_is_not_crowded_out_by_older_answered_asks
+FAILED tests/sweep/test_asks.py::test_an_old_answered_dispatch_in_the_same_exchange_still_removes_the_file_ask
+FAILED tests/sweep/test_asks.py::test_every_equal_open_announcement_in_one_exchange_is_dropped
+====================== 3 failed, 132 deselected in 1.07s =======================
+RESTORED ok
