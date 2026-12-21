@@ -469,6 +469,10 @@ def test_rule_4_does_not_explain_a_refusal_as_a_frozen_plan(now, code):
         pytest.param("E-NO-RULING", id="no-ruling"),
         pytest.param("E-HALT-QA", id="halt-qa"),
         pytest.param("E-NO-SOURCE E-QA-FAIL", id="exempt-code-beside-a-freezing-code"),
+        pytest.param("E-NO-SOURCES", id="near-miss-no-sources"),
+        pytest.param("E-SOURCE-MISSING-2", id="near-miss-source-missing"),
+        pytest.param("E-LEGACY-2", id="near-miss-legacy"),
+        pytest.param("E-PLAN-NOT-REVIEWED-X", id="near-miss-plan-not-reviewed"),
     ],
 )
 def test_rule_4_still_explains_a_freezing_code_as_a_frozen_plan(now, reason):
@@ -574,6 +578,21 @@ IMPLEMENT = "/sc:implement x"
             row(contract=contract("failed", reason="E-NO-TASKS")),
             "frozen",
             id="failed-no-tasks",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-NO-SOURCES")),
+            "frozen",
+            id="failed-near-miss-no-sources",
+        ),
+        pytest.param(
+            row(contract=contract("failed", reason="E-LEGACY-2")),
+            "frozen",
+            id="failed-near-miss-legacy",
+        ),
+        pytest.param(
+            row(contract=contract("blocked", command=IMPLEMENT, reason="E-NO-SOURCES")),
+            "frozen",
+            id="blocked-implement-near-miss-no-sources",
         ),
         pytest.param(
             row(contract=contract("blocked", command=IMPLEMENT, reason="E-NO-RULING")),
