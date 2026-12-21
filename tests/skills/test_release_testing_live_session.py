@@ -226,6 +226,8 @@ def test_setup_saves_the_env_file_and_the_settings_with_path_first(live: Live) -
     env = Path(f"{folder}.rt-env").read_text()
     assert f'declare -- S="{s}"' in env and "stand_in ()" in env
     assert "PATH=" not in env
+    # a later --source reads it: no shell option variable such as SHELLOPTS is saved
+    assert subprocess.run([BASH, "-c", f". '{folder}.rt-env'"]).returncode == 0
     settings = json.loads(Path(folder, ".claude", "settings.local.json").read_text())
     assert settings["env"]["G_AUDIT"] == f"{s}/audit log"
     assert settings["env"]["PATH"].startswith(f"{folder}/../bin:")
@@ -244,6 +246,13 @@ def test_setup_writes_no_settings_file_when_nothing_is_exported(live: Live) -> N
 def test_setup_refuses_a_block_whose_command_failed(live: Live) -> None:
     # the final cd succeeds, but the command before it failed: no save, no orca call
     res = live.setup(f'S=$(mktemp -d {live.scratch}.XXXXXX)\nfalse\ncd "$S"\n')
+    assert res.returncode == 1
+    assert last(res).startswith("LIVE refuse ssh_failed: ")
+    assert live.calls("orca") == []
+
+
+def test_setup_refuses_a_block_whose_pipeline_failed(live: Live) -> None:
+    res = live.setup(f'S=$(mktemp -d {live.scratch}.XXXXXX)\nfalse | cat\ncd "$S"\n')
     assert res.returncode == 1
     assert last(res).startswith("LIVE refuse ssh_failed: ")
     assert live.calls("orca") == []
