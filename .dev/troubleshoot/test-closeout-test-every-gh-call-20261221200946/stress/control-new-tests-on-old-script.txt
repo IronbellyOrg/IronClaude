@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /tmp/issue1022-before
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0, xdist-3.9.0
+collected 8 items
+
+tests/skills/test_closeout_control.py FFFF....                           [100%]
+
+=================================== FAILURES ===================================
+E   assert [(140, 'if [ ...xit}')"), ...] == []
+      
+      Left contains 10 more items, first extra item: (140, 'if [ -z "$why" ] || ! printf \'%s\\n\' "$known" | grep -Fxq -- "$why"; then')
+      Use -v to get more diff
+/tmp/issue1022-before/tests/skills/test_closeout_control.py:1668: assert [(140, 'if [ ...xit}')"), ...] == []
+E   AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+      ', 'settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py
+      ')
+    assert 1 == 0
+     +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py\n', code=1).code
+/tmp/issue1022-before/tests/skills/test_closeout_control.py:959: AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+E   AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+      ', 'settle: verdict refused: PR #39 is cited with a ...ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/f000.py
+      ')
+    assert 1 == 0
+     +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #39...ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/f000.py\n', code=1).code
+/tmp/issue1022-before/tests/skills/test_closeout_control.py:959: AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+E   AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+      ', 'settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py
+      ')
+    assert 1 == 0
+     +  where 1 = Result(stdout='ISSUE escalated n=12 links=closing why=no_verdict note=none\n', stderr='settle: verdict refused: PR #34 is cited with a file the evidence does not list: a.py\n', code=1).code
+/tmp/issue1022-before/tests/skills/test_closeout_control.py:959: AssertionError: (1, 'ISSUE escalated n=12 links=closing why=no_verdict note=none
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_control.py::test_settle_script_has_no_early_exit_pipe_from_printf
+FAILED tests/skills/test_closeout_control.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_first]
+FAILED tests/skills/test_closeout_control.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[middle_pr]
+FAILED tests/skills/test_closeout_control.py::test_verdict_accepts_a_listed_file_when_the_evidence_table_is_large[target_and_linked]
+========================= 4 failed, 4 passed in 9.24s ==========================
