@@ -1,0 +1,411 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "opus:architect",
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.998344,
+      "variant_score": 0.9158386666666667,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 Covers all explicit requirements from source input is met in opus:architect",
+          "evidence": "Decision summary records source and reason (REQ-618001); REQ-2..REQ-5 pin sites (002); CI and outside-contributor sections (003); REQ-8 seven files (004); REQ-9(c) VG-4 (005); Release order section (006)",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 Addresses edge cases and failure scenarios is met in opus:architect",
+          "evidence": "Disagreement windows list: 'A feature branch cut before the bump: its own .ruff-version is old'; Risks 2-5 cover PyPI outage, Windows, version sensitivity, hidden ruff callers",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 Includes dependencies and prerequisites is met in opus:architect",
+          "evidence": "Contributor outside Coder: 'Needs only uv (already required by make install and every make target) and bash for the pre-commit hook'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 Defines success/completion criteria is met in opus:architect",
+          "evidence": "Every REQ ends in a 'Check:' line; REQ-10 Verification run lists all commands that must pass plus 'the lint job of test.yml is green on the pull request'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 Specifies what is explicitly out of scope is met in opus:architect",
+          "evidence": "'Out of scope: any edit to the private Coder repository; CI scope widening beyond src/ tests/; changes to scripts/dependency_baseline.txt; lint-rule changes.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 No factual errors or hallucinated claims is met in opus:architect",
+          "evidence": "Checked: pyproject.toml:50-54 and 185-194, pre-commit 126-134, test.yml 29/72/98/181 and 100-106, Makefile:50,55, ruff format --help line 70 force-exclude, baseline:60 ruff, 0 SC_PLACEHOLDER .py hits, 6/7 flagged files",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 Technical approaches are feasible with stated constraints is met in opus:architect",
+          "evidence": "'Verified here: uvx ruff@0.17.7 --version printed ruff 0.17.7 with uv 0.11.8'; no credential needed; VG-4 keeps a fallback because 'The skill is installed into other projects'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 Terminology used consistently and accurately throughout is met in opus:architect",
+          "evidence": "'.ruff-version', 'gates' and the uvx form are used with one meaning throughout; Gates are enumerated once: 'CI, pre-commit, make, VG-3, VG-4, the tests in REQ-6'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 No internal contradictions is not met in opus:architect",
+          "evidence": "REQ-4 check says grep ruff in test.yml shows only lines with .ruff-version, but the section 3 table keeps step names 'Run ruff linter'/'Check ruff formatting' (test.yml:100,104), so the check fails",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 Claims supported by evidence or rationale within the document is met in opus:architect",
+          "evidence": "REQ-2 rationale: 'An unpinned ruff entry is rejected: it would put a floating ruff in .venv/bin'; --force-exclude justified by 'pyproject.toml:185-194 excludes' the frozen scorers",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 Logical section ordering is met in opus:architect",
+          "evidence": "Order: Decision summary, Requirements, How CI/pre-commit/make consume, Contributor outside Coder, Release order, Out of scope and Coder change, Risks; the decision precedes everything that depends on it",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 Consistent hierarchy depth is met in opus:architect",
+          "evidence": "All seven sections are level-2 headings under one level-1 title; no level-3 subsections exist, so none are orphaned",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 Clear separation of concerns between sections is met in opus:architect",
+          "evidence": "Requirements hold the edits and checks; consumption mechanics sit in 'How CI, pre-commit and make consume the version'; release order and the Coder change each have their own section",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 Navigation aids present is met in opus:architect",
+          "evidence": "Cross-references throughout: 'the local hook in section 3', 'on a bump IronClaude changes first (section 5)', 'CONTRIBUTING (REQ-9a)', 'Coder-side check in section 6'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 Follows conventions of the artifact type is met in opus:architect",
+          "evidence": "'Type: spec.' with numbered requirements REQ-1..REQ-10, each with a Check, a decision summary with rejected options, out-of-scope and risks sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 Unambiguous language is met in opus:architect",
+          "evidence": "Requirements are imperative and exact: 'Add /.ruff-version containing exactly 0.17.7', 'Delete the comment and pin ... with no replacement entry', 'IronClaude changes first; Coder follows.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 Concrete rather than abstract is met in opus:architect",
+          "evidence": "Consumer table gives exact commands, e.g. CI step: 'uvx ruff@$(cat .ruff-version) format --check src/ tests/'; full YAML of the local pre-commit hook",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 Each section has a clear purpose statement is met in opus:architect",
+          "evidence": "Sections open with one-line summaries: 'One mechanism for every consumer: uvx ruff@<version>...'; 'IronClaude changes first; Coder follows.'; 'Needs only uv...'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 Acronyms and domain terms defined on first use is not met in opus:architect",
+          "evidence": "VG-3/VG-4 appear (REQ-9(c), table) without saying they are pr-submit validation gates; PyPI, TOML, CI not defined; uvx is defined in section 3 only after first use in Decision summary",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 Actionable next steps or decision points clearly identified is met in opus:architect",
+          "evidence": "Risk 1: 'The owner should confirm which direction'; Release order numbered steps 1-3; Risk 7: 'set .ruff-version to whatever the workspace prints at implementation time and rerun REQ-8'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 Identifies at least 3 risks with probability and impact assessment is not met in opus:architect",
+          "evidence": "Seven risks listed with impacts (e.g. 'A PyPI outage turns the CI lint job red') but none carries a probability or likelihood rating; searched Risks and open items, Release order",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 Provides mitigation strategy for each identified risk is not met in opus:architect",
+          "evidence": "Risk 2 (network on first use) and Risk 3 (Windows bash -c) state the problem with no mitigation; searched Risks and open items, Contributor outside Coder",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 Addresses failure modes and recovery procedures is met in opus:architect",
+          "evidence": "'If Coder bumps its own pin before IronClaude ... nothing in IronClaude breaks'; recovery for drift: 'set .ruff-version to whatever the workspace prints ... and rerun REQ-8'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 Considers external dependencies and their failure scenarios is met in opus:architect",
+          "evidence": "Risk 2: 'uvx needs PyPI the first time per version ... A PyPI outage turns the CI lint job red; an offline contributor cannot run gates'; Coder fetch token visibility UNVERIFIED",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 Includes monitoring or validation mechanism for risk detection is met in opus:architect",
+          "evidence": "REQ-7 guard test 'fails if ruff==0.17.7 is put back into pyproject.toml'; Coder build 'runs ruff --version and fails unless it prints ruff <file content>'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 Addresses boundary conditions for collections is not met in opus:architect",
+          "evidence": "No evidence found - searched sections: Requirements, How CI/pre-commit/make consume, Risks; no empty, single-element or maximum-size collection cases (e.g. empty file list to the hook) discussed",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 Handles state variable interactions across component boundaries is met in opus:architect",
+          "evidence": "'A feature branch cut before the bump: its own .ruff-version is old, while the pull request's CI checks out the merge with integration ... Closed by the mandatory pre-PR rebase'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 Identifies guard condition gaps is met in opus:architect",
+          "evidence": "'--force-exclude is required: pre-commit passes file names explicitly, and without it ruff would format the six frozen eval scorers that pyproject.toml:185-194 excludes'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 Covers count divergence scenarios is met in opus:architect",
+          "evidence": "Scope-dependent counts reconciled: 'format --check flags 6 files on src/ tests/ and 7 on .'; Risk 6: 'grep -c {{SC_PLACEHOLDER: still matches it' after the spacing change",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 Considers interaction effects when features or components combine is met in opus:architect",
+          "evidence": "REQ-9(c): installed skill used in other projects 'must keep the fallback and name no repository path'; pre-commit hook combined with frozen-scorer exclude needs --force-exclude",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "sonnet:refactorer",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.998387,
+      "variant_score": 0.8825268333333334,
+      "invariant_met": 4,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 Covers all explicit requirements from source input is not met in sonnet:refactorer",
+          "evidence": "Re-evaluated with both passes: V2 REQ-9(a) and (b) ask docs only for a line naming .ruff-version and the sentence 'CI, pre-commit and make read the version from .ruff-version'; the seed brief success criterion requires docs to say what an outside contributor gets and which repository changes first on a bump, and V2 REQ-9 asks for neither (V1 REQ-9(a) does). Pass 2 is correct.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Committed answers record source and reason (REQ-618001); REQ-3..REQ-6 pin sites (002); CI and outside-contributor sections (003); REQ-7 seven files, REQ-8 no md exclude (004); REQ-9(d) VG-4 (005); Release order (006)",
+          "pass_2_evidence": "Seed success criterion: docs must say what an outside contributor gets and which repo changes first on a bump. REQ-9 only adds a line naming .ruff-version and 'CI, pre-commit and make read the version'."
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 Addresses edge cases and failure scenarios is met in sonnet:refactorer",
+          "evidence": "REQ-2: wrapper must 'fail with exit 2 and a message unless it matches' the version pattern; window analysis when order is reversed; risks list offline index, missing 0.17.7, hook behaviour",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 Includes dependencies and prerequisites is met in sonnet:refactorer",
+          "evidence": "'They need uv (already required by the Makefile and CONTRIBUTING)'; CI table: 'uv is already installed by astral-sh/setup-uv@v10.3.2 (test.yml:91)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 Defines success/completion criteria is met in sonnet:refactorer",
+          "evidence": "Each REQ has a 'Check:'; REQ-10 Verification run lists commands and 'In CI: the PR's lint job green. Record each exit code in the PR body.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 Specifies what is explicitly out of scope is met in sonnet:refactorer",
+          "evidence": "'Out of scope: any edit to the Coder repository (private; not read); an exclude for Markdown; changing lint rule selection; new CI jobs; automated bump tooling inside IronClaude.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 No factual errors or hallucinated claims is met in sonnet:refactorer",
+          "evidence": "Checked: test_ban_import_rule.py:50 uv run ruff, adapter test 435-443/466-475 sys.executable -m ruff, test.yml:91/102/106, CONTRIBUTING 39/46, test-suite-and-ci.md:55, SKILL.md 355/356, template line 140",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 Technical approaches are feasible with stated constraints is not met in sonnet:refactorer",
+          "evidence": "REQ-9(d) makes VG-4 in the installed pr-submit skill run 'scripts/ruff.sh', which does not exist in other projects; the local hook drops ruff-pre-commit's --force-exclude, exposing frozen scorers",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 Terminology used consistently and accurately throughout is met in sonnet:refactorer",
+          "evidence": "'wrapper' always means scripts/ruff.sh and '.ruff-version' the single source; 'Same mechanism for all: scripts/ruff.sh <args> reads .ruff-version'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 No internal contradictions is not met in sonnet:refactorer",
+          "evidence": "Re-evaluated with both passes: V2 REQ-3 keeps ruff in the dev extra because tests/cli/eval needs a venv ruff, yet REQ-10 runs tests/cli/eval 'In a workspace without the dev extra'; the quantitative IC check also found the summary 'every consumer calls the wrapper' contradicted by the Residual line. Pass 1 is correct.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "REQ-3 keeps ruff in the dev extra because tests/cli/eval tests need venv ruff, yet REQ-10 runs 'uv run pytest ... tests/cli/eval' 'In a workspace without the dev extra' (dev is an extra, pyproject.toml:46)",
+          "pass_2_evidence": "Decision 'nothing else names a ruff version' squares with REQ-3 unpinned 'ruff' entry, and section 5 'Residual: the two TID251 tests use the venv's unpinned ruff' states the one exception."
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 Claims supported by evidence or rationale within the document is met in sonnet:refactorer",
+          "evidence": "REQ-3 'Why keep it: ... run sys.executable -m ruff ... both need ruff in the venv'; lint at 0.17.7: 'both print All checks passed! at 0.17.7 (run 2026-12-22)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 Logical section ordering is met in sonnet:refactorer",
+          "evidence": "Order: Decision summary with committed answers, Requirements, How CI/pre-commit/make consume, Contributor outside Coder, Release order, Out of scope and Coder change, Risks",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 Consistent hierarchy depth is met in sonnet:refactorer",
+          "evidence": "All seven sections are level-2 headings under one level-1 title; no level-3 subsections, none orphaned",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 Clear separation of concerns between sections is met in sonnet:refactorer",
+          "evidence": "Requirements carry edits and checks; consumption table is separate; 'Release order on a Coder ruff bump' and 'Out of scope and the matching Coder change' are distinct sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 Navigation aids present is met in sonnet:refactorer",
+          "evidence": "Cross-references: 'scripts/ruff.sh everywhere (section 3)', 'see REQ-3', 'No contract check (section 5)', 'only the Coder-side direction in section 6 flips'",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 Follows conventions of the artifact type is met in sonnet:refactorer",
+          "evidence": "'Type: spec.' with REQ-1..REQ-10 each carrying a Check, decision summary, out-of-scope and risks sections",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 Unambiguous language is met in sonnet:refactorer",
+          "evidence": "Committed decisions stated flatly: 'Contract check: none', 'This repository first, Coder second', 'No fallback to PATH ruff is added'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 Concrete rather than abstract is met in sonnet:refactorer",
+          "evidence": "REQ-4 lists exact hook fields 'entry: scripts/ruff.sh, args: [format], language: script, files: ^(src|tests)/, types_or: [python, pyi, markdown]'; table names test.yml:102,106",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 Each section has a clear purpose statement is met in sonnet:refactorer",
+          "evidence": "'Same mechanism for all: scripts/ruff.sh <args> reads .ruff-version and runs uvx ruff@<version>'; 'They need uv'; release section opens 'This repository first.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 Acronyms and domain terms defined on first use is not met in sonnet:refactorer",
+          "evidence": "VG-3/VG-4 used without defining them as pr-submit gates; uvx never explained; TID251 only glossed as 'import ban'; CI not defined",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 Actionable next steps or decision points clearly identified is met in sonnet:refactorer",
+          "evidence": "'Open: whether the Coder image should pre-warm the uv cache'; owner-direction decision: 'If the owner wants Coder to be the authority ... section 6 flips'; release steps 1-2",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 Identifies at least 3 risks with probability and impact assessment is not met in sonnet:refactorer",
+          "evidence": "Seven risks listed but none has a probability or impact rating; searched Risks and open items, Release order, Residual line",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 Provides mitigation strategy for each identified risk is not met in sonnet:refactorer",
+          "evidence": "'uvx needs the package index' has no mitigation ('No fallback ... Open: pre-warm'); hook behaviour risk is only 'UNVERIFIED until REQ-4s check runs'",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 Addresses failure modes and recovery procedures is met in sonnet:refactorer",
+          "evidence": "Wrapper failure mode: 'with .ruff-version containing abc, it exits 2'; reversed-order window analysed; 'Reformat is version-bound ... section 5 step 1 covers it'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 Considers external dependencies and their failure scenarios is met in sonnet:refactorer",
+          "evidence": "'uvx needs the package index. An offline workspace cannot fetch 0.17.7 on first use'; 'Version 0.17.7 must exist on the index. UNVERIFIED'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 Includes monitoring or validation mechanism for risk detection is met in sonnet:refactorer",
+          "evidence": "'enforced by REQ-5, REQ-6, REQ-9 and the grep checks above'; wrapper version-pattern validation; 'REQ-2s check will fail loudly if not'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 Addresses boundary conditions for collections is not met in sonnet:refactorer",
+          "evidence": "No evidence found - searched sections: Requirements, How CI/pre-commit/make consume, Risks; no empty, single-element or maximum-size collection cases discussed",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 Handles state variable interactions across component boundaries is met in sonnet:refactorer",
+          "evidence": "'Window in which the two could disagree: from the image publish (step 2) until step 1 merges if the order is reversed ... only a bare ruff typed in a workspace differs'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 Identifies guard condition gaps is met in sonnet:refactorer",
+          "evidence": "REQ-2 adds a guard on the unvalidated file: 'read and whitespace-strip .ruff-version, fail with exit 2 and a message unless it matches ^[0-9]+.[0-9]+.[0-9]+$'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 Covers count divergence scenarios is met in sonnet:refactorer",
+          "evidence": "REQ-7: 'grep -c {{SC_PLACEHOLDER: <file> is unchanged from before'; 'git diff --stat shows only the seven files plus the REQ-1 to REQ-9 files'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 Considers interaction effects when features or components combine is met in sonnet:refactorer",
+          "evidence": "'Skill edit and reformat touch the same file (sc-pr-submit-protocol/SKILL.md): edit first, format last, so the final bytes are formatted.'",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "opus:architect"
+}

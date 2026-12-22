@@ -1,0 +1,16 @@
+env -u ANTHROPIC_MODEL superclaude reflect run "$T/repo/TASK.md" --dry-run --base HEAD | sed -n '1,2p' | cut -c1-70; echo "dry-run exit=${PIPESTATUS[0]}"
+/home/coder/workspaces/worktrees/IronClaude/issue-563/.venv/bin/superclaude
+T=/tmp/rt-g03r.8ACIvn3d
+reflect [] help exit=0
+reflect [contract-status] help exit=0
+reflect [run] help exit=0
+state: missing
+override_present: False
+contract-status exit=0
+Tier 2 ensemble route (preview only: nothing is launched and no output
+depth=standard transport=openai_compat reviewers=3 fallback=on (ladder
+dry-run exit=0
+.git
+TASK.md
+app.txt
+script-exit=0

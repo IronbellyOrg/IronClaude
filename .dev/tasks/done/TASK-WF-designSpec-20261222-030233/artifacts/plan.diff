@@ -1,0 +1,85 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261222-025733
++slug: TASK-WF-designSpec-20261222-030233
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -18,7 +18,7 @@
+ 
+ - Owner decision (2026-12-22, chat, quoted in `./source.md` section 1): "925 - yes resume, refuse 2nd copy". Resume the saved conversation; refuse a second live copy; never fall back to an automatic name when a holder is found.
+ - Edit only `src/superclaude/skills/ccsession-tag/ccsession`, `src/superclaude/skills/ccsession-tag/ccsession-orca`, `src/superclaude/skills/ccsession-tag/README.md` and `tests/unit/test_ccsession_tag.py`. `src/superclaude/` is the source of truth: run `make sync-dev` afterwards and never stage a `.claude/` path.
+-- No lock, no new state file, no change to ccsession's own resume code (`ccsession` lines 2502-2568), no guard inside `ccsession --name`, and no change to which sessions the ordinary list shows (the session stays agent-named, so `ccsession --here --agents` shows it).
++- No lock, no new state file, no change to ccsession's own resume code (`ccsession` lines 2502-2568), no guard inside `ccsession --name`, and no change to which sessions the ordinary list shows (the session stays agent-named, so `ccsession --here --agents` shows it). The issue words Coder's check as `ccsession --here`, which hides an agent-named session, so this plan checks `ccsession --here --agents` instead; showing Coordinator launches in the ordinary list is the owner's decision, not this plan's (MF5).
+ - The new wrapper block must never prompt or wait: Orca fails a supervised worker whose Claude is not ready within 60 seconds (`ccsession-orca` header, lines 38-40).
+ - Explicit names and resume choices keep their behavior: `CCSESSION_NAME`, Claude `--name` / `-n` / `--name=`, resume options, `--session-id`, print mode, `CCSESSION_AUTOSTART=0`, no-session launches and the plain-tab reopen all stay ahead of the new default.
+ - Run Python through `uv run`; never `python -m` or bare `pip`.
+@@ -75,7 +75,7 @@
+ In `src/superclaude/skills/ccsession-tag/ccsession-orca`:
+ - Add a flag `session_id_given`, initialised with the other flags and set where the `--session-id` and `--session-id=*` arms already set `task_carried` (lines 94-98), so a chosen session id can cancel the rule.
+ - Insert one block between the end of the plain-tab reopen block (line 191) and `name=""` (line 193). It sets `coord_name` only when all hold: `basename "$(pwd -P)"` equals `Coordinator` exactly (case-sensitive, physical path); `name_carried=0`; `resume_like=0`; `session_id_given=0`; `print_mode=0`; `no_session=0`; `autostart=1`; `ccsession --repo-name` succeeds; `ccsession --check-name "COORD-<repo>"` exits 0. Each call is written as `x=$(...) || x=""` or `rc=0; ... || rc=$?`, because the wrapper runs under `set -e` (line 42). When the rule applies set `ask=0`. A failure of any call skips the rule silently, with no error and no warning.
+-- When `coord_name` is set, call `ccsession --name-holder "$coord_name"` in the same `rc=0; holder=$(...) || rc=$?` form used at lines 205-208. On exit 0 print the two refusal lines to standard error and `exit 75` before any `exec`: `[ccsession] 'COORD-<repo>' is already running (process <pid>). Not starting a second copy of the same conversation.` then `[ccsession] Go to that terminal, or end process <pid> if it is stale, then start again.` On exit 1 continue. On exit 2 or any other status print `[ccsession] cannot check whether '<name>' is already running; starting it anyway` to standard error and continue.
++- When `coord_name` is set, call `ccsession --name-holder "$coord_name"` in the same `rc=0; holder=$(...) || rc=$?` form used at lines 205-208. On exit 0 print the two refusal lines to standard error and `exit 75` before any `exec`: `[ccsession] 'COORD-<repo>' is already running (process <pid>). Not starting a second copy of the same conversation.` then `[ccsession] Go to that terminal, or end process <pid> if it is stale, then start again, or set CCSESSION_NAME or pass --name to use another name.` The hint sits inside the second line, so the message stays two lines (MF8). On exit 1 continue. On exit 2 or any other status print `[ccsession] cannot check whether '<name>' is already running; starting it anyway` to standard error and continue.
+ - Add one arm `elif [ -n "$coord_name" ]; then name=$coord_name` to the name chain that starts at line 199, after the `name_from_env` arm and before `elif [ "$ask" = 1 ]`. Leave `origin=agent` (line 198) and the `auto` test (line 232) unchanged.
+ 
+ Design source: `./source.md` sections 5.1 to 5.4 and the failure matrix in section 6.
+@@ -105,6 +105,7 @@
+ - Add `_seed_repo_label(tmp_path, cwd, name)`: writes the label file and a saved transcript under the list key printed by `ccsession --key` run in `cwd` (reuse the approach of `_name_key`, line 3878; never rebuild the slug by hand), with `SESSION_ID` on line 1.
+ - Add `_holder(*args)`: starts `[sys.executable, "-c", "import time; time.sleep(60)", *args]` so its command text holds the exact words, and returns the process; callers kill it in a `finally`.
+ - Add `_fake_ps(tmp_path, mode)`: writes an executable `ps` into `tmp_path/tools` (the folder `_orca_env` puts first on `PATH`) for the modes exits-1, prints-nothing and prints-rows-without-own-pid, used only by the unreadable-list cases.
++- Give `_tab_runs` (line 2521) an optional `folder` argument (default `tmp_path / "work"`, so existing callers are unchanged) that sets both the recorded folder and the saved-transcript path, so the reopen test of Task 6 can record the tab in the Coordinator folder (MF6).
+ 
+ Acceptance criteria:
+ - With the defaults unchanged, the 18 callers of `_orca_no_tty` and 38 callers of `_orca_tty` (listed in `./artifacts/codegraph-grounding.md`) still pass: `uv run pytest tests/unit/test_ccsession_tag.py -k orca -q` reports no failure that was not failing before the change.
+@@ -124,10 +125,11 @@
+ - `test_orca_explicit_name_and_resume_beat_coordinator_default`: parametrized over `CCSESSION_NAME=mine`, `--name x`, `-n x`, `--name=x`, `--resume <id>`, `--continue`, `--session-id <id>`, `-p hi`, `--version` and `CCSESSION_AUTOSTART=0`; asserts no `COORD-` in argv.
+ - `test_orca_coordinator_prompt_reaches_claude_last`: a prompt argument in the Coordinator folder gives `--name COORD-Repo` and the prompt as the last argument.
+ - `test_orca_coordinator_symlinks_use_physical_folder`: a link named `Coordinator` to another folder leaves the rule off; a link named `x` to a real `Coordinator` folder turns it on.
++- `test_orca_coordinator_nested_folder_counts` (MF7): in an ordinary repository made with `_coord_repo(..., folder="work")`, a launch from its subfolder `notes/Coordinator` gets `--name COORD-Repo`, because any folder named `Coordinator` counts.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/unit/test_ccsession_tag.py -k coord -v` shows each test above passing: a fake `claude` in a folder named `Coordinator` starts with `--name COORD-Repo`, the same launch in any other folder does not, an explicit `CCSESSION_NAME` or `--name` still wins, and `--resume` is untouched.
+-- The tests that assert `COORD-Repo` is present (folder name, prompt, symlink-on) fail when the Coordinator block of Task 3 is removed; the negative tests (other folders, explicit name or resume, symlink-off) are regression checks and are not asked to fail. Check by commenting the block out, running the tests, restoring it and confirming with `git diff` that the file is back as it was (MF2); the tests leave nothing outside `tmp_path`.
++- The tests that assert `COORD-Repo` is present (folder name, nested folder, prompt, symlink-on) fail when the Coordinator block of Task 3 is removed; the negative tests (other folders, explicit name or resume, symlink-off) are regression checks and are not asked to fail. Check by commenting the block out, running the tests, restoring it and confirming with `git diff` that the file is back as it was (MF2); the tests leave nothing outside `tmp_path`.
+ 
+ ## Task 6: Add the resume, no-origin and reopen tests
+ 
+@@ -138,7 +140,7 @@
+ Add to `tests/unit/test_ccsession_tag.py`:
+ - `test_orca_coordinator_resumes_saved_label`: with a saved label `COORD-Repo` (via `_seed_repo_label`) the recorded argv holds `--name COORD-Repo --resume <SESSION_ID>` and standard error holds `Resuming 'COORD-Repo'`; a second row without a transcript starts a new session under the name with no `--resume`.
+ - `test_orca_coordinator_without_origin_falls_through`: rows for a git repository with no remote, a folder that is not a git repository, a `file://` origin and a 250-character repository segment; each exits 0 with the ordinary behavior and no extra standard-error text from the rule.
+-- `test_orca_coordinator_tab_reopen_keeps_precedence`: a tab record seeded as in `test_orca_relaunch_reopens_the_tabs_named_session` (line 2595), placed in the Coordinator folder with another session; the launch reopens that session and argv holds no `COORD-Repo`.
++- `test_orca_coordinator_tab_reopen_keeps_precedence`: a tab record seeded as in `test_orca_relaunch_reopens_the_tabs_named_session` (line 2595), placed in the Coordinator folder with another session (through the `folder` argument of `_tab_runs`, MF6); the launch reopens that session and argv holds no `COORD-Repo`.
+ 
+ Acceptance criteria:
+ - A relaunch in the Coordinator folder resumes the saved `COORD-Repo` conversation (argv `--name COORD-Repo --resume <SESSION_ID>`) and starts fresh under the same name when the transcript is gone.
+@@ -152,7 +154,7 @@
+ Covers: REQ-925002, REQ-925003
+ 
+ Add to `tests/unit/test_ccsession_tag.py`:
+-- `test_orca_coordinator_refuses_live_holder`: with `_holder("--name", "COORD-Repo")` running, the launch exits 75, standard error holds both refusal lines with the holder's process id, and no `record.json` is written (Claude never started). Rows: `--name=COORD-Repo` is refused; `--resume <SESSION_ID>` with a seeded label is refused; `COORD-Repo-2`, `COORD-Other` and `--name=COORD-Repo-2` are not refused; a holder that was started and then killed does not block the next launch.
++- `test_orca_coordinator_refuses_live_holder`: with `_holder("--name", "COORD-Repo")` running, the launch exits 75, standard error holds both refusal lines with the holder's process id (the second names `CCSESSION_NAME` and `--name`, MF8), and no `record.json` is written (Claude never started). Rows: `--name=COORD-Repo` is refused; `--resume <SESSION_ID>` with a seeded label is refused; `COORD-Repo-2`, `COORD-Other` and `--name=COORD-Repo-2` are not refused; a holder that was started and then killed does not block the next launch.
+ - `test_orca_coordinator_unreadable_process_list_warns_and_starts`: a fake `ps` that exits 1 and one that prints nothing each give exit 0, the warning on standard error and `--name COORD-Repo` in argv.
+ - `test_name_holder_and_repo_name_direct`: `ccsession --repo-name` prints `Repo` or exits 1 with no output; `ccsession --name-holder` returns 0, 1 and 2 in the cases of Task 2, and finishes in under 2 seconds.
+ 
+@@ -175,13 +177,13 @@
+ 
+ In `src/superclaude/skills/ccsession-tag/README.md`:
+ - Add one row to the launch table (lines 458-469): a launch in a folder named `Coordinator` with no name and no resume (a prompt does not matter), no question, name `COORD-<RepoName>` (below).
+-- Extend the sentence after the table (line 471, "The rows above describe a launch with no `CCSESSION_NAME`.") so it says the Coordinator row wins over the automatic-name rows (prompt, `--prefill`, `--session-id` and the no-terminal row) and never over a name, a resume option, print mode, autostart off or a tab reopen.
+-- Add a subsection `#### The Coordinator folder: COORD-<RepoName>` after the `CCSESSION_NAME` subsection (it ends at line 528). It states: the exact folder rule (the real folder, after symlinks); the name and that `<RepoName>` is the last part of the origin address; the precedence list; that the saved conversation resumes and a new one starts if it is gone; that a second live copy is refused with exit status 75 and a message holding the process id; how liveness is read (the current user's process list, whole words `--name <name>` or `--resume <saved id>`); the four limits (a `/rename` keeps the old name in the argument list, two launches in the same instant can both pass, a stray command text holding the same two words also matches, another process-id namespace is invisible); that `CCSESSION_NAME` and `--name` are the override and are not guarded; that a repo without a network origin keeps the old behavior; that two repos whose origin ends in the same name share one check; that a supervised worker started with a prompt and no `CCSESSION_NAME` inside the Coordinator folder also takes the coordinator's name (workers normally run in their own worktrees); that an unreadable process list warns and starts; and that the session is agent-named, so `ccsession --here --agents` or `orca terminal list` shows it while the ordinary list does not.
++- Extend the sentence after the table (line 471, "The rows above describe a launch with no `CCSESSION_NAME`.") so it says the Coordinator row wins over the automatic-name rows (prompt, `--prefill` and the no-terminal row) and never over a name, a resume option, a chosen `--session-id`, print mode, autostart off or a tab reopen. This overrides `./source.md` line 235, which wrongly lists `--session-id` among the rows the Coordinator row wins over (MF4).
++- Add a subsection `#### The Coordinator folder: COORD-<RepoName>` after the `CCSESSION_NAME` subsection (it ends at line 528). It states: the exact folder rule (the real folder, after symlinks; any folder named `Coordinator` counts, also one nested inside an ordinary worktree) (MF7); the name and that `<RepoName>` is the last part of the origin address; the precedence list; that the saved conversation resumes and a new one starts if it is gone; that a second live copy is refused with exit status 75 and a message holding the process id; how liveness is read (the current user's process list, whole words `--name <name>` or `--resume <saved id>`); the six limits (a tab Orca reopens skips the holder check (MF8), a `/rename` keeps the old name in the argument list, two launches in the same instant can both pass, a stray command text holding the same two words also matches, another process-id namespace is invisible, the process listing on macOS is unverified because `ps -U` may omit a process with no controlling terminal, and no `-x` is added until a macOS host checks it) (MF9); that `CCSESSION_NAME` and `--name` are the override and are not guarded; that a repo without a network origin keeps the old behavior; that two repos whose origin ends in the same name share one check; that a supervised worker started with a prompt and no `CCSESSION_NAME` inside the Coordinator folder also takes the coordinator's name (workers normally run in their own worktrees); that an unreadable process list warns and starts; and that the session is agent-named, so `ccsession --here --agents` or `orca terminal list` shows it while the ordinary list does not; and, as the Coder-side precondition, that the guard only helps if Coder's helper passes no `CCSESSION_NAME` or `--name` and does not retry in a loop on exit 75 (MF8).
+ - Add `test_readme_states_coordinator_rule` to `tests/unit/test_ccsession_tag.py`: the README contains `COORD-<RepoName>` and `already running`.
+ 
+ Design source: `./source.md` sections 7 and 9.
+ 
+ Acceptance criteria:
+ - The README note near the `CCSESSION_NAME` section documents the rule: a session started in the Coordinator folder is named `COORD-<RepoName>`, a relaunch resumes it, and a second live copy is refused; `test_readme_states_coordinator_rule` passes.
+-- The README states the Coder-side acceptance wording: a session started by Coder's helper shows as `COORD-<Repo>` in `orca terminal list` and in `ccsession --here --agents`, and a restart leaves no second conversation.
++- The README states the Coder-side acceptance wording: a session started by Coder's helper shows as `COORD-<Repo>` in `orca terminal list` and in `ccsession --here --agents`, and a restart leaves no second conversation. This rewords the issue's `ccsession --here` check, because the session stays agent-named; the owner has not ruled on it (MF5).
+ - `make sync-dev`, `make verify-sync` and `make lint` succeed, `uv run pytest tests/unit/test_ccsession_tag.py -v` passes in full, and `git status --short` shows no staged path under `.claude/`.

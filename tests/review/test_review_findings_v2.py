@@ -410,6 +410,33 @@ def test_lens_argument_must_be_a_lens():
     assert "lens must be" in err(base(), lens="post")
 
 
+LENS_REFUSAL = "lens must be spec, reflect-pre, reflect-post or decide"
+
+
+def test_decide_line_and_block_validate():
+    assert err(base(lens="decide")) is None
+    assert err(base(), lens="decide") is None
+    assert err(base(lens=None), lens="decide") is None
+    res = v2.parse_block(v2report(line(lens="decide")), lens="decide")
+    assert res["state"] == "complete"
+    assert [f["lens"] for f in res["findings"]] == ["decide"]
+
+
+def test_lens_tuple_and_refusal_text_are_pinned():
+    assert v2.LENSES == ("spec", "reflect-pre", "reflect-post", "decide")
+    for bad in ("post", "Decide", 3):
+        assert err(base(lens=bad)) == LENS_REFUSAL  # set on the line only
+        assert err(base(), lens=bad) == LENS_REFUSAL  # set on the block only
+    # a differing pair is refused first, with the "differs" text
+    assert "differs" in err(base(lens="post"), lens="decide")
+
+
+def test_decide_line_lens_must_match_block_lens():
+    assert "differs" in err(base(lens="decide"), lens="spec")
+    assert "differs" in err(base(lens="spec"), lens="decide")
+    assert err(base(lens="decide"), lens="decide") is None
+
+
 def test_coverage_rows_outside_slice_and_without_slice():
     assert "not in the assigned" in err(
         base(coverage_rows=["R9"]), assigned_rows=["R1"]

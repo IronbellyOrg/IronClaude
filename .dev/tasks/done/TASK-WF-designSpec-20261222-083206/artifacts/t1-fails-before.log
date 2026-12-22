@@ -1,0 +1,9 @@
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[empty-root]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[relative-root]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[descendant-folder]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[sibling-folder]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[shared-prefix]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[missing-root]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k[file-root]
+FAILED tests/skills/test_issue_estimate_preflight.py::test_a_wrong_folder_beats_a_project_copy_that_differs
+=================== 8 failed, 36 passed, 1 skipped in 5.69s ====================

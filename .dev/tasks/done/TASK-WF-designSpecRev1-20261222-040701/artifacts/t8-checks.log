@@ -1,0 +1,24 @@
+== both VG-4 forms in the skill ==
+356:4. **VG-4** `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` when the repository root has a `.ruff-version` file, otherwise `uv run ruff format --check src/ tests/` (a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
+356:4. **VG-4** `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` when the repository root has a `.ruff-version` file, otherwise `uv run ruff format --check src/ tests/` (a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
+== no launcher name in the skill (expect none) ==
+grep exit=1 (1 means none)
+== VG-4 marker count (expect 1) ==
+1
+== separate-gate sentence ==
+356:4. **VG-4** `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` when the repository root has a `.ruff-version` file, otherwise `uv run ruff format --check src/ tests/` (a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
+== fsm.py docstring ==
+551:    (`uv run pytest` / `make lint` / `uvx "ruff@$(cat .ruff-version)" format --check`
+552:    when `.ruff-version` exists, else `uv run ruff format --check`) are executed by the
+== pytest ==
+tests/skills/test_worker_contract.py::test_the_stated_row_count_equals_the_table PASSED [ 99%]
+tests/skills/test_worker_contract.py::test_the_implement_text_names_no_checkout_path_and_no_orca_command PASSED [100%]
+
+============================= 1613 passed in 7.14s =============================
+pytest rc=0
+== fsm.py format check ==
+1 file already formatted
+rc=0
+== body of run_validation_gates unchanged vs start (code lines outside the docstring) ==
+ src/superclaude/pr_submit/fsm.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)

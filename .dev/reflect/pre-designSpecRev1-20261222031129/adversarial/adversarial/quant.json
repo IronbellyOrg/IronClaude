@@ -1,0 +1,48 @@
+{
+  "variant-1-original": {
+    "RC": 0.941176,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.982353,
+    "counts": {
+      "RC": {
+        "matched": 16,
+        "total": 17,
+        "basis": "source requirements of this review = the 11 earlier blocking and Medium findings (B1-B4, M5-M11, spec:192-205) plus the 6 Tier 1 candidate findings F1-F6 of t1-card.md",
+        "earlier_findings_assessed": "all 11, one by one in the Adherence summary (10 resolved, M5 partly resolved)",
+        "tier1_matched": ["F1 (row 1)", "F2 (row 3)", "F3 (Notes, machine-specific path judged not a defect)", "F4 (Notes, bundling judged not a defect)", "F5 (Notes, helper executables)"],
+        "tier1_unmatched": ["F6 (placeholder consumers; the .py-only guard at plan:218 is not discussed)"]
+      },
+      "IC": {"contradictions": 0, "scorable_claims_approx": 45, "checked": "Verdict 'two blocking findings and one note' matches the 3 rows; adherence 10 + 1 + 0 = 11; row 5 of the earlier findings agrees with row 1"},
+      "SR": {"concrete": 38, "vague": 0, "vague_words_searched": "appropriate, as needed, properly, adequate, should consider, might, various, etc., best practices, industry standard: none found in the report body"},
+      "DC": {"internal_refs": 4, "resolved": 4, "refs": ["See finding 1", "Finding 2 is a separate conflict", "row/finding numbers in the adherence list"], "excluded": "plan: and spec: citations point outside the document"},
+      "SC": {"h2_count": 3, "max_h2": 3, "headings": ["Deviations", "Adherence summary", "Notes"]}
+    },
+    "notes": "Complete on the 11 earlier findings; three rows only; misses the line-356 locator, the Task 5 and Task 6 file overlap, the shell-lint fallback and the Markdown-exclude loophole."
+  },
+  "variant-2-original": {
+    "RC": 0.882353,
+    "IC": 1.0,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.964706,
+    "counts": {
+      "RC": {
+        "matched": 15,
+        "total": 17,
+        "basis": "same 17 source requirements as variant 1",
+        "earlier_findings_assessed": "all 11, one by one in the Adherence summary (10 resolved or resolved with a caveat, B4 partly resolved)",
+        "tier1_matched": ["F1 (row 1)", "F2 (row 3)", "F5 (row 13)", "F6 (Notes: no .py file mentions SC_PLACEHOLDER)"],
+        "tier1_unmatched": ["F3 (machine-specific uvx path)", "F4 (Task 11 bundles seven checks)"]
+      },
+      "IC": {"contradictions": 0, "scorable_claims_approx": 160, "checked": "2 Blocking + 9 Medium + 3 Note = 14 rows; 55 units = 41 adherent + 14 drift; the 14-row map of spec section 9 agrees with the row numbers in the findings"},
+      "SR": {"concrete": 130, "vague": 0, "vague_words_searched": "appropriate, as needed, properly, adequate, should consider, might, various, etc., best practices, industry standard: none found in the report body"},
+      "DC": {"internal_refs": 13, "resolved": 13, "refs": ["rows 1, 2, 5, 6, 8, 9, 11, 13 cited from the adherence and the spec section 9 map; every row number exists (1 to 14)"], "excluded": "plan:, spec: and file:line citations point outside the document"},
+      "SC": {"h2_count": 3, "max_h2": 3, "headings": ["Deviations", "Adherence summary", "Notes"]}
+    },
+    "notes": "Maps all 14 spec section 9 rows to plan bullets; covers 13 more defects than variant 1; two of its rows carry a wrong consequence (row 7 .gitignore) or an overstated severity (rows 1, 2, 9) per the calibrator."
+  }
+}

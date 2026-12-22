@@ -137,7 +137,7 @@ quality_scores:
 > New or modified data structures. Include field definitions.
 
 ```python
-{{SC_PLACEHOLDER:data_model_code}}
+{{SC_PLACEHOLDER: data_model_code}}
 ```
 
 ### 4.6 Implementation Order

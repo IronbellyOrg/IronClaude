@@ -1,0 +1,814 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "variant-1",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1",
+          "evidence": "No evidence found - searched Findings, Checked and sound, Disagreements. It rules on all nine Tier 1 findings but never checks the spec's Task 8 issue-line rule (one line names issue 821, no Fixes word) or the second named follow-up (per-issue audit lines), both real spec requirements found only by variant-2.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1",
+          "evidence": "Checked and sound: 'Discovery failure and a successful empty discovery read remain distinct'; 'clock-rollback' and 'retry-count' checks; F-02 analysis of the failed-save path ('raise OSError(\"state_dir_unwritable\")').",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1",
+          "evidence": "Checked and sound: 'Its dependencies create the trimming functions and register the warning before the caller uses them' and 'eligibility prerequisites' were read.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-1",
+          "evidence": "R1-F2: 'Completing all eight tasks therefore does not establish the required acceptance outcome', naming the combined suites, lint, full suite and clean-baseline comparison; header 'verdict: FAIL'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1",
+          "evidence": "'No files changed and no commands or tests ran. This is a pre-execution review; runtime acceptance remains unverified.' Also R1-F3 says the card does not ask to implement the excluded W14/W15 features.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1",
+          "evidence": "F-09 rejection cites dispatch.py:236 'e.pending_at is not None' as the in-flight counting condition; the debate established that line belongs to _opened_this_sweep and no in-flight cap exists. R1-F3 also calls the Covers tag a coverage-label error although the debate showed quality-gates.md requires it.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1",
+          "evidence": "R1-F1 remedy: 'Assign the pruning result to local doc before trimming, or pass the already-pruned self.doc', grounded in cycle.py:2164 'self.doc = record.prune_consumed_log(doc, now)'; feasible with existing code.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+          "evidence": "Grade labels 'Blocking (Decision)', 'Blocking (Missing)', 'Note' are used consistently; Tier 1 ids F-01..F-09 are mapped to R1-F ids ('recorded above as R1-F2').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1",
+          "evidence": "No contradiction found across Findings, Checked and sound and Disagreements; 'two blocking findings concern the proposed implementation ... not that current code has regressed' agrees with the finding text.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1",
+          "evidence": "Each finding carries absolute-path citations with quotes, e.g. R1-F1 cites plan:73 'Call doc, removed, size = record.trim_store(doc, keep, now)', cycle.py:2164 and test_cycle.py:5001.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1",
+          "evidence": "Header, Findings (ordered Blocking, Blocking, Note, Note), Checked and sound, Disagreements with Tier 1 card, Calibration.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1",
+          "evidence": "Flat structure: four ## sections with bullet items; no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1",
+          "evidence": "New findings, verified-sound items and rulings on Tier 1 findings sit in separate headed sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1",
+          "evidence": "Stable finding ids R1-F1..R1-F4 and explicit cross-references in Disagreements: 'regrade to Blocking (Missing), recorded above as R1-F2'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1",
+          "evidence": "Reviewer-card header fields (reviewer, persona, model_class, self-report, verdict: FAIL), graded findings, Checked and sound, Disagreements with the Tier 1 card.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1",
+          "evidence": "Findings and rulings are stated flatly: 'Following the proposed insertion literally restores expired log records on every saving cycle'; 'reject as a demonstrated defect'. No should-consider style hedging.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1",
+          "evidence": "R1-F1 names the exact assignment to change; R1-F2 names the required commands 'uv run pytest tests/issue_watch tests/issue_pipeline -v, then make lint and make test'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1",
+          "evidence": "Section titles 'Findings', 'Checked and sound', 'Disagreements with the Tier 1 card' each summarize in one sentence; each finding opens with its grade and one-line defect.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-1",
+          "evidence": "No evidence found - searched Findings and Disagreements. 'Blocking (Decision)', 'Blocking (Missing)', 'Note', 'Tier 1 card', 'F-01', 'W14, W15' and 'REQ-821002' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1",
+          "evidence": "R1-F1 'Assign the pruning result to local doc before trimming'; R1-F2 'Add the final verification step after the new tests exist'; R1-F3 'Correcting the label'; overall 'verdict: FAIL'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1",
+          "evidence": "No evidence found - searched Findings. Only R1-F1 gives frequency plus impact ('on every saving cycle, even below the size limit'; breaks pruning test); R1-F2 gives impact only; R1-F3 and R1-F4 give no probability, only 'changes no required product behaviour'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1",
+          "evidence": "R1-F4 (punctuation mismatch) states no mitigation, and R1-F2 gives only 'Add the final verification step' without saying how within the plan format; mitigation is not given for each risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1",
+          "evidence": "R1-F1 states the failure mode (restores expired log records) and the repair; the F-02 analysis covers the failed-save path; the card also records its own failed lookup and recovery ('A filename search located the watcher's dispatcher').",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1",
+          "evidence": "F-09 weighs the coordinator/dispatch reader's counting condition; the sound list notes 'coordinator-reader checks'; the source lookup failure at the assumed dispatch location is reported.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1",
+          "evidence": "R1-F1 says the defect 'breaks the existing pruning acceptance test' (tests/issue_watch/test_cycle.py:5001); R1-F2 requires the full verification step with comparison to the clean baseline.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in variant-1",
+          "evidence": "'Discovery failure and a successful empty discovery read remain distinct'; plan checks for 'threshold, protected-entry, returning-issue' cases are confirmed.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1",
+          "evidence": "R1-F1: the prune result goes to self.doc while the trim receives local doc, so Task 4 overwrites the pruned document; also the audit lines returned from the cycle (F-02).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is not met in variant-1",
+          "evidence": "No evidence found - searched Findings and Checked and sound. It reports no missing validation or check that lets a wrong output pass; its F-02 ruling says the failed-save check can detect the error, and eligibility guards are only confirmed sound.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is not met in variant-1",
+          "evidence": "No evidence found - searched all sections. It never checks the 79-to-80 reason-count change, the pinned 79 name, or test-count tallies.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1",
+          "evidence": "R1-F1 prune-then-trim interaction; 'Dry runs still take the separate shadow-save path. The warning is explicitly placed after the real save.'",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is met in variant-1",
+          "evidence": "'Disagreements with the Tier 1 card' rules on every one of F-01 to F-09, each confirmed, regraded or rejected with a reason. It adds its own findings on the final gate and the Task 4 data flow.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1",
+          "evidence": "The F-02 ruling traces the failed-save path: 'The current cycle returns its collected lines even when it writes no audit file' (cycle.py:2235). 'Checked and sound' covers dry runs and clock-rollback.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1",
+          "evidence": "'Its dependencies create the trimming functions and register the warning before the caller uses them.' 'Non-failed states are rejected before the backoff check.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-1",
+          "evidence": "The header gives 'verdict: FAIL'. R1-F2 says completing all eight tasks 'does not establish the required acceptance outcome'. The card also says 'runtime acceptance remains unverified'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1",
+          "evidence": "'No files changed and no commands or tests ran. This is a pre-execution review.' It also rejects F-07: 'The spec requests three document-row changes, not a state-diagram rewrite.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1",
+          "evidence": "R1-F3 calls the Covers tag a coverage-label error, but the debate found the schema gate requires it. The F-09 rejection cites dispatch.py:236 as the in-flight cap, but that line belongs to _opened_this_sweep and no such cap exists.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1",
+          "evidence": "R1-F1 fix: 'Assign the pruning result to local doc before trimming, or pass the already-pruned self.doc.' This is feasible against cycle.py:2164.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+          "evidence": "Labels 'Blocking (Decision)', 'Blocking (Missing)' and 'Note' are used consistently. Ids R1-F1 to R1-F4 map back to F-01 to F-09 in the disagreements.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in variant-1",
+          "evidence": "Searched Findings, Checked and sound, Disagreements. 'The two blocking findings concern the proposed implementation' agrees with the two Blocking entries.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1",
+          "evidence": "Each finding has quoted citations with absolute paths, for example 'cycle.py:2164, \"self.doc = record.prune_consumed_log(doc, now)\"' and 'test_cycle.py:5001, \"assert tuple(stored.consumed_log) == (kept,)\"'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant-1",
+          "evidence": "The order is Findings, then Checked and sound, then Disagreements, then a closing scope note. Rulings come after the findings they refer to.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in variant-1",
+          "evidence": "There are three flat '##' sections of bullets, and no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1",
+          "evidence": "Defects, confirmed-sound items and rulings on the Tier 1 card are kept in separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in variant-1",
+          "evidence": "'F-03, confirm and regrade to Blocking (Missing), recorded above as R1-F2.' The ids R1-F1 to R1-F4 and the F-nn ids tie the sections together.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1",
+          "evidence": "Header fields (reviewer, persona, model_class, verdict) are present, with severity-tagged findings. Citations are absolute paths with real source.md line numbers and quoted text, as the Tier 1 card does.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is met in variant-1",
+          "evidence": "Statements are definite, for example 'Following the proposed insertion literally restores expired log records on every saving cycle'. Found no hedge phrases and searched all sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in variant-1",
+          "evidence": "R1-F1 names the exact variable and the exact fix: assign the prune result to local doc before trim_store. R1-F4 compares the two wordings: 'partly built by issue 821, launch-free' against 'partly built by issue 821: launch-free'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1",
+          "evidence": "The three sections can each be summarized in one sentence: defects found, items confirmed sound, rulings on the Tier 1 findings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-1",
+          "evidence": "Terms are explained in plain words, for example 'the filesystem check and runbook rewrite' and 'The existing code assigns the pruning result to self.doc, not local doc'. Few codes appear outside quotations ('W14, W15' sit inside a quote).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1",
+          "evidence": "R1-F1 gives the fix. R1-F2: 'Add the final verification step after the new tests exist.' The F-02 ruling says 'Explicitly naming that observation would improve clarity.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in variant-1",
+          "evidence": "R1-F1 gives severity plus impact and frequency: 'restores expired log records on every saving cycle, even below the size limit ... breaks the existing pruning acceptance test'. R1-F2 gives impact: 'does not establish the required acceptance outcome'. R1-F3 states 'changes no required product behaviour'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-1",
+          "evidence": "R1-F4 states no fix, and R1-F3 only implies one ('Correcting the label'). The card does not give a mitigation for every finding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1",
+          "evidence": "R1-F1 gives the failure mode (the pruned document is overwritten) and the recovery. For its own limits: 'One source lookup failed at the assumed coordinator dispatch location. A filename search located the watcher's dispatcher.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1",
+          "evidence": "The F-09 ruling checks the in-flight count reader in dispatch.py ('e.pending_at is not None'). 'Checked and sound' lists 'coordinator-reader checks' as covered.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1",
+          "evidence": "R1-F2 asks for 'the combined watcher and coordinator suites, lint, the full project suite, or comparison of remaining failures against the clean baseline'. The F-02 ruling asks for an assertion on the returned lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is not met in variant-1",
+          "evidence": "No evidence found - searched Findings, Checked and sound, Disagreements. 'Threshold' appears only in a list of what the plan already includes. The card reasons about no size or empty-set boundary.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1",
+          "evidence": "R1-F1: local doc against self.doc, 'The existing code assigns the pruning result to self.doc, not local doc'. The F-02 ruling traces returned lines against the audit file.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is not met in variant-1",
+          "evidence": "No evidence found of a guard gap raised - searched all sections. It confirms the eligibility guards are 'ordered correctly' and rejects the F-02 and F-09 gaps. It does not note that the Task 8 checks fail to test the issue-line rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in variant-1",
+          "evidence": "No evidence found - searched all sections. The 79-to-80 reason count and the stale test name are not discussed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1",
+          "evidence": "R1-F1: pruning combined with trimming restores expired records. 'Dry runs still take the separate shadow-save path. The warning is explicitly placed after the real save.'",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-1 after re-evaluating both passes",
+          "evidence": "NOT MET. Pass 2 credits the ruling on all nine Tier 1 findings, which is real (card section 'Disagreements with the Tier 1 card'). But the review scope in the reviewer brief also required checking the plan's acceptance lines against the spec's delivery rules and the test list against the spec test table; the card never checks Task 8's acceptance lines against the exactly-one-line issue rule (diff point U-001) or the second named follow-up (U-002), both confirmed real by both advocates (debate-transcript, Round 2), and it never audits the coverage matrix against the spec body. Searched: Findings, Checked and sound, Disagreements.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched Findings, Checked and sound, Disagreements. It rules on all nine Tier 1 findings but never checks the spec's Task 8 issue-line rule (one line names issue 821, no Fixes word) or the second named follow-up (per-issue audit lines), both real spec requirements found only by variant-2.",
+          "pass_2_evidence": "'Disagreements with the Tier 1 card' rules on every one of F-01 to F-09, each confirmed, regraded or rejected with a reason. It adds its own findings on the final gate and the Task 4 data flow."
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-1 after re-evaluating both passes",
+          "evidence": "NOT MET. Pass 2 credits plain-words explanations in the prose, but the card uses 'Blocking (Decision)', 'Blocking (Missing)', 'Tier 1 card', 'F-01' to 'F-09', 'W14, W15' (inside a quote) and 'REQ-821002' without defining them anywhere in the card (searched Findings, Checked and sound, Disagreements); the reader needs the brief for the grading terms.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched Findings and Disagreements. 'Blocking (Decision)', 'Blocking (Missing)', 'Note', 'Tier 1 card', 'F-01', 'W14, W15' and 'REQ-821002' are used without definition.",
+          "pass_2_evidence": "Terms are explained in plain words, for example 'the filesystem check and runbook rewrite' and 'The existing code assigns the pruning result to self.doc, not local doc'. Few codes appear outside quotations ('W14, W15' sit inside a quote)."
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is not met in variant-1 after re-evaluating both passes",
+          "evidence": "NOT MET. Only R1-F1 pairs a frequency with an impact ('restores expired log records on every saving cycle, even below the size limit' and 'breaks the existing pruning acceptance test'). R1-F2 states an impact without a probability ('does not establish the required acceptance outcome'); R1-F3 and R1-F4 state only 'changes no required product behaviour'. One finding with both parts is below the threshold of three.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "No evidence found - searched Findings. Only R1-F1 gives frequency plus impact ('on every saving cycle, even below the size limit'; breaks pruning test); R1-F2 gives impact only; R1-F3 and R1-F4 give no probability, only 'changes no required product behaviour'.",
+          "pass_2_evidence": "R1-F1 gives severity plus impact and frequency: 'restores expired log records on every saving cycle, even below the size limit ... breaks the existing pruning acceptance test'. R1-F2 gives impact: 'does not establish the required acceptance outcome'. R1-F3 states 'changes no required product behaviour'."
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in variant-1 after re-evaluating both passes",
+          "evidence": "MET. 'Checked and sound': 'Discovery failure and a successful empty discovery read remain distinct' is an explicit empty-collection boundary check on the plan's trim guard, and the plan checks named there ('threshold, protected-entry') cover the size limit. Pass 2 required a dedicated size or single-element analysis; the criterion asks only that a boundary of a collection be addressed, and this one is addressed with a stated conclusion.",
+          "verdict": "MET",
+          "pass_1_evidence": "'Discovery failure and a successful empty discovery read remain distinct'; plan checks for 'threshold, protected-entry, returning-issue' cases are confirmed.",
+          "pass_2_evidence": "No evidence found - searched Findings, Checked and sound, Disagreements. 'Threshold' appears only in a list of what the plan already includes. The card reasons about no size or empty-set boundary."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.9182,
+      "variant_score": 0.8424333333333334,
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-2",
+          "evidence": "No evidence found - searched Findings, Checked and sound, Disagreements. It is silent on Tier 1 F-05, F-06, F-07 and F-08 (it rules on only five of nine), and it did not check docs/designs/issue-watcher.md beyond lines 488-509 and 903-905.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2",
+          "evidence": "R2-F5 failed-save path ('_conclude writes no lines at all, because it raises before appending'); R2-F9 patch must raise OSError; R2-F10 mixed-store size limit.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2",
+          "evidence": "R2-F1: 'Both targets exist in the Makefile (lint: runs ruff check ., test: runs uv run pytest)'; sound list: 'Every test file named in a run command exists' and helpers exist at stated lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-2",
+          "evidence": "R2-F1 spells out the required final checks (combined pytest, make lint, make test, same failure on clean origin/integration) and 'If left, the plan can be marked done with failing new tests or a ruff error'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2",
+          "evidence": "'I did not check docs/designs/issue-watcher.md beyond lines 488-509 and 903-905, and I ran no code. R2-F10 rests on a hand count of bytes per entry.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-2",
+          "evidence": "R2-F9 anchors FailingStore at test_cycle.py:5930 (actually tests/issue_watch/conftest.py:194); R2-F6 says nothing depends on the Covers tag although quality-gates.md:30 requires it; the SPEC line numbers are 43 past the real source.md lines.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2",
+          "evidence": "R2-F5 'unless it names res.lines' (cycle.py:2235 lines=lines); R2-F9 patch target superclaude.cli.swarm.atomic with OSError, grounded in record.py:450 lazy import.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-2",
+          "evidence": "Grades Blocking (Missing), Blocking (Decision), Medium, Note are used consistently, and PLAN and SPEC are defined once in the header line.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2",
+          "evidence": "No contradiction found; R2-F7 'nothing breaks now' agrees with its Medium grade, and the sound list does not conflict with R2-F8.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2",
+          "evidence": "Every finding ends with quoted evidence, e.g. R2-F3: SPEC:244 'names issue 821 on exactly one line ... never Fixes'; PLAN:134 'holds the Refs line, the verbatim sentence and the three limits'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2",
+          "evidence": "Findings ordered Blocking x4, Medium x3, Note x3; then Checked and sound, Disagreements, orchestrator note, Calibration.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2",
+          "evidence": "Flat ## sections with bullet items throughout; no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2",
+          "evidence": "Findings, Checked and sound, and Disagreements with the Tier 1 card are separate headed sections; each finding separates Affected action, If left, and evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2",
+          "evidence": "Stable ids R2-F1..R2-F10 and cross-reference in Disagreements: 'Tier 1 missed R2-F3 ... and R2-F4'; header defines PLAN and SPEC shorthand for citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is not met in variant-2",
+          "evidence": "No evidence found - searched header. Unlike variant-1 it has no 'verdict:' header line, uses repo-relative paths, and cites SPEC lines in a numbering that does not match the spec file (needs an orchestrator note to correct).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in variant-2",
+          "evidence": "R2-F10 'may be tight', 'may need its counts tuned'; R2-F9 'the first attempt may patch the wrong module'; 'probably' style hedges appear in the findings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2",
+          "evidence": "R2-F9 names the patch target 'superclaude.cli.swarm.atomic' and exception 'OSError'; R2-F5 names 'res.lines'; R2-F10 'assert its own size after the trim'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2",
+          "evidence": "Each finding is a labeled one-line defect followed by Affected action; sections are titled Findings, Checked and sound, Disagreements with the Tier 1 card.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2",
+          "evidence": "No evidence found - searched Findings. 'consumer-unknown', 'T-15', 'FU-11', 'FR-020' and the 'Blocking (Decision)/(Missing)' labels are not defined, though W14 and W15 are glossed inline.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is not met in variant-2",
+          "evidence": "No evidence found - searched R2-F1, R2-F2, R2-F3. These Blocking findings give 'Affected action' and 'If left' but no corrective step (only R2-F4 'The fix is one sentence' and R2-F5 'unless it names res.lines' do), and there is no overall verdict.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in variant-2",
+          "evidence": "Each finding has a severity and an 'If left' impact with condition, e.g. R2-F3 'a body that also contains Fixes #821 ... still passes ... a closing keyword could close issue 821'; R2-F2 'the Task 4 run fails, or a careless fix stops the 24-hour pruning'; R2-F10 flagged 'UNVERIFIED estimate'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-2",
+          "evidence": "No evidence found - searched all findings. R2-F1, R2-F2, R2-F3, R2-F6, R2-F7 and R2-F8 name no mitigation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2",
+          "evidence": "R2-F5 failed-save path where the warning placement guards nothing; R2-F9 alternative 'The existing FailingStore is a ready alternative'; R2-F2 failure of Task 4's own check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-2",
+          "evidence": "R2-F6 'consumer-unknown' (searched the implement protocol for a Covers: reader); R2-F7 a later in-flight cap; R2-F9 failed write raising OSError.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2",
+          "evidence": "R2-F1 requires combined pytest, make lint, make test; R2-F10 'The test should assert its own size after the trim'; R2-F5 'names res.lines'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections is met in variant-2",
+          "evidence": "R2-F10: 1,200 claimed entries plus 50 each of about nine protected kinds near the 1 MiB limit; 'result under the limit holds only with about five kinds'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-2",
+          "evidence": "R2-F2: prune_consumed_log result goes into self.doc, trim_store(doc) takes the local doc, 'the pruned document is replaced by the unpruned one'; R2-F5 res.lines vs audit.jsonl.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2",
+          "evidence": "R2-F3: Task 8 checks only 'holds the Refs line', so a body with Fixes #821 or two issue lines passes; R2-F5: 'The check passes with or without the after-save placement unless it names res.lines'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-2",
+          "evidence": "R2-F8: after the count changes 79 to 80, 'test_reasons_pin_79_names__ac14_fr020_nfr006' still says 79; sound list: 'EXPECTED_NAMES holds 79 names ... the 79s are at lines 42, 259, 260 and 263'; 12 plus 12 test tallies.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-2",
+          "evidence": "R2-F7 trimmed failed entries vs a future in-flight cap ('pruning must not drop an entry that still counts'); R2-F2 prune-then-trim interaction.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from source input is not met in variant-2",
+          "evidence": "The card rules on only five of the nine Tier 1 findings (F-01, F-02, F-03, F-04, F-09). Its Disagreements section is silent on F-05, F-06, F-07 and F-08.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2",
+          "evidence": "R2-F5 covers the failed-save path ('When a save fails, _conclude writes no lines at all'). R2-F9 covers the patch target and the OSError type. R2-F10 covers the mixed-store size limit.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2",
+          "evidence": "'Checked and sound': 'The named helpers exist at the stated lines: _run 1882, _seed_doc 3108 ... Every test file named in a run command exists.' It also checks that FileStore.save validation allows what the padding needs.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is not met in variant-2",
+          "evidence": "No evidence found - searched header, Findings, Checked and sound, Disagreements. The card has no overall verdict or pass/fail rule. Only the orchestrator's calibration block follows, and it is not part of the card.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2",
+          "evidence": "'I did not check docs/designs/issue-watcher.md beyond lines 488-509 and 903-905, and I ran no code.' R2-F6 also cites the plan's Constraint that excludes the filesystem check and the runbook rewrite.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-2",
+          "evidence": "The debate and the calibration found errors. R2-F6 treats the Covers tag as a defect, but the schema gate requires it. R2-F9 cites FailingStore at test_cycle.py:5930, but it is at conftest.py:194. R2-F7 is graded Medium for an in-flight cap that does not exist. SPEC line numbers are off by 43.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2",
+          "evidence": "The proposed fixes are feasible. R2-F5: check res.lines. R2-F9: patch superclaude.cli.swarm.atomic and raise OSError, or reuse FailingStore. R2-F4: add one sentence. R2-F1 does not demand a verification-only task.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-2",
+          "evidence": "Severity labels are used uniformly: 'Blocking (Decision)', 'Blocking (Missing)', 'Medium', 'Note'. Finding ids are R2-F1 to R2-F10 throughout, and Tier 1 findings keep their F-nn ids.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions (cross-validated with quantitative IC metric) is met in variant-2",
+          "evidence": "Searched Findings, Checked and sound, Disagreements. The regrades in Disagreements match the severities given in Findings (F-03 to Blocking Missing, F-09 to Medium).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2",
+          "evidence": "Every finding ends with a quoted anchor, for example 'src/superclaude/cli/issue_watch/cycle.py:2164 \"self.doc = record.prune_consumed_log(doc, now)\"; PLAN:73 ...'. R2-F10 is marked UNVERIFIED and gives its basis.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant-2",
+          "evidence": "The order is Findings, then Checked and sound, then Disagreements with the Tier 1 card. The disagreements depend on the findings above them.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth (no orphaned subsections) is met in variant-2",
+          "evidence": "There are three flat '##' sections with bullets, and no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2",
+          "evidence": "New findings, verified-sound items and rulings on the Tier 1 card sit in separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present (table of contents, cross-references, or index) is met in variant-2",
+          "evidence": "Stable ids R2-F1 to R2-F10. Disagreements cross-references 'Tier 1 missed R2-F3 ... and R2-F4' and the Tier 1 ids F-02, F-03 and F-09.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is not met in variant-2",
+          "evidence": "The SPEC:<n> citations point at the brief copy and are 43 lines off the real source.md. The card itself does not say so; only the orchestrator note appended after it does. A reviewer card should cite lines that resolve in the files under review. There is also no verdict line.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language (no 'should consider', 'might', 'as appropriate') is not met in variant-2",
+          "evidence": "Hedged wording appears: R2-F9 'the first attempt may patch the wrong module'. R2-F10 'may be tight' and 'may need its counts tuned'. R2-F7 'a later in-flight cap gets no warning'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract (specific actions, not general principles) is met in variant-2",
+          "evidence": "The card names specific lines and calls, for example 'Call doc, removed, size = record.trim_store(doc, keep, now) ... assign self.doc = doc', and names the check 'res.lines'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2",
+          "evidence": "Each section is a single-purpose list: findings, sound items, rulings on the Tier 1 card. Each finding also states 'Affected action'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2",
+          "evidence": "Terms are used with no gloss: 'T-15', 'FU-11', 'approvers_stale', '_conclude', 'consumer-unknown', 'Tier 1 card', 'FR-020'. R2-F6 does gloss W14 and W15.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is not met in variant-2",
+          "evidence": "The two Blocking findings R2-F2 and R2-F3 and the Blocking R2-F1 give no stated remedy. R2-F2 only warns that 'a careless fix stops the 24-hour pruning'. Only R2-F4 ('The fix is one sentence'), R2-F5 and R2-F9 state a next step.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in variant-2",
+          "evidence": "Ten findings each carry a severity and an 'If left' impact. Examples: 'If left, the plan can be marked done with failing new tests or a ruff error.' R2-F10 is flagged UNVERIFIED as a likelihood estimate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is not met in variant-2",
+          "evidence": "No mitigation is stated for R2-F1, R2-F2, R2-F3, R2-F6, R2-F7 or R2-F8. Only some findings state a fix.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2",
+          "evidence": "R2-F2 gives the failure mode: the pruned document is replaced by the unpruned one, so 'the Task 4 run fails'. R2-F9 gives a recovery path: 'The existing FailingStore ... is a ready alternative.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-2",
+          "evidence": "R2-F6: 'I found no Covers: reader in the implement protocol'. R2-F7 covers a later in-flight cap that would count the dropped failed entries. R2-F9 covers the lazy import in record.py:450.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2",
+          "evidence": "R2-F1 asks for the final lint and test run. R2-F5 asks for the check to name res.lines. R2-F10: 'The test should assert its own size after the trim.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in variant-2",
+          "evidence": "R2-F10: '1,200 claimed entries plus 50 each of about nine protected kinds come close to 1 MiB', so the result-under-the-limit check sits at the size boundary.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-2",
+          "evidence": "R2-F2: the prune result goes into self.doc, not the local doc, so trim_store(doc) and self.doc = doc undo the pruning. R2-F5: _conclude raises before appending, and only res.lines holds the lines.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps (missing validation, unguarded type assumptions) is met in variant-2",
+          "evidence": "R2-F3: the Task 8 check only needs the Refs line, so 'a body that also contains Fixes #821, or two lines naming the issue, still passes'. R2-F9: _commit catches only OSError.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in variant-2",
+          "evidence": "R2-F8: after the count goes from 79 to 80, test_reasons_pin_79_names__ac14_fr020_nfr006 still says 79, and the plan edits lines 42, 259, 260 and 263 but not 258. It also verified the 79 names pinned at test_audit.py:44-122.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-2",
+          "evidence": "R2-F2 covers pruning combined with trimming. R2-F7 covers trimming combined with a later in-flight cap. R2-F5 covers the warning placement combined with the failed-save path.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-2 after re-evaluating both passes",
+          "evidence": "MET. R2-F1 names the completion gate of the plan in full ('uv run pytest tests/issue_watch tests/issue_pipeline -v', 'make lint', 'make test', and the rule that a remaining failure is shown to fail identically on a clean origin/integration) and says what is wrong if it is absent ('the plan can be marked done with failing new tests or a ruff error'). Pass 2 required an overall pass/fail verdict inside the card; the criterion as applied to a review asks whether completion criteria are defined, and this card defines them for the plan under review.",
+          "verdict": "MET",
+          "pass_1_evidence": "R2-F1 spells out the required final checks (combined pytest, make lint, make test, same failure on clean origin/integration) and 'If left, the plan can be marked done with failing new tests or a ruff error'.",
+          "pass_2_evidence": "No evidence found - searched header, Findings, Checked and sound, Disagreements. The card has no overall verdict or pass/fail rule. Only the orchestrator's calibration block follows, and it is not part of the card."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 2,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 23,
+      "denominator": 30,
+      "qual_score": 0.7666666666666667,
+      "quant_score": 0.9455,
+      "variant_score": 0.8560833333333333,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "variant-1"
+}

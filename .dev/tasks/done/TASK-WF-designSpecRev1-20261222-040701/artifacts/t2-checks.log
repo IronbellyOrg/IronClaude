@@ -1,0 +1,45 @@
+== mode and index ==
+executable: yes
+mode on disk: 755
+100755 69f0f3050b51110831a8bba0ed573ce0b4a7702e 0	scripts/ruff.sh
+== version through the repo launcher ==
+ruff 0.17.7
+rc=0
+== bad values (expect rc=2, file named) ==
+abc                                rc=2 stdout=[] stderr=[ruff.sh: <tmp>/.ruff-version must hold one version like 0.17.7, got: abc]
+v0.17.7                            rc=2 stdout=[] stderr=[ruff.sh: <tmp>/.ruff-version must hold one version like 0.17.7, got: v0.17.7]
+0.17                               rc=2 stdout=[] stderr=[ruff.sh: <tmp>/.ruff-version must hold one version like 0.17.7, got: 0.17]
+empty file                         rc=2 stdout=[] stderr=[ruff.sh: <tmp>/.ruff-version must hold one version like 0.17.7, got: ]
+two lines                          rc=2 stdout=[] stderr=[ruff.sh: <tmp>/.ruff-version must hold one version like 0.17.7, got: 0.17.7 0.17.8]
+== good values (expect rc=0, ruff 0.17.7) ==
+0.17.7                             rc=0 stdout=[ruff 0.17.7] stderr=[]
+0.17.7 CRLF                        rc=0 stdout=[ruff 0.17.7] stderr=[]
+0.17.7 trailing space              rc=0 stdout=[ruff 0.17.7] stderr=[]
+== missing file (expect rc=2) ==
+no .ruff-version                   rc=2 stdout=[] stderr=[ruff.sh: cannot read <tmp>/.ruff-version]
+== long value: 40 a then 20 Z ==
+rc=2
+ruff.sh: <tmp>/.ruff-version must hold one version like 0.17.7, got: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+letters Z after removing the temp path: 0
+40 a present: 1
+== symlink, other working directory ==
+ruff 0.17.7
+rc=0
+cd/pushd lines in scripts/ruff.sh (expect none):
+grep exit=1 (1 means none)
+== PATH without uvx ==
+rc=127
+ruff.sh: uv is required (uvx not found on PATH); install uv from https://docs.astral.sh/uv/
+== argument pass-through and frozen scorer exclude ==
+without --force-exclude rc=1
+with --force-exclude rc=0
+== shellcheck ==
+Downloading virtualenv (2.9MiB)
+ Downloaded virtualenv
+Installed 11 packages in 8ms
+[WARNING] top-level `default_stages` uses deprecated stage names (commit) which will be removed in a future version.  run: `pre-commit migrate-config` to automatically fix this.
+[INFO] Installing environment for https://github.com/shellcheck-py/shellcheck-py.
+[INFO] Once installed this environment will be reused.
+[INFO] This may take a few minutes...
+shellcheck...............................................................Passed
+pre-commit shellcheck rc=0

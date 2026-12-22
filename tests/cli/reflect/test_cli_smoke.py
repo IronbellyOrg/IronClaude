@@ -255,9 +255,13 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
         f'start_commit: "{_FAKE_BASE}"', 'start_commit: ""'
     )
     temp_tasklist.write_text(text, encoding="utf-8")
+    # The default branch is the development role of the roles file committed on origin/HEAD.
+    roles_text = "[roles]\n\tdevelopment = integration\n"
 
     # ---- master-only path: resolution unchanged, exactly ONE merge-base call ----
     def _fake_git_master(cwd, *args):
+        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+            return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":
@@ -268,18 +272,21 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
     monkeypatch.setattr(config_mod, "_git", mock)
     config = resolve_config(str(temp_tasklist), depth="standard", model="test-model")
     assert config.base == _FAKE_BASE
-    # Count merge-base SPECIFICALLY (the same mock also records rev-parse HEAD, so
-    # total call_count == 2). Proves no EXTRA merge-base git call was added vs
-    # pre-fix. The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
+    # Count merge-base SPECIFICALLY (the same mock also records show and rev-parse
+    # HEAD, so total call_count == 3). Proves no EXTRA merge-base git call was added.
+    # The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
     merge_base_calls = [c for c in mock.call_args_list if "merge-base" in c.args]
     assert len(merge_base_calls) == 1
-    # And exactly TWO total git calls (the single merge-base + the single
-    # rev-parse HEAD) — proves NO extra git call of any kind was added on the
-    # byte-identical master-resolve path, not merely that merge-base ran once.
-    assert mock.call_count == 2
+    assert (
+        merge_base_calls[0].args[-1] == "integration"
+    )  # the roles file's development value
+    # Exactly THREE git calls: show, merge-base, rev-parse HEAD.
+    assert mock.call_count == 3
 
     # ---- main-only path: master doesn't exist -> actionable base-unresolved ----
     def _fake_git_main_only(cwd, *args):
+        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+            return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":

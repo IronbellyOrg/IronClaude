@@ -146,6 +146,13 @@ def check_citation_shape(c: Any) -> str | None:
     return None
 
 
+def _citation_list_error(citations: Any) -> str | None:
+    """The message when citations is not a list of 1 to 8 entries, else None."""
+    if not isinstance(citations, list) or not 1 <= len(citations) <= 8:
+        return "citations must be a list of 1 to 8 citations"
+    return None
+
+
 def check_anchor_or_citations(obj: dict) -> str | None:
     """Grading rule 1: a finding needs an anchor or citations; a missing anchor is allowed only with valid citations."""
     citations = obj.get("citations")
@@ -153,8 +160,9 @@ def check_anchor_or_citations(obj: dict) -> str | None:
         if obj.get("anchor") is None:
             return "a finding needs an anchor or citations"
         return _check_flat(obj["anchor"], "anchor", 12, 200)
-    if not isinstance(citations, list) or not 1 <= len(citations) <= 8:
-        return "citations must be a list of 1 to 8 citations"
+    err = _citation_list_error(citations)
+    if err:
+        return err
     err = next((e for e in map(check_citation_shape, citations) if e), None)
     if not err and obj.get("anchor") is not None:
         err = _check_flat(obj["anchor"], "anchor", 12, 200)
@@ -198,19 +206,71 @@ def check_citation_file(
     return None, None
 
 
+class CitationCheckError(ValueError):
+    """Raised by check_finding_citations(hard_fail=True) once every row is computed.
+
+    failures holds (number, citation, flag, reason) rows in citation order: every flagged citation,
+    every malformed member (flag malformed-citation) and, as number 0 with citation None, an invalid
+    citation list. The message is built from number, flag and reason only.
+    """
+
+    def __init__(self, failures: list[tuple[int, Any, str, str | None]]) -> None:
+        self.failures = list(failures)
+        lines = [f"{len(self.failures)} citation(s) failed the strict check"]
+        for number, _citation, flag, reason in self.failures:
+            who = "citation list" if number == 0 else f"citation {number}"
+            lines.append(f"{who}: {flag} ({reason})")
+        super().__init__("\n".join(lines))
+
+
 def check_finding_citations(
-    finding: dict, snapshot: set[str], root: Path, cache: dict
+    finding: dict,
+    snapshot: set[str],
+    root: Path,
+    cache: dict,
+    *,
+    hard_fail: bool = False,
 ) -> list[tuple[int, dict, str | None, str | None]]:
     """One (number from 1, citation, flag, reason) row per well-formed citation of the finding.
 
     A malformed citation is skipped but still counted: the block checker reports it.
+
+    With hard_fail=True the check is strict: absent or None citations return []; any other problem raises
+    one CitationCheckError after every row is computed and cache is filled as a default call fills it.
+    The problems are every non-None flag, a malformed member and an invalid list (not a list, or fewer
+    than 1 or more than 8 entries; number 0, nothing read). Without hard_fail nothing here changes.
+
+    cache is keyed by path only: a strict retry after a fix needs a new dict. root must be an absolute
+    resolved path (a relative root flags every citation missing-file, outside-root). An empty snapshot
+    flags every citation.
     """
+    if not hard_fail:
+        rows = []
+        for i, c in enumerate(finding.get("citations") or [], 1):
+            if check_citation_shape(c) is not None:
+                continue
+            flag, reason = check_citation_file(c, snapshot, root, cache)
+            rows.append((i, c, flag, reason))
+        return rows
+    citations = finding.get("citations")
+    if citations is None:
+        return []
+    list_error = _citation_list_error(citations)
+    if list_error:
+        raise CitationCheckError([(0, None, "malformed-citation", list_error)])
     rows = []
-    for i, c in enumerate(finding.get("citations") or [], 1):
-        if check_citation_shape(c) is not None:
+    failures: list[tuple[int, Any, str, str | None]] = []
+    for i, c in enumerate(citations, 1):
+        shape_error = check_citation_shape(c)
+        if shape_error is not None:
+            failures.append((i, c, "malformed-citation", shape_error))
             continue
         flag, reason = check_citation_file(c, snapshot, root, cache)
         rows.append((i, c, flag, reason))
+        if flag is not None:
+            failures.append((i, c, flag, reason))
+    if failures:
+        raise CitationCheckError(failures)
     return rows
 
 

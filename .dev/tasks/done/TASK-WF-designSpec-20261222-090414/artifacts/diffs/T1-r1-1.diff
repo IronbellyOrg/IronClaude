@@ -1,0 +1,82 @@
+git diff 9ddb3dfce6d9d34e86f130040d4da2adea2e16b3 -- src/superclaude/cli/issue_watch/record.py tests/issue_watch/test_record.py
+
+diff --git a/src/superclaude/cli/issue_watch/record.py b/src/superclaude/cli/issue_watch/record.py
+index afd165586..7167d8369 100644
+--- a/src/superclaude/cli/issue_watch/record.py
++++ b/src/superclaude/cli/issue_watch/record.py
+@@ -33,6 +33,9 @@ from superclaude.cli.issue_watch.predicates import (
+ SCHEMA_VERSION = 3
+ """Store schema version this module reads and writes."""
+ 
++STORE_SIZE_LIMIT = 1_048_576
++"""Saved ``dispatch.json`` size (bytes) above which the commit point may trim (FU-11)."""
++
+ DRY_RUN_SCHEMA_VERSION = 1
+ """Version of ``dry-run.json``; separate so an older shadow file stays valid."""
+ 
+@@ -385,6 +388,15 @@ def _to_raw(doc: StoreDoc) -> dict:
+     }
+ 
+ 
++def serialize_store(doc: StoreDoc) -> bytes:
++    """Return the exact bytes ``FileStore.save`` writes for ``doc``.
++
++    One body for the file and for the size check, so a size test cannot drift from the file.
++    """
++    text = json.dumps(_to_raw(doc), sort_keys=True, indent=2, ensure_ascii=True)
++    return text.encode() + b"\n"
++
++
+ def _fsync_dir(path: Path) -> None:
+     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+     try:
+@@ -449,9 +461,8 @@ class FileStore:
+         """Write ``doc`` atomically, force mode 0600, then fsync ``state_dir``."""
+         from superclaude.cli.swarm.atomic import write_prepared_bytes  # C18
+ 
+-        text = json.dumps(_to_raw(doc), sort_keys=True, indent=2, ensure_ascii=True)
+         path = self.state_dir / STORE_FILE
+-        write_prepared_bytes(path, text.encode() + b"\n")
++        write_prepared_bytes(path, serialize_store(doc))
+         os.chmod(path, 0o600)
+         _fsync_dir(self.state_dir)
+ 
+diff --git a/tests/issue_watch/test_record.py b/tests/issue_watch/test_record.py
+index 477e7a298..0de52be98 100644
+--- a/tests/issue_watch/test_record.py
++++ b/tests/issue_watch/test_record.py
+@@ -3034,3 +3034,25 @@ def test_t15_cannot_run_twice_so_a_retry_is_at_most_one_replay__w11():
+         record.mark_retry_outcome(once, 7, "retry_launched", NOW_B)
+     with pytest.raises(TransitionError):
+         record.mark_retry_closed(once, 7, "retry_started", NOW_B)
++
++
++# ------------------------------------------------- W13: the store size bound (issue 821)
++
++
++def test_serialize_store_is_the_exact_saved_bytes__w13(tmp_state):
++    path = tmp_state.state_dir / "dispatch.json"
++    plain = validate(store_raw())
++    accented = validate(
++        store_raw(entries={"7": entry_raw(7, launch_login="wätcher-bot")})
++    )
++    for doc in (plain, accented):
++        tmp_state.save(doc)
++        assert path.read_bytes() == record.serialize_store(doc)
++    saved = path.read_bytes()
++    saved.decode("ascii")  # the non-ASCII login is escaped inside the same bytes
++    assert b"\\u00e4" in saved
++    assert saved.endswith(b"}\n") and not saved.endswith(b"\n\n")
++
++
++def test_store_size_limit_is_one_mib__w13():
++    assert record.STORE_SIZE_LIMIT == 1_048_576 == 1024 * 1024
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T09:08:57Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents (Grep `store.save(` over src/superclaude/cli/issue_watch, rows are leads): cli.py:404 (reset `_save`), cycle.py:1047 (write-ahead `_save`), cycle.py:2165 (`_commit_store`), record.py:1074 (`init_state`); all call `save` with the unchanged signature and none is in the touched set. They run in tests/issue_watch/test_cli.py, test_first_run.py, test_cycle.py and test_record.py (the Task 1 run covers test_record.py, test_cli.py and test_first_run.py).

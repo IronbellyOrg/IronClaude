@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-034317-decide-engine-module/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261222-034317-decide-engine-module/adversarial/adversarial/"
+  status: "partial"  # convergence gate BLOCKED_BY_INVARIANTS: one HIGH unaddressed invariant (INV-024), carried as an accepted risk in the merged spec
+  base_variant: "variant-B"  # blind mode: model and persona are not recorded
+  unresolved_conflicts: 0  # no split diff points: 36 unanimous, 4 majority of 40
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-024"
+      category: "sufficiency_challenge"
+      assumption: "Staging the agreed source and test paths plus .dev/tasks passes REQ-1041005's check of the issue's old allowed-file list"
+      severity: "HIGH"

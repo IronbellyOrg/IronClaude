@@ -1,0 +1,91 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261222-085946
++slug: TASK-WF-designSpec-20261222-090414
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -12,7 +12,7 @@
+ # Implementation workflow: size bound for the issue watcher's dispatch store (issue 821, W13)
+ 
+ Source: ./source.md
+-Goal: When the saved `dispatch.json` is above 1,048,576 bytes, the watcher's final commit removes only launch-free `failed` entries that are past their backoff and absent from a complete discovery read, keeps every other entry, and writes one `store_size_limit` audit warning whenever it removed something or the file is still above the limit; the design record and a pull request body draft state plainly that launched and claimed entries stay unbounded.
++Goal: When the saved `dispatch.json` is above 1,048,576 bytes, the watcher's final commit removes only launch-free `failed` entries that are past their backoff and absent from a complete discovery read, keeps every other entry, and writes one `store_size_limit` audit warning in a cycle that saves, whenever it removed something or the file is still above the limit; the design record and a pull request body draft state plainly that launched and claimed entries stay unbounded.
+ 
+ ## Constraints
+ 
+@@ -21,6 +21,7 @@
+ - Tests seed their own stores in temporary folders. Nothing reads, trims or writes the live store under `~/.local/state/superclaude/issue-watch`.
+ - Python runs through `uv run`. Nothing under `.claude/` is edited.
+ - Requirement numbers 001 to 021 in the tables of `./source.md` are the merged requirements of the brainstorm; test names carry the suffix `__w13`.
++- Gates: `uv run pytest tests/issue_watch tests/issue_pipeline -v`, then `make lint` and `make test`, must pass before the work is called done; a failure that remains must be shown to fail identically on a clean copy of `origin/integration` (`./source.md` section 7.3) (M-1).
+ 
+ ## Phase 1: Store model in record.py
+ 
+@@ -50,6 +51,7 @@
+ - `discovered=None` removes nothing; an empty `frozenset` counts as a complete read and removes only the eligible entries.
+ - `day_cap_count(doc, now)` is equal before and after, at `now` exactly 24 hours after a `consumed_at`, one second before, and with repeated `consumed_log` times; `considered`, `consumed_log`, `seen_status`, `rearmed` and the scalar fields are equal; a second call removes nothing; the input document is not mutated; the same object is returned when nothing is removed.
+ - The trimmed document passes `validate(_to_raw(doc))` and round-trips through `FileStore.load`.
++- `uv run pytest tests/issue_watch/test_record.py -q` passes (M-1).
+ 
+ ## Phase 2: Audit registry
+ 
+@@ -88,11 +90,12 @@
+ In `tests/issue_watch/test_cycle.py` add, with the helpers `_run` (line 1882), `_seed_doc` (line 3108), `_warnings_of` (line 9585) and the byte-exact store builder of Task 2: `test_a_cycle_over_the_limit_trims_and_warns_once__w13`, `test_a_discovered_past_backoff_failed_entry_survives_a_trim__w13`, `test_an_empty_discovery_read_trims_eligible_entries__w13`, `test_a_protected_only_store_over_the_limit_warns_and_exits_as_before__w13`, `test_a_dry_run_over_the_limit_writes_no_store__w13` and `test_a_failed_save_before_the_replace_keeps_the_old_file_and_logs_no_warning__w13`; and add `exit_for("store_size_limit") == 0` to the exit-code checks beside line 1219. The existing lock test `test_lock_held_is_exit_75_with_zero_calls_and_one_line__fr017_fr020` (line 2170) already covers the lock; add no new lock test.
+ 
+ Acceptance criteria:
+-- A cycle over the limit saves a smaller store and `audit.jsonl` holds exactly one valid `store_size_limit` line with `store_bytes` and `trimmed_entries`, followed by the cycle line.
++- `uv run pytest tests/issue_watch/test_cycle.py -q` passes with the six new tests (M-1).
++- A cycle over the limit saves a smaller store and `audit.jsonl` holds exactly one valid `store_size_limit` line with `store_bytes` and `trimmed_entries`, followed by the cycle line. A cycle with failed discovery and a clean store saves nothing and so writes no warning (M-6).
+ - A discovered, past-backoff `failed` entry that was not examined survives the trim; a successful read with zero results trims eligible entries and keeps every protected entry.
+ - A store above the limit with nothing eligible is saved intact, writes one line with `trimmed_entries` 0 and returns the same exit code as the untrimmed store.
+ - A dry run over the limit leaves the real `dispatch.json` byte-identical and writes no `store_size_limit` line.
+-- A write that fails before the atomic replace (patch `write_prepared_bytes` to raise) keeps the old bytes, ends with `state_dir_unwritable` and logs no warning; the test does not claim rollback for a later `chmod` or directory-sync failure.
++- A write that fails before the atomic replace (patch `write_prepared_bytes` to raise) keeps the old bytes, ends with `state_dir_unwritable` and logs no warning, checked as `_warnings_of(res.lines, "store_size_limit") == []` because `audit.jsonl` is empty on this path (M-2); the test does not claim rollback for a later `chmod` or directory-sync failure.
+ 
+ ## Task 6: Add the launch-safety, re-arm, replay and coordinator tests
+ 
+@@ -108,19 +111,22 @@
+ - A `failed` entry with 2 attempts is trimmed, the issue returns and fails once more: the result is attempts 1, not the tombstone, and the test asserts that documented difference.
+ - Removal at 10:10 and rediscovery with the clock at 10:09 asserts the documented first launch inside what would have been the backoff, and does not assert equality with the untrimmed store.
+ - An Implement move still re-arms and launches once with the day-cap count unchanged; the `unknown` entry is still replayed; coordinator discovery (`discover.py:216-219`, `396-403`) lists the same `claimed` entries before and after a trim.
++- `uv run pytest tests/issue_watch tests/issue_pipeline -v` passes (M-1).
+ 
+ ## Phase 4: Design record and delivery text
+ 
+ ## Task 7: Update the design documents
+ 
+-Depends on: Task 2, Task 3
++Depends on: Task 2, Task 3, Task 6
+ 
+-In `docs/designs/issue-watcher.md` add row T-16 to the transitions table of section 7.4 (the table ends with T-15 at line 508): from a `failed` entry with `launches` 0 and the null launch fields; trigger: the cycle's final commit with the saved size above 1,048,576 bytes, backoff elapsed and a complete discovery read lacking the issue; to: no entry; effects: only `entries` changes, `consumed_log` is untouched, the attempt count is lost; function `record.trim_store(doc, discovered, now, limit)`. Replace the FU-11 row text at line 905 with: partly built by issue 821, launch-free `failed` entries trimmed above 1 MiB, every other state unbounded pending a durable completion record, which needs an owner decision. In `docs/designs/issue-watcher-setup.md` add a row for `store_size_limit` to the reason table beside `approvers_stale` (line 622), with exit code 0, kind warning, and a description of the line and its two keys `store_bytes` and `trimmed_entries`. See `./source.md` section 3.5.
++In `docs/designs/issue-watcher.md` add row T-16 to the transitions table of section 7.4 (the table ends with T-15 at line 508): from a `failed` entry with `launches` 0 and the null launch fields; trigger: the cycle's final commit with the saved size above 1,048,576 bytes, backoff elapsed and a complete discovery read lacking the issue; to: no entry; effects: only `entries` changes, `consumed_log` is untouched, the attempt count is lost; function `record.trim_store(doc, discovered, now, limit)`. Replace the FU-11 row text at line 905 with: partly built by issue 821, launch-free `failed` entries trimmed above 1 MiB, every other state unbounded pending a durable completion record, which needs an owner decision. In `docs/designs/issue-watcher-setup.md` add a row for `store_size_limit` to the reason table beside `approvers_stale` (line 622), with exit code 0, kind warning, and a description of the line and its two keys `store_bytes` and `trimmed_entries`. See `./source.md` section 3.5. In `docs/designs/issue-watcher-setup.md` the sentence at line 576 changes "79 names" to "80 names" and "lists 78" to "lists 79" (M-5).
+ 
+ Acceptance criteria:
+ - `docs/designs/issue-watcher.md` section 7.4 holds a T-16 row with the columns of the neighbouring rows, and the FU-11 row says "partly built by issue 821" and names what stays unbounded.
+ - `docs/designs/issue-watcher-setup.md` lists `store_size_limit` as a warning with exit code 0 and its two keys, next to `approvers_stale`.
+-- No other line of either document changes.
++- No other line of either document changes, except the count sentence at line 576 of the setup document (M-5).
++- Line 576 of `docs/designs/issue-watcher-setup.md` says 80 names and lists 79 (M-5).
++- `make lint` and `make test` pass, or each remaining failure is shown to fail identically on a clean copy of `origin/integration` (M-1).
+ 
+ ## Task 8: Write the pull request body draft
+ 
+@@ -128,9 +134,11 @@
+ 
+ Covers: REQ-821002, REQ-821003
+ 
+-Write `./artifacts/pr-body.md`, the body the pull request will carry. It names the issue on exactly one line as `Refs IronbellyOrg/IronClaude#821`, and the file contains none of the words close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved. It carries this sentence verbatim: "This change removes only launch-free `failed` entries that are past their backoff and absent from a complete discovery read. It does not bound a store made of `claimed`, `launched`, `unknown` or `abandoned` entries (the `attempts_exhausted` tombstone included), which keeps growing and is reported by the `store_size_limit` warning. The 1 MiB acceptance test passes on a synthetic mixed store, not on any real store." It states three owner-visible limits: removing a `failed` entry restarts its attempt count, which can postpone a later `attempts_exhausted` block; safety holds at the moment of removal and assumes the clock does not go backwards; the audit line carries only the count of removed entries, not their issue numbers. It says that the issue body also holds two sibling items that this change does not deliver: the check that refuses a state folder that is not on a local disk, and the owner runbook update after the live test. It names, without filing, the follow-up of a durable completion record written by the coordinator. See `./source.md` section 8.
++Write `./artifacts/pr-body.md`, the body the pull request will carry. It names the issue on exactly one line as `Refs IronbellyOrg/IronClaude#821`, and the file contains none of the words close, closes, closed, fix, fixes, fixed, resolve, resolves or resolved. It carries this sentence verbatim: "This change removes only launch-free `failed` entries that are past their backoff and absent from a complete discovery read. It does not bound a store made of `claimed`, `launched`, `unknown` or `abandoned` entries (the `attempts_exhausted` tombstone included), which keeps growing and is reported by the `store_size_limit` warning. The 1 MiB acceptance test passes on a synthetic mixed store, not on any real store." It states three owner-visible limits: removing a `failed` entry restarts its attempt count, which can postpone a later `attempts_exhausted` block; safety holds at the moment of removal and assumes the clock does not go backwards; the audit line carries only the count of removed entries, not their issue numbers. It says that the issue body also holds two sibling items that this change does not deliver: the check that refuses a state folder that is not on a local disk, and the owner runbook update after the live test. It names, without filing, the follow-up of a durable completion record written by the coordinator. It also names, without filing, per-issue audit lines if the owner wants them. See `./source.md` section 8.
+ 
+ Acceptance criteria:
+ - `./artifacts/pr-body.md` holds the `Refs` line, the verbatim sentence and the three limits.
+ - The file states that the check for a state folder that is not on a local disk and the owner runbook update after the live test are not delivered by this change and stay with their own work.
+-- The file states that the follow-up record for bounding `claimed` entries is named and not filed.
++- The file states that both follow-ups, the durable completion record for bounding `claimed` entries and per-issue audit lines, are named and not filed (M-4).
++- `./artifacts/pr-body.md` names issue 821 on exactly one line, the `Refs IronbellyOrg/IronClaude#821` line, so `grep -c 821 ./artifacts/pr-body.md` prints 1 (M-3).
++- `./artifacts/pr-body.md` contains none of the nine words close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved as whole words in any letter case, so `grep -ciw -e close -e closes -e closed -e fix -e fixes -e fixed -e resolve -e resolves -e resolved ./artifacts/pr-body.md` prints 0 (M-3).

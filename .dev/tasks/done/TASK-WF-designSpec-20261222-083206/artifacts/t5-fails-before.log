@@ -1,0 +1,2 @@
+FAILED tests/skills/test_issue_protocol.py::test_create_split_subsection_reads_the_frozen_description_and_names_the_forms
+======================== 1 failed, 403 passed in 3.44s =========================

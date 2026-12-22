@@ -125,14 +125,14 @@ A plugin that makes an eval workspace beside the skill (for example `skill-creat
 
 ## 🌿 Git Workflow
 
-**Branch structure**: `master` (production) ← `integration` (testing) ← `feature/*`, `fix/*`, `docs/*`
+**Branch structure** (roles in `.github/branch-roles.conf`): release `master` ← development `integration` ← `feature/*`, `fix/*`, `docs/*`
 
 **Standard workflow**:
 
-1. Create branch from `integration` (pull requests are opened against it): `git checkout -b feature/your-feature`
+1. Create branch from development: `git checkout -b feature/your-feature`
 2. Develop with tests: `uv run pytest`
 3. Commit: `git commit -m "feat: description"` (conventional commits)
-4. Merge to `integration` after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: a person merges `integration` to `master` by PR (merge commit), tags it, merges `master` back by PR (`docs/developer-guide/release-procedure.md`)
+4. Merge to development after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: a person merges development to release by PR (merge commit), tags it, merges release back by PR (`docs/developer-guide/release-procedure.md`)
 
 **Current branch**: See git status in session start output
 

@@ -1,0 +1,21 @@
+== ruff pins in pyproject.toml (expect none) ==
+grep exit=1 (1 means none)
+== version-looking strings 0.15-0.19 in the four config places (expect none) ==
+git grep exit=1 (1 means none)
+== dev extra entries ==
+   Building superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-618
+      Built superclaude @ file:///home/coder/workspaces/worktrees/IronClaude/issue-618
+Uninstalled 1 package in 41ms
+Installed 1 package in 21ms
+['pytest-cov>=4.0.0', 'pytest-benchmark>=4.0.0', 'scipy>=1.10.0', 'mypy>=1.0']
+toml parses; required dev entries present
+rc=0
+== [tool.ruff.format] exclude identical to HEAD ==
+format table identical (12 lines)
+== pytest tests/cli/eval/ ==
+tests/cli/eval/test_tavily_eval_capability.py ...                        [ 98%]
+tests/cli/eval/test_validation_commands.py ..................            [100%]
+
+======================= 1350 passed, 4 skipped in 28.57s =======================
+pytest rc=0
+ruff module in venv: False

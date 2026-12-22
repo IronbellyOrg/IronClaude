@@ -1,0 +1,5 @@
+cc942cb2f0e5cab97b28fbb309bfc4e7309be621
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-remediationSourc-20261222-034024/artifacts/t1-unfixed-fail.log:17 ac=T1.AC3 n,n,n,n pytest truncates the preview text to `/sc:refle...` in the log, so the literal `/sc:reflect --mode post` is absent; the failures still show the missing `[1/2] REVIEWERS` and `[2/2] SCORER` sections.
+A1 r1-1 F1.2 note tests/cli/reflect/test_preview_matches_process.py:1 ac=T1.AC5 n,n,n,n the file times (03:50:04 against 03:50:19) cannot show that the mypy baseline ran before the test module was saved; the two files mypy checks are unchanged, so the baseline is valid.
+A1 r1-2 F1.1 note .dev/tasks/to-do/TASK-WF-remediationSourc-20261222-034024/artifacts/t1-unfixed-fail.log:17 ac=T1.AC3 n,n,n,n same log truncation as r1-1 F1.1; form only.
+A1 r1-2 F1.2 note tests/cli/reflect/test_preview_matches_process.py:143-153 ac=scope n,n,n,n the helper `_config` passes `promote=True`, which the spec's real-arm call omits; it makes the real-arm config match the CLI preview config and nothing compared depends on it.

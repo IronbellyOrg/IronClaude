@@ -1,0 +1,155 @@
+diff --git a/tests/unit/test_ccsession_tag.py b/tests/unit/test_ccsession_tag.py
+index 8c67676a3..91c5ef31e 100644
+--- a/tests/unit/test_ccsession_tag.py
++++ b/tests/unit/test_ccsession_tag.py
+@@ -22,6 +22,7 @@ import termios
+ import threading
+ import time
+ import urllib.request
++import uuid
+ from collections import Counter
+ from pathlib import Path
+ 
+@@ -2109,11 +2110,15 @@ def _orca_tty(
+     keys: str | None,
+     env: dict[str, str] | None = None,
+     typed_ahead: str = "",
++    cwd: Path | None = None,
+ ) -> tuple[str, dict]:
+-    """Launch ccsession-orca on a terminal. keys=None: expect no question."""
++    """Launch ccsession-orca on a terminal. keys=None: expect no question.
++
++    cwd is the launch folder (default tmp_path / "work").
++    """
+     env = env or _orca_env(tmp_path)
+     proc, master = _spawn_on_pty(
+-        [str(ORCA), *args], env, tmp_path / "work", typed_ahead
++        [str(ORCA), *args], env, cwd or tmp_path / "work", typed_ahead
+     )
+     try:
+         output = ""
+@@ -2130,20 +2135,100 @@ def _orca_tty(
+     return output, json.loads((tmp_path / "record.json").read_text())
+ 
+ 
+-def _orca_no_tty(tmp_path: Path, *args: str, **extra: str) -> tuple[str, dict]:
++def _orca_no_tty(
++    tmp_path: Path,
++    *args: str,
++    cwd: Path | None = None,
++    check: bool = True,
++    **extra: str,
++):
++    """Launch ccsession-orca with no terminal; returns (output, record).
++
++    cwd is the launch folder (default tmp_path / "work"). With check=False the
++    launch may fail: the record is None when Claude never started (a refused
++    launch writes none) and the result is (output, record, exit status).
++    """
+     result = subprocess.run(
+         [str(ORCA), *args],
+         env=_orca_env(tmp_path, **extra),
+-        cwd=tmp_path / "work",
++        cwd=cwd or tmp_path / "work",
+         stdin=subprocess.DEVNULL,
+         text=True,
+         capture_output=True,
+         timeout=60,
+-        check=True,
++        check=check,
+     )
+-    return result.stdout + result.stderr, json.loads(
+-        (tmp_path / "record.json").read_text()
++    output = result.stdout + result.stderr
++    record_file = tmp_path / "record.json"
++    if check:
++        return output, json.loads(record_file.read_text())
++    record = json.loads(record_file.read_text()) if record_file.exists() else None
++    return output, record, result.returncode
++
++
++def _repo_name() -> str:
++    """A repository name no other test or run shares (the holder check reads every
++    process of the user, so a fixed name would make parallel tests refuse each other)."""
++    return f"Repo{uuid.uuid4().hex[:10]}"
++
++
++def _coord_repo(
++    tmp_path: Path, origin: str | None, folder: str = "Coordinator"
++) -> Path:
++    """Make tmp_path/folder a git repository, with `origin` as its origin when given."""
++    path = tmp_path / folder
++    path.mkdir(parents=True, exist_ok=True)
++    subprocess.run(["git", "init", "-q"], cwd=path, check=True)
++    if origin:
++        subprocess.run(["git", "remote", "add", "origin", origin], cwd=path, check=True)
++    return path
++
++
++def _seed_repo_label(
++    tmp_path: Path, cwd: Path, name: str, session: str | None = None
++) -> str:
++    """Save a label and its transcript under the list key `ccsession --key` prints in cwd.
++
++    SESSION_ID is on line 1 unless `session` is given (a test that may run beside
++    others passes its own unique id); the id is returned.
++    """
++    session = session or SESSION_ID
++    key = subprocess.run(
++        [str(SKILL_DIR / "ccsession"), "--key"],
++        cwd=cwd,
++        env=_orca_env(tmp_path),
++        text=True,
++        capture_output=True,
++        check=True,
++    ).stdout.strip()
++    topics = tmp_path / "home" / ".claude" / "projects" / key / "topics"
++    topics.mkdir(parents=True, exist_ok=True)
++    (topics / f"{name}.txt").write_text(f"{session}\n")
++    (topics.parent / f"{session}.jsonl").write_text("{}\n")
++    return session
++
++
++def _holder(*args: str) -> subprocess.Popen:
++    """A process whose command text holds the given words; the caller kills it in a finally."""
++    holder = subprocess.Popen(
++        [sys.executable, "-c", "import time; time.sleep(60)", *args]
+     )
++    time.sleep(0.3)  # let the process start, so the process list shows it
++    return holder
++
++
++def _fake_ps(tmp_path: Path, mode: str) -> None:
++    """Put a fake ps first on PATH (tmp_path/tools): exits-1, prints-nothing or no-own-pid."""
++    bodies = {
++        "exits-1": "exit 1",
++        "prints-nothing": "exit 0",
++        "no-own-pid": "printf '    1 init\\n   22 sleep 1\\n'",
++    }
++    tools = tmp_path / "tools"
++    tools.mkdir(exist_ok=True)
++    fake = tools / "ps"
++    fake.write_text(f"#!/bin/sh\n{bodies[mode]}\n")
++    fake.chmod(0o700)
+ 
+ 
+ def test_version_through_orca_keeps_stdout_clean(tmp_path: Path) -> None:
+@@ -2526,14 +2611,16 @@ def _tab_runs(
+     handle: str = "term_before",
+     launched: bool = True,
+     nested: bool = False,
++    folder: Path | None = None,
+     **extra: str,
+ ) -> None:
+     """The hooks of the Claude Code ccsession launched in an Orca tab, reporting
+-    a session; the transcript is saved as Claude Code saves it."""
++    a session; the transcript is saved as Claude Code saves it. The tab runs in
++    `folder` (default tmp_path / "work")."""
+     env = _orca_env(tmp_path, ORCA_PANE_KEY=pane, ORCA_TERMINAL_HANDLE=handle, **extra)
+     if launched:
+         env["CCSESSION_LAUNCH_ID"] = f"{os.getpid()}.1"
+-    work = (tmp_path / "work").resolve()
++    work = (folder or tmp_path / "work").resolve()
+     saved = tmp_path / "home" / ".claude" / "projects" / str(work).replace("/", "-")
+     saved.mkdir(parents=True, exist_ok=True)
+     (saved / f"{session}.jsonl").write_text("{}\n")

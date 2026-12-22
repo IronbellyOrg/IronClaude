@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-034024
+plan_path: ./TASK-WF-remediationSourc-20261222-034024.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-reflect-print-command-preview-shows-20261222012330/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-563/.dev/reflect/pre-TASK-WF-remediationSourc-20261222-024437-20261222024903/REPORT.md
+unresolved:
+  - "reflect pre-review of the first plan (reflect_report_path): verdict FAIL, 2 blocking, 2 medium, 10 note; both blockers and the two Medium findings were repaired in two placed packages; the re-review (review 2 of 4) and the one final review both passed, scope: changed lines plus prior blockers (reports: .dev/reflect/pre-TASK-WF-remediationSourc-20261222-024437-20261222024903/remediation/re-review-2.md and final-review.md)"
+  - "follow-up candidate, Medium, from the final review, not repaired: the new Constraints bullet that limits the change to five files does not exempt the scratch files Task 6 creates or the reflect report that the post-implementation review writes outside ./artifacts/"
+  - "follow-up candidates, Notes, not repaired: M5 to M14 of the first review and R2, R3 of the second review (wording and traceability only)"
+  - "hardening: pipeline_hardening_verdict stays blocked until the plan is executed (HC1 positive witness, HC5 independent review)"
+supersedes: TASK-WF-remediationSourc-20261222-033356
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: bc3735715899fcb892897d5b658fcd092f364c72c692aa06dac610a2caf0ce13

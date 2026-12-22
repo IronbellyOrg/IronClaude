@@ -3034,3 +3034,210 @@ def test_t15_cannot_run_twice_so_a_retry_is_at_most_one_replay__w11():
         record.mark_retry_outcome(once, 7, "retry_launched", NOW_B)
     with pytest.raises(TransitionError):
         record.mark_retry_closed(once, 7, "retry_started", NOW_B)
+
+
+# ------------------------------------------------- W13: the store size bound (issue 821)
+
+
+def test_serialize_store_is_the_exact_saved_bytes__w13(tmp_state):
+    path = tmp_state.state_dir / "dispatch.json"
+    plain = validate(store_raw())
+    accented = validate(
+        store_raw(entries={"7": entry_raw(7, launch_login="wätcher-bot")})
+    )
+    for doc in (plain, accented):
+        tmp_state.save(doc)
+        assert path.read_bytes() == record.serialize_store(doc)
+    saved = path.read_bytes()
+    saved.decode("ascii")  # the non-ASCII login is escaped inside the same bytes
+    assert b"\\u00e4" in saved
+    assert saved.endswith(b"}\n") and not saved.endswith(b"\n\n")
+
+
+def test_store_size_limit_is_one_mib__w13():
+    assert record.STORE_SIZE_LIMIT == 1_048_576 == 1024 * 1024
+
+
+W13_T0 = datetime(
+    2026, 11, 7, 12, 0, 0, tzinfo=timezone.utc
+)  # updated_at of a failed entry
+W13_LATER = W13_T0 + timedelta(days=1)  # well past every backoff
+
+
+def sized_store(target: int) -> StoreDoc:
+    """A valid document whose saved bytes are exactly ``target``.
+
+    It holds three launch-free ``failed`` entries (issues 101 to 103, the otherwise
+    eligible ones) and one ``pending`` entry (issue 7) whose absolute ``launch_cwd``
+    carries the padding: a plain letter is one byte in the ASCII-escaped file, and a
+    ``failed`` entry has ``launch_cwd`` null, so it cannot carry the padding.
+    """
+
+    def build(pad: int) -> StoreDoc:
+        return doc_of(
+            entry_raw(7, launch_cwd="/work/" + "a" * pad),
+            failed_entry_raw(101),
+            failed_entry_raw(102),
+            failed_entry_raw(103),
+        )
+
+    base = len(record.serialize_store(build(0)))
+    doc = build(target - base)
+    assert len(record.serialize_store(doc)) == target
+    return doc
+
+
+@pytest.mark.parametrize(
+    ("target", "removed"),
+    [(1_048_575, ()), (1_048_576, ()), (1_048_577, (101, 102, 103))],
+)
+def test_trim_threshold_is_strict_at_byte_exact_stores__w13(tmp_state, target, removed):
+    tmp_state.save(sized_store(target))
+    assert (tmp_state.state_dir / "dispatch.json").stat().st_size == target
+    doc = tmp_state.load()  # the store the cycle trims is a loaded one
+    trimmed, gone, size = record.trim_store(doc, frozenset(), W13_LATER)
+    assert gone == removed
+    if removed:
+        assert sorted(trimmed.entries) == [7]
+        assert size == len(record.serialize_store(trimmed)) < target
+    else:
+        assert trimmed is doc and size == target
+
+
+def eligible_of(raw: dict, now=W13_LATER, discovered=frozenset()) -> bool:
+    entry = doc_of(raw).entries[raw["issue"]]
+    return record.trim_eligible(entry, discovered, now)
+
+
+def test_trim_eligible_by_state_and_fields__w13():
+    # Only a launch-free, past-backoff ``failed`` entry of an absent issue is removable.
+    assert eligible_of(failed_entry_raw(7))
+    for state in ("pending", "launched", "unknown", "abandoned", "claimed"):
+        assert not eligible_of(STATE_RAWS[state](7))  # no state raises TransitionError
+    for reason in ("spawn_error", "pending_orphan", "claim_not_observed"):
+        assert not eligible_of(entry_raw(7, state="abandoned", last_reason=reason))
+    assert not eligible_of(tombstone_raw(7))  # a launch block until a person's reset
+    # still in backoff, and a hand-edited entry that has used its 3 attempts
+    assert not eligible_of(failed_entry_raw(7), now=W13_T0 + timedelta(minutes=9))
+    assert not eligible_of({**failed_entry_raw(7), "attempts": 3})
+    # a discovered issue stays, whatever its state
+    assert not eligible_of(failed_entry_raw(7), discovered=frozenset({7}))
+    assert eligible_of(failed_entry_raw(7), discovered=frozenset({8}))
+    # each protecting field, set in turn on an otherwise eligible entry
+    failed = doc_of(failed_entry_raw(7)).entries[7]
+    for over in (
+        {"launches": 1},
+        {"consumed_at": W13_T0},
+        {"pending_at": W13_T0},
+        {"operation_id": "op-1"},
+    ):
+        protected = dataclasses.replace(failed, **over)
+        assert not record.trim_eligible(protected, frozenset(), W13_LATER)
+
+
+def test_trim_backoff_boundary__w13():
+    doc = doc_of(failed_entry_raw(7))
+    entry = doc.entries[7]
+    just_before = entry.updated_at + record.BACKOFF - timedelta(seconds=1)
+    exactly = entry.updated_at + record.BACKOFF
+    assert not record.trim_eligible(entry, frozenset(), just_before)
+    assert record.trim_eligible(entry, frozenset(), exactly)
+    kept, gone, _ = record.trim_store(doc, frozenset(), just_before, limit=1)
+    assert kept is doc and gone == ()
+    trimmed, gone, _ = record.trim_store(doc, frozenset(), exactly, limit=1)
+    assert gone == (7,) and trimmed.entries == {}
+
+
+def test_trim_discovery_guard__w13():
+    doc = doc_of(failed_entry_raw(7), failed_entry_raw(8), entry_raw(9))
+    kept, gone, size = record.trim_store(doc, None, W13_LATER, limit=1)
+    assert kept is doc and gone == () and size == len(record.serialize_store(doc))
+    trimmed, gone, _ = record.trim_store(doc, frozenset(), W13_LATER, limit=1)
+    assert gone == (7, 8) and sorted(trimmed.entries) == [9]  # empty read is complete
+    trimmed, gone, _ = record.trim_store(doc, frozenset({7}), W13_LATER, limit=1)
+    assert gone == (8,) and sorted(trimmed.entries) == [
+        7,
+        9,
+    ]  # a discovered issue stays
+
+
+def test_trim_over_a_mixed_store_keeps_every_protected_entry__w13():
+    protected = [STATE_RAWS["claimed"](n) for n in range(1000, 2200)]  # about 1,200
+    kinds = (
+        STATE_RAWS["pending"],
+        STATE_RAWS["launched"],
+        STATE_RAWS["unknown"],
+        lambda n: entry_raw(n, state="abandoned", last_reason="spawn_error"),
+        lambda n: entry_raw(n, state="abandoned", last_reason="pending_orphan"),
+        lambda n: entry_raw(n, state="abandoned", last_reason="claim_not_observed"),
+        tombstone_raw,
+    )
+    for i, make in enumerate(kinds):
+        protected += [make(3000 + 100 * i + k) for k in range(50)]
+    eligible = [failed_entry_raw(5000 + k) for k in range(600)]
+    doc = doc_of(*protected, *eligible)
+    assert len(record.serialize_store(doc)) > record.STORE_SIZE_LIMIT
+    trimmed, gone, size = record.trim_store(doc, frozenset(), W13_LATER)
+    assert gone == tuple(range(5000, 5600))
+    assert size == len(record.serialize_store(trimmed)) <= record.STORE_SIZE_LIMIT
+    assert sorted(trimmed.entries) == sorted(raw["issue"] for raw in protected)
+    for raw in protected:  # every protected entry survives field for field
+        assert trimmed.entries[raw["issue"]] == doc.entries[raw["issue"]]
+
+
+def test_trim_is_pure_idempotent_and_deterministic__w13():
+    doc = doc_of(failed_entry_raw(7), failed_entry_raw(8), entry_raw(9))
+    before = copy.deepcopy(doc)
+    first = record.trim_store(doc, frozenset(), W13_LATER, limit=1)
+    assert doc == before  # the input document is not mutated
+    assert record.trim_store(doc, frozenset(), W13_LATER, limit=1) == first
+    again, gone, _ = record.trim_store(first[0], frozenset(), W13_LATER, limit=1)
+    assert again is first[0] and gone == ()  # a second call removes nothing
+
+
+def test_trim_changes_only_entries__w13():
+    doc = validate(
+        store_raw(
+            entries={"7": entry_raw(7), "9": failed_entry_raw(9)},
+            considered={"7": T0, "9": T0, "11": T0},
+            consumed_log=["2026-11-07T11:00:00Z", "2026-11-07T11:00:00Z"],
+            rearmed={"7": T0, "9": T0},
+        )
+    )
+    trimmed, gone, _ = record.trim_store(doc, frozenset(), W13_LATER, limit=1)
+    assert gone == (9,)
+    assert dataclasses.replace(trimmed, entries=doc.entries) == doc
+
+
+def test_trim_over_a_store_with_nothing_eligible_returns_it_whole__w13():
+    doc = doc_of(entry_raw(7), STATE_RAWS["claimed"](8), tombstone_raw(9))
+    trimmed, gone, size = record.trim_store(doc, frozenset(), W13_LATER, limit=1)
+    assert trimmed is doc and gone == ()
+    assert size == len(record.serialize_store(doc)) > 1
+
+
+def test_trim_keeps_the_day_cap_count_at_the_24_h_boundary__w13():
+    consumed = "2026-11-07T12:00:00Z"
+    doc = doc_of(
+        entry_raw(7, state="claimed", last_reason="claimed", consumed_at=consumed),
+        failed_entry_raw(8),
+        failed_entry_raw(9),
+        consumed_log=(consumed, consumed, "2026-11-07T12:30:00Z"),
+    )
+    for now in (
+        W13_T0 + timedelta(hours=24),  # the consumed time has just left the window
+        W13_T0 + timedelta(hours=24) - timedelta(seconds=1),  # and one second before
+        W13_T0 + timedelta(hours=1),
+    ):
+        trimmed, gone, _ = record.trim_store(doc, frozenset(), now, limit=1)
+        assert gone == (8, 9)
+        assert record.day_cap_count(trimmed, now) == record.day_cap_count(doc, now)
+
+
+def test_a_trimmed_store_validates_and_loads__w13(tmp_state):
+    doc = doc_of(entry_raw(7), failed_entry_raw(8), STATE_RAWS["claimed"](9))
+    trimmed, gone, _ = record.trim_store(doc, frozenset(), W13_LATER, limit=1)
+    assert gone == (8,)
+    assert validate(record._to_raw(trimmed)) == trimmed
+    tmp_state.save(trimmed)
+    assert tmp_state.load() == trimmed
