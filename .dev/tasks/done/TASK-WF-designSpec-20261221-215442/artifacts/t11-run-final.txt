@@ -1,0 +1,15 @@
+### ruff check
+All checks passed!
+EXIT=0
+### ruff format --check
+12 files already formatted
+EXIT=0
+### wide suite (copied from /tmp/t11-wide2.txt, run with a canary gh first on PATH that was never called)
+
+======================= 2498 passed in 117.13s (0:01:57) =======================
+EXIT=0
+### related suites (/tmp/t11-wide3.txt)
+
+======================= 4329 passed in 80.76s (0:01:20) ========================
+EXIT=0
+### canary gh calls log present: NO

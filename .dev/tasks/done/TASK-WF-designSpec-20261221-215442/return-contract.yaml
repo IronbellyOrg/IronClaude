@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261221-215442
+plan_path: ./TASK-WF-designSpec-20261221-215442.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261221-183837-sweep-engine-stage-2/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2/.dev/issues/1347/worker-spec/nested/reflect-6/REPORT.md
+unresolved:
+  - "Last review (second repair re-review, outside the 4-review cap): PASS, no blocking finding; scope was the changed hunks and the prior blocker, not a full re-read of the plan."
+  - "Coordinator order msg_ea0c1c448787: the eight Medium findings F6 to F13 of .dev/reflect/pre-designSpec-20261221210928/REPORT.md and Note H1 were repaired by hand, one finding per edit (record: artifacts/medium-repairs.md). The first repair re-review (nested/reflect-5) found one blocker K1 in the F7 repair, which was repaired and passed the second repair re-review (nested/reflect-6)."
+  - "Open follow-up candidates after the last review: none blocking; the reviewer's four remaining items (M1 to M4) were applied as small edits and not reviewed again."
+  - "Notes N1 to N6 of the second full review are recorded in its report and were never repaired by design."
+  - "Findings of the first review (blocking 5, medium 9, note 8) led to a regeneration; its report is .dev/reflect/pre-designSpec-20261221200802/REPORT.md."
+supersedes: TASK-WF-designSpec-20261221-214508
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 10, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 02fa8db4f3b9a62e060820c0c80676dfdec22c027c4747c26552613fce7c34fd

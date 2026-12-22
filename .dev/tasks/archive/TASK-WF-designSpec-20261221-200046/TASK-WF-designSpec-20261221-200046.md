@@ -1,0 +1,274 @@
+---
+schema: workflow-plan/1.2
+source: ./source.md
+strategy: systematic
+depth: deep
+slug: TASK-WF-designSpec-20261221-200046
+version: "1"
+priority: Medium
+created_date: "2026-12-21"
+---
+
+# Sweep Engine stage 2: seed fix, quiet wakes, new sources, contract text and cutover record
+
+Source: ./source.md
+Goal: The change watcher (the `coord_watch` module of `superclaude engine tick`) seeds on the real host shape, wakes the coordinator only on real changes with bounded messages, also watches open pull requests and the coordinator inbox, `engine status` shows liveness per module and per project, the WC-16 and Liveness supervision wording matches the code, and the runbook records the cutover, with every new behaviour pinned by a test.
+
+## Constraints
+
+- Plan only for the executor's code work: no task installs or edits a cron line, sends a message to a Run, posts to GitHub or restarts a host. Those host steps (design section 5, steps L0 to L6) belong to the coordinator under the owner's typed go; the runbook rows written here record what the coordinator reports and mark it as reported.
+- Edit repo-relative paths under `src/superclaude/`, `tests/` and `docs/` only. The contract lives in `src/superclaude/core/WORKER-CONTRACT.md`: edit that file, never an installed or `.claude/` copy.
+- The owner's scope answers are settled (everything in the coordinator's 2026-12-21 comment is in scope, the watcher is on, the in-chat prompt is retired, the seeding block gets a fix and a test). Host facts reported by the coordinator are UNVERIFIED by this plan.
+- Defaults the tasks use for the open design questions (design section 9): a new row in a terminal ask stays frozen because the ask relay delivers asks (Q-D1); the live engine line keeps no `--module` flag so the `asks` module keeps running, because it is the live ask safety net, not a retired module (Q-D2); the inbox source is the last source built (Q-D3); the coordinator's start-up health read is one read per session start, not a recurring prompt (Q-D5); the pull-request source compares membership only (Q-D6). A different answer from the coordinator changes only the task named in each default.
+- Deferred, with no task here: the four owner additions of 2026-12-03 (a merged-pull-request check, a claim-without-worktree check, terminal-read timeouts, dropping the implement-finished watcher) wait until the coordinator says which of its follow-up items 5, 6 and 7 is which (Q-D4); Coder issue 725 (the boot-time cron line) is another worker's job; removing the ask relay from the module registry belongs to issue 1399.
+- Every new test is shown to fail before the change it pins (or, for a test of behaviour that already exists, to fail under a temporary mutation recorded in the task's artifact file). Test names in this plan are proposals; keep them unless a name clashes.
+
+## Phase 1: Pin the real quiet path and make hand ticks match cron ticks
+
+## Task 1: Add real-sweep quiet-tick and workspace one-wake tests
+
+Covers: REQ-1347002
+
+Add tests to `tests/engine/test_quiet_tick.py` and `tests/engine/test_workspace.py` that exercise the behaviour the existing stand-in tests do not reach. The file header of `tests/engine/test_quiet_tick.py` (lines 3 to 8) says the sweep there is a stand-in, so no engine test drives the real quiet branch of `src/superclaude/cli/sweep/module.py` (`quiet_step` at line 212, `QUIET_MAX_AGE_S = 1800` at line 153, quiet branch around lines 295 to 315). Read that file range, `src/superclaude/cli/engine/worker.py` (`run_tick`, line 529) and `src/superclaude/cli/engine/state.py` (success sets `last_complete_scan_at`, lines 253 to 268) before writing the tests.
+
+Tests to add:
+- `test_a_quiet_tick_ends_success_and_moves_the_complete_scan_stamp` in `tests/engine/test_quiet_tick.py`: through `run_tick` with the real sweep module, an unchanged fingerprint and a fresh report give a tick that publishes no new report pair, ends `success` and moves `last_complete_scan_at`. Add cases for a publication age just under and exactly at 1800 s, an absent report, incomplete coverage (ends degraded, stamp unchanged) and a failed `latest.json` write.
+- `test_a_workspace_tick_wakes_only_the_project_with_a_coordinator_run` in `tests/engine/test_workspace.py`: a `--workspace` tick over two projects (`run_workspace`, `src/superclaude/cli/engine/workspace.py` line 242) sends at most one wake per tick, only to the project whose origin matches a `COORD-<RepoName>` Run; the other project ends `run_mismatch` and sends nothing. Use the lab that records calls; start no real `orca orchestration send`.
+
+Change source code only if a test exposes a defect, and then only in the file the defect is in.
+
+Acceptance criteria:
+- The two new tests exist at the paths above and pass under `uv run pytest tests/engine/test_quiet_tick.py tests/engine/test_workspace.py -q`.
+- `./artifacts/t1-mutation.md` records, for each new test, the temporary change that made it fail (for example forcing a quiet tick to publish a pair, or making the workspace tick send to both projects) and that the test passed again after reverting it.
+- `test_every_process_the_ticks_start_is_the_allowed_send_and_none_is_a_model` (`tests/engine/test_quiet_tick.py` line 342) and `test_a_host_whose_scans_never_complete_shows_not_seeded_and_never_looks_healthy` (lines 317 to 339) still pass: a quiet tick starts no model process and spends no model tokens.
+- `uv run pytest tests/engine -q` passes.
+
+## Task 2: Drop the Orca terminal identity in every engine tick
+
+Covers: REQ-1347002
+
+`_worker_env` in `src/superclaude/cli/engine/worker.py` (lines 384 to 428) copies the environment for the worker and does not remove `ORCA_AGENT_SESSION_ID` and `ORCA_TERMINAL_HANDLE`. The workspace path removes them in `_launch_env` (`src/superclaude/cli/engine/workspace.py` lines 123 to 143, tuple `ORCA_IDENTITY` at line 57). A hand tick started inside an Orca terminal therefore scans the Runs of that terminal, while a cron tick (which has no identity) scans the project's Runs, so a hand-seeded baseline can differ from what cron later sees.
+
+Change: define `ORCA_IDENTITY` in `src/superclaude/cli/engine/worker.py` and pop both names inside `_worker_env` (never change the mapping that is passed in). In `src/superclaude/cli/engine/workspace.py` import the tuple from the worker module instead of defining it at line 57, and keep the drop in `_launch_env` (it stays harmless and idempotent).
+
+Add `test_root_tick_drops_orca_identity` to `tests/engine/test_worker.py`: with both names set in the environment, the environment `run_tick` (`worker.py` line 529) gives the worker holds neither.
+
+Acceptance criteria:
+- `test_root_tick_drops_orca_identity` fails before the change and passes after it.
+- The dependents of `_worker_env` keep working: `run_tick` (`src/superclaude/cli/engine/worker.py` line 529) and `_launch_env` (`src/superclaude/cli/engine/workspace.py` line 123); the existing `_worker_env` tests in `tests/engine/test_worker.py` (for example `test_worker_env_does_not_change_the_mapping_it_is_given`) and `test_a_workers_python_path_and_orca_identity_do_not_leak_from_other_checkouts` in `tests/engine/test_workspace.py` (line 407) still pass.
+- `uv run pytest tests/engine/test_worker.py tests/engine/test_workspace.py -q` passes.
+
+## Phase 2: Let the watcher seed on the real host shape
+
+## Task 3: Waive settled rows that this scan proves ended, and prove it with a host-shaped seed test
+
+Depends on: Task 1
+
+Covers: REQ-1347002
+
+Fix the seeding block with a named predicate, in one place. Today `_unread_rows` (`src/superclaude/cli/coord_watch/observation.py` lines 203 to 262) waives the exit note of a `settled` row (lines 248 to 249) and the contract note only when every unscanned `contract <dispatch>` source reads exactly `WORKTREE_GONE_REASON` (lines 237 to 241 and 250 to 251, issue 1443); every other reason keeps the row unread, `observe` (line 265) then reports an incomplete observation, and `_seed` (`src/superclaude/cli/coord_watch/changes.py` lines 173 to 194) seeds nothing. On 2026-12-15 this left 14 old finished workers (9 "contract not readable", 5 "exited; fenced evidence not readable", `docs/developer-guide/sweep-engine-runbook.md` row at line 26) blocking every tick.
+
+First read `observe` (`observation.py` lines 265 to 345) and one existing test payload to find which payload field proves a worker ended (the `orca worker-list` source scanned without a gap and not listing the dispatch as live); write the finding to `./artifacts/t3-ended-proof.md`. If the payload lacks that proof, add one source note in `src/superclaude/cli/sweep/` (its own small change, tested in `tests/sweep/`), never a new read in the watcher.
+
+Change in `src/superclaude/cli/coord_watch/observation.py`:
+- `_unread_rows` gains `ended: frozenset[str]`, built by `observe` next to `read_contracts` (lines 196 to 200): dispatch ids of `settled` rows that this payload proves ended. For a dispatch in `ended`, the contract-unreadable note and any contract-source reason are waived, except the reasons that keep blocking: `outside root`, `kept copy refused: ...`, a worker-show cut by `CUT_SHOW_REASONS` (line 62), and a transcript gap for transcript rows (lines 224 and 258). Worker-list and ask-transcript gaps still make the observation incomplete.
+- `Row` (lines 78 to 112) gains `waived: bool = False`, not part of `fields()` and not in `FINGERPRINT_FIELDS` (lines 65 to 72). Do not reuse `cleaned`: a cleaned row ignores class, rule and result (`CLEANUP_FIELDS`, lines 73 to 75), which would hide a real change if the contract becomes readable later. A waived row is stored with its result unknown and compares normally.
+
+Tests: add `test_host_shape_seeds_through_run_tick` to `tests/engine/test_quiet_tick.py` (14 old finished workers with the notes above, fresh state folder, the tick ends `coord_watch` `success` and writes `watch.json`); `test_retired_exemption_preserves_blockers` (an `outside root` reason, a cut show and an unscanned transcript source each still give `not_seeded`); and a waived-row-compares-normally case in `tests/coord_watch/test_observation.py`. Add a test-side dry-seed helper in `tests/coord_watch/` that feeds a copy of a cron-origin `latest.json` through `observe` and `detect` in a temporary folder and never touches live state.
+
+Acceptance criteria:
+- The three new tests fail before the change and pass after it; the dry-seed helper runs on a fixture shaped like the 2026-12-15 payload and ends seeded.
+- The one production dependent of `_unread_rows`, `observe` (`observation.py` line 265), still returns an incomplete observation for each blocking reason above; the issue 1443 tests (`tests/coord_watch/test_module.py` lines 412 to 437) and the existing first-seed tests in `tests/coord_watch/test_changes.py` pass unchanged.
+- `uv run pytest tests/coord_watch -q` and `uv run pytest tests/engine/test_quiet_tick.py -q` pass, with `test_a_host_whose_scans_never_complete_shows_not_seeded_and_never_looks_healthy` still passing.
+- `./artifacts/t3-ended-proof.md` names the payload field used as proof and the file and line where `observe` reads it.
+
+## Task 4: Add a per-source seed marker so a failing source never blocks the first seed
+
+Depends on: Task 3
+
+Covers: REQ-1347002
+
+A source that is added after the first seed, or that fails to read, must not block seeding and must never read as "the item disappeared". In `src/superclaude/cli/coord_watch/changes.py`, `DetectorState` (line 62) gains `sources: dict[str, str]` (source name to the observed-at of its first complete read, default empty). A source whose first complete read comes after the seed joins the baseline silently; a failed or partial read never sets the marker and never produces `row_gone`; `row_gone` for a row of a source needs that source scanned complete in the same observation. In `src/superclaude/cli/coord_watch/observation.py`, `Observation` (line 116) gains the set of sources scanned complete, filled by `observe`. First read `src/superclaude/cli/coord_watch/state.py` (the stored shape and version rule of `watch.json`) so an existing file without `sources` still loads with an empty mapping and a file written by the new code is rejected cleanly by nothing older than this change.
+
+Acceptance criteria:
+- New tests in `tests/coord_watch/test_changes.py`: `test_late_source_seeds_silently`, `test_source_failure_does_not_block_seed`, and a partial-page-never-row_gone case; a state round trip with and without `sources` in `tests/coord_watch/test_state.py`.
+- Dependents keep working: `detect` is called by `tick` (`src/superclaude/cli/coord_watch/pending.py` line 436) and by 33 tests in `tests/coord_watch/test_changes.py`; `Detection.state()` feeds `src/superclaude/cli/coord_watch/state.py`. `uv run pytest tests/coord_watch -q` passes with no existing test edited except to add the new default.
+- The first seed is still silent (`_seed`, `changes.py` line 173 onwards) and the decision mute (`changes.py` lines 19 to 23) is unchanged.
+
+## Phase 3: Wake only on real changes, with bounded messages
+
+## Task 5: Hold new could-not-determine rows for 600 seconds before waking
+
+Depends on: Task 4
+
+Covers: REQ-1347002
+
+The coordinator reports that each newly started worker transcript wakes it as a `new_row` classed "could not determine". Add a grace hold in `src/superclaude/cli/coord_watch/changes.py`. In `detect`, a row with no baseline record (`prev is None`, lines 286 to 295) is announced at once today, except a row in a terminal ask (stored frozen, lines 287 to 291; keep that freeze, because the ask relay already delivers asks). Add constants `GRACE_S = 600` and `WAKE_NOW_CLASSES = ("waiting on a person", "finished", "stalled (proved)")` (class names are `CLASSES` in `src/superclaude/cli/sweep/models.py` lines 117 to 126), then:
+- first seen in `WAKE_NOW_CLASSES`: announce `new_row` now, as today;
+- first seen as "could not determine": write a baseline record with `held_at = obs.observed_at` and announce nothing;
+- first seen in any other class: join the baseline silently, no hold and no wake.
+
+Add a branch for a baseline record that carries `held_at` (next to the `entered_in_ask` branch, lines 296 to 300): now in `WAKE_NOW_CLASSES` announces `new_row` and clears the hold; still "could not determine" with `at - epoch(held_at) >= GRACE_S` announces `new_row` once (a stuck row, so a real change is never lost) and clears the hold; moved to another class promotes silently; absent from the observation drops the record silently with no `row_gone`. `held_at` is bookkeeping: keep it out of `FINGERPRINT_FIELDS` (`observation.py` lines 65 to 72), compare time only through `obs.observed_at` (the detector reads no clock, `changes.py` lines 3 to 7), and persist it with the baseline so a restart keeps it.
+
+Tests in `tests/coord_watch/test_changes.py`: `test_startup_actionable_transitions` (one case per wake-now class), `test_unknown_599_600_and_restart` (no wake at 599 s, one wake at 600 s, same result across a state save and load), `test_working_then_idle_silent`, `test_grace_vanish_and_quiet_seed`.
+
+Acceptance criteria:
+- The four new tests fail before the change and pass after it.
+- The existing first-seed tests (`tests/coord_watch/test_changes.py` lines 466 to 523), the `unread_ticks` and `stuck_partial` tests (line 275 onwards) and the decision-silence tests (`tests/engine/test_quiet_tick.py` lines 292 and 300) pass unchanged.
+- `uv run pytest tests/coord_watch tests/engine/test_quiet_tick.py -q` passes.
+
+## Task 6: Bound the wake payload, put urgent changes first and keep the full event
+
+Depends on: Task 5
+
+Covers: REQ-1347002
+
+`build_event` (`src/superclaude/cli/coord_watch/pending.py` lines 108 to 160) puts every change into `payload["changes"]` (line 140) and `_wire` (lines 202 to 210) sends the stored payload whole, so one large burst can exceed the argument limit and fail on every retry; the body shows at most `BOOTSTRAP_LINES = 20` lines (lines 122 to 131) in `KIND_ORDER` order (`changes.py` lines 48 to 57), where `new_row` sorts before `class_changed`, so a real class change falls off the visible body. Read `_lines` (line 81) first.
+
+Change in `src/superclaude/cli/coord_watch/pending.py`: order changes urgent first (every kind except `new_row` and `bootstrap`, in `KIND_ORDER` order) then `new_row`; cap the wire copy at `MAX_WIRE_CHANGES = 50` and `MAX_WIRE_BYTES = 32768` (JSON length of subject, body and payload), dropping from the tail and adding `omitted: {kind: count}` to the payload and `and N more` to the body (existing line, lines 130 to 131); save the full event to `<state folder>/events/<event_id>.json` BEFORE the send with the atomic writer `write_atomic` from `src/superclaude/cli/engine/state.py` (the one the other watcher state uses), keep it after acceptance, put its relative path in the payload as `full_event`, keep the newest 20 files and prune on write; apply the same caps to a superseding event (lines 144 to 146) and to every retry. The event id still hashes all changes (line 121), the send argv shape does not change.
+
+Acceptance criteria:
+- New tests in `tests/coord_watch/test_pending.py`: `test_wire_byte_bounds_and_priority` (thousands of rows give a payload under 32 KiB, urgent kinds first), `test_overflow_remains_readable_after_acceptance` (the saved file holds every change), one case with a single oversized change, and a case that a retry carries the same caps.
+- Dependents keep working: `deliver` (`pending.py` line 329), `_without_muted` (line 295) and the test helper `_plant` (`tests/coord_watch/test_pending.py` line 1182); the send-template test in `tests/coord_watch/test_send.py` and the pinned argv in `src/superclaude/cli/coord_watch/policy.py` (lines 31 to 57) are unchanged.
+- The kind ordering is applied by `_sorted` in `src/superclaude/cli/coord_watch/changes.py` (line 128, used with `KIND_ORDER`); the urgent-first order for the wire copy is added in `pending.py` or beside `_sorted` without changing the stored order, and the ordering tests in `tests/coord_watch/test_changes.py` pass unchanged.
+- `uv run pytest tests/coord_watch -q` passes.
+
+## Task 7: Send one fault notice after three not_seeded ticks
+
+Depends on: Task 6
+
+Covers: REQ-1347002
+
+While the state file is missing and a read scan is incomplete, `tick` (`src/superclaude/cli/coord_watch/pending.py` lines 436 to 485; the `not_seeded` return is at lines 467 to 472) writes nothing, so nothing counts the failures and nothing tells the coordinator. Add `<state folder>/fault.json` (the watcher's state folder, never `watch.json`, which stays absent), written with `write_atomic` under the tick lock: `{version, episode, count, notice: {event_id, subject, body, accepted, tries}}`. On each `not_seeded` tick with a known coordinator Run, increase `count`; at three, create one notice per episode (identity derived from the episode and count), send it through the existing single template via `_wire` (lines 202 to 210) and retry it unchanged until it is accepted, across restarts. The notice body is one line: `[SWEEP-CHANGE] <id> watcher not seeded after 3 ticks: <unread count>, <up to 5 gap names>`; its kind is `watch_fault`, added to `KIND_ORDER` as an urgent kind. The first seeded tick closes the episode. A tick with no coordinator Run (`run_mismatch`), a refused send or a stopped cron cannot send; they are left to the start-up health read of Task 13.
+
+Acceptance criteria:
+- `test_not_seeded_notice_replay_across_restart` in `tests/engine/test_quiet_tick.py`, run through `run_tick`, passes for: three failing ticks send exactly one notice; an uncertain send is retried unchanged after a restart; a seeded tick closes the episode and no second notice is sent.
+- The existing refusal counter (`pending.py` lines 196 to 199) and the send template (`policy.py` lines 31 to 57) are unchanged; no second send template exists.
+- `uv run pytest tests/coord_watch tests/engine -q` passes.
+
+## Phase 4: Show liveness in engine status
+
+## Task 8: Show last attempt, age and running-since in the engine status view
+
+Covers: REQ-1347002
+
+Liveness is a read-only view of the existing record, not a new file. In `src/superclaude/cli/engine/cli.py`, `_status` (lines 148 to 170) already returns each module's whole record under `state`, and the text view (lines 187 to 199) prints only `status` and `reason_code`. Extend the text view of `status_command` (line 181) so each module with a record also prints `last_attempt_finished_at=<finished_at> age=<n>s` and, when `status` is `running`, `running_since=<started_at>`; add `age_s` per module to the JSON view. `healthy` keeps its meaning (the 600 s rule of `_health`, lines 134 to 145). Nothing is written, and `last_complete_scan_at` is never moved by this view.
+
+Acceptance criteria:
+- New tests in `tests/engine/test_cli.py` for a recent degraded attempt, a killed attempt left `running` with an old `started_at`, and a module with no record; each asserts the text and the JSON output.
+- The one dependent, `status_command` (`engine/cli.py` line 181), and the existing status tests in `tests/engine/test_cli.py` pass unchanged; `uv run pytest tests/engine/test_cli.py -q` passes.
+
+## Task 9: Add engine status --workspace with one block per project
+
+Depends on: Task 8
+
+Covers: REQ-1347002
+
+Add `--workspace <folder>` to `status_command` (`src/superclaude/cli/engine/cli.py` lines 173 to 199), mutually exclusive with `--root`. First read `src/superclaude/cli/engine/discover.py` and `src/superclaude/cli/engine/workspace.py` (`run_workspace`, line 242) to reuse the same project discovery the tick uses. Output one block per discovered project with the same per-module rows as Task 8; the JSON shape is `{projects: [{root, modules: [...]}]}`, and the existing `--root` JSON shape does not change. A workspace with zero ready projects prints a fault and exits nonzero, never an empty table. A project without a coordinator Run shows `run_mismatch` as the module record says today.
+
+Acceptance criteria:
+- New tests in `tests/engine/test_cli.py` for one project, many projects and zero projects (zero exits nonzero with a fault line).
+- `status --root` output and JSON are byte-identical to before for the same state (an existing test pins this, or a new one does).
+- `tests/engine/test_discover.py` and `tests/engine/test_workspace.py` still pass; `uv run pytest tests/engine -q` passes.
+- Start state: none, reads no runtime id at start: src/superclaude/cli/engine/cli.py:173
+
+## Phase 5: Watch open pull requests and the coordinator inbox
+
+## Task 10: Add a read-only gh command family to the engine allowlist
+
+Covers: REQ-1347002
+
+The engine allowlist has only `orca` and `git` families (`src/superclaude/cli/engine/contract.py` lines 29 to 36), so a `gh` read has no slot. Add `gh: tuple[tuple[str, ...], ...] = ()` and `check_gh` to `Allowlist` (default empty, so every module that does not use it is unchanged), and teach the argv check in `src/superclaude/cli/engine/allowlist.py` (`Policy`, `check`, `ArgvRejected`, lines 25 to 47; `FORBIDDEN_TOKENS` at line 20) to accept exactly one template: `gh pr list --repo <owner/name> --state open --json number,title,headRefName,isDraft --limit 100`, and to reject every other `gh` argv (`pr merge`, `pr comment`, `api`, any extra flag). First read `src/superclaude/cli/engine/worker.py` and `tests/engine/callsites.py` with `tests/engine/test_callsite_inventory.py` and `tests/engine/test_callsite_static.py` to see how a command family and its call sites are registered and audited, and register the new family the same way.
+
+Acceptance criteria:
+- A new test file or cases in `tests/engine/test_allowlist_sweep.py` show that the one template passes and that `gh pr merge`, `gh pr comment`, `gh api`, an extra flag and a `--repo` other than a plain `<owner>/<name>` are rejected with `ArgvRejected`.
+- The call-site inventory tests (`tests/engine/test_callsite_inventory.py`, `tests/engine/test_callsite_static.py`) pass with the new family registered; `tests/engine/test_allowlist_asks.py`, `test_allowlist_watch.py` and `test_allowlist_isolation.py` pass unchanged.
+- Dependents keep working: every `ModuleSpec` that builds an `Allowlist` (`src/superclaude/cli/sweep/module.py` line 388, `src/superclaude/cli/coord_watch/module.py` line 145, the `asks` module `SPEC`) works with no edit.
+- `uv run pytest tests/engine -q` passes.
+
+## Task 11: Add the open pull request sweep source and its wake kinds
+
+Depends on: Task 4, Task 10
+
+Covers: REQ-1347002
+
+Add `src/superclaude/cli/sweep/pr_source.py`: one read-only source that runs the allowed `gh pr list` template for the repository named by the already-allowed `git remote get-url origin` read, and only when that name equals `IronbellyOrg/IronClaude` (any other value records the source as unscanned and queries nothing). Register it in the sweep module (`src/superclaude/cli/sweep/module.py`, `SPEC` at line 388, allowlist `gh` tuple from Task 10). Rows are `pr:<number>`; the compared field is membership only (opened, closed or merged), title and branch are display text and never compared, so a push or a comment never wakes. Paging is bounded (at most 3 pages of 100) with a per-call deadline taken from the sweep's time budget; a failed page, failed authentication, rate limit, timeout or malformed output records the source as unscanned with a reason (unknown coverage), never as the item disappearing, and never blocks the first seed (Task 4). In `src/superclaude/cli/coord_watch/observation.py` accept `pr:` row ids and the source's completeness; in `src/superclaude/cli/coord_watch/changes.py` add kinds `pr_new` and `pr_gone` to `KIND_ORDER` (lines 48 to 57) as urgent kinds, emitted only for a source scanned complete in that observation.
+
+Acceptance criteria:
+- New tests in `tests/sweep/` (for example `tests/sweep/test_pr_source.py`) cover a rejected command, paging with reordered and missing pages, a partial source, a failed source and a wrong repository; new cases in `tests/coord_watch/test_changes.py` cover `pr_new`, `pr_gone`, a failed source never giving `pr_gone`, and a first seed that is not blocked by a failing pull-request source.
+- The watcher's send template and policy (`src/superclaude/cli/coord_watch/policy.py` lines 31 to 57) are unchanged: still one send.
+- Existing sweep tests in `tests/sweep/` and `uv run pytest tests/sweep tests/coord_watch tests/engine -q` pass.
+
+## Task 12: Add the coordinator inbox source, or record it as blocked
+
+Depends on: Task 10, Task 11
+
+Covers: REQ-1347002
+
+The runbook's X-006 record shows Orca has a non-consuming inbox read (`check --peek --json`, `docs/developer-guide/sweep-engine-runbook.md` row at line 24). First run the read-only commands `orca orchestration check --help` and `orca orchestration run-list --json` (resolve the Orca command as the repository's tests and `src/superclaude/cli/coord_watch/policy.py` do) and write to `./artifacts/t12-peek-scope.md` whether the peek can be scoped to the coordinator Run's mailbox from a process that has no terminal, quoting the command output. Then do exactly one of two things.
+
+If the peek can be scoped: add `src/superclaude/cli/sweep/inbox_source.py` with its own allowlist tuple (peek only, never a consuming read), rows `inbox:<message id>` that are add-only (a message leaving the inbox by acknowledgement is never a change), messages whose sender is `coord-watch` or `ask-relay` excluded (the wake is itself an inbox message), a new kind `inbox_new` as the last urgent kind, a one-line body per message, and the same unknown-coverage and no-seed-block rules as Task 11.
+
+If it cannot: do not build the source; record it as `blocked` with the artifact's evidence in the runbook (`docs/developer-guide/sweep-engine-runbook.md`) and show it in `engine status` (`src/superclaude/cli/engine/cli.py`), never built on a consuming read and never reported as complete.
+
+Acceptance criteria:
+- `./artifacts/t12-peek-scope.md` exists with the quoted command output and the chosen branch.
+- Built branch: tests in `tests/sweep/` and `tests/coord_watch/test_changes.py` cover own-wake exclusion, acknowledgement is not a change, the read never marks a message read, and a failed read never blocks the first seed.
+- Blocked branch: a test in `tests/engine/test_runbook.py` and one in `tests/engine/test_cli.py` assert the blocked row and status line.
+- `uv run pytest tests/sweep tests/coord_watch tests/engine -q` passes.
+
+## Phase 6: Make the contract text and the documents match the code
+
+## Task 13: Correct the WC-16 and Liveness supervision wording and add the quiet-chat and start-up read rules
+
+Depends on: Task 7
+
+Covers: REQ-1347003
+
+Since issue 989 the watcher emits no decision wake and no decision bootstrap (`src/superclaude/cli/coord_watch/changes.py` lines 19 to 23), but the contract still says it sends a wake "when something changed or a decision first became outstanding". That clause is in `src/superclaude/core/WORKER-CONTRACT.md` (the WC-16 paragraph at line 390 under the heading at line 388, and the change-watcher paragraph under `### Liveness supervision`, line 130 section, around line 167), in `docs/designs/orchestrator-mode.md` (WC-16 heading line 684, paragraph line 686), in the pinned tuple `_WC16_SENTENCES` (`tests/skills/test_worker_contract.py` lines 2220 to 2227, sentence at line 2224) and in `docs/user-guide/cli-groups.md` (line 177). Parity is checked sentence by sentence by `_check_wc16_parity` (line 2236): each pinned sentence must occur exactly once in both contract files.
+
+Edits, identical in both contract files and in the tuple where a sentence is pinned:
+- Replace the end of the sentence at test line 2224: "sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding." becomes "sends one `[SWEEP-CHANGE]` wake only when something changed; outstanding decisions are shown by `superclaude asks outstanding --if-changed`, never by a wake." Make the same correction in the Liveness supervision change-watcher paragraph and in `docs/user-guide/cli-groups.md` line 177.
+- Add a sentence: "On a wake whose sweep report shows no actionable change the coordinator prints nothing in chat and ends its turn; it still records receipt and handling of the event and acknowledges it. A safety escalation (a watcher fault notice, an unhealthy or unreadable start-up health read) and a newly unanswered question stay visible; an unchanged unanswered question is not printed again."
+- Add a sentence: "At each session start or resume the coordinator reads `superclaude engine status` once for the recorded deployed root and state home and reports to the owner an unreadable status or an unhealthy watcher or watcher dependency. This is one read at session start, not a recurring prompt."
+- Search the repository for any other copy of the WC-16 heading or of the corrected clause (`grep` over `src/`, `docs/`, `plugins/`, excluding `.dev/`) and update each; also check `src/superclaude/commands/sweep.md` for a conflicting printing rule.
+
+Acceptance criteria:
+- `uv run pytest tests/skills/test_worker_contract.py -q` passes with the updated `_WC16_SENTENCES` (the two new sentences added to the tuple and the corrected sentence replaced) and the parity check green for both files.
+- `rg -n "decision first became outstanding" src docs tests` prints no line.
+- The wording of both the WC-16 paragraph and the Liveness supervision change-watcher paragraph matches what Tasks 5 to 7 build: a held row, a capped wake, a fault notice.
+- `make verify-sync` passes.
+- Start state: none, reads no runtime id at start: src/superclaude/core/WORKER-CONTRACT.md:388
+
+## Task 14: Correct the engine guide and runbook, pin them with tests, and keep the chain map rows
+
+Depends on: Task 5
+
+Covers: REQ-1347004
+
+Fix text that disagrees with the code and the dated record, and pin it. In `docs/developer-guide/sweep-engine.md`: lines 170 and 187 say the wake-send check (X-006) has to be re-run while the runbook records it met on 2026-12-14 (`docs/developer-guide/sweep-engine-runbook.md` row at line 24); correct them and keep the sentence that the ask-send check (`--from ask-relay`) is unrun and belongs to issue 1399; lines 7 and 9 say stage two runs "since 2026-12-15", which the host record contradicts, so state the date of each fact. In `docs/developer-guide/sweep-engine-runbook.md`: the "Wake enabled" row (line 26) calls the seed question the owner's design decision, which the owner has answered (fix it, now built by Tasks 3 to 5), and the sentences at lines 96 (a first-seed decision wake, which the decision mute and `tests/engine/test_quiet_tick.py` line 292 contradict) and 100 (workspace caps) must be read first and corrected where they disagree with the code. Read `tests/engine/test_runbook.py` and add assertions: one X-006 answer in the guide and runbook, no first-seed decision promise, and the guide and runbook agree on the dates they state.
+
+Also check `docs/designs/issue-watcher-chain-map.md` (lines 348 and 370): every row that cites 757 must point at #1347 and say it replaces the closed 757, and edit it only if a row names 757 as a live target.
+
+Acceptance criteria:
+- `uv run pytest tests/engine/test_runbook.py -q` passes with the new assertions, and the assertions fail against the text as it is before the edit.
+- `rg -n "has to be re-run|has to be run again" docs/developer-guide/sweep-engine.md` prints no line about the wake send.
+- `rg -n "757" docs/designs/issue-watcher-chain-map.md` shows no row that names 757 as a live target; each row that cites it names #1347.
+
+## Phase 7: Record the cutover
+
+## Task 15: Record the cutover rows and the live line form in the runbook
+
+Depends on: Task 14
+
+Covers: REQ-1347001
+
+Add the cutover results to the results table of `docs/developer-guide/sweep-engine-runbook.md` (rows at lines 24 to 30 show the shape: Gate, Entry, Result). Rows to add or update: D-1 (the seed-input record: the read-only command sequence over the newest cron-origin `latest.json` and the `watch.json` baseline ids, result "not run" unless evidence exists); the stage-two line form (default: no `--module` flag, so the `asks` module keeps running; state why `--module coord_watch` would also stop the ask safety net, and that the ask-send check of issue 1399 stays unrun); LC4 (one real wake handled), recorded as "reported by the coordinator on 2026-12-21: message msg_a18fd77f4b1d, `[SWEEP-CHANGE] 554d909ba82baca3`, 100+ new_row lines", not as an observation of the writing agent; LC8 (the in-chat recurring prompt is retired), likewise reported by the coordinator; LC9 as "not run: needs Coder issue 725 and the next owner-authorised restart", with the pass condition (after boot `crontab -l` shows the engine line in the chosen form and the watcher ends `success`); and the live no-change chat check as "not run". The existing LC8 row (line 30, "not run (not part of the go)") is replaced, not duplicated. Per the runbook's own rule (line 20), a later live step is recorded by the agent that runs it, in its own pull request; no row here claims an observation that was not made.
+
+Pin the rows in `tests/engine/test_runbook.py`: one X-006 answer, the LC4 row holds a date and the word reported, the LC9 row holds its pass condition, and the stage-two line form row names whether `asks` runs.
+
+Acceptance criteria:
+- `uv run pytest tests/engine/test_runbook.py -q` passes with the new assertions, which fail against the runbook before this edit.
+- Every row added states its date, its source (the coordinator's report or a named command) and its status in plain words; none states an observation the plan's executor did not make.
+- The runbook still names the engine line and `superclaude engine status` as the proof commands for the cron line and its health, and says the coordinator, not a worker, performs the host steps under the owner's typed go.
+- The final whole-change gate passes: `uv run pytest tests/coord_watch tests/engine tests/sweep tests/skills/test_worker_contract.py -q`, then `make lint` and `make verify-sync`.

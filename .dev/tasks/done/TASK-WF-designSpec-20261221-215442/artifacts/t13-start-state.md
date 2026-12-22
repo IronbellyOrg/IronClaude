@@ -1,0 +1,4 @@
+result: not run
+At each session start or resume the coordinator reads `superclaude engine status` once for the recorded deployed root and state home, which covers the sweep, `coord_watch` and `asks` modules, and reports to the owner an unreadable status or an unhealthy watcher or watcher dependency. This start read does not replace any later read of the status, and it is not a recurring prompt.
+On a wake whose sweep report shows no actionable change the coordinator prints nothing in chat and ends its turn; it still records receipt and handling of the event and acknowledges it. A safety escalation (a watcher fault notice, an unhealthy or unreadable start-up health read) and a newly unanswered question stay visible; an unchanged unanswered question is not printed again.
+host step of the coordinator, not run by the executor

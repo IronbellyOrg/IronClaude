@@ -1,0 +1,455 @@
+diff --git a/src/superclaude/cli/coord_watch/changes.py b/src/superclaude/cli/coord_watch/changes.py
+index 0f6aa2b61..47d261b07 100644
+--- a/src/superclaude/cli/coord_watch/changes.py
++++ b/src/superclaude/cli/coord_watch/changes.py
+@@ -66,6 +66,7 @@ KIND_ORDER = (
+     "inbox_new",
+     "watch_degraded",
+     "watch_recovered",
++    "watch_fault",  # the not_seeded notice of ``fault.json`` (pending.py); urgent, never part of a detection
+ )
+ # The grace hold (issue 1347, stage 2, Task 5): a worker row first seen as "could not determine" waits this
+ # long before it wakes the coordinator; one first seen in a class of ``WAKE_NOW_CLASSES`` wakes at once, and
+diff --git a/src/superclaude/cli/coord_watch/observation.py b/src/superclaude/cli/coord_watch/observation.py
+index e58fea4d0..7fa9acf1c 100644
+--- a/src/superclaude/cli/coord_watch/observation.py
++++ b/src/superclaude/cli/coord_watch/observation.py
+@@ -18,7 +18,7 @@ except the reasons that keep blocking (``_blocks_ended``). Such a row is ``waive
+ 
+ from __future__ import annotations
+ 
+-from dataclasses import dataclass
++from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -167,6 +167,8 @@ class Observation:
+     # The source keys (``SOURCE_*``) this payload read without a gap, filled by ``observe``. ``None`` (a
+     # hand-built observation) means "only ``workers``, and only when ``complete``"; see ``scanned_sources``.
+     scanned: frozenset[str] | None = None
++    # The names of the sources the payload left unscanned, in payload order (the fault notice names them).
++    gaps: tuple[str, ...] = field(default=(), compare=False)
+ 
+     @property
+     def scanned_sources(self) -> frozenset[str]:
+@@ -454,6 +456,7 @@ def observe(
+         },
+         complete=complete,
+         scanned=_scanned_sources(sources, complete),
++        gaps=tuple(dict.fromkeys(name for name, _ in unscanned)),
+     )
+ 
+ 
+diff --git a/src/superclaude/cli/coord_watch/pending.py b/src/superclaude/cli/coord_watch/pending.py
+index 3862b38ed..6a2785d43 100644
+--- a/src/superclaude/cli/coord_watch/pending.py
++++ b/src/superclaude/cli/coord_watch/pending.py
+@@ -540,6 +540,137 @@ def deliver(
+     return TickResult(outcome, new["event_id"], s)
+ 
+ 
++# --- the not_seeded fault notice (issue 1347, stage 2, Task 7) -----------------------------------------
++# While ``watch.json`` is missing and the scans stay incomplete, nothing can count the failures in it. They
++# are counted in ``fault.json`` beside it: {version, episode, count, notice: {event_id, subject, body,
++# accepted, tries}}. At FAULT_AT counted ticks one notice is made for the episode and is resent unchanged
++# (through ``_wire``, the one send template) until a send is accepted. The first tick of a usable scan on
++# a seeded host closes the episode: the next one starts with a zero count and no notice. A file that cannot
++# be read is left exactly as it is, as ``watch.json`` is.
++FAULT_NAME = "fault.json"
++FAULT_VERSION = 1
++FAULT_AT = 3
++FAULT_GAPS = 5
++_NOTICE_TYPES: dict[str, type] = {
++    "event_id": str,
++    "subject": str,
++    "body": str,
++    "accepted": bool,
++    "tries": int,
++}
++
++
++def _fault_ok(data: object) -> bool:
++    if not isinstance(data, dict) or data.get("version") != FAULT_VERSION:
++        return False
++    if any(
++        type(data.get(name)) is not int for name in ("episode", "count")
++    ):  # bool is no count
++        return False
++    notice = data.get("notice")
++    return notice is None or (
++        isinstance(notice, dict)
++        and all(type(notice.get(k)) is t for k, t in _NOTICE_TYPES.items())
++    )
++
++
++def _load_fault(state_dir: Path) -> tuple[str, dict[str, Any]]:
++    """``("ok", record)``, ``("missing", a fresh record)`` or ``("invalid", {})``; never writes."""
++    try:
++        data = json.loads((Path(state_dir) / FAULT_NAME).read_bytes())
++    except FileNotFoundError:
++        fresh = {"version": FAULT_VERSION, "episode": 1, "count": 0, "notice": None}
++        return "missing", fresh
++    except (OSError, ValueError):
++        return "invalid", {}
++    return ("ok", data) if _fault_ok(data) else ("invalid", {})
++
++
++def _fault_change(episode: int) -> dict[str, Any]:
++    return {
++        "kind": "watch_fault",
++        "row_id": "",
++        "from": None,
++        "to": {"episode": episode},
++    }
++
++
++def _fault_notice(root: Path, obs: Observation, episode: int) -> dict[str, Any]:
++    """The notice of one episode: its identity comes from the episode and ``FAULT_AT``, never the time."""
++    eid = event_id(
++        str(Path(root).resolve()), obs.run, episode, FAULT_AT, [_fault_change(episode)]
++    )
++    unread = sum(1 for r in obs.rows.values() if r.unread)
++    detail = ", ".join([str(unread), *obs.gaps[:FAULT_GAPS]])
++    return {
++        "event_id": eid,
++        "subject": f"Sweep change {eid}",
++        "body": f"{HEADER} {eid} watcher not seeded after {FAULT_AT} ticks: {detail}",
++        "accepted": False,
++        "tries": 0,
++    }
++
++
++def _fault_wire(
++    notice: dict[str, Any], run: str, episode: int
++) -> tuple[str, str, dict[str, Any]]:
++    """The notice through the same ``_wire`` as an event; a retry (``tries`` above 0) says ``duplicate_possible``."""
++    payload = {
++        "source": "coord-watch",
++        "version": 1,
++        "run": run,
++        "event_id": notice["event_id"],
++        "kinds": ["watch_fault"],
++        "changes": [_fault_change(episode)],
++        "coverage": {"complete": False},
++    }
++    return _wire(
++        {
++            "subject": notice["subject"],
++            "body": notice["body"],
++            "payload": payload,
++            "duplicate_possible": notice["tries"] > 0,
++        }
++    )
++
++
++def _fault_step(state_dir: Path, root: Path, obs: Observation, send: Sender) -> None:
++    """One not_seeded tick with a known Run: count it, make the notice at ``FAULT_AT``, send it until accepted."""
++    status, fault = _load_fault(state_dir)
++    if status == "invalid":
++        return
++    notice = fault["notice"]
++    count = fault["count"] + 1
++    if notice is None and count >= FAULT_AT:
++        notice = _fault_notice(root, obs, fault["episode"])
++    fault = {**fault, "count": count, "notice": notice}
++    path = Path(state_dir) / FAULT_NAME
++    write_atomic(path, fault)  # before the send, as state (a) is
++    if notice is None or notice["accepted"]:
++        return
++    result = send(*_fault_wire(notice, obs.run, fault["episode"]))
++    if result == SKIPPED:  # nothing was started: the same notice goes on the next tick
++        return
++    notice = {**notice, "tries": notice["tries"] + 1, "accepted": result == ACCEPTED}
++    write_atomic(path, {**fault, "notice": notice})
++
++
++def _fault_close(state_dir: Path) -> None:
++    """A usable scan on a seeded host ends the episode (a notice not yet sent is dropped with it)."""
++    status, fault = _load_fault(state_dir)
++    if status != "ok" or (fault["count"] == 0 and fault["notice"] is None):
++        return
++    write_atomic(
++        Path(state_dir) / FAULT_NAME,
++        {
++            "version": FAULT_VERSION,
++            "episode": fault["episode"] + 1,
++            "count": 0,
++            "notice": None,
++        },
++    )
++
++
+ def tick(
+     state_dir: Path,
+     root: Path,
+@@ -553,7 +684,8 @@ def tick(
+ 
+     An invalid state file is left exactly as it is: nothing is written and nothing is sent, and the
+     outcome is ``state_invalid``. A missing file is seeded only from a complete observation; on an
+-    incomplete tick nothing is seeded or sent and the file stays missing.
++    incomplete tick nothing is seeded or sent and the file stays missing; with a known Run such a tick is
++    counted in ``fault.json`` and the third one sends one notice (``_fault_step``).
+     """
+     loaded = watch_state.load(state_dir)
+     if loaded.status == "invalid":
+@@ -576,8 +708,13 @@ def tick(
+         # host whose scans never complete shows ``not_seeded`` instead of looking healthy (the
+         # counters cannot live in a file that does not exist).
+         named = NOT_SEEDED if isinstance(obs, Observation) else None
++        if (
++            isinstance(obs, Observation) and obs.run
++        ):  # an unusable payload is shown, not counted
++            _fault_step(Path(state_dir), Path(root), obs, send)
+         return TickResult(named, None, None)
+     if isinstance(obs, Observation):
++        _fault_close(Path(state_dir))
+         base = replace(base, run=obs.run, window=obs.window)
+     return deliver(
+         base,
+diff --git a/tests/coord_watch/test_pending.py b/tests/coord_watch/test_pending.py
+index abb0396c0..7c4f179bb 100644
+--- a/tests/coord_watch/test_pending.py
++++ b/tests/coord_watch/test_pending.py
+@@ -200,6 +200,17 @@ def test_the_first_complete_tick_after_incomplete_ones_seeds_and_is_no_longer_na
+     assert stored(folder).seeded is True
+ 
+ 
++def test_a_not_seeded_tick_without_a_known_run_counts_nothing(folder, root):
++    """No coordinator Run means no notice can go: the tick is not counted (the start-up health read sees it)."""
++    send = Sender()
++    for n in range(4):
++        no_run = replace(obs(n, row("orca:d1"), complete=False), run="")
++        result = tick(folder, root, no_run, send=send, now=at(n))
++        assert result.outcome == pending.NOT_SEEDED
++
++    assert send.calls == [] and not (folder / pending.FAULT_NAME).exists()
++
++
+ def test_a_quiet_unchanged_tick_does_not_write(folder, root):
+     seed(folder, root, row("orca:d1"))
+     before = (folder / state.STATE_NAME).read_bytes()
+diff --git a/tests/engine/fake_modules.py b/tests/engine/fake_modules.py
+index a17653588..a304ccabd 100644
+--- a/tests/engine/fake_modules.py
++++ b/tests/engine/fake_modules.py
+@@ -331,7 +331,11 @@ class SweepStub:
+             "schema_version": JSON_SCHEMA_VERSION,
+             "observed_at": script.get("observed_at") or iso_utc(ctx.now),
+             "window": "6h",
+-            "scope": {"root": str(ctx.root), "runs": [STUB_RUN]},
++            # ``scope_root`` makes the payload unusable for the watcher (a scan of another checkout)
++            "scope": {
++                "root": script.get("scope_root") or str(ctx.root),
++                "runs": [STUB_RUN],
++            },
+             # ``incomplete`` leaves the Run-level worker list unread: the scan is usable, not complete
+             "sources": (
+                 [{"name": "orca worker-list", "unscanned": "timed out"}]
+diff --git a/tests/engine/test_quiet_tick.py b/tests/engine/test_quiet_tick.py
+index bbf385be8..438564540 100644
+--- a/tests/engine/test_quiet_tick.py
++++ b/tests/engine/test_quiet_tick.py
+@@ -116,10 +116,12 @@ class Lab:
+         fail=False,
+         incomplete=False,
+         sources=None,
++        scope_root=None,
+     ):
+         """One engine tick whose scan has ``rows`` and was observed ``t`` seconds after T0.
+ 
+-        ``sources`` is a list of ``{"name", "unscanned"?}`` entries added to the scan's sources.
++        ``sources`` is a list of ``{"name", "unscanned"?}`` entries added to the scan's sources;
++        ``scope_root`` names another checkout, which makes the payload unusable for the watcher.
+         """
+         self.k += 1
+         script = {
+@@ -130,6 +132,8 @@ class Lab:
+         }
+         if sources is not None:
+             script["sources"] = sources
++        if scope_root is not None:
++            script["scope_root"] = scope_root
+         self.script.write_text(json.dumps(script))
+         self.mode.write_text(mode)
+         moment = self.base + timedelta(
+@@ -357,6 +361,180 @@ def test_a_host_whose_scans_never_complete_shows_not_seeded_and_never_looks_heal
+     assert (lab.folder("coord_watch") / "watch.json").exists()
+ 
+ 
++# --- the not_seeded fault notice (issue 1347, stage 2, Task 7) -----------------------------------------
++
++FAULT_HEAD = re.compile(
++    r"^\[SWEEP-CHANGE\] (?P<id>[0-9a-f]{16}) watcher not seeded after 3 ticks: (?P<rest>.*)$"
++)
++
++
++def fault_of(lab) -> dict:
++    return json.loads((lab.folder("coord_watch") / "fault.json").read_text())
++
++
++def plant_fault(lab, **record) -> bytes:
++    path = lab.folder("coord_watch") / "fault.json"
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(
++        json.dumps({"version": 1, "episode": 1, "count": 0, "notice": None, **record})
++    )
++    return path.read_bytes()
++
++
++def test_three_failing_ticks_with_an_accepting_orca_send_exactly_one_notice(lab):
++    for t in (0, 300):
++        lab.tick(ASKING, t=t, incomplete=True)
++    assert lab.calls() == []  # two failures are not a fault yet
++    assert fault_of(lab)["count"] == 2 and fault_of(lab)["notice"] is None
++
++    lab.tick(ASKING, t=600, incomplete=True)
++    lab.tick(ASKING, t=900, incomplete=True)
++    lab.tick(ASKING, t=1200, incomplete=True)
++
++    [event] = lab.sent()  # accepted at once: never sent again
++    assert event["payload"]["kinds"] == ["watch_fault"]
++    assert event["payload"]["source"] == "coord-watch"
++    assert FAULT_HEAD.match(event["body"])
++    assert event["subject"] == f"Sweep change {event['payload']['event_id']}"
++    fault = fault_of(lab)
++    assert fault["count"] == 5 and fault["notice"]["accepted"] is True
++    assert fault["notice"]["tries"] == 1
++    assert not (lab.folder("coord_watch") / "watch.json").exists()  # still not seeded
++
++
++def test_not_seeded_notice_replay_across_restart(lab):
++    lab.tick(ASKING, t=0, incomplete=True)
++    lab.tick(ASKING, t=300, incomplete=True)
++    assert lab.sent() == []
++
++    lab.tick(ASKING, t=600, incomplete=True, mode="garbage")  # uncertain
++    [first] = lab.sent()
++    assert fault_of(lab)["notice"]["accepted"] is False
++    assert fault_of(lab)["notice"]["tries"] == 1
++
++    # every tick is a new worker process, so this is the restart: the same notice goes again
++    result = lab.tick(ASKING, t=900, incomplete=True, mode="accept")
++    first, second = lab.sent()
++    assert second["subject"] == first["subject"] and second["body"] == first["body"]
++    assert second["payload"]["event_id"] == first["payload"]["event_id"]
++    assert "duplicate_possible" not in first["payload"]
++    assert second["payload"]["duplicate_possible"] is True
++    assert {
++        k: v for k, v in second["payload"].items() if k != "duplicate_possible"
++    } == (first["payload"])
++    notice = fault_of(lab)["notice"]
++    assert (notice["accepted"], notice["tries"]) == (True, 2)
++    row = next(r for r in result.modules if r["name"] == "coord_watch")
++    assert (row["status"], row["reason_code"]) == ("degraded", "not_seeded")
++
++    lab.tick(ASKING, t=1200, incomplete=True)
++    assert len(lab.sent()) == 2  # accepted: nothing more while the episode lasts
++
++    seeded = lab.tick(BASE, t=1500)  # the first seeded tick closes the episode
++    assert (lab.folder("coord_watch") / "watch.json").exists()
++    row = next(r for r in seeded.modules if r["name"] == "coord_watch")
++    assert (row["status"], row["reason_code"]) == ("success", None)
++    fault = fault_of(lab)
++    assert (fault["episode"], fault["count"], fault["notice"]) == (2, 0, None)
++    lab.tick(
++        NEW_ROW, t=1800
++    )  # a real change after it is the ordinary wake, never a second notice
++    kinds = [e["payload"]["kinds"] for e in lab.sent()]
++    assert kinds == [["watch_fault"], ["watch_fault"], ["new_row"]]
++
++
++def test_a_seeded_tick_drops_an_unsent_notice_of_the_closed_episode(lab):
++    lab.tick(ASKING, t=0, incomplete=True)
++    lab.tick(ASKING, t=300, incomplete=True)
++    lab.tick(ASKING, t=600, incomplete=True, mode="refuse")
++    assert fault_of(lab)["notice"]["accepted"] is False
++
++    lab.tick(BASE, t=900)
++    lab.tick(BASE, t=1200)
++
++    assert (
++        len(lab.sent()) == 1
++    )  # only the refused try: a seeded host is not "not seeded"
++    assert fault_of(lab)["notice"] is None
++
++
++def test_the_notice_body_names_the_unread_count_and_at_most_five_gaps(lab):
++    gaps = [{"name": f"gap {n}", "unscanned": "outside root"} for n in range(7)]
++    for t in (0, 300, 600):
++        lab.tick(ASKING, t=t, incomplete=True, sources=gaps)
++
++    [event] = lab.sent()
++    found = FAULT_HEAD.match(event["body"])
++    assert found and "\n" not in event["body"]  # one line
++    assert found["rest"] == "0, orca worker-list, gap 0, gap 1, gap 2, gap 3"
++
++
++def test_failed_tick_never_resets_state_files(lab):
++    lab.tick(BASE, t=0)  # seeds watch.json
++    folder = lab.folder("coord_watch")
++    watch = json.loads((folder / "watch.json").read_text())
++    watch["consecutive_unreadable"] = 1
++    (folder / "watch.json").write_text(json.dumps(watch))
++    notice = {
++        "event_id": "0123456789abcdef",
++        "subject": "Sweep change 0123456789abcdef",
++        "body": f"{HEADER}0123456789abcdef watcher not seeded after 3 ticks: 4, gap",
++        "accepted": False,
++        "tries": 2,
++    }
++    planted = plant_fault(lab, count=7, notice=notice)
++
++    failed = lab.tick(
++        ASKING, t=300, fail=True
++    )  # the sweep fails: the watcher does not run
++    assert lab.statuses(failed).get("sweep") == "failed"
++    assert (folder / "fault.json").read_bytes() == planted
++    assert json.loads((folder / "watch.json").read_text()) == watch
++
++    lab.tick(ASKING, t=600, scope_root=str(lab.root.parent))  # a payload it cannot use
++    watch_now = json.loads((folder / "watch.json").read_text())
++    assert watch_now["consecutive_unreadable"] >= 1  # it may rise, it is never reset
++    assert watch_now["baseline"] == watch["baseline"]
++    assert (folder / "fault.json").read_bytes() == planted  # not touched, not reset
++    assert lab.calls() == []
++
++    # a not_seeded tick: the state file is missing, the fault count may rise and is never reset
++    (folder / "watch.json").unlink()
++    lab.tick(ASKING, t=1200, incomplete=True, mode="refuse")
++    after = fault_of(lab)
++    assert after["count"] == 8 and after["notice"]["event_id"] == notice["event_id"]
++    assert after["notice"]["tries"] == 3 and after["notice"]["accepted"] is False
++
++
++def test_unusable_payload_without_state_is_shown_not_counted(lab, monkeypatch):
++    from click.testing import CliRunner
++
++    from superclaude.cli.main import main
++
++    planted = plant_fault(lab, count=1)
++    for t in (0, 300, 600, 900):
++        result = lab.tick(BASE, t=t, scope_root=str(lab.root.parent))
++
++    row = next(r for r in result.modules if r["name"] == "coord_watch")
++    assert (row["status"], row["reason_code"]) == ("degraded", "input_unusable")
++    folder = lab.folder("coord_watch")
++    assert (folder / "fault.json").read_bytes() == planted  # the counter is unchanged
++    assert not (folder / "watch.json").exists()
++    assert lab.calls() == []  # no notice, however many ticks
++
++    monkeypatch.setenv("XDG_STATE_HOME", str(lab.xdg))
++    shown = CliRunner().invoke(main, ["engine", "status", "--root", str(lab.root)])
++    json_view = CliRunner().invoke(
++        main, ["engine", "status", "--root", str(lab.root), "--json"]
++    )
++    line = next(x for x in shown.stdout.splitlines() if x.startswith("coord_watch:"))
++    assert "reason_code=input_unusable" in line
++    module = next(
++        m for m in json.loads(json_view.stdout)["modules"] if m["name"] == "coord_watch"
++    )
++    assert module["state"]["reason_code"] == "input_unusable"
++
++
+ # --- the host shape of 2026-12-15: old finished workers nobody can read (issue 1347, stage 2, Task 3) ---
+ 
+ 

@@ -1,0 +1,91 @@
+diff --git a/src/superclaude/cli/engine/worker.py b/src/superclaude/cli/engine/worker.py
+index a00d4c84c..228d7b00f 100644
+--- a/src/superclaude/cli/engine/worker.py
++++ b/src/superclaude/cli/engine/worker.py
+@@ -381,6 +381,10 @@ def _with_needs(specs: list[ModuleSpec], only: str | None) -> set[str] | None:
+     return keep
+ 
+ 
++# the variables with which the sweep binds to the Run of the terminal that started it
++ORCA_IDENTITY = ("ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE")
++
++
+ def _worker_env(
+     env: dict[str, str] | None, root: str | os.PathLike | None = None
+ ) -> dict[str, str]:
+@@ -422,6 +426,10 @@ def _worker_env(
+     # its argv; an absolute file inside the checkout would still load whatever the working folder is, and
+     # nothing the worker needs is carried in it.
+     out.pop("NODE_OPTIONS", None)
++    # A hand tick inside an Orca terminal must scan what a cron tick (no identity) scans: the sweep binds
++    # to the Run of the terminal named by these variables.
++    for name in ORCA_IDENTITY:
++        out.pop(name, None)
+     for name in _CWD_RELATIVE_VARS:
+         value = out.get(name)
+         if value and (name == "XDG_STATE_HOME" or not value.startswith("~")):
+diff --git a/src/superclaude/cli/engine/workspace.py b/src/superclaude/cli/engine/workspace.py
+index 2274aa91a..088df11f0 100644
+--- a/src/superclaude/cli/engine/workspace.py
++++ b/src/superclaude/cli/engine/workspace.py
+@@ -42,6 +42,7 @@ from .state import (
+     write_atomic,
+ )
+ from .worker import (
++    ORCA_IDENTITY,
+     _absolute_entries,
+     _with_needs,
+     _worker_env,
+@@ -53,8 +54,6 @@ SWEEP_TERM_S = 100.0  # the sweep module's own timeout; the cap only when no tic
+ PROJECT_OVERHEAD_S = 35.0  # 30 s for state writes and the controller, 5 s of kill grace
+ MIN_TERM_S = 20.0  # a project is not started with less than this
+ LOG_EVERY_S = 3600.0  # while there are projects, say so at least this often
+-# the variables with which the sweep binds to the Run of the terminal that started it
+-ORCA_IDENTITY = ("ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE")
+ ORDER_MODULE = "sweep"  # the module whose record says when a project was last scanned
+ 
+ # ``status`` of the whole run, then of one project
+diff --git a/tests/engine/test_worker.py b/tests/engine/test_worker.py
+index ccd30e999..fed110103 100644
+--- a/tests/engine/test_worker.py
++++ b/tests/engine/test_worker.py
+@@ -1339,6 +1339,39 @@ def test_worker_env_does_not_change_the_mapping_it_is_given(monkeypatch, tmp_pat
+     assert env == {"XDG_STATE_HOME": "s", "SUPERCLAUDE_RUN_LEDGER": "l.json"}
+ 
+ 
++def test_root_tick_drops_orca_identity(where, monkeypatch):
++    # a hand tick inside an Orca terminal must scan what a cron tick (no identity) scans
++    trusted_root_or_skip()
++    given = {
++        **ENV,
++        "ORCA_AGENT_SESSION_ID": "sess-1347",
++        "ORCA_TERMINAL_HANDLE": "term-1347",
++    }
++    started = []
++    real_popen = subprocess.Popen
++
++    def spy(argv, **kw):
++        started.append(kw["env"])
++        return real_popen(argv, **kw)
++
++    monkeypatch.setattr(worker.subprocess, "Popen", spy)
++
++    result = worker.run_tick(
++        where.root,
++        specs=[spec_for("ok")],
++        refs=["fake_modules:S_ok"],
++        state_home=where.home,
++        env=given,
++    )
++
++    assert ran_ok(result)
++    assert len(started) == 1
++    assert "ORCA_AGENT_SESSION_ID" not in started[0]
++    assert "ORCA_TERMINAL_HANDLE" not in started[0]
++    # the caller's mapping is not changed
++    assert given["ORCA_AGENT_SESSION_ID"] == "sess-1347"
++
++
+ def test_the_cwd_relative_names_are_the_state_home_and_the_two_ledger_variables():
+     from superclaude.cli.asks import store
+     from superclaude.cli.sweep import ledger

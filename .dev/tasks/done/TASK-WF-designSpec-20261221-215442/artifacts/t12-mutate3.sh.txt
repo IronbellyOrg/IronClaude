@@ -1,0 +1,30 @@
+#!/bin/bash
+# Task 12 temporary mutations, third set.
+set -u
+cd /home/coder/workspaces/worktrees/IronClaude/issue-1347-2 || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+BK=/tmp/t12-rg/backup
+mkdir -p "$BK"
+TESTS="tests/engine/test_allowlist_inbox.py tests/sweep/test_inbox_source.py tests/engine/test_callsite_static.py tests/coord_watch/test_changes.py"
+S=src/superclaude/cli
+FILES="$S/engine/allowlist.py $S/coord_watch/observation.py"
+SUM_BEFORE=$(md5sum $FILES)
+
+mut() {
+  local id=$1 file=$2 expr=$3
+  cp "$file" "$BK/3-$(basename "$file")"
+  sed -i "$expr" "$file"
+  if cmp -s "$file" "$BK/3-$(basename "$file")"; then echo "$id: NO CHANGE MADE (bad expression)"; return; fi
+  echo "=== $id: $file :: $expr"
+  uv run pytest -p no:cacheprovider -q $TESTS > "/tmp/t12-rg/mut-$id.txt" 2>&1
+  local code=$?
+  echo "exit $code"
+  grep -E "^FAILED|^ERROR| passed| failed" "/tmp/t12-rg/mut-$id.txt" | sed 's/ - .*//' | head -30
+  cp "$BK/3-$(basename "$file")" "$file"
+}
+
+mut M24 $S/coord_watch/observation.py 's#, (SOURCE_INBOX, INBOX_SOURCE)):#):#; s#((SOURCE_PR, PR_SOURCE)#((SOURCE_PR, PR_SOURCE),#'
+mut M25 $S/engine/allowlist.py 's#^RUN_ID = .*#RUN_ID = r".*"#'
+
+SUM_AFTER=$(md5sum $FILES)
+if [ "$SUM_BEFORE" = "$SUM_AFTER" ]; then echo RESTORED_IDENTICAL; else echo "RESTORE_MISMATCH"; fi

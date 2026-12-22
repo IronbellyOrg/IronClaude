@@ -42,6 +42,7 @@ from .state import (
     write_atomic,
 )
 from .worker import (
+    ORCA_IDENTITY,
     _absolute_entries,
     _with_needs,
     _worker_env,
@@ -53,8 +54,6 @@ SWEEP_TERM_S = 100.0  # the sweep module's own timeout; the cap only when no tic
 PROJECT_OVERHEAD_S = 35.0  # 30 s for state writes and the controller, 5 s of kill grace
 MIN_TERM_S = 20.0  # a project is not started with less than this
 LOG_EVERY_S = 3600.0  # while there are projects, say so at least this often
-# the variables with which the sweep binds to the Run of the terminal that started it
-ORCA_IDENTITY = ("ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE")
 ORDER_MODULE = "sweep"  # the module whose record says when a project was last scanned
 
 # ``status`` of the whole run, then of one project

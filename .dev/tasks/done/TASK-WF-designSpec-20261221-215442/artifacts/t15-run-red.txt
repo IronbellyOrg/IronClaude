@@ -1,0 +1,110 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 25 items
+
+tests/engine/test_runbook.py ..............FFFFFFFFFFF                   [100%]
+
+=================================== FAILURES ===================================
+________ test_each_cutover_gate_and_the_x006_answer_has_exactly_one_row ________
+tests/engine/test_runbook.py:271: in test_each_cutover_gate_and_the_x006_answer_has_exactly_one_row
+    gate_row(gate)
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'D-1' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_the_lc4_row_holds_a_date_and_the_word_reported_and_claims_no_observation _
+tests/engine/test_runbook.py:276: in test_the_lc4_row_holds_a_date_and_the_word_reported_and_claims_no_observation
+    assert "2026-12-21" in row and re.search(r"[Rr]eported by the coordinator", row)
+E   assert ('2026-12-21' in '| LC4 | a coordinator handles one `[SWEEP-CHANGE]` wake | **Not run.** No wake was sent: the watcher is `not_seeded` (see the "Wake enabled" row). |')
+_ test_the_lc8_row_is_reported_by_the_coordinator_and_replaces_the_not_run_row _
+tests/engine/test_runbook.py:285: in test_the_lc8_row_is_reported_by_the_coordinator_and_replaces_the_not_run_row
+    assert "2026-12-21" in row and re.search(r"[Rr]eported by the coordinator", row)
+E   assert ('2026-12-21' in "| LC8 | the coordinator's in-chat recurring prompt is retired | not run (not part of the go) |")
+___________ test_the_lc9_row_is_not_run_and_holds_its_pass_condition ___________
+tests/engine/test_runbook.py:291: in test_the_lc9_row_is_not_run_and_holds_its_pass_condition
+    row = gate_row("LC9")
+          ^^^^^^^^^^^^^^^
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'LC9' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_the_q_d1_row_says_a_new_row_in_a_terminal_ask_stays_frozen_for_the_relay _
+tests/engine/test_runbook.py:298: in test_the_q_d1_row_says_a_new_row_in_a_terminal_ask_stays_frozen_for_the_relay
+    row = gate_row("Q-D1")
+          ^^^^^^^^^^^^^^^^
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'Q-D1' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+___________ test_the_stage_two_line_form_row_names_whether_asks_runs ___________
+tests/engine/test_runbook.py:303: in test_the_stage_two_line_form_row_names_whether_asks_runs
+    row = gate_row("Stage-two line form")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'Stage-two line form' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+__ test_the_pull_request_limit_row_records_an_exact_limit_result_as_unscanned __
+tests/engine/test_runbook.py:310: in test_the_pull_request_limit_row_records_an_exact_limit_result_as_unscanned
+    row = gate_row("Pull-request limit")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'Pull-request limit' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_the_d1_and_chat_check_rows_are_not_run_and_d1_names_a_read_only_sequence _
+tests/engine/test_runbook.py:316: in test_the_d1_and_chat_check_rows_are_not_run_and_d1_names_a_read_only_sequence
+    assert "Not run" in gate_row("D-1")
+                        ^^^^^^^^^^^^^^^
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'D-1' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+________ test_every_cutover_row_says_its_date_its_source_and_its_status ________
+tests/engine/test_runbook.py:326: in test_every_cutover_row_says_its_date_its_source_and_its_status
+    row = gate_row(gate)
+          ^^^^^^^^^^^^^^
+tests/engine/test_runbook.py:265: in gate_row
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+E   AssertionError: expected one 'D-1' row, found 0
+E   assert 0 == 1
+E    +  where 0 = len([])
+__ test_the_runbook_names_the_proof_commands_and_who_performs_the_host_steps ___
+tests/engine/test_runbook.py:338: in test_the_runbook_names_the_proof_commands_and_who_performs_the_host_steps
+    assert re.search(
+E   assert None
+E    +  where None = <function search at 0x7ea3e4195080>("the coordinator, not a worker, performs the host steps under the owner's typed go", '# Sweep Engine runbook (issue 1347)\n\nThis runbook holds the live steps of the Sweep Engine stage 2 work, each writt... a silent re-seed. When that event is accepted, the module renames the sibling to `watch.json.recovered-<UTC time>`.\n')
+E    +    where <function search at 0x7ea3e4195080> = re.search
+_________ test_a_dated_row_says_what_its_record_covers_not_a_whole_day _________
+tests/engine/test_runbook.py:346: in test_a_dated_row_says_what_its_record_covers_not_a_whole_day
+    assert "on that day the watcher" not in text
+E   AssertionError: assert 'on that day the watcher' not in '# Sweep Eng...TC time>`.\n'
+E     
+E     'on that day the watcher' is contained here:
+E     ?           ^^^^^^^^                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   ...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/engine/test_runbook.py::test_each_cutover_gate_and_the_x006_answer_has_exactly_one_row
+FAILED tests/engine/test_runbook.py::test_the_lc4_row_holds_a_date_and_the_word_reported_and_claims_no_observation
+FAILED tests/engine/test_runbook.py::test_the_lc8_row_is_reported_by_the_coordinator_and_replaces_the_not_run_row
+FAILED tests/engine/test_runbook.py::test_the_lc9_row_is_not_run_and_holds_its_pass_condition
+FAILED tests/engine/test_runbook.py::test_the_q_d1_row_says_a_new_row_in_a_terminal_ask_stays_frozen_for_the_relay
+FAILED tests/engine/test_runbook.py::test_the_stage_two_line_form_row_names_whether_asks_runs
+FAILED tests/engine/test_runbook.py::test_the_pull_request_limit_row_records_an_exact_limit_result_as_unscanned
+FAILED tests/engine/test_runbook.py::test_the_d1_and_chat_check_rows_are_not_run_and_d1_names_a_read_only_sequence
+FAILED tests/engine/test_runbook.py::test_every_cutover_row_says_its_date_its_source_and_its_status
+FAILED tests/engine/test_runbook.py::test_the_runbook_names_the_proof_commands_and_who_performs_the_host_steps
+FAILED tests/engine/test_runbook.py::test_a_dated_row_says_what_its_record_covers_not_a_whole_day
+======================== 11 failed, 14 passed in 0.62s =========================
+exit=1

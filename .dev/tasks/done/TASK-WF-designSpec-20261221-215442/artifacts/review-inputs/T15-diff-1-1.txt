@@ -1,0 +1,186 @@
+diff --git a/docs/developer-guide/sweep-engine-runbook.md b/docs/developer-guide/sweep-engine-runbook.md
+index 68d95b37d..0653fa388 100644
+--- a/docs/developer-guide/sweep-engine-runbook.md
++++ b/docs/developer-guide/sweep-engine-runbook.md
+@@ -1,6 +1,6 @@
+ # Sweep Engine runbook (issue 1347)
+ 
+-This runbook holds the live steps of the Sweep Engine stage 2 work, each written as text for a person to run after the owner's go. No agent runs any entry in it on its own: every entry needs the owner's go, given in chat or relayed by the coordinator. The results table says what has been run. The code those entries start is described in [sweep-engine.md](sweep-engine.md).
++This runbook holds the live steps of the Sweep Engine stage 2 work, each written as text for a person to run after the owner's go. No agent runs any entry in it on its own: every entry needs the owner's go, given in chat or relayed by the coordinator. The results table says what has been run. The host steps (installing or changing the engine line, sending a wake, restarting) are not done by a worker: the coordinator, not a worker, performs the host steps under the owner's typed go. The proof commands are `crontab -l` for the engine line and `superclaude engine status` for its health. The code those entries start is described in [sweep-engine.md](sweep-engine.md).
+ 
+ ## Contents
+ 
+@@ -12,10 +12,11 @@ This runbook holds the live steps of the Sweep Engine stage 2 work, each written
+ 6. [Persistence of the cron line](#persistence-of-the-cron-line)
+ 7. [Retire the in-chat prompt (LC8) and LC9](#retire-the-in-chat-prompt-lc8-and-lc9)
+ 8. [State recovery](#state-recovery)
++9. [Seed-input record (D-1)](#seed-input-record-d-1)
+ 
+ ## Results table
+ 
+-The rows below are dated records of one host (2026-12-14 and 2026-12-15). They were not re-run or re-read for tag `v6.4.0`: UNVERIFIED as the present state of that host. The commands and the code behind them match tag `v6.4.0`: `superclaude engine` is registered in `main.py`, and its `tick` and `status` commands, the three modules and the `--from coord-watch` send template are in the tag.
++The rows below are dated records of one host (2026-12-14 and 2026-12-15), the coordinator's report of 2026-12-21 (rows marked "Reported by the coordinator": the agent that wrote them observed nothing), and the plan's defaults and open checks (rows marked "Default of the plan" or "Not run", written on 2026-12-22 from the plan and the code, with no host reading). They were not re-run or re-read for tag `v6.4.0`: UNVERIFIED as the present state of that host. The commands and the code behind them match tag `v6.4.0`: `superclaude engine` is registered in `main.py`, and its `tick` and `status` commands, the three modules and the `--from coord-watch` send template are in the tag.
+ 
+ One row per owner gate. After the owner's go and a real run, the agent that ran the entry writes the result into this table in its pull request. The owner never writes a file.
+ 
+@@ -23,11 +24,17 @@ One row per owner gate. After the owner's go and a real run, the agent that ran
+ |---|---|---|
+ | X-006 | [X-006 live send check](#x-006-live-send-check) | **Met on 2026-12-14 at 23:53Z, on the re-run with `--from coord-watch`.** Re-run (the coordinator relayed it after PR 1372 merged as `1945358bf`): the engine build was replaced first (see the cron install row), then a new scratch Run `run_843463202fc7` (objective "X006 scratch send check (rerun with --from coord-watch)") and one temporary cron line `53 23 14 12 *` that ran the wrapper once. The wrapper wrote exit code 0 and `ok` true with message `msg_582ddba5c72b`, `from_handle` `coord-watch`, body `[SWEEP-CHANGE] x006`, payload `{"source":"coord-watch","version":1}`; the cron process again had only HOME, LOGNAME, PATH, PWD, SHELL, SHLVL and `_`. `check --peek --json` showed that one message, with the first body line and payload `source` the pass rule asks for. The temporary line was removed by filtering that one line out of the live crontab, and `crontab.after` equals `crontab.before` (files in `/home/coder/.local/state/superclaude/engine/x006/rerun-20261214/`). Step 6 (wrong handle) was not repeated: the first run already showed it. **First run, earlier the same day: failed, with the template as it was then (no `--from`).** Owner's go relayed by the coordinator ("2. Turn them all on"). Scratch Run `run_349891d89b11`. The wrapper fired from cron at 20:28:01Z and wrote exit code 1 and `{"ok": false, "error": {"code": "no_active_sender_terminal", "message": "Could not determine the sender terminal for this orchestration command. Pass --from with your own terminal's handle ..."}}`; the cron process had only HOME, LOGNAME, PATH, PWD, SHELL, SHLVL and `_`. The temporary line was removed and `crontab.after` equals `crontab.before`; `check --peek` showed an empty inbox. **Wrong-handle send (step 6): accepted** (`ok` true, stored as `msg_ca7c7e9effe0` with `from_handle x006-no-such-handle`), so Orca accepts any `--from` name. Change made after it: the send template now carries the fixed `--from coord-watch` (PR 1372). |
+ | Cron install (FU-4) | Cron cutover | **Stage one installed on 2026-12-14 at 20:30Z, still running.** One line, nothing else changed (`cutover/crontab.after` differs from `crontab.before` by that line only): `* * * * * ORCA_CLI_COMMAND=/home/coder/.config/orca/linux-orca-cli-shim/orca /home/coder/.aidev/engine-venv/bin/superclaude engine tick --module sweep --root /home/coder/workspaces/IronClaude >> /home/coder/.aidev/logs/engine-tick.log 2>&1`. The engine was then a frozen, non-editable build of `integration` at `f35f298da` in `/home/coder/.aidev/engine-venv`; `/usr/local/bin/superclaude` was not touched. **Engine build replaced on 2026-12-14 at 23:50Z:** a new frozen build of `integration` at `1945358bf` (version 6.3.0) was installed into `engine-venv.new` and swapped in between two ticks (the old one is kept as `/home/coder/.aidev/engine-venv.f35f298da`); the cron line and the crontab were not changed. The swap needed one repair: the venv's scripts name their own folder, so the `engine-venv.new` path was rewritten to `engine-venv` in the 14 files of `bin/` and the stale compiled files were deleted, before the next tick. The first sweep run by the new build started at 23:54:02Z, took 80 s (`success`) and `engine status` showed `sweep` healthy (the sweep that ended at 23:50:28Z, the second the swap was made, ran under the old build). `superclaude sweep ledger` was run by hand first. One hand tick printed `status` `ran`. After two cron ticks (`success`, 82 s and 84 s) `engine status` showed `sweep` healthy and `coord_watch` unhealthy with no record, as expected. **Findings:** (1) the sweep takes 81 to 92 s of its 90 s budget on this host; three of nine ticks between 20:59 and 21:06 ended `degraded` with `coverage_incomplete` (91 to 92 s) and a retry then succeeded, so "healthy" comes and goes. (2) The stage one log `engine-tick.log` has no rotation (about 0.4 MB a day). (3) The sweep's normal history trim deleted 4 tracked old `.dev/sweeps` report files in the main checkout. (4) A hand tick run from a terminal that `run-create` bound to the scratch Run wrote a `latest.json` scoped to that Run until the next cron scan replaced it. |
+-| Wake enabled (G3) | Cron cutover, stage two | **Stage two installed on 2026-12-15 at 02:43:15Z; on that day the watcher had not seeded, so no wake had been sent.** The blocker of 2026-12-14 (14 Runs in the scan) is gone: the watcher now finds the `COORD-IronClaude` Run itself (`run_194a4f5c4a71`, exactly one; the read-only check of the cutover section and the module's own lookup both found it, 0.18 s), and the Run ledger fallback leaves out Runs idle for more than 7 days (a sweep read 5 Runs and took 28 to 32 s, where it took 77 to 89 s before). The engine build is a frozen build of `integration` at `0d1727401` (version 6.3.0) in `/home/coder/.aidev/engine-venv` (the two older builds are kept as `engine-venv.1945358bf` and `engine-venv.f35f298da`). The owner's go: "2. Turn them all on" (relayed by the coordinator). The one crontab line changed, `--module sweep` removed (`stage2/crontab.before` and `crontab.after` differ by that line only). **Finding:** every coordinator tick since 02:44Z (five by 03:00Z) ended `coord_watch` `degraded` with `not_seeded`: the first scan is never complete, because 14 old finished workers (9 with "contract not readable", 5 with "exited; fenced evidence not readable") are rows the watcher counts as unread, and a complete scan needs none. Nothing is sent while the watcher is not seeded, so the wake was installed but silent. **The question that finding raised, whether the watcher may seed with known, stable unread rows, has an answer:** the owner decided to fix the seeding block (the coordinator's comment of 2026-12-21 on issue 1347 gives the scope). The fix is built in issue 1347 and pinned by tests; this table does not record it as run on the host. |
++| Wake enabled (G3) | Cron cutover, stage two | **Stage two installed on 2026-12-15 at 02:43:15Z; in the ticks recorded from 02:44Z to 03:00Z the watcher had not seeded, so no wake had been sent in that window (the record covers those ticks, not the whole day; a later reported wake is in the LC4 row).** The blocker of 2026-12-14 (14 Runs in the scan) is gone: the watcher now finds the `COORD-IronClaude` Run itself (`run_194a4f5c4a71`, exactly one; the read-only check of the cutover section and the module's own lookup both found it, 0.18 s), and the Run ledger fallback leaves out Runs idle for more than 7 days (a sweep read 5 Runs and took 28 to 32 s, where it took 77 to 89 s before). The engine build is a frozen build of `integration` at `0d1727401` (version 6.3.0) in `/home/coder/.aidev/engine-venv` (the two older builds are kept as `engine-venv.1945358bf` and `engine-venv.f35f298da`). The owner's go: "2. Turn them all on" (relayed by the coordinator). The one crontab line changed, `--module sweep` removed (`stage2/crontab.before` and `crontab.after` differ by that line only). **Finding:** every coordinator tick since 02:44Z (five by 03:00Z) ended `coord_watch` `degraded` with `not_seeded`: the first scan is never complete, because 14 old finished workers (9 with "contract not readable", 5 with "exited; fenced evidence not readable") are rows the watcher counts as unread, and a complete scan needs none. Nothing is sent while the watcher is not seeded, so the wake was installed but silent. **The question that finding raised, whether the watcher may seed with known, stable unread rows, has an answer:** the owner decided to fix the seeding block (the coordinator's comment of 2026-12-21 on issue 1347 gives the scope). The fix is built in issue 1347 and pinned by tests; this table does not record it as run on the host. |
+ | LC3 | six quiet ticks give six equal fingerprints | **Met on 2026-12-15** (after the order-free fingerprint of the 2026-12-15 fix; it was not met on 2026-12-14, when nine published scans had nine different fingerprints). The sweep published at 02:29:02Z, then ticks at 02:34, 02:39, 02:44, 02:49 and 02:54Z published nothing (quiet), and the next published pair, at 02:59:02Z (the 30-minute freshness cap), carries the same fingerprint `3da3d871...d356`: seven equal fingerprints in a row. |
+-| LC4 | a coordinator handles one `[SWEEP-CHANGE]` wake | **Not run.** No wake was sent: the watcher is `not_seeded` (see the "Wake enabled" row). |
++| LC4 | a coordinator handles one `[SWEEP-CHANGE]` wake | **Reported by the coordinator on 2026-12-21, not observed by the agent that wrote this row:** one real wake was handled: message `msg_a18fd77f4b1d`, first body line `[SWEEP-CHANGE] 554d909ba82baca3`, 100+ `new_row` lines. Source: the coordinator's report; no command was run for this row, and the earlier "Wake enabled" row (ticks of 2026-12-15, 02:44Z to 03:00Z) says the watcher had not seeded in that window. |
+ | Run ledger line | the `aidev02-run-ledger` crontab line | **Changed on 2026-12-15 at 02:45:10Z, with the owner's go** ("yes, change appeoved", relayed by the coordinator): the line now runs `/home/coder/.aidev/engine-venv/bin/superclaude sweep ledger` (the `[ -x ... ]` guard names the same binary); its `ORCA_CLI_COMMAND`, `flock` and log are unchanged (`ledger-line/crontab.before` and `crontab.after` differ by that line only). The 03:00:01Z rebuild wrote `last_active_at` on all 16 entries (before: none, built by the installed 6.1.0). **This line is rewritten at every boot** (the crontab is managed) **until Coder#634**, so after a restart it runs `/usr/local/bin/superclaude` again and the ledger loses `last_active_at` (the stale-flag cut still applies); put the line back by hand until then. |
+-| LC8 | the coordinator's in-chat recurring prompt is retired | not run (not part of the go) |
++| LC8 | the coordinator's in-chat recurring prompt is retired | **Reported by the coordinator on 2026-12-21, not observed by the agent that wrote this row:** the in-chat recurring prompt for the five-minute pass is retired, after the LC4 wake above (the order rule: LC8 is never recorded before LC4). Source: the coordinator's report; the agent that wrote this row did not re-read the coordinator's scheduled tasks. |
++| Stage-two line form | [Cron cutover](#cron-cutover-fu-4), stage two line | **Default of the plan, recorded on 2026-12-22; not a reading of the host line.** The stage-two engine line has no `--module` flag, so `sweep`, `coord_watch` and `asks` all run: `asks` stays on because it is the live ask safety net, not a retired module. `--module coord_watch` is not that form: it runs the watcher and the sweep it needs and would stop the `asks` module. The ask-send check of issue 1399 (`--from ask-relay`) stays unrun. Source: the plan's default for design question Q-D2 (a different answer from the coordinator changes only the task that builds it). What the host line really is, is read with `crontab -l` by the coordinator under the owner's typed go. |
++| Q-D1 | a new row in a terminal ask | **Default of the plan, recorded on 2026-12-22.** A new row in a terminal ask stays frozen (stored, with its `new_row` change held until it leaves the ask), because the ask relay delivers asks, so the watcher sends no second wake for one. Source: the plan's default for design question Q-D1, to be confirmed by the coordinator; no host reading was made. |
++| Pull-request limit | the open-pull-request source (`PR_LIST_LIMIT`) | **Default of the plan, recorded on 2026-12-22.** The source reads once with a limit of 300 (`PR_LIST_LIMIT`; `gh pr list` has no page flag). A repository with exactly 300 open pull requests returns exactly that many rows, so the read cannot tell "300" from "more than 300" and is recorded unscanned: no `pr_gone` is ever sent from it. That is accepted. Source: the code (`src/superclaude/cli/sweep/pr_source.py`) and the Task 10 limit note; a count above 100 rows from `gh` was not taken (`not run: no gh access`), so the behaviour above 100 rows is UNVERIFIED. |
++| D-1 | [Seed-input record (D-1)](#seed-input-record-d-1) | **Not run** by the agent that wrote this row (a host step; no host reading was made). Recorded on 2026-12-22. Source: none yet. The read-only sequence is in the entry; the agent that runs it writes its date, the state folder it read and its quoted output here, in its own pull request. |
++| LC9 | the engine line survives a restart | **Not run** (recorded 2026-12-22): it needs Coder issue 725 (the boot-time cron line) and the next owner-authorised restart. Source: the plan. Pass condition: after the boot, `crontab -l` shows the engine line in the form of the "Stage-two line form" row (an engine line limited to the sweep module fails it) and `superclaude engine status` shows the watcher (`coord_watch`) ending `success`. |
++| Live no-change chat check | an hour of quiet ticks leaves no line in the coordinator chat | **Not run** (recorded 2026-12-22). Source: the plan; the coordinator records it under the owner's typed go. |
+ 
+ ## X-006 live send check
+ 
+@@ -64,7 +71,7 @@ orca orchestration send --to run:<scratch-run-id> --type status --subject "X006
+ 
+ ## Cron cutover (FU-4)
+ 
+-Stage one was installed on 2026-12-14 and stage two on 2026-12-15 (results table); the watcher had not seeded on 2026-12-15, so no wake had been sent by then. Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
++Stage one was installed on 2026-12-14 and stage two on 2026-12-15 (results table); in the ticks recorded on 2026-12-15 (02:44Z to 03:00Z) the watcher had not seeded, so no wake had been sent in that window (see the "Wake enabled" and LC4 rows). Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
+ 
+ **Preconditions.**
+ 
+@@ -129,3 +136,19 @@ LC8 is a coordinator step, done in the coordinator's own session after stage two
+ ## State recovery
+ 
+ When `superclaude engine status` shows the `coord_watch` module `degraded` with the reason `state_invalid`, its `watch.json` is unreadable, not an object or of an unknown version, and the module keeps it unchanged and sends nothing. Recovery needs the owner's go (`go recover`) and is not run by the plan. It keeps a quarantine copy: rename `watch.json` to `watch.json.invalid-<UTC time>` in the same folder (the old bytes are kept). After the quarantine copy a new epoch follows and the next complete tick sends one capped full-state `bootstrap` event (at most 20 lines plus "and N more"), never a silent re-seed. When that event is accepted, the module renames the sibling to `watch.json.recovered-<UTC time>`.
++
++## Seed-input record (D-1)
++
++**What it answers.** Which rows does the watcher's saved baseline (`watch.json`) still hold that the newest sweep scan no longer lists? The first seed of the watcher compares the sweep's rows with that baseline, so this list shows what the seed would treat as gone. It is an acceptance record, not a gate for any later step. Every command below only reads; no go is needed, and no file is written.
++
++**Which scan to read.** The newest `latest.json` that a cron tick published, not one a hand tick wrote: a hand tick run from a terminal that is bound to a Run writes a `latest.json` scoped to that Run until the next cron scan replaces it (results table, "Cron install" row, finding 4). The first command below shows `observed_at` and `scope` of the file read; if the scope names a scratch Run, wait for the next cron scan and read again.
++
++**The sequence.** `<root key>` is the SHA-256 of the resolved checkout path (the first command prints it, followed by ` -`, which is not part of the key). The state folder read is `<absolute path of the engine state folder>/<root key>/coord_watch/`, where the engine state folder is `$XDG_STATE_HOME/superclaude/engine`, or `~/.local/state/superclaude/engine` when `XDG_STATE_HOME` is not set.
++
++```d1-seed-input
++printf '%s' <absolute path of the checkout> | sha256sum
++jq '{observed_at, scope}' <absolute path of the checkout>/.dev/sweeps/latest.json
++comm -13 <(jq -r '.rows[].row_id' <absolute path of the checkout>/.dev/sweeps/latest.json | sort) <(jq -r '.baseline | keys[]' <absolute path of the engine state folder>/<root key>/coord_watch/watch.json | sort)
++```
++
++**Record.** When the host files exist, the agent that runs it writes into the "D-1" row of the results table: the date, the three commands, the state folder read, and the output quoted. Ids the last command prints are baseline rows missing from the scan; a non-empty list is reported to the owner, and "none" is recorded as "none". When a file is missing, the row stays "Not run" and says which file was missing.
+diff --git a/tests/engine/test_runbook.py b/tests/engine/test_runbook.py
+index 5e25da37c..301aebdc8 100644
+--- a/tests/engine/test_runbook.py
++++ b/tests/engine/test_runbook.py
+@@ -243,3 +243,106 @@ def test_the_guide_and_the_runbook_agree_on_the_dates_they_state():
+     for path in (GUIDE, RUNBOOK):
+         # "since" or "from" a date says a state still holds; the host record dates installs only
+         assert not re.search(r"(since|from) 2026-12-15", path.read_text("utf-8")), path
++
++
++# --- the cutover rows and the live line form (issue 1347, Task 15) ---
++
++CUTOVER_GATES = (
++    "D-1",
++    "Stage-two line form",
++    "Q-D1",
++    "Pull-request limit",
++    "LC4",
++    "LC8",
++    "LC9",
++    "Live no-change chat check",
++)
++
++
++def gate_row(gate: str) -> str:
++    """The one results-table row of ``gate``; two rows (a duplicate) or none fail the test."""
++    rows = [x for x in lines_of(RUNBOOK) if x.startswith(f"| {gate} |")]
++    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
++    return rows[0]
++
++
++def test_each_cutover_gate_and_the_x006_answer_has_exactly_one_row():
++    for gate in ("X-006", *CUTOVER_GATES):
++        gate_row(gate)
++
++
++def test_the_lc4_row_holds_a_date_and_the_word_reported_and_claims_no_observation():
++    row = gate_row("LC4")
++    assert "2026-12-21" in row and re.search(r"[Rr]eported by the coordinator", row)
++    assert "msg_a18fd77f4b1d" in row and "[SWEEP-CHANGE] 554d909ba82baca3" in row
++    assert "100+ `new_row` lines" in row
++    assert "not observed by the agent" in row
++    assert "No wake was sent" not in row  # the Task 14 present-tense claim is replaced
++
++
++def test_the_lc8_row_is_reported_by_the_coordinator_and_replaces_the_not_run_row():
++    row = gate_row("LC8")
++    assert "2026-12-21" in row and re.search(r"[Rr]eported by the coordinator", row)
++    assert "not part of the go" not in row
++    assert "in-chat" in row and "retired" in row
++
++
++def test_the_lc9_row_is_not_run_and_holds_its_pass_condition():
++    row = gate_row("LC9")
++    assert "Not run" in row and "725" in row
++    assert "crontab -l" in row and "success" in row and "engine line" in row
++    assert "restart" in row
++
++
++def test_the_q_d1_row_says_a_new_row_in_a_terminal_ask_stays_frozen_for_the_relay():
++    row = gate_row("Q-D1")
++    assert "frozen" in row and "terminal ask" in row and "ask relay" in row
++
++
++def test_the_stage_two_line_form_row_names_whether_asks_runs():
++    row = gate_row("Stage-two line form")
++    assert "no `--module` flag" in row and "`asks`" in row and "runs" in row
++    assert "`--module coord_watch`" in row and "stop" in row
++    assert "1399" in row and "--from ask-relay" in row and "unrun" in row
++
++
++def test_the_pull_request_limit_row_records_an_exact_limit_result_as_unscanned():
++    row = gate_row("Pull-request limit")
++    assert "PR_LIST_LIMIT" in row and "300" in row
++    assert "exactly" in row and "unscanned" in row
++
++
++def test_the_d1_and_chat_check_rows_are_not_run_and_d1_names_a_read_only_sequence():
++    assert "Not run" in gate_row("D-1")
++    assert "Not run" in gate_row("Live no-change chat check")
++    block = fenced_block(RUNBOOK.read_text(encoding="utf-8"), "d1-seed-input")
++    for line in block.splitlines():
++        assert line.split()[0] in {"jq", "comm", "printf"}, line
++    assert " > " not in block and ">>" not in block  # nothing is written
++
++
++def test_every_cutover_row_says_its_date_its_source_and_its_status():
++    for gate in CUTOVER_GATES:
++        row = gate_row(gate)
++        assert re.search(r"2026-12-2[12]", row), gate  # its date
++        assert re.search(
++            r"[Rr]eported by the coordinator|Not run|Default of the plan", row
++        ), gate  # what it is
++        assert re.search(r"[Ss]ource", row), gate
++
++
++def test_the_runbook_names_the_proof_commands_and_who_performs_the_host_steps():
++    text = RUNBOOK.read_text(encoding="utf-8")
++    assert "`crontab -l`" in text and "`superclaude engine status" in text
++    assert "engine tick" in text  # the engine line itself
++    assert re.search(
++        r"the coordinator, not a worker, performs the host steps under the owner's typed go",
++        text,
++    )
++
++
++def test_a_dated_row_says_what_its_record_covers_not_a_whole_day():
++    text = RUNBOOK.read_text(encoding="utf-8")
++    assert "on that day the watcher" not in text
++    assert "the watcher had not seeded on 2026-12-15" not in text
++    assert "ticks recorded" in gate_row("Wake enabled (G3)")

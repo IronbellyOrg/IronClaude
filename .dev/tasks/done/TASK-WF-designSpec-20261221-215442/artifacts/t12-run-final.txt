@@ -1,0 +1,18 @@
+# ruff check
+All checks passed!
+exit 0
+# ruff format --check
+15 files already formatted
+exit 0
+# uv run pytest -p no:cacheprovider tests/sweep tests/coord_watch tests/engine -q
+..........................................................               [ 96%]
+tests/engine/test_workspace.py .............................             [ 97%]
+tests/engine/test_zero_invocation.py ................................... [ 99%]
+...................                                                      [100%]
+
+======================= 2580 passed in 110.07s (0:01:50) =======================
+# uv run pytest -p no:cacheprovider tests/asks tests/run_ledger tests/lifecycle -q
+tests/lifecycle/test_jobs.py .....                                       [ 97%]
+tests/lifecycle/test_launch_paths.py ............................        [100%]
+
+============================ 1173 passed in 56.76s =============================

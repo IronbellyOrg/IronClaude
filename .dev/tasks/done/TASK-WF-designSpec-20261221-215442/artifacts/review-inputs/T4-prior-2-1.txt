@@ -1,0 +1,1 @@
+F1.1 sev=blocking trigger=B2 ac=T4.AC2 at=.dev/tasks/to-do/TASK-WF-designSpec-20261221-215442/artifacts/t4-red-green.md:21 anchor=/tmp/t4-rg/run-b.txt:23 chk=n,y,n,n family=red-green-record fix=re-run the 25 new tests and record that run first=start origin=new: the record line says 25 passed while the only saved Run B log ends with 1 failed, 24 passed

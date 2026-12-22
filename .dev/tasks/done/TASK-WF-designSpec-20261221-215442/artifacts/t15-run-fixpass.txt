@@ -1,0 +1,32 @@
+## red run 1: the D-1 row put back to 'Not run' (mutation of the runbook)
+E   AssertionError: assert ('**Run read-only**' in '| D-1 | [Seed-input record (D-1)](#seed-input-record-d-1) | **Not run** by the agent that wrote this row, on 2026-12-...artifact `t15-d1-output.txt`). Reported to the owner by this record; the later ticks decide what becomes `row_gone`. |')
+=========================== short test summary info ============================
+FAILED tests/engine/test_runbook.py::test_the_d1_row_records_its_read_only_run_and_the_chat_check_is_not_run
+======================== 1 failed, 25 passed in 42.99s =========================
+RESTORED_IDENTICAL
+## red run 2: the entry says 'The first command below shows' again (mutation of the runbook)
+E   assert 'The second command below shows `observed_at` and `scope`' in '# Sweep Engine runbook (issue 1347)\n\nThis runbook holds the live steps of the Sweep Engine stage 2 work, each writt..., and "none" is recorded as "none". When a file is missing, the row stays "Not run" and says which file was missing.\n'
+=========================== short test summary info ============================
+FAILED tests/engine/test_runbook.py::test_the_d1_entry_describes_the_commands_and_the_seed_as_the_code_does
+========================= 1 failed, 25 passed in 0.63s =========================
+RESTORED_IDENTICAL
+## green run: uv run pytest tests/engine/test_runbook.py -q
+tests/engine/test_runbook.py ..........................                  [100%]
+
+============================== 26 passed in 0.52s ==============================
+## final gate: uv run pytest tests/coord_watch tests/engine tests/sweep tests/skills/test_worker_contract.py -q
+...............                                                          [100%]
+
+======================= 4158 passed in 122.66s (0:02:02) =======================
+## make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+exit-lint=0
+## make verify-sync
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+exit-verify=0

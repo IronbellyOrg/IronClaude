@@ -1,0 +1,41 @@
+#!/bin/bash
+# Task 12 temporary mutations: each edits one source line, runs the new tests, restores the file.
+set -u
+cd /home/coder/workspaces/worktrees/IronClaude/issue-1347-2 || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+BK=/tmp/t12-rg/backup
+mkdir -p "$BK"
+TESTS="tests/engine/test_allowlist_inbox.py tests/sweep/test_inbox_source.py tests/engine/test_callsite_static.py tests/coord_watch/test_changes.py"
+S=src/superclaude/cli
+FILES="$S/engine/allowlist.py $S/sweep/probes.py $S/sweep/inbox_source.py $S/sweep/report.py $S/sweep/module.py $S/coord_watch/changes.py"
+SUM_BEFORE=$(md5sum $FILES)
+
+mut() {
+  local id=$1 file=$2 expr=$3
+  cp "$file" "$BK/$(basename "$file")"
+  sed -i "$expr" "$file"
+  if cmp -s "$file" "$BK/$(basename "$file")"; then echo "$id: NO CHANGE MADE (bad expression)"; return; fi
+  echo "=== $id: $file :: $expr"
+  uv run pytest -p no:cacheprovider -q $TESTS > "/tmp/t12-rg/mut-$id.txt" 2>&1
+  local code=$?
+  echo "exit $code"
+  grep -E "^FAILED|^ERROR| passed| failed" "/tmp/t12-rg/mut-$id.txt" | sed 's/ - .*//' | head -30
+  cp "$BK/$(basename "$file")" "$file"
+}
+
+mut M1 $S/engine/allowlist.py 's#"orchestration", "check", "--peek", "--run", "<run>"#"orchestration", "check", "--run", "<run>"#'
+mut M2 $S/engine/allowlist.py 's#FORBIDDEN_TOKENS | {"--ack"}#FORBIDDEN_TOKENS#'
+mut M3 $S/sweep/probes.py '/^    check_inbox_peek(argv)$/d'
+mut M4 $S/sweep/inbox_source.py 's#"orchestration", "check", "--peek", "--run", run#"orchestration", "check", "--run", run#'
+mut M5 $S/sweep/inbox_source.py 's#frozenset({"coord-watch", "ask-relay"})#frozenset()#'
+mut M6 $S/coord_watch/changes.py 's#if source_of(row_id) == SOURCE_INBOX:#if False:#'
+mut M7 $S/coord_watch/changes.py 's#source_of(row_id) not in scanned#False#'
+mut M8 $S/sweep/report.py 's#"evidence": sanitize(f"{msg.kind} from {msg.sender}: {msg.line}"),#"evidence": f"{msg.kind} from {msg.sender}: {msg.line}",#'
+mut M9 $S/sweep/inbox_source.py '/^            or ident in found$/d'
+mut M10 $S/sweep/inbox_source.py 's#result.get("runId") != run#False#'
+mut M11 $S/sweep/module.py '/^            inbox=inbox,$/d'
+mut M12 $S/sweep/module.py 's#, \*ORCA_INBOX_PEEK.templates)#)#'
+mut M13 $S/sweep/inbox_source.py 's#SourceCoverage(SOURCE_NAME, "unscanned", None, reason)#SourceCoverage(SOURCE_NAME, "read", None, None)#'
+
+SUM_AFTER=$(md5sum $FILES)
+if [ "$SUM_BEFORE" = "$SUM_AFTER" ]; then echo RESTORED_IDENTICAL; else echo "RESTORE_MISMATCH"; fi

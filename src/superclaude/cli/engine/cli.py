@@ -145,6 +145,16 @@ def _health(state: Any, problem: str, now: datetime) -> dict[str, Any]:
     return {"healthy": True, "problem": ""}
 
 
+def _age_s(state: Any, now: datetime) -> int | None:
+    """Seconds since the last attempt ended, or since it began while it is still ``running``."""
+    if state is None:
+        return None
+    stamp = parse_time(state.finished_at or state.started_at or "")
+    if stamp is None:
+        return None
+    return max(0, int((now - stamp).total_seconds()))
+
+
 def _status(root: Path, now: datetime) -> dict[str, Any]:
     from . import registry
 
@@ -161,6 +171,7 @@ def _status(root: Path, now: datetime) -> dict[str, Any]:
             row["state"] = None if state is None else dataclasses.asdict(state)
             row["state_problem"] = problem
             row["health"] = _health(state, problem, now)
+            row["age_s"] = _age_s(state, now)
         rows.append(row)
     return {
         "schema_version": SCHEMA_VERSION,
@@ -170,21 +181,8 @@ def _status(root: Path, now: datetime) -> dict[str, Any]:
     }
 
 
-@engine_group.command("status")
-@click.option(
-    "--root",
-    default=None,
-    type=click.Path(exists=True, file_okay=False),
-    help="The checkout (default: the current folder).",
-)
-@click.option("--json", "as_json", is_flag=True, help="Print one JSON object.")
-def status_command(root: str | None, as_json: bool) -> None:
-    """Show each module's trigger, cadence, record and health (writes nothing)."""
-    report = _status(Path(root or ".").resolve(), utc_now())
-    if as_json:
-        _emit(report)
-        return
-    for row in report["modules"]:
+def _echo_rows(rows: list[dict[str, Any]]) -> None:
+    for row in rows:
         line = f"{row['name']}: trigger={row['trigger']} cadence_s={row['cadence_s']:g}"
         if "health" in row:
             health = row["health"]
@@ -196,4 +194,75 @@ def status_command(root: str | None, as_json: bool) -> None:
             record is not None
         ):  # the last attempt's outcome, so a degraded module shows why
             line += f" status={record['status']} reason_code={record['reason_code']}"
+            line += f" last_attempt_finished_at={record['finished_at']}"
+            if row["age_s"] is not None:
+                line += f" age={row['age_s']}s"
+            if record["status"] == "running":  # a killed attempt stays running
+                line += f" running_since={record['started_at']}"
         click.echo(line)
+
+
+def _workspace_status(workspace: str, as_json: bool) -> None:
+    """``status --workspace``: one block of module rows per ready project of the folder (writes nothing).
+
+    Projects come from the discovery the tick uses, run only through ``_isolated_orca`` (the worker's
+    folder and filtered environment), so a read-only command never runs an ``orca`` found in the
+    caller's path or folder. No ready project, a missing folder or an unreadable exclude file is a fault.
+    """
+    from .discover import ExcludeUnreadable, NoWorkspace, discover
+    from .workspace import _isolated_orca
+
+    folder = Path(workspace)
+    try:
+        roots = discover(folder, runner=_isolated_orca(folder))
+    except (NoWorkspace, ExcludeUnreadable) as exc:
+        click.echo(f"[engine status] {type(exc).__name__}", err=True)
+        sys.exit(1)
+    if not roots:
+        click.echo("[engine status] no_project", err=True)
+        sys.exit(1)
+    now = utc_now()
+    reports = [_status(root, now) for root in roots]
+    if as_json:
+        _emit(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "workspace": workspace,
+                "checked_at": iso_utc(now),
+                "projects": [
+                    {"root": r["root"], "modules": r["modules"]} for r in reports
+                ],
+            }
+        )
+        return
+    for report in reports:
+        click.echo(f"project: {report['root']}")
+        _echo_rows(report["modules"])
+
+
+@engine_group.command("status")
+@click.option(
+    "--root",
+    default=None,
+    type=click.Path(exists=True, file_okay=False),
+    help="The checkout (default: the current folder; give this or --workspace).",
+)
+@click.option(
+    "--workspace",
+    default=None,
+    type=click.Path(),
+    help="A folder of checkouts: show one block per ready project (give this or --root).",
+)
+@click.option("--json", "as_json", is_flag=True, help="Print one JSON object.")
+def status_command(root: str | None, workspace: str | None, as_json: bool) -> None:
+    """Show each module's trigger, cadence, record and health (writes nothing)."""
+    if root is not None and workspace is not None:
+        raise click.UsageError("give at most one of --root and --workspace")
+    if workspace is not None:
+        _workspace_status(workspace, as_json)
+        return
+    report = _status(Path(root or ".").resolve(), utc_now())
+    if as_json:
+        _emit(report)
+        return
+    _echo_rows(report["modules"])

@@ -1,0 +1,24 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261221-183837-sweep-engine-stage-2/seed-brief.md
+merged_output_path: .dev/brainstorms/20261221-183837-sweep-engine-stage-2/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261221-183837-sweep-engine-stage-2/adversarial/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+# Telemetry (non-stable)
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+notes:
+  inputs_added_during_run:
+    - owner-answers.md (owner decisions a, b, c answered via the coordinator; quoted)
+    - coordinator-notes.md (NR-1 watcher noise)
+  accepted_risk: "INV-024 (reboot silences a hand-installed watcher line until Coder issue 725 ships)"
+  open_for_the_plan: "follow-up items 5, 6, 7 of the coordinator's list were not shown to this agent; merged-requirements.md section 9 'Scope to confirm' keeps the 2026-12-03 additions optional"

@@ -1,0 +1,83 @@
+[M1] file=src/superclaude/cli/coord_watch/observation.py expr=s/name.startswith(("orca worker-list",) + tuple(ASK_SOURCE_PREFIXES))/name.startswith(("orca worker-list", "gh pr list") + tuple(ASK_SOURCE_PREFIXES))/
+FAILED tests/coord_watch/test_changes.py::test_a_first_seed_is_not_blocked_by_a_failing_pull_request_source
+================== 1 failed, 1 passed, 75 deselected in 1.38s ==================
+[M1] exit=1
+[M2] file=src/superclaude/cli/coord_watch/changes.py expr=s/source_of(row_id) not in scanned/False/
+FAILED tests/coord_watch/test_changes.py::test_a_partial_read_of_a_source_never_makes_its_rows_gone
+FAILED tests/coord_watch/test_changes.py::test_a_failed_pull_request_source_never_gives_pr_gone
+FAILED tests/sweep/test_pr_source.py::test_a_partial_or_failed_read_never_makes_a_pull_request_gone
+FAILED tests/sweep/test_pr_source.py::test_a_wrong_repository_adds_no_rows_and_never_makes_a_row_gone
+================= 4 failed, 2 passed, 117 deselected in 1.57s ==================
+[M2] exit=1
+[M3] file=src/superclaude/cli/coord_watch/changes.py expr=s/elif source != SOURCE_WORKERS or row.class_name in WAKE_NOW_CLASSES:/elif row.class_name in WAKE_NOW_CLASSES:/
+FAILED tests/coord_watch/test_changes.py::test_a_new_pull_request_is_pr_new_with_the_default_fixture_class
+======================= 1 failed, 76 deselected in 1.56s =======================
+[M3] exit=1
+[M4] file=src/superclaude/cli/coord_watch/changes.py expr=s/^GONE_KINDS = {SOURCE_PR: "pr_gone"}/GONE_KINDS = {}/
+FAILED tests/coord_watch/test_changes.py::test_a_partial_read_of_a_source_never_makes_its_rows_gone
+FAILED tests/coord_watch/test_changes.py::test_a_pull_request_gone_after_a_complete_read_is_pr_gone_after_the_hysteresis
+FAILED tests/sweep/test_pr_source.py::test_a_row_missing_after_a_complete_read_is_pr_gone
+================= 3 failed, 2 passed, 118 deselected in 1.51s ==================
+[M4] exit=1
+[M5] file=src/superclaude/cli/coord_watch/changes.py expr=s/GONE_KINDS.get(source_of(row_id), "row_gone")/GONE_KINDS.get(source_of(row_id), "pr_gone")/
+FAILED tests/coord_watch/test_changes.py::test_a_worker_row_that_is_gone_is_still_row_gone
+======================= 1 failed, 76 deselected in 1.34s =======================
+[M5] exit=1
+[M6] file=src/superclaude/cli/sweep/pr_source.py expr=s/if origin != WATCHED_REPO:/if False:/
+FAILED tests/sweep/test_pr_source.py::test_any_other_origin_is_unscanned_and_queries_nothing[https://github.com/SuperClaude-Org/SuperClaude_Framework]
+FAILED tests/sweep/test_pr_source.py::test_any_other_origin_is_unscanned_and_queries_nothing[https://github.com/IronbellyOrg/IronClaude-other]
+================== 2 failed, 7 passed, 37 deselected in 1.33s ==================
+[M6] exit=1
+[M7] file=src/superclaude/cli/sweep/pr_source.py expr=s/if len(pulls) >= PR_LIST_LIMIT:/if len(pulls) > PR_LIST_LIMIT:/
+FAILED tests/sweep/test_pr_source.py::test_an_exact_limit_result_is_unscanned
+================== 1 failed, 3 passed, 42 deselected in 1.34s ==================
+[M7] exit=1
+[M8] file=src/superclaude/cli/sweep/probes.py expr=s/^    check_gh(argv)$/    pass/
+FAILED tests/sweep/test_pr_source.py::test_a_rejected_command_starts_no_process[x]
+FAILED tests/sweep/test_pr_source.py::test_a_rejected_command_starts_no_process[a/b/c]
+FAILED tests/sweep/test_pr_source.py::test_a_rejected_command_starts_no_process[-x/y]
+FAILED tests/sweep/test_pr_source.py::test_a_rejected_command_starts_no_process[https://github.com/a/b]
+FAILED tests/sweep/test_pr_source.py::test_a_rejected_command_starts_no_process[a/b c]
+FAILED tests/sweep/test_pr_source.py::test_a_rejected_command_starts_no_process[]
+FAILED tests/sweep/test_pr_source.py::test_a_command_outside_the_template_starts_no_process_through_the_source
+FAILED tests/engine/test_callsite_static.py::test_the_gh_process_start_takes_its_argv_from_the_function_and_is_checked_first
+======================= 8 failed, 50 deselected in 1.46s =======================
+[M8] exit=1
+[M9] file=src/superclaude/cli/sweep/pr_source.py expr=s/text = probes.gh_pr_list(origin, timeout)/text = probes.gh_pr_list(origin, 600.0)/
+FAILED tests/sweep/test_pr_source.py::test_a_slow_gh_ends_at_its_own_deadline_and_the_sweep_budget_survives
+FAILED tests/sweep/test_pr_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
+FAILED tests/sweep/test_pr_source.py::test_a_hung_gh_executable_is_stopped_inside_the_budget
+================= 3 failed, 1 passed, 42 deselected in 31.43s ==================
+[M9] exit=1
+[M10] file=src/superclaude/cli/sweep/pr_source.py expr=s/return tuple(found\[n\] for n in sorted(found))/return tuple(found.values())/
+FAILED tests/sweep/test_pr_source.py::test_a_complete_read_gives_sorted_rows_and_a_read_source
+FAILED tests/sweep/test_pr_source.py::test_reordered_rows_are_not_a_change - ...
+======================= 2 failed, 44 deselected in 1.34s =======================
+[M10] exit=1
+[M11] file=src/superclaude/cli/sweep/probes.py expr=/^def gh_pr_list_argv/,/^    \]/ s/        "list",/        "merge",/
+FAILED tests/engine/test_callsite_static.py::test_the_gh_argv_function_is_found_in_the_real_probes_and_fits_the_gh_template
+FAILED tests/engine/test_callsite_static.py::test_the_same_source_with_merge_instead_of_list_does_not_fit_the_gh_template
+========================= 2 failed, 10 passed in 1.92s =========================
+[M11] exit=1
+[M12] file=src/superclaude/cli/sweep/probes.py expr=s/gh_pr_list_argv/gh_pr_list_argv_renamed/g
+FAILED tests/engine/test_callsite_static.py::test_the_gh_argv_function_is_found_in_the_real_probes_and_fits_the_gh_template
+FAILED tests/engine/test_callsite_static.py::test_the_same_source_with_merge_instead_of_list_does_not_fit_the_gh_template
+FAILED tests/engine/test_callsite_static.py::test_the_gh_process_start_takes_its_argv_from_the_function_and_is_checked_first
+========================= 3 failed, 9 passed in 2.01s ==========================
+[M12] exit=1
+[M13] file=src/superclaude/cli/sweep/module.py expr=s/^        gh=GH_PR_LIST.templates,.*$/        gh=(),/
+FAILED tests/sweep/test_pr_source.py::test_the_spec_allowlist_carries_the_gh_template_and_its_check
+FAILED tests/engine/test_allowlist_gh.py::test_the_allowlist_has_an_empty_gh_family_by_default
+======================= 2 failed, 80 deselected in 1.39s =======================
+[M13] exit=1
+[M14] file=src/superclaude/cli/sweep/module.py expr=s/collected, sources=(\*collected.sources, source), pull_requests=pulls/collected, sources=(*collected.sources, source)/
+FAILED tests/sweep/test_pr_source.py::test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload
+================== 1 failed, 1 passed, 44 deselected in 1.36s ==================
+[M14] exit=1
+--- restore check
+ 1 file changed, 129 insertions(+), 8 deletions(-)
+0baff4fb0ada712815d394d7d11f6d2e  src/superclaude/cli/coord_watch/observation.py
+a8af7b791f41d66eb1e42dbf9554fd52  src/superclaude/cli/coord_watch/changes.py
+9e953f8f8d55ce85cb032e1b63eaa289  src/superclaude/cli/sweep/pr_source.py
+0468b75f2089ce163978044e0185d8aa  src/superclaude/cli/sweep/probes.py
+09b1502ad59cfe451da7b3eb0f8a708f  src/superclaude/cli/sweep/module.py
