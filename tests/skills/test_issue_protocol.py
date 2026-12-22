@@ -1482,6 +1482,13 @@ def test_create_ref_names_the_priority_step_and_its_helper_flags():
     assert text.index("6c.") < text.index("6d.") < text.index("\n7.")
 
 
+def test_priority_word_is_passed_to_the_helper_in_lowercase():
+    # the helper rejects "High": its --priority values are the lowercase keys
+    create = _text(REFS / "create.md")
+    assert create.count("`urgent`, `high`, `medium` or `low`") == 2
+    assert "in lowercase to the helper" in _text(REFS / "labels.md")
+
+
 def test_labels_ref_holds_the_priority_field_section_and_the_check_line():
     text = _text(REFS / "labels.md")
     assert "## Priority field" in text

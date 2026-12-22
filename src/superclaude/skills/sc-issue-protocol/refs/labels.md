@@ -41,7 +41,7 @@ Complexity follows depth. The value is the option name of the Complexity field o
 
 ## Priority field
 
-The Priority issue field is the source of an issue's priority; the `## Priority` line of the body is a copy of it. Create step 6d (`refs/create.md`) reads the level word from the drafted body (Urgent, High, Medium or Low) and passes it to the helper `scripts/issue_prepare.py` with `--priority`, which does the writes and the check:
+The Priority issue field is the source of an issue's priority; the `## Priority` line of the body is a copy of it. Create step 6d (`refs/create.md`) reads the level word from the drafted body (Urgent, High, Medium or Low) and passes it in lowercase to the helper `scripts/issue_prepare.py` with `--priority`, which does the writes and the check:
 
 - It sets the organization's Priority issue field (the POST of step 4 of the run-time list below, read back by option name) and the Priority field of the issue's live Project item (the one `updateProjectV2ItemFieldValue` mutation the helper uses for Status and Pipeline), each only when the value differs, and reads each back.
 - It compares four places and prints one `priority check:` line: the issue field, the Project field, the issue's priority labels (a label named `priority` followed by a separator and a level word, for example `priority: high`) and the level of the body.
