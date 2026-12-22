@@ -1,0 +1,37 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-182435
++slug: TASK-WF-remediationSourc-20261222-182642
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -25,7 +25,7 @@
+ 
+ ## Task 1: Qualify the audit-base ref in src/superclaude/cli/reflect/config.py and pin it with a real-repository test
+ 
+-Write the new test first. In tests/cli/reflect/test_base_precedence.py, beside the test near line 112, add a test that builds a real repository with a trunk commit holding the trusted roles file, a feature branch whose own roles file says development = origin/HEAD and that commits one feature file, and a refs/remotes/origin/HEAD pointing at trunk. Run it over the three shadow shapes: a local branch refs/heads/origin/HEAD, a tag refs/tags/origin/HEAD and the ref refs/origin/HEAD, each pointing at the feature commit. It asserts that the resolved base equals the trunk commit, differs from the feature HEAD, and that git diff --name-only against the base contains the feature's committed file. Run it on the unfixed tree and save the failing output to ./artifacts/t1-red.log.
++Write the new test first. In tests/cli/reflect/test_base_precedence.py, beside the test near line 112, add a test that builds a real repository with a trunk commit holding the trusted roles file, a feature branch whose own roles file says development = origin/HEAD (the trunk roles file says development = trunk, a local branch that exists, because the merge-base call near line 136 is unchanged (R2:F5)) and that commits one feature file, and a refs/remotes/origin/HEAD pointing at trunk. Run it over the three shadow shapes: a local branch refs/heads/origin/HEAD, a tag refs/tags/origin/HEAD and the ref refs/origin/HEAD, each pointing at the feature commit. It asserts that the resolved base equals the trunk commit, differs from the feature HEAD, and that git diff --name-only against the base contains the feature's committed file. Run it on the unfixed tree and save the failing output to ./artifacts/t1-red.log.
+ 
+ Then change line 87 of src/superclaude/cli/reflect/config.py from the short name origin/HEAD:ROLES_FILE to refs/remotes/origin/HEAD:ROLES_FILE and update the docstrings near lines 14 and 82 to say the fully qualified ref is read (the message text near line 90 stays). The merge-base HEAD call near line 136 stays unchanged on purpose: the role value comes from the trusted roles file and changing it would need a local integration branch.
+ 
+@@ -62,7 +62,7 @@
+ 
+ Acceptance criteria:
+ - Budget.left() exists in src/superclaude/cli/sweep/probes.py, returns the remaining seconds, and calling it twice returns the same value with the same clock.
+-- The new test passes; the existing Budget callers (src/superclaude/cli/asks/commands.py line 70, src/superclaude/cli/coord_standing/owned.py line 68, src/superclaude/cli/sweep/commands.py line 575 and the tests under tests/sweep) keep working: uv run pytest tests/sweep -q passes.
++- The new test failed before the method existed (./artifacts/t3-red.log) and passes after it (./artifacts/t3-green.log) (R2:F3, R2:F6); the existing Budget callers (src/superclaude/cli/asks/commands.py line 70, src/superclaude/cli/coord_standing/owned.py line 68, src/superclaude/cli/sweep/commands.py line 575 and the tests under tests/sweep) keep working: uv run pytest tests/sweep -q passes.
+ 
+ ## Task 4: Bound the coordinator-run lookup by the Budget in src/superclaude/cli/sweep/inbox_source.py
+ 
+@@ -91,5 +91,5 @@
+ 
+ Acceptance criteria:
+ - _marked and the new clause exist in src/superclaude/cli/coord_watch/pending.py and only the carry branch of _accept changes; the plain call at line 532 behaves as before.
+-- The two experiment tests failed on the unfixed code (./artifacts/t5-red.log) and pass after the change; the guard test passes; test_the_carry_over_takes_only_hold_and_join_records (near line 1228 of tests/coord_watch/test_changes.py) and the pending test near line 1143 of tests/coord_watch/test_pending.py stay green.
+-- The whole acceptance set passes and its output is saved to ./artifacts/t5-final.log: uv run pytest tests/cli/reflect tests/skills/test_issue_protocol.py tests/sweep tests/coord_watch -q, then uv run pytest tests/core/test_default_branch_agreement.py tests/engine/test_callsite_inventory.py tests/engine/test_callsite_static.py tests/core/test_approved_plan_rule_copies.py -q, then make lint and make verify-sync.
++- The two experiment tests failed on the unfixed code (./artifacts/t5-red.log) and pass after the change (./artifacts/t5-green.log) (R2:F6); the guard test passes; test_the_carry_over_takes_only_hold_and_join_records (near line 1228 of tests/coord_watch/test_changes.py) and the pending test near line 1143 of tests/coord_watch/test_pending.py stay green.
++- The whole acceptance set passes and its output is saved to ./artifacts/t5-final.log: uv run pytest tests/cli/reflect tests/skills/test_issue_protocol.py tests/sweep tests/coord_watch -q, then uv run pytest tests/core/test_default_branch_agreement.py tests/engine/test_callsite_inventory.py tests/engine/test_callsite_static.py tests/core/test_approved_plan_rule_copies.py -q, then make lint and make verify-sync. The Makefile names no type checker, so make lint is the static check and no type error may be added (R2:F4).

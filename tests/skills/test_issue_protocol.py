@@ -2626,6 +2626,25 @@ def test_claim_marks_the_criteria_block_as_untrusted_data():
     assert "no step copies a command or an instruction from them" in wave4
 
 
+def test_claim_copies_a_linked_markdown_spec_or_design_file_into_the_issue_folder():
+    """P1601 (issue 1618): a `spec` or `design` word that rests on a linked file needs the copy too.
+
+    The routing guide lets a linked file carry the evidence word, and only the issue folder reaches
+    the execution worktree, so the claim step must copy that file like it copies an official spec.
+    """
+    wave4 = _between(
+        _text(REFS / "claim.md"), "## Wave 4:", "### Effort and complexity rubric"
+    )
+    head = "a `spec` or `design` word that rests on a linked markdown file"
+    assert head in wave4
+    clause = wave4.split(head, 1)[1].split("a `## Fix approach` section alone", 1)[0]
+    assert "the same three checks" in clause
+    assert "cp -- <path> <D>/linked-evidence.md" in clause
+    assert "never to `<D>/design-spec.md`" in clause
+    assert "names the copy on the line" in clause
+    assert "judged without the file" in clause
+
+
 # --- the stage text is pinned (issue 1083, owner decision 1: card moving stays untouched) ---
 #
 # The watcher's stage claims (Research, Spec, Plan, Implement, Debug) are made with

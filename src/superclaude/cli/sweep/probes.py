@@ -289,6 +289,10 @@ class Budget:
     def _remaining(self) -> float:
         return self.total_s - (self._clock() - self._start)
 
+    def left(self) -> float:
+        """The seconds of the total still left; reads the clock and changes nothing."""
+        return self._remaining()
+
     def spent(self) -> bool:
         """True when under 1 s of the total is left: no call gets a timeout and no re-read runs."""
         return self._remaining() < 1.0
