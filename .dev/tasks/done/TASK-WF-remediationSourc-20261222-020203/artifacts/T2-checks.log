@@ -1,0 +1,13 @@
+# T2 checks 2026-12-22 (fixed code, then pre-change commands.py)
+## fixed code
+tests/cli/reflect/test_cli_smoke.py ...............                      [100%]
+
+============================== 15 passed in 0.63s ==============================
+## pre-change commands.py (F2)
+FAILED tests/cli/reflect/test_cli_smoke.py::test_expected_config_error_exits_blocked_with_sidecar[transport-env-error]
+FAILED tests/cli/reflect/test_cli_smoke.py::test_expected_config_error_exits_blocked_with_sidecar[model-pool-too-small]
+========================= 2 failed, 13 passed in 0.58s =========================
+RESTORED_OK
+## lint
+All checks passed!
+2 files already formatted
