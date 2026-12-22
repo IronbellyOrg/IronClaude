@@ -1,0 +1,77 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1612/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1612
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collecting ... collected 59 items
+
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[ac_checkbox] PASSED [  1%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[bare_acceptance] PASSED [  3%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[bold_line_section] PASSED [  5%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[continuations] PASSED [  6%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[done_when_bullets] PASSED [  8%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[done_when_numbered] PASSED [ 10%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[done_when_prose] PASSED [ 11%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[empty_body] PASSED [ 13%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[expected_behavior_prose] PASSED [ 15%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[expected_behaviour_variant] PASSED [ 16%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[fences_and_comments] PASSED [ 18%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[first_bullet_indented_deeper_than_the_rest] PASSED [ 20%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[free_form] PASSED [ 22%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[indented_bullet_after_a_paragraph_break] PASSED [ 23%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[issue_918_out_of_scope_and_details] PASSED [ 25%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[near_miss_done_when] PASSED [ 27%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[nested] PASSED [ 28%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[part_a_part_b] PASSED [ 30%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[section_ends_at_same_level_heading] PASSED [ 32%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[sections_merge_in_order] PASSED [ 33%]
+tests/skills/test_issue_criteria.py::test_shape_gives_expected_items_and_ids[unclosed_fence] PASSED [ 35%]
+tests/skills/test_issue_criteria.py::test_block_heading_marks_the_bullets_as_untrusted_data PASSED [ 37%]
+tests/skills/test_issue_criteria.py::test_free_form_body_gives_the_two_line_block PASSED [ 38%]
+tests/skills/test_issue_criteria.py::test_out_of_scope_and_details_text_never_becomes_an_item PASSED [ 40%]
+tests/skills/test_issue_criteria.py::test_placeholders_and_duplicates_are_dropped_and_ordinals_stay_contiguous PASSED [ 42%]
+tests/skills/test_issue_criteria.py::test_incidental_id_tokens_do_not_parse_after_neutralising PASSED [ 44%]
+tests/skills/test_issue_criteria.py::test_marker_and_heading_hold_no_id_shaped_token PASSED [ 45%]
+tests/skills/test_issue_criteria.py::test_block_has_no_checkbox_or_numbered_line PASSED [ 47%]
+tests/skills/test_issue_criteria.py::test_same_body_gives_identical_bytes PASSED [ 49%]
+tests/skills/test_issue_criteria.py::test_body_hash_covers_raw_bytes_including_crlf PASSED [ 50%]
+tests/skills/test_issue_criteria.py::test_output_never_prints_the_issue_body PASSED [ 52%]
+tests/skills/test_issue_criteria.py::test_append_adds_the_block_and_a_second_append_leaves_one PASSED [ 54%]
+tests/skills/test_issue_criteria.py::test_append_carries_handed_off_lines_after_the_block_and_replaces_them PASSED [ 55%]
+tests/skills/test_issue_criteria.py::test_a_target_with_two_blocks_ends_with_one_where_the_first_stood PASSED [ 57%]
+tests/skills/test_issue_criteria.py::test_a_block_inside_fenced_code_is_left_alone PASSED [ 59%]
+tests/skills/test_issue_criteria.py::test_append_keeps_a_fenced_handed_off_example_and_an_unrelated_record PASSED [ 61%]
+tests/skills/test_issue_criteria.py::test_append_removes_only_the_records_directly_after_the_replaced_block PASSED [ 62%]
+tests/skills/test_issue_criteria.py::test_append_removes_the_record_run_after_each_replaced_block PASSED [ 64%]
+tests/skills/test_issue_criteria.py::test_append_replaces_a_crlf_record_run_after_the_block PASSED [ 66%]
+tests/skills/test_issue_criteria.py::test_append_handles_a_last_record_line_without_a_newline PASSED [ 67%]
+tests/skills/test_issue_criteria.py::test_a_record_separated_from_the_block_by_a_blank_line_is_kept PASSED [ 69%]
+tests/skills/test_issue_criteria.py::test_append_refuses_a_criteria_file_with_a_wrong_items_hash PASSED [ 71%]
+tests/skills/test_issue_criteria.py::test_a_reworded_bullet_is_refused_by_verify_and_append PASSED [ 72%]
+tests/skills/test_issue_criteria.py::test_count_mismatch_unclosed_and_double_blocks_exit_3 PASSED [ 74%]
+tests/skills/test_issue_criteria.py::test_exit_code_2_for_bad_input PASSED [ 76%]
+tests/skills/test_issue_criteria.py::test_exit_code_4_when_the_file_holds_no_block PASSED [ 77%]
+tests/skills/test_issue_criteria.py::test_a_failed_extract_removes_an_earlier_out_file PASSED [ 79%]
+tests/skills/test_issue_criteria.py::test_bad_arguments_to_extract_also_remove_an_earlier_out_file[bad0] PASSED [ 81%]
+tests/skills/test_issue_criteria.py::test_bad_arguments_to_extract_also_remove_an_earlier_out_file[bad1] PASSED [ 83%]
+tests/skills/test_issue_criteria.py::test_bad_arguments_to_extract_also_remove_an_earlier_out_file[bad2] PASSED [ 84%]
+tests/skills/test_issue_criteria.py::test_an_abbreviated_option_is_refused_and_a_failed_call_removes_every_out_file PASSED [ 86%]
+tests/skills/test_issue_criteria.py::test_an_unexpected_crash_in_extract_also_removes_an_earlier_out_file PASSED [ 88%]
+tests/skills/test_issue_criteria.py::test_help_and_other_commands_keep_an_existing_out_file PASSED [ 89%]
+tests/skills/test_issue_criteria.py::test_999_items_are_accepted_and_1000_are_refused PASSED [ 91%]
+tests/skills/test_issue_criteria.py::test_gh_is_called_once_with_repo_and_the_body_is_returned PASSED [ 93%]
+tests/skills/test_issue_criteria.py::test_a_failed_or_odd_gh_answer_is_exit_2[answer0] PASSED [ 94%]
+tests/skills/test_issue_criteria.py::test_a_failed_or_odd_gh_answer_is_exit_2[answer1] PASSED [ 96%]
+tests/skills/test_issue_criteria.py::test_a_failed_or_odd_gh_answer_is_exit_2[answer2] PASSED [ 98%]
+tests/skills/test_issue_criteria.py::test_script_has_no_repo_source_path_and_uses_only_the_standard_library PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1612/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1612/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1612
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 59 passed, 1 warning in 6.85s =========================
