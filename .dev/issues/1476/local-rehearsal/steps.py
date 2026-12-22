@@ -481,6 +481,12 @@ def _verdict_line(sh_result) -> str:
     return (sh_result.stdout.strip().splitlines() or [""])[0]
 
 
+def expect_refusal(res, token: str) -> None:
+    """An expected refusal counts only as the exact documented answer: first stdout line `REFUSE <token>: ...` and exit 1."""
+    first = _verdict_line(res)
+    assert res.returncode == 1 and first.startswith(f"REFUSE {token}:"), (token, res.returncode, first)
+
+
 def promote_check(root: Path, repo, args: list[str]) -> None:
     """promote.sh check of the candidate (REAL), and two EXPECTED REFUSALS (negative tests, not coverage)."""
     m = recall(root)["prep_merge"]
@@ -488,14 +494,14 @@ def promote_check(root: Path, repo, args: list[str]) -> None:
     assert ok.stdout.startswith("CHECK_OK"), ok.stdout
     neg = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): promote.sh check of a commit that is already on the staging branch", [*tscript("promote.sh"), "check", "--commit", repo.base, *ROLE_ARGS])
     log(root, f"\nEXPECTED REFUSAL (negative test): {_verdict_line(neg)}  exit={neg.returncode}")
-    assert neg.returncode == 1 and neg.stdout.startswith("REFUSE"), neg.stdout
+    expect_refusal(neg, "already_on_staging")
 
 
 def promote_check_after(root: Path, repo, args: list[str]) -> None:
     m = recall(root)["prep_merge"]
     neg = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): promote.sh check again after the promotion", [*tscript("promote.sh"), "check", "--commit", m, *ROLE_ARGS])
     log(root, f"\nEXPECTED REFUSAL (negative test): {_verdict_line(neg)}  exit={neg.returncode}")
-    assert neg.returncode == 1 and neg.stdout.startswith("REFUSE"), neg.stdout
+    expect_refusal(neg, "already_on_staging")
 
 
 def run_plans(root: Path, repo, args: list[str]) -> None:
@@ -508,7 +514,7 @@ def run_plans(root: Path, repo, args: list[str]) -> None:
         summary[row] = _verdict_line(res)
     neg = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): plan of A1 without --baseline", [*tscript("run-test.sh"), "plan", "--row", "A1", "--commit", head, "--staging", ROLES.staging], allow_gap=True)
     log(root, f"\nEXPECTED REFUSAL (negative test): {_verdict_line(neg)}  exit={neg.returncode}\nPLAN SUMMARY: {json.dumps(summary)}")
-    assert neg.returncode == 1 and "need_baseline" in neg.stdout, neg.stdout
+    expect_refusal(neg, "need_baseline")
 
 
 def negative_record(root: Path, repo, args: list[str]) -> None:
@@ -519,13 +525,14 @@ def negative_record(root: Path, repo, args: list[str]) -> None:
     head, cand = d["promo_merge"], d["prep_merge"]
     wrong = root / "evidence" / "C1.final.md"
     r1 = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): record.sh result with --commit the candidate while the evidence names the staging head (the mistake of the first development run)", [*tscript("record.sh"), "result", "--row", "C1", "--file", str(wrong), "--commit", cand, *ROLE_ARGS])
-    assert "bad_form" in r1.stdout, r1.stdout
+    expect_refusal(r1, "bad_form")
     stale = root / "evidence" / "C1.stale-head.md"
     stale.write_text(final.replace(head, repo.base), encoding="utf-8")
     r2 = sh(root, repo, "NEGATIVE TEST (expected refusal, not coverage): record.sh result with evidence for an old staging head", [*tscript("record.sh"), "result", "--row", "C1", "--file", str(stale), "--commit", repo.base, *ROLE_ARGS])
     after = len([c for c in gh_calls(repo) if c[:2] == ["issue", "comment"]])
     log(root, f"\nEXPECTED REFUSALS (negative tests): [{_verdict_line(r1)}] [{_verdict_line(r2)}]; issue comments before {before}, after {after} (nothing posted)")
-    assert r1.returncode == 1 and r2.returncode == 1 and before == after, (r1.stdout, r2.stdout)
+    expect_refusal(r2, "stale_head")
+    assert before == after, (before, after)
 
 
 def real_checkout_rows(root: Path, repo, args: list[str]) -> None:
@@ -597,10 +604,16 @@ def record_answer(rc) -> str:
     the step before a table row is chosen: `RECORD refuse why=unreadable` (the comments could not be read), the other
     refusals (a record exists but is not valid for this head), an empty answer, or an unexpected line.
     """
-    first = rc.stdout.strip().splitlines()[0] if rc.stdout.strip() else ""
-    if first.startswith("RECORD ok") or first == "RECORD refuse why=none":
+    import re
+
+    # the documented answers of `record.sh check` (record.sh header): one stdout line, with its exit code
+    lines = rc.stdout.strip().splitlines()
+    first = lines[0] if len(lines) == 1 else ""
+    if rc.returncode == 0 and re.fullmatch(r"RECORD ok commit=[0-9a-f]{7,40} version=\S+ parent=\d+", first):
         return first
-    raise SystemExit(f"STOP: unexpected answer of the record lookup, no table row is chosen: {first!r} (exit {rc.returncode}, stderr {rc.stderr.strip()[:120]!r}); only `RECORD ok ...` or `RECORD refuse why=none` is accepted")
+    if rc.returncode == 1 and first == "RECORD refuse why=none":
+        return first
+    raise SystemExit(f"STOP: unexpected answer of the record lookup, no table row is chosen: {rc.stdout.strip()[:160]!r} (exit {rc.returncode}, stderr {rc.stderr.strip()[:120]!r}); only `RECORD ok commit=<sha> version=<v> parent=<n>` with exit 0 or exactly `RECORD refuse why=none` with exit 1 is accepted")
 
 
 def w2_failed_lookup(root: Path, repo, args: list[str]) -> None:
