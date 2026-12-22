@@ -1356,10 +1356,28 @@ def test_a_marker_syncs_its_folder_and_the_folders_above_it_after_the_rename(
         synced.append(folder)
 
     monkeypatch.setattr(ds, "_fsync_dir", record)
+    # the state home itself does not exist yet: its parent holds the new entry, so it is synced too
+    mark_created(ledger, home)
+    assert synced == [marker.parent, marker.parent.parent, home, tmp_path]
+    mark_created(ledger, home)  # an existing marker is left alone, nothing more to sync
+    assert len(synced) == 4
+
+
+def test_a_marker_in_an_existing_state_home_syncs_only_what_it_made(
+    tmp_path, monkeypatch
+):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"
+    home.mkdir()
+    marker = created_marker(ledger, home)
+    synced = []
+    monkeypatch.setattr(ds, "_fsync_dir", synced.append)
     mark_created(ledger, home)
     assert synced == [marker.parent, marker.parent.parent, home]
-    mark_created(ledger, home)  # an existing marker is left alone, nothing more to sync
-    assert len(synced) == 3
+    other = coordinator_ledger(tmp_path, "other.jsonl")
+    synced.clear()
+    mark_created(other, home)  # every folder exists now: only the marker folder
+    assert synced == [created_marker(other, home).parent]
 
 
 def test_an_unreadable_marker_still_counts_as_created(tmp_path):

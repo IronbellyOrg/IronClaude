@@ -307,13 +307,18 @@ def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> N
         "ledger": str(Path(ledger).resolve()),
         "created_at": iso_utc(utc_now()),
     }
+    made = []  # the folders write_atomic is about to make, deepest first
+    folder = marker.parent
+    while not folder.exists():
+        made.append(folder)
+        folder = folder.parent
     with private_umask():
         write_atomic(marker, record)
-        # write_atomic syncs the file, not the rename: sync the marker folder and the folders
-        # above it that this call may have made, so power loss cannot erase a marker whose
-        # ledger line is already durable
-        for folder in (marker.parent, marker.parent.parent, state_base(state_home)):
-            _fsync_dir(folder)
+        # write_atomic syncs the file, not the rename or the folders it made: sync the marker
+        # folder, and the parent of every folder made (the last one is the first folder that
+        # already existed), so power loss cannot erase a marker whose ledger line is durable
+        for synced in dict.fromkeys([marker.parent, *(m.parent for m in made)]):
+            _fsync_dir(synced)
 
 
 def was_created(ledger: Path, state_home: str | os.PathLike | None = None) -> bool:
