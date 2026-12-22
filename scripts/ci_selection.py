@@ -666,9 +666,18 @@ def check_job(
         if not explained:
             unexplained.append(nodeid)
     if _is_path_lane(lane):
-        # A file whose every id was deselected collects nothing; that is no omission when each of its
-        # deselected ids is accounted for (a non-keep ledger row), and an unexplained one is reported below.
+        # A file with no collected id is no omission when the ledger approves its removal: either a non-keep
+        # row names the whole file, or every id of it that was deselected has a non-keep row. A row that names
+        # one id never excuses the rest of the file (an unexplained deselection is also reported below).
         approved_away = {f for f, flags in explained_by_file.items() if all(flags)}
+        approved_away |= {
+            f
+            for f in planned - collected_files
+            if any(
+                row.get("action") != "keep" and f in (row.get("files") or [])
+                for row in rows
+            )
+        }
         missing = sorted(planned - collected_files - skipped - approved_away)
         if missing:
             problems.append(

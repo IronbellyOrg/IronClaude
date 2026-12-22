@@ -191,6 +191,39 @@ def test_a_planned_file_whose_every_id_is_deselected_needs_a_row_for_each_id(
         assert cli.check_job(record, "big", table, partial, FILES) != []
 
 
+def test_a_row_that_names_the_whole_file_accounts_for_a_file_with_no_collected_id(
+    cli, table
+):
+    record = _record(_all_ids(*FILES[:2]))
+    row = {"files": ["tests/swarm/test_s.py"], "action": "drop"}
+    assert cli.check_job(record, "big", table, [row], FILES) == []
+    keep = {**row, "action": "keep"}
+    assert any(
+        "no collected id" in p
+        for p in cli.check_job(record, "big", table, [keep], FILES)
+    )
+
+
+def test_a_row_for_one_id_does_not_excuse_the_other_ids_of_the_file(cli, table):
+    ids = IDS["tests/swarm/test_s.py"]
+    assert len(ids) > 1
+    row = {"node_ids": [ids[0]], "action": "drop"}
+    # the file collects nothing and nothing says what became of its other ids
+    nothing_recorded = _record(_all_ids(*FILES[:2]))
+    assert any(
+        "no collected id" in p
+        for p in cli.check_job(nothing_recorded, "big", table, [row], FILES)
+    )
+    # one id is deselected with a row, another is deselected without one
+    mixed = _record(
+        _all_ids(*FILES[:2]),
+        [{"id": ids[0], "markers": []}, {"id": ids[1], "markers": []}],
+    )
+    problems = cli.check_job(mixed, "big", table, [row], FILES)
+    assert any("no collected id" in p for p in problems)
+    assert any(ids[1] in p and "no ledger row" in p for p in problems)
+
+
 def test_a_planned_file_skipped_as_a_whole_is_accounted_for(cli, table):
     record = _record(_all_ids(*FILES[:2]), skipped=["tests/swarm/test_s.py"])
     assert cli.check_job(record, "big", table, [], FILES) == []

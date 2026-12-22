@@ -69,6 +69,27 @@ def test_files_that_cost_nothing_still_fill_every_shard(cli):
     assert sorted(len(b) for b in bins) == [1, 3] and sorted(totals) == [0.0, 10.0]
 
 
+def test_two_files_that_round_to_zero_seconds_land_in_two_shards(cli, tmp_path):
+    """The case of the review: file totals are rounded to milliseconds, so two quick files cost 0.0 each."""
+    items = {
+        f"tests/{name}.py::test_x": {
+            "setup": 0.0001,
+            "call": 0.0001,
+            "teardown": 0.0001,
+            "outcome": "passed",
+        }
+        for name in ("a", "b")
+    }
+    (tmp_path / "timing-main.json").write_text(
+        json.dumps({"items": items}), encoding="utf-8"
+    )
+    built = cli.build_timings(tmp_path)
+    assert [entry["seconds"] for entry in built["files"].values()] == [0.0, 0.0]
+    seconds = {path: entry["seconds"] for path, entry in built["files"].items()}
+    bins, totals = cli.partition(sorted(seconds), seconds, 2)
+    assert bins == [["tests/a.py"], ["tests/b.py"]] and totals == [0.0, 0.0]
+
+
 def test_invalid_shard_counts_are_input_errors(cli):
     for bad in (0, -1):
         with pytest.raises(cli.InputError):
