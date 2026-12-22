@@ -26,8 +26,9 @@
 # `#` that starts a word (a comment to the end of the line).
 #
 # A command that also has `wait` as the first word of a simple command (at the
-# start, or after a newline, `;`, `&`, `&&`, `||`, `|`, `(` or `{`) is allowed:
-# its jobs are joined, not detached.
+# start, or after a newline, `;`, `&`, `&&`, `||`, `|`, `(`, `{` or a shell
+# keyword such as `if`, `then`, `do` or `while`) is allowed: its jobs are
+# joined, not detached.
 #
 # Known ceilings:
 #   - shortcut: heredoc bodies and command-substitution bodies are scanned as
@@ -54,7 +55,9 @@ read -r -d '' SCANNER <<'AWK'
 function endword() {
     if (inw) {
         if (!qd && cmdpos && w == "wait") waitseen = 1
-        cmdpos = (!qd && w == "{") ? 1 : 0
+        # a shell keyword in command position leaves the next word in command position
+        cmdpos = (!qd && cmdpos && (w == "{" || w == "!" || w == "if" || w == "then" || w == "elif" || \
+            w == "else" || w == "do" || w == "while" || w == "until")) ? 1 : 0
     }
     inw = 0; qd = 0; w = ""
 }

@@ -65,6 +65,7 @@ BLOCKED = {
     "wait-is-an-argument": "echo wait &",
     "after-fd-redirect": "cmd >&2 &",
     "no-space-before": "sleep 1& echo x",
+    "keyword-as-an-argument-before-wait": "echo if wait &",
 }
 
 ALLOWED = {
@@ -84,6 +85,9 @@ ALLOWED = {
     "wait-on-a-later-line": "sleep 1 &\nwait",
     "wait-with-pid": "a & b & wait $!",
     "wait-after-brace": "{ a & }; wait",
+    "wait-in-if-condition": 'sleep 1 & pid=$!; if wait "$pid"; then echo done; fi',
+    "wait-in-loop-body": "sleep 1 &\nwhile true; do wait; break; done",
+    "wait-after-negation": "sleep 1 & ! wait $!",
     "no-ampersand": "sleep 100 > out.log 2>&1",
 }
 
