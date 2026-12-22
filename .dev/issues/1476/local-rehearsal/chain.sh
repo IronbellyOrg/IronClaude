@@ -26,6 +26,7 @@ step promote-check   # real promote.sh check (CHECK_OK) and an expected refusal 
 step fileopen
 step promote-open    # real promote.sh to NEXT open_pr, simulated pr-submit, real promote.sh to WAITING needs_approval (W2 stop)
 step resume-w2       # W2 resume: successful record lookup, table row, counts unchanged
+step w2-failed-lookup  # negative test: a failed comments read stops the W2 resume before it chooses a row
 step person-approve-promotion
 step promote-finish  # real promote.sh merges pinned to the head, PROMOTED
 step promote-check-after   # expected refusal after the promotion (negative test)

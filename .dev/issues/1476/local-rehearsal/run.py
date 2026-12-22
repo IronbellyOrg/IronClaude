@@ -122,6 +122,9 @@ if argv[:2] in (["issue", "close"], ["issue", "comment"], ["issue", "edit"]) and
 if argv[:1] == ["api"] and any(a.endswith("/comments") and "/issues/" in a for a in argv):
     # the comments of an issue, as the REST API lists them: a genuine empty list when nothing was posted
     log_call()
+    if os.environ.get("REHEARSAL_FAIL_COMMENTS"):  # the negative test of the W2 lookup: this read fails like a broken GitHub read
+        sys.stderr.write("gh: HTTP 502 (stand-in failure injected by the driver)\n")
+        sys.exit(1)
     n = number([a for a in argv if a.endswith("/comments")][0].split("/")[-2])
     found = [i for i in load() if i["number"] == n]
     if not found:

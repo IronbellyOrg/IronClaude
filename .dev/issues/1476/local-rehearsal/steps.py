@@ -362,10 +362,7 @@ def resume_w2(root: Path, repo, args: list[str]) -> None:
     before = promo_counts(root, repo)
     d = recall(root)
     rc = sh(root, repo, "resume: record.sh check (valid GO for this parent, version and staging head?)", [*(["bash", str(TEST_SCRIPTS / "record.sh")]), "check", "--staging", ROLES.staging, "--repo", SLUG, "--head", staging_head(repo)])
-    # a failed read is never "no record": only a script answer that says there is no record (or a valid one) counts
-    first = rc.stdout.strip().splitlines()[0] if rc.stdout.strip() else ""
-    if first.startswith("REFUSE gh_failed") or not first:
-        raise SystemExit(f"STOP: the record lookup failed to read (not an absent record): {first or rc.stderr.strip()!r}")
+    first = record_answer(rc)  # stops the step unless the answer is a valid record or the explicit absence answer
     log(root, f"\nRECORD LOOKUP ANSWER (a successful read): {first}")
     ev0 = evidence(root, repo)
     ev0["record_ok"] = first.startswith("RECORD ok")
@@ -591,3 +588,35 @@ def install_rows_dry(root: Path, repo, args: list[str]) -> None:
         result = [ln for ln in res.stdout.splitlines() if ln.startswith("RESULT")]
         log(root, f"\n## [REAL, dry run, offline] e2e-install.sh --scenario {scen} --dry-run\nexit={res.returncode}; first package install step of the plan: {pipx[:1]}; result lines: {result}\nBLOCKER: the real run installs the candidate with `pipx install` (docs/testing/release/e2e-install.sh:275, function install_from), which resolves dependencies from the package index; offline there is no index and no wheelhouse, the script has no offline option, and `env -i` removes any offline pip setting. Not run, no pass claimed.")
         print(scen, "dry-run exit", res.returncode, "|", (pipx[:1] or ["no pipx line"])[0][:120])
+
+
+def record_answer(rc) -> str:
+    """The one answer the W2 resume accepts from `record.sh check`: a valid record, or the explicit absence answer.
+
+    `RECORD refuse why=none` is the script saying that it read the comments and found no record. Anything else stops
+    the step before a table row is chosen: `RECORD refuse why=unreadable` (the comments could not be read), the other
+    refusals (a record exists but is not valid for this head), an empty answer, or an unexpected line.
+    """
+    first = rc.stdout.strip().splitlines()[0] if rc.stdout.strip() else ""
+    if first.startswith("RECORD ok") or first == "RECORD refuse why=none":
+        return first
+    raise SystemExit(f"STOP: unexpected answer of the record lookup, no table row is chosen: {first!r} (exit {rc.returncode}, stderr {rc.stderr.strip()[:120]!r}); only `RECORD ok ...` or `RECORD refuse why=none` is accepted")
+
+
+def w2_failed_lookup(root: Path, repo, args: list[str]) -> None:
+    """NEGATIVE TEST (expected stop, not coverage): the comments read fails, and the W2 resume stops before it selects a row."""
+    setenv(root, repo, ["REHEARSAL_FAIL_COMMENTS", "1"])
+    log(root, "\n## NEGATIVE TEST (expected stop, not coverage): the comments of the parent cannot be read (failure injected in the stand-in gh)")
+    mark = len((root / "log.md").read_text(encoding="utf-8"))
+    stopped, message = False, ""
+    try:
+        resume_w2(root, repo, [])
+    except SystemExit as exc:
+        stopped, message = True, str(exc)
+    finally:
+        setenv(root, repo, ["REHEARSAL_FAIL_COMMENTS", ""])
+    tail = (root / "log.md").read_text(encoding="utf-8")[mark:]
+    chose = "CHOSEN ROW" in tail
+    log(root, f"\nEXPECTED STOP: the W2 resume stopped = {stopped} before a row was chosen (a CHOSEN ROW line in this step: {chose})\nmessage: {message}")
+    print("stopped:", stopped, "| row chosen:", chose, "|", message[:200])
+    assert stopped and not chose and "why=unreadable" in message, (stopped, chose, message)
