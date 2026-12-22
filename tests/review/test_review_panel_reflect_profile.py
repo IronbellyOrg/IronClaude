@@ -21,8 +21,8 @@ from superclaude.cli.review import panel_cmd
 
 FIX = Path(__file__).parent / "fixtures"
 SONNET, OPUS, HAIKU, FABLE = (
-    "claude-sonnet-5-5",
-    "claude-opus-5-5",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
     "claude-haiku-5-5",
     "claude-fable-5-1",
 )
@@ -93,7 +93,7 @@ def test_packaged_tiers_hash_and_resolutions_are_pinned(tiers):
 
 @pytest.mark.parametrize(
     "classes",
-    [[], {"claude-opus-5-5": 3}, {"claude-opus-5-5": "Opus"}, {"bad id": "opus"}],
+    [[], {"claude-opus-5-6": 3}, {"claude-opus-5-6": "Opus"}, {"bad id": "opus"}],
 )
 def test_validate_tiers_rejects_a_malformed_class_map(tiers, classes):
     bad = {**tiers, "classes": classes}

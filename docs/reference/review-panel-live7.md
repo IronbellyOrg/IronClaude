@@ -6,7 +6,7 @@ Issue #346. This page records the panel shape for the live gateway, the `tier2b`
 
 | slot | tier | count | strategy | role |
 |---|---|---|---|---|
-| `t1b` | `tier1b` | 1 | fixed | anchor; first model of the tier (Claude Sonnet 5.5) |
+| `t1b` | `tier1b` | 1 | fixed | anchor; first model of the tier (Claude Sonnet 5.6) |
 | `t2` | `tier2` | 1 | random | parallel reviewer |
 | `t2b` | `tier2b` | 1 | random | parallel reviewer |
 | `t3` | `tier3` | 2 | random | parallel reviewers |
@@ -20,17 +20,17 @@ With no template argument, no `SUPERCLAUDE_REVIEW_PANEL` and no `review-panel.js
 
 | template | reviewers | what it is |
 |---|---|---|
-| `@wonsol` (the default) | 3: `t5a` anchor, `t5b`, `t5c` | `muse-wonder-1.0` (fixed anchor, falls back to `claude-sonnet-5-5`), `gpt-6.1-sol`, `muse-ember-1.1` |
+| `@wonsol` (the default) | 3: `t5a` anchor, `t5b`, `t5c` | `muse-wonder-1.0` (fixed anchor, falls back to `claude-sonnet-5-6`), `gpt-6.1-sol`, `muse-ember-1.1` |
 | `@classic` | 4: `t1b` anchor, `t2`, `t3` x2 | the previous production default (1x Tier 1b anchor + 1x Tier 2 + 2x Tier 3) |
 | `@live7` | 7 | the panel described above |
 
-The three `wonsol` slots use the new tiers `tier5a` (`muse-wonder-1.0`, then `claude-sonnet-5-5`), `tier5b` (`gpt-6.1-sol` only) and `tier5c` (`muse-ember-1.1` only) in `review-tiers.default.json`. Each of `tier5b` and `tier5c` lists exactly one model so that its `random` slot is deterministic.
+The three `wonsol` slots use the new tiers `tier5a` (`muse-wonder-1.0`, then `claude-sonnet-5-6`), `tier5b` (`gpt-6.1-sol` only) and `tier5c` (`muse-ember-1.1` only) in `review-tiers.default.json`. Each of `tier5b` and `tier5c` lists exactly one model so that its `random` slot is deterministic.
 
 These three tiers are review-panel seats, not ccsession tiers. Their `alias` values (`review-seat-5a`, `review-seat-5b`, `review-seat-5c`) are deliberately not in the `claude-gw-tier<N>[1m]` form of the real gateway picker names used by `tier1a` to `tier4`: `review panel resolve` only copies them into its output and telemetry, and nothing in this repository launches a reviewer through them. `ccsession-models.json` and the Coder central defaults define Tiers 0 to 4 only, so no Tier 5 picker entry or `T5*Model` slot exists, and none is needed. The model each reviewer must run is the resolution's `model` field.
 
 - In the `gateway` environment the default resolves to `muse-wonder-1.0`, `gpt-6.1-sol` and `muse-ember-1.1`.
-- In the `anthropic-only` environment it resolves to `claude-sonnet-5-5` for the anchor and `claude-haiku-5-5` stand-ins for the other two, so that environment runs no wonder, sol or ember model.
-- A re-review (`--kind re-review`) resolves only the anchor. That reviewer changes from the Tier 1b model (Claude Sonnet 5.5) to `muse-wonder-1.0` in the `gateway` environment and stays `claude-sonnet-5-5` in `anthropic-only`.
+- In the `anthropic-only` environment it resolves to `claude-sonnet-5-6` for the anchor and `claude-haiku-5-5` stand-ins for the other two, so that environment runs no wonder, sol or ember model.
+- A re-review (`--kind re-review`) resolves only the anchor. That reviewer changes from the Tier 1b model (Claude Sonnet 5.6) to `muse-wonder-1.0` in the `gateway` environment and stays `claude-sonnet-5-6` in `anthropic-only`.
 
 **Status: provisional.** The owner ordered this default change although the confirming test did not meet its pre-registered bar: the found-fraction lead over the control was +0.099 and +0.109 with lower bounds -0.004 and -0.006, and the panel took 1.56 times the control's time. Only the model mix ships. The seat lenses, table caps and briefs of the evaluation harness are not part of this change, so the product panel chooses models only.
 

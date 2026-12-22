@@ -51,7 +51,7 @@ def test_anthropic_only_resolves_to_one_sonnet_and_six_haiku(tiers, live7):
     out = pnl.resolve(live7, tiers, "anthropic-only", "run-a")
     assert [r["reviewer_id"] for r in out["reviewers"]] == IDS
     models = [r["model"] for r in out["reviewers"]]
-    assert models[0] == "claude-sonnet-5-5"
+    assert models[0] == "claude-sonnet-5-6"
     assert models[1:] == ["claude-haiku-5-5"] * 6
     # Tier 2, 2b and 3 hold no Anthropic model, so Haiku stands in; Tier 4 lists Claude
     # Haiku 5.5 itself, so those two draws are the real model, not a stand-in.
@@ -145,7 +145,7 @@ def test_gateway_resolves_all_seven_with_the_packaged_tier2b(tiers, live7):
     out = pnl.resolve(live7, tiers, "gateway", "run-a")
     got = {r["reviewer_id"]: r for r in out["reviewers"]}
     assert list(got) == IDS
-    assert got["t1b-1"]["model"] == "claude-sonnet-5-5"
+    assert got["t1b-1"]["model"] == "claude-sonnet-5-6"
     assert got["t2b-1"]["model"] in tiers["aliases"]["tier2b"]["models"]
     assert got["t2b-1"]["alias"] == "claude-gw-tier2b[1m]"
     assert got["t2-1"]["model"] != got["t2b-1"]["model"]

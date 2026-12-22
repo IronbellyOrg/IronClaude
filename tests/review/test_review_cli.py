@@ -69,7 +69,7 @@ def test_panel_resolve_prints_json():
         "t3-1",
         "t3-2",
     ]
-    assert out["reviewers"][0]["model"] == "claude-sonnet-5-5"
+    assert out["reviewers"][0]["model"] == "claude-sonnet-5-6"
     rr = json.loads(
         run(
             "review",
@@ -211,7 +211,7 @@ def test_panel_resolve_writes_skipped_slots_and_excluded(tmp_path):
     )
     assert res.exit_code == 0, res.output
     out = json.loads(res.output)
-    assert [r["model"] for r in out["reviewers"]] == ["claude-sonnet-5-5"]
+    assert [r["model"] for r in out["reviewers"]] == ["claude-sonnet-5-6"]
     assert [s["slot_id"] for s in out["skipped_slots"]] == ["t4"]
     assert out["excluded"] == {"models": ["claude-haiku-5-5"], "classes": ["haiku"]}
 
@@ -303,7 +303,7 @@ def test_merge_revise_verdict_round_trip(tmp_path):
     assert "Blocking finding ids: L1, L2." in out1.read_text()
     assert (
         json.loads(ledger.read_text())["rounds"][0]["reviewers"][0]["model"]
-        == "claude-sonnet-5-5"
+        == "claude-sonnet-5-6"
     )
 
     v = run("review", "ledger", "verdict", "--ledger", str(ledger))

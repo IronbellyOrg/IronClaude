@@ -176,7 +176,7 @@ def test_tier1b_falls_back_to_depth_1_and_2(tiers):
     r2 = pnl.resolve_slot(models, "fixed", None, ["muse-wonder-full-1.0"], [])
     assert (r2["model"], r2["fallback_depth"]) == ("muse-wonder-full-1.0", 2)
     r0 = pnl.resolve_slot(models, "fixed", None, "all", [])
-    assert (r0["model"], r0["fallback_depth"]) == ("claude-sonnet-5-5", 0)
+    assert (r0["model"], r0["fallback_depth"]) == ("claude-sonnet-5-6", 0)
     assert r0["fallbacks"] == ["gpt-6.1-sol", "muse-wonder-full-1.0"]
 
 
@@ -230,23 +230,23 @@ def test_reordering_alias_list_changes_fixed_result_without_code_change(
     tiers, tpl, tmp_path
 ):
     t = copy.deepcopy(tiers)
-    t["aliases"]["tier1b"]["models"] = ["gpt-6.1-sol", "claude-sonnet-5-5"]
+    t["aliases"]["tier1b"]["models"] = ["gpt-6.1-sol", "claude-sonnet-5-6"]
     path = tmp_path / "tiers.json"
     path.write_text(json.dumps(t))
     loaded = pnl.load_tiers(str(path))
     out = pnl.resolve(tpl, loaded, "gateway", "run")
     assert out["reviewers"][0]["model"] == "gpt-6.1-sol"
     base = pnl.resolve(tpl, tiers, "gateway", "run")
-    assert base["reviewers"][0]["model"] == "claude-sonnet-5-5"
+    assert base["reviewers"][0]["model"] == "claude-sonnet-5-6"
 
 
 def test_adding_a_model_family_is_a_data_edit_only(tiers, tpl, tmp_path):
     t = copy.deepcopy(tiers)
     t["aliases"]["tier3"]["models"] = ["acme-1"]
     t["environments"]["acme"] = {
-        "available": ["acme-1", "claude-sonnet-5-5"],
-        "stand_ins": {"tier2": ["claude-sonnet-5-5"]},
-        "launch": {"acme-1": "acme-launcher", "claude-sonnet-5-5": "sonnet"},
+        "available": ["acme-1", "claude-sonnet-5-6"],
+        "stand_ins": {"tier2": ["claude-sonnet-5-6"]},
+        "launch": {"acme-1": "acme-launcher", "claude-sonnet-5-6": "sonnet"},
     }
     t["names"]["acme-1"] = "Acme One"
     assert pnl.validate_tiers(t) == []
@@ -270,7 +270,7 @@ def test_anthropic_only_resolution_for_three_run_ids(tiers, tpl):
         assert out["review_kind"] == "first"
         rows = {r["reviewer_id"]: r for r in out["reviewers"]}
         assert list(rows) == ["t1b-1", "t2-1", "t3-1", "t3-2"]
-        assert rows["t1b-1"]["model"] == "claude-sonnet-5-5"
+        assert rows["t1b-1"]["model"] == "claude-sonnet-5-6"
         assert rows["t1b-1"]["launch"] == "sonnet"
         assert rows["t1b-1"]["fallback_depth"] == 0
         assert rows["t1b-1"]["stand_in"] is False
@@ -303,7 +303,7 @@ def test_resolution_is_byte_identical_for_equal_inputs(tiers, tpl):
 def test_gateway_resolution_prints_launch_null(tiers, tpl):
     out = pnl.resolve(tpl, tiers, "gateway", "run")
     assert all(r["launch"] is None for r in out["reviewers"])
-    assert out["reviewers"][0]["model"] == "claude-sonnet-5-5"
+    assert out["reviewers"][0]["model"] == "claude-sonnet-5-6"
     assert all(r["stand_in"] is False for r in out["reviewers"])
     assert len(out["template_sha256"]) == 64 and len(out["tiers_sha256"]) == 64
 
