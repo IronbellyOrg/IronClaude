@@ -1,0 +1,5 @@
+E   assert 'estimate_lookup.py" preflight --root "<repository root>" --jq' in '## Wave 4: accuracy check and summary\n\nSpawn `issue-worker-t2`, or `issue-worker-t1` when `scout.md` sizes the issu...e the estimate cannot set (a failed estimate job, or no structural word for `Complexity:`) keeps the rubric value.\n\n'
+FAILED tests/skills/test_issue_estimate_claim_wiring.py::test_wave4_names_the_estimate_job_and_what_it_runs
+FAILED tests/skills/test_issue_estimate_claim_wiring.py::test_the_claim_defines_the_repository_root_and_the_checkout_text
+FAILED tests/skills/test_issue_estimate_claim_wiring.py::test_the_four_command_sites_pass_the_root_quoted_and_survive_a_space
+========================= 3 failed, 17 passed in 2.82s =========================
