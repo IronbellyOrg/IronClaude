@@ -3213,6 +3213,27 @@ def test_claim_split_paragraph_writes_one_file_per_eligible_target_and_calls_not
     assert "`Cross-repository:`" in held and "`cross-repo handoff:`" in held
 
 
+def test_claim_marks_moved_criteria_as_handed_off_outside_the_hashed_block():
+    claim = _text(REFS / "claim.md")
+    start = claim.index("Handed-off criteria (orchestrator). ")
+    para = claim[start : claim.index("\n\n", start)]
+    # the split paragraph comes first, and the block itself is never edited
+    assert claim.index("Cross-repository split (orchestrator). ") < start
+    for needle in (
+        "stays exactly as the script wrote it",
+        "nothing inside it is edited",
+        "at the end of `<D>/issue-summary.md`, outside the block",
+        "`Handed off to <owner/repo>: <those REQ ids, comma separated> (split file <path>)`",
+        "on a `Covers:` line of a task that records the hand-off and changes nothing in this checkout",
+        "`handed-off criteria unmarked: <reason>`, never a STOP",
+    ):
+        assert needle in para, needle
+    final = claim.split("## Final output", 1)[1]
+    held = next(ln for ln in final.splitlines() if "Every warning" in ln)
+    assert "`Handed off to <owner/repo>:`" in held
+    assert "`handed-off criteria unmarked: <reason>`" in held
+
+
 # --- cross-repository split, create side (issue 1453) ------------------------------
 
 CREATE_SPAWN_SENTENCE = (
