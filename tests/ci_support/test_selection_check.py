@@ -732,6 +732,74 @@ def test_the_lint_serial_record_lists_exactly_the_tests_of_the_serial_file(tmp_p
     assert body["lane"] == "lint-serial" and body["collected"] == expected and expected
 
 
+def test_a_row_for_one_id_does_not_excuse_a_file_that_is_in_no_lane(cli, table):
+    """Plan phase: the ids of a file are unknown there, so only a row naming the whole file accounts for it."""
+    narrowed = {
+        **table,
+        "lanes": [
+            {**lane, "selection": {"paths": ["tests/a", "tests/b"]}}
+            if lane["name"] == "big"
+            else lane
+            for lane in table["lanes"]
+        ],
+    }
+    one_id = {"node_ids": ["tests/swarm/test_s.py::test_s_imm"], "action": "drop"}
+    problems = cli.check_plan(narrowed, [one_id], FILES)
+    assert len(problems) == 1 and "tests/swarm/test_s.py" in problems[0]
+    whole = {"files": ["tests/swarm/test_s.py"], "action": "drop"}
+    assert cli.check_plan(narrowed, [whole], FILES) == []
+
+
+@pytest.mark.parametrize("action", [None, "", "bogus", "Drop", ["drop"]], ids=repr)
+def test_a_row_with_a_missing_or_unknown_action_excuses_nothing(cli, table, action):
+    row = {
+        "files": ["tests/swarm/test_s.py"],
+        "node_ids": [IDS["tests/swarm/test_s.py"][0]],
+    }
+    if action is not None:
+        row["action"] = action
+    # the plan phase: a file in no lane
+    narrowed = {
+        **table,
+        "lanes": [
+            {**lane, "selection": {"paths": ["tests/a", "tests/b"]}}
+            if lane["name"] == "big"
+            else lane
+            for lane in table["lanes"]
+        ],
+    }
+    assert any("no ledger row" in p for p in cli.check_plan(narrowed, [row], FILES))
+    # the job phase: a planned file with no collected id, and a deselected id
+    record = _record(_all_ids(*FILES[:2]))
+    assert any(
+        "no collected id" in p
+        for p in cli.check_job(record, "big", table, [row], FILES)
+    )
+    gone = [{"id": IDS["tests/swarm/test_s.py"][0], "markers": []}]
+    deselected = _record(_all_ids(*FILES[:2]), gone)
+    assert any(
+        "no ledger row" in p
+        for p in cli.check_job(deselected, "big", table, [row], FILES)
+    )
+
+
+def test_every_phase_fails_on_a_malformed_ledger_row(cli, capsys, tmp_path):
+    """The workflow runs `check --phase job` directly, never `ledger --validate`."""
+    bad = tmp_path / "ledger.yaml"
+    bad.write_text(
+        json.dumps([{"files": ["tests/swarm/test_s.py"], "action": "bogus"}]),
+        encoding="utf-8",
+    )
+    code = cli.main(["check", "--phase", "plan", "--ledger", str(bad)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "FAIL: ledger: row 1" in out and "bogus" in out
+    good = tmp_path / "good.yaml"
+    good.write_text("[]\n", encoding="utf-8")
+    assert cli.main(["check", "--phase", "plan", "--ledger", str(good)]) == 0
+    capsys.readouterr()
+
+
 def test_the_pending_approver_of_the_seeded_rows_is_printed_as_pending(cli, capsys):
     assert cli.main(["check", "--phase", "plan"]) == 0
     out = capsys.readouterr().out

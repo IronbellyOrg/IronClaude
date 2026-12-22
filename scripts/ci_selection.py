@@ -574,6 +574,16 @@ def row_covers_file(row: dict, path: str) -> bool:
     )
 
 
+def approves(row: object) -> bool:
+    """True for a row that approves a loss: a known action other than ``keep``. A malformed row (no
+    action, an unknown one, not a mapping) approves nothing, whatever else it names."""
+    return (
+        isinstance(row, dict)
+        and row.get("action") in ACTIONS
+        and row.get("action") != "keep"
+    )
+
+
 def _listed(items: list[str]) -> str:
     shown = ", ".join(items[:MAX_LISTED])
     return shown + (
@@ -590,9 +600,10 @@ def check_plan(table: dict, rows: list[dict], files: list[str]) -> list[str]:
     for path in sorted(set(files) | serial):
         owners = [name for name, members in planned.items() if path in members]
         if not owners:
+            # Only a row that names the whole file accounts for its removal: the plan phase does not know
+            # the ids of a file, so a row for one id must not excuse the others.
             if not any(
-                row.get("action") != "keep" and row_covers_file(row, path)
-                for row in rows
+                approves(row) and path in (row.get("files") or []) for row in rows
             ):
                 problems.append(
                     f"{path}: the test file is in no lane and no ledger row accounts for its removal"
@@ -660,7 +671,7 @@ def check_job(
             and not eval_marker_expression(expression, markers)
         )
         explained = by_marker or any(
-            row.get("action") != "keep" and row_covers(row, nodeid) for row in rows
+            approves(row) and row_covers(row, nodeid) for row in rows
         )
         explained_by_file.setdefault(nodeid.split("::", 1)[0], []).append(explained)
         if not explained:
@@ -673,10 +684,7 @@ def check_job(
         approved_away |= {
             f
             for f in planned - collected_files
-            if any(
-                row.get("action") != "keep" and f in (row.get("files") or [])
-                for row in rows
-            )
+            if any(approves(row) and f in (row.get("files") or []) for row in rows)
         }
         missing = sorted(planned - collected_files - skipped - approved_away)
         if missing:
@@ -879,9 +887,7 @@ def check_compare(
         unexplained = [
             text
             for nodeid, text in differences
-            if not any(
-                row.get("action") != "keep" and row_covers(row, nodeid) for row in rows
-            )
+            if not any(approves(row) and row_covers(row, nodeid) for row in rows)
         ]
         if unexplained:
             problems.append(
@@ -954,6 +960,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
         problems = check_compare(
             Path(args.baseline_records), Path(args.candidate_records), table, rows
         )
+    # The workflow runs one phase directly, never `ledger --validate`: a malformed row (a missing or unknown
+    # action) must fail every phase, whatever else the phase finds.
+    problems = [f"ledger: {p}" for p in validate_rows(rows)] + problems
     elapsed = time.monotonic() - started
     if args.json:
         print(
