@@ -322,7 +322,8 @@ l2_run() {
     # ${#rec} counts bytes). Both the bytes and the number of records are capped. The last record may
     # lack its delimiter, which read reports as a failure.
     L2_OUT=()
-    while IFS= read -r -d "$d" -u "$fd" rec || [[ -n $rec ]]; do
+    # -n: a single record is read only up to what is left of the byte cap, plus one byte that proves it over.
+    while IFS= read -r -d "$d" -n $((L2_RAW_CAP - n + 1)) -u "$fd" rec || [[ -n $rec ]]; do
         n=$((n + ${#rec} + 1))
         c=$((c + 1))
         (( n <= L2_RAW_CAP && c <= L2_REC_CAP )) || l2_refuse PATHS-UNKNOWN 'output too large'
@@ -416,7 +417,9 @@ l2_rule_scan() {
     l2_tick
     exec {fd}< <(l2_git "$@")
     pid=$!
-    while IFS= read -r -u "$fd" line; do
+    # -n: no line is read past 1 MiB; a longer one refuses, it is never cut and its rest read as a new line.
+    while IFS= read -r -n 1048577 -u "$fd" line; do
+        (( ${#line} <= 1048576 )) || l2_refuse PATHS-UNKNOWN 'output too large'
         case $line in
         'diff '*) hdr=1 ;;
         '@@'*) hdr=0 ;;

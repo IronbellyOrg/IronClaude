@@ -2464,6 +2464,40 @@ def test_pathcheck_record_count_over_cap(repo):
 
 
 @needs_seam
+def test_pathcheck_one_endless_record_is_cut_off(repo):
+    # PR 1610 finding: one record with no delimiter was read whole before its size was checked.
+    # A git that prints one endless record now refuses at the byte cap, not at the 10-second timeout.
+    update_leak(repo)
+    calls = git_stub(
+        repo,
+        "if [[ $sub == log && \" $* \" == *' --diff-filter=A '* ]]; then"
+        " /usr/bin/yes xxxxxxxxxxxxxxxx | /usr/bin/tr -d '\\n'; exit 0; fi\n",
+    )
+    started = time.monotonic()
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "output too large")
+    assert "check-ignore" not in calls_made(calls)
+    # Refused as the bytes arrive: the previous hook read on until the 10-second cut-off.
+    assert time.monotonic() - started < 8
+
+
+@needs_seam
+def test_rule_patch_line_over_cap(repo):
+    # The same bound for the rule patch scan: a 2 MiB line with no newline refuses, it is not
+    # cut and read on as new lines.
+    update_leak(repo)
+    listing = repo.tmp / "longline.bin"
+    listing.write_bytes(b"x" * (2 * 1024 * 1024))
+    git_stub(
+        repo,
+        "if [[ $sub == log && \" $* \" == *' -p '* ]]; then"
+        f" /usr/bin/cat {q(listing)}; exit 0; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "output too large")
+
+
+@needs_seam
 @pytest.mark.parametrize("delta", [-1, 0, 1], ids=["limit-1", "limit", "limit+1"])
 def test_cap_is_complete(repo, delta):
     # Grandfathered-size filler first and the forbidden path last: at or under the cap the
