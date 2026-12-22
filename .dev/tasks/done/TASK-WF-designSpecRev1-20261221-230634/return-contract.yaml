@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRev1-20261221-230634
+plan_path: ./TASK-WF-designSpecRev1-20261221-230634.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261221-191444-pr-template-rollout/design-spec-rev1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1436/.dev/reflect/final-review-designSpecRev1-20261221-230634/REPORT.md
+unresolved:
+  - "reflect_status records the final review after the Medium pass (scoped PASS on the changed lines; 0 blocking findings), not a full review of the plan. The full second review before the repairs is /home/coder/workspaces/worktrees/IronClaude/issue-1436/.dev/reflect/pre-designSpecRev1-20261221210822/REPORT.md (FAIL: 2 blocking, 6 Medium, 14 Notes); the re-review after the blocking repair is /home/coder/workspaces/worktrees/IronClaude/issue-1436/.dev/reflect/re-review-designSpecRev1-20261221-224625/REPORT.md (scoped PASS)."
+  - "The six Medium findings M-03 to M-08 of the second review were repaired in one pass ordered by the coordinator (M-06 and M-07 needed no edit; the Task 10 scope sentence N1 of the re-review was repaired with them). remediate.py medium-ids could not read their ids (the report has no findings-v1 block), so the pass ran on the coordinator's order, not on a script route."
+  - "Not repaired, follow-up candidates: Notes N-01 to N-14 of the second review; F1 of the final review (the untracked folder .dev/decisions/ is not in the known extras of the Constraints, so the Task 10 scope check will report it as a deviation); F2 (the Task 4 resume rule restores three paths only)."
+remediation_route: medium
+supersedes: TASK-WF-designSpecRev1-20261221-224625
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 14}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 3076c7d68508a53530b3f570d137c9661bc3210acad9aa0df6f758b8d5bcbfe6

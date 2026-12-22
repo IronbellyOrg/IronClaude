@@ -48,7 +48,7 @@
 | 4.4 | It could fill Verification from the test commands it ran and their output, label a row VERIFIED only for what it observed, and write not run with a reason for what it did not run | [JUDGMENT] | row 4.1 |
 | 4.5 | It could write a closing word in Related Issues only when the work finished the issue and a Refs line otherwise | [JUDGMENT] | `./artifacts/source-comparison.md:93` |
 | 4.6 | The Look at first field cannot be derived from facts the author already holds, so a person or the author's own judgment writes it | [JUDGMENT] | row 1.6 |
-| 4.7 | Issue 956 is the separate formatter report, so any formatter change belongs to issue 956 and this variant ships none | [SOURCE] | `./artifacts/baseline.md:59` |
+| 4.7 | Issue 956 is the separate formatter report, and this variant ships no formatter | [SOURCE] | `./artifacts/baseline.md:59` |
 
 ## 5 What is not known
 

@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1436
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 1 item
+
+tests/core/test_pr_template_headings.py F                                [100%]
+
+=================================== FAILURES ===================================
+_________________ test_reviewer_first_headings_appear_in_order _________________
+tests/core/test_pr_template_headings.py:20: in test_reviewer_first_headings_appear_in_order
+    assert headings[:4] == WANTED[:4], headings
+E   AssertionError: ['Summary', 'Changes', 'Related Issues', 'Skill, command or agent changes (not available yet)', 'Checklist', 'Testing Methods', ...]
+E   assert ['Summary', '...ailable yet)'] == ['Scope in on...Verification']
+E     
+E     At index 0 diff: 'Summary' != 'Scope in one line'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/core/test_pr_template_headings.py::test_reviewer_first_headings_appear_in_order
+============================== 1 failed in 0.04s ===============================
+exit status: 1

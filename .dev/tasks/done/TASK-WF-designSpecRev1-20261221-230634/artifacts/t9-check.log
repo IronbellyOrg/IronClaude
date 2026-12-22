@@ -1,0 +1,20 @@
+## grep -n 'Type of Change' (must print nothing)
+grep status: 1
+## grep -c 'The example stops at Changes' (must print 1)
+1
+## heading check
+diff status: 0
+## Scope in one line
+## Look at first
+## Changed areas
+## Verification
+## How this meets the acceptance criteria
+## Related Issues
+## Changes
+## line 221 of the guide
+> The template GitHub shows on new pull requests is [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md); the example below is an illustration only.
+## git diff HEAD --stat for the guide
+ docs/developer-guide/contributing-code.md | 57 ++++++++++++++++++++-----------
+ 1 file changed, 38 insertions(+), 19 deletions(-)
+## line 221 against HEAD
+cmp status: 0

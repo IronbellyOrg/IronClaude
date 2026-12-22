@@ -6,7 +6,7 @@ import os
 import sys
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this file sits in artifacts/renderings/tools/
-PLAN = "`.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:116`"
+PLAN = "`.dev/tasks/done/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:116`"
 val = open(sys.argv[1], encoding="utf-8").read().strip().splitlines()[-1]
 selft = open(sys.argv[2], encoding="utf-8").read().strip().splitlines()[-1]
 
@@ -19,7 +19,7 @@ rows = [
     ("2.2", "The only words outside quotes are Ran:, Not run:, Not known:, Look at first:, not known, ran, not run, INFERRED, UNVERIFIED, VERIFIED, Refs #N, Closes #N and the arithmetic of variant B", "SOURCE", "`./artifacts/renderings/tools/validate.py`"),
     ("2.3", "A prompt field that no sheet row answers is written as the single line not known, which covers Look at first, Screenshots, Risk and Rollout or rollback", "SOURCE", "`./artifacts/renderings/tools/render.py`"),
     ("2.4", "Checklist lines stay unticked and unchanged, except the CI line of pull request 951, which is ticked with the mark of row 4.4", "SOURCE", "`./artifacts/renderings/tools/render.py`"),
-    ("2.5", "In variant C a row of the verification table gets the result not run and the label UNVERIFIED when its sheet row says marked not run, the result ran and the label INFERRED when its sheet row reports a check as done, and not known for both otherwise", "SOURCE", "`./artifacts/renderings/tools/render.py` and `./artifacts/renderings/tools/validate.py`"),
+    ("2.5", "In variant C a row of the verification table gets the result not run and the label UNVERIFIED when its sheet row says marked not run or says nothing about a check, and the result ran and the label INFERRED when its sheet row reports a check as done", "SOURCE", "`./artifacts/renderings/tools/render.py` and `./artifacts/renderings/tools/validate.py`"),
     ("2.6", "Every sheet row whose claim holds not run or not known, or whose tag is NOT KNOWN, is placed in every rendering of its sample", "SOURCE", "`./artifacts/renderings/tools/validate.py`"),
     ("2.7", "The marks can be removed for counting with the pattern `\\[fact [0-9.]+\\]`", "SOURCE", "`./artifacts/renderings/tools/render.py`"),
     ("2.8", "The files of this folder are the twelve renderings named sample-variant.md, the byte copy pr951-as-merged-reference.md, the note pr951-incumbent-vs-as-merged.md, this README and the three scripts under tools", "SOURCE", "`./artifacts/renderings/tools/render.py`"),

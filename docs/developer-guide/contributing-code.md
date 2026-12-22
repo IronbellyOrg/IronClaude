@@ -221,26 +221,45 @@ Core philosophy and approach
 > The template GitHub shows on new pull requests is [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md); the example below is an illustration only.
 
 ```markdown
-## Description
-Brief description of context file changes
+# Pull Request
 
-## Type of Change
-- [ ] Bug fix in context files
-- [ ] New feature (agent, command, skill)
-- [ ] Documentation improvement
-- [ ] Installation system enhancement
+## Scope in one line
 
-## Testing
-- [ ] Manual testing with Claude Code
-- [ ] Context file validation passes
-- [ ] Examples validated in Claude Code conversations
+Show the new pull request template sections in the contributing guide example.
 
-## Checklist
-- [ ] Files follow SuperClaude conventions
-- [ ] Self-review completed
-- [ ] Documentation updated
-- [ ] No breaking changes to existing context
+## Look at first
+
+docs/developer-guide/contributing-code.md, section Pull Request Template: the example block.
+
+## Changed areas
+
+| Area | Files or directories | What changed |
+|---|---|---|
+| docs | docs/developer-guide/contributing-code.md | Example block rewritten for the new template |
+
+## Verification
+
+| Check | Result | Label | Evidence or reason |
+|---|---|---|---|
+| The example's headings equal the template's first seven | ran | VERIFIED | diff of the two heading lists printed nothing |
+| uv run pytest tests/core -q | not applicable | VERIFIED | Docs-only change; no test reads this file |
+
+## How this meets the acceptance criteria
+
+| Criterion | Met | Where shown, or why not |
+|---|---|---|
+| The guide example shows the new sections | yes | contributing-code.md, section Pull Request Template |
+
+## Related Issues
+
+Closes #N
+
+## Changes
+
+- Rewrote the example block to follow the new template.
 ```
+
+The example stops at Changes; the skill, command or agent section, the checklist, Screenshots and Notes follow as in the template.
 
 ### Code Review Process
 

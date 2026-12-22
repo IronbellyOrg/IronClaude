@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRev1-20261221-224625
+plan_path: ./TASK-WF-designSpecRev1-20261221-224625.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261221-191444-pr-template-rollout/design-spec-rev1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1436/.dev/reflect/re-review-designSpecRev1-20261221-224625/REPORT.md
+unresolved:
+  - "reflect_status records the third review (scoped PASS: changed lines plus prior blockers; both prior blockers resolved), not a full review of the plan. The full second review of the plan before the repair is /home/coder/workspaces/worktrees/IronClaude/issue-1436/.dev/reflect/pre-designSpecRev1-20261221210822/REPORT.md (FAIL: 2 blocking, 6 Medium, 14 Notes)."
+  - "The Medium pass was skipped: remediate.py medium-ids returned 6 Medium findings but 0 readable ids (the second review report has no findings-v1 block, so the six ids M-03 to M-08 are unreadable by the script; refs/remediation.md section 2a step 2). Medium findings left unrepaired, as follow-up candidates: M-03 Task 4 edit bullets false at the end state after a Task 5 restore, and the plan:121 pathspec also covers write_readme.py; M-04 Task 5 bullet 2 on the recount path; M-05 the answers file is not handed to the result file (one sentence in Task 10); M-06 and M-07 wording the repaired Constraints already carry; M-08 a resumed Task 4 meets its own edits."
+  - "Follow-up candidates of the third review (not repaired): N1 (Medium) Task 10's scope-check sentence names only the archived first package while the Allowed files line also allows the archived 210251 package; N2 (Note) form items. Notes N-01 to N-14 of the second review are not repaired."
+  - "SUPERSEDED by TASK-WF-designSpecRev1-20261221-230634: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-designSpecRev1-20261221-210251
+finding_counts: {"blocking": 2, "label_high": 2, "medium": 6, "note": 14}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: c0be814f521f7a0c96b0370412fba5868f25c9178f2be1c7c6e45c22d07e84d9
+superseded_by: TASK-WF-designSpecRev1-20261221-230634

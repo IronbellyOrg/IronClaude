@@ -1,4 +1,4 @@
-Rendering of sample pr951 with variant variant-c (version: ./artifacts/variants/variant-c-reviewer-first.md, file sha256 starting 481e59d956e7; facts from ./artifacts/samples/pr-951-facts.md; body fetched 2026-12-17T07:36:07Z [fact 1.2], last updated 2026-12-10T20:06:38Z [fact 1.2], head commit c1f57adfac0787fef6c846daa039c43cececbf9d [fact 1.3])
+Rendering of sample pr951 with variant variant-c (version: ./artifacts/variants/variant-c-reviewer-first.md, file sha256 starting 533ab1eca902; facts from ./artifacts/samples/pr-951-facts.md; body fetched 2026-12-17T07:36:07Z [fact 1.2], last updated 2026-12-10T20:06:38Z [fact 1.2], head commit c1f57adfac0787fef6c846daa039c43cececbf9d [fact 1.3])
 
 ---
 
@@ -24,7 +24,7 @@ not known
 | Check | Result | Label | Evidence or reason |
 |---|---|---|---|
 | The body says 332 targeted scoring, installation and reflect compatibility tests passed after review [fact 4.1] | ran | INFERRED | [fact 4.1] |
-| The body gives the test command as a uv run pytest call over five test files with the flag -q [fact 4.2] | not known | not known | [fact 4.2] |
+| The body gives the test command as a uv run pytest call over five test files with the flag -q [fact 4.2] | not run | UNVERIFIED | [fact 4.2] |
 | The body says targeted pinned Ruff checks, the formatter check, whitespace checks and development-sync checks passed [fact 4.3] | ran | INFERRED | [fact 4.3] |
 | The body says all six current-head CI checks succeeded, including Python 3.10 and Test Summary [fact 4.4] | ran | INFERRED | [fact 4.4] |
 | The body says the installed helper ran in a real temporary directory outside the checkout and rejected missing or corrupt installed resources, as helper-level evidence only [fact 4.5] | ran | INFERRED | [fact 4.5] |

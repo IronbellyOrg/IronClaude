@@ -1,0 +1,32 @@
+pr951-incumbent.md 100 body lines
+pr951-variant-a.md 102 body lines
+pr951-variant-b.md 138 body lines
+pr951-variant-c.md 105 body lines
+small-incumbent.md 93 body lines
+small-variant-a.md 95 body lines
+small-variant-b.md 100 body lines
+small-variant-c.md 101 body lines
+large-incumbent.md 103 body lines
+large-variant-a.md 105 body lines
+large-variant-b.md 143 body lines
+large-variant-c.md 110 body lines
+as-merged reference and difference note written
+exit status: 0
+## validate.py
+checked 12 renderings plus the reference and the notes; FAILURES: 0
+exit status: 0
+## validate.py --selftest
+selftest CAUGHT: an added clause from the raw body (large-variant-a.md:29: text is not a quote of row 5.1: The body closes issue 142)
+selftest CAUGHT: a changed number (large-variant-a.md:23: text is not a quote of row 3.3: The area tests has 3 file)
+selftest CAUGHT: an untagged filled line (large-variant-a.md:29: filled text without a final [fact N.M] mark: Not applicab)
+selftest CAUGHT: a closing number that no row holds (large-variant-a.md:28: closing number 1424 not in row 5.1: Closes #1424 [fact 5.)
+selftest CAUGHT: a ticked line without a mark (large-variant-a.md:56: ticked template line without a mark)
+selftest CAUGHT: a clause after the quote (large-variant-a.md:29: text is not a quote of row 5.1: The body closes issue 142)
+selftest CAUGHT: a per-file number outside its row (large-variant-a.md:99: text is not a quote of row 3.1: per-file: 773 lines)
+selftest CAUGHT: a closing keyword in a sample whose sheet says the issue is not finished (pr951-incumbent.md:22: closing number 376 not in row 5.2: Closes #376 [fact 5.1])
+selftest CAUGHT: a variant C verification row with a bare not known result (large-variant-c.md:28: result and label not known/not known do not follow the ru)
+SELFTEST OK missed=0
+exit status: 0
+## count.py --selftest
+SELFTEST OK
+exit status: 0
