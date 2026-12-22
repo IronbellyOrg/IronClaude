@@ -1,0 +1,11 @@
+make sync-dev: exit 0
+make verify-sync: exit 0 (after removing a stale ignored copy of the retired skill_template.md from the dev mirror)
+focused tests (nine files): 2540 passed (all 28 items of test_issue_template_consistency.py)
+make lint: exit 0 (All checks passed!)
+full make test (run alone, in the background): = 3 failed, 46790 passed, 93 skipped, 8 xfailed in 4795.51s; exit 2
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/skills/test_release_testing_baselines.py::test_every_gh_line_is_repo_scoped_or_in_the_baseline
+fix: the baseline test failed because the edit of refs/prepare.md moved the auth-refresh line from 49 to 51; docs/testing/release/a6-baseline.md now says 51
+rerun of the three failed tests plus the whole baselines file: 34 passed
+the two mode-755 tests: the full-run log shows "assert 448 == 493" (mode 0o700 read at that moment); the script src/superclaude/hooks/scripts/ask-format-check.sh is tracked as 100755 and reads 755 now; no hook file is in the diff; not run on a clean copy of origin/integration (the plan's clause is not met and the notes say so)

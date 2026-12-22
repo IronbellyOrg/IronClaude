@@ -810,7 +810,9 @@ def test_every_claim_gate_after_wave_5_treats_prepare_without_pipeline_as_level_
 
 def test_write_any_issue_field_other_than_complexity_stays_in_both_files():
     for path in (SKILL, COMMANDS / "issue.md"):
-        assert "- Write any issue field other than Complexity.\n" in _text(path)
+        assert "- Write any issue field other than Complexity and Priority.\n" in _text(
+            path
+        )
 
 
 def test_skill_will_not_names_the_prepare_prohibitions():
@@ -1454,7 +1456,7 @@ def test_skill_md_states_the_create_rules_of_the_issue_type_and_field():
     for needle in (
         "create mode adds `--type <name>`",
         "gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>",
-        "Write any issue field other than Complexity.",
+        "Write any issue field other than Complexity and Priority.",
         "The wanted issue type is missing in the repo",
         "The Complexity field or its option is missing",
     ):
@@ -1465,11 +1467,32 @@ def test_skill_md_states_the_create_rules_of_the_issue_type_and_field():
 def test_command_and_skill_agree_on_the_new_create_boundaries():
     command = _text(COMMANDS / "issue.md")
     skill = _text(SKILL)
-    assert "Write any issue field other than Complexity." in command
-    assert "Write any issue field other than Complexity." in skill
+    assert "Write any issue field other than Complexity and Priority." in command
+    assert "Write any issue field other than Complexity and Priority." in skill
     assert "issue types, issue fields" in command
     assert "an issue type, an issue field" in skill
     assert "fixed set" not in command
+
+
+def test_create_ref_names_the_priority_step_and_its_helper_flags():
+    text = _text(REFS / "create.md")
+    step = text[text.index("6d.") :]
+    for flag in ("--no-assign", "--no-label", "--priority"):
+        assert flag in step.split("\n\n")[0]
+    assert text.index("6c.") < text.index("6d.") < text.index("\n7.")
+
+
+def test_labels_ref_holds_the_priority_field_section_and_the_check_line():
+    text = _text(REFS / "labels.md")
+    assert "## Priority field" in text
+    assert "priority check:" in text
+    assert "not set: field Priority" in text
+
+
+def test_command_and_skill_both_name_the_priority_issue_field():
+    for path in (COMMANDS / "issue.md", SKILL):
+        assert "Priority issue field" in _text(path)
+    assert "create step 6d" in _text(SKILL)
 
 
 HANDOFF_START = "Coordinator handoff for `--pipeline none`:"

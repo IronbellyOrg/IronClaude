@@ -40,6 +40,8 @@ STATUS_FIELD = "PVTSSF_status0001"
 PIPELINE_FIELD = "PVTSSF_pipeline001"
 ITEM = "PVTI_item0001"
 ITERATION_FIELD = "PVTIF_iteration01"
+PRIORITY_FIELD = "PVTSSF_priority001"
+PRIORITY_OPTIONS = ["Urgent", "High", "Medium", "Low"]
 TODAY = date(2026, 12, 16)
 """The date every test runs on, so no test reads the clock."""
 TWO_ITERATIONS = [  # Dec 1 to Dec 14, then Dec 15 to Dec 28
@@ -114,6 +116,9 @@ class World:
         self.iteration_field = True
         self.iterations = [dict(i) for i in TWO_ITERATIONS]
         self.iteration_id = None  # the item's current iteration
+        self.priority_project_field = True  # the Project has a Priority field
+        self.priority_project_options = list(PRIORITY_OPTIONS)
+        self.project_priority = None  # the item's current Project Priority
         self.permissions: dict[str, str] = {}  # collaborator login -> permission
         # any of: assignee, label, mutation (both fields), pipeline_mutation, status_mutation
         self.deny = set()
@@ -146,11 +151,24 @@ class World:
                     {"id": option_id("P_", o), "name": o} for o in self.pipeline_options
                 ],
             }
+        priority_field = None
+        if self.priority_project_field:
+            priority_field = {
+                "id": PRIORITY_FIELD,
+                "options": [
+                    {"id": option_id("PR_", o), "name": o}
+                    for o in self.priority_project_options
+                ],
+            }
         return {
             "id": item,
             "isArchived": archived,
+            "priority": {"name": self.project_priority}
+            if self.project_priority
+            else {},
             "project": {
                 "id": project,
+                "priorityField": priority_field,
                 "statusField": {
                     "id": STATUS_FIELD,
                     "options": [
@@ -296,6 +314,12 @@ class World:
             if "iteration_mutation" not in self.ignore:
                 self.iteration_id = variables["iterationId"]
             return 0, json.dumps({"data": {"updateProjectV2ItemFieldValue": {}}}), ""
+        if variables["fieldId"] == PRIORITY_FIELD:
+            if "priority_project_mutation" in self.deny:
+                return 1, "", "GraphQL: INSUFFICIENT_SCOPES"
+            if "priority_project_mutation" not in self.ignore:
+                self.project_priority = variables["optionId"][3:].replace("_", " ")
+            return 0, json.dumps({"data": {"updateProjectV2ItemFieldValue": {}}}), ""
         field = "status" if variables["fieldId"] == STATUS_FIELD else "pipeline"
         if self.deny & {"mutation", f"{field}_mutation"}:
             return 1, "", "GraphQL: INSUFFICIENT_SCOPES"
@@ -375,7 +399,12 @@ def check_mutations(world):
     for query, _ in world.mutations:
         assert query in (complete.MOVE_MUTATION, ip.ITERATION_MUTATION)
     fields = world.mutated_fields()
-    assert set(fields) <= {STATUS_FIELD, PIPELINE_FIELD, ITERATION_FIELD}
+    assert set(fields) <= {
+        STATUS_FIELD,
+        PIPELINE_FIELD,
+        ITERATION_FIELD,
+        PRIORITY_FIELD,
+    }
     for field in set(fields):
         assert fields.count(field) <= world.runs, fields
 
@@ -1148,6 +1177,11 @@ def test_a_closed_issue_gets_no_write_under_the_new_flags(tmp_path):
 # --- --complexity and --priority (issue 1267) ----------------------------------------------
 
 BOTH = ("--no-assign", "--no-label", "--complexity", "medium", "--priority", "high")
+CHECK_AGREE = (
+    "prepared: priority check: field High | project High | labels none"
+    " | body High: agree"
+)
+CREATE_MODE = ("--no-assign", "--no-label", "--priority", "high")
 
 
 def test_both_fields_go_in_one_post_and_are_read_back_by_option_name(tmp_path):
@@ -1157,6 +1191,8 @@ def test_both_fields_go_in_one_post_and_are_read_back_by_option_name(tmp_path):
     assert lines == [
         "prepared: field Complexity Medium",
         "prepared: field Priority High",
+        "prepared: Project Priority High",
+        CHECK_AGREE,
         "prepare: complete",
     ]
     (argv, body) = world.field_posts[0]
@@ -1186,6 +1222,8 @@ def test_a_second_run_finds_the_values_in_place_and_posts_nothing(tmp_path):
     assert lines == [
         "already: field Complexity Medium",
         "already: field Priority High",
+        "already: Project Priority High",
+        CHECK_AGREE,
         "prepare: complete",
     ]
     assert world.field_posts == []
@@ -1213,6 +1251,9 @@ def test_a_field_the_organization_lacks_is_reported_and_the_other_is_still_set(
     assert lines == [
         "prepared: field Complexity Medium",
         "not set: field Priority High: field not found in org",
+        "prepared: Project Priority High",
+        "not set: priority check: field unset | project High | labels none"
+        " | body High: mismatch (field)",
         "prepare: partial",
     ]
     assert world.field_posts[0][1]["issue_field_values"] == [
@@ -1283,6 +1324,7 @@ def test_a_closed_issue_gets_no_field_read_or_write(tmp_path):
     assert lines == [
         "not set: field Complexity Medium: issue is closed",
         "not set: field Priority High: issue is closed",
+        "not set: Project Priority High: issue is closed",
         "prepare: partial",
     ]
     assert world.field_calls() == []
@@ -1314,7 +1356,179 @@ def test_a_run_with_every_item_stays_inside_the_call_budget(tmp_path):
     assert lines[-1] == "prepare: complete"
     assert len(world.calls) <= ip.MAX_CALLS
     assert "prepared: field Priority High" in lines
+    assert "prepared: Project Priority High" in lines
+    assert CHECK_AGREE in lines
     assert "prepared: Iteration current (Sprint 2)" in lines
+
+
+# --- the Project Priority field and the priority check (issue 1301) ------------------------
+
+
+def priority_mutations(world):
+    return [v for _, v in world.mutations if v["fieldId"] == PRIORITY_FIELD]
+
+
+def test_project_priority_is_written_once_with_the_one_project_writer(tmp_path):
+    world = World()
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert code == 0
+    assert lines == [
+        "prepared: field Priority High",
+        "prepared: Project Priority High",
+        CHECK_AGREE,
+        "prepare: complete",
+    ]
+    ((query, variables),) = world.mutations
+    assert query == complete.MOVE_MUTATION
+    assert variables == {
+        "projectId": PROJECT,
+        "itemId": ITEM,
+        "fieldId": PRIORITY_FIELD,
+        "optionId": "PR_High",
+    }
+    assert world.project_priority == "High"
+
+
+def test_a_second_run_finds_the_project_priority_in_place_and_writes_nothing(tmp_path):
+    world = World()
+    run(world, tmp_path, *CREATE_MODE)
+    before = len(world.mutations)
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert lines == [
+        "already: field Priority High",
+        "already: Project Priority High",
+        CHECK_AGREE,
+        "prepare: complete",
+    ]
+    assert len(world.mutations) == before
+
+
+def test_the_create_mode_call_writes_no_assignee_label_status_pipeline_or_iteration(
+    tmp_path,
+):
+    world = World()
+    run(world, tmp_path, *CREATE_MODE)
+    assert world.issue_edits() == []
+    assert world.permission_reads() == []
+    assert world.mutated_fields() == [PRIORITY_FIELD]
+    assert [c for c in world.calls if c[:3] == ["gh", "label", "list"]] == []
+
+
+def test_an_issue_not_on_the_project_is_not_set_after_every_membership_read(tmp_path):
+    world = World(items=lambda read: [])
+    code, lines = run(world, tmp_path, *CREATE_MODE, reads=3)
+    assert "not set: Project Priority High: issue is not in the Project" in lines
+    assert world.item_reads == 3
+    assert priority_mutations(world) == []
+    assert (
+        "prepared: priority check: field High | project n/a | labels none"
+        " | body High: agree"
+    ) in lines
+    assert lines[-1] == "prepare: partial"
+
+
+def test_no_project_is_not_set_with_its_code(tmp_path):
+    world = World(projects=())
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: Project Priority High: project not resolved (no_project)" in lines
+    assert world.mutations == []
+
+
+def test_a_missing_project_field_or_option_is_reported_and_nothing_is_created(tmp_path):
+    world = World()
+    world.priority_project_field = False
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: Project Priority High: field not found" in lines
+    assert world.mutations == []
+    world = World()
+    world.priority_project_options = ["Urgent", "Low"]
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: Project Priority High: option not found" in lines
+    assert world.mutations == []
+
+
+def test_an_existing_project_value_is_kept_in_the_check_when_the_option_is_missing(
+    tmp_path,
+):
+    world = World()
+    world.priority_project_options = ["Urgent", "Low"]
+    world.project_priority = "Low"
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert (
+        "not set: priority check: field High | project Low | labels none"
+        " | body High: mismatch (project)"
+    ) in lines
+    assert lines[-1] == "prepare: partial"
+
+
+def test_a_denied_project_write_and_an_ignored_one_are_reported(tmp_path):
+    world = World()
+    world.deny = {"priority_project_mutation"}
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert (
+        "not set: Project Priority High: write denied (GraphQL: INSUFFICIENT_SCOPES)"
+        in lines
+    )
+    assert world.project_priority is None
+    world = World()
+    world.ignore = {"priority_project_mutation"}
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: Project Priority High: not applied after write" in lines
+    assert lines[-1] == "prepare: partial"
+
+
+def test_a_priority_label_that_differs_is_a_mismatch_and_is_never_written(tmp_path):
+    world = World(labels=["priority: low"])
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert (
+        "not set: priority check: field High | project High | labels low"
+        " | body High: mismatch (labels)"
+    ) in lines
+    assert lines[-1] == "prepare: partial"
+    assert world.labels == ["priority: low"]
+    assert world.issue_edits() == []
+
+
+def test_a_priority_label_that_agrees_is_part_of_an_agreeing_check(tmp_path):
+    world = World(labels=["Priority/High", "bug"])
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert (
+        "prepared: priority check: field High | project High | labels high"
+        " | body High: agree"
+    ) in lines
+    assert lines[-1] == "prepare: complete"
+
+
+def test_an_ignored_field_write_is_a_field_mismatch_and_the_run_is_partial(tmp_path):
+    world = World()
+    world.ignore = {"field_write"}
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: field Priority High: not applied after write" in lines
+    assert (
+        "not set: priority check: field unset | project High | labels none"
+        " | body High: mismatch (field)"
+    ) in lines
+    assert lines[-1] == "prepare: partial"
+
+
+def test_the_json_out_carries_the_priority_rows(tmp_path):
+    world = World()
+    out = tmp_path / "priority.json"
+    run(world, tmp_path, *CREATE_MODE, "--out", str(out))
+    items = {row["item"]: row for row in json.loads(out.read_text())["items"]}
+    assert items["Project Priority"]["state"] == "prepared"
+    assert items["Priority check"]["state"] == "prepared"
+    assert items["Priority check"]["detail"].endswith("body High: agree")
+
+
+def test_a_run_without_priority_prints_no_project_priority_or_check_line(tmp_path):
+    world = World()
+    code, lines = run(
+        world, tmp_path, "--no-assign", "--no-label", "--complexity", "medium"
+    )
+    assert lines == ["prepared: field Complexity Medium", "prepare: complete"]
+    assert not [line for line in lines if "Project Priority" in line or "check" in line]
+    assert priority_mutations(world) == []
 
 
 # --- --iteration current (issue 1267) ----------------------------------------------------
@@ -1472,6 +1686,11 @@ def test_the_items_query_reads_status_and_pipeline_as_the_watcher_does():
         phrase = f'fieldValueByName(name: "{name}")'
         assert phrase in github.PROJECT_ITEMS_QUERY
         assert phrase in ip.ITEMS_QUERY
+
+
+def test_the_items_query_reads_the_project_priority_field_and_value():
+    for text in ('fieldValueByName(name: "Priority")', 'field(name: "Priority")'):
+        assert text in ip.ITEMS_QUERY
 
 
 def test_the_iteration_mutation_is_the_project_writer_with_an_iteration_id():
