@@ -522,3 +522,27 @@ def test_prepare_boundaries_keep_every_old_will_not_line():
         "set Status or Pipeline on an approved issue",
     ):
         assert phrase in will_not
+
+
+def test_create_names_the_trigger_label_while_prepare_boundaries_stay():
+    text = _text()
+    bullet = next(
+        ln
+        for ln in text.splitlines()
+        if ln.startswith("- `--create` turns a description")
+    )
+    assert "`issue-watch:trigger`" in bullet
+    will = text.split("**Will:**", 1)[1].split("**Will Not:**", 1)[0]
+    create_line = next(
+        ln
+        for ln in will.splitlines()
+        if ln.startswith("- On create: set the issue type")
+    )
+    assert "`issue-watch:trigger`" in create_line
+    assert "apply only the mode label" not in text
+    assert (
+        "- With `--prepare`: assign the issue, apply the watcher's trigger label"
+        in will
+    )
+    will_not = text.split("**Will Not:**", 1)[1].split("## Activation", 1)[0]
+    assert "write the `Approved` field, record a grant row or any approval" in will_not

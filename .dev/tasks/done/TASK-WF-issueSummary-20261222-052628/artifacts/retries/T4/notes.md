@@ -1,0 +1,3 @@
+2916ed4e68d62a4f5b9779d54d35eaf32a598cbd
+A1 r1-1 F1.2 note artifacts/t4-fail-before.log:1 ac=T4.AC1 amiss:n,false:n,harm:n,constraint:n the fail-before copy was built from HEAD (75529f1ef, a parent of origin/integration d865ad2fc) with the five edited source files reverted to HEAD, not from an export of origin/integration; the five files are unchanged between the two (no diff), so the result is the same
+A1 note the review prompt files of tasks 2 to 4 were passed to the reviewer as a pointer to the saved prompt file (the reviewer read it with the Read tool); the prompt of task 1 was pasted, with one extra line naming the repository root

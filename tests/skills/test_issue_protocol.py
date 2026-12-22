@@ -1290,6 +1290,66 @@ def test_labels_md_has_no_area_or_complexity_label_and_creates_only_the_mode_lab
     assert re.findall(r'gh label create "([^"]+)"', text) == ["bug", "enhancement"]
 
 
+TRIGGER_LABEL = "issue-watch:trigger"
+
+
+def _create_step(prefix: str) -> str:
+    return next(
+        ln for ln in _text(REFS / "create.md").splitlines() if ln.startswith(prefix)
+    )
+
+
+def test_create_requests_the_mode_and_trigger_labels_without_prepare():
+    step = _create_step("1. Labels")
+    for needle in ("`enhancement`", "`bug`", f"`{TRIGGER_LABEL}`"):
+        assert needle in step, needle
+    assert "whether or not `--prepare` was typed" in step
+    assert "grants no assignment, Status, Pipeline or approval" in step
+    assert "never created" in step
+    assert "never stops the issue from being created" in step
+    create = _create_step("3. `gh issue create")
+    assert f'--label "<mode label>" --label "{TRIGGER_LABEL}"' in create
+    assert '--type "<name>"' in create
+
+
+def test_missing_trigger_label_is_reported_never_created_and_keeps_the_issue():
+    text = _text(REFS / "labels.md")
+    section = text.split("## Trigger label", 1)[1].split("\n## ", 1)[0]
+    assert TRIGGER_LABEL in section
+    assert "with or without `--prepare`" in section
+    assert f"not applied: label missing in repo: {TRIGGER_LABEL}" in section
+    assert "the issue is still created" in section
+    assert "never by this skill" in section
+    run_time = text.split("## At run time", 1)[1]
+    assert TRIGGER_LABEL in run_time.splitlines()[2]
+    assert "holds exactly 200 labels (the cap)" in run_time.splitlines()[2]
+    assert '--search "<name>"' in run_time.splitlines()[2]
+    assert (
+        "only when a returned name equals `<name>` exactly" in run_time.splitlines()[2]
+    )
+    assert f'gh label create "{TRIGGER_LABEL}"' not in text
+
+
+def test_default_creation_leaves_assignment_status_pipeline_and_approval_to_prepare():
+    assert (
+        "only `--prepare` assigns the issue or sets Status or Pipeline"
+        in _create_step("6b. Prepare")
+    )
+    prepare = _text(REFS / "prepare.md")
+    when = prepare.split("## When it runs", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "The default path never runs the helper's assignee, Status or Pipeline" in when
+    )
+    never = prepare.split("## Never", 1)[1]
+    assert "never write the `Approved` field, never record a grant row" in never
+    skill = _text(SKILL)
+    assert "no self-assignment except with `--prepare` (B6)" in skill
+    assert (
+        "`labels_applied` and `labels_missing` cover the mode label and, in create "
+        "mode, the trigger label" in skill
+    )
+
+
 def test_field_value_write_is_a_post_and_no_file_uses_a_put():
     post = "gh api -X POST repos/<R>/issues/<N>/issue-field-values --input"
     for path in (SKILL, REFS / "create.md", REFS / "labels.md"):
