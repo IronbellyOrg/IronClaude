@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 1064 lines; full copy: git show e133ffb4513b:.dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-2.md -->
 # Reviewer brief 2: qa
 
 Persona: qa
@@ -223,140 +224,9 @@ The closure blockers are carried as work the plan must deliver, so that a later 
 ````
 
 ### src/superclaude/pr_submit/fsm.py:630-690
-
-````python
-        return False
-    return not parsed.get("refusals")
-
-
-_SHA40 = re.compile(r"[0-9a-fA-F]{40}")
-_BAD_BRANCH_NAMES = ("", "null", "HEAD")
-
-
-def pr_branch_ok(
-    local_branch: str | None,
-    head_ref_name: str | None,
-    cross_repo: bool | None,
-    *,
-    allow_cross_repo: bool = False,
-) -> bool:
-    """Whether the local branch is exactly the PR's head branch (head binding, Wave 0).
-
-    Exact equality, like ``origin_ok``'s boundary anchor: no prefix, path or case
-    folding, so ``fix/a`` never matches ``fix/a/b`` or ``refs/heads/fix/a``. Fails
-    closed on a missing, ``"null"`` or detached (``"HEAD"``) name. ``cross_repo`` must
-    be a real bool: ``False`` passes; ``True`` (a head on a fork) passes only with
-    ``allow_cross_repo`` (the SKILL allows it below L3, where nothing is pushed); ``None``
-    fails. Core-pure: a pure string check (the SKILL runs the remote query and passes
-    its result here).
-    """
-    for name in (local_branch, head_ref_name):
-        if not isinstance(name, str) or name in _BAD_BRANCH_NAMES:
-            return False
-    if local_branch != head_ref_name:
-        return False
-    if cross_repo is False:
-        return True
-    return allow_cross_repo is True and cross_repo is True
-
-
-def pr_head_ok(
-    local_branch: str | None,
-    local_sha: str | None,
-    head_ref_name: str | None,
-    head_ref_oid: str | None,
-    cross_repo: bool | None,
-    *,
-    allow_cross_repo: bool = False,
-) -> bool:
-    """Whether the checkout is bound to the PR head: ``pr_branch_ok`` plus equal commit ids.
-
-    Both ids must be full 40-hex strings (short, empty or ``"null"`` ids fail closed);
-    the comparison ignores case. At Wave 0 ``local_sha`` is the local HEAD; before a
-    push it is the stored pre-push SHA, never the local HEAD (that is the new fix
-    commit). Core-pure: a pure string check.
-    """
-    if not pr_branch_ok(
-        local_branch, head_ref_name, cross_repo, allow_cross_repo=allow_cross_repo
-    ):
-        return False
-    if not isinstance(local_sha, str) or not isinstance(head_ref_oid, str):
-        return False
-    if not (_SHA40.fullmatch(local_sha) and _SHA40.fullmatch(head_ref_oid)):
-        return False
-    return local_sha.lower() == head_ref_oid.lower()
-
-````
-
+[trimmed: 65 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 169-233]
 ### src/superclaude/pr_submit/conflicts.py:119-182
-
-````python
-
-# Every reason conflict_action can return, in any row (design section 4.4, section 9).
-REPORT_REASONS: frozenset[str] = frozenset(
-    {
-        # report-only reasons (no halt by themselves)
-        "no_conflict",
-        "behind_only",
-        "blocked",
-        "tier1_planned",
-        "tier2_planned",
-        "tier2_report_only",
-        "tier1_deferred",
-        "tier1_proposed",
-        "tier1_l2_preserved",
-        "tier1_local",
-        "tier1_sync",
-        "tier2_merge",
-        "no_round_budget",
-        "l0",
-        "tier1_l1_preserved",
-        # router return values that halt on some rows
-        "tier_above_cap",
-        "conflict_tier3",
-        "probe_failed",
-        "merge_tree_unsupported",
-        "github_disagrees",
-        "sync_cap",
-        "late_conflict",
-        "router_unreachable",
-    }
-)
-# Every reason ever written to terminal_halted by a conflict path (design section 9).
-HALT_REASONS: frozenset[str] = frozenset(
-    {
-        "foreign_op_in_progress",
-        "conflict_tier3",
-        "late_conflict",
-        "tier_above_cap",
-        "github_disagrees",
-        "probe_failed",
-        "merge_tree_unsupported",
-        "sync_cap",
-        "merge_preflight_dirty",
-        "sync_foreign_operation",
-        "sync_merge_failed",
-        "sync_marker_left",
-        "sync_unmerged_left",
-        "sync_staged_unexpected",
-        "sync_commit_failed",
-        "sync_head_mismatch",
-        "sync_range_mismatch",
-        "sync_base_moved",
-        "sync_tier3",
-        "sync_validation_failed",
-        "push_rejected",
-        "push_failed",
-        "resume_unrepresentable",
-        "router_unreachable",
-    }
-)
-# The two sets overlap by design: a reason is reported at one hook or ordinal and halts at
-# another. The intersection is exactly {"tier_above_cap", "conflict_tier3", "probe_failed",
-# "merge_tree_unsupported", "github_disagrees", "sync_cap", "late_conflict", "router_unreachable"},
-# pinned by a test so a new reason must be placed deliberately.
-````
-
+[trimmed: 68 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 235-302]
 ### src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:338-340
 
 ````markdown
@@ -391,54 +261,7 @@ HALT_REASONS: frozenset[str] = frozenset(
 The impact advisory of VG-1 is not invoked for conflict cycles.
 
 ## 7. Publish
-
-Steps 10 to 12. This is the Wave 6 pre-push head guard with three deltas, in this order: head, parent, base ancestry (X-009).
-
-**Step 10(a). Head re-read.** The head re-read compares the stored `pre_push_sha`, never the local HEAD (which is now the merge commit):
-
-```bash
-gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository
-```
-
-Require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCrossRepository)` and `headRefName == HEAD_BRANCH`. Failure: `sync_head_mismatch`.
-
-**Step 10(b). Parents.** Drop the first id (the commit itself) and require `merge_parent_ok(<parents>, pre_push_sha, base_sha)` in place of `push_parent_ok`. Failure: `sync_range_mismatch`.
-
-```bash
-git rev-list --parents -n 1 <target_sha>
-```
-
-**Step 10(c). Base ancestry.** The recorded base tip must still be on the base branch. Failure: `sync_base_moved`.
-
-```bash
-git fetch origin <base>
-git merge-base --is-ancestor <base_sha> origin/<base>
-```
-
-Every step 10 failure: nothing pushed, no push record, and the local merge commit is named so the operator can push or drop it. Before the first conflict push of the run, read the repository's merge settings once and print one advisory line (for example: merge commits are not allowed, so a squash or rebase merge of this PR flattens the merge commit); never halt on it (OQ-32):
-
-```bash
-gh repo view "$REPO" --json mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed
-```
-
-**Step 11. The deterministic core DECIDES.** `decision := evaluate_sync_decision(monitor_ordinal=..., validation_status=..., tier=..., conflict_max_tier=..., halt_reason=None, prior_conflict_cycles=..., round_counter=..., max_rounds=...)`. Blocked (`decision.authorized` false) means `sync_fail_state(decision)` and nothing is pushed: `predicate_4_under_cap` false is `sync_cap` (s4); `predicate_1_ordinal` or `predicate_2_validated` false is report-only (s1, s2); `predicate_3_tier_allowed` false is `HALT_HUMAN` (s3). Commit-scoped check evidence for the replaced head and the base tip:
-
-```bash
-scripts/poll-ci-checks.sh --evidence-sha <pre_push_sha> --repo "$REPO"
-scripts/poll-ci-checks.sh --evidence-sha <base_sha> --repo "$REPO"
-```
-
-Each prints `{"evidence_sha": "<sha>", "evidence_checks": <n>, "source": "ci"}` with `n = -1` on a failed or unparsable read; an exit 2 passes `None`. Both count as having checks (fail closed). Then `expect_checks := expect_checks_after_push(checks_seen_this_run=..., pre_push_evidence=<n for pre_push_sha>, base_evidence=<n for base_sha>)` and `build_push_triad(..., decision=decision, push_kind=<"sync" or "merge">, base_sha=base_sha, review_terminal=<the cycle's review_terminal, sync only>, expect_checks=expect_checks)`. Append `push_decision`, then `push_initiated` (fsynced before the push), keyed on the unchanged pre-push key `push:<run_id>:<cycle_id>:<pre_push_sha>:<target_branch>`.
-
-**Step 12. Push.** Origin only, to the PR head branch only, never the default or a protected branch, never forced:
-
-```bash
-git push origin <target_sha>:<HEAD_BRANCH>
-```
-
-- **Exit 0:** append `push_completed`, then `pre_push_sha := target_sha`. Read the merge state once and print a reason line when it is `BLOCKED`:
-````
-
+[trimmed: 48 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 337-384]
 ### src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md:280-306
 
 ````markdown
@@ -556,87 +379,9 @@ _CATEGORY_RE = re.compile(
 ````
 
 ### tests/pr_submit/test_static_grep.py:107-147
-
-````python
-def _repo_scoped(line: str) -> bool:
-    """A gh command line is repo-scoped if it pins a whole-token ``--repo``, is a
-    ``gh api`` call carrying a ``repos/<owner/repo>/`` path or ``graphql``, or IS the
-    ``gh repo view`` resolution idiom.
-
-    This is the generalized safety property: the prior implementation required the
-    literal fork slug, but the repo is now RESOLVED at runtime — so "scoped" means the
-    call carries an explicit repo reference (computed, not bare), never a hardcoded
-    owner/repo. A bare `gh pr`/`gh api` with none of these would silently default onto
-    an upstream parent → the defect.
-
-    The match is structure-anchored, NOT a loose substring (D3 hardening): a trailing
-    ``#`` comment is stripped first (so ``gh pr create … # see repos/docs`` does NOT
-    pass), ``--repo`` is matched as a whole token (so ``--reposcope`` does NOT pass), and
-    ``repos/``/``graphql`` only count when they ride on an actual ``gh api`` command (so
-    an incidental ``# graphql`` mention does NOT pass). These three holes were real
-    bypasses of the prior unanchored ``in``-substring predicate.
-    """
-    code = re.sub(r"\s+#.*$", "", line)  # strip a trailing shell / markdown comment
-    if re.search(r"--repo\b", code):  # whole-token --repo (gh pr / gh repo)
-        return True
-    if _REPO_RESOLVE.search(code) is not None:  # the `gh repo view` resolution idiom
-        return True
-    # repos/ path or graphql must be on an actual `gh api` invocation, not anywhere.
-    if re.search(r"\bgh\s+api\b", code) and ("repos/" in code or "graphql" in code):
-        return True
-    return False
-
-
-def test_tn50_core_pure_no_gh_git_tokens():
-    """T-N50: the core-pure file set contains ZERO `gh`/`git` tokens (NFR-6 / AC-9)."""
-    token = re.compile(r"\bgh\b|\bgit\b")
-    offenders: list[str] = []
-    for path in CORE_PURE_FILES:
-        assert path.exists(), f"core-pure file missing: {path}"
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if token.search(line):
-                offenders.append(
-                    f"{path.relative_to(REPO_ROOT)}:{lineno}: {line.strip()}"
-                )
-    assert not offenders, "gh/git tokens in core-pure files:\n" + "\n".join(offenders)
-````
-
+[trimmed: 45 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 502-546]
 ### tests/pr_submit/test_static_grep.py:668-698
-
-````python
-    assert "reason `pr_head_mismatch`; nothing pushed; do NOT close the PR" in text
-
-    wave6 = text[text.index("- **Wave 6 (L3 only):**") :]
-    wave6 = wave6[: wave6.index("\n- **Wave 6b")]
-    guard = wave6.index("Pre-push head guard, before `push_decision`")
-    assert guard < wave6.index("The deterministic core DECIDES")
-    assert "pr_head_ok(<local branch>, pre_push_sha," in wave6
-    assert "never local HEAD" in wave6
-    assert "target_branch := HEAD_BRANCH" in wave6
-    assert "then set `pre_push_sha := target_sha`" in wave6
-    # The push carries only the cycle's fix commit: the parent check is part of the
-    # guard, after the head check and before `push_decision`.
-    parent = wave6.index("push_parent_ok(<parents>, pre_push_sha)")
-    assert wave6.index("pr_head_ok(<local branch>, pre_push_sha,") < parent
-    assert parent < wave6.index("The deterministic core DECIDES")
-    assert "`terminal_halted` (reason `push_range_mismatch`)" in wave6
-    assert (
-        "| The commit to push is not exactly one commit on top of the PR head" in text
-    )
-    assert "after Branch A, the guard's parent check stops the next push" in text
-    # One fix commit per cycle, made before the guard; the head check's own failure
-    # handling comes before the parent check; a zero-edit cycle skips the parent check.
-    fix_commit = wave6.index("**Fix commit:**")
-    assert fix_commit < wave6.index("Pre-push head guard, before `push_decision`")
-    assert "commit all of them as exactly one commit" in wave6
-    assert wave6.index("(reason `pr_head_mismatch`)") < parent
-    assert (
-        "Next, when the cycle applied edits (a zero-edit cycle has no fix commit"
-        in wave6
-    )
-
-````
-
+[trimmed: 35 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 548-582]
 ### tests/pr_submit/test_conflict_sync_protocol.py:160-172
 
 ````python
@@ -707,56 +452,7 @@ def test_spec_byte_identical_fragments_survive():
 ````
 
 ### tests/pr_submit/test_merge_guard_protocol.py:645-690
-
-````python
-    block = next(f for f in fences if "\nWave 0:" in f).split("```", 1)[0].splitlines()
-    guard = [i for i, line in enumerate(block) if line.startswith("Wave 0d:")]
-    wave1 = [i for i, line in enumerate(block) if line.startswith("Wave 1:")]
-    assert len(guard) == 1 and len(wave1) == 1 and guard[0] < wave1[0]
-    assert "refs/merge-guard.md" in block[guard[0]] and "--resume" in block[guard[0]]
-
-
-def test_the_new_skill_lines_name_no_gh_write_no_python_and_no_second_ref_rule():
-    text = _skill()
-    new = [
-        line
-        for line in text.splitlines()
-        if "merge-guard" in line or "merge_guard" in line
-    ]
-    assert len(new) >= 4
-    for line in new:
-        assert "gh pr" not in line and "gh api" not in line, line
-        assert "evidence-validator" not in line and "conflict-intent.md" not in line, (
-            line
-        )
-    assert text.count("```python") == 1
-    assert "src/superclaude" not in text
-
-
-# --- the Wave 3, Wave 6 and Wave 8 guard bullets and the state-machine overlay ----
-
-STATE_MACHINE = SKILL_DIR / "refs" / "state-machine.md"
-GATE = "(L3 with `--merge-guard draft` only)"
-# Literal starts of the two sentences this plan must leave byte-identical (the "Pinned
-# literal starts" of the pre-build record); compared as constants, not with git history.
-S5A_START = (
-    "**S5a re-trigger (FR-8):** load `refs/review-retrigger.md`; a push does NOT "
-    "auto-trigger a re-review by either bot — AFTER resolve, and ONLY when this cycle "
-    "applied edits (`applied_edits > 0`) or is a Tier 2 merge cycle (push kind `merge`; "
-    "`superclaude.pr_submit.fsm.should_retrigger`), post **one re-trigger comment per "
-    "present reviewer** BEFORE re-entering the S5 poll:"
-)
-PREPUSH_SENTENCE = (
-    "**Pre-push head guard, before `push_decision`:** re-read "
-    '`gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` '
-    "and require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, "
-    "isCrossRepository)` and `headRefName == HEAD_BRANCH`."
-)
-WAVE6_LINE_START = "- **Wave 6 (L3 only):**"
-
-
-````
-
+[trimmed: 50 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 653-702]
 ### tests/pr_submit/test_merge_guard_protocol.py:845-860
 
 ````python
@@ -779,76 +475,7 @@ def test_the_state_machine_overlay_says_guard_phases_are_folded_values():
 ````
 
 ### tests/pr_submit/test_merge_guard_scenarios.py:55-120
-
-````python
-class Guarded:
-    """One run of the guard protocol over the fake PR."""
-
-    def __init__(
-        self,
-        tmp_path,
-        gh,
-        *,
-        mode=mg.GuardMode.DRAFT,
-        ordinal=3,
-        name="run",
-        is_draft=False,
-        state="OPEN",
-        reviewers=("augment",),
-        timeout=1800,
-    ):
-        self.gh = gh
-        self.mode = mode
-        self.ordinal = ordinal
-        self.reviewers = tuple(reviewers)  # the CONFIGURED review streams
-        self.timeout = timeout  # seconds: the absolute post-ready deadline
-        self.last_ready = None  # the JSON answer of the last ready call
-        self.script_calls = []  # the arguments of every set-draft-state.sh call
-        self.log = RunLog(PR, tmp_path / name)
-        self.run_id = "run-1"
-        self.state = state
-        self.head = HEAD
-        self.transitions = 0
-        self.auto_merge = False  # whether the fake PR has auto-merge armed
-        self.sleeps = []  # backoff delays the driver would have slept, in seconds
-        self.sync(is_draft=is_draft)  # every run starts from its own fake PR
-        self.mark = len(gh.calls())
-
-    # --- the fake PR ---------------------------------------------------------
-    def sync(self, is_draft=None):
-        self.gh.configure(
-            state=self.state,
-            is_draft=self.gh.is_draft() if is_draft is None else is_draft,
-            head=self.head,
-            auto_merge=self.auto_merge,
-            transitions=self.transitions,
-        )
-
-    def calls(self):
-        """The fake-``gh`` calls made since this run started."""
-        return self.gh.calls()[self.mark :]
-
-    def ready_calls(self):
-        """The calls that mark the PR ready: ``pr ready`` without ``--undo``."""
-        return [
-            c for c in self.calls() if c.startswith("pr ready") and "--undo" not in c
-        ]
-
-    def person_toggles(self, to_draft: bool):
-        """Someone else flips the draft state: the timeline gains an event."""
-        self.transitions += 1
-        self.sync(is_draft=to_draft)
-
-    # --- reading -------------------------------------------------------------
-    def script(self, *args):
-        """Run ``set-draft-state.sh`` (``--expect-head`` and the rest pass straight through)."""
-        self.script_calls.append(args)
-        return self.gh.run("--pr", str(PR), "--repo", REPO, *args)
-
-    @property
-    def active(self):
-````
-
+[trimmed: 70 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 725-794]
 ### tests/pr_submit/test_merge_guard_scenarios.py:285-300
 
 ````python
@@ -871,56 +498,7 @@ class Guarded:
 ````
 
 ### tests/pr_submit/test_conflict_scripts.py:155-200
-
-````python
-    def gh_call_lines(self) -> list[str]:
-        if not self.gh_calls.exists():
-            return []
-        return self.gh_calls.read_text(encoding="utf-8").splitlines()
-
-
-def make_repos(tmp_path: Path, base_files: dict[str, bytes | str] | None = None):
-    """Create `origin.git` (bare), a `seed` clone on `main` and a `work` clone with
-    the PR branch `pr` checked out, plus a `gh` stub on PATH that records calls and
-    serves canned JSON."""
-    home = tmp_path / "home"
-    home.mkdir()
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    gh_calls = tmp_path / "gh-calls.log"
-    gh = bin_dir / "gh"
-    gh.write_text(
-        "#!/usr/bin/env bash\n"
-        f"printf '%s\\n' \"$*\" >> '{gh_calls}'\n"
-        "printf '{}\\n'\n",
-        encoding="utf-8",
-    )
-    gh.chmod(0o755)
-    env = _base_env(home)
-    env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
-    repos = Repos(
-        root=tmp_path,
-        origin=tmp_path / "origin.git",
-        seed=tmp_path / "seed",
-        work=tmp_path / "work",
-        bin_dir=bin_dir,
-        gh_calls=gh_calls,
-        env=env,
-    )
-    repos.git(tmp_path, "init", "-q", "--bare", "-b", "main", str(repos.origin))
-    repos.git(tmp_path, "init", "-q", "-b", "main", str(repos.seed))
-    repos.git(repos.seed, "remote", "add", "origin", str(repos.origin))
-    repos.commit(
-        repos.seed,
-        base_files or {"README.md": "readme\n", "f.txt": "line1\nline2\nline3\n"},
-        "base",
-    )
-    repos.git(repos.seed, "push", "-q", "origin", "main:main")
-    repos.git(tmp_path, "clone", "-q", str(repos.origin), str(repos.work))
-    repos.git(repos.work, "checkout", "-q", "-b", "pr")
-    return repos
-````
-
+[trimmed: 50 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/reviewer-briefs/reviewer-1.md lines 817-866]
 ### tests/pr_submit/test_conflicts_core.py:1300-1316
 
 ````python
@@ -946,105 +524,7 @@ def test_report_and_halt_reasons_overlap_in_exactly_eight():
 ### .dev/reflect/pre-remediationSourc-20261220234450/artifacts/coverage-matrix.yaml:1-99
 
 ````yaml
-input_tree_sha256: 1cb99d1bcc43b22aaa6bb182a7b065bc93f73ae341f47639b8fd21fccab0497e
-tasklist_sha256: 51843e1a58403790018d07532e35cbe9ce014a43ad7dac0745cc3e631aaac383
-spec_sha256: b246fd2e94ff3909706430bca00c93a29086e6b3220b3c23d8aa333737f25f20
-parsed_count: 2
-inferred_count: 21
-coverage_pct: 0.0
-coverage_pct_union: 0.6522
-coverage_degraded: parsed-sparse
-unmapped_requirements: ['REQ-1153001', 'REQ-1153002']
-unmapped_requirements_union: ['REQ-1153001', 'REQ-1153002', 'INF-002', 'INF-005', 'INF-006', 'INF-019', 'INF-020', 'INF-021']
-S_dev_density: 0.3478
-matrix:
-  - id: REQ-1153001  source: parsed  spec_line: 26  method: none  matched: []  best_ratio: None  best_task: None
-  - id: REQ-1153002  source: parsed  spec_line: 27  method: none  matched: []  best_ratio: None  best_task: None
-  - id: INF-001  source: inferred  spec_line: 28  method: containment  matched: ['Task 1']  best_ratio: 0.7879  best_task: Task 1
-  - id: INF-002  source: inferred  spec_line: 29  method: none  matched: []  best_ratio: 0.4737  best_task: Task 3
-  - id: INF-003  source: inferred  spec_line: 30  method: containment  matched: ['Task 3']  best_ratio: 0.6818  best_task: Task 3
-  - id: INF-004  source: inferred  spec_line: 31  method: containment  matched: ['Task 5']  best_ratio: 0.6923  best_task: Task 5
-  - id: INF-005  source: inferred  spec_line: 32  method: none  matched: []  best_ratio: 0.25  best_task: Task 4
-  - id: INF-006  source: inferred  spec_line: 33  method: none  matched: []  best_ratio: 0.2  best_task: Task 2
-  - id: INF-007  source: inferred  spec_line: 11  method: containment  matched: ['Task 1']  best_ratio: 0.9259  best_task: Task 1
-  - id: INF-008  source: inferred  spec_line: 12  method: containment  matched: ['Task 2']  best_ratio: 1.0  best_task: Task 2
-  - id: INF-009  source: inferred  spec_line: 13  method: containment  matched: ['Task 3']  best_ratio: 0.954  best_task: Task 3
-  - id: INF-010  source: inferred  spec_line: 14  method: containment  matched: ['Task 4']  best_ratio: 0.9762  best_task: Task 4
-  - id: INF-011  source: inferred  spec_line: 15  method: containment  matched: ['Task 5']  best_ratio: 0.9615  best_task: Task 5
-  - id: INF-012  source: inferred  spec_line: 16  method: containment  matched: ['Task 5']  best_ratio: 1.0  best_task: Task 5
-  - id: INF-013  source: inferred  spec_line: 17  method: containment  matched: ['Task 5']  best_ratio: 1.0  best_task: Task 5
-  - id: INF-014  source: inferred  spec_line: 18  method: containment  matched: ['Task 3']  best_ratio: 0.875  best_task: Task 3
-  - id: INF-015  source: inferred  spec_line: 19  method: containment  matched: ['Task 1']  best_ratio: 0.9474  best_task: Task 1
-  - id: INF-016  source: inferred  spec_line: 20  method: containment  matched: ['Task 7']  best_ratio: 0.8421  best_task: Task 7
-  - id: INF-017  source: inferred  spec_line: 21  method: containment  matched: ['Task 6']  best_ratio: 0.9375  best_task: Task 6
-  - id: INF-018  source: inferred  spec_line: 22  method: containment  matched: ['Task 4']  best_ratio: 0.6923  best_task: Task 4
-  - id: INF-019  source: inferred  spec_line: 54  method: none  matched: []  best_ratio: 0.5897  best_task: Task 7
-  - id: INF-020  source: inferred  spec_line: 55  method: none  matched: []  best_ratio: 0.5217  best_task: Task 7
-  - id: INF-021  source: inferred  spec_line: 56  method: none  matched: []  best_ratio: 0.1053  best_task: Task 3
-inferred_rows:
-  - id: INF-001
-    citation: source.md:28
-    quote: "The pure helper test shows that pr_head_ok is True for the merged pull request with a deleted branch while pr_open_ok is False, and that a decoy ref refs/heads/refs/heads/branch, a refs/tags line, a short commit id, a space instead of a tab, an empty read and a state of CLOSED, open, null or None are all False"
-  - id: INF-002
-    citation: source.md:29
-    quote: "No sentence pinned by tests/pr_submit/test_merge_guard_protocol.py (lines 682-687 and 849-857) is edited, and the existing suites tests/pr_submit, tests/skills/test_worker_contract.py and tests/skills/test_post_release_resolve.py keep passing"
-  - id: INF-003
-    citation: source.md:30
-    quote: "The helper and every new line of fsm.py and refs/state-machine.md contain no gh or git word (tests/pr_submit/test_static_grep.py lines 136-147), and every new gh command keeps --repo \"$REPO\""
-  - id: INF-004
-    citation: source.md:31
-    quote: "Run make sync-dev then make verify-sync; stage only src/ files, docs and tests, never anything under .claude/"
-  - id: INF-005
-    citation: source.md:32
-    quote: "The change is limited to the files listed under Files"
-  - id: INF-006
-    citation: source.md:33
-    quote: "No new lint or type errors introduced"
-  - id: INF-007
-    citation: source.md:11
-    quote: "src/superclaude/pr_submit/fsm.py: add the pure helper pr_open_ok(state, head_branch, remote_refs) after pr_head_ok; it returns True only when the stripped state equals OPEN, the head branch is a real name (not empty, null or HEAD), and some line of the printed ls-remote output splits on the tab into a full 40-hex commit id and a ref exactly equal to refs/heads/ plus the branch; it compares by equality, never by pattern; its text, docstring included, contains no gh or git word"
-  - id: INF-008
-    citation: source.md:12
-    quote: "src/superclaude/pr_submit/conflicts.py: add pr_not_open to HALT_REASONS"
-  - id: INF-009
-    citation: source.md:13
-    quote: "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md: add one new bullet on its own line right after the Wave 6 line, titled so that neither the title nor the body contains merge-guard, merge_guard or merge guard; it runs immediately before push_decision, after the head and parent checks, for the Wave 6 fix push, the Branch B crash re-drive and the Wave 8 CI repair push; it reads the PR state word with gh pr view <N> --repo \"$REPO\" --json state -q .state and the head branch with ls-remote origin \"refs/heads/$HEAD_BRANCH\" (with git -C \"$WT\" under --worktree), using neither the deprecated heads option nor the exit-code option; it requires pr_open_ok; on False or an unreadable read it appends terminal_halted with reason pr_not_open plus pr_state and remote_branch, pushes nothing, writes no push record and names the local commit; a zero-edit cycle skips it; also add one row to the Error Handling table"
-  - id: INF-010
-    citation: source.md:14
-    quote: "src/superclaude/skills/sc-pr-submit-protocol/refs/conflict-mechanical.md: add step 10(d) Open check after step 10(c) and before the paragraph that starts Every step 10 failure, with the same two reads in a fenced block, the same helper, failure pr_not_open preceded by the existing sync_concluded halted record, a pr_not_open row in the reason table next to sync_base_moved, and the three deltas wording at its start changed to four"
-  - id: INF-011
-    citation: source.md:15
-    quote: "src/superclaude/skills/sc-pr-submit-protocol/refs/merge-guard.md: one sentence in section 3 saying the same check runs without the guard; keep the tokens OPEN, pr_not_open, before push_decision and disabled that tests pin"
-  - id: INF-012
-    citation: source.md:16
-    quote: "src/superclaude/skills/sc-pr-submit-protocol/refs/state-machine.md: one sentence after the pre-push exception paragraph saying the open check appends terminal_halted pr_not_open and writes no push_decision, using no gh or git word"
-  - id: INF-013
-    citation: source.md:17
-    quote: "docs/developer-guide/pr-submit-merge-guard.md: one sentence under When the guard acts saying that mode_off does not disable the universal open check"
-  - id: INF-014
-    citation: source.md:18
-    quote: "tests/skills/test_worker_contract.py: two new WRITE_VERB_CLASSIFICATION keys with verb gh pr and category never-worker, one for the whole new SKILL.md bullet and one for the state read line in conflict-mechanical.md"
-  - id: INF-015
-    citation: source.md:19
-    quote: "tests/pr_submit/test_pre_pr_checks.py: pure tests for the helper, including fixtures with the captured live values of merged pull requests 1556 and 1559 and the measured decoy line"
-  - id: INF-016
-    citation: source.md:20
-    quote: "tests/pr_submit/test_pr_open_check.py: new file using a real local bare origin (the make_repos helper of tests/pr_submit/test_conflict_scripts.py) and static pins on the new bullet and on step 10(d)"
-  - id: INF-017
-    citation: source.md:21
-    quote: "tests/pr_submit/test_merge_guard_scenarios.py: add a branch_present keyword to the Guarded driver and a mode-independent open_check step; leave pre_push unchanged"
-  - id: INF-018
-    citation: source.md:22
-    quote: "tests/pr_submit/test_static_grep.py: static pins for the new bullet and for step 10(d) where they fit that file"
-  - id: INF-019
-    citation: source.md:54
-    quote: "Blocker HC1 (runtime entrypoint): add a replay that reaches the real boundary, namely the written protocol run against a local bare origin and a stub gh, as the conflict end-to-end tests do, with a fix-reverted run showing that the merged-pull-request plus deleted-branch push is not stopped and a fix-applied run showing that it is, and the decoy-ref negative witness for the helper"
-  - id: INF-020
-    citation: source.md:55
-    quote: "Blocker HC3 (unmask and sweep): add the positive, sibling-negative and mixed full-output fixtures for the helper with per-consumer stop assertions for the Wave 6 push, the CI push, the Branch B re-drive and the sync push"
-  - id: INF-021
-    citation: source.md:56
-    quote: "Blocker HC5 (off-path review): obtain an independent review of the implemented change that did not write it, through the reflect pre and post gates of the plan route or a separate reviewer"
+[trimmed: 99 lines copied from .dev/reflect/pre-remediationSourc-20261220234450/artifacts/coverage-matrix.yaml lines 1-99]
 ````
 
 ## Coverage slice

@@ -1,19 +1,10 @@
+<!-- trimmed 2026-12-22 from 508 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/artifacts/retries/T2/prompt-1-1.md -->
 124db3562b73f5ce11bec20833c36cf77473d8ff
 Review one task for spec compliance.
 
 Task brief: 
 ## Task 2: Treat a dead session's scheduled_tasks.lock as generated, with proc_root threaded through
-
-Depends on: Task 1
-
-Edit scripts/worktree_cleanup.py. Add the parameter proc_root="/proc" as the last parameter of gather_facts (line 1428) and assess (line 4747), and pass it from _assess_all (line 4825), _one_worktree (line 5172) and the re-check inside remove_worktree (line 4247) so the second read uses the same process folder as the first. In the helper added by Task 1, move the exact path .claude/scheduled_tasks.lock from ignored_unknown to ignored_generated only when: the file is a regular non-symlink file of at most 4096 bytes owned by the running user (os.getuid), it parses as JSON with an int pid above 0 that is not a bool, the folder proc_root/<os.getpid()> exists (so proc_root is real), and os.stat of proc_root/<pid> raises FileNotFoundError (any other error means unknown). Do not use procStart or machineHash. Everything else, including a live pid, a reused pid, a missing key, a wrong type, invalid JSON and any other .lock file, stays in ignored_unknown. Update the two test stubs that replace gather_facts so they accept an extra keyword (tests/worktree_cleanup/test_removal.py line 502 headless and tests/worktree_cleanup/test_verbs.py line 630 facts: signature (runner, wt, orca=None, **kw)). Rewrite the pin at tests/skills/test_closeout_protocol.py lines 6018 to 6021 (it asserts that scheduled_tasks never appears in the script) so it asserts the name is absent from BUILD_OUTPUT_NAMES, BUILD_OUTPUT_PATHS and inspect.getsource(classify_status), and keep the behaviour test that a live lock stays refused; do not build the name from parts to hide it.
-
-Acceptance criteria:
-- tests/worktree_cleanup/test_claimed_state.py holds a dead-lock table test using make_fake_proc with a "live" pid that does not exist in the real /proc (assert that precondition): own pid present and lock pid absent gives generated and removable; lock pid present, reused pid, pid key missing, "123", true, 0, -5, 1.5, null, invalid JSON, empty file, symlink, directory, oversize file, a lock owned by another user, proc_root missing, proc_root without the own pid, proc_root a regular file, .claude/other.lock with a dead pid and sub/.claude/scheduled_tasks.lock all stay refused; before the change the first case fails with ignored local state: .claude/scheduled_tasks.lock.
-- A retire-path test drives main with proc_root set and tests/worktree_cleanup/test_pipeline.py's open_terminals on_close: the first read has no process for the lock pid, on_close creates it, and the result is kept with changed since the terminals were closed, no xargs command and the lock file still present; the test fails if the re-check at line 4247 still reads the real /proc.
-- The same pattern for the settings file: on_close writes an extra key and the re-check keeps the worktree.
-- The rewritten tests/skills/test_closeout_protocol.py test passes and still proves that a live lock is never whitelisted.
-- tests/worktree_cleanup/test_removal.py and test_verbs.py tests that use the two stubs pass with the new keyword.
+[trimmed: 11 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 42-52)]
 
 AC ids (in source order):
 T2.AC1: tests/worktree_cleanup/test_claimed_state.py holds a dead-lock table test using make_fake_proc with a "live" pid that does not exist in the real /proc (assert that precondition): own pid present and lock pid absent gives generated and removable; lock pid present, reused pid, pid key missing, "123", true, 0, -5, 1.5, null, invalid JSON, empty file, symlink, directory, oversize file, a lock owned by another user, proc_root missing, proc_root without the own pid, proc_root a regular file, .claude/other.lock with a dead pid and sub/.claude/scheduled_tasks.lock all stay refused; before the change the first case fails with ignored local state: .claude/scheduled_tasks.lock.
@@ -21,16 +12,7 @@ T2.AC2: A retire-path test drives main with proc_root set and tests/worktree_cle
 T2.AC3: The same pattern for the settings file: on_close writes an extra key and the re-check keeps the worktree.
 T2.AC4: The rewritten tests/skills/test_closeout_protocol.py test passes and still proves that a live lock is never whitelisted.
 T2.AC5: tests/worktree_cleanup/test_removal.py and test_verbs.py tests that use the two stubs pass with the new keyword.
-Global constraints: 
-## Constraints
-
-- All production code changes are in scripts/worktree_cleanup.py. The script is standalone: it imports only the standard library and never imports from src/superclaude.
-- Fail closed everywhere: a value that cannot be read or checked keeps the worktree or refuses the save, as the script's module docstring says.
-- The design sources are the files in .dev/troubleshoot/bug-worktree-archive-refuses-claimed-worktrees-20261221191203/ (REPORT.md, adversarial/merged-output.md with amendments A1 to A16 and the implementer notes, candidate-fixes.md, tier2-quality-engineer-hypothesis.md sections B to E, coordinator-addenda.md). A task that says "per the design" means those files; where they differ, the amendments in merged-output.md win.
-- --skip is a person-only flag, like --as: the coordinator route stays archive then retire --apply with no new flag; no document may tell the coordinator or a worker to pass --skip.
-- Existing guards in the suite stay true: no .remove( call in the script (tests/worktree_cleanup/test_runner.py AST guard), no literal .env or hosts.yml in the script, no new em dashes or en dashes in the script or any tests/worktree_cleanup file, new notes avoid the words listed in tests/worktree_cleanup/test_safety.py.
-- The baseline before any change is 946 passed for tests/worktree_cleanup; every task keeps that suite green apart from the exact-text and stub edits it names.
-- The pull request body lists every design choice that is not an owner ruling under the words "agent default, not an owner ruling": the generated-folder table and its four entries, the ranking by extension and size, the table key, the output styles byte compare, the not-saved glob list, the URL-password check outside .dev, the Orca linked issue exclusion and the single-digit issue number gap.
+Global constraints: [trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 16-25)]
 Start sha: 124db3562b73f5ce11bec20833c36cf77473d8ff
 Diff against the start snapshot: 
 diff --git a/scripts/worktree_cleanup.py b/scripts/worktree_cleanup.py
@@ -486,23 +468,4 @@ Delta diff from the previous reviewed tree (empty on the first review):
 Earlier blocking findings of this start (empty on the first review): 
 Saved-probe re-check hit locations (may be empty): 
 
-Do not trust the implementer's report.
-
-First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
-
-For every finding answer four questions, each yes or no:
-1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
-2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
-3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
-4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
-
-Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
-
-Write one line per finding:
-F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
-Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
-
-Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
-
-You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
-The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.
+[trimmed: 20 lines copied from src/superclaude/skills/sc-implement-protocol/refs/qa.md (lines 332-351)]

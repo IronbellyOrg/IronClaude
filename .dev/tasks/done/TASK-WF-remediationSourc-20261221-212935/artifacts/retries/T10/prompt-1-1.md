@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 548 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/artifacts/retries/T10/prompt-1-1.md -->
 a5601e5786f0deb7777dcf5dd6623d9aeb70c099
 Review one task for spec compliance.
 
@@ -17,16 +18,7 @@ AC ids (in source order):
 T10.AC1: tests/worktree_cleanup/test_save_limit.py holds test_the_save_keeps_exactly_the_limit_and_drops_the_rest (monkeypatch SAVE_MAX_FILES, L and L plus 1, a 150-file summary folder and a 5000-file output folder keeps the first and drops the second, a nested git folder is kept or dropped whole), test_a_refused_file_among_dropped_or_skipped_files_does_not_block_the_save (a newline name among the dropped files; the same file among kept files still refuses), test_a_secret_in_a_dropped_file_does_not_block_and_in_a_kept_file_blocks, test_untracked_source_outside_dev_is_kept_when_dev_output_is_dropped, test_outside_dev_files_over_the_limit_refuse, test_gate_logs_in_issue_folders_are_not_saved_and_other_gate_files_are, spies on digest_of and first_secret show only kept paths are read, and the default limit is an int between 100 and 300.
 T10.AC2: A skip typo, a skip that is a prefix without a slash boundary, two skips with one typo (nothing half applied, clone untouched), a skip of a tracked path and a skip cutting through a nested repo all refuse before any write; a skip plus a token in .dev/local/notes.log still gives possible secret in .dev/local/notes.log; a clean nested folder that is skipped is archived without a scan of it.
 T10.AC3: Existing tests/worktree_cleanup/test_archive.py tests pass unchanged (the exact VERIFIED line at lines 119 and 3035 is not changed when nothing is dropped).
-Global constraints: 
-## Constraints
-
-- All production code changes are in scripts/worktree_cleanup.py. The script is standalone: it imports only the standard library and never imports from src/superclaude.
-- Fail closed everywhere: a value that cannot be read or checked keeps the worktree or refuses the save, as the script's module docstring says.
-- The design sources are the files in .dev/troubleshoot/bug-worktree-archive-refuses-claimed-worktrees-20261221191203/ (REPORT.md, adversarial/merged-output.md with amendments A1 to A16 and the implementer notes, candidate-fixes.md, tier2-quality-engineer-hypothesis.md sections B to E, coordinator-addenda.md). A task that says "per the design" means those files; where they differ, the amendments in merged-output.md win.
-- --skip is a person-only flag, like --as: the coordinator route stays archive then retire --apply with no new flag; no document may tell the coordinator or a worker to pass --skip.
-- Existing guards in the suite stay true: no .remove( call in the script (tests/worktree_cleanup/test_runner.py AST guard), no literal .env or hosts.yml in the script, no new em dashes or en dashes in the script or any tests/worktree_cleanup file, new notes avoid the words listed in tests/worktree_cleanup/test_safety.py.
-- The baseline before any change is 946 passed for tests/worktree_cleanup; every task keeps that suite green apart from the exact-text and stub edits it names.
-- The pull request body lists every design choice that is not an owner ruling under the words "agent default, not an owner ruling": the generated-folder table and its four entries, the ranking by extension and size, the table key, the output styles byte compare, the not-saved glob list, the URL-password check outside .dev, the Orca linked issue exclusion and the single-digit issue number gap.
+Global constraints: [trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 16-25)]
 Start sha: a5601e5786f0deb7777dcf5dd6623d9aeb70c099
 Diff against the start snapshot: 
 diff --git a/scripts/worktree_cleanup.py b/scripts/worktree_cleanup.py
@@ -526,23 +518,4 @@ Delta diff from the previous reviewed tree (empty on the first review):
 Earlier blocking findings of this start (empty on the first review): 
 Saved-probe re-check hit locations (may be empty): 
 
-Do not trust the implementer's report.
-
-First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
-
-For every finding answer four questions, each yes or no:
-1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
-2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
-3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
-4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
-
-Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
-
-Write one line per finding:
-F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
-Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
-
-Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
-
-You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
-The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.
+[trimmed: 20 lines copied from src/superclaude/skills/sc-implement-protocol/refs/qa.md (lines 332-351)]

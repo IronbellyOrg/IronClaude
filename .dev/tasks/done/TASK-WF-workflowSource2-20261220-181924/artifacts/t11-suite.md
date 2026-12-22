@@ -34,7 +34,7 @@ FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_f
 ============================ 1753 passed in 46.87s =============================
 ```
 
-So the two mode tests fail on the base too once the file has this checkout's disk mode. The observe test passes in its whole folder on the base (1753 passed) and on this branch (1753 passed); its failure in the full run was a missing temporary file (`asked.json`, log line 1574 of t11-tests.log), not reproduced in either place.
+So the two mode tests fail on the base too once the file has this checkout's disk mode. The observe test passes in its whole folder on the base (1753 passed) and on this branch (1753 passed); its failure in the full run was a missing temporary file (`asked.json`, log line 42 of t11-tests.log), not reproduced in either place.
 
 make sync-dev and make verify-sync: see the end of ./t11-tests.log (both rc=0, "All components in sync").
 

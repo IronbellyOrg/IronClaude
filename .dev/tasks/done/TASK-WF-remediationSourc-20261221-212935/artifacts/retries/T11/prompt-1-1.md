@@ -1,34 +1,17 @@
+<!-- trimmed 2026-12-22 from 540 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/artifacts/retries/T11/prompt-1-1.md -->
 6059aa52cb6b39bb1509215d1678c1553ffbd8f5
 Review one task for spec compliance.
 
 Task brief: 
 ## Task 11: Register dropped paths separately and clear them at retire
-
-Depends on: Task 10
-
-Edit scripts/worktree_cleanup.py. Add Runner.register_dropped(worktree, paths) next to register_saved (line 414); it refuses (raises RefusedCommand) a path that is in the saved set and is called only by archive_worktree or remove_worktree with the dropped set of Task 10 (limit drops, skipped and not-saved paths) (R2:F4). Runner._check_xargs (lines 793 to 810) accepts a path for git clean when it is in the saved set or the dropped set of that worktree; git restore and every other check (line 620 area) accept the saved set only. In remove_worktree (lines 4206 to 4449) register the dropped set next to register_saved (line 4211, after a verified save), change the clear step guard if digests: (line 4412) to if digests or dropped and clear sorted(digests) plus sorted(dropped); dropped paths stay out of digests so the re-check at lines 4256 to 4274 does not hash them. A dropped path that was left in place because dropped_path_ok failed keeps the worktree: add a defaulted field on ArchiveResult (for example left_in_place) and a check before the removal step that stops with a message "N files could not be cleared: <first 3 names>"; the removal helper returns failed through failed_after_restore as for any refused removal. Only regular files and symlinks are ever registered.
-
-Acceptance criteria:
-- tests/worktree_cleanup/test_safety.py's Spy (lines 54 to 59) is rewritten with an independent oracle in test_clean_paths_are_saved_or_dropped_and_never_other: the dropped set is the git clean stdin paths minus the union of all saved-paths.txt files; assert the dropped paths are disjoint from saved-paths.txt, each is in the test's own pre-run git status --porcelain --ignored --untracked-files=all listing (files inside a nested repo must lie under a listed nested root), each is untracked or ignored, and each is under .dev or .superclaude or in the run's skip list.
-- test_register_dropped_refuses_a_saved_a_tracked_or_a_foreign_path, test_dropped_paths_never_reach_git_restore and test_all_dropped_worktree_is_cleared_and_removed (every candidate dropped or skipped, nothing kept, the worktree is cleared and removed) pass; a retire test with SAVE_MAX_FILES lowered by monkeypatch (--skip comes in Task 13) shows the worktree removed, the xargs stdin paths equal digests plus dropped, and an edit to a dropped file during on_close does not keep the worktree while an edit to a saved file does; the same test also shows a not-saved gate log under .dev/issues is gone after retire (R2:F4; the skipped file is checked in Task 13).
-- test_unsafe_dropped_paths_are_left_in_place_and_keep_the_worktree: an untracked file with a newline in its name among 300 dropped files, the save succeeds and the worktree is kept with the could not be cleared message (the test builds the facts for a fifo and a symlink pointing outside directly, because git status does not list a fifo).
-- The existing tests/worktree_cleanup/test_removal.py tests (including lines 200 to 204, 392 to 394, 345 to 360 and 559 to 573) pass unchanged.
+[trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 135-144)]
 
 AC ids (in source order):
 T11.AC1: tests/worktree_cleanup/test_safety.py's Spy (lines 54 to 59) is rewritten with an independent oracle in test_clean_paths_are_saved_or_dropped_and_never_other: the dropped set is the git clean stdin paths minus the union of all saved-paths.txt files; assert the dropped paths are disjoint from saved-paths.txt, each is in the test's own pre-run git status --porcelain --ignored --untracked-files=all listing (files inside a nested repo must lie under a listed nested root), each is untracked or ignored, and each is under .dev or .superclaude or in the run's skip list.
 T11.AC2: test_register_dropped_refuses_a_saved_a_tracked_or_a_foreign_path, test_dropped_paths_never_reach_git_restore and test_all_dropped_worktree_is_cleared_and_removed (every candidate dropped or skipped, nothing kept, the worktree is cleared and removed) pass; a retire test with SAVE_MAX_FILES lowered by monkeypatch (--skip comes in Task 13) shows the worktree removed, the xargs stdin paths equal digests plus dropped, and an edit to a dropped file during on_close does not keep the worktree while an edit to a saved file does; the same test also shows a not-saved gate log under .dev/issues is gone after retire (R2:F4; the skipped file is checked in Task 13).
 T11.AC3: test_unsafe_dropped_paths_are_left_in_place_and_keep_the_worktree: an untracked file with a newline in its name among 300 dropped files, the save succeeds and the worktree is kept with the could not be cleared message (the test builds the facts for a fifo and a symlink pointing outside directly, because git status does not list a fifo).
 T11.AC4: The existing tests/worktree_cleanup/test_removal.py tests (including lines 200 to 204, 392 to 394, 345 to 360 and 559 to 573) pass unchanged.
-Global constraints: 
-## Constraints
-
-- All production code changes are in scripts/worktree_cleanup.py. The script is standalone: it imports only the standard library and never imports from src/superclaude.
-- Fail closed everywhere: a value that cannot be read or checked keeps the worktree or refuses the save, as the script's module docstring says.
-- The design sources are the files in .dev/troubleshoot/bug-worktree-archive-refuses-claimed-worktrees-20261221191203/ (REPORT.md, adversarial/merged-output.md with amendments A1 to A16 and the implementer notes, candidate-fixes.md, tier2-quality-engineer-hypothesis.md sections B to E, coordinator-addenda.md). A task that says "per the design" means those files; where they differ, the amendments in merged-output.md win.
-- --skip is a person-only flag, like --as: the coordinator route stays archive then retire --apply with no new flag; no document may tell the coordinator or a worker to pass --skip.
-- Existing guards in the suite stay true: no .remove( call in the script (tests/worktree_cleanup/test_runner.py AST guard), no literal .env or hosts.yml in the script, no new em dashes or en dashes in the script or any tests/worktree_cleanup file, new notes avoid the words listed in tests/worktree_cleanup/test_safety.py.
-- The baseline before any change is 946 passed for tests/worktree_cleanup; every task keeps that suite green apart from the exact-text and stub edits it names.
-- The pull request body lists every design choice that is not an owner ruling under the words "agent default, not an owner ruling": the generated-folder table and its four entries, the ranking by extension and size, the table key, the output styles byte compare, the not-saved glob list, the URL-password check outside .dev, the Orca linked issue exclusion and the single-digit issue number gap.
+Global constraints: [trimmed: 10 lines copied from .dev/tasks/done/TASK-WF-remediationSourc-20261221-212935/TASK-WF-remediationSourc-20261221-212935.md (lines 16-25)]
 Start sha: 6059aa52cb6b39bb1509215d1678c1553ffbd8f5
 Diff against the start snapshot: 
 diff --git a/scripts/worktree_cleanup.py b/scripts/worktree_cleanup.py
@@ -518,23 +501,4 @@ Delta diff from the previous reviewed tree (empty on the first review):
 Earlier blocking findings of this start (empty on the first review): 
 Saved-probe re-check hit locations (may be empty): 
 
-Do not trust the implementer's report.
-
-First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
-
-For every finding answer four questions, each yes or no:
-1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
-2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
-3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
-4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
-
-Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
-
-Write one line per finding:
-F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
-Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
-
-Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
-
-You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
-The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.
+[trimmed: 20 lines copied from src/superclaude/skills/sc-implement-protocol/refs/qa.md (lines 332-351)]
