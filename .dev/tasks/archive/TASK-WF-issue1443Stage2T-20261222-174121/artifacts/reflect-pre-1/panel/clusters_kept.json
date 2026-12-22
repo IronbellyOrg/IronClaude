@@ -1,0 +1,344 @@
+{
+  "agreement_clusters": [
+    "C2",
+    "C3"
+  ],
+  "blocking_clusters": 3,
+  "calibration_coverage": {
+    "calibrated_findings": 9,
+    "clustered_findings": 9
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [
+    "C1"
+  ],
+  "citations": {
+    "malformed": 0,
+    "resolved": 12,
+    "unresolved": 5
+  },
+  "cluster_agreement": 0.22857142857142856,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": true,
+      "claim": "Task 4 acceptance says the old code fails because the check-attr reply is over 8 MiB, but the ls-files reply (about 10 MB) fails first; the outcome worktree not readable is unchanged.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.7,
+        0.88,
+        0.9,
+        0.85,
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "c8e3605787106c43cffb082c096fe8418882c7a9114a5aa9f4d1f9155253161a",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 91,
+            "line_start": 89,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1443003",
+            "REQ-1443004"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "c8e3605787106c43cffb082c096fe8418882c7a9114a5aa9f4d1f9155253161a",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 109,
+            "line_start": 106,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1443003",
+            "REQ-1443004"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "612cacc4c044988e251742f4d1a651d652a994711fd92c597c8ae89fba8874e1",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 95,
+            "line_start": 95,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1443003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "612cacc4c044988e251742f4d1a651d652a994711fd92c597c8ae89fba8874e1",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 89,
+            "line_start": 89,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1443003"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "612cacc4c044988e251742f4d1a651d652a994711fd92c597c8ae89fba8874e1",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 42,
+            "line_start": 34,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "REQ-1443003"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): Task 1 buffers all child output before checking 64 MiB. That limits accepted replies, not bytes read or retained, and therefore does not supply the bounded reading method required by the specification.",
+      "cluster_id": "C2",
+      "disputed": true,
+      "member_scores": [
+        0.5
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": "e587efc18a7cb1e7e599c0b8ec00463aea3af22783e116df48ca053e51313531",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 32,
+            "line_start": 23,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-001",
+            "INF-007"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.2857142857142857,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): The specification requires sync verification, but no task or acceptance check schedules it or records its result. The final watcher and sweep pytest command does not perform that verification.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.3
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.3,
+          "fp": "3bf76c20257059fb4987a3f3906f352a1d4cee3439dfd7f3ab28937b5cc4a1fd",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 111,
+            "line_start": 108,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-010"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.17142857142857143,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: Task 5 falsely says its first case can pass only with batching. Its replacement Git reader returns triples for unlimited stdin and asserts no batch sizes, so the existing single-call reader can satisfy it. Tasks 3 and 4 separately cover batching.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "39fd5ee754703af1ea6a0bfec8db7267fdf3287138bc8cf29ab2813028f46e18",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 109,
+            "line_start": 106,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/TASK-WF-issue1443Stage2T-20261222-174121.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "INF-005",
+            "INF-009"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.4857142857142857,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: The matrix omits explicit requirements for path and metadata preservation, time limits, worktree-state meanings, history-cleanup failure protection and consumer compatibility. Existing plan coverage must be assessed rather than leaving these spans unrepresented.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": null,
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 32,
+            "line_start": 11,
+            "path": ".dev/tasks/to-do/TASK-WF-issue1443Stage2T-20261222-174121/artifacts/reflect-pre-1/t1-card.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.34285714285714286,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}
