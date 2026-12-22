@@ -1,0 +1,1970 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "variant-1-sonnet-architect",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Reader count is not isolated.",
+          "evidence": "V1:34-36 compares other designs without holding the combination rule fixed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Invalid replies stop scoring.",
+          "evidence": "V1:20 rejects stale, duplicate and missing replies or abstention.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Inputs and service proof are required.",
+          "evidence": "V1:16,28 requires a verified record, current revision and served identity.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Confirmation has a fixed pass rule.",
+          "evidence": "V1:41 requires 80% exact in each scope with missing results counted wrong.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Assessment grants no permission.",
+          "evidence": "V1:6,16,41 excludes deployment, launch, approval and sizing.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "The stated source rule omits a material exception.",
+          "evidence": "V1:11 says up to 6 is Simple; its cited engine example at line 51 raises Consequence 3 to Medium.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The proposed single read is feasible.",
+          "evidence": "V1:11,20 uses fixed questions, quote lookup and at most one fresh attempt.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Wait count is conflated with elapsed time.",
+          "evidence": "V1:26 equates one or two waits with time to a usable result.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Retry and confirmation limits cover different events.",
+          "evidence": "V1:20,26,41 allows one quote retry but no automatic confirmation rerun.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The main failure hypothesis has supporting evidence.",
+          "evidence": "V1:7,12 cites provisional label misses and three mistaken low scores among nine.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Rules precede evaluation.",
+          "evidence": "V1:9,14,18 defines scoring and inputs before comparison at 32.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Heading levels stay consistent.",
+          "evidence": "V1:1,3,9,14,18,24,32,39 places seven peer sections under one title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Checks and resource estimates are separate.",
+          "evidence": "V1:18-22 lists stop conditions; 24-30 covers cost and controls.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Internal references locate the test.",
+          "evidence": "V1:22 directs readers to section 5 at 32-38 for severe errors.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The paper follows the requested design format.",
+          "evidence": "V1:9-41 pairs six requirement headings with an example, costs and reversal test.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "A flagged conflict has no definite outcome.",
+          "evidence": "V1:20-22 flags but does not resolve conflicts or say if they prevent release.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Recording instructions are concrete.",
+          "evidence": "V1:28 records requested and observed identities plus a fingerprint of delivered questions and evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Sections have distinct purposes.",
+          "evidence": "V1:14,18,24,32,39 names scope, withholding, costs, comparison and confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Scoring terms lack first-use definitions.",
+          "evidence": "V1:11-12 names Unknowns, Consequence and Coupling without defining their meaning.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The next experiment and rejection rules are explicit.",
+          "evidence": "V1:34-38 repeats readers three times and rejects gains within repeat noise.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three likelihood and impact assessments are absent.",
+          "evidence": "V1:7,12,20-22 gives historical misses but no paired estimates for three risks.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Decisive false negatives lack a safeguard.",
+          "evidence": "V1:12,20-22 accepts an unchecked negative even when it changes Medium to Simple.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failed evidence checks have a bounded recovery.",
+          "evidence": "V1:20 requests one fresh answer and withholds after a second quote failure.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External service failures are considered.",
+          "evidence": "V1:16,20 preserves posting failure and rejects silent model replacement.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Repeated checks detect unstable scores.",
+          "evidence": "V1:34 tracks severe misses, missing results and agreement across repeats.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Empty assignments lack a cost branch.",
+          "evidence": "V1:16,20,26 carries unchanged factors but still budgets at least one call.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Filing and claim state are linked.",
+          "evidence": "V1:16 carries unchanged factors and keeps a posting failure distinct from creation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "An unchecked answer type is exposed.",
+          "evidence": "V1:12 shows why quote validation misses a false negative.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "A one-point cutoff crossing is demonstrated.",
+          "evidence": "V1:11-12 changes a total from 6 to 7 across the Simple boundary.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The interaction of counts and judgments is considered.",
+          "evidence": "V1:22 flags affirmative Consequence alongside zero criteria.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "The design does not separate reader count from combination effects.",
+          "evidence": "V1:34-36 compares singles and refers added readings to other designs without holding their combining rules fixed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "The paper covers bad answers and failure after creation.",
+          "evidence": "V1:16,20-22 preserves the posting error and handles abstention, duplicate replies and unavailable service.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "The paper identifies prerequisites for valid comparisons.",
+          "evidence": "V1:16,28-30,41 requires verified inputs, delivery fingerprints, service evidence and independent references.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "The test defines completion for each stage.",
+          "evidence": "V1:41 sets at least 80% exact separately at filing and claim on one untouched confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "The paper excludes deployment and operational decisions.",
+          "evidence": "V1:5-6,16,41 labels the formula illustrative and excludes launch, approval, sizing and deployment.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "The cited example does not always map totals up to 6 to Simple.",
+          "evidence": "V1:11 omits the cited explanation's line 51 override: Consequence 3 raises an otherwise Simple result to Medium.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The proposed one-reader process is technically feasible.",
+          "evidence": "V1:11,20,28-30 separates counting, read-only questions, reply validation and service checks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The design distinguishes a negative, an abstention and a missing answer.",
+          "evidence": "V1:12,20,34 reserves default negatives for the script control and treats inability to answer as missing.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "The proposed retry and confirmation rules address different events.",
+          "evidence": "V1:20,26 allows a fresh reply for one failed quote; 41 prohibits automatic reruns of confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The central concern has both reasoning and supporting observations.",
+          "evidence": "V1:7,12 shows an unquoted negative changing 7 to 6 and cites three wrong lowest scores among nine.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The proposed sequence puts the rule before its evaluation.",
+          "evidence": "V1:9-22 defines scoring, inputs and checks before cost at 24 and comparisons at 32.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "The hierarchy is consistent.",
+          "evidence": "V1:1,3,9,14,18,24,32,39 places an overview and six peer headings under one title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Each major design concern has its own section.",
+          "evidence": "V1:14-22 separates evidence from withholding; 24-41 separates cost, comparison and confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "The paper points readers to the relevant evaluation.",
+          "evidence": "V1:22 directs readers to section 5 for severe misses, measured at 34.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The format matches the design brief.",
+          "evidence": "V1:9,14,18,24,32,39 links each of six requirements to a section, with an illustration at 12.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "The effect of a factor conflict is ambiguous.",
+          "evidence": "V1:20-22 says conflicts are flagged but leaves open whether a level can still be issued.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The design specifies concrete actions and test sizes.",
+          "evidence": "V1:11,20,34 uses five questions, at most one fresh attempt and three development repeats.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose.",
+          "evidence": "V1:5,9,14,18,24,32,39 states the question and labels the rule, evidence, checks, costs and tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Several terms remain undefined at first use.",
+          "evidence": "V1:11-12,20,34 uses factor names, stand-ins and numbered model tiers without explaining their meanings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The paper identifies when to reject the approach.",
+          "evidence": "V1:38,41 rejects gains within repeat noise or better paired escalation and reserves one confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "The paper lacks three likelihood and impact assessments.",
+          "evidence": "V1:7,12,20-22 reports past errors but gives no likelihoods for substitution, posting failure or abstention.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "One identified conflict has no mitigation beyond a flag.",
+          "evidence": "V1:20-22 gives no block, escalation or other response when a positive consequence conflicts with zero criteria.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "A failed validation has a bounded recovery procedure.",
+          "evidence": "V1:16,20 preserves posting failure and allows one fresh quote attempt without merging answers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "External service failure affects validity.",
+          "evidence": "V1:20,28 rejects unknown or substituted service and identifies a configuration that collapses model choices.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "The study includes monitoring for service and rating errors.",
+          "evidence": "V1:28,34 records delivery and identity, then measures severe misses and repeated-answer stability.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "The paper omits a zero-question call path.",
+          "evidence": "V1:11,16,26 describes five questions and changed-only updates but never allows fewer than one call.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "The update rule preserves earlier state across stages.",
+          "evidence": "V1:16,20 carries unaffected factors from filing, keeps creation distinct from posting and forbids mixing attempts.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "The example exposes a validation blind spot.",
+          "evidence": "V1:11-12 shows why checking affirmative quotes cannot catch a false negative about unattended behavior.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "The paper tests a one-point boundary change.",
+          "evidence": "V1:11-12 shows a missed answer moving the total from 7 to 6 across the Medium cutoff.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The proposal examines interactions between facts and judgments.",
+          "evidence": "V1:12,22 combines counted factors with a missed consequence and flags a positive consequence with zero criteria.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-3",
+          "claim": "The single-reader paper does not use timing terms accurately throughout.",
+          "evidence": "Pass 2 correctly distinguishes a negative answer from abstention and a script default (V1, sections 1, 3 and 5). Pass 1 identifies a separate error in section 4: it equates one or two sequential waits with time to a usable result. A count does not give elapsed time without the length of those waits.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "V1:26 equates one or two waits with time to a usable result.",
+          "pass_2_evidence": "V1:12,20,34 reserves default negatives for the script control and treats inability to answer as missing."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 22,
+      "denominator": 30,
+      "qual_score": 0.7333333333333333,
+      "quant_score": 0.9812500000000001,
+      "variant_score": 0.8572916666666667,
+      "eligible": true
+    },
+    {
+      "id": "variant-2-haiku-analyzer",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Reader count and model mix change together.",
+          "evidence": "V2:5,31 compares singles to a mixed panel without a same-model triple.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Missing and conflicting evidence can stop a vote.",
+          "evidence": "V2:19-21 withholds on abstention, contradictions and supported severe dissent.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Inputs and service checks are explicit prerequisites.",
+          "evidence": "V2:13,27 requires verified records, per-call identity and trusted delivery records.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "One confirmation has two independent thresholds.",
+          "evidence": "V2:39 sets 80% exact at filing and claim, never pooled.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Deployment and authority changes are excluded.",
+          "evidence": "V2:5,15 keeps placement fixed and excludes launch, approval and sizing.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Historical and selection facts match their sources.",
+          "evidence": "V2:21,27 distinguishes 11 agreements from 6 and 7 label matches and selection from delivery.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "A three-way decision is feasible on fixed replies.",
+          "evidence": "V2:7,19,31 checks valid triples first, then reuses replies for alternate voting rules.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Factor scores and issue levels stay distinct.",
+          "evidence": "V2:7-9,31 distinguishes the proposed vote from whole-level voting as a control.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "A majority does not override safety checks.",
+          "evidence": "V2:7,19-21 requires valid votes and blocks contradictions even with agreement.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The claimed isolation of added readers lacks support.",
+          "evidence": "V2:31 varies identities and combination alongside count when comparing singles with the panel.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The mechanism precedes its checks and tests.",
+          "evidence": "V2:3-17 defines voting and evidence before failures and comparison at 29.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "All sections share one heading depth.",
+          "evidence": "V2:1,3,11,17,23,29,35,41 has one title and seven peer headings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Experiment selection is separate from confirmation.",
+          "evidence": "V2:29-33 compares alternatives; 35-39 protects untouched groups.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Section pointers and a source key aid navigation.",
+          "evidence": "V2:9 points to section 3; 41-48 resolves six citation labels.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The requested requirement labels are missing.",
+          "evidence": "V2:3-41 uses six topic headings and source codes but no requirement IDs.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unanimous votes have an ambiguous threshold.",
+          "evidence": "V2:7 asks for an exact two of three; 21 mentions unanimity without specifying acceptance.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The example shows an actual reversal.",
+          "evidence": "V2:9 gives three answer pairs producing Medium by level but Simple by factor.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "The headings state each section's job.",
+          "evidence": "V2:11,17,23,29,35 distinguishes boundaries, failures, delay, comparison and confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Special terms are not defined on introduction.",
+          "evidence": "V2:5 uses hybrid placement and cleaned evidence before explaining the evidence limits at 13.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The test has explicit reasons to stop.",
+          "evidence": "V2:31-33 rejects added work when a single reader matches accuracy and protection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three risks lack paired likelihood and impact ratings.",
+          "evidence": "V2:15,19-27 names failures and prior agreement but no likelihood estimates for three threats.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Identified hazards have safeguards or rejection rules.",
+          "evidence": "V2:15,19-27,33,37 retains failed posts, blocks unsafe votes, isolates readers and tests shared errors.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure handling preserves evidence and avoids guessing.",
+          "evidence": "V2:15,25,37 rechecks creation, withholds on timeout and records unresolved references.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Provider and posting failures are addressed.",
+          "evidence": "V2:15,19 rejects replacement models and keeps posting errors unresolved.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "The design checks safety before and after voting.",
+          "evidence": "V2:19,21,33 checks negation and dissent and tracks severe underestimates.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Zero work and bounded per-factor replies are addressed.",
+          "evidence": "V2:7,19,25 allows zero questions, requires three answers per factor and rejects extras.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Claim changes propagate from the filing record.",
+          "evidence": "V2:13 maps additions, removals and edits to affected factors and preserves prior answers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "A valid-looking majority can fail checks.",
+          "evidence": "V2:19-21 checks source negation, duplicate identities and unresolved contradictions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Missing results cannot shrink confirmation totals.",
+          "evidence": "V2:39 fixes denominators, counts missing predictions as misses and forbids pooling.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The combined answer gets a separate consistency check.",
+          "evidence": "V2:9,19-21 tests assembled factor scores against conflicts and severe dissent.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "The required reader-count test is not isolated.",
+          "evidence": "V2:5,31 compares each single with a mixed trio, changing both the number and mix of readers.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Failures and unusual inputs have explicit outcomes.",
+          "evidence": "V2:15,19-21,25 preserves posting errors and withholds on ties, severe dissent and timeouts.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "The study identifies prerequisites for trustworthy readings.",
+          "evidence": "V2:13,27,37-39 requires a verified record, trusted delivery, isolated references and a frozen split.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "The proposal states success criteria separately for both stages.",
+          "evidence": "V2:39 requires 80% exact at each stage once, with missing predictions counted as misses.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "The paper keeps deployment and authority out of scope.",
+          "evidence": "V2:5,15 retains placement and excludes launch, approval, sizing and package changes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Reported historical figures and selector behavior match the cited evidence.",
+          "evidence": "V2:21,27,46-48 distinguishes 11 agreements from 6 and 7 label matches, and requested seats from delivery.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The proposed vote and comparison are feasible from independent replies.",
+          "evidence": "V2:5-9,25,31 collects all three answers concurrently and reuses frozen replies for fixed voting rules.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The paper consistently distinguishes a factor from a final level.",
+          "evidence": "V2:7-9,31 separates voting on each flag from voting on the mapped result.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Comparison controls do not contradict the proposed decision rule.",
+          "evidence": "V2:7 rejects whole-level voting for the candidate; 31 tests it separately as a comparator.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The claim of isolating extra readings lacks a matched control.",
+          "evidence": "V2:31 holds responses fixed for voting rules but never compares one reading with three from the same model.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The design precedes its tests and references.",
+          "evidence": "V2:3-21 defines the vote, evidence and failures before costs at 23 and tests at 29-39.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "The hierarchy is consistent.",
+          "evidence": "V2:1,3,11,17,23,29,35,41 places six sections and references beneath a single title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Sections separate eligibility, decision checks and evaluation.",
+          "evidence": "V2:11-15 handles evidence, 17-21 handles responses, 29-39 separates development and confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "The paper supplies cross-references and a source key.",
+          "evidence": "V2:9 points to section 3 and 41-48 resolves the six source labels.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The required trace from requirement IDs to content is absent.",
+          "evidence": "V2:3,11,17,23,29,35,41-48 numbers topics and sources but prints none of the six requirement IDs.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "The wording leaves the unanimity threshold unclear.",
+          "evidence": "V2:7,21 calls for an exact two-of-three score but never explicitly accepts three matching scores.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The design gives concrete checks and timing rules.",
+          "evidence": "V2:13,19,25 maps edits to factors, checks negation and waits for three replies or a deadline.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose.",
+          "evidence": "V2:3,11,17,23,29,35,41 names the mechanism, boundaries, failures, costs, tests, confirmation and sources.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Some terms are not defined at first use.",
+          "evidence": "V2:5,13,19-21 assumes hybrid placement, claim and decisive support without first defining them.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The proposal makes stopping and selection actionable.",
+          "evidence": "V2:33,39 rejects a costlier tie with the strong reader and confirms one development choice only.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three likelihood and impact assessments are missing.",
+          "evidence": "V2:15,19-27,33 covers posting failure, shared error and timeout without estimating their probabilities.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "The paper gives responses to the stated hazards.",
+          "evidence": "V2:15,19-21,25-27,33 verifies creation, blocks serious dissent, isolates answers and rejects shared-error losses.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failures have a safe recovery or stop path.",
+          "evidence": "V2:15,25,37 preserves posting errors, stops on timeout and resolves disputes from evidence or records a gap.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Model delivery failures are covered.",
+          "evidence": "V2:19,25-27 rejects unavailable, duplicate, substituted or unknown service and requires trusted delivery records.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "The proposal includes validation for leakage and drift.",
+          "evidence": "V2:27,31-33 requires a denied reference read and tracks instability and severe misses on repeats.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "The design addresses empty work and bounded answer sets.",
+          "evidence": "V2:7,19,25 allows zero calls and requires exactly three valid replies for each judgment, rejecting extras.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Claim updates preserve filing state across revisions.",
+          "evidence": "V2:13-15 maps additions, removals and edits to affected factors and retains earlier answers and reasons.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "The checks go beyond matching text and model names.",
+          "evidence": "V2:19,27 tests for negation, unsupported decisions and unverified service or delivery.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "The proposal prevents inflated reply and accuracy counts.",
+          "evidence": "V2:7,19,39 rejects duplicates before voting and counts missing predictions against fixed stage totals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Combining judgments can expose new conflicts.",
+          "evidence": "V2:9,19-21 shows two Medium votes becoming Simple and checks assembled scores against conflicts and severe dissent.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 4,
+        "Clarity": 3,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.93125,
+      "variant_score": 0.8656250000000001,
+      "eligible": true
+    },
+    {
+      "id": "variant-3-sonnet-performance",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Upkeep and delivery checks are incomplete.",
+          "evidence": "V3:31-40 estimates calls and checks identity but omits trigger maintenance and proof of received questions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Several failure cases stop a rating.",
+          "evidence": "V3:23-27 covers missing quotes, duplicate models, unavailable readers and three-way splits.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "The reader pool and input dependencies are stated.",
+          "evidence": "V3:6-12,21 specifies different families, a common packet, three pairings and verified evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "The trial has a fixed confirmation gate.",
+          "evidence": "V3:53 requires one untouched test with 80% exact separately in each scope.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Scoring cannot direct the work.",
+          "evidence": "V3:4,21 excludes launch, approval, sizing and changes of authority.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "The cost equality claim is false.",
+          "evidence": "V3:35-36,56 implies equal cost for most cases escalating; three of four gives 11 calls versus 12.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Restricted third answers cannot reproduce every level vote.",
+          "evidence": "V3:8,43-46 gives the third reader only disputed questions but replays full-level votes without the missing scores.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The meaning of a dispute shifts.",
+          "evidence": "V3:7-9,21,27 switches from reader disagreement to conflict with a count despite reader agreement.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Claim escalation rules conflict.",
+          "evidence": "V3:21 limits the third reader to splits; 27 also requires it for agreed answers violating a count.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The equivalence argument proves less than claimed.",
+          "evidence": "V3:8,15,24-27 argues only majority values, not changed questions, invalid answers or count overrides.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Dependencies precede comparisons.",
+          "evidence": "V3:3-18 explains the pair before its example and the experiment at 42.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Numbered headings have uniform depth.",
+          "evidence": "V3:1,3,14,17,20,31,42,52,55 places eight sections under one title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Each major concern has its own location.",
+          "evidence": "V3:20-29 separates evidence and failure checks with labels; 31-40 covers resources and identity.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "References connect decisions to supporting sections.",
+          "evidence": "V3:18 points to section 6; 56 links reversal to sections 2 and 6.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The paper follows the design brief's structure.",
+          "evidence": "V3:3-55 labels all six requirements, a worked example, costs and reversal conditions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Skipped disagreements have no definite result.",
+          "evidence": "V3:10,38 leaves unclear how a nondecisive split settles without a third vote.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The example demonstrates different decisions numerically.",
+          "evidence": "V3:18 gives three totals of 6 and a combined total of 9.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "The sections have identifiable aims.",
+          "evidence": "V3:14,17,31,42,52,55 labels comparison, example, cost, test, references and reversal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Some technical terms lack first-use definitions.",
+          "evidence": "V3:6,12 uses cleaned packet and tier4 without defining the cleaning or tier.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The paper specifies how to reverse course.",
+          "evidence": "V3:50,56 returns to one reader for nonpositive net corrections or a matching control.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Likelihood and impact are not assessed for three risks.",
+          "evidence": "V3:24-29,38,50 names failures and hypothesizes frequent escalation without three paired estimates.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Lost third-reader warnings lack a safety response.",
+          "evidence": "V3:15,27,56 notes hidden dissent but checks agreed lows only against counts and switches on frequency.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Split answers have a bounded resolution path.",
+          "evidence": "V3:7-10,26 sends the split to a blind third and withholds if all differ.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Provider failures are addressed.",
+          "evidence": "V3:25-26,40 rejects substituted models and withholds on an unavailable third reader.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "A comparison detects failure of the proposed shortcut.",
+          "evidence": "V3:15,48-50 tests output equality and tracks shared errors, severe misses and withholding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "No zero-question branch is specified.",
+          "evidence": "V3:21,36-38 carries unaffected scores but budgets at least two calls even without new judgments.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Cross-component state gives inconsistent actions.",
+          "evidence": "V3:21,27 cannot decide whether to escalate when both claim readers agree against the counter.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Invalid vote sources are identified.",
+          "evidence": "V3:24-25 catches missing quotes, responses from another attempt and duplicated model identity.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Confirmation counts retain missing predictions.",
+          "evidence": "V3:53 fixes separate totals and counts missing predictions as misses at the inclusive 80% threshold.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Interacting votes can change the final decision.",
+          "evidence": "V3:18 shows complementary high scores yielding Complex despite three Medium votes.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "The cost and control requirements are incomplete.",
+          "evidence": "V3:31-40,53 lists calls and served identity but omits upkeep and a check of the packet actually delivered.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "The rule addresses incomplete and divided panels.",
+          "evidence": "V3:23-29 covers unavailable readers, three different scores and conflicts with counts.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "The paper specifies study and service prerequisites.",
+          "evidence": "V3:6-12,40,53 requires independent contexts, model checks and frozen cases.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "The paper sets success and failure criteria.",
+          "evidence": "V3:50,53 rejects zero net improvement and requires 80% exact separately at each stage.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "The proposal limits what a rating can do.",
+          "evidence": "V3:4,21 excludes launch, approval, sizing and changes in authority.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Frequent escalation does not imply equal cost.",
+          "evidence": "V3:35-36,56 implies equal calls when most escalate; three escalations in four cases cost 11 calls, not 12.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "One claim case has no executable escalation rule.",
+          "evidence": "V3:21,27 forbids calling the third reader without a split yet requires it when both agree against a count.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The paper distinguishes factor decisions from final levels.",
+          "evidence": "V3:7-10,18,46 separates a two-of-three score from a vote on mapped totals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "A split is both necessary and unnecessary for escalation.",
+          "evidence": "V3:7-8,21 allows only disputed questions, but 27 triggers the third reader on a unanimous undercall.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The reasoning does not establish equivalent usable results.",
+          "evidence": "V3:15,24-27 proves a majority property only; omitted dissent, unavailable replies and conflicts can affect withholding.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The rule precedes the comparison that relies on it.",
+          "evidence": "V3:3-12 introduces the pair and third reader before the comparison at 14 and example at 17.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "The paper uses a flat numbered hierarchy.",
+          "evidence": "V3:1,3,14,17,20,31,42,52,55 puts eight peer sections under one title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Sections distinguish the rule, cost and evidence test.",
+          "evidence": "V3:20-29 covers inputs and rejection, 31-40 resources, 42-53 comparison and references.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "The paper links examples and decisions to earlier reasoning.",
+          "evidence": "V3:18 points to section 6; 56 links the reversal to sections 2 and 6.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The document reads as a testable design proposal.",
+          "evidence": "V3:3-4,14-18,31-38 labels requirements, hypotheses, illustrative cutoffs and resource estimates.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "The alternate trigger leaves a split unresolved in the instructions.",
+          "evidence": "V3:10,38 withholds on any unsettled factor but does not say what happens to a skipped nondecisive split.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The test uses specific actions and numbers.",
+          "evidence": "V3:12,18,38 rotates three pairs, computes totals of 6 and 9 and batches disputes once.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear question or task.",
+          "evidence": "V3:3,14,17,20,31,42,52,55 progresses from mechanism through differences, failures, tests and reversal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Several terms lack first-use definitions.",
+          "evidence": "V3:12,38,40 uses arms, tier4 and fallback depth without explaining them.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The document gives an explicit fallback decision.",
+          "evidence": "V3:50,56 proposes switching to a single reader on no net corrections or a parallel vote on frequent escalation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three likelihood and impact assessments are missing.",
+          "evidence": "V3:23-29,38,50 anticipates frequent escalation but gives no comparable assessment for shared errors or outages.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "The proposal pairs risks with responses.",
+          "evidence": "V3:24-29,40,50,56 rejects bad service, checks count conflicts and abandons the method if shared misses dominate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "The rule includes escalation and a safe stop.",
+          "evidence": "V3:7-10,21,26 sends disagreements to a third reader, withholds on ties and preserves posting failure.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "The paper anticipates unavailable or substituted service.",
+          "evidence": "V3:25-26,40 checks served identities and rejects collapsed assignments or an unavailable tiebreaker.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "The test tracks whether escalation helps or harms.",
+          "evidence": "V3:15,43-50 compares output equality, corrections, regressions, withheld results and repeated stability.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "The empty initial assignment lacks a rule.",
+          "evidence": "V3:6-8,21,36-38 batches disputes but budgets at least two calls even when no judgment changes.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Evidence changes govern what passes between readers and stages.",
+          "evidence": "V3:6-8,21 carries untouched factors to claim and passes changed disagreements without the first answers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "The paper identifies gaps in accepting agreement alone.",
+          "evidence": "V3:24-29 rejects unquoted or mixed-attempt answers and checks agreement against counted facts.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "The rule distinguishes vote counts and inclusive score boundaries.",
+          "evidence": "V3:9,18,24 distinguishes two matches from three different answers and separates 6-7 from 8 or more.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The example demonstrates a combination effect.",
+          "evidence": "V3:18 gives Medium for every individual total but Complex after combining factor votes.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-3",
+          "claim": "The adaptive paper does not consistently distinguish a settled answer from a disputed one.",
+          "evidence": "Pass 2 rightly separates factor votes from votes on final levels (V3, sections 1, 3 and 6). Pass 1 shows why this does not establish consistency throughout: section 1 says equal answers settle a factor and only disputed questions reach the third reader, but section 4 also sends agreement against a counted fact without defining that as a split.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "V3:7-9,21,27 switches from reader disagreement to conflict with a count despite reader agreement.",
+          "pass_2_evidence": "V3:7-10,18,46 separates a two-of-three score from a vote on mapped totals."
+        },
+        {
+          "id": "RISK-2",
+          "claim": "The adaptive paper leaves the loss of an unrequested third reader’s warning without a specific safeguard.",
+          "evidence": "Pass 2 identifies service checks, conflicts with counts and a fallback if shared mistakes dominate (V3, sections 4-6 and 8). Pass 1 identifies a different risk in section 2: two readers can agree without contradicting a count while the skipped third would warn. Sections 4 and 8 neither check for that warning nor switch to parallel review on its loss; the switch depends on how often the pair splits.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "V3:15,27,56 notes hidden dissent but checks agreed lows only against counts and switches on frequency.",
+          "pass_2_evidence": "V3:24-29,40,50,56 rejects bad service, checks count conflicts and abandons the method if shared misses dominate."
+        },
+        {
+          "id": "INV-2",
+          "claim": "The claim-stage handoff to the third reader has incompatible rules when a counted fact contradicts two agreeing readers.",
+          "evidence": "Pass 2 correctly describes carrying unchanged factors forward and sending changed disagreements without the pair’s answers (V3, sections 1 and 4). Pass 1 tests the overlap in section 4: an agreed changed factor conflicts with a count. The evidence rule sends only splits, while the conflict check requires a third reading. Neither rule takes precedence.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "V3:21,27 cannot decide whether to escalate when both claim readers agree against the counter.",
+          "pass_2_evidence": "V3:6-8,21 carries untouched factors to claim and passes changed disagreements without the first answers."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 0,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 18,
+      "denominator": 30,
+      "qual_score": 0.6,
+      "quant_score": 0.9833333333333334,
+      "variant_score": 0.7916666666666667,
+      "eligible": true
+    },
+    {
+      "id": "variant-4-sonnet-qa",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Claim and delivery requirements are incomplete.",
+          "evidence": "V4:15,46 maps changes to owners, not individual factors on one revision, and records identity without packet receipt.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Missing, unsafe and disputed answers have stop rules.",
+          "evidence": "V4:22 withholds on incomplete reads, secret hits and unresolved flags.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "The design identifies required tables and inputs.",
+          "evidence": "V4:12-15,44 lists owners, changes, pairs and a verified filing record.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Confirmation has separate success thresholds.",
+          "evidence": "V4:32 requires at least 80% exact for each scope with fixed totals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "The rating cannot authorize work.",
+          "evidence": "V4:16,50 excludes routing, approval, launch and deployment decisions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "Creation does not guarantee a posted rating.",
+          "evidence": "V4:16 says the rating stays on the issue after comment failure; cited Filing lines 103-111 establish no such write.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The example recheck lacks its required second owner.",
+          "evidence": "V4:12-13 assigns both Unknowns and Options to one role yet calls for the other owner's quotation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The required answer type changes.",
+          "evidence": "V4:12-14,22 requires quotes for each scored factor but checks affirmative answers without defining them for numeric scores.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "The isolation rules conflict.",
+          "evidence": "V4:13 shares the other owner's selected quote; 46 forbids seeing another role's output.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "One expected role benefit has no mechanism.",
+          "evidence": "V4:11-12,30 predicts a benefit for Breadth but assigns it to counting, not a specialist.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Roles precede dependent checks.",
+          "evidence": "V4:11-15 introduces owners before pair checks, claim updates and testing at 24.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "The heading hierarchy is uniform.",
+          "evidence": "V4:1,3,9,20,24,34,48 places six peer sections under one title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Related topics are grouped and labelled.",
+          "evidence": "V4:11-16 separates mechanics from filing by labelled bullets; 26-32 distinguishes comparisons and references.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Cross-references connect test and decision.",
+          "evidence": "V4:18,50 points to section 3 for the ownership failure and confirmation gate.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The proposal follows the requested format.",
+          "evidence": "V4:5,9-48 labels hypothesis, fact and example and maps all six requirements to sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Which member of a flagged pair gets reread is unclear.",
+          "evidence": "V4:13 flags a pair but specifies only the flagged factor's owner without choosing a factor.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Specific experimental controls are given.",
+          "evidence": "V4:26-28 compares generalists with specialists on matching models and swaps assignments.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear focus.",
+          "evidence": "V4:9,20,24,34,48 separates mechanism, withholding, testing, costs and reversal.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Factor terminology is not introduced fully.",
+          "evidence": "V4:11-12 uses Coupling, Unknowns, Options and Authority without defining the scoring terms.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Reversal criteria are actionable.",
+          "evidence": "V4:50 rejects the split if severe misses rise or regressions match corrections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three paired likelihood and impact estimates are absent.",
+          "evidence": "V4:7,22,30 lists errors and observed differences, not likelihood and impact for three risks.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "An unflagged owner error lacks a targeted safeguard.",
+          "evidence": "V4:18,26-28 asks to count the missed Options judgment but specifies only level-based accuracy checks.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Suspicious pairs have a bounded recovery attempt.",
+          "evidence": "V4:13,22 permits one reread and retains settled factors while withholding unresolved levels.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Outside dependencies have explicit failure handling.",
+          "evidence": "V4:16,22,46 separates posting errors and rejects unknown or substituted identities.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Risk detection combines checks and repeated comparisons.",
+          "evidence": "V4:22,28,50 scans secrets and tracks severe misses and withholding across three repeats.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Empty, single-owner and full assignments are considered.",
+          "evidence": "V4:12,15,22,41-42 permits zero claim calls, one affected owner, two roles plus rereads and rejects extra answers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Claim updates retain unaffected state.",
+          "evidence": "V4:15,22 routes changes to owners and keeps settled factors when the full rating is withheld.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "The design identifies invalid answer and identity states.",
+          "evidence": "V4:22 rejects stale or extra replies, missing support and duplicate service in distinct-model tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Missing outcomes cannot reduce the denominator.",
+          "evidence": "V4:32 freezes totals and counts missing predictions wrong against an inclusive 80% threshold.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The interaction of severity and total is explicit.",
+          "evidence": "V4:14,22 prevents Consequence 3 from yielding Simple despite a low sum.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "The update and delivery requirements are incomplete.",
+          "evidence": "V4:12,15,46 assigns changes by owner, not by affected question, and gives no check for the delivered material.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "The design handles bad inputs and unresolved conflicts.",
+          "evidence": "V4:13,22 withholds after a failed recheck, incomplete reads or a secret alert.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Specialization depends on explicit assignments and checks.",
+          "evidence": "V4:11-15,44 names owners, an evidence-change table and a factor-pair list.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Selection and confirmation have measurable tests.",
+          "evidence": "V4:32,50 sets separate 80% targets and rejects increased severe misses.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "The design excludes launch and deployment decisions.",
+          "evidence": "V4:6,16,50 excludes approval, routes and launch, and separates testing from deployment.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "The loss rationale counts a nonexistent extra reading.",
+          "evidence": "V4:12,26,41,50 compares two roles on one model with the same two roles on different models, not an extra reader.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The proposed recheck cannot honor the isolation constraint.",
+          "evidence": "V4:13,46 requires sharing a peer-selected quote while forbidding access to any peer output.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The paper blurs reader and model counts.",
+          "evidence": "V4:26,50 calls the change from one model to two for fixed roles an extra reader.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "The two visibility rules contradict each other.",
+          "evidence": "V4:13 passes the other owner's quotation; V4:46 says no role sees another's output.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The proposed role benefit for breadth lacks a mechanism.",
+          "evidence": "V4:11-12,30 assigns breadth to code and neither specialist but predicts a benefit from ownership there.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The paper builds from assignments to a decision.",
+          "evidence": "V4:9-22 defines roles and failure rules before the comparison at 24 and reversal at 48.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Headings form a consistent hierarchy.",
+          "evidence": "V4:1,3,9,20,24,34,48 places the overview and five numbered peers below the title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Separate sections distinguish rules, tests and costs.",
+          "evidence": "V4:20-22 lists rejection rules, 24-32 compares treatments, 34-46 budgets calls and checks service.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "The text points back to the evaluation section.",
+          "evidence": "V4:18,50 refers the missed option and confirmation decision to section 3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The paper marks illustrations and hypotheses as requested.",
+          "evidence": "V4:5,9,18,24,34,48 labels evidence types and links numbered requirements to design sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "The recheck assignment is ambiguous.",
+          "evidence": "V4:13 flags a pair but does not say which member or members get the re-read.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Roles and measurements are concrete.",
+          "evidence": "V4:12,26-28 assigns two factors per role, swaps models and schedules three repeats.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section answers a distinct design question.",
+          "evidence": "V4:5,9,20,24,34,48 covers ownership, withholding, comparison, cost and stopping.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Factor names precede their meanings.",
+          "evidence": "V4:11-14 names Coupling, Authority and bands without defining their scoring meanings locally.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The proposal says when to abandon specialization.",
+          "evidence": "V4:50 rejects insufficient gains, excess withholding or worsening severe errors.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "The paper does not assess three risks by likelihood and impact.",
+          "evidence": "V4:7,18,22,50 describes blind spots, cost and errors without likelihood ratings.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "The proposal counters blind spots and added work.",
+          "evidence": "V4:13,18,22,28,50 rechecks suspicious pairs, measures misses and rejects poor gains.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Failure recovery is bounded.",
+          "evidence": "V4:13,16,22 retries the flagged judgment once, preserves settled factors and records posting errors separately.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "The paper considers service substitution.",
+          "evidence": "V4:22,46 rejects unverified identities and unintended duplicate service in named comparisons.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Checks can detect unreliable role assignments.",
+          "evidence": "V4:26-28,46 compares swaps and repeated outcomes and logs observed identities.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "The mechanism covers empty, single-owner and full updates.",
+          "evidence": "V4:13,15,41-42 allows zero calls, one affected owner and at most four calls with rechecks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "The design carries state across issue stages.",
+          "evidence": "V4:15-16,22 carries unaffected work forward, retains settled factors and separates posting from creation status.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "The proposal checks inputs before accepting a level.",
+          "evidence": "V4:22 rejects stale or extra answers, unsupported affirmatives and unreadable evidence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "The proposal handles missing and surplus answers.",
+          "evidence": "V4:12,22,32 requires two answers per role, rejects duplicates and keeps missing predictions in the total.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The design checks interactions between factors.",
+          "evidence": "V4:13-14,22 flags high uncertainty with zero options and prevents top consequence from ending Simple.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "RISK-2",
+          "claim": "The specialist paper does not say how to catch or limit the unflagged mistake in its own example.",
+          "evidence": "Pass 2 identifies rechecks for flagged pairs and rejection for weak overall results (V4, sections 1, 2 and 5). Pass 1 points to the Options misreading in section 1 that triggers no flag. Section 3 measures final levels, not independent judgments of Options. An error that leaves the level unchanged escapes both proposed responses despite the instruction to count it.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "V4:18,26-28 asks to count the missed Options judgment but specifies only level-based accuracy checks.",
+          "pass_2_evidence": "V4:13,18,22,28,50 rechecks suspicious pairs, measures misses and rejects poor gains."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 0,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 20,
+      "denominator": 30,
+      "qual_score": 0.6666666666666666,
+      "quant_score": 0.9538793103448275,
+      "variant_score": 0.8102729885057471,
+      "eligible": true
+    },
+    {
+      "id": "variant-5-sonnet-analyzer",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "The required reader-count comparison is absent.",
+          "evidence": "V5:54-56 calls three readings versus three readings a test of adding readers.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "The design addresses invalid and disputed judgments.",
+          "evidence": "V5:30-37 checks duplicate rows, negation, serious underestimates and unresolved ties.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Reader roles and evidence dependencies are identified.",
+          "evidence": "V5:13-16,25 requires three readers, preserved first replies, verified input and a fourth judge on disputes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Success requires an untouched two-scope test.",
+          "evidence": "V5:62 requires 80% exact separately at filing and claim with no automatic rerun.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Evaluation excludes operational changes.",
+          "evidence": "V5:5,25 excludes model ranking, launch, approval, sizing and authority changes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "The stated added-reader contrast is arithmetically wrong.",
+          "evidence": "V5:56 holds the number of readings at three on both sides, changing model diversity only.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "The proposed replay cannot produce new judgments.",
+          "evidence": "V5:15-16,56 requires revisions and adjudication but gives replay only first-round answers and no further calls.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Factor scores and final levels are conflated.",
+          "evidence": "V5:12-13,35 compares a final level with a first answer specified only as a factor score.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Live review and replay requirements conflict.",
+          "evidence": "V5:15-16,43-44 needs up to four further calls; 56 claims every combiner can use the first round alone.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Attributing the entire difference to challenge lacks support.",
+          "evidence": "V5:16,19,54-56 matches disputes but not final reader strength or permitted answers.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The workflow precedes checks and measurement.",
+          "evidence": "V5:11-17 defines the rounds before validation at 27 and comparison at 52.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Sections have consistent hierarchy.",
+          "evidence": "V5:1,3,9,23,27,39,52,60 places seven peer headings under the title.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "The paper separates input limits from scoring checks.",
+          "evidence": "V5:23-25 defines evidence boundaries; 27-37 handles rejection and withholding.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Internal references connect risks to tests.",
+          "evidence": "V5:7 points to section 3 and 19 directs the reader to section 5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The format matches a design proposal.",
+          "evidence": "V5:9-62 maps six requirements to numbered sections with an example, cost table and loss conditions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Recovery after a bad quote is ambiguous.",
+          "evidence": "V5:14-17,33 sends a failed quote to challenge but also withholds matching scores with one failed quote.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "The challenge actions are specific.",
+          "evidence": "V5:13-16 seals answers, shuffles anonymous positions and appends revisions without replacing originals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a single identifiable purpose.",
+          "evidence": "V5:9,23,27,39,52,60 distinguishes rule, evidence, failures, costs, comparison and confirmation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Key terms precede their explanations.",
+          "evidence": "V5:5,19 uses blind tiebreaker before defining it; anchoring is quantified only at 56.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The design gives actionable rejection criteria.",
+          "evidence": "V5:54-58 rejects no decrease in severe misses or regressions at least as frequent as corrections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three likelihood and impact pairs are missing.",
+          "evidence": "V5:7,30-37,50 describes shared errors, persuasion and leakage without estimating all three likelihoods and impacts.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "The proposal mitigates shared errors, influence and leaks.",
+          "evidence": "V5:31-37,50,58,62 checks unanimous replies, randomizes positions, tests denial and compares against blind references.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Disputes have a bounded recovery path.",
+          "evidence": "V5:14-17 permits one evidence challenge and withholds when the judge rejects both sides.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Posting and model-service failures are considered.",
+          "evidence": "V5:25,34,37,48 retains failed posting and rejects unavailable or substituted service.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "The design tracks harmful changes of mind.",
+          "evidence": "V5:13,15,56 preserves original and revised answers to measure correct-to-wrong flips.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "The dispute set has explicit empty and bounded cases.",
+          "evidence": "V5:14-16,30,43-44 skips challenge for no disputes, requires one row per assignment and caps calls at seven.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "The challenge preserves state across rounds.",
+          "evidence": "V5:13-16 seals original answers, appends revisions and hands both rounds to the final judge.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "The checks catch misleading evidence and duplicate rows.",
+          "evidence": "V5:30-33 detects copies before merging and checks negation even for unanimous answers.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Missing or withheld answers cannot shrink the test.",
+          "evidence": "V5:62 counts both as misses against fixed, unpooled totals at an inclusive 80% cutoff.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Opposing factor errors can conceal disagreement.",
+          "evidence": "V5:21 shows two totals of 4 hiding two disputes; 32 flags size and breadth conflicts.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "The design omits a reader-count comparison.",
+          "evidence": "V5:54-56 compares two triples, not one reading against three at fixed identity.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Failure cases can block a rating.",
+          "evidence": "V5:33-37 covers matching answers with a bad quote, ties and abstentions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "The study names prerequisites for trusted judgments.",
+          "evidence": "V5:25,48-50 requires a verified record, service evidence and private-answer isolation.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Confirmation has two explicit pass conditions.",
+          "evidence": "V5:62 requires at least 80% exact at each stage on fixed totals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "The proposal excludes operational decisions.",
+          "evidence": "V5:5-6,25 excludes model ranking, launch, approval and sizing.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "The claimed change in reader count is false.",
+          "evidence": "V5:56 labels three readings versus three readings as adding readers.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Opening answers cannot generate the proposed challenge by replay.",
+          "evidence": "V5:15-16,56 requires fresh revisions and a fourth judgment but allows no new calls for each combiner.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "The severe-error rule mixes scores and levels.",
+          "evidence": "V5:12-13,35 compares a final level with a first answer that gives only a factor score.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "Two instructions conflict on what replay can do.",
+          "evidence": "V5:43-44,56 budgets four further calls for a dispute but prescribes opening-only replay for every combiner.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "The claimed challenge effect lacks a matched control.",
+          "evidence": "V5:16,19,54-56 matches disputes but does not hold the final reader and allowed choices fixed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "The process precedes checks and study design.",
+          "evidence": "V5:9-25 defines rounds and inputs before checks at 27 and comparisons at 52.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "The heading levels are consistent.",
+          "evidence": "V5:1,3,9,23,27,39,52,60 gives one title and seven peer headings.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Sections separate decisions from evaluation.",
+          "evidence": "V5:27-37 covers withholding, 39-50 covers cost and identity, 52-62 covers tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Internal references direct readers to supporting sections.",
+          "evidence": "V5:7,19 points to section 3 for shared errors and section 5 for comparison.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "The paper follows the requested design format.",
+          "evidence": "V5:9-21,39-62 uses requirement headings, an illustration, a cost table and loss conditions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Some rejection rules lack decision boundaries.",
+          "evidence": "V5:58 leaves comparable cost and too many withheld results undefined.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Challenge steps prescribe specific actions.",
+          "evidence": "V5:13-17 seals originals, randomizes opposing answers and appends revisions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a recognizable job.",
+          "evidence": "V5:5,9,23,27,39,52,60 lays out the question, rule, boundaries, costs and tests.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Key terms appear before explanation.",
+          "evidence": "V5:5-7,19,56 uses blind tiebreaker, bands and anchoring before defining or illustrating them.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "The paper gives concrete stop decisions.",
+          "evidence": "V5:58,62 rejects no net corrections and limits confirmation to one development choice.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Three likelihood and impact assessments are absent.",
+          "evidence": "V5:7,27-37,58 describes shared errors and persuasion but does not rate their likelihoods.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "The paper proposes controls for the named hazards.",
+          "evidence": "V5:31-37,50,56-62 checks unanimous replies, masks positions, measures harmful flips and verifies outcomes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Disputes have a bounded recovery path.",
+          "evidence": "V5:14-17,25 permits one challenge, withholds unsettled results and preserves a posting failure.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Service failures affect validity.",
+          "evidence": "V5:34,37,48 flags collapsed model assignments and invalidates substitutions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "The study includes checks for leakage and harmful changes.",
+          "evidence": "V5:50,56 proposes a denied file read and tracks correct answers turned wrong.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "The zero-question case lacks a call rule.",
+          "evidence": "V5:11-14,30,43-44 bounds assigned replies and disputes but starts at three calls even when no judgment is due.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Changes preserve earlier decisions and source state.",
+          "evidence": "V5:13-16,25 keeps revisions beside original answers and carries unchanged factors to claim.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "A matching quote alone is insufficient.",
+          "evidence": "V5:30-33 tests negation and refuses a unanimous answer with a bad quote.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Coverage checks detect false totals.",
+          "evidence": "V5:30,37 requires one row per reader-factor pair before duplicate removal and three distinct models.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "The design examines interacting scores.",
+          "evidence": "V5:21,32 shows opposing differences canceling in the total and refers low size with high breadth to a person.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "INV-1",
+          "claim": "The challenge paper bounds disputes but omits the empty initial assignment.",
+          "evidence": "Pass 1 correctly notes that no disputes end the challenge early, one row is required per assignment and calls are capped at seven (V5, sections 1, 3 and 4). Pass 2 distinguishes no disputes after reading from no questions to read. Section 2 permits no changed judgment factors at claim, yet section 4 starts at three calls and gives no rule for an empty assignment.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "V5:14-16,30,43-44 skips challenge for no disputes, requires one row per assignment and caps calls at seven.",
+          "pass_2_evidence": "V5:11-14,30,43-44 bounds assigned replies and disputes but starts at three calls even when no judgment is due."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 0,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 20,
+      "denominator": 30,
+      "qual_score": 0.6666666666666666,
+      "quant_score": 0.9743055555555555,
+      "variant_score": 0.820486111111111,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "variant-2-haiku-analyzer"
+}
