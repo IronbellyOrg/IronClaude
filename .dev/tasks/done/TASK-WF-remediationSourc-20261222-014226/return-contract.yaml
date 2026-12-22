@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-014226
+plan_path: ./TASK-WF-remediationSourc-20261222-014226.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-eval-run-creates-run-homes-20261222011926/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-561/.dev/tasks/to-do/TASK-WF-remediationSourc-20261222-014226/artifacts/final-review.md
+unresolved: []
+supersedes: TASK-WF-remediationSourc-20261222-012141
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 4}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: b6f81210448c5a67d7a1bb3c337a4393b32de87a1be8eebdca0315c7418ff651

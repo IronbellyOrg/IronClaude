@@ -1,0 +1,4 @@
+$ uv run ruff check src/superclaude/cli/eval/commands.py tests/cli/eval/test_eval_run.py
+All checks passed!
+$ uv run ruff format --check src/superclaude/cli/eval/commands.py tests/cli/eval/test_eval_run.py
+2 files already formatted

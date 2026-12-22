@@ -50,6 +50,7 @@ from superclaude.cli.eval.commands import (
     SUITE_NOT_FOUND_EXIT_CODE,
     eval_group,
 )
+from superclaude.cli.eval.loader import SUITE_LOADER_ERROR_EXIT_CODE
 from superclaude.cli.eval.orchestrator import RunOrchestrator
 from superclaude.cli.eval.suites import SCHEMA_PATH
 
@@ -379,6 +380,36 @@ def test_output_dir_outside_allowlist_exits_scratch_root_violation(
     # rather than the full message so a wording polish elsewhere does
     # not crater the test.
     assert "scratch-root" in result.stderr.lower()
+    # Nothing was written to the rejected output location.
+    assert not (tmp_path / "rogue").exists()
+
+
+def test_scratch_root_violation_wins_over_unknown_suite(
+    clean_claude_home: Path, tmp_path: Path
+) -> None:
+    """An output dir outside the allowlist is reported before a bad suite.
+
+    Both the output directory and the suite are invalid. The scratch-root
+    check runs first (it writes nothing), so its exit code and banner win over
+    the ``SuiteNotFound`` rejection and nothing is created.
+    """
+
+    runner = CliRunner()
+    result = runner.invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            "this-suite-does-not-exist",
+            "--no-pty",
+            "--output-dir",
+            str(tmp_path / "rogue2"),
+        ],
+    )
+    assert result.exit_code == SCRATCH_ROOT_VIOLATION_EXIT_CODE
+    assert "scratch-root" in result.stderr.lower()
+    assert "SuiteNotFound" not in result.stderr
+    assert not (tmp_path / "rogue2").exists()
 
 
 def test_suite_not_found_exits_2(
@@ -400,6 +431,10 @@ def test_suite_not_found_exits_2(
     )
     assert result.exit_code == SUITE_NOT_FOUND_EXIT_CODE
     assert "SuiteNotFound" in result.stderr
+    # The rejection happens before any per-run folder is allocated, so the
+    # output root passed with --output-dir (and the run and homes folders
+    # under it) was never created.
+    assert not (allowlisted_output_dir / "sn").exists()
 
 
 def test_unknown_eval_id_exits_2(
@@ -423,6 +458,39 @@ def test_unknown_eval_id_exits_2(
     )
     assert result.exit_code == EVAL_NOT_FOUND_EXIT_CODE
     assert "EvalNotFound" in result.stderr
+    # The unknown id is rejected before any per-run folder is allocated, so
+    # the output root passed with --output-dir was never created.
+    assert not (allowlisted_output_dir / "en").exists()
+
+
+def test_suite_load_error_exits_2_and_creates_no_folders(
+    clean_claude_home: Path, allowlisted_output_dir: Path, tmp_path: Path
+) -> None:
+    """A suite file that fails to load exits 2 and leaves no output folders.
+
+    The manifest has no ``name`` key, so the loader rejects it with a
+    ``SchemaError`` (one of the ``SuiteLoaderError`` types). The rejection
+    happens before any per-run folder is allocated, so the output root passed
+    with ``--output-dir`` is never created.
+    """
+
+    broken = tmp_path / "broken-suite.yaml"
+    broken.write_text("not_a_suite: true\n", encoding="utf-8")
+    runner = CliRunner()
+    result = runner.invoke(
+        eval_group,
+        [
+            "run",
+            "--suite",
+            str(broken),
+            "--no-pty",
+            "--output-dir",
+            str(allowlisted_output_dir / "le"),
+        ],
+    )
+    assert result.exit_code == SUITE_LOADER_ERROR_EXIT_CODE
+    assert "SchemaError" in result.stderr
+    assert not (allowlisted_output_dir / "le").exists()
 
 
 # ---------------------------------------------------------------------------
