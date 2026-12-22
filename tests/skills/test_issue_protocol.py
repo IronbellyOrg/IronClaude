@@ -1324,6 +1324,9 @@ def test_missing_trigger_label_is_reported_never_created_and_keeps_the_issue():
     assert TRIGGER_LABEL in run_time.splitlines()[2]
     assert "holds exactly 200 labels (the cap)" in run_time.splitlines()[2]
     assert '--search "<name>"' in run_time.splitlines()[2]
+    assert (
+        "only when a returned name equals `<name>` exactly" in run_time.splitlines()[2]
+    )
     assert f'gh label create "{TRIGGER_LABEL}"' not in text
 
 
