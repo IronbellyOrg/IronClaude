@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261220-234713
+plan_path: ./TASK-WF-remediationSourc-20261220-234713.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-quotes-duplicate-overlap-blocked-blocks-20261220234136/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1080/.dev/reflect/pre-remediationSourc-20261220235006/REPORT.md
+unresolved:
+  - "reflect --mode pre ran at Tier 1 only: rubric rule 4 asked for Tier 2 and no helper workers were allowed, so the independent second review did not run"
+reviewed_plan_sha256: 6307b1ff8181d33a5edc37effa2a0800a9a95f031c22cd873cc344460dcd15bd
