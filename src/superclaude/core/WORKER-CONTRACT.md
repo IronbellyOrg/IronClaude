@@ -520,7 +520,7 @@ Command: /sc:<name> <arguments> --unattended <report-directory-flag> <other flag
 At level `full-submit` the governed brief carries these two lines in place of `Local commit: not authorized` and `Outward actions: none; ...`:
 
 ```text
-Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; never on master or main.
+Local commit: authorized only for the submit steps of the launch prompt, after its regression gate passes; only on your own feature branch, never on a development, staging or release branch.
 Outward actions: only the push of your own feature branch and the pull request through /sc:pr-submit --monitor 3 that the launch prompt names, including that run's own review replies, thread resolutions, re-trigger comments and clean-review summary comment; the coordinator performs every other push, merge, comment, install and paid run.
 ```
 
