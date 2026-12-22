@@ -1,0 +1,5 @@
+decision 2 answer: no (owner-decisions.md)
+git diff --stat -- CHANGELOG.md: []
+git diff -- v6.1.0.md and agent-dispositions.md: []
+CHANGELOG.md key in scan map: 0
+======================= 1 passed, 56 deselected in 0.79s =======================

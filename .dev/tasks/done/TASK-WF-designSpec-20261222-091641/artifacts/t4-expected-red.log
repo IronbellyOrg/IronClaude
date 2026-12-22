@@ -1,0 +1,7 @@
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/templates/documents/skill_template.md]  group: deleted file in S1_S3_FILES, reads the deleted file (cleared by Task 5)
+FAILED tests/skills/test_review_severity_rule.py::test_c_no_inventory_labels_or_annotation[src/superclaude/templates/documents/skill_template.md]  group: deleted file in S1_S3_FILES, reads the deleted file (cleared by Task 5)
+FAILED tests/skills/test_review_severity_rule.py::test_g_no_conditional_pass_kept[src/superclaude/templates/documents/skill_template.md]  group: reads the deleted file (cleared by Task 5)
+FAILED tests/skills/test_review_severity_rule.py::test_e_every_cap_edits_row_holds  group: row C-022 still names the file (cleared by Task 6)
+FAILED tests/skills/test_review_severity_rule.py::test_j_every_sweep_edits_row_holds  group: row S-097 still names the file (cleared by Task 6)
+FAILED tests/skills/test_review_severity_rule.py::test_retired_template_names_only_in_history  group: names both fixtures, both live tables and the developer guide (cleared by Tasks 6 and 7; Task 8 only if the changelog key were added)
+========================= 6 failed, 54 passed in 4.63s =========================

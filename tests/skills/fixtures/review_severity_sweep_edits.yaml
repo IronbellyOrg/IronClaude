@@ -156,14 +156,6 @@ rows:
     old: "with fidelity consolidated findings -- apply ALL fidelity fixes"
     new: "with the blocking fidelity consolidated findings (minor findings stay as notes) -- apply ALL blocking fidelity fixes"
     occurrences: 1
-  - id: S-097
-    file: src/superclaude/templates/documents/skill_template.md
-    lines: [883, 884]
-    group: verdict
-    finding: B3-07
-    old: "- PASS: All synth files meet quality standards\n- FAIL: Issues found (list with specific fixes, note which were fixed in-place)"
-    new: "- PASS: All synth files meet quality standards (MINOR issues, if any, listed as notes)\n- FAIL: Blocking issues found (list with specific fixes, note which were fixed in-place); MINOR issues alone are listed as notes and do not fail"
-    occurrences: 1
   - id: S-111
     file: src/superclaude/agents/rf-qa.md
     line: 391

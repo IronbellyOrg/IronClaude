@@ -1,0 +1,2 @@
+f9043ac4b67999e4e926d24e17b8e46d2d8c1229
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-designSpec-20261222-091641/artifacts/owner-decisions.md:8-12 ac=T1.AC1 chk=n,n,n,n The Channel line does not name the relaying coordinator, and the relayed quote cannot be re-checked by a reader; the block says it is an owner ruling to proceed and not a finding about dependence. The coordinator's name was not given in the relay, so none is invented.
