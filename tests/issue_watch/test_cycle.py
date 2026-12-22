@@ -1217,6 +1217,7 @@ def test_approvers_reasons_exit_codes__issue900():
     assert cycle.exit_for("approvers_unreadable") == 3
     assert cycle.exit_for("approvers_invalid") == 2
     assert cycle.exit_for("approvers_stale") == 0
+    assert cycle.exit_for("store_size_limit") == 0
     assert cycle.resolve_exit(frozenset({3})) == 3
     assert cycle.resolve_exit(frozenset({3, 2})) == 2
 
@@ -10548,3 +10549,332 @@ def test_a_refusal_with_other_wording_keeps_the_id_and_makes_one_call__issue_106
 def test_the_launch_cutoff_leaves_room_for_one_more_launch_call__issue_1062():
     # launch_allowed() alone caps the legacy relaunch only while this holds
     assert cycle.DEADLINE_TOTAL_S - cycle.LAUNCH_CUTOFF_S >= cycle.LAUNCH_TIMEOUT_S
+
+
+# ---------------------------------------------- W13: the store size bound (issue 821)
+
+_W13_PAST = CYCLE_NOW - timedelta(days=2)  # a failed entry written then is past backoff
+
+
+def _w13_seed(
+    tmp_state, *, failed=(), claimed=(), exhausted=(), in_backoff=(), over=None
+) -> None:
+    """Seed ``dispatch.json`` for the trim tests.
+
+    ``failed``: launch-free ``failed`` entries written two days ago (past backoff);
+    ``in_backoff``: the same, written a minute before the cycle; ``exhausted``: the
+    ``attempts_exhausted`` tombstone; ``claimed``: a launched entry that was claimed
+    (it keeps its launch fields). ``over`` pads the absolute ``launch_cwd`` of the first
+    claimed entry with plain letters (one byte each) so that the saved file is exactly
+    ``STORE_SIZE_LIMIT + over`` bytes; ``None`` leaves the store small.
+    """
+    doc = tmp_state.load()
+    for n in claimed:
+        doc = record.mark_pending(doc, n, _ctx(), _W13_PAST)
+        doc = record.mark_launched(doc, n, f"op-w13-{n:05d}", _W13_PAST)
+        doc = record.mark_claimed(doc, n, _W13_PAST)
+    for n in failed:
+        doc = record.fail(doc, n, "revalidation_transient", _W13_PAST)
+    for n in exhausted:
+        for _ in range(record.MAX_ATTEMPTS):
+            doc = record.fail(doc, n, "revalidation_transient", _W13_PAST)
+    for n in in_backoff:
+        doc = record.fail(
+            doc, n, "revalidation_transient", CYCLE_NOW - timedelta(minutes=1)
+        )
+    if over is not None:
+        first = doc.entries[claimed[0]]
+        pad = record.STORE_SIZE_LIMIT + over - len(record.serialize_store(doc))
+        assert pad > 0
+        padded = replace(first, launch_cwd=first.launch_cwd + "a" * pad)
+        doc = replace(doc, entries={**doc.entries, first.issue: padded})
+    tmp_state.save(doc)
+    if over is not None:
+        size = (tmp_state.state_dir / "dispatch.json").stat().st_size
+        assert size == record.STORE_SIZE_LIMIT + over
+
+
+def _w13_file(tmp_state):
+    return tmp_state.state_dir / "dispatch.json"
+
+
+def test_a_cycle_over_the_limit_trims_and_warns_once__w13(
+    tmp_path, tmp_state, gh_world
+):
+    _w13_seed(tmp_state, claimed=(500,), failed=(101, 102, 103), over=1)
+    res, _ = _run(tmp_path, tmp_state, gh_world())  # discovery lists nothing
+    assert res.exit_code == 0
+    lines = _lines_of(tmp_state, res)
+    [warning] = _warnings_of(lines, "store_size_limit")
+    saved = _w13_file(tmp_state).stat().st_size
+    assert saved <= record.STORE_SIZE_LIMIT
+    assert (warning["store_bytes"], warning["trimmed_entries"]) == (saved, 3)
+    assert lines[-2] == warning and lines[-1]["kind"] == "cycle"  # then the cycle line
+    assert sorted(tmp_state.load().entries) == [500]
+
+
+def test_a_discovered_past_backoff_failed_entry_survives_a_trim__w13(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    for n in range(
+        1, 13
+    ):  # 12 discovered issues; only MAX_CANDIDATES (10) are examined
+        world.issue(n, assignees=["other-user"])
+    _w13_seed(tmp_state, claimed=(500,), failed=(11, 12, 101), over=1)
+    res, _ = _run(tmp_path, tmp_state, world)
+    assert res.exit_code == 0
+    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
+    assert warning["trimmed_entries"] == 1  # only issue 101 is absent from discovery
+    stored = tmp_state.load().entries
+    assert sorted(stored) == [11, 12, 500]  # 11 and 12 are discovered, so they stay
+    assert {stored[11].state, stored[12].state} == {"failed"}
+
+
+def test_an_empty_discovery_read_trims_eligible_entries__w13(
+    tmp_path, tmp_state, gh_world
+):
+    _w13_seed(
+        tmp_state,
+        claimed=(500, 501),
+        exhausted=(600,),
+        in_backoff=(700,),
+        failed=(101, 102),
+        over=1,
+    )
+    before = tmp_state.load().entries
+    res, _ = _run(tmp_path, tmp_state, gh_world())  # a successful read with no result
+    assert res.exit_code == 0
+    stored = tmp_state.load().entries
+    assert sorted(stored) == [500, 501, 600, 700]  # every protected entry stays
+    for n in (500, 501, 600, 700):
+        assert stored[n] == before[n]
+    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
+    assert warning["trimmed_entries"] == 2
+
+
+def test_a_protected_only_store_over_the_limit_warns_and_exits_as_before__w13(
+    tmp_path, tmp_state, gh_world
+):
+    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1)
+    before = tmp_state.load().entries
+    res, _ = _run(tmp_path, tmp_state, gh_world())
+    assert res.exit_code == 0 and res.reason == "cycle_complete"
+    lines = _lines_of(tmp_state, res)
+    assert _the_cycle_line(lines)["exit"] == 0
+    [warning] = _warnings_of(lines, "store_size_limit")
+    saved = _w13_file(tmp_state).stat().st_size
+    assert saved > record.STORE_SIZE_LIMIT  # nothing could go, so it stays above
+    assert (warning["store_bytes"], warning["trimmed_entries"]) == (saved, 0)
+    assert tmp_state.load().entries == before
+
+
+def test_a_dry_run_over_the_limit_writes_no_store__w13(tmp_path, tmp_state, gh_world):
+    _w13_seed(tmp_state, claimed=(500,), failed=(101,), over=1)
+    before = _w13_file(tmp_state).read_bytes()
+    res, _ = _run(tmp_path, tmp_state, gh_world(), dry_run=True)
+    assert res.exit_code == 0
+    assert _w13_file(tmp_state).read_bytes() == before  # the real store is untouched
+    assert _warnings_of(res.lines, "store_size_limit") == []
+
+
+def test_a_failed_save_before_the_replace_keeps_the_old_file_and_logs_no_warning__w13(
+    tmp_path, tmp_state, gh_world, monkeypatch, capsys
+):
+    _w13_seed(tmp_state, claimed=(500,), failed=(101,), over=1)
+    before = _w13_file(tmp_state).read_bytes()
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("superclaude.cli.swarm.atomic.write_prepared_bytes", boom)
+    res, _ = _run(tmp_path, tmp_state, gh_world())
+    assert (res.exit_code, res.reason) == (6, "state_dir_unwritable")
+    assert _w13_file(tmp_state).read_bytes() == before  # the old bytes survive
+    # audit.jsonl is empty on this path (stderr only), so only res.lines can show a
+    # warning that was appended too early.
+    assert _audit_lines(tmp_state) == []
+    assert _warnings_of(res.lines, "store_size_limit") == []
+    assert _stderr_fallback(capsys)["reason"] == "state_dir_unwritable"
+
+
+def test_a_failed_discovery_over_a_clean_store_saves_nothing_and_warns_nothing__w13(
+    tmp_path, tmp_state, gh_world
+):
+    _w13_seed(tmp_state, claimed=(500,), failed=(101,))  # a small, clean store
+    before = _w13_file(tmp_state).read_bytes()
+    res, _ = _run(tmp_path, tmp_state, gh_world().fail("discover", "timeout"))
+    assert res.exit_code != 0  # discovery failed, so the cycle stopped
+    assert _w13_file(tmp_state).read_bytes() == before  # nothing was saved
+    assert _warnings_of(res.lines, "store_size_limit") == []
+
+
+# W13: what a trim must not change (launch safety, re-arm, replay)
+
+
+def _w13_failed_for_9(
+    tmp_path,
+    gh_world,
+    state,
+    *,
+    attempts,
+    trim,
+    failed_at=_T_OLD,
+    clock=None,
+    fail=False,
+):
+    """Issue 9 has a ``failed`` entry (``attempts`` attempts, written at ``failed_at``); with
+    ``trim`` the real ``record.trim_store`` removes it first (limit 0, a complete empty read).
+    Issue 9 then comes back and one cycle runs. Returns ``(result, deps, state)``."""
+    doc = state.load()
+    for _ in range(attempts):
+        doc = record.fail(doc, 9, "revalidation_transient", failed_at)
+    if trim:
+        doc, removed, _ = record.trim_store(doc, frozenset(), CYCLE_NOW, 0)
+        assert removed == (9,)
+    state.save(doc)
+    world = gh_world(clock=clock)
+    world.issue(9)
+    if fail:
+        world.fail("reread", "timeout", n=9, times=None)
+    res, deps = _run(tmp_path, state, world)
+    return res, deps, state
+
+
+def _w13_paired(tmp_path, tmp_state, gh_world, **kwargs):
+    other = record.init_state(tmp_path / "state-b", FIXED_NOW)
+    kept = _w13_failed_for_9(tmp_path, gh_world, other, trim=False, **kwargs)
+    cut = _w13_failed_for_9(tmp_path, gh_world, tmp_state, trim=True, **kwargs)
+    return kept, cut
+
+
+def test_a_trim_launches_nothing_for_protected_entries__w13(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    for n in (1, 2, 3, 4, 5):
+        world.issue(
+            n
+        )  # discovered and fully eligible: only its entry can stop a launch
+    _seed(tmp_state, 1, "claimed", _PENDING_AT)
+    _seed(tmp_state, 2, "launched", _PENDING_AT)
+    _seed(tmp_state, 3, "unknown", _PENDING_AT)
+    _seed(tmp_state, 4, "exhausted", _T_OLD)
+    _seed(tmp_state, 5, "pending", _PENDING_AT)
+    swept, _ = record.sweep(tmp_state.load(), _PENDING_AT)  # a stored pending_orphan
+    tmp_state.save(swept)
+    _w13_seed(tmp_state, claimed=(500,), failed=tuple(range(601, 641)), over=1)
+    before = tmp_state.load().entries
+    launcher = FakeLauncher()
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert res.exit_code == 0
+    lines = _lines_of(tmp_state, res)
+    assert sorted(_decisions(lines)) == [(n, "already_dispatched") for n in range(1, 6)]
+    assert launcher.calls == [] and launcher.retry_calls == []
+    [warning] = _warnings_of(lines, "store_size_limit")
+    assert warning["trimmed_entries"] == 40
+    after = tmp_state.load().entries
+    assert sorted(after) == [1, 2, 3, 4, 5, 500]
+    for n in (1, 2, 3, 4, 500):
+        assert after[n] == before[n]
+    assert (after[5].state, after[5].last_reason) == ("abandoned", "pending_orphan")
+
+
+def test_the_first_returning_cycle_makes_the_same_launcher_calls__w13(
+    tmp_path, tmp_state, gh_world
+):
+    (kept, kept_deps, kept_state), (cut, cut_deps, cut_state) = _w13_paired(
+        tmp_path, tmp_state, gh_world, attempts=1
+    )
+    assert (kept.exit_code, cut.exit_code) == (0, 0)
+    assert len(kept_deps.launcher.calls) == 1
+    assert cut_deps.launcher.calls == kept_deps.launcher.calls
+    assert cut_deps.launcher.operation_ids == kept_deps.launcher.operation_ids
+    assert _decisions(_lines_of(cut_state, cut)) == [(9, "launched")]
+    assert _decisions(_lines_of(kept_state, kept)) == [(9, "launched")]
+    # Only this first returning cycle is claimed: the entries agree on what matters here.
+    a, b = cut_state.load().entries[9], kept_state.load().entries[9]
+    assert (a.state, a.launches, a.operation_id) == (
+        b.state,
+        b.launches,
+        b.operation_id,
+    )
+
+
+def test_the_attempt_count_restart_is_the_documented_difference__w13(
+    tmp_path, tmp_state, gh_world
+):
+    (kept, _, kept_state), (cut, _, cut_state) = _w13_paired(
+        tmp_path, tmp_state, gh_world, attempts=2, fail=True
+    )
+    assert (kept.exit_code, cut.exit_code) == (7, 7)  # the same transient failure
+    untrimmed = kept_state.load().entries[9]
+    assert (untrimmed.state, untrimmed.last_reason) == (
+        "abandoned",
+        "attempts_exhausted",
+    )  # the third failure writes the tombstone
+    trimmed = cut_state.load().entries[9]
+    assert (trimmed.state, trimmed.attempts) == ("failed", 1)  # the count restarted
+    assert trimmed.last_reason == "revalidation_transient"
+
+
+def test_a_clock_rollback_after_a_trim_pins_the_documented_behaviour__w13(
+    tmp_path, tmp_state, gh_world
+):
+    removed_at = CYCLE_NOW  # 10:10 in the design's example; the backoff just ended
+    res, deps, state = _w13_failed_for_9(
+        tmp_path,
+        gh_world,
+        tmp_state,
+        attempts=1,
+        trim=True,
+        failed_at=removed_at - record.BACKOFF,
+        clock=FakeClock(removed_at - timedelta(minutes=1)),  # rediscovered at 10:09
+    )
+    # Documented: the first launch happens inside what would have been the backoff.
+    # It is a first launch, not a duplicate, and nothing here claims the untrimmed
+    # store behaves the same.
+    assert res.exit_code == 0
+    assert _decisions(_lines_of(state, res)) == [(9, "launched")]
+    assert len(deps.launcher.calls) == 1
+    assert state.load().entries[9].launches == 1
+
+
+def test_the_rearm_still_works_after_a_trim__w13(tmp_path, tmp_state, gh_world):
+    world = _world(gh_world)  # issue 9 moved to Implement by a person
+    _claimed_run(tmp_state)
+    _w13_seed(tmp_state, claimed=(500,), failed=(601, 602, 603), over=1)
+    before = tmp_state.load()
+    cap = record.day_cap_count(before, CYCLE_NOW)
+    res, deps = _run(tmp_path, tmp_state, world)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]  # one launch, once
+    [warning] = _warnings_of(lines, "store_size_limit")
+    assert warning["trimmed_entries"] == 3
+    after = tmp_state.load()
+    assert sorted(after.entries) == [9, 500]  # only the three failed entries went
+    assert after.rearmed == {9: CYCLE_NOW}
+    trimmed_before, removed, _ = record.trim_store(before, frozenset({9}), CYCLE_NOW, 0)
+    assert removed == (601, 602, 603)
+    assert record.day_cap_count(trimmed_before, CYCLE_NOW) == cap  # the trim adds none
+    assert record.day_cap_count(after, CYCLE_NOW) == cap + 1  # only the launch itself
+
+
+def test_the_unknown_replay_still_runs_after_a_trim__w13(
+    tmp_path, tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_unknown(tmp_state, world)
+    _w13_seed(tmp_state, claimed=(500,), failed=(601, 602, 603), over=1)
+    launcher = FakeLauncher(retry_outcomes=[_replied()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    lines = _lines_of(tmp_state, res)
+    assert _decisions(lines) == [(9, "retry_launched")]
+    assert len(launcher.retry_calls) == 1 and launcher.calls == []
+    [warning] = _warnings_of(lines, "store_size_limit")
+    assert warning["trimmed_entries"] == 3
+    stored = tmp_state.load().entries
+    assert sorted(stored) == [9, 500]
+    assert (stored[9].state, stored[9].last_reason) == ("launched", "retry_launched")

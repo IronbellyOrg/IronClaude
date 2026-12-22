@@ -2161,9 +2161,22 @@ class _Cycle:
             doc = record.set_last_completed(doc, now)  # step 14
             changed = True
         if changed:
-            self.doc = record.prune_consumed_log(doc, now)
+            doc = record.prune_consumed_log(doc, now)
+            # Numbers, never DiscoveredIssue objects: an issue discovered this cycle but
+            # not examined (past MAX_CANDIDATES) must look discovered to the trim.
+            keep = (
+                None
+                if self.discovered is None
+                else frozenset(i.number for i in self.discovered)
+            )
+            doc, removed, size = record.trim_store(doc, keep, now)
+            self.doc = doc
             self.deps.store.save(self.doc)
             self.dirty = False
+            if removed or size > record.STORE_SIZE_LIMIT:
+                self._warn(
+                    "store_size_limit", store_bytes=size, trimmed_entries=len(removed)
+                )
 
     def _commit_shadow(self) -> None:
         shadow = self.shadow
