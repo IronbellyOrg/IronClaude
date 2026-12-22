@@ -262,6 +262,13 @@ def _decision_row(result: Any) -> dict:
     return row if row is not None else {}
 
 
+def _answer_text(label: Any, rationale: Any) -> Any:
+    """The text ``route`` stores in the ``decided`` line: the pick, then the rationale."""
+    if label and isinstance(rationale, str) and rationale:
+        return f"{label}\n\n{rationale}"
+    return label
+
+
 def _request_of(ask_id: str, run_dir: Path) -> dict:
     """The ``request.json`` of RUN_DIR, which must have been built for ASK_ID and for this folder.
 
@@ -354,11 +361,7 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
         decision = _decision_row(result)
         rationale = decision.get("rationale")
         label = outcome["pick_label"]
-        answer = (
-            f"{label}\n\n{rationale}"
-            if label and isinstance(rationale, str) and rationale
-            else label
-        )
+        answer = _answer_text(label, rationale)
         tokens, seconds = _models_totals(Path(run_dir) / "models.jsonl")
         recorded = {
             "pipeline": pipeline,
@@ -447,7 +450,7 @@ def reply_text_command(
     ``decide`` needs ``--run-dir`` and the route ``answer`` recorded for that run (so a draft is
     never sent). ``fact`` needs ``--fact`` and at least one ``--source``. ``owner`` quotes the
     answer the ledger applies. Exit 2 (refused): unmatched, not_routed_answer, no_request,
-    request_mismatch, record_changed (the folder no longer gives the recorded pick), or a
+    request_mismatch, record_changed (the folder no longer gives the recorded answer), or a
     token of the reply text (no_source, no_fact, not_answered, confidence_not_high, no_pick).
     """
 
@@ -486,14 +489,11 @@ def _decide_parts(state: _State, ask_id: str, run_dir: Path | None) -> dict:
     if not isinstance(result, dict):
         raise _Stop(2, "no_request")
     _, label, confidence = dd._pick({"result": result, "request": request})
-    # the files changed after route recorded the pick
-    if label != lines[-1].get("pick"):
+    rationale = _decision_row(result).get("rationale")
+    # the files changed after route recorded the answer (pick and rationale)
+    if _answer_text(label, rationale) != lines[-1].get("answer"):
         raise _Stop(2, "record_changed")
-    return {
-        "pick": label,
-        "confidence": confidence,
-        "rationale": _decision_row(result).get("rationale"),
-    }
+    return {"pick": label, "confidence": confidence, "rationale": rationale}
 
 
 # ------------------------------------------------------------------------------------ sent

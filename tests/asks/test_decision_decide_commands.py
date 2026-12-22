@@ -438,6 +438,9 @@ def test_reply_text_refuses_a_folder_that_changed_after_route_recorded_the_pick(
     assert run_json("route", ask_id(1), "--run-dir", built["run_dir"], "--live")[0] == 0
     args = ("reply-text", ask_id(1), "--kind", "decide", "--run-dir", built["run_dir"])
     assert run_json(*args)[0] == 0
+    write_result(built["run_dir"], result_json(rationale="A different reason."))
+    code, out = run_json(*args)  # the same pick with another rationale is a change too
+    assert (code, out["reason"]) == (2, "record_changed")
     write_result(
         built["run_dir"],
         result_json(pick_option_id="o1", pick_text="memory: fast, lost on restart"),
