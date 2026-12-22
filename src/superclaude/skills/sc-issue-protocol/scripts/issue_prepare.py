@@ -1250,7 +1250,7 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
     places = []
     if field is None or field.casefold() != want:
         places.append("field")
-    if project not in ("n/a", None) and project.casefold() != want:
+    if project != "n/a" and (project is None or project.casefold() != want):
         places.append("project")
     if any(level != want for level in levels):
         places.append("labels")

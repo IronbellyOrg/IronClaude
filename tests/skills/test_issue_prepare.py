@@ -1470,10 +1470,18 @@ def test_a_denied_project_write_and_an_ignored_one_are_reported(tmp_path):
         in lines
     )
     assert world.project_priority is None
+    assert (
+        "not set: priority check: field High | project unset | labels none"
+        " | body High: mismatch (project)"
+    ) in lines
     world = World()
     world.ignore = {"priority_project_mutation"}
     code, lines = run(world, tmp_path, *CREATE_MODE)
     assert "not set: Project Priority High: not applied after write" in lines
+    assert (
+        "not set: priority check: field High | project unset | labels none"
+        " | body High: mismatch (project)"
+    ) in lines
     assert lines[-1] == "prepare: partial"
 
 
