@@ -23,7 +23,7 @@ Risks: the file can still pass 1 MiB, because rows are never dropped. A claimed 
 1. The completion record lives inside `dispatch.json` as schema 4, not in a separate file.
 2. A tombstone is finished at once: no waiting period.
 3. A claimed record is finished after 30 days without a change and absence from discovery.
-4. Rows are never dropped, so the file can still pass 1 MiB with rows alone. The size warning keeps saying so, and it is also written when a cycle compacts entries while the file is under 1 MiB.
+4. Rows are never dropped, so the file can still pass 1 MiB with rows alone. The size warning keeps saying so.
 
 ## Limits
 
