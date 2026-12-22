@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-rehearsalRunPlan-20261221-211531
++slug: TASK-WF-rehearsalRunPlan-20261221-212836
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -66,11 +66,12 @@
+ 
+ Depends on: Task 3
+ 
+-The skills name `~/.claude/...` under `HOME`, so the session runs with its own `HOME` whose `.claude` folder holds `skills`, `commands` and `agents` folders copied from `src/superclaude` in the scratch clone after Task 2, because `release.sh` and `file-tests.sh` look only in the `skills` folder of `~/.claude` and then in the clone (findings M-10 and N-05). The person's git identity and `gh` sign-in are set in that `HOME` too (finding N-05). In that copy the `CODER_REPO` default of the testing skill (`sc-release-testing-protocol/SKILL.md:60`) names the scratch repository, so the template build fails safe and writes nothing to Coder (finding M-01; the pipeline passes no Coder option). The session's `gh` login is the person's, the approver's `GH_CONFIG_DIR` is never set in it, the venv with `superclaude` 6.5.0 is first on its `PATH` (the installed one is 6.4.1, finding M-19), and the scratch clone is registered with Orca (`orca repo add --path <clone> --kind git --json`). The pipeline refuses workers and anyone but a person: print `DECISION NEEDED:` with the recommendation unless the coordinator has already relayed Clay's words that this worker may start the session.
++The skills name `~/.claude/...` under `HOME`, so the session runs with its own `HOME` whose `.claude` folder holds `skills` and `agents` folders and a `commands` folder with an `sc` folder inside it, all copied from `src/superclaude` in the scratch clone after Task 2 (the source `commands` files are flat and go into the `sc` folder, which gives them their /sc: names; finding F1), because `release.sh` and `file-tests.sh` look only in the `skills` folder of `~/.claude` and then in the clone (findings M-10 and N-05). The person's git identity and `gh` sign-in are set in that `HOME` too (finding N-05). In that copy the `CODER_REPO` default of the testing skill (`sc-release-testing-protocol/SKILL.md:60`) names the scratch repository, so the template build fails safe and writes nothing to Coder (finding M-01; the pipeline passes no Coder option). The session's `gh` login is the person's, the approver's `GH_CONFIG_DIR` is never set in it, the venv with `superclaude` 6.5.0 is first on its `PATH` (the installed one is 6.4.1, finding M-19), and the scratch clone is registered with Orca (`orca repo add --path <clone> --kind git --json`). The pipeline refuses workers and anyone but a person: print `DECISION NEEDED:` with the recommendation unless the coordinator has already relayed Clay's words that this worker may start the session.
+ 
+ Acceptance criteria:
+ - In the session's `HOME`, running `release.sh` from the session's skill copy with `state 6.5.0` prints `CHECK origin pass`, and the `CODER_REPO` default row of `sc-release-testing-protocol/SKILL.md` in the session's skill copy does not name `IronbellyOrg/Coder`; the pin steps of the pipeline skill keep naming it and are left alone (finding N-02).
+ - In the session's `HOME`, `sc-release-testing-protocol/scripts/record.sh` exists in the `skills` folder of the `.claude` folder, `gh api user -q .login` prints the person's login (not `ironbelly`) and `git config user.name` prints a name (finding N-05).
++- In the session's `HOME`, `release-pipeline.md` exists in the `sc` folder under the `commands` folder of the `.claude` folder, so `/sc:release-pipeline` is found (finding F1).
+ - `env | grep -c GH_CONFIG_DIR` in the session prints `0`, and `which superclaude` resolves to the venv and `superclaude --version` prints `6.5.0`.
+ - `orca repo list --json` lists the scratch clone.
+ - `.dev/issues/1476/worker-status.md` holds the coordinator's relayed answer on who starts the session, or the `DECISION NEEDED:` line and a wait.

@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-localRehearsalPl-20261221-235118
++slug: TASK-WF-localRehearsalPl-20261222-000238
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -25,18 +25,18 @@
+ 
+ ## Task 1: Build the local world and the driver
+ 
+-The driver `.dev/issues/1476/local-rehearsal/run.py` imports `ScratchRepo`, `FakeGh` and `FakePrepare` from `tests/skills/release_testing_fakes.py`, builds a throwaway folder outside the repository (a bare origin with the development, staging and release branches read from `.github/branch-roles.conf` roles, a release tag with a `(parent issue #N)` tag message, and a development branch that is ahead of the tag with a changelog entry), puts the stand-in `gh` and the thin `git` wrapper first on `PATH`, and has one subcommand per step so each step is a separate process (a stop is the end of one process and a resume is a new one). Every stand-in call goes to the log files of the stand-ins and the driver copies each step's output to `.dev/issues/1476/local-rehearsal/log.md`. Add to the fixture only the files a stage script reads (for example `CHANGELOG.md`, the version files and `scripts/release_prep.py`), and nothing else.
++The driver `.dev/issues/1476/local-rehearsal/run.py` imports `ScratchRepo`, `FakeGh` and `FakePrepare` from `tests/skills/release_testing_fakes.py`, builds a throwaway folder outside the repository [R3:M-01: its HOME has a skills folder that is a copy of the skills folder of this worktree, so the run uses this checkout, not the installed copy; R3:M-03: the same copy holds the branch-landed.sh of the closeout skill that `release.sh wait` reads] (a bare origin with the development, staging and release branches read from `.github/branch-roles.conf` roles, a release tag with a `(parent issue #N)` tag message, and a development branch that is ahead of the tag with a changelog entry), puts the stand-in `gh` and the thin `git` wrapper first on `PATH`, and has one subcommand per step so each step is a separate process (a stop is the end of one process and a resume is a new one). Every stand-in call goes to the log files of the stand-ins and the driver copies each step's output to `.dev/issues/1476/local-rehearsal/log.md`. Add to the fixture only the files a stage script reads (for example `CHANGELOG.md`, the version files and `scripts/release_prep.py`), and nothing else.
+ 
+ Acceptance criteria:
+ - `uv run python .dev/issues/1476/local-rehearsal/run.py setup` exits 0 and prints the refs of the bare origin: three branches and the release tag.
+-- The call log of the stand-in `gh` is empty after `setup`, and `git remote get-url origin` in the working clone prints a local path or the stand-in URL, never a GitHub host that is reached.
++- The call log of the stand-in `gh` is empty after `setup`, and `git remote get-url origin` and `git remote get-url --push origin` in the working clone both print the fork URL as text (the driver fakes the fetch and the push URL so the origin check of `release.sh` passes, R3:M-02 and R1:H1; pushes still go to the local bare origin), and no GitHub host is reached.
+ - `tests/skills/release_testing_fakes.py` is unchanged (`git diff --stat` lists no change to it).
+ 
+ ## Task 2: Run the version pick, prep and the prep pull request step to the W1 stop
+ 
+ Depends on: Task 1
+ 
+-Run, as separate driver steps, what the pipeline skill's `## Prep and its merge` says: the prep checkout command with a branch named `release-prep-<date>-<time>`, `scripts/release_prep.py propose` with no version from that checkout (the version it proposes is written to the log), the prep pull request step (the stand-in `gh` logs the one `gh pr create` write, standing in for what `/sc:pr-submit` would do, and answers `gh pr list` with that open request, titled `chore(release): prepare X.Y.Z`), and `release.sh state X.Y.Z` with its exit code. Then run `RELEASE_WAIT_SECONDS=1 release.sh wait X.Y.Z --pr <n>` under `timeout 5` while the request is open. It prints `CHECK origin pass` and no `CHECK wait` line then, and the end of that bounded run is W1.
++Run, as separate driver steps, what the pipeline skill's `## Prep and its merge` says: the prep checkout command with a branch named `release-prep-<date>-<time>`, `scripts/release_prep.py propose` with no version from that checkout (the version it proposes is written to the log), the prep pull request step (the stand-in `gh` logs the one `gh pr create` write, standing in for what `/sc:pr-submit` would do, and answers `gh pr list` with that open request, titled `chore(release): prepare X.Y.Z`), and `release.sh state X.Y.Z` with its exit code. Then run `RELEASE_WAIT_SECONDS=1 release.sh wait X.Y.Z --pr <n>` under `timeout 5` while the request is open. It prints `CHECK origin pass` and no `CHECK wait` line then, and the end of that bounded run is W1. The stand-in answers `gh pr view <n>` with state OPEN and no approval, and the log note of the bounded run cites those reads (R2:G2).
+ 
+ Acceptance criteria:
+ - The log holds the version `propose` gave, its `PROPOSED` or `PREP_IN_PROGRESS` line, the `release.sh state` lines and exit code, and a note that the bounded `wait` run printed no `CHECK wait` line, so it was still waiting.

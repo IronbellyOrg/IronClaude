@@ -1,0 +1,475 @@
+"""The steps of the local rehearsal, one function per driver step (see run.py).
+
+Each step is its own process: a stop is the end of one process and a resume is a new one. Steps tagged REAL run
+a stage script of the repository; steps tagged SIMULATED stand in for a person, a model or a GitHub write.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from run import RELEASE, ROLES, TEST_SCRIPTS, log, sh  # noqa: E402
+
+SLUG = "IronbellyOrg/IronClaude"
+PR = 7
+PR_URL = f"https://github.com/{SLUG}/pull/{PR}"
+ROLE_ARGS = ["--development", "integration", "--staging", "staging", "--release", "master"]
+STANDIN_READS = (["label", "list"], ["pr", "list"], ["pr", "view"], ["issue", "list"], ["issue", "view"], ["auth", "status"], ["repo", "view"])
+
+
+# ---- small helpers -----------------------------------------------------------------------------------
+
+
+def remember(root: Path, **kw) -> dict:
+    path = root / "driver-state.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data.update(kw)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return data
+
+
+def recall(root: Path) -> dict:
+    path = root / "driver-state.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def setenv(root: Path, repo, args: list[str]) -> None:
+    """Persist one environment variable of the stand-ins (meta.json)."""
+    path = root / "meta.json"
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    meta["extra_env"][args[0]] = args[1]
+    path.write_text(json.dumps(meta), encoding="utf-8")
+    repo.extra_env[args[0]] = args[1]
+    log(root, f"env of the stand-ins: {args[0]}={args[1]}")
+
+
+def gh_calls(repo) -> list[list[str]]:
+    return repo.gh.calls()
+
+
+def gh_writes(repo) -> list[list[str]]:
+    """Every stand-in gh call that is not a read."""
+    out = []
+    for c in gh_calls(repo):
+        if c[:2] in STANDIN_READS:
+            continue
+        if c[0] == "api" and not {"-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"} & set(c):
+            continue
+        out.append(c)
+    return out
+
+
+def rule(root: Path, repo, args: list[str]) -> None:
+    """Add one stand-in rule: `rule <regex> <json stdout>` (later rules win)."""
+    repo.gh.on(args[0], stdout=json.loads(args[1]))
+    log(root, f"rule taught to the stand-in gh: /{args[0]}/ -> {args[1]}")
+
+
+def teach_world(root: Path, repo) -> None:
+    """The reads every stage makes that the stand-in must answer (the facts of this world)."""
+    for pattern, out in (
+        (r"^auth status", ""),
+        (r"^api user", "rehearsal-person"),
+        (rf"^api repos/{SLUG}/issue-types", [{"name": "Task"}, {"name": "Test"}]),
+        (r"^label list ", [{"name": "enhancement"}, {"name": "bug"}]),
+        (rf"^api repos/{SLUG}/git/ref/heads/staging", ""),
+        (r"^pr list .*--base master", []),
+        (r"^pr list .*--base staging", []),
+        (r"^pr list .*--search", []),  # the prep request lookup of release_prep.py: none open yet
+    ):
+        repo.gh.on(pattern, stdout=out)
+
+
+def pr_row(repo, number: int, title: str, head: str, base: str, state="OPEN", review="", merge=None, head_oid=None) -> dict:
+    return {
+        "number": number,
+        "state": state,
+        "title": title,
+        "headRefName": head,
+        "baseRefName": base,
+        "headRefOid": head_oid or repo.x,
+        "url": f"https://github.com/{SLUG}/pull/{number}",
+        "reviewDecision": review,
+        "isDraft": False,
+        "mergedAt": "2026-12-22T00:30:00Z" if state == "MERGED" else None,
+        "mergedBy": {"login": "approver"} if state == "MERGED" else None,
+        "mergeCommit": {"oid": merge} if merge else None,
+        "commits": [{"oid": head_oid or repo.x}],
+    }
+
+
+def teach_prep_pr(root: Path, repo, **kw) -> None:
+    d = recall(root)
+    row = pr_row(repo, PR, d["prep_title"], d["branch"], ROLES.development, **kw)
+    repo.gh.on(r"^pr list .*--base integration", stdout=[row])
+    repo.gh.on(r"^pr list .*--search", stdout=[row])
+    repo.gh.on(rf"^pr view {PR} ", stdout=row)
+
+
+def tscript(name: str) -> list[str]:
+    return ["bash", str(TEST_SCRIPTS / name)]
+
+
+# ---- Task 2: the version pick, the prep checkout, the prep pull request step, the W1 wait ----------------
+
+
+def prep(root: Path, repo, args: list[str]) -> None:
+    teach_world(root, repo)
+    cmd = (
+        'folder=$(mktemp -d "${TMPDIR:-/tmp}/sc-release-prep.XXXXXXXX") && '
+        'git worktree add -b "release-prep-$(date -u +%Y%m%d-%H%M%S)" "$folder" "origin/integration" && '
+        'echo "FOLDER=$folder"'
+    )
+    res = sh(root, repo, "prep checkout (the command of the pipeline skill, Prep and its merge)", ["bash", "-c", cmd])
+    folder = [ln for ln in res.stdout.splitlines() if ln.startswith("FOLDER=")][0].split("=", 1)[1]
+    branch = sh(root, repo, "branch of the checkout", ["git", "-C", folder, "symbolic-ref", "--short", "HEAD"], kind="READ").stdout.strip()
+    remember(root, folder=folder, branch=branch)
+    # the version pick: the REAL scripts/release_prep.py of the tree, no version typed, in the prep checkout, BEFORE the prep commit
+    pick = sh(
+        root,
+        repo,
+        "version pick: scripts/release_prep.py propose (no version), in the prep checkout, before any prep commit",
+        ["uv", "run", "--no-project", "python", "scripts/release_prep.py", "propose"],
+        cwd=Path(folder),
+    )
+    line = [ln for ln in pick.stdout.splitlines() if ln.startswith("RELEASE_PREP")]
+    assert line, "release_prep.py printed no RELEASE_PREP line (a failed read is not an empty result)"
+    words = dict(w.split("=", 1) for w in line[-1].split() if "=" in w)
+    proposed = words.get("version")
+    log(root, f"\nVERSION PICK RESULT: {line[-1]}\nproposed version: {proposed}")
+    assert " PROPOSED " in line[-1] and proposed, line[-1]
+    remember(root, proposed=proposed, prep_title=f"chore(release): prepare {proposed}")
+    # SIMULATED prep commit (a model writes it in the real run); the version in it must be the one proposed
+    sh(root, repo, "SIMULATED prep stage: bring the prep commit into the checkout", ["git", "-C", folder, "merge", "--ff-only", "origin/fixture-prep-commit"], kind="SIMULATED")
+    used = sh(root, repo, "version in the prep commit (pyproject.toml)", ["git", "-C", folder, "show", "HEAD:pyproject.toml"], kind="READ").stdout
+    used_version = [ln.split('"')[1] for ln in used.splitlines() if ln.startswith("version")][0]
+    log(root, f"\nVERSION CHECK: proposed {proposed} vs version used in the prep commit {used_version}: {'MATCH' if proposed == used_version else 'MISMATCH'}")
+    print("version check:", proposed, used_version)
+    assert proposed == used_version, "the proposal does not match the version the prep commit uses"
+    remember(root, version=proposed)
+    # SIMULATED: what /sc:pr-submit does to open the prep request (the one gh write)
+    repo.gh.on(r"^pr create ", stdout=PR_URL)
+    sh(root, repo, "SIMULATED /sc:pr-submit: open the prep pull request (the one gh write)", ["gh", "pr", "create", "--repo", SLUG, "--base", ROLES.development, "--head", branch, "--title", f"chore(release): prepare {proposed}", "--body", "rehearsal stand-in"], kind="SIMULATED")
+    teach_prep_pr(root, repo)
+    sh(root, repo, "release.sh state " + proposed, ["bash", str(RELEASE), "state", proposed])
+    sh(root, repo, "W1: bounded wait (timeout 5) while the prep request is open", ["timeout", "5", "bash", str(RELEASE), "wait", proposed, "--pr", str(PR)], env={"RELEASE_WAIT_SECONDS": "1"})
+    log(root, f"\n## W1 STOP: the bounded wait ended with exit 124 (still waiting), printed no CHECK wait line\nstand-in gh writes so far: {gh_writes(repo)}")
+    print("gh writes:", gh_writes(repo))
+    sh(root, repo, "worktree list", ["git", "worktree", "list"], kind="READ")
+
+
+# ---- Task 3: resume at W1 (the resume table of the pipeline skill), the person steps, the prep merge --------
+
+TABLE = (
+    "DONE, parent open: Release to finish closeout",
+    "MERGED, TAGGED or untagged_merge=: Release to finish publication or merge-back",
+    "PR_OPEN for this candidate: Release to resume its request",
+    "RECORD ok for this parent, version and staging head: Release now",
+    "Open parent without valid GO: Testing with its X",
+    "Merged prep without a parent or tag: Testing from the start",
+    "Open prep: Prep merge wait only",
+    "Prep checkout without a request: Prep in that checkout",
+    "DONE, parent closed, pin outstanding: Coder pin only",
+    "No unfinished work: Fresh prep",
+)
+
+
+def evidence(root: Path, repo) -> dict:
+    """Rebuild progress as the Resume section says: fetch, prep requests in all states, worktrees, release.sh state, candidate lookup."""
+    d = recall(root)
+    version = d["version"]
+    sh(root, repo, "resume: git fetch origin", ["git", "fetch", "-q", "origin"], kind="READ")
+    prs = json.loads(sh(root, repo, "resume: prep pull requests, all states", ["gh", "pr", "list", "--repo", SLUG, "--state", "all", "--base", ROLES.development, "--json", "number,state,title,headRefName"], kind="READ").stdout)
+    prs = [p for p in prs if p["title"] == d["prep_title"]]
+    wt = sh(root, repo, "resume: git worktree list --porcelain", ["git", "worktree", "list", "--porcelain"], kind="READ").stdout
+    checkouts = [ln.split("refs/heads/", 1)[1] for ln in wt.splitlines() if ln.startswith("branch refs/heads/release-prep-")]
+    st = sh(root, repo, "resume: release.sh state " + version, ["bash", str(RELEASE), "state", version]).stdout
+    word = [ln for ln in st.splitlines() if ln.startswith("CHECK state")]
+    issues = json.loads(sh(root, repo, "resume: candidate lookup (open issues)", ["gh", "issue", "list", "--repo", SLUG, "--state", "open", "--json", "number,title,body,author"], kind="READ").stdout)
+    cands = [i for i in issues if i["title"].startswith("[RELEASE TEST] candidate ")]
+    return {"prep_prs": prs, "prep_checkouts": checkouts, "state_line": word[0] if word else "", "candidates": cands}
+
+
+def pick_row(ev: dict) -> tuple[str, list[str]]:
+    """The first applicable row of the table, and why each earlier row is false."""
+    word = ev["state_line"]
+    open_prep = [p for p in ev["prep_prs"] if p["state"] == "OPEN"]
+    merged_prep = [p for p in ev["prep_prs"] if p["state"] == "MERGED"]
+    tests = (
+        ("word=DONE" in word, "state word is not DONE"),
+        (any(w in word for w in ("word=MERGED", "word=TAGGED", "untagged_merge=")), "state word is not MERGED or TAGGED"),
+        ("word=PR_OPEN" in word, "state word is not PR_OPEN"),
+        (ev.get("record_ok", False), "no RECORD ok for the parent, version and staging head"),
+        (bool(ev["candidates"]), "no open candidate parent issue"),
+        (bool(merged_prep) and not ev["candidates"], "no merged prep without a parent"),
+        (bool(open_prep), "no open prep request"),
+        (bool(ev["prep_checkouts"]) and not ev["prep_prs"], "no prep checkout without a request"),
+        (False, "no released version with outstanding pin work"),
+    )
+    why = []
+    for (hit, reason), row in zip(tests, TABLE):
+        if hit:
+            return row, why
+        why.append(f"row '{row.split(':')[0]}' is false: {reason}")
+    return TABLE[-1], why
+
+
+def decide(root: Path, repo, label: str) -> tuple[str, dict]:
+    ev = evidence(root, repo)
+    row, why = pick_row(ev)
+    log(root, f"\n## {label}: the resume table\nevidence: {json.dumps(ev)}\nearlier rows false because:\n" + "\n".join("- " + w for w in why) + f"\nCHOSEN ROW: {row}")
+    print(f"{label}: chosen row -> {row}")
+    print("\n".join("  " + w for w in why))
+    return row, ev
+
+
+def resume_w1(root: Path, repo, args: list[str]) -> None:
+    before = len(gh_writes(repo))
+    row, ev = decide(root, repo, "W1 resume")
+    after = len(gh_writes(repo))
+    n_checkouts, n_prs = len(ev["prep_checkouts"]), len(ev["prep_prs"])
+    log(root, f"\nNOTHING DONE TWICE (W1): gh writes before the resume {before}, after {after}; prep checkouts {n_checkouts}; prep requests {n_prs}")
+    print("gh writes before/after:", before, after, "| checkouts:", n_checkouts, "| prep requests:", n_prs)
+    assert row.startswith("Open prep"), row
+    assert before == after == 1 and n_checkouts == 1 and n_prs == 1
+    sh(root, repo, "W1 resume: wait again (timeout 5)", ["timeout", "5", "bash", str(RELEASE), "wait", recall(root)["version"], "--pr", str(PR)], env={"RELEASE_WAIT_SECONDS": "1"})
+
+
+def person_approve(root: Path, repo, args: list[str]) -> None:
+    teach_prep_pr(root, repo, review="APPROVED")
+    log(root, "\n## [SIMULATED] PERSON STEP: the approver approves the prep request")
+    sh(root, repo, "wait after the approval (the script merges nothing)", ["timeout", "10", "bash", str(RELEASE), "wait", recall(root)["version"], "--pr", str(PR)], env={"RELEASE_WAIT_SECONDS": "1"})
+
+
+def person_merge(root: Path, repo, args: list[str]) -> None:
+    d = recall(root)
+    seed = repo.seed
+    repo.git(seed, "fetch", "-q", "origin")
+    repo.git(seed, "checkout", "-q", "-B", "tmp-merge", f"origin/{ROLES.development}")
+    repo.git(seed, "merge", "--no-ff", "-q", "-m", f"Merge pull request #{PR} from {d['branch']}", repo.x)
+    m = repo.git(seed, "rev-parse", "HEAD")
+    repo.git(seed, "push", "-q", "origin", f"{m}:refs/heads/{ROLES.development}")
+    remember(root, prep_merge=m)
+    setenv(root, repo, ["FAKE_PREP_COMMIT", m])
+    setenv(root, repo, ["FAKE_PREP_PR", str(PR)])
+    teach_prep_pr(root, repo, state="MERGED", review="APPROVED", merge=m)
+    log(root, f"\n## [SIMULATED] PERSON STEP: the approver merges the prep request; merge commit {m}")
+    sh(root, repo, "wait after the merge", ["timeout", "10", "bash", str(RELEASE), "wait", d["version"], "--pr", str(PR)], env={"RELEASE_WAIT_SECONDS": "1"})
+    clean = sh(root, repo, "checkout clean? (git status --porcelain)", ["git", "-C", d["folder"], "status", "--porcelain"], kind="READ").stdout.strip()
+    assert clean == "", clean
+    sh(root, repo, "remove the prep checkout (no force)", ["git", "worktree", "remove", d["folder"]])
+    sh(root, repo, "worktree list after the merge", ["git", "worktree", "list"], kind="READ")
+    sh(root, repo, "update the work clone", ["git", "pull", "-q", "--ff-only", "origin", ROLES.development], kind="READ")
+
+
+def transport_proof(root: Path, repo, args: list[str]) -> None:
+    """Evidence that git transport is local files only in the rehearsal environment."""
+    log(root, f"\n## transport restriction: GIT_ALLOW_PROTOCOL={repo.env().get('GIT_ALLOW_PROTOCOL')!r}")
+    for url in ("https://example.invalid/x.git", "ssh://git@example.invalid/x.git"):
+        sh(root, repo, f"git ls-remote {url} (must be refused before any network use)", ["git", "ls-remote", url], kind="READ")
+    sh(root, repo, "git ls-remote of the fork URL text resolves to the local bare origin, not to GitHub", ["git", "ls-remote", "--heads", "https://github.com/IronbellyOrg/IronClaude.git"], kind="READ")
+    # a checkout made the way run-test.sh makes its test checkout (a shared clone whose origin is set to the fork URL text)
+    probe = str(root / "tmp" / "probe-checkout")
+    sh(root, repo, "probe checkout like run-test.sh: shared clone of the work clone", ["git", "clone", "-q", "--shared", "--no-checkout", str(repo.work), probe], kind="READ")
+    sh(root, repo, "probe checkout: origin set to the fork URL text, as run-test.sh does", ["bash", "-c", f'git -C {probe} remote set-url origin "$(git remote get-url origin)" && git -C {probe} config --get remote.origin.url'], kind="READ")
+    sh(root, repo, "probe checkout: what its origin really is (ls-remote goes to the local bare origin, push is local too)", ["git", "-C", probe, "ls-remote", "--heads", "origin"], kind="READ")
+    sh(root, repo, "probe checkout: a real push attempt of a throwaway branch lands in the local bare origin", ["bash", "-c", f"git -C {probe} push origin HEAD:refs/heads/transport-proof-branch 2>&1 | tail -2; git --git-dir={repo.origin} branch --list transport-proof-branch; git --git-dir={repo.origin} branch -D transport-proof-branch"], kind="READ", allow_gap=True)
+
+
+# ---- Task 4: the testing stage (preflight, the candidate parent, the promotion, W2) -------------------------
+
+PROMO = 8
+
+
+def testing_setup(root: Path, repo, args: list[str]) -> None:
+    """Once per world: the settings helper stand-in (FakePrepare) and the CI poll stand-in, persisted into the env."""
+    from tests.skills.release_testing_fakes import FakePrepare
+
+    fp = FakePrepare(repo.bin_dir, root)
+    for key, value in fp.env().items():
+        setenv(root, repo, [key, value])
+    m = recall(root)["prep_merge"]
+    poll = root / "poll.sh"
+    body = json.dumps({"pr": PROMO, "head_sha": m, "source": "ci", "state": "clean", "checks": [{"name": "unit", "state": "SUCCESS", "bucket": "pass", "link": "", "workflow": "Tests"}], "merge_state": {"mergeable": "MERGEABLE", "status": "CLEAN"}})
+    poll.write_text(f"#!/bin/bash\nprintf '%s\\n' '{body}'\n", encoding="utf-8")
+    poll.chmod(0o755)
+    for key, value in (("RELEASE_TESTING_POLL_SCRIPT", str(poll)), ("RELEASE_TESTING_POLL_BOUND", "5"), ("RELEASE_TESTING_POLL_INTERVAL", "0.5")):
+        setenv(root, repo, [key, value])
+    log(root, "testing_setup: settings helper stand-in and CI poll stand-in installed (SIMULATED: no CI exists locally)")
+
+
+def preflight(root: Path, repo, args: list[str]) -> None:
+    teach_world(root, repo)
+    sh(root, repo, "preflight.sh (Wave 0 and the prep check of Wave 1)", [*tscript("preflight.sh")])
+
+
+def fileopen(root: Path, repo, args: list[str]) -> None:
+    m = recall(root)["prep_merge"]
+    res = sh(root, repo, "file-tests.sh open --tests fast (the candidate parent issue; one write)", [*tscript("file-tests.sh"), "open", "--commit", m, "--tests", "fast", *ROLE_ARGS])
+    parent = [ln for ln in res.stdout.splitlines() if ln.startswith("PARENT ")][-1].split()[1]
+    remember(root, parent=parent)
+    log(root, f"\nPARENT ISSUE: #{parent}")
+
+
+def teach_promo(root: Path, repo, state="OPEN", review="REVIEW_REQUIRED", merge=None) -> None:
+    m = recall(root)["prep_merge"]
+    d = recall(root)
+    row = {"number": PROMO, "state": state, "url": f"https://github.com/{SLUG}/pull/{PROMO}"}
+    repo.gh.on(r"^pr list .*--head promote-", stdout=[row])
+    repo.gh.on(
+        rf"^pr view {PROMO} ",
+        stdout={"state": state, "headRefOid": m, "reviewDecision": review, "mergeCommit": {"oid": merge} if merge else None, "url": row["url"], "baseRefName": ROLES.staging},
+    )
+
+
+def promote_run(root: Path, repo, label: str) -> object:
+    d = recall(root)
+    m = d["prep_merge"]
+    return sh(root, repo, label, [*tscript("promote.sh"), "run", "--parent", d["parent"], "--commit", m, *ROLE_ARGS])
+
+
+def promote_open(root: Path, repo, args: list[str]) -> None:
+    """promote.sh run to NEXT open_pr, the simulated /sc:pr-submit, promote.sh run to WAITING needs_approval (the W2 stop)."""
+    teach_world(root, repo)
+    first = promote_run(root, repo, "promote.sh run (bookmark, checkout, then NEXT open_pr)")
+    assert "NEXT open_pr" in first.stdout, first.stdout
+    repo.gh.on(r"^pr create ", stdout=f"https://github.com/{SLUG}/pull/{PROMO}")
+    m = recall(root)["prep_merge"]
+    sh(root, repo, "SIMULATED /sc:pr-submit: open the promotion pull request (the one gh write of this step)", ["gh", "pr", "create", "--repo", SLUG, "--base", ROLES.staging, "--head", f"promote-{m[:7]}", "--title", "promotion rehearsal", "--body", "rehearsal stand-in"], kind="SIMULATED")
+    teach_promo(root, repo)
+    second = promote_run(root, repo, "promote.sh run (W2: waits for the approval)")
+    assert f"WAITING needs_approval pr={PROMO}" in second.stdout and second.returncode == 1, second.stdout
+    log(root, f"\n## W2 STOP: promote.sh printed WAITING needs_approval pr={PROMO} and exited 1; no approval yet")
+    print("gh writes:", gh_writes(repo))
+
+
+def staging_head(repo) -> str:
+    return repo.git(repo.origin, "rev-parse", f"refs/heads/{ROLES.staging}")
+
+
+def promo_counts(root: Path, repo) -> dict:
+    """What exists after a start: candidate parents, promotion branches on the bare origin, promotion requests, gh writes."""
+    heads = repo.git(repo.origin, "for-each-ref", "--format=%(refname:short)", "refs/heads/promote-*").split()
+    issues = json.loads(sh(root, repo, "count: open candidate parent issues", ["gh", "issue", "list", "--repo", SLUG, "--state", "open", "--json", "number,title"], kind="READ").stdout)
+    parents = [i for i in issues if i["title"].startswith("[RELEASE TEST] candidate ")]
+    creates = [c for c in gh_calls(repo) if c[:2] == ["issue", "create"] and "--title" in c and c[c.index("--title") + 1].startswith("[RELEASE TEST] candidate ")]
+    promo_creates = [c for c in gh_calls(repo) if c[:2] == ["pr", "create"] and ROLES.staging in c]
+    return {"candidate_parents_open": len(parents), "candidate_create_calls": len(creates), "promotion_branches": heads, "promotion_pr_create_calls": len(promo_creates), "gh_writes": len(gh_writes(repo))}
+
+
+def resume_w2(root: Path, repo, args: list[str]) -> None:
+    before = promo_counts(root, repo)
+    d = recall(root)
+    rc = sh(root, repo, "resume: record.sh check (valid GO for this parent, version and staging head?)", [*(["bash", str(TEST_SCRIPTS / "record.sh")]), "check", "--staging", ROLES.staging, "--repo", SLUG, "--head", staging_head(repo)])
+    # a failed read is never "no record": only a script answer that says there is no record (or a valid one) counts
+    first = rc.stdout.strip().splitlines()[0] if rc.stdout.strip() else ""
+    if first.startswith("REFUSE gh_failed") or not first:
+        raise SystemExit(f"STOP: the record lookup failed to read (not an absent record): {first or rc.stderr.strip()!r}")
+    log(root, f"\nRECORD LOOKUP ANSWER (a successful read): {first}")
+    ev0 = evidence(root, repo)
+    ev0["record_ok"] = first.startswith("RECORD ok")
+    ev0["record_absent_confirmed"] = not ev0["record_ok"]
+    row, why = pick_row(ev0)
+    log(root, f"\n## W2 resume: the resume table\nrecord check: {rc.stdout.strip() or rc.stderr.strip()}\nevidence: {json.dumps(ev0)}\nearlier rows false because:\n" + "\n".join("- " + w for w in why) + f"\nCHOSEN ROW: {row}")
+    print("W2 resume: chosen row ->", row)
+    print("\n".join("  " + w for w in why))
+    after = promo_counts(root, repo)
+    log(root, f"\nNOTHING DONE TWICE (W2): before {before}\nafter {after}")
+    print("before:", before, "\nafter: ", after)
+    assert row.startswith("Open parent without valid GO"), row
+    assert before == after, "a count changed during the resume"
+    assert after["candidate_parents_open"] == 1 and len(after["promotion_branches"]) == 1 and after["promotion_pr_create_calls"] == 1
+    # the resumed testing stage runs promote.sh again with the same X (still waiting)
+    promote_run(root, repo, "W2 resume: promote.sh run again (still waiting for the approval)")
+    assert promo_counts(root, repo) == before
+
+
+def person_approve_promotion(root: Path, repo, args: list[str]) -> None:
+    teach_promo(root, repo, review="APPROVED")
+    log(root, "\n## [SIMULATED] PERSON STEP: the approver approves the promotion pull request")
+
+
+def promote_finish(root: Path, repo, args: list[str]) -> None:
+    """The approval has been given: promote.sh run again; the SCRIPT merges (a real merge commit lands on the bare staging branch)."""
+    d = recall(root)
+    m = d["prep_merge"]
+    merge = repo.make_merge(second=m)
+    remember(root, promo_merge=merge)
+    call = rf"^pr merge {PROMO} "
+    repo.gh.on(call, stdout="", run=repo.land_commands(merge))
+    repo.gh.on(
+        rf"^pr view {PROMO} ",
+        stdout={"state": "MERGED", "headRefOid": m, "reviewDecision": "APPROVED", "mergeCommit": {"oid": merge}, "url": f"https://github.com/{SLUG}/pull/{PROMO}", "baseRefName": ROLES.staging},
+        after=call,
+    )
+    res = promote_run(root, repo, "promote.sh run (approved: the script merges the pull request, pinned to the head)")
+    assert res.stdout.strip().splitlines()[-1].startswith("PROMOTED commit="), res.stdout
+    merges = [c for c in gh_calls(repo) if c[:2] == ["pr", "merge"]]
+    log(root, f"\nSCRIPT MERGES: gh pr merge calls {merges}")
+    print("gh pr merge calls:", merges)
+    assert len(merges) == 1
+    # what GitHub says after the merge: the promotion request is merged, by the person of the run
+    row = {"number": PROMO, "state": "MERGED", "url": f"https://github.com/{SLUG}/pull/{PROMO}", "author": {"login": "rehearsal-person"}, "mergeCommit": {"oid": merge}, "headRefName": f"promote-{m[:7]}"}
+    repo.gh.on(r"^pr list .*--head promote-", stdout=[row], after=call)
+    # the live staging head the evidence is tied to is now the merge commit (the sha read of the ref)
+    repo.gh.on(rf"^api repos/{SLUG}/git/ref/heads/staging .*(-q|--jq)", stdout=merge)
+
+
+# ---- Task 4 (end): the row issues and the scripted tests -----------------------------------------------------
+
+
+def rows(root: Path, repo, args: list[str]) -> None:
+    d = recall(root)
+    res = sh(root, repo, "file-tests.sh rows (one issue per row of the fast catalogue)", [*tscript("file-tests.sh"), "rows", "--parent", d["parent"], "--commit", d["prep_merge"], *ROLE_ARGS], timeout=300)
+    filed = [ln for ln in res.stdout.splitlines() if ln.startswith(("FILED", "EXISTS"))]
+    remember(root, rows=[ln.split()[1] for ln in filed])
+    log(root, f"\nROW ISSUES: {len(filed)} ({[ln.split()[1] for ln in filed][:12]}...)")
+    print("row issues:", len(filed))
+
+
+def run_plan(root: Path, repo, args: list[str]) -> None:
+    d = recall(root)
+    for row in args:
+        sh(root, repo, f"run-test.sh plan --row {row}", [*tscript("run-test.sh"), "plan", "--row", row, "--commit", d["promo_merge"], "--staging", ROLES.staging], allow_gap=True)
+
+
+def run_row(root: Path, repo, args: list[str]) -> None:
+    """run-test.sh run for one cross-cutting row; the gh read of C1 (a CI run) is a SIMULATED answer, no CI exists locally."""
+    row = args[0]
+    d = recall(root)
+    ev_dir = root / "evidence"
+    ev_dir.mkdir(exist_ok=True)
+    f = ev_dir / f"{row}.md"
+    if row == "C1":
+        repo.gh.on(r"^run list .*--workflow Tests", stdout=[{"databaseId": 1, "status": "completed", "conclusion": "success"}])
+        log(root, "\n[SIMULATED] stand-in answer: the Tests workflow run of the staging commit concluded success (no CI exists locally)")
+    res = sh(root, repo, f"run-test.sh run --row {row} (REAL script; its blocks run here)", [*tscript("run-test.sh"), "run", "--row", row, "--commit", d["promo_merge"], "--staging", ROLES.staging, "--file", str(f)], timeout=300)
+    print(f.read_text(encoding="utf-8") if f.exists() else "no evidence file")
+
+
+def judge_and_record(root: Path, repo, args: list[str]) -> None:
+    """SIMULATED session judgement: compare the output of C1 with its expected result (exit=0), set PASS, then the REAL record.sh posts it."""
+    row = args[0]
+    d = recall(root)
+    ev = root / "evidence" / f"{row}.md"
+    out = (root / "evidence" / f"{row}.md.out" / "row-001.out").read_text(encoding="utf-8")
+    verdict = "PASS" if "conclusion=success" in out and out.strip().endswith("exit=0") else "FAIL"
+    final = root / "evidence" / f"{row}.final.md"
+    final.write_text(ev.read_text(encoding="utf-8").replace("{{VERDICT}}", verdict), encoding="utf-8")
+    log(root, f"\n## [SIMULATED] session judgement of row {row}: output {out.strip()!r} against the expected result 'exit=0' -> {verdict}")
+    sh(root, repo, f"record.sh result --row {row}", [*tscript("record.sh"), "result", "--row", row, "--file", str(final), "--commit", d["promo_merge"], *ROLE_ARGS])
+
+
+def build_record(root: Path, repo, args: list[str]) -> None:
+    d = recall(root)
+    sh(root, repo, "record.sh build (the evidence read into the record and the verdict)", [*tscript("record.sh"), "build", "--parent", d["parent"], "--commit", d["prep_merge"], *ROLE_ARGS], allow_gap=True)
+
+
+def checkout_origin(root: Path, repo, args: list[str]) -> None:
+    """Where do the test checkouts of run-test.sh point? (they must be local)"""
+    import glob
+
+    for path in sorted(glob.glob(str(root / "tmp" / "*"))):
+        if (Path(path) / ".git").exists():
+            sh(root, repo, f"origin of {path}", ["git", "-C", path, "config", "--get", "remote.origin.url"], kind="READ", allow_gap=True)

@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1476Rehears-20261221-194330
+plan_path: ./TASK-WF-issue1476Rehears-20261221-194330.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: skipped
+reflect_report_path: null
+unresolved:
+  - "reflect --mode pre was not run: the source is a run prompt with no requirement IDs, so reflect would force Tier 2 (several agents and a debate) for an advisory review of a nine-task run plan. The worker checked source steps 1 to 8 against Tasks 1 to 9 by hand (all covered) and the files the plan names by Grep (all exist). The coordinator can ask for a reflect run."
+  - "SUPERSEDED by TASK-WF-rehearsalRunPlan-20261221-203651: do not run /sc:implement on this package."
+superseded_by: TASK-WF-rehearsalRunPlan-20261221-203651
