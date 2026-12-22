@@ -1,0 +1,412 @@
+{
+  "round": 3,
+  "total": 28,
+  "agreed": 28,
+  "fraction": 1.0,
+  "unanimous": 25,
+  "split": [],
+  "wins": {
+    "V3": 11,
+    "V2": 14,
+    "V1": 3
+  },
+  "levels": {
+    "L2": 7,
+    "L1": 1,
+    "L3": 20
+  },
+  "points": {
+    "S-001": {
+      "level": "L2",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "Behaviour queries replace the topic queries (`refs/handoff-routing.md:20-21`), now in their own reuse-scan row so they fire in every domain (INV-010).",
+        "Behaviour queries replace the topic queries (`refs/handoff-routing.md:20-21`), now in a route-gated row that fires in every domain (INV-010).",
+        "Replace existing discovery, but explicitly route it across domains rather than inherit the old domain gate (this round, INV-010)."
+      ],
+      "winner": "V3"
+    },
+    "S-002": {
+      "level": "L2",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "The minimum-complete-change principle; the honest P0 count is 4 production files and about 250 lines, \"substantial\" by the adopted bound, so the owners must accept it (INV-015).",
+        "V3's principle of counting the complete change; the honest set is 4 production files and about 250 lines, \"substantial\" by the adopted bound (INV-015, `round2-V3.md` response 4).",
+        "Minimum-complete scope now counts five production paths and separate evaluation/test work; three-file claims are withdrawn (this round, INV-015)."
+      ],
+      "winner": "V3"
+    },
+    "S-003": {
+      "level": "L1",
+      "votes": [
+        "V2",
+        "V1",
+        "V2"
+      ],
+      "reasons": [
+        "Repo-relative citations and explicit labels; V3 cited absolute machine paths (diff-analysis S-003).",
+        "Held. V1 and V2 both use repo-relative and installed paths with front matter; V3 originally cited absolute machine paths (diff S-003).",
+        "Keep portable citations and explicit labels, not my original machine paths (round2-V3.md, response 3)."
+      ],
+      "winner": "V2"
+    },
+    "S-004": {
+      "level": "L2",
+      "votes": [
+        "V1",
+        "V1",
+        "V1"
+      ],
+      "reasons": [
+        "The number-only slot with the two-proposal exception (`agent-spec-builder.md:101`), assigned after the downgrade and on retry (INV-009), plus a disposition check at the merge (INV-002).",
+        "Number-only slots that survive `agent-spec-builder.md:101`, assigned after the downgrade and on retry (INV-009), with a disposition check and a planted-drop fixture at the merge (INV-002).",
+        "Preserve assigned number-only advocacy through downgrade, retry and overflow; inventory checks catch loss (this round, INV-009; round3-V1.md)."
+      ],
+      "winner": "V1"
+    },
+    "C-001": {
+      "level": "L2",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "Behaviour queries with V3's four facets now give the frozen 2-of-4 candidate rule (INV-005); the auditor stays off discovery (`reuse-auditor.md:47`).",
+        "Behaviour queries plus V3's four facets give the 2-of-4 candidate rule, tuned on held-out cases only (INV-005); the auditor stays off discovery (`reuse-auditor.md:47`).",
+        "Behavioural discovery now has an evidence-based candidate trigger, tested only after calibration freeze (this round, INV-005)."
+      ],
+      "winner": "V3"
+    },
+    "C-002": {
+      "level": "L2",
+      "votes": [
+        "V1",
+        "V1",
+        "V1"
+      ],
+      "reasons": [
+        "The only concrete pull-request change (`fetch_candidates.py:108`), plus a short screen anchor and a capped index for the flagged set (INV-012).",
+        "The only concrete pull-request change (`fetch_candidates.py:108`), with a 300-word screen anchor and an overbroad flag for the flagged set (INV-012).",
+        "Default-safe pull-request collection remains concrete; validate fetch status and preserve all relevant results externally (this round, INV-011/012)."
+      ],
+      "winner": "V1"
+    },
+    "C-003": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "Every production file counts and sensitive boundaries override size (V3, Bounds); applied to this change itself it says \"substantial\" (INV-015).",
+        "Every production file counts and sensitive boundaries override size (V3 \"Bounds\"); applied to this change it says \"substantial\" (INV-015).",
+        "Count new production files and boundary risks, and call this proposal substantial under its own rule (this round, INV-015)."
+      ],
+      "winner": "V3"
+    },
+    "C-004": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "Balanced 12 and 12 topics with held-out calibration and kappa 0.6 (`SPEC.md:577`), now also used to freeze the candidate rule (INV-005).",
+        "Balanced 12 and 12 topics with 6 held-out calibration cases and kappa 0.6 (`SPEC.md:577`); the held-out set is also where the candidate rule is tuned (INV-005).",
+        "Keep balanced topics, separate calibration and published exclusions; per-case provenance is mandatory (this round, INV-005/006)."
+      ],
+      "winner": "V3"
+    },
+    "C-005": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "The closest treatment (`891f61d77`, leak audit), extended with a snapshot per case, a folder-time exclusion and a canary for every replay (INV-006).",
+        "The verified snapshot `891f61d77` and leak audit, now an archive extract with remote search removed (INV-004, INV-007); issue-side scorers report only because the fetcher stores today's bodies and no dates (`fetch_candidates.py:117-123`).",
+        "Named snapshot and leak checks are a starting point, not historical certification; no live work-item text enters the replay (this round, INV-006)."
+      ],
+      "winner": "V2"
+    },
+    "C-006": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "Format-neutral calibrated judges, plus a table-to-lines converter and a 5-of-6 format-twin check before the freeze (INV-018).",
+        "Format-neutral calibrated judges plus format twins and an arm-guessing blinding check that demotes judges to report-only when blinding fails (INV-018).",
+        "Keep calibrated neutral judging; failed format-twin calibration blocks semantic claims rather than replacing them with filename counts (this round, INV-018)."
+      ],
+      "winner": "V2"
+    },
+    "C-007": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "The topic is the unit; case 1 is a gate, not a statistic, and the topic-level sign test needs p below 0.05 (6 and 0 gives 0.031, checked with `stats.sign_test`; INV-016).",
+        "The topic is the unit; checked today, over 12 candidate topics B needs at least 8 wins with at most 1 loss (`stats.sign_test` 8 and 1 gives 0.039); case 1 is a gate (INV-016).",
+        "Topic means, paired topic resampling and zero-gain fixtures avoid treating repeats as new evidence (this round, INV-016)."
+      ],
+      "winner": "V3"
+    },
+    "C-008": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V3"
+      ],
+      "reasons": [
+        "Gate on observable steering avoided (`inputs/EVIDENCE.md:51-61`); V3's projection is reported beside it, never used as the gate.",
+        "Gate on observable steering avoided, now counted only through `chain_traced` passes (INV-001); V3's projection is reported beside it, never the gate.",
+        "Preserve projected return as distinct from useful discovery and realised savings; the observed proxy remains necessary but insufficient (Concessions and strongest dissent)."
+      ],
+      "winner": "V2"
+    },
+    "C-009": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "Session usage and a pilot margin, with V3's protected-step list, at most 3 variants and a confirmation rerun on fresh seeds (INV-017).",
+        "Session usage and a pilot margin; the minus-one-run rule is withdrawn for no pass-to-fail topic, V3's protected list, at most 3 variants and a fresh-seed confirmation (INV-017).",
+        "Measured usage remains the source, with protected steps and fresh independent confirmation of one selected simplification (this round, INV-017)."
+      ],
+      "winner": "V2"
+    },
+    "C-010": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "The quick exemption and S9, which now also requires a logged siblings file when the route is full (INV-010).",
+        "Quick exemption and S9, which now checks route-consistent artifacts, not the label alone, and a light-path status of `degraded` (INV-010).",
+        "Retain quick routing tests but require actual query evidence and degraded status for unscreened coverage (this round, INV-010)."
+      ],
+      "winner": "V2"
+    },
+    "X-001": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V1",
+        "V2"
+      ],
+      "reasons": [
+        "Stable `status` untouched; dropped required designs are recorded in `reuse_check` with a pointer section, never paraphrased (INV-002).",
+        "Held. Stable `status` never changes (`SKILL.md:339-343`); dropped designs and light coverage go to additive `reuse_check` fields only (INV-002).",
+        "Stable status remains unchanged; missing substantive comparisons fail the separate adoption check (this round, INV-002)."
+      ],
+      "winner": "V2"
+    },
+    "X-002": {
+      "level": "L3",
+      "votes": [
+        "V1",
+        "V1",
+        "V1"
+      ],
+      "reasons": [
+        "The flag still gates only code queries (`SKILL.md:184`), now inside the reuse-scan row (INV-010).",
+        "The flag gates only code queries (`SKILL.md:184`), now inside the route-gated row (INV-010).",
+        "Code suppression affects code reads only, not all neighbourhood discovery (this round, INV-010; round2-V1.md)."
+      ],
+      "winner": "V1"
+    },
+    "X-003": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "V2 raised the rule (`CLAUDE.md:152`); a `git archive` extract creates no worktree, so the owner's ruling becomes a confirmation (INV-007).",
+        "V2 raised the rule (`CLAUDE.md:152`); the archive extract creates no worktree, so the ruling becomes a confirmation, tested by an unchanged `git worktree list` (INV-007).",
+        "V2 raised the boundary correctly; archive export is now the non-worktree proposal, without assuming an index or restoring issue history (this round, INV-007)."
+      ],
+      "winner": "V2"
+    },
+    "X-004": {
+      "level": "L2",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "Revert the frozen protocol without a new flag (`run/seed-brief.md:55` against `:76`), with revert triggers after adoption.",
+        "Revert the frozen protocol without a new flag (`run/seed-brief.md:55` against `:76`), with revert triggers after adoption.",
+        "Keep frozen-baseline reversal without new flags; update the revert inventory to the actual substantial change (this round, INV-015; V3 Risks)."
+      ],
+      "winner": "V3"
+    },
+    "X-005": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "V2's quick exemption fixes V1's rule (a) (`SPEC.md:506`).",
+        "V2's quick exemption fixes V1's rule (a) on the `SPEC.md:506` topic.",
+        "Quick work stays light, with explicit coverage limits rather than expensive domain-only routing (round3-V2.md, INV-010)."
+      ],
+      "winner": "V2"
+    },
+    "X-006": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "The light path screens no issues and records `not screened` (`create.md:22`); under `--dry-run` no screen runs at all (INV-008).",
+        "No issue screen on the light path, recorded as `not screened` with status `degraded`, and no screen at all under `--dry-run` (INV-008).",
+        "Safe readers are never bypassed to meet a launch estimate; light output remains degraded when screening is omitted (this round, earlier criticisms)."
+      ],
+      "winner": "V2"
+    },
+    "A-001": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "QUALIFY. The auditor stays advisory and full-path only until V2's pre-stage fixtures pass (`reuse-auditor.md:40,47`).",
+        "QUALIFY: computation is identical at both stages and needs source (`reuse-auditor.md:40,47`), so the auditor stays advisory and full-path only until the four pre-stage fixtures pass.",
+        "QUALIFY on successful pre-stage fixtures; source-free similarity remains unproved and cannot replace discovery evidence (round2-V3.md; invariant-probe.md, INV-014)."
+      ],
+      "winner": "V2"
+    },
+    "A-002": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "REJECT. The budgets disagree (`handoff-routing.md:77`); a fixed index of at most 10 related rows with a no-truncation test on Duplicate, Overlap and Blocked-by rulings (INV-012).",
+        "REJECT: three budgets disagree (`SKILL.md:201,203`, `handoff-routing.md:77`); a fixed index with linked evidence and a no-truncation test on every Duplicate, Overlap and Blocked-by ruling (INV-012).",
+        "REJECT spare-budget assumptions; bounded page indexes preserve links and counts while mandatory pages and dispositions remain checked (this round, INV-012)."
+      ],
+      "winner": "V3"
+    },
+    "A-003": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "REJECT. Bodies cannot be rebuilt (`fetch_candidates.py:115-124`), so issue-side scorers on replays report but never gate (INV-006).",
+        "REJECT: the fetcher keeps today's bodies and no creation date (`fetch_candidates.py:117-123`), so issue data cannot be replayed; issue-side scorers report only on every replay (INV-006).",
+        "REJECT historical equivalence of live edited bodies; absent authentic snapshots, full historical claims remain blocked (this round, INV-006)."
+      ],
+      "winner": "V2"
+    },
+    "A-004": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "QUALIFY. Only cases with a readable seed input and a suitable commit before the folder timestamp are replayed; drops are published (INV-006).",
+        "QUALIFY: only cases with a readable seed input and a commit before the folder timestamp are replayed, with own-folder and later-folder exclusion and a canary; drops are published (INV-006).",
+        "QUALIFY on original inputs, a verified pre-design commit and exclusion of own/derived/later artifacts for every case (this round, INV-006)."
+      ],
+      "winner": "V3"
+    },
+    "A-005": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "QUALIFY. The raters must have written no proposal; an unavailable rater stops scoring, and exclusions are published.",
+        "QUALIFY: raters must have written no proposal and their availability is unverified; an unavailable rater stops scoring, and exclusions are published.",
+        "QUALIFY on independent-rater availability, calibrated agreement and pre-score published exclusions; no self-labelling fallback (round2-V3.md)."
+      ],
+      "winner": "V3"
+    },
+    "A-006": {
+      "level": "L2",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "QUALIFY. Each of the 13 named assertions must run through `grader.py:127-241` before the freeze, as scorer S8.",
+        "QUALIFY: each of the 13 named assertions must run through `grader.py:127-241` before the freeze, as scorer S8, beside the new `chain_traced`, `grep_regex` and zero `dir_count` types.",
+        "QUALIFY on executable assertion tests, including exact-zero checks absent from the current minimum-count implementation (Updated assessment; this round, INV-008)."
+      ],
+      "winner": "V2"
+    },
+    "A-007": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "QUALIFY. Whole-run session totals per arm (F-18); per-step attribution is an estimate, and the pre-flight adds the measured reuse cost (INV-009).",
+        "QUALIFY: whole-run session totals per arm (F-18); per-step attribution is an estimate, and the Wave 2B budget arithmetic now runs before any screen (INV-009).",
+        "QUALIFY on observed complete run totals; per-step estimates do not become measurements or prove kill enforcement (round2-V3.md; this round, INV-009)."
+      ],
+      "winner": "V2"
+    },
+    "A-008": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "REJECT. The adapter must catch all six STOP codes of the reused steps (`create.md:13-14,22,24,30,34,45`) plus any unlisted STOP, and record skipped coverage (INV-011).",
+        "REJECT: the adapter must catch all six STOP codes of the reused steps (`create.md:13-14,22,24,30,34,45`) and any other `E-` STOP, tested by invalid-repository and unauthenticated fixtures (INV-011).",
+        "REJECT narrow error-code catching; every failed fetch/worker/validation outcome yields unknown coverage, while cancellation and permission refusal remain binding (this round, INV-011)."
+      ],
+      "winner": "V3"
+    }
+  }
+}

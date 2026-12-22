@@ -1,0 +1,3 @@
+variant-1-opus-architect 0.9091728091728092 {'Completeness': 5, 'Correctness': 2, 'Structure': 5, 'Clarity': 4, 'Risk Coverage': 4, 'Invariant & Edge Case Coverage': 5} True
+variant-2-opus-qa 0.95 {'Completeness': 5, 'Correctness': 4, 'Structure': 5, 'Clarity': 4, 'Risk Coverage': 4, 'Invariant & Edge Case Coverage': 5} True
+variant-3-haiku-refactorer 0.841396103896104 {'Completeness': 5, 'Correctness': 3, 'Structure': 2, 'Clarity': 3, 'Risk Coverage': 3, 'Invariant & Edge Case Coverage': 5} True

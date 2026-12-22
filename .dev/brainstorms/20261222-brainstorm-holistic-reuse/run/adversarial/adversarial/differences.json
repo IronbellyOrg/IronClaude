@@ -1,0 +1,78 @@
+{
+  "V1": {
+    "CLR-4": [
+      {
+        "id": "CLR-4",
+        "claim": "Terms are defined at first use.",
+        "evidence": "'In plain words' explains /sc:brainstorm; label legend defines [F] [H] [P]; arms A0, A1, A1L defined in section 4; 'slight' defined in section 7.",
+        "verdict": "MET"
+      },
+      {
+        "id": "CLR-4",
+        "claim": "Domain and statistical terms are not defined.",
+        "evidence": "Kappa, Wilson bound, sign test, Decide, Wave 2A, seed brief, and /ponytail are used with no gloss (sections 4, 5); only the labels and S/G scorer names are defined in place.",
+        "verdict": "NOT MET"
+      }
+    ]
+  },
+  "V2": {
+    "CLR-4": [
+      {
+        "id": "CLR-4",
+        "claim": "Terms are defined at first use.",
+        "evidence": "'AC = the acceptance check' at the start of section 4; labels FACT HYP PROP UNVERIFIED in section 1; M defined in section 6; In plain words explains /sc:brainstorm.",
+        "verdict": "MET"
+      },
+      {
+        "id": "CLR-4",
+        "claim": "Domain and statistical terms are not defined.",
+        "evidence": "Kappa, Wilson interval, Decide, Wave 2A used with no gloss (5.1, 5.6, section 3); only labels, AC and /sc:brainstorm are defined.",
+        "verdict": "NOT MET"
+      }
+    ]
+  },
+  "V3": {
+    "STR-2": [
+      {
+        "id": "STR-2",
+        "claim": "Heading hierarchy is inverted.",
+        "evidence": "'## In plain words' (H2) comes before the only H1 ('# Reuse before invention'), leaving that H2 outside the document title; all other sections are unnumbered.",
+        "verdict": "NOT MET"
+      },
+      {
+        "id": "STR-2",
+        "claim": "Hierarchy is consistent.",
+        "evidence": "One H1, then only H2 sections with bold-labelled bullets; no deeper headings left dangling.",
+        "verdict": "MET"
+      }
+    ],
+    "CLR-2": [
+      {
+        "id": "CLR-2",
+        "claim": "Key actions stay abstract.",
+        "evidence": "'Replace the two topic-name queries with behaviour-led questions' gives no question text; the third eval case ('a past topic where extending ... would violate an ownership boundary') is not chosen; 'one decision table' has no columns beyond the record list.",
+        "verdict": "NOT MET"
+      },
+      {
+        "id": "CLR-2",
+        "claim": "Mostly concrete.",
+        "evidence": "24 topics (12 + 12) plus 6 calibration, 3 repetitions, +10%/+15%/+25% triggers, 3 files and 100 lines, 4,000 and 12,000 token envelopes.",
+        "verdict": "MET"
+      }
+    ],
+    "CLR-4": [
+      {
+        "id": "CLR-4",
+        "claim": "Terms are not defined at first use.",
+        "evidence": "[Fact], [Proposal], [Hypothesis] tags have no legend; 'Decide statistics functions' and 'seed' appear unglossed; the Background line does not say what /sc:brainstorm is.",
+        "verdict": "NOT MET"
+      },
+      {
+        "id": "CLR-4",
+        "claim": "Terms it introduces are glossed.",
+        "evidence": "'/ponytail, the simplification pass'; 'Wave 2A' as 'the existing context-enrichment step'; statistics given in words (case-resampled interval), no undefined kappa or Wilson.",
+        "verdict": "MET"
+      }
+    ]
+  }
+}

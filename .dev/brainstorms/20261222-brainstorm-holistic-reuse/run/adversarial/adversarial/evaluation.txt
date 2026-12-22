@@ -1,0 +1,13 @@
+STEP 3 INDEPENDENT QUALITATIVE ASSESSOR (sc:adversarial deep, Mode B). A = .dev/brainstorms/20261222-brainstorm-holistic-reuse/run/adversarial/adversarial
+
+READ FIRST, before you score anything: the canonical rubric ~/.claude/skills/sc-adversarial-protocol/refs/scoring-protocol.md section A.2 (30 stable criterion IDs in 6 dimensions: Completeness, Correctness, Structure, Clarity, Risk Coverage, Invariant & Edge Case Coverage). Use those exact IDs, including INV-1 to INV-5. The Claim-Evidence-Verdict rule applies: a MET needs a specific evidence citation from the paper; if you cannot cite it, the verdict is NOT MET; no partial credit.
+
+WHAT TO ASSESS: the three ORIGINAL papers as they were written, not later fixes, not what the advocates conceded afterwards:
+V1 = A/variant-1-opus-architect.md
+V2 = A/variant-2-opus-qa.md
+V3 = A/variant-3-haiku-refactorer.md
+Context you may read: the source brief .dev/brainstorms/20261222-brainstorm-holistic-reuse/run/seed-brief.md (and inputs/topic.md, inputs/EVIDENCE.md next to it), A/diff-analysis.md (which also holds verified facts), A/invariant-probe.md. Do NOT read any round file (round1-*, round2-*, round3-*), A/matrix.md, A/invariant-recheck.md or A/convergence-*.json. Judge the papers against the brief's requirements R1 to R10 and the criteria; a concrete proposed check that has not been run is still a valid design, but a wrong or refuted fact is a Correctness failure where a criterion asks for accuracy. Use the same standard for every paper whatever the order you read them in.
+
+OUTPUT: ONE JSON file, named in your assignment (pass1.json or pass2.json), in A/. An object whose keys are V1, V2, V3 in the ORDER your assignment gives (the order you read them). Each value is a list of exactly 30 rows, one per criterion ID of the rubric, each row an object with exactly these keys: "id" (the criterion ID), "claim" (a short concrete assertion about the paper), "evidence" (a specific line or section reference and a short cited example, or the sections you searched and found nothing), "verdict" (exactly "MET" or "NOT MET"). No other keys, no totals, no winner. Create the file first with empty arrays and fill it incrementally if you can, but the final file must be valid JSON with all 90 rows. Keep each row terse and self-contained.
+
+RULES: no names of people, no machine paths, no private information, no secrets. No network, no product edits, no commit, no other agents. UV only for Python (`uv run --no-project python -I` to validate your JSON). Do not read the other pass file. Return only the absolute path of your file.

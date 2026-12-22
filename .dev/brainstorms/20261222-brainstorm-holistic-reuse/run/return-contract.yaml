@@ -1,0 +1,45 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261222-brainstorm-holistic-reuse/run/seed-brief.md
+merged_output_path: .dev/brainstorms/20261222-brainstorm-holistic-reuse/run/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261222-brainstorm-holistic-reuse/run/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "residual disagreement 1: whether replays read live issue text at all (V1 and V2 keep it with report-only issue scorers, V3 disables it)"
+  - "residual disagreement 2: whether a lost required design is a follow-up (V1) or blocks the design (V3)"
+  - "residual disagreement 3: what happens when the judge blinding check fails (V2 demotes judges, V3 forbids path-count fallback)"
+  - "residual disagreement 4: the adoption statistic and the variant acceptance bound (three different frozen rules)"
+  - "residual disagreement 5: whether inherited-rejection removal covers real user prohibitions (V1 yes, V3 no)"
+  - "open medium findings: INV-006, INV-019, INV-020, INV-021, INV-022, INV-023"
+
+# Telemetry block (non-stable). Nothing below was measured by a meter; none of it is a cost figure.
+wave_durations_ms: null        # not recorded; the run took about two hours of wall clock (17:49Z to 19:54Z)
+token_usage: null              # not visible to the orchestrator (the same limit the merged requirements report in section 5.1)
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria',haiku:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths'"
+enrichment_artifact_sizes:
+  codebase-context.md: 4951
+  seed-brief.md: 9823
+  merged-requirements.md: 79782
+
+# Deviations from the protocol, recorded so the run can be judged (all were deliberate):
+#  1. Wave 1: the Socratic dialogue ran non-interactively; every answer was taken from the session evidence (inputs/EVIDENCE.md), none from a person.
+#  2. Depth deep was used. SKILL.md:239-243 (350K per deep proposal, STOP above 650K) contradicts refs/agent-spec-builder.md and SPEC.md section 8
+#     (35K, 250K total). The run followed the spec and the reference and recorded the contradiction (seed brief, Known Context). The merged
+#     requirements report that measured runs make every budget number unreliable (section 5.1, section 11 item 1).
+#  3. Agent instructions were passed in single quotes as the brainstorm skill serialises them; the adversarial skill's Mode B parser asks for double quotes
+#     (section 11 item 5). The orchestrator read both as quoted; runtime effect UNVERIFIED.
+#  4. Research enrichment was skipped by choice (the BMad v7 analysis ran as a separate task and feeds the issue, not this run).
+#  5. The main session acted as the orchestrator and used separate agents for every step; the chair, the diff analyst, the fault finder, the
+#     two scoring passes, the plan reviewer, the merge executor and the independent checker were separate agents.
+#  6. Personas were set with an explicit choice (architect, qa, refactorer) in place of the domain default, to cover placement, evals and smallest-change lenses.

@@ -1,0 +1,26 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: "/sc:analyze /tmp/bmad-v7-analysis/src --focus architecture --depth deep --output .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/bmad-v7-analysis.md --unattended --report-dir .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/analyze-run"
+report_path: .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/bmad-v7-analysis.md
+artifacts:
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/scorecard.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/01-core-tools-brainstorm-recon.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/02-method-po-sofia.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/03-facilitate-and-doc-templates.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/04-method-help-and-v6-moves.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/05-bmad-build.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/06-project-context.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/07-architect-retro-party.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/08-forge-idea-analyst.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/09-docs-scenarios-routes.md
+  - .dev/brainstorms/20261222-brainstorm-holistic-reuse/bmad/notes/10-routes-c9-c10.md
+release_analysed:
+  tag: v7.2.1
+  commit: 5b9138e610fb5f9d16e302b4be3f5f031f440864
+  download_path: /tmp/bmad-v7-analysis/src
+codegraph: "Codegraph: index_state=fresh, checked_at=2026-12-22T17:42:35Z; degraded: graph:empty"
+notes:
+  - "The Skill call for sc:analyze succeeded. The protocol is code-oriented; BMad is skill and workflow text, so the analysis was done by hand with Glob, Grep and Read against the rubric criteria C1 to C10."
+  - "The protocol's Recommend step was not run, by the brief's rule not to recommend a decision for the project."
+  - "Nothing from the download was executed. The only Python run parsed evals/**/cases.json with uv run --no-project python -I."
+  - "Items not read are listed as UNVERIFIED in scorecard.md."

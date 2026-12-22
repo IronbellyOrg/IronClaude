@@ -1,0 +1,38 @@
+{
+  "V1": [
+    {
+      "id": "CLR-4",
+      "claim": "Variant 1 does not define every acronym and domain term at first use: the system and its own labels, arms and scorers are glossed, but several terms that carry its pass lines and its reuse base are not.",
+      "evidence": "Pass 1 (read V1 first) said MET: it saw the 'In plain words' gloss of /sc:brainstorm, the label legend ([F] [H] [P]), arms A0, A1, A1L defined in section 4, scorers defined in place, and 'slight' defined in section 7. Pass 2 (read V1 last) said NOT MET: it saw kappa, Wilson bound, sign test, Decide, Wave 2A and /ponytail used with no gloss. Both readings are true in the paper; they differ only in the standard. Re-reading the original: 'Wave 2A' first appears in section 1 point 1 with only '(the reuse scan)' after it; 'the Decide freeze' (section 2, P0-5) and 'the Decide stats.py' (section 3, R9) never say what Decide is; 'Wilson' and 'sign test' (P1-3) and 'kappa' (section 4, Corpus and labels) are never glossed although they set the pass lines; '/ponytail' (P1-4) is glossed nowhere. A MET needs specific evidence that terms are defined on first use, and the criterion text says acronyms and domain terms, not only the paper's own labels, so the unglossed items decide it. The same standard is applied to V2 and V3 in this reconciliation.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "V2": [
+    {
+      "id": "CLR-4",
+      "claim": "Variant 2 does not define every acronym and domain term at first use: its own labels, AC and M are glossed, but the evaluation machinery and statistics terms it relies on are not.",
+      "evidence": "Pass 1 (read V2 second) said MET: it saw 'AC = the acceptance check' at the start of section 4, the label legend in section 1 (FACT, HYP, PROP, UNVERIFIED), M defined in section 6, and the 'In plain words' gloss of /sc:brainstorm. Pass 2 (read V2 second, as in pass 1) said NOT MET: kappa, Wilson interval, Decide and Wave 2A used with no gloss. Both readings are true in the paper. Re-reading the original: 'Wave 2A enrichment matrix' (section 2) has no gloss; 'Decide stats.py' and 'Decide calls.py' (section 3) never say what Decide is; kappa (5.1) and Wilson, sign test (5.6) are unglossed although they set the pass lines; /ponytail (section 3, P1-2) is glossed only by 'the ponytail plugin skill' in section 6, after first use; scorer S9 is used in 5.8 and only defined in section 7. The criterion asks for domain terms defined on first use, and a MET without specific evidence defaults to NOT MET, so the unglossed items decide it. The same standard is applied to V1 and V3 in this reconciliation.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "V3": [
+    {
+      "id": "STR-2",
+      "claim": "Variant 3's heading hierarchy has an orphaned subsection: its first heading is an H2 that sits above the only H1.",
+      "evidence": "Pass 1 (read V3 last) said NOT MET: line 1 is '## In plain words' (H2) and the only H1, '# Reuse before invention: requirements specification', comes at line 9, so that H2 sits outside the document title. Pass 2 (read V3 first) said MET: one H1, then only H2 sections with bold-labelled bullets and no deeper dangling headings. Both observations are true, but pass 2 did not address the heading above the H1. Re-reading the original confirms it: V1 and V2 both put the H1 first and the plain-words H2 after it, while V3 is the only paper whose first heading is an H2 with no parent. The criterion says 'no orphaned subsections', and an H2 before any H1 is the plain case of one. The depth of the rest (H1, then H2 only) is consistent, but that does not cure the orphan, so the criterion is not met.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CLR-2",
+      "claim": "Variant 3 is concrete rather than abstract: its actions name files, sizes, steps and thresholds.",
+      "evidence": "Pass 1 (read V3 last) said NOT MET: the query replacement gives no question text, the third eval case is not chosen, and 'one decision table' has no columns beyond the record list. Pass 2 (read V3 first) said MET: 24 topics (12 and 12) plus 6 calibration cases, 3 repetitions, +10%, +15% and +25% triggers, 3 files and 100 lines, 4,000 and 12,000 token envelopes. Re-reading the original: P0 and P1 items name the file, the step and the added lines (about 35 lines in SKILL.md, about 20 in handoff-routing.md, about 120 in reuse-decisions.md, about 180 in grader.py); the adoption lines are numbers (80%, 90%, 15 points, 95% interval); and the decision table is not column-less, because the paragraph after the change list lists the record fields (behaviour, candidates with live citations, reuse unchanged, small extension, build new, selected choice, reason, files and lines, owner role, consumers, compatibility, evidence gaps). The unwritten query text and the unchosen third case are real gaps, but the paper itself marks that case UNVERIFIED, and V1 (no query text, cases C2 to C9 unnamed) and V2 (case 2 UNVERIFIED) were both agreed MET on the same point, so failing V3 for it would apply a stricter standard to one paper. The paper is concrete in what it asks an implementer to do.",
+      "verdict": "MET"
+    },
+    {
+      "id": "CLR-4",
+      "claim": "Variant 3 does not define every domain term at first use: it glosses its own new terms but never says what Decide or the seed brief is.",
+      "evidence": "Pass 1 (read V3 last) said NOT MET: the [Fact], [Proposal], [Hypothesis] tags have no legend, 'Decide statistics functions' and 'seed' appear unglossed, and the Background line does not say what /sc:brainstorm is. Pass 2 (read V3 first) said MET: '/ponytail, the simplification pass', 'Wave 2A' as 'the existing context-enrichment step', and statistics given in words with no undefined kappa or Wilson. Re-reading the original: the tags are ordinary words and need no legend, so that part of pass 1 does not hold; the glosses pass 2 cites are real (lines 13 and 72). But 'seed brief' is used from the first section ('carried through the seed brief') and never explained, and 'Decide' (statistics functions, harness, arm kinds, evaluation machinery, live evaluation package) is used in three separate paragraphs and never explained; the Background also never says what the brainstorm command does. These are domain terms the plan depends on, so a MET cannot be supported with specific evidence. The same standard is applied to V1 and V2 in this reconciliation, and all three come out NOT MET.",
+      "verdict": "NOT MET"
+    }
+  ]
+}

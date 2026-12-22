@@ -1,0 +1,548 @@
+{
+ "V3": [
+  {
+   "id": "COMP-1",
+   "claim": "Covers R1 to R10 and the brief's five success items.",
+   "evidence": "'Requirement coverage' gives R1..R10 one bullet each; 'Prioritised changes' P0-P2; 'Light and full routing'; 'Bounds on small extensions'; cost section with /ponytail trigger.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-2",
+   "claim": "Addresses failure scenarios of the new step.",
+   "evidence": "R2 'Failed access means unknown, not no related work'; R6 'auditor absence never means passed'; R10 codebase scan disabled -> code coverage UNVERIFIED and partial.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-3",
+   "claim": "States prerequisites and ordering dependencies.",
+   "evidence": "Budget conflict 'Resolve separately, before collecting comparable deep-run evidence'; freeze of cases, labels, arms before scored generation; PR lookup needed because create.md:22 skips pull requests.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-4",
+   "claim": "Defines adoption and completion criteria.",
+   "evidence": "'Adoption requires at least 80% successful candidate-present runs, no unsafe reuse, at least 90% correct negative cases, paired gain of at least 15 points, 95% interval above zero'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-5",
+   "claim": "States what is out of scope.",
+   "evidence": "Last paragraph: 'No protocol implementation, live evaluation, model selection change, external research or cross-command rollout is included'; P2 'Do not spread the rule into other commands in this scope'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-1",
+   "claim": "No refuted or invented fact found in the cited material.",
+   "evidence": "Cites handoff-routing.md:18-22, create.md:22, freeze.py:59-64, grader.py:127-225, and the 350,000 vs 35,000 budget conflict (SKILL.md:239-243 vs agent-spec-builder.md:146-153); unchecked items are tagged UNVERIFIED (historical totals, savings).",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-2",
+   "claim": "The light path is not feasible as specified.",
+   "evidence": "'Light and full routing': light = targeted issue and pull-request lookup across all states within +4,000 tokens and one added launch, while R2 and the PR paragraph require untrusted issue text to stay away from shell-capable agents (create.md:28-34), which needs screening agents per index part.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-3",
+   "claim": "Terminology is used consistently.",
+   "evidence": "Tags [Fact]/[Proposal]/[Hypothesis]/[UNVERIFIED] throughout; one 'decision record' / 'Existing-system decisions' section; 'small' vs 'substantial' extension used the same way in routing and bounds.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-4",
+   "claim": "Light route contradicts its own constraints.",
+   "evidence": "'Every run starts light: ... targeted issue and pull-request lookup ... and one independent final check ... 4,000 added tokens and one added agent launch' versus R2's shell-free isolation rule: the final check already is the one launch, so the lookup has none.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-5",
+   "claim": "Claims carry rationale or citation.",
+   "evidence": "Placement argued in 'Evidence and placement decision': 'A seed-only rule would leave discovery optional. A new wave repeats existing discovery machinery'; line cites SKILL.md:172-205.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-1",
+   "claim": "Sections are ordered prerequisites first.",
+   "evidence": "Placement decision -> prioritised changes -> requirement coverage -> evaluation -> cost/simplification -> routing -> bounds -> risks.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-2",
+   "claim": "Hierarchy is consistent.",
+   "evidence": "One H1, then only H2 sections with bold-labelled bullets; no deeper headings left dangling.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-3",
+   "claim": "Concerns are separated.",
+   "evidence": "Evaluation, cost and simplification, routing, bounds, risks and 'Separate findings, not reuse changes' are distinct sections.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-4",
+   "claim": "No real navigation aid.",
+   "evidence": "No numbering, table of contents or section IDs; only direction words ('comparison below', 'trigger below' in R7 and R8).",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "STR-5",
+   "claim": "Does not follow the artifact conventions of its peers.",
+   "evidence": "Opens with '## In plain words' before the H1, has no front matter, and cites absolute workspace paths (e.g. 'Prioritised changes' bullets) where repo-relative paths are the rule.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CLR-1",
+   "claim": "Several decision rules rest on undefined words.",
+   "evidence": "Escalation 'when light discovery leaves a material claim unresolved'; adoption line 'no unsafe reuse recommendations'; 'wider behavioural search' - none defined or measured.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CLR-2",
+   "claim": "Mostly concrete.",
+   "evidence": "24 topics (12 + 12) plus 6 calibration, 3 repetitions, +10%/+15%/+25% triggers, 3 files and 100 lines, 4,000 and 12,000 token envelopes.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-3",
+   "claim": "Each section has a stated purpose.",
+   "evidence": "Each opens with a [Proposal] sentence, e.g. 'Call an extension small only when it changes at most three production files and 100 non-generated lines'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-4",
+   "claim": "Terms it introduces are glossed.",
+   "evidence": "'/ponytail, the simplification pass'; 'Wave 2A' as 'the existing context-enrichment step'; statistics given in words (case-resampled interval), no undefined kappa or Wilson.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-5",
+   "claim": "Decision points and next actions are clear.",
+   "evidence": "'Reject adoption on any frozen quality failure, unknown material usage, evidence leakage or non-positive projected return'; owner of affected system must accept; resolve budget conflict before deep-run evidence.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-1",
+   "claim": "Risks have no probability or impact.",
+   "evidence": "'Risks and reversal conditions' lists five losing conditions as [Hypothesis] with no likelihood or size of impact.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "RISK-2",
+   "claim": "Not every named risk has a mitigation.",
+   "evidence": "'Audit mostly repeats discovery' and 'upkeep exceeds projected savings' have no guard; only generic 'Reject adoption' / 'Revert' rules.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "RISK-3",
+   "claim": "Failure modes and recovery are given.",
+   "evidence": "'Revert the three protocol files if a later audit finds unsafe reuse'; 'Reversal restores the frozen baseline protocol'; 'partial verification, not a clean absence of prior art'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-4",
+   "claim": "External access failures are handled.",
+   "evidence": "'Failed access means unknown, not no related work'; 'Missing access or an unresolved boundary yields partial verification'; separate PR lookup because create.md:22 skips PRs.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-5",
+   "claim": "Has detection mechanisms.",
+   "evidence": "'two consecutive monthly samples miss the success threshold'; frozen quality failure, evidence leakage and unknown usage reject adoption; slowest-tenth runtime tracked.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-1",
+   "claim": "Handles empty and capped collections.",
+   "evidence": "'record no match only with the searched scope'; 'An exhaustive claim is forbidden when the auditor samples components'; unresolved labelled cases excluded.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-2",
+   "claim": "Addresses state across components.",
+   "evidence": "One record carried seed -> debate -> final check; 'Dry run produces a planned audit status, never an audit pass'; 'A late alternative requires an additional debate pass'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-3",
+   "claim": "Names guard gaps.",
+   "evidence": "'Unknown ownership is UNVERIFIED'; 'unknown usage stays unknown, never zero'; 'An unchecked rejection cannot remove an option'; 'Naming these words without a supported design earns nothing'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-4",
+   "claim": "Finds count divergence.",
+   "evidence": "'Separate findings': 350,000 vs 35,000 per deep proposal and 650,000 vs 350,000 stop; 3,000-token summary cap at handoff-routing.md:77; 'Historical folder counts are not used as a denominator'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-5",
+   "claim": "Considers combinations of features.",
+   "evidence": "R10 codebase scan disabled + document lookup; dry run + unattended; 'public contracts, permissions ... cannot qualify as small solely because it fits the line limit'; original and revised complexity grouped as one topic.",
+   "verdict": "MET"
+  }
+ ],
+ "V2": [
+  {
+   "id": "COMP-1",
+   "claim": "Covers R1 to R10 and the brief's success items.",
+   "evidence": "Section 4 lists R1..R10 with AC each (R7 -> section 5, R8 -> section 6); sections 3, 7, 8 give change list, routing and slight-extension bounds.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-2",
+   "claim": "Addresses edge cases and failure scenarios.",
+   "evidence": "Section 2 'Wave 2A already degrades instead of aborting'; section 7 light path states 'issues not screened'; section 5.8 'the case does not discriminate' rule; section 9 risk table.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-3",
+   "claim": "States prerequisites.",
+   "evidence": "P0-6 fixtures before the auditor is trusted; 5.2 checkout 'needs the owner's ruling'; 5.5 calibration 'before any scored run'; section 6 pilot before margin M is frozen.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-4",
+   "claim": "Defines success criteria.",
+   "evidence": "5.8: case 1 passes S1-S4 in at least 4 of 5; Wilson lower bound at least 0.6; sign test p below 0.05 with at least 6 discordant pairs; case 3 S6 5 of 5.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-5",
+   "claim": "States out-of-scope items.",
+   "evidence": "Section 2 'No new wave. No shared rule for other commands yet'; P2-1 gated on the eval; section 10 'Found on the way (not reuse changes)'; 5.8 'Not a money figure'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-1",
+   "claim": "Contains one refuted statement about the issue-screen output.",
+   "evidence": "R2 acceptance check: 'Duplicate, Overlap and Blocked-by rows carry both quotes the create rule requires'; the merged related-issues file keeps only one quote (create.md:34), both exist only in per-group replies. Other cited facts check out.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-2",
+   "claim": "Approaches are feasible and constraints are flagged.",
+   "evidence": "5.2 notes the repo worktree rule lists four allowed checkouts and asks for a ruling; 'needs at least 6 discordant pairs' fits an exact two-sided test; PR list marked 'tool UNVERIFIED'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-3",
+   "claim": "Terminology is consistent.",
+   "evidence": "FACT/HYP/PROP/UNVERIFIED defined in section 1; 'full path'/'light path' and 'major extension' used the same way in sections 4, 7, 8.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-4",
+   "claim": "No contradiction found.",
+   "evidence": "Light target 'A plus at most 5 percent' matches trigger 'A times 1.05'; '--no-codebase turns the row off' stated the same in P0-2 and R10; quick-is-light exception matches the SPEC.md:506 routing test.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-5",
+   "claim": "Claims are backed by citation or rationale.",
+   "evidence": "Section 2 'Why, from testability and regression' with SKILL.md:195-205; section 6 cites 26 of 71 contracts and one 3,217,000-token run vs 126K estimate.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-1",
+   "claim": "Order is logical.",
+   "evidence": "Labels -> decision -> change list -> R1-R10 -> eval -> cost -> routing -> bounds -> risks.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-2",
+   "claim": "Hierarchy is consistent.",
+   "evidence": "Numbered H2 sections 1-10; sub-parts 5.1-5.8 as bold lead-ins; no orphans.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-3",
+   "claim": "Concerns are separated.",
+   "evidence": "Eval (5), cost (6), routing (7), bounds (8), risks (9), side findings (10) each in own section.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-4",
+   "claim": "Navigation aids present.",
+   "evidence": "Numbered sections with pointers ('Section 5', 'section 8', 'section 6'), change IDs P0-1..P2-1 in a table, 'AC' convention.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-5",
+   "claim": "Follows the artifact convention.",
+   "evidence": "Front matter (variant/model/persona), H1, then '## In plain words' with Background / What each answer does / Risks.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-1",
+   "claim": "Rules are stated unambiguously.",
+   "evidence": "M = larger of 15 percent and twice the coefficient of variation; light trigger 'A times 1.05'; slight = at most 3 files, about 150 lines, at most 25 direct dependents.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-2",
+   "claim": "Concrete rather than abstract.",
+   "evidence": "24 documents with four labelled L1-L4, scorers S1-S9, k = 5 repeats, named files and lines.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-3",
+   "claim": "Each section has a clear purpose.",
+   "evidence": "Section 2 'Decision (PROP): two checkpoints ...'; section 8 'An extend option may be labelled slight only when all four hold'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-4",
+   "claim": "Domain and statistical terms are not defined.",
+   "evidence": "Kappa, Wilson interval, Decide, Wave 2A used with no gloss (5.1, 5.6, section 3); only labels, AC and /sc:brainstorm are defined.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CLR-5",
+   "claim": "Decision points are identified.",
+   "evidence": "'The owner chooses the raters (UNVERIFIED who)'; 'needs the owner's ruling'; 'If none is accepted ... the person decides'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-1",
+   "claim": "Risks have no probability or impact.",
+   "evidence": "Section 9 table has 7 risks with Guard and 'This design loses if' columns, but no likelihood or size of impact.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "RISK-2",
+   "claim": "Every risk has a mitigation.",
+   "evidence": "Section 9 table: Guard column filled for all seven (P0-6, case 3, S7, 6-word leak audit, heading strip, cost loop, light path).",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-3",
+   "claim": "Failure modes and recovery given.",
+   "evidence": "'P0-6 fails twice: keep only evidence-validator'; 'screen alone exceeds M: title-only screen'; revert of one ref and about 39 lines.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-4",
+   "claim": "External dependencies considered.",
+   "evidence": "PR list 'tool UNVERIFIED'; issue count UNVERIFIED; auditor weak on described components (reuse-auditor.md:78) with P0-6 fixtures; Wave 2A degrade rule.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-5",
+   "claim": "Has detection mechanisms.",
+   "evidence": "S6 false-reuse check, S7 quality guard, leak audit 'one hit voids the study', calibration agreement at least 0.8, S9 routing scorer, cost trigger.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-1",
+   "claim": "Handles empty and maximum collections.",
+   "evidence": "'an empty result lists the queries run'; auditor 'up to 12 new components (its cap)'; 'at most 2 loop rounds'; 'at least 6 discordant pairs'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-2",
+   "claim": "Handles state across components.",
+   "evidence": "Wave 2B templates take 'a row number, never the raw topic' (SKILL.md:229); new headings stripped before judges; 'a neighbourhood file' feeds seed section.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-3",
+   "claim": "Identifies guard gaps.",
+   "evidence": "'no option is scoped out without such a row' (re-checked or UNVERIFIED); S2 counts only paths S6 accepts; 'A passes S1 in 3 or more of 5 -> case does not discriminate'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-4",
+   "claim": "Finds count divergences.",
+   "evidence": "Section 10 item 3: evals.json 12 cases vs 15 in SPEC.md, '684 lines' vs 722, 81 vs 82 merged-requirements files; 'at least 6 discordant pairs' boundary.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-5",
+   "claim": "Considers feature interactions.",
+   "evidence": "R10 dry-run, unattended and --no-codebase combinations; section 7 routing tests (trivial topic light, complexity replay full, process topic naming /sc:issue full); name-stuffing flag.",
+   "verdict": "MET"
+  }
+ ],
+ "V1": [
+  {
+   "id": "COMP-1",
+   "claim": "Covers R1 to R10 and the success items.",
+   "evidence": "Section 3 gives R1..R10 each a mechanism; sections 4 (eval), 5 (cost, /ponytail), 6 (routing), 7 (slight limits), 2 (ranked change list).",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-2",
+   "claim": "Addresses edge cases and failures.",
+   "evidence": "R1 'If the auditor fails, the existing codebase tiers take over ... never left empty'; R10 'a failure degrades without stopping the run'; section 8 risk list.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-3",
+   "claim": "States prerequisites.",
+   "evidence": "P2 'only after P0 and P1 pass'; raters 'chosen by the owner'; calibration and freeze 'before' any scored run; closing 'What I did not check' list.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-4",
+   "claim": "Defines success criteria.",
+   "evidence": "Section 4 pass lines: C1 S1, S2, S4 in at least 2 of 3; C2-C9 gain at least 0.30 and Wilson lower bound at least 0.60; consistency at least 0.80.",
+   "verdict": "MET"
+  },
+  {
+   "id": "COMP-5",
+   "claim": "States out-of-scope items.",
+   "evidence": "Section 1 'Not a shared rule now ... Nothing is built for that adoption now'; P2-1 deferred; section 9 'Found on the way (not reuse changes)'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-1",
+   "claim": "Contains refuted facts.",
+   "evidence": "Section 4 'one-sided paired sign test (stats.sign_test)': that test is exact two-sided (stats.py:41); pool of '106 folders' for seed briefs: only 77 hold one; '--proposals rises to its cap of 7' holds only at deep depth.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-2",
+   "claim": "Evaluation plan has steps that cannot run as written.",
+   "evidence": "C1 'Run on a worktree pinned to a commit' ignores the repo's worktree rule; a one-sided p cannot come from stats.sign_test; P2-2 'call freeze_study directly' is blocked by Decide-only ARM_KINDS (marked UNVERIFIED by the paper).",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-3",
+   "claim": "Terminology is consistent.",
+   "evidence": "[F]/[H]/[P] labels; 'slight' vs 'major extend'; A0, A1, A1L arms; 'Reuse Context' (seed section) vs 'Reuse decisions' (table) kept distinct.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CORR-4",
+   "claim": "Internal contradiction on small topics.",
+   "evidence": "R9 and section 6 say small topics take the light path, but rule (a) sends every code, architecture or incident domain topic to the full path regardless of depth; also light cost +10K-+20K on a 112,026-token run is 1.09-1.18, not 'under the 1.10 margin'.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-5",
+   "claim": "Claims are backed by evidence.",
+   "evidence": "Section 1 'Why, from the evidence' cites SKILL.md:229, :172-199, :201 and SPEC.md:676; costs labelled [H] with 'issue count UNVERIFIED'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-1",
+   "claim": "Order is logical.",
+   "evidence": "Decision -> change list -> R1-R10 -> eval -> cost -> routing -> limits -> risks -> side findings.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-2",
+   "claim": "Hierarchy is consistent.",
+   "evidence": "Nine numbered H2 sections; bold sub-leads (P0/P1/P2, Corpus, Arms, Cases) with no orphans.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-3",
+   "claim": "Concerns are separated.",
+   "evidence": "Eval (4), cost loop (5), routing (6), limits (7), risks (8), side findings (9) separate.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-4",
+   "claim": "Navigation aids present.",
+   "evidence": "Numbered sections with pointers: 'routing rule (section 6)', 'bounded by section 7', 'Sections 4 and 5'; IDs P0-1..P2-3, S1..S4, G1..G4.",
+   "verdict": "MET"
+  },
+  {
+   "id": "STR-5",
+   "claim": "Follows the artifact convention.",
+   "evidence": "Front matter, H1, '## In plain words' with Background / What each answer does / Risks, repo-relative and ~/.claude paths.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-1",
+   "claim": "Rules are stated unambiguously.",
+   "evidence": "Slight = one system, at most 200 changed lines, at most 20 dependents at depth 2, byte-identical for old callers; margins 1.25 and 1.10; acceptance at most 0.85 times A1.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-2",
+   "claim": "Concrete rather than abstract.",
+   "evidence": "Named files and lines (reuse-scan.md about 180 lines, SKILL.md +35), seeded draw of 30, 3 runs, scorers S1-S4, G1-G4, K1-K3.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-3",
+   "claim": "Each section has a clear purpose.",
+   "evidence": "Section 1 opens 'Decision [P]: The reuse step lives inside /sc:brainstorm's existing waves'; section 7 'An extend design counts as slight only when all of these hold'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-4",
+   "claim": "Domain and statistical terms are not defined.",
+   "evidence": "Kappa, Wilson bound, sign test, Decide, Wave 2A, seed brief, and /ponytail are used with no gloss (sections 4, 5); only the labels and S/G scorer names are defined in place.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CLR-5",
+   "claim": "Decision points and next steps are clear.",
+   "evidence": "Section 8: 'Adopt V1 as the default', 'Promote P2-1 straight away', 'If none is accepted ... A1 ships with its measured cost stated'; owner picks raters.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-1",
+   "claim": "Risks have no probability or impact.",
+   "evidence": "Section 8 lists ten losing conditions with actions, but only cost has an expectation ('the trigger will probably fire', +150K-+300K); no likelihood or impact for the rest.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "RISK-2",
+   "claim": "Every risk has a mitigation.",
+   "evidence": "Section 8 bullets each carry a response: drop slot rule, replace auditor with V2 queries, adopt V1 variant, move text to the ref, revert; gaming guard 'a table row with no citation scores 0'.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-3",
+   "claim": "Failure modes and recovery given.",
+   "evidence": "Auditor failure -> fallback_1 tiers; scan overrun -> new wave considered; SKILL.md over 500 lines -> 'move the Wave 3 step text into the reference file'; reversal list.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-4",
+   "claim": "External dependencies considered.",
+   "evidence": "Auditor failure -> codebase tiers (R1); failure 'degrades without stopping' (R10); unverified: issue count, whether freeze_study/select_main/leak.py accept non-Decide studies.",
+   "verdict": "MET"
+  },
+  {
+   "id": "RISK-5",
+   "claim": "Has detection mechanisms.",
+   "evidence": "Controls K1-K3 with G4; forced-light arm A1L; telemetry keys wave_2a_reuse and wave_3_reuse_check; trigger margins 1.25 and 1.10.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-1",
+   "claim": "Handles empty and capped collections.",
+   "evidence": "'The section is never left empty: it says none found and lists the queries run'; auditor cap 12; 'designs beyond the cap are listed as not debated'; S3 empty key-list fallback.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-2",
+   "claim": "Handles state across components.",
+   "evidence": "Seed brief is the only channel to debaters (SKILL.md:229, :272); own 8K summary budget so the 30K enrichment cap never truncates it; exception for the two-proposal instruction drop.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-3",
+   "claim": "Identifies guard gaps.",
+   "evidence": "'UNVERIFIED that the list is not empty' with fallback; 'owner unknown' becomes an Open Question; unverified rejection 'printed in the merged requirements'; uncited table row scores 0.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-4",
+   "claim": "Finds count divergences.",
+   "evidence": "Section 9: 82 vs 81 folders with merged requirements; '684 lines' vs section 17 starting at SPEC.md:703; 350K vs 35K deep budget.",
+   "verdict": "MET"
+  },
+  {
+   "id": "INV-5",
+   "claim": "Considers feature interactions.",
+   "evidence": "R10: --no-codebase with light path, --dry-run prints route, unattended degrade; R5 required designs vs proposal cap; A1L forced-light on C1.",
+   "verdict": "MET"
+  }
+ ]
+}

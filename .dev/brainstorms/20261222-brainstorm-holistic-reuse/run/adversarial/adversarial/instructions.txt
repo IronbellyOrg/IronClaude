@@ -1,0 +1,33 @@
+DEBATE INSTRUCTIONS (sc:adversarial deep, Mode B). A = .dev/brainstorms/20261222-brainstorm-holistic-reuse/run/adversarial/adversarial
+
+THE THREE VARIANTS (input order, never reorder)
+V1 = A/variant-1-opus-architect.md   (advocate agent: hr-opus-architect)
+V2 = A/variant-2-opus-qa.md          (advocate agent: hr-opus-qa)
+V3 = A/variant-3-haiku-refactorer.md (advocate agent: hr-haiku-refactorer)
+SOURCE = run/seed-brief.md (with inputs/topic.md, inputs/EVIDENCE.md, run/enrichment/codebase-context.md). Requirement IDs are R1 to R10.
+AGENDA = A/diff-analysis.md. Every row whose ID starts with S-, C-, X- or A- is a VOTING POINT. U- rows are unique contributions, not votes. Each voting point carries a level L1, L2 or L3 in the diff table.
+
+ROUND FILES (each advocate writes exactly one file per round, named A/round{n}-V{i}.md, where i is the advocate's own variant number)
+1. Create the file first as a stub (heading, section headings, the full ballot table with an empty Reason column), then fill it section by section with Edit.
+2. Start with the heading line `### V{i} (<variant title>), Round {n}: <Independent opening | Rebuttal | Final argument>`.
+3. Sections, in this order:
+   a. **Strongest opposing case**: before any criticism, state the strongest version of each rival's argument (steelman), with what it gets right.
+   b. Round 1 only: **Strengths of V{i}** (numbered, each with a file or section citation), then **Criticisms**: for each rival one numbered line that starts exactly `Against V{k}:` (so they can be indexed) followed by the criticism with a citation.
+   c. Round 2 and 3 only: **Responses to the criticisms of V{i}**: answer each criticism made against your variant: conceded, partly rejected or rejected, with evidence, and say what changes in your variant. Then **Updated assessment** (what you now think of each rival, which votes you changed and why).
+   d. **Concessions and strongest dissent**.
+   e. **Point-by-point ballot**: a markdown table with the header `| ID | Vote | Reason |`, ONE row for EVERY voting point in the agenda, no more, no less. ID is the exact point ID (for example `| C-003 | V2 | ... |`). Vote is exactly V1, V2 or V3: the variant whose treatment of that point you judge strongest (you may vote for your own variant only with evidence). Reason is one or two sentences with a citation, no vertical bars. For every A- row (shared assumption) the Reason MUST start with exactly one of ACCEPT, QUALIFY or REJECT (optionally preceded by `Changed. `), contain no other of those three words, and then give the conditions or counter-evidence.
+   f. **First comparison worth running (unscored)** only in Round 1: the first test you would run to check your own variant against the best rival, in 3 to 5 lines. It is a design choice, not a result.
+4. Length: Round 1 about 900 to 1,400 words plus the ballot; Rounds 2 and 3 about 600 to 1,000 words plus the ballot. Group and cite; do not repeat the variants.
+5. Return only the absolute path of your file.
+
+WHAT EACH ROUND READS
+- Round 1 (independent openings, run in parallel): the three variants, A/diff-analysis.md, the source files, and the repo files you need to check a claim. Do NOT read any round file.
+- Round 2 (rebuttals, run one after another in V1, V2, V3 order): everything in Round 1, all three round1-V*.md files, and every lower-numbered round2 file.
+- Round 2.5 (independent fault check): done by a separate agent, not an advocate. Its file is A/invariant-probe.md.
+- Round 3 (final arguments, V1, V2, V3 order, only if needed): all round files so far, A/invariant-probe.md, and A/convergence-round2.json; answer every HIGH finding that is open, with specifics.
+
+RULES FOR EVERYONE
+- Cite what you read (file and section or line). Anything unchecked is UNVERIFIED. Repo root = <checkout>.
+- A point is decided by evidence, not by who wrote it. A weak point of your own variant is conceded, not defended.
+- No names of people, no private information, no machine paths other than repo-relative ones. No network. No product edits, no commit, no push, no GitHub write, no further agents. UV only for Python.
+- Edit nothing except your own round file.

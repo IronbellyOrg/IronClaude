@@ -1,0 +1,412 @@
+{
+  "round": 1,
+  "total": 28,
+  "agreed": 28,
+  "fraction": 1.0,
+  "unanimous": 15,
+  "split": [],
+  "wins": {
+    "V3": 11,
+    "V2": 14,
+    "V1": 3
+  },
+  "levels": {
+    "L2": 7,
+    "L1": 1,
+    "L3": 20
+  },
+  "points": {
+    "S-001": {
+      "level": "L2",
+      "votes": [
+        "V3",
+        "V1",
+        "V3"
+      ],
+      "reasons": [
+        "All three put the step in Wave 2A, but V3 rewrites the topic-name queries that cause the gap (`handoff-routing.md:20-21`) rather than adding a layer on top of them, which is the root fix.",
+        "All three share the placement; V1 alone grounds it in the verified fact that the seed brief is the only channel to debaters (`SKILL.md:229`, `:272`).",
+        "Replacing topic queries avoids parallel search layers while retaining a common record (V3, Evidence and placement decision)."
+      ],
+      "winner": "V3"
+    },
+    "S-002": {
+      "level": "L2",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "Three production files is the smallest set (R9). V1 and V2 also edit `agent-spec-builder.md`, and V1 edits `reuse-auditor.md` before any evidence shows the edit helps (diff-analysis A-001).",
+        "Three production files with no agent edit and a replaced rather than stacked query (V3 \"Prioritised changes\"); V1 adds an auditor edit and V2 a stacked row.",
+        "Three production targets are the narrowest plausible starting point; fixtures and safe-reader wiring must still be counted (V3, Prioritised changes)."
+      ],
+      "winner": "V3"
+    },
+    "S-003": {
+      "level": "L1",
+      "votes": [
+        "V2",
+        "V1",
+        "V2"
+      ],
+      "reasons": [
+        "V2 has an explicit labels section, repo-relative citations and tables. V3 cites absolute machine paths and puts `## In plain words` before its heading (diff-analysis S-003).",
+        "V1 and V2 both meet the presentation rules with repo-relative and installed paths; V3 has no front matter and cites absolute machine paths (diff S-003 fact check), and V1 has the leaner layout.",
+        "Repo-relative citations and explicit artifact names are easier to transfer than my machine-specific paths (V2 sections 2-3)."
+      ],
+      "winner": "V2"
+    },
+    "S-004": {
+      "level": "L2",
+      "votes": [
+        "V1",
+        "V1",
+        "V1"
+      ],
+      "reasons": [
+        "Only V1 survives the rule that drops instructions at two proposals (`agent-spec-builder.md:101`). Its \"cap of 7\" must be corrected to the depth caps (`SKILL.md:98-101`).",
+        "Only V1 handles the instruction omission at two proposals (`agent-spec-builder.md:101`), which breaks V2's templates at quick depth; its \"cap of 7\" error holds only at deep and must be corrected.",
+        "Its two-proposal instruction exception addresses a real omission rule; proposal caps and overflow still require correction (V1 P0-3; diff-analysis.md, S-004)."
+      ],
+      "winner": "V1"
+    },
+    "C-001": {
+      "level": "L2",
+      "votes": [
+        "V2",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "V2 runs capability queries plus `codegraph_search` for discovery and keeps the unproven pre-stage auditor out of discovery. V1 rests R1 on an auditor fingerprint that needs source (`reuse-auditor.md:47`).",
+        "Replacing the topic-name queries (`handoff-routing.md:20-21`) with behaviour queries fixes the root without putting the unproven pre-stage auditor on the critical path (A-001).",
+        "Behaviour and host-extension queries improve existing discovery without assuming undocumented auditor precision (V3, Requirement coverage, R1)."
+      ],
+      "winner": "V3"
+    },
+    "C-002": {
+      "level": "L2",
+      "votes": [
+        "V1",
+        "V1",
+        "V3"
+      ],
+      "reasons": [
+        "Only V1 names a concrete, default-safe fix for the pull-request gap (`fetch_candidates.py:108`). Its earlier-run Grep must also read `merged-requirements.md`, because 29 folders lack a seed brief (diff-analysis F-12).",
+        "V1 gives the only concrete pull-request fix (opt-in switch in `fetch_candidates.py`, default unchanged) and never posts related rulings; its 106 count is wrong (77 seed briefs) but the Grep still works, while V2's quote check is refuted (`create.md:34`).",
+        "Separate pull-request coverage and explicit unknown scope avoid treating failed reads as an empty neighbourhood (V3, Requirement coverage, R2)."
+      ],
+      "winner": "V1"
+    },
+    "C-003": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "V2's limits are numeric and checkable by a scorer, forbid any new command, flag or required field, and source ownership from open issues because CODEOWNERS has 3 lines. V1 lets new files escape its line limit.",
+        "No new-file loophole (V1 excludes new files), tests counted separately, and public contracts, permissions and sensitive-data flow can never be small by size (V3 \"Bounds\").",
+        "All production files count, and sensitive boundaries override the line limit (V3, Bounds on small extensions)."
+      ],
+      "winner": "V3"
+    },
+    "C-004": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V3",
+        "V2"
+      ],
+      "reasons": [
+        "V2 has kappa per label, a frozen seed and an exclusion of runs dated 2026-12-22 or later. V1 counts the Decide brainstorm as a corpus item although it post-dates steering messages H4 and H6 (`EVIDENCE.md:52,54`).",
+        "A balanced 12 and 12 corpus with 6 calibration cases kept out of headline scoring; V2 wrongly includes the Decide brainstorm created after H4 and H6 (diff C-004), though V3 should add the 0.6 agreement line of `SPEC.md:577`.",
+        "Per-label agreement and third-rater resolution are more testable than my unspecified label agreement (V2 section 5.1)."
+      ],
+      "winner": "V2"
+    },
+    "C-005": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "V2 names a verified pre-session commit (`891f61d77`, diff-analysis F-10), a cut-off time, exclusions and a void-on-leak rule. V1 gives only \"a commit before 22 December\".",
+        "Only V2 names a verified snapshot (`891f61d77`, before 03:09:57Z, containing `10195211f`, F-10) and a void-on-hit leak audit; its cutoff still needs a mechanism `fetch_candidates.py` lacks.",
+        "The explicit candidate snapshot and leak audit are strongest, but historical body reconstruction is still a blocker (V2 sections 5.2, 5.7; diff-analysis.md, C-005)."
+      ],
+      "winner": "V2"
+    },
+    "C-006": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "Stripping headings before judging, three-call majority judges and calibration on labelled past documents close the main format-gaming path (diff-analysis U-008).",
+        "Headings stripped before judging and judges calibrated to 0.8 agreement on labelled documents close the format-gaming path (U-008); V3 has no grader calibration and V1 scores the new table format directly (G2).",
+        "Calibration and format-neutral judging close failure modes absent from my six checks (V2 sections 5.4-5.5)."
+      ],
+      "winner": "V2"
+    },
+    "C-007": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "V3 resamples by case and groups the two complexity documents as one topic, which is right because repeats are not matched pairs. V1's one-sided sign test is refuted (`stats.py:41`).",
+        "Case-level resampling with original and revised complexity grouped is the correct unit (`stats.py:119` bootstrap); V1's one-sided sign test is refuted (`stats.py:41`) and V2 pairs repeats as if independent.",
+        "Topic-level resampling preserves dependence among repeats and the original/revised pair (V3, Evaluation and positive return)."
+      ],
+      "winner": "V3"
+    },
+    "C-008": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "The requirement asks for benefit compared with cost (`inputs/topic.md:27`). Only V3 weighs both, with frozen rates and sensitivity. V1 gives no benefit measure.",
+        "The brief asks for a definition that compares benefit with cost (`inputs/topic.md:27`); only V3 puts both on one scale, though its projection should be reported beside an observable measure such as V2's steering-avoided count.",
+        "Projected avoided work minus complete added work answers return directly, without claiming realised savings (V3, Evaluation and positive return)."
+      ],
+      "winner": "V3"
+    },
+    "C-009": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V3"
+      ],
+      "reasons": [
+        "Contract telemetry is unreliable (diff-analysis F-11), so V2's session-usage source and pilot-derived margin beat V1's per-step keys, which have no measured source.",
+        "Cost from session usage rows, because contract telemetry is shown unreliable (F-11, 26 of 71 contracts), and a margin set from a measured pilot; V1 relies on new telemetry keys with no measured source (A-007).",
+        "Explicit non-inferiority and two-resource savings tests are stronger than absence of statistical significance (V3, Cost, time and the simplification loop)."
+      ],
+      "winner": "V2"
+    },
+    "C-010": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V3"
+      ],
+      "reasons": [
+        "V2's quick-depth exemption and frozen routing tests route the trivial topic of `SPEC.md:506` light. V1 sends it to the full path (X-005), and V3's light path breaks isolation (X-006).",
+        "The trivial quick code topic (`SPEC.md:506`) routes light under V2 and is tested by S9; V1 routes it full (X-005) and V3's light path cannot do its promised issue lookup (X-006).",
+        "Capability and uncertainty triggers keep trivial code work light; withdraw the unsupported one-launch envelope (V3, Light and full routing)."
+      ],
+      "winner": "V2"
+    },
+    "X-001": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V1",
+        "V2"
+      ],
+      "reasons": [
+        "V2 leaves the stable `status` alone, adds additive fields, and says the check runs only after PASS or PARTIAL (`SKILL.md:307-310`). V3's partial-until-repaired has no repair step (`SKILL.md:329`).",
+        "V1 states the check never changes the stable `status` (`SKILL.md:339-343`, R10 additive); V3's \"partial until repaired\" has no repair step (`SKILL.md:329`).",
+        "Preserve stable result semantics and add independent audit fields; withdraw my stable-status change (V2 P0-5; diff-analysis.md, X-001)."
+      ],
+      "winner": "V2"
+    },
+    "X-002": {
+      "level": "L3",
+      "votes": [
+        "V1",
+        "V1",
+        "V1"
+      ],
+      "reasons": [
+        "The flag gates only the code row today (`SKILL.md:184`). V1 keeps that meaning and leaves issue and earlier-run search on the light path.",
+        "Today the flag gates only the code row (`SKILL.md:184`); V1 keeps that meaning and runs the neighbourhood light, while V2 wrongly switches off issue search with it.",
+        "Codebase suppression removes code scanning, not issue and prior-document coverage (V1 R10)."
+      ],
+      "winner": "V1"
+    },
+    "X-003": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "V2 is the only variant that sees an eval-runner checkout is not among the four allowed temporary checkouts (`CLAUDE.md:152`) and asks for an owner ruling.",
+        "Only V2 notes that `CLAUDE.md:152` lists four allowed temporary checkouts, none an eval runner, and asks for the ruling before the replay runs.",
+        "It identifies the worktree authorization gap instead of assuming an exception exists; no replay is authorized by this vote (V2 section 5.2)."
+      ],
+      "winner": "V2"
+    },
+    "X-004": {
+      "level": "L2",
+      "votes": [
+        "V1",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "V1 resolves the seed brief's conflict (flag-gated at `run/seed-brief.md:76` against keep-the-flag-set at `:55`) toward R10 and names the exact revert scope. V2's per-run off switch depends on its own widened flag meaning.",
+        "V3 resolves the seed brief's flag contradiction toward R10 and adds concrete post-adoption revert triggers (unsafe reuse, two missed monthly samples); V2 leans on a flag whose meaning it stretched (X-002).",
+        "Restore the frozen baseline without adding a disabling flag or overloading an existing one (V3, Risks and reversal conditions)."
+      ],
+      "winner": "V3"
+    },
+    "X-005": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "Conceded. V1's rule (a) contradicts its own light-path promise. V2 routes quick depth light unless a named alternative exists.",
+        "The point is how small topics reach the light path; V2's quick exemption does it, V1's rule (a) does not (`SPEC.md:506` is code and quick).",
+        "Its quick exemption avoids V1's all-code full route, though mandatory checks need restoration (V2 section 7)."
+      ],
+      "winner": "V2"
+    },
+    "X-006": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V1"
+      ],
+      "reasons": [
+        "V2's light path screens no issues and says so in its output (\"light path, issues not screened\"), which keeps the untrusted-text isolation of `create.md:22` intact.",
+        "V2's light path runs no issue screen and records \"issues not screened\", which keeps the isolation rule of `create.md:22` and an honest envelope; V3's light path cannot do both.",
+        "Explicit additional screen agents are more honest than my one-launch claim; keep isolation and count the work (V1 sections 3, 5)."
+      ],
+      "winner": "V2"
+    },
+    "A-001": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "QUALIFY. A pre-stage fingerprint of a described component must pass fixtures before it is trusted, since computation is identical at both stages (`reuse-auditor.md:40`) and needs source (`:47`). V2's P0-6 fixtures are that test.",
+        "QUALIFY: the fingerprint needs real source (`reuse-auditor.md:47`) and no pre-stage fixture exists, so the auditor may verify merged results only after V2's four pre-stage fixtures pass, and stays advisory until then.",
+        "QUALIFY with pre-stage fixtures that prove useful findings before adopting the checker; source-free precision is not established (V2 P0-6; reuse-auditor.md:39-58)."
+      ],
+      "winner": "V2"
+    },
+    "A-002": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "REJECT. The seed-brief budgets conflict (`SKILL.md:201,203` against `handoff-routing.md:77`, 3,000 tokens). V3 names the 3,000 line as a separate finding, but every variant still needs a protected reuse budget.",
+        "REJECT: budgets disagree at `SKILL.md:201,203`, `handoff-routing.md:77` (3,000) and `SPEC.md:195`; V3 alone flags it, and the new content needs its own enrichment file plus a capped seed section after the conflict is resolved.",
+        "REJECT the assumption of available summary space; linked retained evidence and a bounded decision index need explicit truncation tests (V3, Separate findings; diff-analysis.md, A-002)."
+      ],
+      "winner": "V3"
+    },
+    "A-003": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "REJECT. `fetch_candidates.py` reads live issues and has no date option (diff-analysis A-003), so an as-of replay needs a change-list item. V2's pinned commit and cut-off come closest, but its comment reads name an input the script does not take.",
+        "REJECT: `fetch_candidates.py` reads live issues with no date option and no edit history, so issue data cannot be replayed as of 21 December; only the code snapshot can, and issue keys must be checked with a leak audit on today's data (V2 5.7).",
+        "QUALIFY on authenticated historical snapshots; a cutoff over today's edited bodies is insufficient, and missing snapshots block the replay (V2 section 5.2; diff-analysis.md, A-003)."
+      ],
+      "winner": "V2"
+    },
+    "A-004": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "QUALIFY. Valid only for items with readable inputs and a reproducible snapshot. V3 states that eligibility rule, and 29 of 106 folders lack a seed brief (diff-analysis F-12).",
+        "QUALIFY: labels on old outputs can calibrate scorers but do not transfer to regenerated runs; only items with a seed brief (77 of 106) and a reproducible snapshot qualify, as V3 requires.",
+        "QUALIFY on readable original input and reproducible state; an old output label alone does not establish replay eligibility (V3, Evaluation and positive return)."
+      ],
+      "winner": "V3"
+    },
+    "A-005": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V2"
+      ],
+      "reasons": [
+        "QUALIFY. The raters must not have written any proposal and need a named fallback if one is unavailable. V3 states the independence condition and excludes unresolved items before the freeze.",
+        "QUALIFY: the owner's rule and H2 support two blind raters (`inputs/EVIDENCE.md:50,109`), but availability is unverified; V3's exclusion of unresolved cases is the only fallback named.",
+        "QUALIFY on actual independent-rater availability before freezing; unavailable raters block scoring rather than permit self-labelling (V2 section 5.1)."
+      ],
+      "winner": "V3"
+    },
+    "A-006": {
+      "level": "L2",
+      "votes": [
+        "V2",
+        "V2",
+        "V2"
+      ],
+      "reasons": [
+        "QUALIFY. The 13 assertions must first be shown to map to executable checks (`grader.py:127-241` reads them from `eval_metadata.json`). V2 makes them an explicit scorer and keeps the v1-compatibility cases (`SPEC.md:683-684`).",
+        "QUALIFY: the 13 assertions are named in `evals.json` and `SPEC.md:583-595` but not shown to map to `grader.py` types, so each must be run on an iteration-2 output before the freeze; V2 makes them an explicit scored gate (S8).",
+        "QUALIFY on mapping each named assertion to a runnable check and testing the unchanged baseline first (V2 S8; diff-analysis.md, A-006)."
+      ],
+      "winner": "V2"
+    },
+    "A-007": {
+      "level": "L3",
+      "votes": [
+        "V2",
+        "V2",
+        "V3"
+      ],
+      "reasons": [
+        "REJECT. The self-reported per-wave telemetry is mostly estimates (`SKILL.md:383-389`), and one run was off by about 25 times (diff-analysis F-11). V2's session-usage source is the workable path.",
+        "QUALIFY: whole-run totals exist (`timing.json`, 112,026 tokens, F-18) but per-step attribution has no measured source (F-11), so per-arm totals are accepted and per-step figures are reported as estimates.",
+        "QUALIFY on machine-recorded usage with complete child attribution; missing measurements remain unknown and prevent a return claim (V3, Cost, time and the simplification loop)."
+      ],
+      "winner": "V2"
+    },
+    "A-008": {
+      "level": "L3",
+      "votes": [
+        "V3",
+        "V3",
+        "V3"
+      ],
+      "reasons": [
+        "REJECT. The screen STOPs on `E-RELATED-CHECK-FAILED`, `E-SCREEN-INVALID` and `E-RELATED-INVALID` (`create.md:22,30,34`), so brainstorm must catch each and record coverage as unknown. V3 alone states that failed access means unknown.",
+        "REJECT: the screen STOPs on a failed read or invalid replies (`create.md:22,30,34`), so brainstorm must catch those and record the source as skipped; V3's \"failed access means unknown\" is the only stated handling.",
+        "QUALIFY on a caller-owned read-only adapter that records fetch and validation failures as degraded coverage; do not invoke create mode wholesale (V3 R2; create.md:22-34)."
+      ],
+      "winner": "V3"
+    }
+  }
+}

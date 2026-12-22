@@ -1,0 +1,21 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-brainstorm-holistic-reuse/run/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261222-brainstorm-holistic-reuse/run/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  # 28 of 28 diff points had a 2-of-3 majority or better in round 3 (25 unanimous, 3 two-to-one).
+  # Independent fault check: first verdict FAIL with 4 HIGH open; after round 3 the recheck verdict is PASS
+  # with 0 HIGH open (17 of 23 findings addressed, 6 MEDIUM open: INV-006, INV-019 to INV-023).
+  # Residual disagreements (5) and ten plan-review weaknesses are carried as open items in the merged document, part (j).
+  # Refactor plan: independent review FAIL on one blocking finding, corrected once, recheck PASS.
+  # Merge: independent post-merge check FAIL on two blocking findings, corrected once, recheck PASS.
+  # Medium findings of the post-merge check (arm name in section 8.3, leak-hit scope, six untagged subsections,
+  # two attributions wider than their sources, wording of the no-model-called line, the light-path status writer)
+  # are recorded in independent-check.md and are not repaired.
+  # Success covers the document. Nothing was run: no pilot, replay, gate trace, eval or simplification trial.

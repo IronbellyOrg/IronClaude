@@ -1,0 +1,59 @@
+[
+  {
+    "id": "variant-1-opus-architect",
+    "sha256": "c2bcc63ae91d4ff7523d069c000314902e38f74ac9298198a51e2d3bcbe90068",
+    "lines": 193,
+    "words": 3863,
+    "headings": 10,
+    "requirements": [
+      "R1",
+      "R10",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8",
+      "R9"
+    ]
+  },
+  {
+    "id": "variant-2-opus-qa",
+    "sha256": "c06ba04ea5d0707ba4a36a4d6da98f745b25ba0471a605a52ae04a032570d64f",
+    "lines": 156,
+    "words": 3187,
+    "headings": 11,
+    "requirements": [
+      "R1",
+      "R10",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8",
+      "R9"
+    ]
+  },
+  {
+    "id": "variant-3-haiku-refactorer",
+    "sha256": "8cdabea20467f7592821254b90fc29cb914c7d7bbaa666fc2164a3b3e99c1c1a",
+    "lines": 108,
+    "words": 2471,
+    "headings": 10,
+    "requirements": [
+      "R1",
+      "R10",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8",
+      "R9"
+    ]
+  }
+]
