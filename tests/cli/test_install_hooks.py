@@ -101,6 +101,7 @@ def fake_source_hooks(tmp_path, monkeypatch):
         "codegraph-session-start.sh",
         "block-bare-python.sh",
         "require-orca-worktree-agent.sh",
+        "block-detached-background.sh",
         "launch-job-identity.sh",
         "launch-level-guard.sh",
         "launch-level-pre-push.sh",

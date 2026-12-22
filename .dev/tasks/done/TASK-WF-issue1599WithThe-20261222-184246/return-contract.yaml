@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issue1599WithThe-20261222-184246
+plan_path: ./TASK-WF-issue1599WithThe-20261222-184246.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1599/.dev/reflect/pre-issue1599WithThe-20261222182002/final-review/REPORT.md
+unresolved:
+  - "reflect_status partial: the final review covers the changed hunks of the Medium pass only (scope: changed lines and their dependencies). The first full Tier 2 review is /home/coder/workspaces/worktrees/IronClaude/issue-1599/.dev/reflect/pre-issue1599WithThe-20261222182002/REPORT.md (two reviewers, sonnet and haiku classes, blind calibration by opus-class agents)."
+  - "That first review did not run the Wave 4 adversarial merge (sc-adversarial-protocol), the panel manifest and clustering CLI steps or the evidence-validator agent: the orchestrator merged the two cards by hand and re-Read every cited range itself. The reviewers' model identity is requested-pinned, not observed."
+  - "Open dependency: issue 1614 (sweep row-reader fix) is not merged; Task 2's live check needs it, and the pull request issue line stays Refs unless it lands with its fixture."
+  - "Task 8 edits one line of tests/cli/test_install_hooks.py outside the source's allowed files; it runs only if the plan approval names that file."
+supersedes: TASK-WF-issue1599WithThe-20261222-184033
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 0}
+regenerations: 1
+medium_pass: used
+fix_cycles: 3
+reviewed_plan_sha256: 616507145bade08ec4f12fa22d20762b84c1153ba03f66411f5ca4cdc920896d

@@ -14,6 +14,10 @@ first scan never completes and the watcher never seeds. See ``_unread_rows``.
 Issue 1347, stage 2, widens that for a settled row that the payload proves ended (``_ended``: a settled
 lifecycle in a fully read Run worker list): its contract note and any contract-source reason are waived,
 except the reasons that keep blocking (``_blocks_ended``). Such a row is ``waived``, not ``cleaned``.
+
+Issue 1599 adds ``progress`` to the compared fields: it is ``quiet`` only when the row's
+``detail.dimensions.progress`` is exactly ``"quiet"``, and ``advancing`` for every other value (absent,
+``unknown`` or odd), so an old payload or baseline never produces a change.
 """
 
 from __future__ import annotations
@@ -33,6 +37,8 @@ from superclaude.cli.sweep.classify import (
 from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
 from superclaude.cli.sweep.models import (
     JSON_SCHEMA_VERSION,
+    PROGRESS_ADVANCING,
+    PROGRESS_QUIET,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
 )
@@ -104,6 +110,7 @@ FINGERPRINT_FIELDS = (
     "policy",
     "person_started",
     "result",
+    "progress",
 )
 # The fields that move when a finished worker's worktree is removed (issue 1443): its row becomes
 # "could not determine", so ``diff_fields`` ignores these three for a ``cleaned`` row and no others.
@@ -130,6 +137,9 @@ class Row:
     # source gap stays (issue 1347, stage 2). Not in ``fields()`` or the fingerprint, and never ``cleaned``:
     # the row compares normally, so a contract that becomes readable later is a real change.
     waived: bool = False
+    # ``detail.dimensions.progress`` of the sweep row (issue 1599). A payload without it reads as
+    # ``advancing``, so a sweep that does not publish it never produces a change.
+    progress: str = PROGRESS_ADVANCING
 
     @property
     def terminal_ask(self) -> bool:
@@ -148,6 +158,7 @@ class Row:
             "policy": self.policy,
             "person_started": self.person_started,
             "result": self.result,
+            "progress": self.progress,
         }
 
 
@@ -194,6 +205,11 @@ def _str_or_none(value: object) -> bool:
     return value is None or isinstance(value, str)
 
 
+def _progress_of(dims: object) -> str:
+    value = dims.get("progress") if isinstance(dims, dict) else None
+    return PROGRESS_QUIET if value == PROGRESS_QUIET else PROGRESS_ADVANCING
+
+
 def _parse_row(raw: object) -> dict[str, Any] | None:
     """The fields of one JSON row, or None when the row is malformed."""
     if not isinstance(raw, dict):
@@ -212,6 +228,8 @@ def _parse_row(raw: object) -> dict[str, Any] | None:
         # not in the validity clause below, in ``Row.fields()`` or in the fingerprint: an absent or odd
         # value only leaves the row on the plain read rule
         "lifecycle": dims.get("lifecycle") if isinstance(dims, dict) else None,
+        # anything but ``quiet`` reads as ``advancing`` (no change), so it is not in the validity clause
+        "progress": _progress_of(dims),
         "notes": notes,
     }
     ok = (
@@ -451,6 +469,7 @@ def observe(
                 unread=r["row_id"] in unread,
                 cleaned=r["row_id"] in cleaned,
                 waived=r["row_id"] in waived,
+                progress=r["progress"],
             )
             for r in rows
         },
@@ -482,8 +501,15 @@ def diff_fields(record: dict[str, Any], row: Row) -> list[str]:
     return [
         name
         for name in FINGERPRINT_FIELDS
-        if name not in ignored and record.get(name) != now[name]
+        if name not in ignored and _stored(record, name) != now[name]
     ]
+
+
+def _stored(record: dict[str, Any], name: str) -> Any:
+    """A stored field; a record written before ``progress`` existed reads as ``advancing`` (issue 1599)."""
+    if name == "progress":
+        return record.get(name, PROGRESS_ADVANCING)
+    return record.get(name)
 
 
 def fold(previous: dict[str, Any] | None, row: Row, seen_at: str) -> dict[str, Any]:
