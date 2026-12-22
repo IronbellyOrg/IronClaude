@@ -101,6 +101,14 @@
 #                             written
 #   ccsession --check-name <name>
 #                             Exit 0 when <name> is a valid session name, else 1
+#   ccsession --repo-name     Print the repo's name (the last part of its network
+#                             origin) and exit 0; print nothing and exit 1 when the
+#                             repo has no network origin or is not a git repo
+#   ccsession --name-holder <name>
+#                             Exit 0 and print the process id when a live process
+#                             of this user holds <name> (its command text holds
+#                             the words --name <name> or -n <name>, or --resume <saved id>);
+#                             exit 1 when none does; exit 2 when it cannot tell
 #   ccsession-orca [<claude args>]
 #                             Orca's Claude command: asks for a session name only
 #                             when Claude starts with no task, no name and no
@@ -411,6 +419,48 @@ file_to_name() {
 session_saved() {
   # True when Claude Code still has the conversation for this session id.
   compgen -G "$PROJECTS_DIR/*/$1.jsonl" >/dev/null
+}
+
+name_holder() {
+  # <name>: is a live process of this user holding that session name? Reads one
+  # process listing, then matches whole words only (never a regex or substring):
+  # `--name <name>`, `-n <name>`, `--name=<name>`, and, when this repo's list holds a saved
+  # session id for the name, `--resume <id>`, `-r <id>` or `--resume=<id>`. The
+  # rows of this process and its parent are skipped. Prints the holder's process
+  # id and returns 0 when held; returns 1 (nothing printed) when the list was
+  # read and holds no match; returns 2 (nothing printed) when it cannot tell: no
+  # name, no ps, ps failed, an empty listing, or a listing with no row for this
+  # process (a stub or a broken ps). Nothing is stored between calls.
+  local name="$1" list file="" id="" verdict
+  [ -n "$name" ] || return 2
+  command -v ps >/dev/null 2>&1 || return 2
+  list=$(ps -U "$(id -u)" -ww -o pid= -o command= 2>/dev/null) || return 2
+  [ -n "$list" ] || return 2
+  ensure_names_migrated >/dev/null 2>&1 || true
+  if file="$PROJECTS_DIR/$(name_key 2>/dev/null)/topics/$(name_to_file "$name").txt" && [ -f "$file" ]; then
+    IFS= read -r id < "$file" 2>/dev/null || true
+  fi
+  verdict=$(printf '%s\n' "$list" | NH_NAME="$name" NH_ID="$id" NH_SELF="$$" NH_PARENT="$PPID" awk '
+    BEGIN { name = ENVIRON["NH_NAME"]; id = ENVIRON["NH_ID"]; self = ENVIRON["NH_SELF"]
+            parent = ENVIRON["NH_PARENT"]; seen = 0; hit = "" }
+    {
+      pid = $1
+      if (pid == self) { seen = 1; next }
+      if (pid == parent || hit != "") next
+      for (i = 2; i <= NF; i++) {
+        w = $i
+        if (((w == "--name" || w == "-n") && $(i + 1) == name) || w == "--name=" name ||
+            (id != "" && (w == "--resume" || w == "-r") && $(i + 1) == id) ||
+            (id != "" && w == "--resume=" id)) { hit = pid; break }
+      }
+    }
+    END { if (!seen) print "NOSELF"; else if (hit != "") print "HOLD " hit; else print "FREE" }
+  ') || return 2
+  case "$verdict" in
+    "HOLD "*) printf '%s' "${verdict#HOLD }"; return 0 ;;
+    FREE) return 1 ;;
+    *) return 2 ;;
+  esac
 }
 
 # Who chose a session's name: <list>/.origin/<session id> holds one line, "human"
@@ -896,6 +946,26 @@ case "${1:-}" in
     # Exit 0 when the text is a valid session name, else 1 (ccsession-orca checks
     # CCSESSION_NAME with it before using it).
     if validate_label "${2:-}" >/dev/null 2>&1; then exit 0; else exit 1; fi
+    ;;
+  --repo-name)
+    # Print the repo's name (last segment of its network origin) and exit 0, or
+    # print nothing and exit 1 (no network origin, a local path, unsafe text, not
+    # a git repo). Before the argument loop, so the flag never reaches claude.
+    if rn=$(repo_name 2>/dev/null) && [ -n "$rn" ]; then
+      printf '%s\n' "$rn"
+      exit 0
+    fi
+    exit 1
+    ;;
+  --name-holder)
+    # Exit 0 and print the process id when a live process of this user holds the
+    # session name; exit 1 and print nothing when none does; exit 2 and print
+    # nothing when it cannot tell (see name_holder). ccsession-orca refuses a
+    # second copy of a Coordinator session with it.
+    nh_rc=0
+    nh_pid=$(name_holder "${2:-}") || nh_rc=$?
+    [ "$nh_rc" = 0 ] && printf '%s\n' "$nh_pid"
+    exit "$nh_rc"
     ;;
   --auto-name)
     # Before the argument loop below: task text such as --model or --tier=x is

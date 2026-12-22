@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-030233
+plan_path: ./TASK-WF-designSpec-20261222-030233.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-013756-coordinator-session-name/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-925/.dev/reflect/pre-designSpec-20261222021217/re-review-final/REPORT.md
+unresolved:
+  - "reflect_status records the final review (scope: changed lines plus prior blockers; verdict PASS). The first review of the original plan ended partial (12 dropped citations) with 3 blocking, 6 medium and 5 note findings: /home/coder/workspaces/worktrees/IronClaude/issue-925/.dev/reflect/pre-designSpec-20261222021217/REPORT.md"
+  - "Final review follow-up candidates, not repaired: R1 (Medium) the reworded Coder check and the Coder-side precondition must be carried into the pull request body and the result file; R2 and R3 are Notes"
+supersedes: TASK-WF-designSpec-20261222-025733
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: ff92e820cb6848776ec5cb4f9aa27345bb6997a2407d5e163781acd2e812edd7

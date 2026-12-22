@@ -1,0 +1,23 @@
+# extras of attempt 2 (T4)
+## lint
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+--- format check
+1 file already formatted
+## launcher tests (wrapper group)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-925
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 508 items / 390 deselected / 118 selected
+
+tests/unit/test_ccsession_tag.py ....................................... [ 33%]
+........................................................................ [ 94%]
+.......                                                                  [100%]
+
+=============== 118 passed, 390 deselected in 125.37s (0:02:05) ================
