@@ -1,0 +1,3 @@
+b0d853866b06f064f7997cf4cb8c059ca62b9651
+A1 r1-1 F13.1 note .gitignore:134 ac=T13.AC3 chk=n,n,n,n The reviewer could not run git; the orchestrator checked the working tree status after the copy: no path under .claude/ is listed (the entries are the hook, its plugin mirror, orca_worktree.py, the cli pin test file, the hook test file and untracked test files).
+A1 r1-1 F13.2 note plugins/superclaude/hooks/scripts/launch-level-pre-push.sh:1 ac=T13.AC2 chk=n,n,n,n Result note for T13.AC2: the version 5 hook and its plugin mirror are 25,551 bytes each (the version 4 figure 10,317 in the plan is stale), well under the 64 KiB limit (L2_PACKAGED_MAX 65,536).
