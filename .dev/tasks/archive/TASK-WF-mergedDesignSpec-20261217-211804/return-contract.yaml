@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-mergedDesignSpec-20261217-211804
+plan_path: ./TASK-WF-mergedDesignSpec-20261217-211804.md
+source_path: ./source.md
+source_origin: .dev/issues/917/merged-design-spec.md   # Revision 2 (owner addenda 1 and 2 built in), snapshot taken at 20:00 UTC; the later owner change of the wide margin is the last bullet of source.md and is in the origin file too
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-mergedDesignSpec-20261217-195910-20261217200414/REPORT.md
+unresolved:
+  - "Review chain: the full review (UC-1, tier 2) of the regenerated plan gave 2 Blocking (M01 wide margin was the withdrawn 1.25 rule; M02 the 40 percent time test could not see the panel overhead), 13 Medium, 11 Note. Three surgical fix cycles ran under the owner's standing order (M01, M02 and M03 to M15; then F1 to F6; then M1, M2, N1, N2) and the last scoped re-review (review 4 of 4) PASSED with 0 blocking findings. Record: .dev/reflect/pre-TASK-WF-mergedDesignSpec-20261217-195910-20261217200414/rereview-cycles.md. The reflect run status is partial (three fault-finder HIGH items graded Medium, four claims narrowed, panel engine fell back to the legacy rotation)."
+  - "Carried, not repaired (cap of three fix cycles used): from review 4 of 4, Medium: N1 (nothing writes the exit-3 reconcile loop of quick-run --finish into the skill: Task 7 owns SKILL.md and does not describe it, so a duo or trio run with differing picks can stop with no result.json), N2 (one reconciliation call per differing decision is not stated; cap behaviour at the first --finish is unstated), N3 (Task 1 builds the result writer to the 18.8 timings shape with no null or reason field for panel_s; Task 14 says the null rule is frozen in Task 12, which freezes no such rule); Notes N4 (panel_s now spans the smoke calls), N5 (a repeated --prepare may overwrite first_call_reserved); and the 11 Notes M16 to M26 of the full review. Of these, N1 is the most likely to matter for study 2."
+  - "Open owner items with held defaults and no waiting task: G-769 (agent body pins, issue 769), A-1 (is the repository private), A-2 (v0 on glm-5.4 as the Tier 2 stand-in), SH-1 to SH-3 (the shadow-phase design numbers, source 4.5). The owner answers of addenda 1 and 2 are built into the plan and cited by file."
+  - "SUPERSEDED by TASK-WF-mergedDesignSpec-20261217-222137: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-mergedDesignSpec-20261217-211324
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 3}
+fix_cycles: 3
+reviewed_plan_sha256: d2dc96011ea30e0814bb86e9f586b5fb5f3fc9e9a0a3809c6efad9e8053d1ea5
+superseded_by: TASK-WF-mergedDesignSpec-20261217-222137

@@ -1,0 +1,2 @@
+39d6c69fb0d7a8e2e188b3a4e3bd5d5bac896f21
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-decide-protocol/SKILL.md:24 ac=scope n,n,n,n step 4 says to go to step 6 with no rows file for an empty request, but step 7 passes --rows <temporary file> and --rows is required, so an agent that omits it gets exit 2 instead of the EMPTY result with exit 21 (fix if needed: say an empty request still passes --rows with any path; finalize does not read it)

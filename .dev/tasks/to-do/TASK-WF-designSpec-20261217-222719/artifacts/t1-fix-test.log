@@ -1,0 +1,53 @@
+$ uv run pytest -p no:cacheprovider tests/review -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 856 items
+
+tests/review/decide/test_layers.py ..................................... [  4%]
+.................                                                        [  6%]
+tests/review/test_reflect_cluster_pairs.py ............................. [  9%]
+..s                                                                      [ 10%]
+tests/review/test_reflect_consumer_inventory.py ..............           [ 11%]
+tests/review/test_reflect_stage0a_replay.py .................            [ 13%]
+tests/review/test_review_card_convert.py ............................... [ 17%]
+........................................................................ [ 25%]
+................                                                         [ 27%]
+tests/review/test_review_cli.py ..............                           [ 29%]
+tests/review/test_review_cluster.py .................................... [ 33%]
+........................................................................ [ 41%]
+.....                                                                    [ 42%]
+tests/review/test_review_cluster_cmd.py ...............                  [ 44%]
+tests/review/test_review_cross_caller.py .............                   [ 45%]
+tests/review/test_review_default_template.py .........                   [ 46%]
+tests/review/test_review_findings.py ..........................          [ 49%]
+tests/review/test_review_findings_v2.py ................................ [ 53%]
+.................................................................        [ 61%]
+tests/review/test_review_fixcheck.py ................                    [ 62%]
+tests/review/test_review_ledger.py ...............................       [ 66%]
+tests/review/test_review_loop_end_to_end.py ..                           [ 66%]
+tests/review/test_review_manifest.py ................................... [ 70%]
+.........................                                                [ 73%]
+tests/review/test_review_panel.py ...................................... [ 78%]
+...                                                                      [ 78%]
+tests/review/test_review_panel_exclusion.py ............................ [ 81%]
+....                                                                     [ 82%]
+tests/review/test_review_panel_live7.py ...............                  [ 84%]
+tests/review/test_review_panel_reflect_profile.py .................      [ 86%]
+tests/review/test_review_reflect_templates.py .....................      [ 88%]
+tests/review/test_review_rules_text.py .....                             [ 89%]
+tests/review/test_review_safety_cmd.py ........                          [ 90%]
+tests/review/test_review_safety_route.py ..........................      [ 93%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 95%]
+tests/review/test_review_telemetry.py ..............................     [ 98%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================== 855 passed, 1 skipped in 7.76s ========================
+pytest exit=0
+
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!
+ruff exit=0

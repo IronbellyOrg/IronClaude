@@ -1,0 +1,8 @@
+E-PRIVATE-STAGED: 3 hit(s); unstage them before committing
+HIT staged text holds a 6-word sequence of key quote dev/c01.key.json
+HIT staged text holds a 6-word sequence of key quote dev/c02.key.json
+HIT staged text holds a 6-word sequence of key quote dev/c03.key.json
+leak-guard: 286 staged file(s), 30 private source(s), 3 hit(s)
+rc=1 (real exit code of the run above, with retries/T15/prompt-1-1.md staged; that saved prompt was written by the parent at 20:05, not by this fix pass, and holds all 3 hits)
+diagnostic rerun with only that one file unstaged: rc=0, "leak-guard: 285 staged file(s), 30 private source(s), 0 hit(s)"; the file was staged again afterwards (staging only, nothing edited)
+final run after redacting the saved prompt retries/T15/prompt-1-1.md (path phrases only): rc=0 leak-guard: 286 staged file(s), 30 private source(s), 0 hit(s)

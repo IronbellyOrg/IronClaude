@@ -1,0 +1,143 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-917/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 63 items
+
+tests/review/decide/eval/test_leak.py::test_clean_bundle_passes_all_seven_checks PASSED [  1%]
+tests/review/decide/eval/test_leak.py::test_check1_fails_on_a_25_character_run_and_passes_below_it PASSED [  3%]
+tests/review/decide/eval/test_leak.py::test_check1_also_reads_the_public_file_text PASSED [  4%]
+tests/review/decide/eval/test_leak.py::test_check2_fails_on_a_later_timestamp[2026-03-10T12:00:01Z] PASSED [  6%]
+tests/review/decide/eval/test_leak.py::test_check2_fails_on_a_later_timestamp[2026-03-11T09:00:00Z] PASSED [  7%]
+tests/review/decide/eval/test_leak.py::test_check2_fails_on_a_later_timestamp[2026-04-01] PASSED [  9%]
+tests/review/decide/eval/test_leak.py::test_check2_fails_on_a_later_timestamp[2026-03-10 12:30] PASSED [ 11%]
+tests/review/decide/eval/test_leak.py::test_check2_fails_on_a_later_timestamp[2026-03-10T11:00:00-02:00] PASSED [ 12%]
+tests/review/decide/eval/test_leak.py::test_check2_passes_on_an_earlier_or_equal_timestamp[2026-03-10T12:00:00Z] PASSED [ 14%]
+tests/review/decide/eval/test_leak.py::test_check2_passes_on_an_earlier_or_equal_timestamp[2026-03-10T11:59:59Z] PASSED [ 15%]
+tests/review/decide/eval/test_leak.py::test_check2_passes_on_an_earlier_or_equal_timestamp[2026-03-10] PASSED [ 17%]
+tests/review/decide/eval/test_leak.py::test_check2_passes_on_an_earlier_or_equal_timestamp[2026-02-28T23:00:00Z] PASSED [ 19%]
+tests/review/decide/eval/test_leak.py::test_check2_passes_on_an_earlier_or_equal_timestamp[2026-03-10T13:00:00+02:00] PASSED [ 20%]
+tests/review/decide/eval/test_leak.py::test_check2_passes_on_an_earlier_or_equal_timestamp[2026-13-45] PASSED [ 22%]
+tests/review/decide/eval/test_leak.py::test_check3_passes_for_a_snapshot_before_the_cutoff PASSED [ 23%]
+tests/review/decide/eval/test_leak.py::test_check3_fails_for_a_snapshot_after_the_cutoff PASSED [ 25%]
+tests/review/decide/eval/test_leak.py::test_check3_fails_for_a_commit_that_is_not_the_recorded_snapshot PASSED [ 26%]
+tests/review/decide/eval/test_leak.py::test_check3_fails_when_a_commit_is_cited_but_no_build_record_exists PASSED [ 28%]
+tests/review/decide/eval/test_leak.py::test_check4_flags_a_ruling_pattern_near_an_option_id_without_failing PASSED [ 30%]
+tests/review/decide/eval/test_leak.py::test_check4_matches_each_pattern[owner chose] PASSED [ 31%]
+tests/review/decide/eval/test_leak.py::test_check4_matches_each_pattern[Owner Approved] PASSED [ 33%]
+tests/review/decide/eval/test_leak.py::test_check4_matches_each_pattern[owner picked] PASSED [ 34%]
+tests/review/decide/eval/test_leak.py::test_check4_matches_each_pattern[Ruling:] PASSED [ 36%]
+tests/review/decide/eval/test_leak.py::test_check4_matches_each_pattern[ANSWERED] PASSED [ 38%]
+tests/review/decide/eval/test_leak.py::test_check4_does_not_flag_a_pattern_far_from_an_option_id PASSED [ 39%]
+tests/review/decide/eval/test_leak.py::test_check4_does_not_flag_text_without_the_patterns PASSED [ 41%]
+tests/review/decide/eval/test_leak.py::test_check5_fails_on_a_6_word_sequence_and_ignores_case_and_punctuation PASSED [ 42%]
+tests/review/decide/eval/test_leak.py::test_check5_passes_on_five_matching_words PASSED [ 44%]
+tests/review/decide/eval/test_leak.py::test_check6_fails_on_a_number_above_the_pre_cutoff_maximum PASSED [ 46%]
+tests/review/decide/eval/test_leak.py::test_check6_passes_on_numbers_up_to_the_maximum PASSED [ 47%]
+tests/review/decide/eval/test_leak.py::test_check6_fails_closed_when_numbers_are_cited_without_any_bound PASSED [ 49%]
+tests/review/decide/eval/test_leak.py::test_check6_uses_max_number_and_the_build_record_as_the_bound PASSED [ 50%]
+tests/review/decide/eval/test_leak.py::test_check7_fails_when_the_public_text_holds_words_of_the_later_evidence PASSED [ 52%]
+tests/review/decide/eval/test_leak.py::test_check7_passes_when_the_texts_share_no_6_word_sequence PASSED [ 53%]
+tests/review/decide/eval/test_leak.py::test_check7_fails_closed_when_the_evidence_cannot_be_read PASSED [ 55%]
+tests/review/decide/eval/test_leak.py::test_check7_reads_the_evidence_from_a_transcript_line PASSED [ 57%]
+tests/review/decide/eval/test_leak.py::test_check7_is_skipped_when_the_case_was_not_reversed PASSED [ 58%]
+tests/review/decide/eval/test_leak.py::test_leak_check_command_exit_codes_and_no_private_text_in_output PASSED [ 60%]
+tests/review/decide/eval/test_leak.py::test_leak_check_usage_and_empty_study PASSED [ 61%]
+tests/review/decide/eval/test_leak.py::test_leak_check_fails_a_case_whose_key_is_missing PASSED [ 63%]
+tests/review/decide/eval/test_leak.py::test_audit_passes_when_no_prompt_holds_a_6_word_sequence PASSED [ 65%]
+tests/review/decide/eval/test_leak.py::test_audit_exits_1_on_one_planted_sentence_in_an_arm_prompt PASSED [ 66%]
+tests/review/decide/eval/test_leak.py::test_audit_finds_a_sentence_in_a_judge_prompt PASSED [ 68%]
+tests/review/decide/eval/test_leak.py::test_audit_does_not_search_the_private_reader_prompts PASSED [ 69%]
+tests/review/decide/eval/test_leak.py::test_audit_passes_on_five_matching_words PASSED [ 71%]
+tests/review/decide/eval/test_leak.py::test_audit_never_passes_with_nothing_to_search PASSED [ 73%]
+tests/review/decide/eval/test_leak.py::test_audit_notes_a_key_with_fewer_than_6_words PASSED [ 74%]
+tests/review/decide/eval/test_leak.py::test_guard_blocks_a_staged_excerpt PASSED [ 76%]
+tests/review/decide/eval/test_leak.py::test_guard_blocks_a_staged_key_quote_even_inside_escaped_json PASSED [ 77%]
+tests/review/decide/eval/test_leak.py::test_guard_blocks_a_staged_file_located_under_the_private_root PASSED [ 79%]
+tests/review/decide/eval/test_leak.py::test_guard_passes_a_summary_that_only_names_the_private_root PASSED [ 80%]
+tests/review/decide/eval/test_leak.py::test_guard_passes_a_clean_non_empty_staged_diff PASSED [ 82%]
+tests/review/decide/eval/test_leak.py::test_guard_exits_1_when_nothing_is_staged PASSED [ 84%]
+tests/review/decide/eval/test_leak.py::test_guard_never_passes_when_the_study_holds_nothing_to_look_for PASSED [ 85%]
+tests/review/decide/eval/test_leak.py::test_guard_outside_a_repository_exits_1 PASSED [ 87%]
+tests/review/decide/eval/test_leak.py::test_assert_private_root_exits_1_for_a_root_inside_a_repository PASSED [ 88%]
+tests/review/decide/eval/test_leak.py::test_assert_private_root_accepts_a_root_outside_every_repository PASSED [ 90%]
+tests/review/decide/eval/test_leak.py::test_every_command_calls_the_private_root_guard_first[leak_check_main] PASSED [ 92%]
+tests/review/decide/eval/test_leak.py::test_every_command_calls_the_private_root_guard_first[audit_main] PASSED [ 93%]
+tests/review/decide/eval/test_leak.py::test_every_command_calls_the_private_root_guard_first[leak_guard_main] PASSED [ 95%]
+tests/review/decide/eval/test_leak.py::test_leak_module_imports_no_subprocess_and_no_live_module PASSED [ 96%]
+tests/review/decide/eval/test_leak.py::test_leak_module_runs_git_only_through_proc_with_read_only_subcommands PASSED [ 98%]
+tests/review/decide/eval/test_leak.py::test_leak_functions_that_read_keys_are_registered_as_key_openers PASSED [100%]
+
+============================== 63 passed in 0.86s ==============================
+exit=0
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 1177 items
+
+tests/review/decide/eval/test_cases.py ................................. [  2%]
+...............                                                          [  4%]
+tests/review/decide/eval/test_harvest.py ............................... [  6%]
+...............................                                          [  9%]
+tests/review/decide/eval/test_leak.py .................................. [ 12%]
+.............................                                            [ 14%]
+tests/review/decide/eval/test_probes.py .....................            [ 16%]
+tests/review/decide/test_contract.py ................................... [ 19%]
+...............                                                          [ 20%]
+tests/review/decide/test_finalize.py ................................... [ 23%]
+..........                                                               [ 24%]
+tests/review/decide/test_intake.py ................................      [ 27%]
+tests/review/decide/test_layers.py ..................................... [ 30%]
+.................                                                        [ 31%]
+tests/review/test_reflect_cluster_pairs.py ............................. [ 34%]
+..s                                                                      [ 34%]
+tests/review/test_reflect_consumer_inventory.py ..............           [ 35%]
+tests/review/test_reflect_stage0a_replay.py .................            [ 37%]
+tests/review/test_review_card_convert.py ............................... [ 39%]
+........................................................................ [ 45%]
+................                                                         [ 47%]
+tests/review/test_review_cli.py ..............                           [ 48%]
+tests/review/test_review_cluster.py .................................... [ 51%]
+........................................................................ [ 57%]
+.....                                                                    [ 58%]
+tests/review/test_review_cluster_cmd.py ...............                  [ 59%]
+tests/review/test_review_cross_caller.py .............                   [ 60%]
+tests/review/test_review_default_template.py .........                   [ 61%]
+tests/review/test_review_findings.py ..........................          [ 63%]
+tests/review/test_review_findings_v2.py ................................ [ 66%]
+.................................................................        [ 71%]
+tests/review/test_review_fixcheck.py ................                    [ 73%]
+tests/review/test_review_ledger.py ...............................       [ 75%]
+tests/review/test_review_loop_end_to_end.py ..                           [ 75%]
+tests/review/test_review_manifest.py ................................... [ 78%]
+.........................                                                [ 80%]
+tests/review/test_review_panel.py ...................................... [ 84%]
+...                                                                      [ 84%]
+tests/review/test_review_panel_exclusion.py ............................ [ 86%]
+....                                                                     [ 87%]
+tests/review/test_review_panel_live7.py ...............                  [ 88%]
+tests/review/test_review_panel_reflect_profile.py .................      [ 89%]
+tests/review/test_review_reflect_templates.py .....................      [ 91%]
+tests/review/test_review_rules_text.py .....                             [ 92%]
+tests/review/test_review_safety_cmd.py ........                          [ 92%]
+tests/review/test_review_safety_route.py ..........................      [ 94%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 96%]
+tests/review/test_review_telemetry.py ..............................     [ 99%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1176 passed, 1 skipped in 8.22s ========================
+exit=0
+All checks passed!
+exit=0
+$ (parent, after routing audit to leak in cli.py) uv run pytest -p no:cacheprovider tests/review -q
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1176 passed, 1 skipped in 8.85s ========================
+exit=0
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!

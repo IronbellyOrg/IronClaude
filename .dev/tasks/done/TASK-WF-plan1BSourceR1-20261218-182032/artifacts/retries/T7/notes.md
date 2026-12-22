@@ -1,0 +1,2 @@
+87616f299b34e503ceb341723cb7c28fb05bed0b
+A1 r1-1 F7.1 note src/superclaude/cli/review/decide/eval/cases.py:458 ac=scope n,n,n,n The docstring of _strip_excerpt claims a text with no recommendation keeps its exact bytes, but strip_recommendation rejoins lines with a newline, so a CRLF or form-feed text with no recommendation is normalised; the result and its sha256 stay self-consistent (the transcript excerpts always normalise the same way).

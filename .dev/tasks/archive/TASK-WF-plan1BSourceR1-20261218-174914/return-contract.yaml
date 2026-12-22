@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan1BSourceR1-20261218-174914
+plan_path: ./TASK-WF-plan1BSourceR1-20261218-174914.md
+source_path: ./source.md
+source_origin: .dev/issues/917/plan1b-source-r1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-plan1BSourceR1-20261218-174914-20261218175209/REPORT.md
+unresolved: ["review_verdict FAIL: six blocking findings open after regeneration 1 (R2-F1 layer-test count of 15; R2-F2 eval report needs --public-dir; R2-F3 pilot needs keys/ for score and audit; R2-F4 comment-case edit cutoff; R2-F5 leak-check needs a --max-number bound and a failure rule; R2-F6 dropped cases leave the staged-content guard); route is escalate, see REPORT.md", "SUPERSEDED by TASK-WF-plan1BSourceR1-20261218-181120: do not run /sc:implement on this package."]
+supersedes: TASK-WF-plan1BSource-20261218-164607
+remediation_route: regenerate
+finding_counts: {"blocking": 6, "label_high": 1, "medium": 5, "note": 1}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["R2-F1", "R2-F2", "R2-F3", "R2-F4", "R2-F5", "R2-F6"]
+fix_cycles: 0
+reviewed_plan_sha256: 710141dbdd5535a177eaf8c2b3012911a2b86f70487ee3c9fe58fc0dab9b7738
+superseded_by: TASK-WF-plan1BSourceR1-20261218-181120

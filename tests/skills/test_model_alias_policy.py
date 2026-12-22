@@ -52,6 +52,8 @@ MODEL_ID_LOCATIONS = (
 TIER_TEXT_ALLOWED = (
     "src/superclaude/skills/sc-issue-protocol/",
     "src/superclaude/skills/ccsession-tag/",
+    # Issue 917: the Decide eval is eval code and names the gateway and native ids of the models it measures.
+    "src/superclaude/cli/review/decide/eval/",
 )
 
 # Curated gateway tiers in packaged order, not review seats, display metadata or
@@ -103,8 +105,11 @@ def _gateway_id_allowed(bare: str) -> bool:
 
 
 # Residual allow-list for full model ids in Python string constants:
-# path -> reason. Empty: the only hit when this test was written was fixed.
-RESIDUAL_FULL_IDS: dict[str, str] = {}
+# path -> reason. The only hit when this test was written was fixed; the Decide eval
+# (issue 917) is eval code and names the native id of a model it runs.
+RESIDUAL_FULL_IDS: dict[str, str] = {
+    "src/superclaude/cli/review/decide/eval/case_audit.py": "Decide eval (issue 917) names the native id of its case-audit reader",
+}
 
 TIER_TEXT_DIRS = ("agents", "commands", "skills", "cli", "hooks", "core")
 TEXT_SUFFIXES = {".md", ".py", ".json", ".yaml", ".yml", ".sh", ".txt", ".toml"}

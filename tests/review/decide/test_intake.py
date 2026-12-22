@@ -1,0 +1,147 @@
+"""`superclaude review decide intake`: strict request checks and the version guard."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from click.testing import CliRunner
+
+from superclaude.cli.main import main
+from superclaude.cli.review.decide import contract
+
+FORBIDDEN = (
+    "recommendation",
+    "pick",
+    "classification",
+    "prior_verdict",
+    "answer",
+    "owner_answer",
+    "human_answer",
+)
+
+
+def make_request(**over):
+    request = {
+        "schema": "decide-request/1",
+        "run_id": "20261217T100000Z-synthetic",
+        "output_dir": "/tmp/decide-synthetic/run",
+        "repo": "IronbellyOrg/IronClaude",
+        "config": "v0",
+        "decisions": [
+            {
+                "id": "d1",
+                "title": "Synthetic choice",
+                "question": "Which colour should the synthetic bike shed be?",
+                "options": [{"id": "o1", "text": "Red"}, {"id": "o2", "text": "Blue"}],
+                "source_refs": [],
+            }
+        ],
+    }
+    request.update(over)
+    return request
+
+
+def intake(tmp_path, request, *extra, raw=None):
+    path = tmp_path / "request.json"
+    path.write_text(raw if raw is not None else json.dumps(request), encoding="utf-8")
+    return CliRunner().invoke(
+        main, ["review", "decide", "intake", "--request", str(path), *extra]
+    )
+
+
+def test_valid_request_exits_0_through_the_cli(tmp_path):
+    out = intake(tmp_path, make_request())
+    assert out.exit_code == 0
+    assert "ok decisions=1" in out.output
+
+
+def test_empty_decisions_pass_intake(tmp_path):
+    assert intake(tmp_path, make_request(decisions=[])).exit_code == 0
+
+
+@pytest.mark.parametrize("field", FORBIDDEN)
+def test_forbidden_field_at_top_level_exits_2(tmp_path, field):
+    out = intake(tmp_path, make_request(**{field: "x"}))
+    assert out.exit_code == 2
+    assert field in out.output
+
+
+@pytest.mark.parametrize("field", FORBIDDEN)
+def test_forbidden_field_in_a_decision_row_exits_2(tmp_path, field):
+    request = make_request()
+    request["decisions"][0][field] = "x"
+    out = intake(tmp_path, request)
+    assert out.exit_code == 2
+    assert field in out.output
+
+
+@pytest.mark.parametrize("key", ["schema", "run_id", "output_dir", "repo", "decisions"])
+def test_missing_required_key_exits_2(tmp_path, key):
+    request = make_request()
+    del request[key]
+    out = intake(tmp_path, request)
+    assert out.exit_code == 2
+    assert key in out.output
+
+
+@pytest.mark.parametrize("cap", [0, -3])
+def test_call_cap_below_one_exits_2(tmp_path, cap):
+    out = intake(tmp_path, make_request(call_cap=cap))
+    assert out.exit_code == 2
+    assert "call_cap" in out.output
+    assert intake(tmp_path, make_request(call_cap=1)).exit_code == 0
+
+
+def test_bad_depth_exits_2(tmp_path):
+    assert intake(tmp_path, make_request(depth="medium")).exit_code == 2
+
+
+def test_wrong_schema_exits_22(tmp_path):
+    assert intake(tmp_path, make_request(schema="decide-request/2")).exit_code == 22
+    assert intake(tmp_path, make_request(schema="other/1")).exit_code == 22
+
+
+def test_expect_version_match_passes_and_mismatch_exits_22_naming_both(tmp_path):
+    assert intake(tmp_path, make_request(), "--expect-version", "1").exit_code == 0
+    out = intake(tmp_path, make_request(), "--expect-version", "2")
+    assert out.exit_code == 22
+    assert "expected 2" in out.output
+    assert f"is {contract.SCHEMA_VERSION}" in out.output
+
+
+def test_version_guard_runs_before_request_checks(tmp_path):
+    out = intake(tmp_path, make_request(pick="x"), "--expect-version", "9")
+    assert out.exit_code == 22
+
+
+def test_expect_version_must_be_a_number(tmp_path):
+    assert intake(tmp_path, make_request(), "--expect-version", "one").exit_code == 2
+
+
+def test_unreadable_or_invalid_request_exits_2(tmp_path):
+    assert intake(tmp_path, None, raw="{not json").exit_code == 2
+    assert intake(tmp_path, None, raw="[]").exit_code == 2
+    missing = CliRunner().invoke(
+        main,
+        ["review", "decide", "intake", "--request", str(tmp_path / "nope.json")],
+    )
+    assert missing.exit_code == 2
+
+
+def test_duplicate_json_keys_are_rejected(tmp_path):
+    raw = '{"schema": "decide-request/1", "pick": "a", "pick": "b"}'
+    assert intake(tmp_path, None, raw=raw).exit_code == 2
+
+
+def test_missing_request_option_exits_2():
+    out = CliRunner().invoke(main, ["review", "decide", "intake"])
+    assert out.exit_code == 2
+
+
+def test_intake_main_called_directly_exits_via_systemexit(tmp_path):
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(make_request(pick="x")), encoding="utf-8")
+    with pytest.raises(SystemExit) as info:
+        contract.intake_main(["--request", str(path)])
+    assert info.value.code == 2

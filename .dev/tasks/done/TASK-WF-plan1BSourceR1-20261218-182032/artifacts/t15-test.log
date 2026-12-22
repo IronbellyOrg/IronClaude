@@ -1,0 +1,6 @@
+T15 test run, 2026-12-19T20:02:45Z
+command: PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/review -q
+======================= 1859 passed, 1 skipped in 58.93s =======================
+command: uv run ruff check src/superclaude/cli/review tests/review/decide
+All checks passed!
+rc=pytest:0 ruff:0

@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-plan1BSourceR1-20261218-181120
+plan_path: ./TASK-WF-plan1BSourceR1-20261218-181120.md
+source_path: ./source.md
+source_origin: .dev/issues/917/plan1b-source-r1.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-plan1BSourceR1-20261218-174914-20261218175209/REPORT.md
+unresolved: ["review_verdict FAIL: one blocking finding open after fix cycle 1 (R2-F6: Task 6 makes the staged-content guard search dropped/<id>/excerpts and dropped/<id>/keys but Task 13 does not set that layout for a dropped case; fix is one Task 13 sentence and one acceptance test, plus a Note in Task 15); re-review scope was changed lines plus prior blockers; see rereview-cycles.md next to REPORT.md", "SUPERSEDED by TASK-WF-plan1BSourceR1-20261218-182032: do not run /sc:implement on this package."]
+supersedes: TASK-WF-plan1BSourceR1-20261218-174914
+remediation_route: surgical
+finding_counts: {"blocking": 6, "label_high": 1, "medium": 5, "note": 1}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["R2-F6"]
+fix_cycles: 1
+reviewed_plan_sha256: 7dba4fd9f7e256d8bfdc695ca849628c0192889b69427f1189af065ccf38b264
+superseded_by: TASK-WF-plan1BSourceR1-20261218-182032

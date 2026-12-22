@@ -1,0 +1,13 @@
+{
+  "study_id": "owner30-s4",
+  "n": 15,
+  "E": 15,
+  "repeats": 3,
+  "proxy_slots": 3,
+  "supersedes": "owner30-s3",
+  "probes_dir": "probes-owner30-s4",
+  "judges": [
+    {"id": "J1", "model": "gpt-6-luna", "effort": "high"},
+    {"id": "J2", "model": "muse-ember-1.1", "effort": "high"}
+  ]
+}

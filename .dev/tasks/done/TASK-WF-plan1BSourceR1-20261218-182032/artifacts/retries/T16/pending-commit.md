@@ -1,0 +1,4 @@
+Task 16 state: review r1-1 found no blocking findings (T16.AC2 met; T16.AC1 met except two clauses that need the local commit).
+Waiting for: the coordinator's local commit of the study folder (commands in ./artifacts/t16-commit-request.md).
+After the commit, to finish Task 16: run `uv run superclaude review decide eval verify --study .dev/decide-eval/studies/owner30-s1 --require-committed` (must exit 0), record the author time of the last commit that touched `.dev/decide-eval/studies/owner30-s1/freeze.json` (the log command is in the commit request), then write the T16 complete line with notes@./artifacts/retries/T16/notes.md:1-4. No new review is needed unless the study folder or a frozen module changed.
+Note for the coordinator: src/superclaude/cli/review/decide/ (the frozen scorer code) is untracked in the repository; the freeze holds its hashes and a private frozen copy, but the source itself is not part of this commit.

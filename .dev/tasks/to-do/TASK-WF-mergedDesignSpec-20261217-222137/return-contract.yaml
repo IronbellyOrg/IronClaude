@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-mergedDesignSpec-20261217-222137
+plan_path: ./TASK-WF-mergedDesignSpec-20261217-222137.md
+source_path: ./source.md
+source_origin: .dev/issues/917/merged-design-spec.md   # Revision 2 snapshot of 20:00 UTC; later owner changes (the wide margin; addendum 3) are the last bullets of source.md and are in the origin file
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-mergedDesignSpec-20261217-195910-20261217200414/REPORT.md
+unresolved:
+  - "Review chain: the full review (UC-1, tier 2) of the regenerated plan gave 2 Blocking, 13 Medium, 11 Note. Four surgical cycles ran under the owner's standing order (M01 to M15; F1 to F6; M1, M2, N1, N2; then the owner's addendum 3: SH-1 widened to class F, SH-4 pending, A-1, A-2, G-769 answered). The last scoped re-review (review 5 of 5) PASSED with 0 blocking findings. Record: .dev/reflect/pre-TASK-WF-mergedDesignSpec-20261217-195910-20261217200414/rereview-cycles.md. The reflect run status is partial (three fault-finder HIGH items graded Medium, four claims narrowed, panel engine fell back to the legacy rotation)."
+  - "Carried, not repaired: N1 (Medium) nothing writes the exit-3 reconcile loop of quick-run --finish into the skill (Task 7 owns SKILL.md), N2 (Medium) one reconciliation call per differing decision is not stated, N3 (Medium) Task 1's result writer has no null or reason field for panel_s; from review 5: F1 (Medium) Task 25 writes ./artifacts/gate-state.md with no defined content, notes N1 (source section 7 and 4.5 text still say F gets no run; addendum 3 and the source's last bullet bind), N2, N3 (the mutation check does not cover the class F pair rule), N4, and the notes M16 to M26 of the full review."
+  - "Pending the owner, not built: SH-4 (the strategy to commit shadow results to GitHub with each worktree's work when its issue closes). SH-3 (7 days and 30 answered asks) stands as written. Plan 2 waits: the owner ordered plan 1 to be implemented first."
+remediation_route: surgical
+supersedes: TASK-WF-mergedDesignSpec-20261217-211804
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 2}
+fix_cycles: 4
+reviewed_plan_sha256: 99b8e983fd905c887572e2077456ac678f71e13c4bed66f0180b0ee6f5b30076

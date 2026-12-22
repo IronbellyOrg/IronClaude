@@ -1,0 +1,4 @@
+56a0e98024a3b021e62ba0277d2d45b2326903d3
+A1 r1-1 N9.1 note src/superclaude/cli/review/decide/eval/score.py:295-304 ac=scope n,n,n,n check_freeze_roots checks only files that exist, so a completed call with no eval/complete.json is not refused for that reason; no acceptance criterion names it (reviewer remark, no finding line)
+A1 r1-1 N9.2 note src/superclaude/cli/review/decide/eval/score.py:41-51 ac=scope n,n,n,n n in ceil(0.9 n) is the number of study cases; requirements section 8 defines n as cases valid for the arm, which is ambiguous for a pair of arms; the choice is stated in the docstring (reviewer remark, no finding line)
+A1 r1-1 N9.3 note src/superclaude/cli/review/decide/eval/score.py:55-69 ac=scope n,n,n,n score.py and calls.py import cases and leak, which import _proc and so subprocess indirectly; nothing in the score path calls _proc (reviewer remark, no finding line)

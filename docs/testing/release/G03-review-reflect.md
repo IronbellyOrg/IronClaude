@@ -1,6 +1,6 @@
 # Review and reflect
 
-covers: cmd:reflect, cmd:auggie-review, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, cli:reflect, cli:review
+covers: cmd:reflect, cmd:auggie-review, cmd:decide, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, skill:sc-decide-protocol, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, cli:reflect, cli:review
 
 This file holds the checks of `/sc:reflect`, `/sc:auggie-review`, their skills, the bare-review skill (it has no command), three reviewer agents and the CLI groups `reflect` and `review`. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed.
 
@@ -74,6 +74,23 @@ test -f ~/.claude/agents/auggie-reviewer.md; echo "agent exit=$?"
 
 **Result:** (the runner fills this in)
 
+#### skill: sc-decide-protocol
+
+Behaviour is tested through `cmd: decide` (Tier B runs its checks; a live `/sc:decide` run is not part of this entry yet).
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-decide-protocol/SKILL.md; echo "exit=$?"
+sed -n '1,4p' ~/.claude/skills/sc-decide-protocol/SKILL.md | grep -c '^name: sc:decide-protocol'
+grep -c 'Skill sc:decide-protocol' ~/.claude/commands/sc/decide.md
+test -f ~/.claude/skills/sc-decide-protocol/refs/v0-prompt.md; echo "prompt exit=$?"
+```
+
+**Expected result:** `exit=0`, then `1`, then `1` or more, then `prompt exit=0` (the `v0` configuration reads that prompt file).
+
+**Result:** (the runner fills this in)
+
 ### Tier B - fixtures in a throwaway folder
 
 #### skill: sc-bare-review
@@ -137,6 +154,27 @@ superclaude review safety-scan "$T/rows.txt"; echo "safety-scan exit=$?"
 **Expected result:** the first printed number is `0` (no leaf failed its `--help`), then `"doc_lines": 3`, `"review_kind": "first"`, `"sections": 1`, `taskvars exit=0`, then the `safety-scan` lines and `safety-scan exit=0`.
 
 The `safety-scan` output is `SAFETY HIT line 2 (delete), graded blocking: delete the old cache files` and `safety-scan: 3 rows read, 0 skipped, 1 hits`. Both runs read the fixture and write nothing.
+
+**Result:** (the runner fills this in)
+
+#### cmd: decide
+
+`/sc:decide` takes a `decide-request/1` file, or free text with `--option` flags, and its skill runs `superclaude review decide intake`, one model reply, then `finalize`. This entry checks the installed command file and the two `intake` outcomes that need no model call. It writes only under `$T`.
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g03d.XXXXXXXX); echo "T=$T"
+test -f ~/.claude/commands/sc/decide.md; echo "command exit=$?"
+superclaude review decide --help | grep -cE '^  (intake|finalize|eval) '
+printf '{"schema":"decide-request/1","run_id":"20261217T100000Z-rt","output_dir":"%s/run","repo":"IronbellyOrg/IronClaude","config":"v0","decisions":[{"id":"d1","title":"Colour","question":"Which colour?","options":[{"id":"o1","text":"Red"},{"id":"o2","text":"Blue"}],"source_refs":[]}]}' "$T" > "$T/ok.json"
+sed 's/"config"/"pick":"o1","config"/' "$T/ok.json" > "$T/bad.json"
+superclaude review decide intake --request "$T/ok.json" --expect-version 1; echo "ok exit=$?"
+superclaude review decide intake --request "$T/bad.json" --expect-version 1; echo "bad exit=$?"
+ls -A "$T"
+```
+
+**Expected result:** `command exit=0`, then `3` (the group lists `intake`, `finalize` and `eval`), `ok decisions=1` with `ok exit=0`, then `forbidden field: pick` with `bad exit=2`, and `ls -A` lists only `bad.json` and `ok.json`: no `run` folder, because `intake` writes nothing.
 
 **Result:** (the runner fills this in)
 

@@ -182,6 +182,17 @@ extend-exclude = [
     "tests/audit/fixtures/syntax_error.py",  # deliberate bad-syntax fixture for graceful-degradation tests
 ]
 
+[tool.ruff.format]
+# frozen eval scorers: formatting would change their hash
+exclude = [
+    "src/superclaude/cli/review/decide/eval/_proc.py",
+    "src/superclaude/cli/review/decide/eval/cases.py",
+    "src/superclaude/cli/review/decide/eval/harvest.py",
+    "src/superclaude/cli/review/decide/eval/judge.py",
+    "src/superclaude/cli/review/decide/eval/leak.py",
+    "src/superclaude/cli/review/decide/eval/stats.py",
+]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "TID"]
 ignore = [

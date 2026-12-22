@@ -1,0 +1,14 @@
+.dev/brainstorms/20261113-orchestrator-tui-alignment/owner-questions/open-decisions.md
+.dev/issues/917/spec/contract.md
+.dev/issues/917/tracks/track-a/merged-requirements.md
+src/superclaude/cli/eval/isolation.py
+src/superclaude/cli/main.py
+src/superclaude/cli/pipeline/process.py
+src/superclaude/cli/review/__init__.py
+src/superclaude/cli/review/panel.py
+src/superclaude/cli/review/telemetry.py
+src/superclaude/skills/ccsession-tag/local-gateway-alias-proxy.py
+src/superclaude/skills/ccsession-tag/models.py
+tests/review/test_review_cli.py
+tests/review/test_review_panel.py
+tests/skills/test_model_alias_policy.py

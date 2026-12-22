@@ -1,0 +1,29 @@
+Task 16 freeze log (2026-12-19). Hashes, counts and exit codes only.
+
+$ uv run superclaude review decide eval freeze --study .dev/decide-eval/studies/owner30-s1
+exit=0
+stdout (one JSON line; hash values only, cut after the root and the study id):
+  study_id=owner30-s1 root=1b8a76f599a42fb950d95745e0cde013c792b6ed709ebba40b7da0ed986809a4
+  keys: study_id, root, group_hashes (cases, scorers), arm_hashes (5 arms), items (count)
+
+$ uv run python /tmp/reflect-917/ir2/pre_guard.py
+exit=0   private sources: 30   hits: 0
+
+$ git check-ignore -v .dev/decide-eval/studies/owner30-s1/freeze.json
+exit=1 (not ignored)
+
+$ git add .dev/tasks .dev/decide-eval/studies/owner30-s1
+exit=0 (staged only; nothing committed)
+
+$ uv run superclaude review decide eval leak-guard --study <private study root of owner30-s1>
+exit=0
+leak-guard: 298 staged file(s), 30 private source(s), 0 hit(s)
+(re-run after the four task artifacts were staged: first with the private path written in this log, 3 hit(s) exit 1 on
+ that path text only; after replacing it with a placeholder, final: 302 staged file(s), 30 private source(s), 0 hit(s), exit 0;
+ verify exit 0 again, same root; pre_guard hits 0)
+
+$ uv run superclaude review decide eval verify --study .dev/decide-eval/studies/owner30-s1
+exit=0
+verify ok root=1b8a76f599a42fb950d95745e0cde013c792b6ed709ebba40b7da0ed986809a4
+
+`--require-committed` has NOT been run: the coordinator commits first (see t16-commit-request.md).

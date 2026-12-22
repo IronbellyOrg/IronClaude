@@ -1,0 +1,66 @@
+$ uv run pytest -p no:cacheprovider tests/review/decide -q
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-917
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 35 items
+
+tests/review/decide/test_layers.py ...................................   [100%]
+
+============================== 35 passed in 1.30s ==============================
+$ uv run pytest -p no:cacheprovider tests/review -q
+tests/review/test_review_panel.py ...................................... [ 77%]
+...                                                                      [ 78%]
+tests/review/test_review_panel_exclusion.py ............................ [ 81%]
+....                                                                     [ 81%]
+tests/review/test_review_panel_live7.py ...............                  [ 83%]
+tests/review/test_review_panel_reflect_profile.py .................      [ 85%]
+tests/review/test_review_reflect_templates.py .....................      [ 88%]
+tests/review/test_review_rules_text.py .....                             [ 88%]
+tests/review/test_review_safety_cmd.py ........                          [ 89%]
+tests/review/test_review_safety_route.py ..........................      [ 92%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 95%]
+tests/review/test_review_telemetry.py ..............................     [ 98%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================== 836 passed, 1 skipped in 7.53s ========================
+$ uv run superclaude review decide --help
+Usage: superclaude review decide [OPTIONS] COMMAND [ARGS]...
+
+  Decision command: strict intake and finalize, and the owner30 eval.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  eval      Owner30 eval: build cases, freeze, run arms, judge, score,...
+  finalize  Validate the model reply and write result.json (exit 0, 20,...
+  intake    Validate a decide request file (exit 0, 2 or 22).
+$ uv run superclaude review decide eval --help
+Usage: superclaude review decide eval [OPTIONS] COMMAND [ARGS]...
+
+  Owner30 eval: build cases, freeze, run arms, judge, score, report.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  audit         Audit the judgments.
+  build-case    Build one case bundle in the private root.
+  build-probes  Build the probe cases.
+  calibrate     Run the judge calibration.
+  case-audit    Audit the cases the arms were run on.
+  freeze        Hash-freeze cases, arms and scorers.
+  harvest       Collect the pool of eligible past decisions.
+  judge         Judge the differing decisions.
+  leak-check    Run the leak audit on a case bundle.
+  leak-guard    Refuse a staged diff that holds private text.
+  report        Write the public and private reports.
+  run           Run the named arms on the frozen cases.
+  score         Score each arm.
+  select        Draw the seeded, quota-balanced case selection.
+  verify        Check the frozen hashes before a call.
+$ uv run ruff check --no-cache src/superclaude/cli/review tests/review/decide
+All checks passed!

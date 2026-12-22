@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261217-193951
+plan_path: ./TASK-WF-designSpec-20261217-193951.md
+source_path: ./source.md
+source_origin: .dev/issues/917/design-spec.md   # with a Revision 1 section (rules RV-1 to RV-11) appended to the design text
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-917/.dev/reflect/pre-TASK-WF-designSpec-20261217-171950-20261217172400/REPORT.md
+unresolved:
+  - "Re-review (review 2 of 3, scoped to changed lines plus prior blockers) PASSED with 0 blocking findings after one surgical fix cycle (M01, M03, M04 repaired). Follow-up candidates not repaired: F1 (selection.json lists no candidates beyond the drawn 30), F2 (development cases, probes and replacements draw from one pool), F3 (Task 1 does not map the judge and score entries to runner.py), F4 (note) and the Medium findings of the earlier report. The re-review text was returned in chat by the reviewer and is summarised in .dev/issues/917/worker-spec/handoff/6-sc-workflow-plan2.md."
+  - "SUPERSEDED by TASK-WF-designSpec-20261217-195121: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-designSpec-20261217-171950
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 14, "note": 8}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 92f16d3f542a60254d2fefd603802a0c3dc1edf1330fd3314721619f004f4013
+superseded_by: TASK-WF-designSpec-20261217-195121

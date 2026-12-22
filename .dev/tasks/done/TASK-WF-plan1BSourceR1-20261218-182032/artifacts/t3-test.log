@@ -1,0 +1,8 @@
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+======================= 1710 passed, 1 skipped in 47.35s =======================
+--- ruff
+All checks passed!
+--- verbose probes+runner_judge
+============================= 47 passed in 11.91s ==============================
+rc=pytest:0 ruff:0

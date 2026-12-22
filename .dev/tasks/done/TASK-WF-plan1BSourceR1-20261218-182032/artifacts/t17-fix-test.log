@@ -1,0 +1,13 @@
+# t17 fix tests (2026-12-19)
+## pytest tests/review -q
+tests/review/test_review_rules_text.py .....                             [ 95%]
+tests/review/test_review_safety_cmd.py ........                          [ 95%]
+tests/review/test_review_safety_route.py ..........................      [ 96%]
+tests/review/test_review_stoprule_roundtrip.py ....................      [ 97%]
+tests/review/test_review_telemetry.py ..............................     [ 99%]
+tests/review/test_review_verify_citations.py .........                   [100%]
+
+================== 1879 passed, 1 skipped in 65.86s (0:01:05) ==================
+## ruff check src/superclaude/cli/review tests/review/decide
+All checks passed!
+rc=pytest:0 ruff:0
