@@ -721,6 +721,59 @@ def test_unreadable_outside_helper_is_ignored_only_when_cmdline_clears_the_workt
     assert wc.processes_inside(scan, str(wt)) == [(501, "chrome-sandbox")]
 
 
+@pytest.mark.parametrize(
+    ("comm", "cmdline"),
+    [
+        ("orca-ide", "/opt/Orca/orca-ide --type=zygote"),
+        ("orca-ide", "/opt/Orca/orca-ide --type=zygote --no-zygote-sandbox"),
+        ("any-new-name", "/opt/Orca/some-helper --type=utility"),
+    ],
+)
+def test_an_unreadable_orca_helper_is_ignored_by_its_command_line(
+    wc, tmp_path, comm, cmdline
+):
+    wt, scan = _denied_entry(wc, tmp_path, "orca", comm, cmdline)
+    assert scan.ok and scan.unreadable == ((501, comm, cmdline),)
+    assert wc.processes_inside(scan, str(wt)) == []
+
+
+@pytest.mark.parametrize(
+    ("cmdline", "why"),
+    [
+        ("/opt/Orca/orca-ide --foo", "no --type= argument"),
+        ("/opt/Orca/orca-ide --type=zygote {wt}/x", "the worktree path is in the line"),
+        ("/opt/Orca/../tmp/evil --type=utility", "dot-dot out of the Orca folder"),
+        ("/opt/Orca/x/../../tmp/evil --type=utility", "deeper dot-dot out"),
+        ("/opt/OrcaX/o --type=z", "a sibling folder with the same prefix"),
+        ("/opt/orca/o --type=z", "wrong case"),
+        ("/opt/Orca", "the folder itself, not a file under it"),
+        ("opt/Orca/o --type=z", "relative path"),
+        ("//opt/Orca/o --type=z", "double leading slash"),
+        ("--type=zygote /opt/Orca/o", "--type= before the path"),
+        ("/opt/Orca/o --foo=--type=x", "--type= only inside another argument"),
+        (None, "the command line cannot be read"),
+    ],
+)
+def test_an_unreadable_entry_that_is_not_a_clean_orca_helper_keeps_the_worktree(
+    wc, tmp_path, cmdline, why
+):
+    wt = tmp_path / "wt"
+    wt.mkdir(exist_ok=True)
+    line = None if cmdline is None else cmdline.replace("{wt}", str(wt))
+    wt, scan = _denied_entry(wc, tmp_path, "orca-kept", "orca-ide", line)
+    assert wc.processes_inside(scan, str(wt)) == [(501, "orca-ide")], why
+
+
+def test_a_readable_process_inside_still_counts_with_an_orca_command_line(wc, tmp_path):
+    wt = tmp_path / "wt"
+    wt.mkdir()
+    proc = fake_proc(tmp_path / "orca-readable", {601: wt})
+    (proc / "601" / "comm").write_text("orca-ide\n", encoding="utf-8")
+    (proc / "601" / "cmdline").write_bytes(b"/opt/Orca/orca-ide\0--type=zygote")
+    scan = wc.scan_processes(str(proc))
+    assert wc.processes_inside(scan, str(wt)) == [(601, "orca-ide")]
+
+
 def test_scan_fails_for_any_other_error(wc, tmp_path):
     wt = tmp_path / "wt"
     wt.mkdir()
@@ -1112,7 +1165,7 @@ def test_issue_numbers_come_from_every_place_and_pull_request_numbers_are_droppe
         ("issue", "view", "999", SLUG): NOT_FOUND,
         # the branch name number 354, the folder name number 687
         ("pr", "view", "354", SLUG): NOT_FOUND,
-        ("issue", "view", "354", SLUG): issue_reply("CLOSED"),
+        ("issue", "view", "354", SLUG): issue_reply("OPEN"),
         ("pr", "view", "687", SLUG): NOT_FOUND,
         ("issue", "view", "687", SLUG): issue_reply("CLOSED"),
         # Orca card comment 669, linked issue 5
@@ -1140,7 +1193,11 @@ def test_issue_numbers_come_from_every_place_and_pull_request_numbers_are_droppe
     assert got[(SLUG, 669)][1] == ("Orca card comment",)
     assert got[(SLUG, 5)][1] == ("Orca linked issue",)
     assert (SLUG, 373) not in got  # the pull request number is dropped
-    assert [i.number for i in facts.open_issues] == [21, 373]
+    # 21 and 373 are open but named only in the text, so only the branch number counts
+    assert {(i.number, i.state) for i in facts.issues if i.number in (21, 373)} == {
+        (21, "OPEN"), (373, "OPEN"),
+    }  # fmt: skip
+    assert [i.number for i in facts.open_issues] == [354]
     assert_every_gh_call_names_its_repo(runner)
 
 
@@ -1150,12 +1207,18 @@ def test_a_failed_issue_lookup_is_recorded_and_none_found_passes(wc, runner_cls)
         ("pr", "view", "44", SLUG): NOT_FOUND
     }  # the issue view then fails (HTTP 502)
     runner = runner_cls(replies={"gh": gh_fake(wc, flaky)})
-    facts = wc.collect_issues(runner, SLUG, pr, "topic", "/w/plain")
+    facts = wc.collect_issues(runner, SLUG, pr, "topic-44", "/w/plain")
     assert facts.failures == (f"issue lookup failed: {SLUG}#44",)
     assert not facts.none_found
+    # named only in the text, the failed lookup is a note and the issue shows as UNKNOWN
+    facts = wc.collect_issues(runner, SLUG, pr, "topic", "/w/plain")
+    assert facts.failures == () and len(facts.notes) == 1
+    assert [(i.number, i.state) for i in facts.issues] == [(44, "UNKNOWN")]
+    assert facts.open_issues == [] and not facts.none_found
     # the pull request check itself fails
     runner = runner_cls(replies={"gh": gh_fake(wc, {})})
-    assert wc.collect_issues(runner, SLUG, pr, "topic", "/w/plain").failures
+    assert wc.collect_issues(runner, SLUG, pr, "topic-44", "/w/plain").failures
+    assert wc.collect_issues(runner, SLUG, pr, "topic", "/w/plain").notes
     # a known issue that cannot be found is a failure, not a pass
     pr2 = wc.PullRequest(
         9, "MERGED", "a" * 40, "x", "d", "t", "", (wc.IssueRef(None, 3),), "topic"
@@ -1203,8 +1266,17 @@ def test_a_reference_to_a_repo_that_is_not_ours_is_a_failed_lookup_and_never_run
     )
     runner = runner_cls(replies={"gh": gh_fake(wc, {})})
     facts = wc.collect_issues(runner, SLUG, pr, "topic", "/w/plain")
-    assert facts.failures and facts.issues == ()
+    # named only in the text: a note, shown as UNKNOWN, never counted
+    assert facts.failures == () and len(facts.notes) == 1
+    assert [i.state for i in facts.issues] == ["UNKNOWN"]
     assert runner.commands == []  # the runner refused it before any process
+    # a closing reference to that repo still fails closed
+    closing = dataclasses.replace(
+        pr, body="", closing=(wc.IssueRef("SuperClaude-Org/SuperClaude_Framework", 5),)
+    )
+    facts = wc.collect_issues(runner, SLUG, closing, "topic", "/w/plain")
+    assert facts.failures and facts.issues == ()
+    assert runner.commands == []
 
 
 def test_text_and_name_parsers(wc):

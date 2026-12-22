@@ -288,7 +288,10 @@ def test_a_tracked_edit_or_a_commit_after_the_pull_request_does_nothing(wc, setu
     edit = setup_orca.case.path / "README.md"
     edit.write_text("edited\n", encoding="utf-8")
     done = setup_orca.remove()
-    assert (done.status, done.reason) == ("kept", "1 changed tracked file")
+    assert (done.status, done.reason) == (
+        "kept",
+        "1 changed tracked file; --as <label> saves them as a patch",
+    )
     assert (
         setup_orca.runner.commands == [] and setup_orca.orca_calls == []
     )  # no archive, close or clear
@@ -428,13 +431,22 @@ def test_a_process_still_inside_after_the_close_keeps_the_worktree(wc, setup_orc
     assert not any(c.argv[0] == "xargs" for c in setup_orca.runner.commands)
 
 
-@pytest.mark.parametrize("comm", ["chrome-sandbox", "bash"])
+@pytest.mark.parametrize(
+    ("comm", "cmdline"),
+    [
+        ("chrome-sandbox", b"chrome-sandbox\0--x"),
+        ("bash", b"chrome-sandbox\0--x"),
+        ("orca-ide", b"/opt/Orca/orca-ide\0--type=zygote"),
+        ("orca-ide", b"/opt/Orca/orca-ide\0--foo"),
+    ],
+    ids=["chrome-sandbox", "bash", "orca-ide-helper", "orca-ide-without-type"],
+)
 def test_the_second_scan_ignores_an_outside_helper_and_keeps_any_other_unreadable_entry(
-    wc, setup_orca, monkeypatch, comm
+    wc, setup_orca, monkeypatch, comm, cmdline
 ):
     proc = make_fake_proc(setup_orca.tmp / "denied-proc", {51: setup_orca.case.path})
     (proc / "51" / "comm").write_text(comm + "\n", encoding="utf-8")
-    (proc / "51" / "cmdline").write_bytes(b"chrome-sandbox\0--x")
+    (proc / "51" / "cmdline").write_bytes(cmdline)
     real_scan = wc.scan_processes
 
     def denied(path):
@@ -447,7 +459,7 @@ def test_the_second_scan_ignores_an_outside_helper_and_keeps_any_other_unreadabl
     )
     done = setup_orca.remove(proc_root=str(proc))
     still_inside = "a process is still inside after its Orca terminals were closed"
-    if comm == "bash":
+    if comm == "bash" or cmdline.endswith(b"--foo"):
         assert (done.status, done.reason) == ("kept", still_inside)
     else:
         assert done.reason != still_inside and "process scan failed" not in done.reason
@@ -499,8 +511,8 @@ def test_a_head_that_cannot_be_read_after_the_close_is_a_failure(
     inp, pr = setup_orca.inputs()
     real = wc.gather_facts
 
-    def headless(runner, wt, orca=None):
-        return dataclasses.replace(real(runner, wt, orca), head=None)
+    def headless(runner, wt, orca=None, **kw):
+        return dataclasses.replace(real(runner, wt, orca, **kw), head=None)
 
     monkeypatch.setattr(
         wc, "gather_facts", headless
