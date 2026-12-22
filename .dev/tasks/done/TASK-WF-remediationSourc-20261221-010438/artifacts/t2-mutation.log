@@ -1,0 +1,25 @@
+E   AssertionError: assert ([] == ['the comment...r that issue']
+E     
+E     Right contains one more item: 'the comment recommendation has no completed Overlap ruling for that issue'
+E     Use -v to get more diff)
+___ test_the_command_line_refuses_an_unbound_comment_and_prints_no_file_text ___
+tests/skills/test_issue_post_guards.py:595: in test_the_command_line_refuses_an_unbound_comment_and_prints_no_file_text
+    assert check.main(full) == code
+E   AssertionError: assert 0 == 1
+E    +  where 0 = <function main at 0x765c89c159e0>(['--file', '/tmp/pytest-of-coder/pytest-246/test_the_command_line_refuses_0/related-1.md', '--group', '/tmp/pytest-of-...ses_0/group-1.json', '--description', '/tmp/pytest-of-coder/pytest-246/test_the_command_line_refuses_0/description.md'])
+E    +    where <function main at 0x765c89c159e0> = check.main
+----------------------------- Captured stdout call -----------------------------
+related-issues check: ok
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_on_an_issue_ruled_otherwise_is_refused[Related]
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_on_an_issue_ruled_otherwise_is_refused[Blocks]
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_on_an_issue_ruled_otherwise_is_refused[Blocked by]
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_on_an_issue_ruled_otherwise_is_refused[Duplicate]
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_on_an_issue_ruled_otherwise_is_refused[None]
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_on_an_issue_the_reply_does_not_rule_is_refused
+FAILED tests/skills/test_issue_post_guards.py::test_each_unbound_comment_line_is_one_reason
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_target_is_the_whole_number
+FAILED tests/skills/test_issue_post_guards.py::test_a_comment_line_under_an_unknown_heading_is_ignored_like_the_merge_does
+FAILED tests/skills/test_issue_post_guards.py::test_a_whole_reply_with_three_kinds_binds_the_comment_to_its_own_overlap
+FAILED tests/skills/test_issue_post_guards.py::test_the_command_line_refuses_an_unbound_comment_and_prints_no_file_text
+======================== 11 failed, 54 passed in 0.33s =========================
