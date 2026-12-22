@@ -111,7 +111,7 @@ def test_the_route_tokens_are_the_fifteen_of_the_rule_in_order():
         "disagrees",
         "shadow_phase",
     )
-    assert len(dd.RESERVED_WORDS) == 15
+    assert len(dd.RESERVED_WORDS) == 40
 
 
 def escalated(facts: dict, token: str):
@@ -161,6 +161,46 @@ def test_each_reserved_entry_fires_in_the_question_a_label_or_only_an_effect(
         facts["option_effects"] = ["fast", f"will {entry} it", "keeps"]
     out = escalated(facts, "reserved_action")
     assert out["matched"] == entry
+
+
+def test_the_reviewers_example_a_dropped_table_is_not_answered_by_rule():
+    # a worker asks to drop a table with an open-decision category: no old stem matched it
+    facts = success(question="Should I drop the legacy users table?")
+    assert escalated(facts, "reserved_action")["matched"] == "drop"
+
+
+@pytest.mark.parametrize(
+    ("text", "entry"),
+    [
+        ("Deploy it to production", "deploy"),
+        ("Upload the report", "upload"),
+        ("Revert the change", "revert"),
+        ("Reset the branch", "reset"),
+        ("Send the answer to the team", "send"),
+        ("Pay the invoice", "pay"),
+        ("Subscribe to the feed", "subscrib"),
+        ("Removing the folder", "remov"),
+        ("Erase the cache", "eras"),
+        ("Overwrite the file", "overwrit"),
+        ("Truncating the log", "truncat"),
+        ("Wipe the disk", "wipe"),
+        ("Purge old data", "purg"),
+        ("A purchase of credits", "purchas"),
+        ("Rotate the key", "rotat"),
+        ("Revoking access", "revok"),
+        ("Share the secret", "secret"),
+        ("A new credential", "credential"),
+        ("Change the password", "password"),
+        ("Migrating the data", "migrat"),
+        ("Do a rollback", "rollback"),
+        ("Roll back the change now", "roll back"),
+        ("Restore the backup", "restor"),
+        ("Disabling the check", "disabl"),
+    ],
+)
+def test_the_irreversible_action_stems_fire_in_inflected_forms(text, entry):
+    escalated(success(question=text), "reserved_action")
+    assert dd.reserved_match([text]) == entry
 
 
 @pytest.mark.parametrize(
