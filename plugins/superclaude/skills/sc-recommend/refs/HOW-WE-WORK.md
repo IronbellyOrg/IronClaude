@@ -347,7 +347,7 @@ Rule table. The first matching row wins. `any` means the column does not change 
 | R10 | feature, simple | none | any | absent | absent | `/sc:workflow` from the summary (the simple feature row of `refs/chains.md`) | not-applicable, `simple` (unchanged) |
 | R11 | bug, simple or medium | none | `official-spec`, `spec`, `design` or `root-cause` | absent | absent | `/sc:workflow` on the summary | not-applicable, `bug` (unchanged) |
 | R12 | bug, simple or medium | none | `none` | absent | absent | `/sc:troubleshoot` (the bug rows of `refs/chains.md`) | not-applicable, `bug` (unchanged) |
-| R13 | bug, complex | none | `official-spec` | absent | absent | `/sc:workflow` on that spec (the named path) | not-applicable, `bug` (unchanged) |
+| R13 | bug, complex or complexity unreadable | none | `official-spec` | absent | absent | `/sc:workflow` on that spec (the named path) | not-applicable, `bug` (unchanged) |
 | R14 | bug, complex or complexity unreadable | none | `spec`, `design`, `root-cause` or `none` | absent | absent | `/sc:troubleshoot --depth deep` (the bug rows of `refs/chains.md`) | not-applicable, `bug` (unchanged) |
 | R15 | type unreadable, or feature with complexity unreadable | none | any | absent | absent | as R7 (the Feature complex default row of `refs/claim.md` step 2a) | applies (unchanged) |
 

@@ -413,3 +413,16 @@ def test_a_complex_feature_with_only_a_fix_approach_is_routed_by_r7_to_brainstor
         "violated",
         "missing-brainstorm",
     )
+
+
+def test_every_claim_reachable_fact_matches_a_guide_row():
+    """Review of PR 1601: no (type, complexity, status, evidence) a claim can carry is left
+    without a start row; a bug whose complexity cannot be read, with an official spec, is R13."""
+    for kind, complexity in _ALL_TYPE_CELLS:
+        for status in (None, "research", "spec", "plan"):
+            for evidence in _ALL_EVIDENCE:
+                match_row(kind, complexity, status, evidence)
+    assert match_row("bug", None, None, "official-spec") == "R13"
+    assert match_row("bug", None, None, "none") == "R14"
+    result = judge(summary("bug", None, None, "official-spec"), WORKFLOW, IMPLEMENT)
+    assert (result.floor, result.reason) == ("not-applicable", "bug")
