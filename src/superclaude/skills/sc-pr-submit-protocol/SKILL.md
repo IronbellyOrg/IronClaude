@@ -96,8 +96,15 @@ Codex part applies the same rules to the same snapshot and `expected_head`:
 
 ```python
 from superclaude.pr_submit import (
-    actionable_finding_comments, augment_marker_defect, classify, classify_codex,
-    codex_finding_comments, finding_from_comment, remap_severity, reviewer_activity, route,
+    actionable_finding_comments,
+    augment_marker_defect,
+    classify,
+    classify_codex,
+    codex_finding_comments,
+    finding_from_comment,
+    remap_severity,
+    reviewer_activity,
+    route,
 )
 
 expected_head = payload.get("head_sha") if pushed_sha is None else pushed_sha
@@ -109,11 +116,17 @@ if pushed_sha is not None and (
     review_state = "polling"
 else:
     review_state = classify(
-        payload, contract, watermark=watermark, current_head_sha=expected_head,
+        payload,
+        contract,
+        watermark=watermark,
+        current_head_sha=expected_head,
     )
     if review_state == "findings":
         selected = actionable_finding_comments(
-            payload, contract, watermark=watermark, current_head_sha=expected_head,
+            payload,
+            contract,
+            watermark=watermark,
+            current_head_sha=expected_head,
         )
         try:
             if not selected:
@@ -134,15 +147,23 @@ if pushed_sha is not None and (
     codex_state = "polling"
 else:
     codex_state = classify_codex(
-        payload, contract, watermark=codex_watermark, current_head_sha=expected_head,
+        payload,
+        contract,
+        watermark=codex_watermark,
+        current_head_sha=expected_head,
     )
     if codex_state == "findings":
         selected = codex_finding_comments(
-            payload, contract, watermark=codex_watermark, current_head_sha=expected_head,
+            payload,
+            contract,
+            watermark=codex_watermark,
+            current_head_sha=expected_head,
         )
         try:
             if not selected:
-                raise ValueError("Codex findings signal without actionable root details")
+                raise ValueError(
+                    "Codex findings signal without actionable root details"
+                )
             codex_findings = [finding_from_comment(raw) for raw in selected]
         except ValueError:
             codex_state = "polling"
@@ -353,7 +374,7 @@ non-zero gate blocks the push:
 1. **VG-1** targeted tests (`uv run pytest <changed-area>`). Advisory only: before running them, invoke `> Skill sc:impact-protocol` with `--diff origin/<baseRefName> --tests --output-dir <output-dir>/impact/vg1 --caller sc-pr-submit-protocol`, read only `status`, `degraded`, `tests[]` and `selection_source`, copy its `degraded` tokens into the run-log, and print the `tests[]` paths that fall outside `<changed-area>` as a suggestion for the operator. The VG-1 gate itself is unchanged: it still runs exactly `<changed-area>`, and `status: blocked|failed` counts as `graph:absent`.
 2. **VG-2** cross-cutting change → escalate to `make test`.
 3. **VG-3** `make lint` (ruff check ONLY).
-4. **VG-4** `uv run ruff format --check src/ tests/` (a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
+4. **VG-4** `uvx "ruff@$(cat .ruff-version)" format --check src/ tests/` when the repository root has a `.ruff-version` file, otherwise `uv run ruff format --check src/ tests/` (a SEPARATE gate — green VG-3 does NOT imply green VG-4; never collapse the two).
 5. **VG-5** `make verify-sync` (skill-self-edits only; blocks at commit).
 6. **VG-6** PR-target check (blocks at arm; the returned URL's `owner/repo` must equal the resolved origin repo).
 

@@ -1,0 +1,16 @@
+== ruff-version sentences ==
+52:The ruff version lives only in `.ruff-version` at the repository root. CI and pre-commit read the same file through `
+== launcher format line in the code block ==
+40:scripts/ruff.sh format --check src/ tests/
+48:- `scripts/ruff.sh format --check src/ tests/` — Ruff format check over the same tree. It changes no file; run `scr
+== literal command sentence ==
+52:The ruff version lives only in `.ruff-version` at the repository root. CI and pre-commit read the same file through `
+== text checks ==
+1
+1
+== sections after the PR-target heading identical to start ==
+ CONTRIBUTING.md | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+== format check (Markdown in scope) ==
+1 file already formatted
+rc=0

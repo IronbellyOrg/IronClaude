@@ -1,0 +1,34 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: variant-2-original
+merged_output_path: .dev/reflect/pre-designSpecRev1-20261222031129/adversarial/merged-output.md
+source_cards:
+  - .dev/reflect/pre-designSpecRev1-20261222031129/reviewer-cards/reviewer-1-card.yaml
+  - .dev/reflect/pre-designSpecRev1-20261222031129/reviewer-cards/reviewer-2-card.yaml
+finding_counts:
+  blocking: 1
+  medium: 5
+  note: 14
+unresolved_conflicts: 0
+merged_findings:
+  - {id: 1, grade: "Blocking (Decision)", location: "plan:28 with plan:59", summary: "No-staging constraint contradicts Task 2's git add mode check"}
+  - {id: 2, grade: "Medium", location: "plan:221", summary: "VG-4 item located by line 356 after Task 11 reformats the skill file"}
+  - {id: 3, grade: "Medium", location: "plan:61, 64, 221", summary: "Temporary directory and project locations unspecified; extend-exclude can make the fallback check vacuous"}
+  - {id: 4, grade: "Medium", location: "plan:168, 174", summary: "Docstring edit not checked against test_static_grep (words git and gh)"}
+  - {id: 5, grade: "Medium", location: "plan:223", summary: "Background make test overlaps other Task 11 checks and writes probe files"}
+  - {id: 6, grade: "Medium", location: "plan:223", summary: "No method for the clean origin/integration copy; archive copy lacks the .claude mirrors"}
+  - {id: 7, grade: "Note", location: "plan:164", summary: "Task 8 depends line omits Task 2"}
+  - {id: 8, grade: "Note", location: "plan:123, 130, 134", summary: "Task 5 check and Task 6 edit share a test file"}
+  - {id: 9, grade: "Note", location: "plan:62", summary: "No-letter-Z check can fail on a random temporary name"}
+  - {id: 10, grade: "Note", location: "plan:66", summary: "Shellcheck fallback names the package, not the executable"}
+  - {id: 11, grade: "Note", location: "plan:218, 221, 229", summary: "Evidence log path lacks 'in this package'; seven-path scope unstated"}
+  - {id: 12, grade: "Note", location: "plan:229, 235", summary: "Expected log observation conflicts with spec:193 and omits green"}
+  - {id: 13, grade: "Note", location: "plan:136, 144", summary: "No ruff check on the two edited test files"}
+  - {id: 14, grade: "Note", location: "plan:52, 54, 157", summary: "Three spec rules have no direct acceptance bullet"}
+  - {id: 15, grade: "Note", location: "spec:16, 212", summary: "Documentation-file count three not stated"}
+  - {id: 16, grade: "Note", location: "plan:89, 150, 157, 191, 197, 202", summary: "Line-number anchors move when earlier tasks edit the same file"}
+  - {id: 17, grade: "Note", location: "plan:212", summary: "Baseline of flagged files not re-measured before formatting"}
+  - {id: 18, grade: "Note", location: "plan:40, 41", summary: "grep -c prints 0 but exits 1"}
+  - {id: 19, grade: "Note", location: "plan:217-220", summary: "All-files hook run may rewrite files after the seven-path check"}
+  - {id: 20, grade: "Note", location: "plan:66, 95, 122-124", summary: "Network or cache dependence of hook runs; lint-architecture unchecked"}

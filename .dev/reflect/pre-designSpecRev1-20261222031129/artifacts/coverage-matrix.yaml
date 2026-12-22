@@ -1,0 +1,639 @@
+# coverage matrix (Pass 1 parsed rows, then Pass 2 inferred rows)
+- requirement_id: REQ-1
+  source: parsed
+  matched_task_ids: []
+  match_method: none
+- requirement_id: REQ-13
+  source: parsed
+  matched_task_ids: []
+  match_method: none
+- requirement_id: REQ-618001
+  source: parsed
+  matched_task_ids: ["Task 1", "Task 12", "Task 2", "Task 7"]
+  match_method: exact
+- requirement_id: REQ-618006
+  source: parsed
+  matched_task_ids: ["Task 12", "Task 9"]
+  match_method: exact
+- requirement_id: REQ-618005
+  source: parsed
+  matched_task_ids: ["Task 11", "Task 3", "Task 4", "Task 8", "Task 9"]
+  match_method: exact
+- requirement_id: REQ-618002
+  source: parsed
+  matched_task_ids: ["Task 12", "Task 5", "Task 6", "Task 7"]
+  match_method: exact
+- requirement_id: REQ-618003
+  source: parsed
+  matched_task_ids: ["Task 10", "Task 12", "Task 2", "Task 3", "Task 9"]
+  match_method: exact
+- requirement_id: REQ-618004
+  source: parsed
+  matched_task_ids: ["Task 11"]
+  match_method: exact
+- requirement_id: INF-001
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.6471
+  citation: source.md:10
+- requirement_id: INF-002
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.619
+  citation: source.md:15
+- requirement_id: INF-003
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:15
+- requirement_id: INF-004
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.4762
+  citation: source.md:16
+- requirement_id: INF-005
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.4706
+  citation: source.md:17
+- requirement_id: INF-006
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:33
+- requirement_id: INF-007
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.2857
+  citation: source.md:38
+- requirement_id: INF-008
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5455
+  citation: source.md:39
+- requirement_id: INF-009
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:42
+- requirement_id: INF-010
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.8889
+  citation: source.md:42
+- requirement_id: INF-011
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.9412
+  citation: source.md:43
+- requirement_id: INF-012
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5625
+  citation: source.md:43
+- requirement_id: INF-013
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.76
+  citation: source.md:44
+- requirement_id: INF-014
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.9091
+  citation: source.md:44
+- requirement_id: INF-015
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:45
+- requirement_id: INF-016
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:45
+- requirement_id: INF-017
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.8889
+  citation: source.md:46
+- requirement_id: INF-018
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 0.8333
+  citation: source.md:49
+- requirement_id: INF-019
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:52
+- requirement_id: INF-020
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:57
+- requirement_id: INF-021
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:58
+- requirement_id: INF-022
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:59
+- requirement_id: INF-023
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:60
+- requirement_id: INF-024
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 0.8889
+  citation: source.md:63
+- requirement_id: INF-025
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:63
+- requirement_id: INF-026
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.9
+  citation: source.md:66
+- requirement_id: INF-027
+  source: inferred
+  matched_task_ids: ["Task 3"]
+  match_method: containment
+  ratio: 0.9231
+  citation: source.md:66
+- requirement_id: INF-028
+  source: inferred
+  matched_task_ids: ["Task 4"]
+  match_method: containment
+  ratio: 0.9231
+  citation: source.md:69
+- requirement_id: INF-029
+  source: inferred
+  matched_task_ids: ["Task 4"]
+  match_method: containment
+  ratio: 0.9
+  citation: source.md:69
+- requirement_id: INF-030
+  source: inferred
+  matched_task_ids: ["Task 6"]
+  match_method: containment
+  ratio: 0.8519
+  citation: source.md:72
+- requirement_id: INF-031
+  source: inferred
+  matched_task_ids: ["Task 6"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:73
+- requirement_id: INF-032
+  source: inferred
+  matched_task_ids: ["Task 8"]
+  match_method: containment
+  ratio: 0.9167
+  citation: source.md:77
+- requirement_id: INF-033
+  source: inferred
+  matched_task_ids: ["Task 8"]
+  match_method: containment
+  ratio: 0.625
+  citation: source.md:77
+- requirement_id: INF-034
+  source: inferred
+  matched_task_ids: ["Task 8"]
+  match_method: containment
+  ratio: 0.85
+  citation: source.md:78
+- requirement_id: INF-035
+  source: inferred
+  matched_task_ids: ["Task 10"]
+  match_method: containment
+  ratio: 0.9
+  citation: source.md:82
+- requirement_id: INF-036
+  source: inferred
+  matched_task_ids: ["Task 10"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:83
+- requirement_id: INF-037
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.2
+  citation: source.md:84
+- requirement_id: INF-038
+  source: inferred
+  matched_task_ids: ["Task 1"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:90
+- requirement_id: INF-039
+  source: inferred
+  matched_task_ids: ["Task 6"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:93
+- requirement_id: INF-040
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:95
+- requirement_id: INF-041
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5
+  citation: source.md:96
+- requirement_id: INF-042
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.7273
+  citation: source.md:96
+- requirement_id: INF-043
+  source: inferred
+  matched_task_ids: ["Task 7"]
+  match_method: containment
+  ratio: 0.625
+  citation: source.md:105
+- requirement_id: INF-044
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.7778
+  citation: source.md:116
+- requirement_id: INF-045
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:116
+- requirement_id: INF-046
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.9375
+  citation: source.md:116
+- requirement_id: INF-047
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.3333
+  citation: source.md:116
+- requirement_id: INF-048
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:116
+- requirement_id: INF-049
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:116
+- requirement_id: INF-050
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.7143
+  citation: source.md:116
+- requirement_id: INF-051
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:122
+- requirement_id: INF-052
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:123
+- requirement_id: INF-053
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5294
+  citation: source.md:124
+- requirement_id: INF-054
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:125
+- requirement_id: INF-055
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.3333
+  citation: source.md:127
+- requirement_id: INF-056
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.6154
+  citation: source.md:128
+- requirement_id: INF-057
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.6842
+  citation: source.md:129
+- requirement_id: INF-058
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.8235
+  citation: source.md:133
+- requirement_id: INF-059
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:134
+- requirement_id: INF-060
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.875
+  citation: source.md:135
+- requirement_id: INF-061
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5789
+  citation: source.md:135
+- requirement_id: INF-062
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:135
+- requirement_id: INF-063
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:136
+- requirement_id: INF-064
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5714
+  citation: source.md:136
+- requirement_id: INF-065
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:142
+- requirement_id: INF-066
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.8235
+  citation: source.md:143
+- requirement_id: INF-067
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.7391
+  citation: source.md:144
+- requirement_id: INF-068
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.8571
+  citation: source.md:145
+- requirement_id: INF-069
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.8889
+  citation: source.md:146
+- requirement_id: INF-070
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:147
+- requirement_id: INF-071
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.9231
+  citation: source.md:148
+- requirement_id: INF-072
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:149
+- requirement_id: INF-073
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:150
+- requirement_id: INF-074
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.7778
+  citation: source.md:151
+- requirement_id: INF-075
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 1.0
+  citation: source.md:152
+- requirement_id: INF-076
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.9375
+  citation: source.md:153
+- requirement_id: INF-077
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.8333
+  citation: source.md:154
+- requirement_id: INF-078
+  source: inferred
+  matched_task_ids: ["Task 8"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:155
+- requirement_id: INF-079
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:161
+- requirement_id: INF-080
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5588
+  citation: source.md:170
+- requirement_id: INF-081
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.6667
+  citation: source.md:171
+- requirement_id: INF-082
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5
+  citation: source.md:172
+- requirement_id: INF-083
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5
+  citation: source.md:174
+- requirement_id: INF-084
+  source: inferred
+  matched_task_ids: ["Task 5"]
+  match_method: containment
+  ratio: 0.6897
+  citation: source.md:192
+- requirement_id: INF-085
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.875
+  citation: source.md:192
+- requirement_id: INF-086
+  source: inferred
+  matched_task_ids: ["Task 3"]
+  match_method: containment
+  ratio: 0.7727
+  citation: source.md:193
+- requirement_id: INF-087
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.7143
+  citation: source.md:193
+- requirement_id: INF-088
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.8148
+  citation: source.md:194
+- requirement_id: INF-089
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.6875
+  citation: source.md:195
+- requirement_id: INF-090
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.9333
+  citation: source.md:199
+- requirement_id: INF-091
+  source: inferred
+  matched_task_ids: ["Task 2"]
+  match_method: containment
+  ratio: 0.7586
+  citation: source.md:200
+- requirement_id: INF-092
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5625
+  citation: source.md:201
+- requirement_id: INF-093
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.75
+  citation: source.md:202
+- requirement_id: INF-094
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:203
+- requirement_id: INF-095
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.6923
+  citation: source.md:204
+- requirement_id: INF-096
+  source: inferred
+  matched_task_ids: ["Task 12"]
+  match_method: containment
+  ratio: 0.7
+  citation: source.md:205
+- requirement_id: INF-097
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.8
+  citation: source.md:209
+- requirement_id: INF-098
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5
+  citation: source.md:210
+- requirement_id: INF-099
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5556
+  citation: source.md:211
+- requirement_id: INF-100
+  source: inferred
+  matched_task_ids: []
+  match_method: none
+  ratio: 0.5714
+  citation: source.md:212
+- requirement_id: INF-101
+  source: inferred
+  matched_task_ids: ["Task 11"]
+  match_method: containment
+  ratio: 0.6429
+  citation: source.md:213

@@ -1,0 +1,26 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in section 5.3 order after the parsed-sparse pre-filter: S_domains >= 3 (configuration, CI workflow, tests, installed skill text, docs); rule 6 (C 0.56 < 0.85) also holds
+coverage_degraded: parsed-sparse   # table-wide pre-filter (Step 1B.2b): inferred_count 101 > parsed_count 8; forbids any Tier 1 stop
+surface_unreached: null
+composite_score: 8
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "domains >= 3 and parsed-sparse coverage; calibrated confidence 0.56 below 0.85; coverage_pct 0.75 (parsed) / 0.8073 (union) below the 0.90 floor"
+confidence_calibrated: 0.56
+S_scope: 12
+S_domains: 4
+S_dev_density: 0.1927
+coverage_pct: 0.75
+coverage_pct_union: 0.8073
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "ExclusionExhausted: no model available for tier5a after exclusion (superclaude review panel resolve --template @wonsol --env anthropic-only --hard-exclude-class sonnet --strict-distinct, exit 1); rule D4, the legacy rotation runs"
+executor_class: sonnet
+executor_class_source: env   # EXECUTOR_MODEL_CLASS is unset; derived from the session model equal to ANTHROPIC_DEFAULT_SONNET_MODEL
+executor_class_resolved: true
+reviewer_rotation: "legacy N=2: haiku (analyzer lens), opus (qa lens); sonnet removed as executor class, opus backfilled from the alias set"
+calibrator_for_t2_cards: sonnet   # disjoint from the reviewer classes {haiku, opus}; same class as the executor (partition collision noted)

@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRev1-20261222-040701
+plan_path: ./TASK-WF-designSpecRev1-20261222-040701.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-015649-ruff-one-version-source/design-spec-rev1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-618/.dev/reflect/pre-designSpecRev1-20261222031129/final-review/REPORT.md
+supersedes: TASK-WF-designSpecRev1-20261222-040127
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 14}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 44886f1904cfc0d89fa1435ff553a9df74ce778c1b3d2dea5cb28850536c8381
+unresolved:
+  - "Final review (scoped PASS, outside the 4-review cap) left one Medium follow-up F1: Task 11 does not name the make test byproducts it removes. Recorded only, not repaired."
+  - "Final review Note F2 (temp-directory deletion wording not applied to every temp directory) and the 14 Note findings of the second full review were not repaired by rule."
+  - "Five Medium ids of the surgically repaired package had no findings block in its own report; they were read from the companion file .dev/reflect/pre-designSpecRev1-20261222031129/REPORT-medium-findings.md (R2:D-2 to R2:D-6) and all five were applied."
+  - "The second full review dropped 3 unfounded citations (tests/cli/eval/test_ban_import_rule.py:36, :58-71 and plan line 41); its status is partial."

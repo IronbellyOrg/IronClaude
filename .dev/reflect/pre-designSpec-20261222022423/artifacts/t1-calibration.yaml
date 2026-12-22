@@ -1,0 +1,14 @@
+# Wave 1D blind calibration of the Tier 1 card (agent: confidence-calibrator, run on the opus alias = claude-gw-tier1a)
+card: t1-card.md
+self_reported_confidence: 0.80
+dimensions:
+  citation_grounding: 0.85
+  coverage_completeness: 0.75
+  deviation_classification_clarity: 0.35   # the card used blocking/medium/note grades instead of the four deviation categories
+  risk_surface_coverage: 0.80
+  recommendation_actionability: 0.85
+calibrated_confidence_C: 0.72
+calibrator_model_class: opus (claude-gw-tier1a)
+calibrator_diversity: full   # executor class is the sonnet alias; calibrator is a different class
+citation_slips_found: 4      # all four corrected in t1-card.md before excerpting (plan line 57, six in-scope files, Task 11 as dependent, [INFERRED] tag)
+claim_class_misdeclaration: none

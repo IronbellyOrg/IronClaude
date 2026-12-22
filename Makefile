@@ -1,5 +1,6 @@
 .PHONY: install test test-plugin doctor verify verify-deps clean lint format build-plugin sync-plugin-repo sync-dev verify-sync lint-architecture eval-skill reflect-eval reflect-eval-quick sync-cost-profile help
 SHELL := /bin/bash
+RUFF := scripts/ruff.sh
 
 # Installation (local source, editable) - RECOMMENDED
 install:
@@ -47,12 +48,12 @@ verify:
 # Linting
 lint: lint-architecture
 	@echo "Running linter..."
-	uv run ruff check .
+	$(RUFF) check .
 
 # Format code
 format:
 	@echo "Formatting code..."
-	uv run ruff format .
+	$(RUFF) format .
 
 # Clean build artifacts
 clean:

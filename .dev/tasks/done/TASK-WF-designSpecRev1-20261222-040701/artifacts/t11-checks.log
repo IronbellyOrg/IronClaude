@@ -1,0 +1,73 @@
+== format check ==
+2195 files already formatted
+format src/ tests/ rc=0
+2390 files already formatted
+format . rc=0
+== lint ==
+All checks passed!
+check src/ tests/ rc=0
+All checks passed!
+check . rc=0
+== paths changed by this task (tree against tree: task-start snapshot vs the current tree) ==
+task-start tree: 39aba6cb075936e1284baa27f8c0672aad0c31dc
+current tree:    e3a954aec91ed7205c0a5975ee72fcb3011c69a4
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/retries/T11/q0-head
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/t11-checks.log
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/t11-format.log
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/artifacts/t11-vg4-forms.log
+.dev/tasks/to-do/TASK-WF-designSpecRev1-20261222-040701/progress.md
+repro/boundary_fork_repro.py
+src/superclaude/examples/release-spec-template.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+src/superclaude/templates/documents/release-spec-template.md
+-- product paths among them (everything else above is this task's own ledger, logs and prompt files under .dev/tasks):
+repro/boundary_fork_repro.py
+src/superclaude/examples/release-spec-template.md
+src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
+src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md
+src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+src/superclaude/templates/documents/release-spec-template.md
+(the first version of this section compared the snapshot with the user index and listed every untracked file; it was replaced by this tree-against-tree list)
+== SC_PLACEHOLDER counts per file (before: 57 and 57) ==
+src/superclaude/examples/release-spec-template.md:57
+src/superclaude/templates/documents/release-spec-template.md:57
+-- python files naming SC_PLACEHOLDER (expect none)
+grep exit=1 (1 means none)
+== repro/boundary_fork_repro.py syntax tree vs HEAD ==
+ast compare rc=0
+== pre-commit hook over all files ==
+ruff format (.ruff-version)..............................................Passed
+pre-commit rc=0
+status of eval dir: []
+== VG-4 two forms ==
+2195 files already formatted
+form 1 (uvx ruff@$(cat .ruff-version) format --check src/ tests/) exit=0
+warning: `VIRTUAL_ENV=/home/coder/workspaces/worktrees/IronClaude/issue-618/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.11.15
+Creating virtual environment at: .venv
+warning: No `requires-python` value found in the workspace. Defaulting to `>=3.11`.
+Downloading ruff (10.2MiB)
+ Downloaded ruff
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 1 package in 23ms
+2 files already formatted
+form 2 (uv run ruff format --check src/ tests/ in a project with no .ruff-version) exit=0
+== sync and mirrors ==
+sync-dev rc=0
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync rc=0
+staged paths under .claude/ (expect none):
+grep exit=1 (1 means none)
+== install test ==
+tests/unit/test_cli_install.py::test_skill_install_does_not_copy_bytecode_caches PASSED [100%]
+
+============================== 95 passed in 1.71s ==============================
+pytest rc=0

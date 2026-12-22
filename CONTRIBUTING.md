@@ -33,19 +33,23 @@ git switch --detach origin/integration
 
 ### Pre-PR local checks
 
-Before opening a PR, run these three commands from the repo root:
+Before opening a PR, run these four commands from the repo root:
 
 ```bash
-uv run ruff check src/ tests/
+scripts/ruff.sh check src/ tests/
+scripts/ruff.sh format --check src/ tests/
 uv run pytest tests/<changed-area>/ -v
 make verify-sync
 ```
 
 What each one checks:
 
-- `uv run ruff check src/ tests/` — Ruff lint over the whole source + tests tree. Catches new F-class, E-class, I-class, N-class, and W-class violations introduced by your branch.
+- `scripts/ruff.sh check src/ tests/` — Ruff lint over the whole source + tests tree. Catches new F-class, E-class, I-class, N-class, and W-class violations introduced by your branch.
+- `scripts/ruff.sh format --check src/ tests/` — Ruff format check over the same tree. It changes no file; run `scripts/ruff.sh format src/ tests/` to apply the formatting it asks for. CI runs this same check and fails the PR when it is red.
 - `uv run pytest tests/<changed-area>/ -v` — Pytest for the specific subtree your PR modifies (e.g. `tests/audit/` if you touched audit code). Faster than the full suite; catches functional regressions in the area you changed.
 - `make verify-sync` — Drift check between `src/superclaude/` (source of truth for skills/agents/commands) and `.claude/` (the synced dev copies). If you edit `src/superclaude/skills/`, `src/superclaude/agents/`, or `src/superclaude/commands/`, run `make sync-dev` before this check.
+
+The ruff version lives only in `.ruff-version` at the repository root. CI and pre-commit read the same file through `scripts/ruff.sh`, so a local run, a commit hook and CI all format alike. Outside the Coder workspace you need only `uv` and `bash`, and you get the same ruff version as CI: the first run downloads that version once into the uv cache, and later runs use the cache. When the Coder ruff version is bumped, IronClaude changes first (one pull request that changes `.ruff-version` and reformats with that version), and Coder follows. The literal command `uv run ruff format --check src/ tests/` equals the gate only while the ruff on your PATH equals `.ruff-version`; a bare `ruff` or `uv run ruff` is not a supported gate.
 
 ### Opening a PR
 

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261222022423/adversarial/merged-output.md"
+  convergence_score: 0.808
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261222022423/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-1-original"
+  unresolved_conflicts: 5   # S-001, S-002, S-003, C-012 (owner-confirmation item in Task 12), C-013 (coverage-matrix false negatives)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # Round 2.5 ran: 0 HIGH, 5 MEDIUM and 3 LOW unaddressed, so no HIGH item to list

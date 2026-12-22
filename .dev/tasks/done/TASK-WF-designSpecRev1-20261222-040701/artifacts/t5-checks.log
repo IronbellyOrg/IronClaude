@@ -1,0 +1,21 @@
+== removed references (expect none) ==
+grep exit=1 (1 means none)
+== yaml parses ==
+yaml ok
+rc=0
+== validate-config ==
+rc=0
+== hook on a formatted test file ==
+ruff format (.ruff-version)..............................................Passed
+rc=0
+status of that file: []
+== hook on a frozen scorer passed by name ==
+ruff format (.ruff-version)..............................................Passed
+rc=0
+status of eval dir: []
+== other hooks unchanged (diff of the file outside the replaced block) ==
+ .pre-commit-config.yaml | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+122:      - id: shellcheck
+142:      - id: block-claude-generated-mirrors
+157:      - id: verify-bare-review-mirror-matches-src

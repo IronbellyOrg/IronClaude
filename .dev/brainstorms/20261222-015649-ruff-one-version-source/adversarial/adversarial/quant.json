@@ -1,0 +1,40 @@
+{
+  "opus:architect": {
+    "RC": 1.0,
+    "IC": 0.993377,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.998344,
+    "counts": {
+      "requirements_matched": "6/6",
+      "claims": 151,
+      "contradictions": 1,
+      "concrete": 151,
+      "vague": 0,
+      "refs_total": 24,
+      "refs_resolved": 24,
+      "h2": 7
+    },
+    "notes": "RC evidence: 618001 Decision summary+REQ-1; 618002 REQ-2/REQ-3/REQ-4 (pin and stale comment); 618003 REQ-4 + section 3 + 'Contributor outside Coder'; 618004 REQ-8 (7 paths, no md exclude; the other 6 of the 12 listed files are not named, same as variant 2); 618005 REQ-10 + REQ-9c VG-4; 618006 'Release order'. IC: 1 contradiction, REQ-4 check says grep 'ruff' in test.yml shows only lines containing .ruff-version, but section 3 keeps the step names 'Run ruff linter' and 'Check ruff formatting'. SR: grep found 0 vague-list words; concrete = all enumerated claims (each has a number, path, command or named tool), so SR=1.0. DC: section refs resolved by H2 order (headings are unnumbered), all REQ-n exist. Claim counts are enumerated per section, an estimate."
+  },
+  "sonnet:refactorer": {
+    "RC": 1.0,
+    "IC": 0.993548,
+    "SR": 1.0,
+    "DC": 1.0,
+    "SC": 1.0,
+    "quant_score": 0.998387,
+    "counts": {
+      "requirements_matched": "6/6",
+      "claims": 155,
+      "contradictions": 1,
+      "concrete": 155,
+      "vague": 0,
+      "refs_total": 17,
+      "refs_resolved": 17,
+      "h2": 7
+    },
+    "notes": "RC evidence: 618001 Decision summary+REQ-1/REQ-2; 618002 REQ-3/REQ-4 (pre-commit comment fixed; dev extra keeps unpinned ruff); 618003 REQ-5 + consume section + 'Contributor outside Coder'; 618004 REQ-7/REQ-8 (7 paths, no md exclude; the other 6 of the 12 listed files are not named, same as variant 1); 618005 REQ-10 + REQ-9d VG-4; 618006 'Release order'. IC: 1 contradiction, summary says every consumer calls the wrapper and nothing else names a ruff version, but REQ-3 keeps an unpinned ruff in the dev extra and the Residual line says two tests use the venv ruff outside the wrapper. SR: grep found 0 vague-list words; concrete = all enumerated claims, so SR=1.0. DC: section refs resolved by H2 order (headings are unnumbered), all REQ-n exist. Claim counts are enumerated per section, an estimate."
+  }
+}
