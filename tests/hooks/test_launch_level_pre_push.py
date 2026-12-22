@@ -2095,6 +2095,24 @@ def test_refused_rules_negation_added(repo):
     assert repo.remote_ref("feature") == old
 
 
+def test_refused_rules_added_then_removed_in_one_push(repo):
+    # PR 1610 finding: a rule added in one commit and removed in a later one of the same push
+    # leaves no net change against the remote tree, yet the file committed in between was ignored.
+    old = publish_feature(repo)
+    (repo.work / ".gitignore").write_text(RULES + "secret.key\n")
+    repo.git("commit", "-q", "-a", "-m", "add the secret.key rule")
+    leak = commit_file(repo, "secret.key", SECRET, force=True)
+    assert_in_commit(repo, leak, "secret.key")
+    (repo.work / ".gitignore").write_text(RULES)
+    repo.git("commit", "-q", "-a", "-m", "drop the secret.key rule again")
+    assert (
+        repo.git("diff", "--stat", old, "HEAD", "--", ".gitignore") == ""
+    )  # no net rule change
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "a rule line is removed")
+    assert repo.remote_ref("feature") == old
+
+
 def test_refused_rules_file_deleted(repo):
     # Deleting a rule file is refused (a status letter other than A or M).
     old = publish_feature(repo)

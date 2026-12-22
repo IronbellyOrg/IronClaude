@@ -394,36 +394,44 @@ l2_rule_bytes() {
     done
 }
 
+# Read one git patch of rule files line by line (the arguments are the git command). In a hunk every
+# line starts with + - space or a backslash, and a header line never does, so a "-" line there is a
+# removed rule line and the "---" file header (before the first @@ of a file) is told apart by state.
+# --no-color: a color.ui=always setting would put escape codes before each line and hide them.
+l2_rule_scan() {
+    local fd pid rc line hdr=0
+    l2_tick
+    exec {fd}< <(l2_git "$@")
+    pid=$!
+    while IFS= read -r -u "$fd" line; do
+        case $line in
+        'diff '*) hdr=1 ;;
+        '@@'*) hdr=0 ;;
+        'Binary files '*|'GIT binary patch'*) l2_refuse IGNORE-RULES 'a rule file change is binary' ;;
+        -*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a rule line is removed' ;;
+        '+!'*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a negation rule line is added' ;;
+        esac
+    done
+    exec {fd}<&-
+    wait "$pid"
+    rc=$?
+    (( rc == 0 )) || l2_gitfail "$rc"
+}
+
 # P3: a push may add rule lines but never remove or negate one. An update is compared with its
-# remote tree; a new ref has no remote tree, so any commit of the range touching a rule file refuses.
+# remote tree, and every commit of the range is read too (-m shows a merge against each parent): a
+# rule added in one commit and removed in a later one leaves no net change, yet a file committed in
+# between was ignored. A new ref has no remote tree, so any commit of the range touching a rule file refuses.
 l2_rule_changes() {
-    local i n rec fd pid rc line hdr=0
+    local i n rec
     for i in "${!L2_UPD_LOCAL[@]}"; do
         l2_run '' diff --raw -z --no-renames --no-ext-diff --no-textconv "${L2_UPD_REMOTE[i]}" "${L2_UPD_LOCAL[i]}" -- ':(glob)**/.gitignore'
         for (( n = 0; n < ${#L2_OUT[@]}; n += 2 )); do
             set -- ${L2_OUT[n]#:}
             [[ $5 == A || $5 == M ]] || l2_refuse IGNORE-RULES 'a rule file is deleted, renamed or retyped'
         done
-        # The text diff is read line by line. In a hunk every line starts with + - space or a
-        # backslash, and a header line never does, so a "-" line there is a removed rule line and
-        # the "---" file header (before the first @@ of a file) is told apart by state.
-        # --no-color: a color.ui=always setting would put escape codes before each line and hide them.
-        l2_tick
-        exec {fd}< <(l2_git diff -U0 --no-color --no-renames --no-ext-diff --no-textconv "${L2_UPD_REMOTE[i]}" "${L2_UPD_LOCAL[i]}" -- ':(glob)**/.gitignore')
-        pid=$!
-        while IFS= read -r -u "$fd" line; do
-            case $line in
-            'diff '*) hdr=1 ;;
-            '@@'*) hdr=0 ;;
-            'Binary files '*|'GIT binary patch'*) l2_refuse IGNORE-RULES 'a rule file change is binary' ;;
-            -*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a rule line is removed' ;;
-            '+!'*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a negation rule line is added' ;;
-            esac
-        done
-        exec {fd}<&-
-        wait "$pid"
-        rc=$?
-        (( rc == 0 )) || l2_gitfail "$rc"
+        l2_rule_scan diff -U0 --no-color --no-renames --no-ext-diff --no-textconv "${L2_UPD_REMOTE[i]}" "${L2_UPD_LOCAL[i]}" -- ':(glob)**/.gitignore'
+        l2_rule_scan log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --format= "${L2_UPD_LOCAL[i]}" "^${L2_UPD_REMOTE[i]}" -- ':(glob)**/.gitignore'
     done
     (( ${#L2_NEW_LOCAL[@]} > 0 )) || return 0
     l2_run '' log --name-only -z --no-renames --format= -c "${L2_NEW_LOCAL[@]}" --not --remotes -- ':(glob)**/.gitignore'
