@@ -4675,3 +4675,20 @@ def test_ledger_run_with_concise_rows(
     pathless = [s.coverage for s in inp.sources if s.name == "orca worker rows"]
     assert pathless == (["2 without a worktree path"] if counted else [])
     assert trusted or not [s for s in inp.sources if RUN1 in s.name]
+
+
+def test_cut_worker_page_of_an_unreadable_ledger_run_sets_truncated(
+    sweep_root, patch_orca, patch_git, clock
+):
+    rows = [{"dispatchId": did(n), "taskId": f"task_{n}"} for n in (1, 2)]
+    page = {"limit": 2, "total": 4, "hasMore": True, "nextCursor": "c1"}
+    patch_orca.respond(wl(RUN1), {"workers": rows, "page": page})  # page 2 fails
+    _stock_ps(patch_orca)
+    ctx = replace(
+        _ctx(sweep_root.root, (RUN1,)), bound_runs=(), run_source="Run ledger"
+    )
+
+    inp = probes.collect(ctx, (RUN1,), sweep_root.root, probes.Budget(clock=clock))
+
+    assert inp.truncated is True
+    assert RUN1 not in str([(s.name, s.coverage, s.unscanned) for s in inp.sources])

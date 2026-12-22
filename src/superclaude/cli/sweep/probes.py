@@ -1702,6 +1702,7 @@ def _orca_reads(
                 generic_row()
             elif workers and len(pathless) == len(workers):
                 pathless_total += len(pathless)  # counted, the Run is never named
+                state.truncated = state.truncated or sub.truncated  # a cut page
             continue  # no row, no flag, no further call
         # The Run is trusted from here on: bound, named with --run, or tied.
         state.trusted_runs.append(run)
