@@ -1,0 +1,2 @@
+FAILED tests/skills/test_issue_estimate_claim_wiring.py::test_a_session_given_the_root_of_another_checkout_takes_the_basis_path
+========================= 1 failed, 21 passed in 3.08s =========================

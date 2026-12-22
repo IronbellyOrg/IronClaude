@@ -67,7 +67,7 @@ class World:
         folder = self.root / "src" / ("super" + "claude") / "agents"
         (folder / "issue-estimator.md").write_text(text)
 
-    def run(self):
+    def run(self, cwd=None, root=None):
         jq = self.bin / "jq"  # the claim passes the output of `command -v jq`
         done = subprocess.run(
             [
@@ -75,7 +75,7 @@ class World:
                 str(SCRIPT),
                 "preflight",
                 "--root",
-                str(self.root),
+                str(self.root if root is None else root),
                 "--home",
                 str(self.home),
                 "--jq",
@@ -84,6 +84,7 @@ class World:
             capture_output=True,
             text=True,
             env=dict(os.environ),
+            cwd=str(self.root if cwd is None else cwd),
         )
         assert done.returncode == 0, done.stderr
         return json.loads(done.stdout)
@@ -266,6 +267,61 @@ def test_preflight_writes_nothing(world):
         str(p) for p in world.home.rglob("*")
     )
     assert before == after
+
+
+CAUSE_K = "not run, the claim's working folder is not the checkout root given as --root"
+FOLDER_CASES = (
+    "empty-root",
+    "relative-root",
+    "descendant-folder",
+    "sibling-folder",
+    "shared-prefix",
+    "missing-root",
+    "file-root",
+)
+
+
+def _folder_case(w, case):
+    (w.root / "file").write_text("x")
+    for folder in (w.root / "sub", w.root.parent / "other", w.root.parent / "repo2"):
+        folder.mkdir()
+    return {
+        "empty-root": {"root": ""},
+        "relative-root": {"root": "repo", "cwd": w.root.parent},
+        "descendant-folder": {"cwd": w.root / "sub"},
+        "sibling-folder": {"cwd": w.root.parent / "other"},
+        "shared-prefix": {"root": w.root.parent / "repo2"},
+        "missing-root": {"root": w.root.parent / "missing"},
+        "file-root": {"root": w.root / "file"},
+    }[case]
+
+
+@pytest.mark.parametrize("case", FOLDER_CASES)
+def test_a_working_folder_that_is_not_the_root_is_refused_with_cause_k(world, case):
+    world.user()
+    refusal = {"run": False, "copy": "", "cause": CAUSE_K}
+    assert world.run(**_folder_case(world, case)) == refusal
+
+
+def test_a_wrong_folder_beats_a_project_copy_that_differs(world):
+    world.user()
+    world.project(AGENT + "changed\n")
+    assert world.run(cwd=world.root.parent)["cause"] == CAUSE_K
+
+
+def test_the_exact_root_a_root_with_a_space_and_a_symlink_alias_run(world, tmp_path):
+    world.user()
+    spaced = World(tmp_path / "a b")
+    spaced.hook(), spaced.jq(), spaced.user()
+    (tmp_path / "alias").symlink_to(world.root)
+    ok = {"run": True, "copy": "user", "cause": None}
+    assert [world.run(), spaced.run(), world.run(root=tmp_path / "alias")] == [ok] * 3
+
+
+def test_a_wrong_folder_with_a_missing_hook_keeps_the_hook_cause(world):
+    world.user()
+    (world.home / ".claude" / "hooks" / "estimate-agent-guard.sh").unlink()
+    assert world.run(cwd=world.root.parent)["cause"] == "guard hook not installed"
 
 
 def test_the_real_checkout_mirror_is_identical_to_the_shipped_agent():

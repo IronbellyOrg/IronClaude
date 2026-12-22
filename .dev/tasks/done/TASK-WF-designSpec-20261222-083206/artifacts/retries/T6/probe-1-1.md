@@ -1,0 +1,14 @@
+060ea0a1c5525ad8ff8c6ce2942a6300d492ab8b
+family: printed-path
+defect form: a printed line names <path> without saying that it is the absolute path of the split file
+command: grep -n -F 'cross-repo handoff: <path>' src/superclaude/skills/sc-issue-protocol/refs/create.md src/superclaude/skills/sc-issue-protocol/refs/claim.md
+before:
+src/superclaude/skills/sc-issue-protocol/refs/create.md:124:   On either stop branch the draft directory keeps its split files, and the run prints `cross-repo handoff: <path> (no issue created)` for each of them.
+src/superclaude/skills/sc-issue-protocol/refs/create.md:128:   On that STOP the draft directory keeps its split files, and the run prints `cross-repo handoff: <path> (no issue created)` for each of them.
+src/superclaude/skills/sc-issue-protocol/refs/create.md:137:   Split files: for each split file print `cross-repo handoff: <path>; run /sc:issue --create "@<path>" in a checkout whose origin is <owner/repo>`, with `<path>` the absolute path of the split file (the working folder's absolute path joined to its relative path), because the line is run in another checkout. On a companion run (the description's first non-blank line after the heading starts `Split from `) first write `.dev/issues/<N>/back-link.md` with one line naming the new issue URL, then print `cross-repo back-link: in a checkout whose origin is <first owner/repo>, run: gh issue comment <n> --repo <first owner/repo> --body-file <file>`, with `<file>` the absolute path of that file; this line is printed and never run (print, never run). A failed write prints the warning `cross-repo handoff unwritten: <reason>` and never stops the run. The skill never runs the back-link command and makes no GitHub call for another repository.
+coupled sites: the claim split paragraph (refs/claim.md, says the absolute path of the split file), the create subsection of Wave 4
+after:
+src/superclaude/skills/sc-issue-protocol/refs/create.md:124:   On either stop branch the draft directory keeps its split files, and the run prints `cross-repo handoff: <path> (no issue created)` for each of them, with `<path>` the absolute path of the split fi
+src/superclaude/skills/sc-issue-protocol/refs/create.md:128:   On that STOP the draft directory keeps its split files, and the run prints `cross-repo handoff: <path> (no issue created)` for each of them, with `<path>` the absolute path of the split file.
+src/superclaude/skills/sc-issue-protocol/refs/create.md:137:   Split files: for each split file print `cross-repo handoff: <path>; run /sc:issue --create "@<path>" in a checkout whose origin is <owner/repo>`, with `<path>` the absolute path of the split file (
+src/superclaude/skills/sc-issue-protocol/refs/claim.md:95:Cross-repository split (orchestrator). For every `Cross-repository:` line of `<D>/issue-summary.md` whose `linked:` value is `none` or `pending`, write `<D>/split-<owner>--<repo>.md` from `templates/des
