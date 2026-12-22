@@ -253,14 +253,15 @@ l2_read() {
 
 # Issue 1169: the one git runner. Cleared environment, no lazy fetch, no replace objects, no
 # fsmonitor program, no pager, a per-call timeout. log.showRoot and diff.ignoreSubmodules are pinned
-# because the user's ~/.gitconfig could otherwise hide a root commit or an added gitlink from log.
+# because the user's ~/.gitconfig could otherwise hide a root commit or an added gitlink from log;
+# log.showSignature is pinned off because gpg diagnostics would be printed before the first path.
 # It carries no --literal-pathspecs: the
 # constant :(glob) calls need the magic, and check-ignore rejects the flag (probe 12 and 15);
 # a caller that needs it passes it as its first argument. Stdin belongs to the caller.
 l2_git() {
     /usr/bin/env -i HOME="$L2_HOME" PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
         GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 \
-        /usr/bin/timeout "$L2_T" "$L2_GIT" -c core.fsmonitor=false -c log.showRoot=true -c diff.ignoreSubmodules=none --no-pager -C "$L2_WT" "$@" 2>/dev/null
+        /usr/bin/timeout "$L2_T" "$L2_GIT" -c core.fsmonitor=false -c log.showRoot=true -c log.showSignature=false -c diff.ignoreSubmodules=none --no-pager -C "$L2_WT" "$@" 2>/dev/null
 }
 
 # Set L2_T to the smaller of 10 and the seconds left of the 30-second total; fail when under 2 remain.
@@ -287,6 +288,7 @@ l2_refuse() {
     exit 1
 }
 
+L2_RAW_CAP=4194304   # l2_run keeps at most 4 MiB of git output (a record plus one delimiter byte each)
 L2_OUT=()    # the records of the last l2_run
 L2_SHOWN=    # a path safe to print, set by l2_show
 
@@ -310,12 +312,20 @@ l2_gitfail() {
 # Stdin is the caller's (a redirect on the l2_run call reaches git). Call it only in the main
 # shell: l2_refuse exits, and L2_OUT is lost in a subshell.
 l2_run() {
-    local d=$1 fd pid rc
+    local d=$1 fd pid rc rec n=0
     shift
     l2_tick
     exec {fd}< <(l2_git "$@")
     pid=$!
-    mapfile -d "$d" -t L2_OUT <&"$fd"
+    # Read record by record so that the memory bound holds while the output arrives (LC_ALL=C:
+    # ${#rec} counts bytes). The last record may lack its delimiter, which read reports as a failure.
+    L2_OUT=()
+    while IFS= read -r -d "$d" -u "$fd" rec || [[ -n $rec ]]; do
+        n=$((n + ${#rec} + 1))
+        (( n <= L2_RAW_CAP )) || l2_refuse PATHS-UNKNOWN 'output too large'
+        L2_OUT+=("$rec")
+        rec=
+    done
     exec {fd}<&-
     wait "$pid"
     rc=$?
@@ -431,10 +441,12 @@ l2_rule_changes() {
             [[ $5 == A || $5 == M ]] || l2_refuse IGNORE-RULES 'a rule file is deleted, renamed or retyped'
         done
         l2_rule_scan diff -U0 --no-color --no-renames --no-ext-diff --no-textconv "${L2_UPD_REMOTE[i]}" "${L2_UPD_LOCAL[i]}" -- ':(glob)**/.gitignore'
-        l2_rule_scan log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --format= "${L2_UPD_LOCAL[i]}" "^${L2_UPD_REMOTE[i]}" -- ':(glob)**/.gitignore'
+        l2_rule_scan log -p -m --full-history -U0 --no-color --no-renames --no-ext-diff --no-textconv --format= "${L2_UPD_LOCAL[i]}" "^${L2_UPD_REMOTE[i]}" -- ':(glob)**/.gitignore'
     done
     (( ${#L2_NEW_LOCAL[@]} > 0 )) || return 0
-    l2_run '' log --name-only -z --no-renames --format= -c "${L2_NEW_LOCAL[@]}" --not --remotes -- ':(glob)**/.gitignore'
+    # --full-history: with a pathspec, git's default simplification follows one parent of a merge that
+    # is the same as it and never lists the commits of the other side.
+    l2_run '' log --full-history --name-only -z --no-renames --format= -c "${L2_NEW_LOCAL[@]}" --not --remotes -- ':(glob)**/.gitignore'
     for rec in "${L2_OUT[@]}"; do
         [[ -z $rec ]] || l2_refuse IGNORE-RULES 'a commit of the new branch changes a rule file'
     done
@@ -444,11 +456,20 @@ l2_rule_changes() {
 # The real repository's .gitignore line 280 (.codegraph/) excludes that folder from the root, so git
 # never reads an untracked .codegraph/.gitignore and --exclude-standard does not list it (probe 9):
 # that file is not listed here and is not refused.
+# A rule file whose own name an ignore rule matches is still read by git, so a second listing asks
+# for the ignored ones. --directory shows a folder that a rule excludes as one entry with a trailing
+# slash (git never reads inside it, so that entry is skipped); every other entry is a file git reads.
 l2_rule_untracked() {
     local f
     l2_run '' ls-files -z -o --exclude-standard -- ':(glob)**/.gitignore'
     for f in "${L2_OUT[@]}"; do
         [[ -n $f ]] || continue
+        l2_show "$f"
+        l2_refuse IGNORE-RULES "untracked ignore file $L2_SHOWN"
+    done
+    l2_run '' ls-files -z -o -i --exclude-standard --directory -- ':(glob)**/.gitignore'
+    for f in "${L2_OUT[@]}"; do
+        [[ -n $f && $f != */ ]] || continue
         l2_show "$f"
         l2_refuse IGNORE-RULES "untracked ignore file $L2_SHOWN"
     done

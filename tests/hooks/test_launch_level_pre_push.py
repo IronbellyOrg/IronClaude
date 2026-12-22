@@ -2113,6 +2113,78 @@ def test_refused_rules_added_then_removed_in_one_push(repo):
     assert repo.remote_ref("feature") == old
 
 
+def test_refused_rules_removed_on_a_merged_side_branch(repo):
+    # PR 1610 finding: with a pathspec, git's default history simplification follows only one
+    # parent of a merge that matches it and prunes the other side (a plain `log -p` lists none of
+    # these side commits). The hook reads with -m and --full-history, so the side branch is read; this
+    # test pins that (git 2.47 already listed it with -m alone). Both parents hold the same rules
+    # here, as does the merge: no net change.
+    old = publish_feature(repo)
+    repo.git("checkout", "-q", "-b", "side")
+    (repo.work / ".gitignore").write_text(RULES + "secret.key\n")
+    repo.git("commit", "-q", "-a", "-m", "side: add the secret.key rule")
+    leak = commit_file(repo, "secret.key", SECRET, force=True)
+    (repo.work / ".gitignore").write_text(RULES)
+    repo.git("commit", "-q", "-a", "-m", "side: drop the secret.key rule")
+    repo.git("checkout", "-q", "feature")
+    commit_file(repo, "plain.txt")
+    repo.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+    assert_in_commit(repo, leak, "secret.key")
+    assert repo.git("cat-file", "-p", "HEAD").count("\nparent ") == 2
+    assert repo.git("diff", "--stat", "HEAD^1", "HEAD", "--", ".gitignore") == ""
+    assert repo.git("diff", "--stat", "HEAD^2", "HEAD", "--", ".gitignore") == ""
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "a rule line is removed")
+    assert repo.remote_ref("feature") == old
+
+
+def test_refused_rules_untracked_ignored_rule_file(repo):
+    # PR 1610 finding: an untracked rule file whose own name a rule matches is still read by git,
+    # so it can un-ignore a leaked name; the plain listing never shows it.
+    publish_with(repo, ".gitignore", RULES + ".gitignore\n")
+    leak = commit_file(repo, "sub/.env", SECRET, force=True)
+    assert_in_commit(repo, leak, "sub/.env")
+    (repo.work / "sub/.gitignore").write_text("!.env\n")
+    assert repo.git(*RULE_LISTING) == ""
+    assert repo.git("check-ignore", "--no-index", "sub/.env", check=False) == ""
+    old = repo.remote_ref("feature")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, UNTRACKED.format("sub/.gitignore"))
+    assert repo.remote_ref("feature") == old
+
+
+def test_signature_output_cannot_hide_a_candidate(repo):
+    # PR 1610 finding: log.showSignature=true makes git print gpg diagnostics before the first
+    # path of `log --name-only -z`, so ".env" would reach check-ignore as "<diagnostic>\n.env".
+    old, leak = update_leak(repo)
+    gpg = repo.tmp / "fake-gpg"
+    gpg.write_text(
+        "#!/bin/sh\n"
+        'echo "[GNUPG:] GOODSIG 0123456789ABCDEF Test"\n'
+        'echo "gpg: Good signature from Test" >&2\n'
+    )
+    gpg.chmod(0o755)
+    raw = repo.git("cat-file", "commit", leak)
+    head, message = raw.split("\n\n", 1)
+    sig = "gpgsig -----BEGIN PGP SIGNATURE-----\n \n iQEzBAAB\n -----END PGP SIGNATURE-----"
+    forged = subprocess.run(
+        ["git", "-C", str(repo.work), "hash-object", "-t", "commit", "-w", "--stdin"],
+        input=f"{head}\n{sig}\n\n{message}\n",
+        env=repo.env,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    repo.git("update-ref", "refs/heads/feature", forged)
+    repo.git("config", "gpg.program", str(gpg))
+    repo.git("config", "log.showSignature", "true")
+    shown = repo.git("log", "--format=", "--name-only", "-z", "--diff-filter=A", forged)
+    assert "Good signature" in shown  # the repository config does make git print it
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignored(r, ".env")
+    assert repo.remote_ref("feature") == old
+
+
 def test_refused_rules_file_deleted(repo):
     # Deleting a rule file is refused (a status letter other than A or M).
     old = publish_feature(repo)
@@ -2334,6 +2406,26 @@ def test_pathcheck_output_over_cap(repo):
     (r,) = governed_full_submit(repo, [push("feature")])
     paths_unknown(r, "output too large")
     assert "log" in calls_made(calls) and "check-ignore" not in calls_made(calls)
+
+
+@needs_seam
+def test_pathcheck_raw_output_over_cap(repo):
+    # PR 1610 finding: git's raw output was kept whole before any cap applied. 5 MiB of one
+    # repeated path (a candidate list of one entry once de-duplicated) now refuses while the
+    # output arrives; the leak is the last record, past the cut-off.
+    update_leak(repo)
+    listing = repo.tmp / "repeated.bin"
+    listing.write_bytes(
+        ("plain".ljust(63, "x") + "\0").encode() * (5 * CAP // 64) + b".env\0"
+    )
+    calls = git_stub(
+        repo,
+        "if [[ $sub == log && \" $* \" == *' --diff-filter=A '* ]]; then"
+        f" /usr/bin/cat {q(listing)}; exit 0; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "output too large")
+    assert "check-ignore" not in calls_made(calls)
 
 
 @needs_seam
