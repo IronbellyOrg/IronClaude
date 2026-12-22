@@ -11,24 +11,35 @@ import copy
 import dataclasses
 import itertools
 import json
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
+from superclaude.cli.asks import decision_commands as dc
 from superclaude.cli.asks import decision_fold as df
 from superclaude.cli.asks import decision_record as rec
+from superclaude.cli.asks import decision_store as ds
+from superclaude.cli.asks.commands import asks_group
+from superclaude.cli.asks.decision_ingest import _append_batch
 from superclaude.cli.asks.decision_record import Problem, build_event_id, validate_line
 from superclaude.cli.asks.decision_store import (
     Checkout,
     ReadResult,
     Source,
+    _put,
     _repaired_ids,
     append,
     copy_mirror,
+    created_marker,
+    mark_created,
     read_source,
+    was_created,
 )
 from superclaude.cli.asks.store import payload_hash
+from tests.asks.test_decision_rollup import FakeGit, porcelain
 
 ASK = "ask1:6f1c2d40:rec:9a2e7b10-0c4d-4e8a-9b1f-2d3c4b5a6f70#0"
 TOOL_ASK = "ask1:6f1c2d40:tu:toolu_01Hk8vQm2xYzA3bC"
@@ -1255,3 +1266,284 @@ def test_a_readable_repair_event_after_a_deeply_nested_damaged_line_still_rename
     assert (result.status, result.renamed) == ("copied", renamed)
     assert renamed.read_bytes() == OLD_MIRROR
     assert (coordinator.folder / "issue-989.jsonl").read_bytes() == committed
+
+
+# --- the creation marker of the Coordinator ledger (issue 1558) --------------------------------
+#
+# The conftest of this folder points XDG_STATE_HOME at a folder under ``tmp_path``, so the markers
+# these tests write never reach the real home.
+
+
+def marker_event(n: int = 0) -> dict:
+    ask_id = f"ask1:6f1c2d40:rec:00000000-0000-4000-8000-{n:012d}#0"
+    fields = {"kind": "marker", "question": "Which branch?", "options": []}
+    return {
+        "event": "asked",
+        "event_id": build_event_id("asked", ask_id=ask_id),
+        "ask_id": ask_id,
+        "code": f"q-{n:06x}",
+        "worktree": "issue-989",
+        "session": "6f1c2d40",
+        "run": None,
+        "dispatch": None,
+        **fields,
+        "payload_hash": payload_hash(fields),
+        "asked_at": AT,
+        "at": AT,
+    }
+
+
+def coordinator_ledger(tmp_path: Path, name: str = "Coordinator.jsonl") -> Path:
+    path = tmp_path / "coordinator" / ".dev" / "decisions" / name
+    assert tmp_path.resolve() in path.resolve().parents
+    return path
+
+
+def write_through_append(source: Path) -> None:
+    assert append(source, marker_event(0), by="engine:asks").status == "appended"
+
+
+def write_through_put(source: Path) -> None:
+    source.parent.mkdir(parents=True, exist_ok=True)
+    assert _put(source, marker_event(0), "engine:asks").status == "appended"
+
+
+def write_through_batch(source: Path) -> None:
+    [result] = _append_batch(source, [marker_event(0)], 5.0)
+    assert result.status == "appended"
+
+
+WRITERS = [write_through_append, write_through_put, write_through_batch]
+
+
+def test_the_marker_lives_outside_the_checkout_and_is_a_file_per_ledger_path(tmp_path):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"
+    marker = created_marker(ledger, home)
+    assert marker.parent == home / "superclaude" / "decisions-created"
+    assert marker.suffix == ".json"
+    assert tmp_path / "coordinator" not in marker.parents
+    assert created_marker(ledger, home) == marker
+    assert created_marker(coordinator_ledger(tmp_path, "other.jsonl"), home) != marker
+    assert not was_created(ledger, home)
+    mark_created(ledger, home)
+    assert was_created(ledger, home)
+    assert json.loads(marker.read_text())["ledger"] == str(ledger.resolve())
+
+
+def test_a_marker_is_private_and_a_second_mark_leaves_it_unchanged(tmp_path):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"
+    mark_created(ledger, home)
+    marker = created_marker(ledger, home)
+    first = marker.read_bytes()
+    assert marker.stat().st_mode & 0o777 == 0o600
+    assert marker.parent.stat().st_mode & 0o777 == 0o700
+    mark_created(ledger, home)
+    assert marker.read_bytes() == first
+
+
+def test_an_unreadable_marker_still_counts_as_created(tmp_path):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"
+    mark_created(ledger, home)
+    created_marker(ledger, home).chmod(0)
+    assert was_created(ledger, home)
+
+
+@pytest.mark.parametrize("write", WRITERS, ids=lambda w: w.__name__)
+def test_every_writer_marks_a_coordinator_ledger_and_not_a_worker_ledger(
+    tmp_path, write
+):
+    ledger = coordinator_ledger(tmp_path)
+    worker = coordinator_ledger(tmp_path, "issue-989.jsonl")
+    assert not was_created(ledger)
+    write(worker)
+    assert not was_created(worker) and not was_created(ledger)
+    assert not (created_marker(worker).parent).exists()
+    write(ledger)
+    assert was_created(ledger) and ledger.exists()
+    shutil.rmtree(ledger.parent)  # deleting the checkout's folder keeps the marker
+    assert was_created(ledger) and not ledger.exists()
+
+
+def test_a_second_append_leaves_the_marker_unchanged_and_an_unmarked_ledger_gains_one(
+    tmp_path,
+):
+    ledger = coordinator_ledger(tmp_path)
+    write_through_append(ledger)
+    marker = created_marker(ledger)
+    first = marker.read_bytes()
+    assert append(ledger, marker_event(1), by="engine:asks").status == "appended"
+    assert marker.read_bytes() == first
+    marker.unlink()  # an existing ledger written before the marker existed
+    assert not was_created(ledger)
+    assert append(ledger, marker_event(2), by="engine:asks").status == "appended"
+    assert was_created(ledger)
+
+
+def test_a_marker_that_cannot_be_written_never_fails_the_append(tmp_path, monkeypatch):
+    ledger = coordinator_ledger(tmp_path)
+
+    def refuse(path, data):
+        raise OSError(28, "no space left")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ds, "write_atomic", refuse)
+        result = append(ledger, marker_event(0), by="engine:asks")
+        assert result.status == "appended" and result.ok
+        assert len(read_source(ledger).events) == 1
+        assert not was_created(ledger)
+    assert append(ledger, marker_event(1), by="engine:asks").status == "appended"
+    assert was_created(ledger)  # the next append writes the marker
+
+
+# --- ``asks create-ledger`` (issue 1558) ---------------------------------------------------------
+
+
+class Scene:
+    """A main checkout and a Coordinator checkout whose lookups are answered by a fake runner."""
+
+    def __init__(self, tmp_path: Path, monkeypatch):
+        self.base = tmp_path / "repo"
+        self.main = self.base / "main"
+        self.coord = self.base / "Coordinator"
+        for folder in (self.main, self.coord):
+            folder.mkdir(parents=True)
+        assert tmp_path.resolve() in self.coord.resolve().parents
+        runner = FakeGit(porcelain((self.main, "master"), (self.coord, "Coordinator")))
+        monkeypatch.setattr(ds, "default_git_runner", runner)
+        monkeypatch.chdir(self.coord)
+        self.monkeypatch = monkeypatch
+
+    @property
+    def ledger(self) -> Path:
+        return self.coord / ".dev" / "decisions" / "Coordinator.jsonl"
+
+    def create(self):
+        return CliRunner().invoke(asks_group, ["create-ledger"])
+
+    def outstanding(self, *args: str):
+        return CliRunner().invoke(asks_group, ["outstanding", *args])
+
+
+@pytest.fixture
+def scene(tmp_path, monkeypatch) -> Scene:
+    return Scene(tmp_path, monkeypatch)
+
+
+def said(result) -> dict:
+    lines = result.output.splitlines()
+    assert len(lines) == 1, result.output  # one JSON line
+    return json.loads(lines[0])
+
+
+def test_create_ledger_twice_creates_then_finds_an_empty_private_ledger(scene):
+    first = scene.create()
+    assert first.exit_code == 0
+    out = said(first)
+    assert out["status"] == "created" and out["ledger"] == str(scene.ledger)
+    assert out["marker"] == str(created_marker(scene.ledger))
+    assert scene.ledger.read_bytes() == b""
+    assert scene.ledger.stat().st_mode & 0o777 == 0o600
+    assert scene.ledger.parent.stat().st_mode & 0o777 == 0o700
+    assert was_created(scene.ledger)
+    marker = created_marker(scene.ledger).read_bytes()
+
+    second = scene.create()
+    assert second.exit_code == 0 and said(second)["status"] == "exists"
+    assert scene.ledger.read_bytes() == b""
+    assert created_marker(scene.ledger).read_bytes() == marker
+
+
+def test_create_ledger_marks_an_existing_unmarked_ledger_and_keeps_its_bytes(scene):
+    scene.ledger.parent.mkdir(parents=True)
+    scene.ledger.write_bytes(b'{"kept": "as it was"}\n')
+    result = scene.create()
+    assert result.exit_code == 0 and said(result)["status"] == "marked"
+    assert scene.ledger.read_bytes() == b'{"kept": "as it was"}\n'
+    assert was_created(scene.ledger)
+    assert said(scene.create())["status"] == "exists"
+
+
+def test_create_ledger_never_recreates_a_deleted_ledger_and_makes_no_folder_or_lock(
+    scene,
+):
+    mark_created(scene.ledger)  # a ledger that existed, now gone with its folder
+    result = scene.create()
+    assert result.exit_code == 3
+    out = said(result)
+    assert (out["status"], out["reason"]) == ("failed", "missing_source")
+    assert not (scene.coord / ".dev").exists()  # no folder, no decisions.lock
+    assert not scene.ledger.exists()
+
+
+def test_create_ledger_outside_the_coordinator_checkout_exits_2_and_writes_nothing(
+    scene,
+):
+    scene.monkeypatch.chdir(scene.main)
+    result = scene.create()
+    assert result.exit_code == 2
+    out = said(result)
+    assert (out["status"], out["reason"]) == ("refused", "not_coordinator_checkout")
+    assert not (scene.main / ".dev").exists() and not (scene.coord / ".dev").exists()
+    assert not created_marker(scene.ledger).parent.exists()
+
+
+def test_create_ledger_after_a_failed_marker_write_is_finished_by_a_rerun(scene):
+    def refuse(path, data):
+        raise OSError(28, "no space left")
+
+    with scene.monkeypatch.context() as patched:
+        patched.setattr(ds, "write_atomic", refuse)
+        failed = scene.create()
+    assert failed.exit_code == 3 and said(failed)["reason"] == "io_error"
+    assert scene.ledger.exists() and not was_created(scene.ledger)
+    rerun = scene.create()
+    assert rerun.exit_code == 0 and said(rerun)["status"] == "marked"
+    assert was_created(scene.ledger)
+
+
+def test_create_ledger_takes_the_lock_only_on_the_writing_paths(scene):
+    taken = []
+    real = dc.locked
+
+    def counting(*args, **kwargs):
+        taken.append(args[0])
+        return real(*args, **kwargs)
+
+    scene.monkeypatch.setattr(dc, "locked", counting)
+    assert said(scene.create())["status"] == "created" and len(taken) == 1
+    assert (scene.ledger.parent / "decisions.lock").exists()
+    assert said(scene.create())["status"] == "exists" and len(taken) == 1
+    scene.ledger.unlink()
+    assert scene.create().exit_code == 3 and len(taken) == 1  # a refusal takes no lock
+    created_marker(scene.ledger).unlink()
+    scene.ledger.write_bytes(b"")  # an unmarked ledger: the marker-only write path
+    assert said(scene.create())["status"] == "marked" and len(taken) == 2
+
+
+def test_create_ledger_refuses_a_ledger_that_is_a_symbolic_link(scene):
+    scene.ledger.parent.mkdir(parents=True)
+    scene.ledger.symlink_to(scene.coord / "elsewhere.jsonl")
+    result = scene.create()
+    assert result.exit_code == 3 and said(result)["reason"] == "symlink"
+    assert not was_created(scene.ledger)
+
+
+def test_outstanding_reads_a_created_ledger_as_empty_and_fails_once_it_is_deleted(
+    scene,
+):
+    assert scene.create().exit_code == 0
+    plain = scene.outstanding()
+    assert (plain.exit_code, plain.output) == (0, "No outstanding decisions.\n")
+    checked = scene.outstanding("--if-changed")
+    assert checked.exit_code == 0
+    assert checked.output.startswith("outstanding: empty ")
+    scene.ledger.unlink()
+    for args in ((), ("--if-changed",)):
+        gone = scene.outstanding(*args)
+        assert (gone.exit_code, gone.output) == (
+            3,
+            "outstanding: failed missing_source\n",
+        )

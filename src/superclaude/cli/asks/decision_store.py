@@ -14,6 +14,7 @@ writer of the ``source_retired`` lines (requirements 6.7 steps 3 and 4).
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import hashlib
 import json
@@ -33,6 +34,9 @@ from superclaude.cli.engine.state import (
     LockTimeout,
     locked,
     private_umask,
+    root_key,
+    state_base,
+    write_atomic,
 )
 
 from .decision_record import (
@@ -275,6 +279,43 @@ def _commit(
     return scan.size + len(prefix)
 
 
+COORDINATOR_FILE = f"{COORDINATOR_SOURCE}.jsonl"
+
+
+def created_marker(ledger: Path, state_home: str | os.PathLike | None = None) -> Path:
+    """The creation marker of one ledger path, outside the checkout (issue 1558).
+
+    A marker lives at ``state_base()/superclaude/decisions-created/<root_key(ledger)>.json``, so
+    deleting ``.dev/decisions/`` does not delete it. It is what tells a deleted Coordinator ledger
+    from one that was never created.
+    """
+    return (
+        state_base(state_home)
+        / "superclaude"
+        / "decisions-created"
+        / f"{root_key(ledger)}.json"
+    )
+
+
+def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> None:
+    """Record that ``ledger`` was created; nothing when its marker exists. May raise ``OSError``."""
+    marker = created_marker(ledger, state_home)
+    if os.path.lexists(marker):
+        return
+    record = {
+        "v": 1,
+        "ledger": str(Path(ledger).resolve()),
+        "created_at": iso_utc(utc_now()),
+    }
+    with private_umask():
+        write_atomic(marker, record)
+
+
+def was_created(ledger: Path, state_home: str | os.PathLike | None = None) -> bool:
+    """True when ``ledger`` has a marker; a marker that is present but unreadable still counts."""
+    return os.path.lexists(created_marker(ledger, state_home))
+
+
 def _append_locked(source: Path, line: bytes, by: str) -> AppendResult:
     existed = os.path.lexists(source)
     try:
@@ -288,6 +329,11 @@ def _append_locked(source: Path, line: bytes, by: str) -> AppendResult:
             return _refused("symlink")
         raise
     try:
+        if source.name == COORDINATOR_FILE:
+            # The line below is durable whatever happens here: a marker that cannot be written is
+            # written by the next append or by ``asks create-ledger``, never turned into a failure.
+            with contextlib.suppress(OSError):
+                mark_created(source)
         stored = json.loads(line)
         flag = _conflict_flag(stored, by)
         scan = _scan(fd, stored["event_id"], flag["event_id"] if flag else None)
