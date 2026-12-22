@@ -326,6 +326,46 @@ def _repository_run(extra: list[str]) -> subprocess.CompletedProcess:
     )
 
 
+@pytest.mark.parametrize(
+    ("phases", "expected"),
+    [
+        ({"setup": ("skipped", False)}, "skipped"),
+        ({"setup": ("skipped", True)}, "xfailed"),
+        # a later fixture skipped the item, then the finalizer of an earlier fixture failed
+        ({"setup": ("skipped", False), "teardown": ("failed", False)}, "error"),
+        ({"setup": ("skipped", True), "teardown": ("failed", False)}, "error"),
+        ({"setup": ("skipped", False), "teardown": ("passed", False)}, "skipped"),
+        (
+            {
+                "setup": ("passed", False),
+                "call": ("passed", False),
+                "teardown": ("failed", False),
+            },
+            "error",
+        ),
+    ],
+)
+def test_a_failed_teardown_after_a_skipped_setup_is_an_error(phases, expected):
+    assert record._item_outcome(phases) == expected
+
+
+def test_the_worker_count_comes_from_the_worker_input_and_defaults_to_one(tmp_path):
+    from types import SimpleNamespace
+
+    def counted(workerinput, numprocesses):
+        config = SimpleNamespace(
+            workerinput=workerinput, option=SimpleNamespace(numprocesses=numprocesses)
+        )
+        return record.Recorder(tmp_path / "unused", config)._worker_count()
+
+    assert (
+        counted({"workerid": "gw0", "workercount": 4}, None) == 4
+    )  # a worker: its own option holds none
+    assert counted(None, 3) == 3  # the controller or a plain run with -n 3
+    assert counted(None, "auto") == 1  # never a string in the record
+    assert counted(None, None) == 1
+
+
 def test_the_repository_conftest_records_only_when_the_option_is_set(tmp_path):
     folder = tmp_path / "real"
     plain = _repository_run([])

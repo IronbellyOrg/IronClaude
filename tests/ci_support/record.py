@@ -55,6 +55,8 @@ def _item_outcome(phases: dict[str, tuple[str, bool]]) -> str:
     if setup and setup[0] == "failed":
         return "error"
     if setup and setup[0] == "skipped":
+        if teardown and teardown[0] == "failed":
+            return "error"  # a finalizer of an earlier fixture failed after a later fixture skipped the item
         return "xfailed" if setup[1] else "skipped"
     if call is None:
         return NOT_RUN
@@ -199,6 +201,18 @@ class Recorder:
             "xdist": xdist,
         }
 
+    def _worker_count(self) -> int:
+        """The number of xdist workers of this run, 1 without xdist.
+
+        The record is written by worker gw0, whose own ``option.numprocesses`` is None; the count the
+        controller started is in ``workerinput["workercount"]``.
+        """
+        workerinput = getattr(self.config, "workerinput", None) or {}
+        count = workerinput.get("workercount") or getattr(
+            getattr(self.config, "option", None), "numprocesses", None
+        )
+        return count if isinstance(count, int) and count > 0 else 1
+
     def _record_body(self) -> dict:
         from tests.ci_support import lanes
 
@@ -215,10 +229,7 @@ class Recorder:
             "shard": shard or None,
             "args": self._args(),
             "versions": self._versions(),
-            "workers": getattr(
-                getattr(self.config, "option", None), "numprocesses", None
-            )
-            or 1,
+            "workers": self._worker_count(),
             "fingerprints": {
                 "lanes": lanes.fingerprint(),
                 "timings": _sha256(support / "timings.json"),

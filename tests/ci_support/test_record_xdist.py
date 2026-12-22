@@ -157,6 +157,8 @@ def test_exactly_one_record_and_one_timing_file_per_worker_under_two_workers(tmp
         result.stdout + result.stderr
     )  # two tests fail on purpose
     _assert_one_writer(folder)
+    # the record is written by gw0, whose own option holds no worker count: the real count must be recorded
+    assert record.load_record(folder)["workers"] == 2
     # every collected id has exactly one outcome, none is not-run, each executed id its real one
     assert record.merged_outcomes(folder) == EXPECTED
     for worker in ("gw0", "gw1"):
