@@ -113,8 +113,8 @@ def _resolve_base(
     message begins ``base-unresolved:`` and carries the ``--base`` /
     ``start_commit`` remediation. ``<branch>`` is the caller's ``base_branch``,
     else the development role of ``.github/branch-roles.conf`` as committed on
-    ``origin/HEAD`` (no fallback). A role-derived base equal to the audited commit
-    is refused: it would make the audit diff empty.
+    ``origin/HEAD`` (no fallback). A base equal to HEAD stays valid: the
+    audit then covers the uncommitted work of the working tree.
 
     The ``base_override`` value is stored VERBATIM as a SINGLE ref: no ``..``
     range parsing/splitting is performed (F3 de-range invariant, FR-6). The
@@ -133,19 +133,12 @@ def _resolve_base(
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
     try:
-        base = _git(cwd, "merge-base", "HEAD", branch)
-        head = _git(cwd, "rev-parse", "HEAD")
+        return _git(cwd, "merge-base", "HEAD", branch)
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(
             f"base-unresolved: {branch!r} did not resolve; "
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
-    if not base_branch and base == head:
-        raise ValueError(
-            f"base-unresolved: the development role {branch!r} resolves to the "
-            "audited commit; pass --base <ref> or set frontmatter start_commit"
-        )
-    return base
 
 
 def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:

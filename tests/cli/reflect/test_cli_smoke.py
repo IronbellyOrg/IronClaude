@@ -272,16 +272,16 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
     monkeypatch.setattr(config_mod, "_git", mock)
     config = resolve_config(str(temp_tasklist), depth="standard", model="test-model")
     assert config.base == _FAKE_BASE
-    # Count merge-base SPECIFICALLY (the same mock also records show and two rev-parse
-    # HEAD calls, so total call_count == 4). Proves no EXTRA merge-base git call was added.
+    # Count merge-base SPECIFICALLY (the same mock also records show and rev-parse
+    # HEAD, so total call_count == 3). Proves no EXTRA merge-base git call was added.
     # The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
     merge_base_calls = [c for c in mock.call_args_list if "merge-base" in c.args]
     assert len(merge_base_calls) == 1
     assert (
         merge_base_calls[0].args[-1] == "integration"
     )  # the roles file's development value
-    # Exactly FOUR git calls: show, merge-base, rev-parse HEAD (twice).
-    assert mock.call_count == 4
+    # Exactly THREE git calls: show, merge-base, rev-parse HEAD.
+    assert mock.call_count == 3
 
     # ---- main-only path: master doesn't exist -> actionable base-unresolved ----
     def _fake_git_main_only(cwd, *args):

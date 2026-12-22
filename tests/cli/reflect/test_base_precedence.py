@@ -164,13 +164,13 @@ def test_unresolvable_default_is_base_unresolved(
     assert "--base" in str(err.value) and "start_commit" in str(err.value)
 
 
-def test_role_that_resolves_to_the_audited_commit_is_refused(
+def test_base_equal_to_head_still_audits_uncommitted_work(
     temp_tasklist, monkeypatch
 ) -> None:
+    """A branch with only uncommitted changes has merge-base == HEAD; that stays valid."""
     _strict_git(monkeypatch, _ROLES, [], merge_base=_FAKE_HEAD)
     _blank(temp_tasklist)
-    with pytest.raises(ValueError, match="^base-unresolved:.*audited commit"):
-        _config(temp_tasklist)
+    assert _config(temp_tasklist).base == _FAKE_HEAD
 
 
 def test_explicit_base_and_start_commit_need_no_roles_file(
