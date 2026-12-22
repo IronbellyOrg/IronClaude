@@ -6,6 +6,7 @@ a stub identity selector that prints fixed bytes, so each case pins one actor
 and one record stream without a git repository.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -138,6 +139,15 @@ class Hook:
             capture_output=True,
             text=True,
         ).stdout.strip()
+        # The claim's record of the exclude files for this worktree (the repository has no
+        # .git/info/exclude and the pinned HOME has no global excludes file).
+        key = hashlib.sha256(str(repo.resolve()).encode()).hexdigest()[:16]
+        baseline = self.dir / f"pre-push.launch-level.exclude-{key}"
+        baseline.write_text(
+            "info-exclude absent\n"
+            f"excludes-file {self.home}/.config/git/ignore absent\n"
+        )
+        baseline.chmod(0o644)
         return f"refs/heads/feature {oid} refs/heads/feature {Z}\n", repo
 
 

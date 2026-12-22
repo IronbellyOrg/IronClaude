@@ -79,6 +79,7 @@ from __future__ import annotations
 
 import argparse
 import filecmp
+import hashlib
 import json
 import os
 import re
@@ -1566,6 +1567,112 @@ def _l2_preconditions(
     return "", "", hooks
 
 
+def _l2_exclude_hash(path: str) -> str:
+    """The sha256 of one exclude file, or "absent", "irregular" or "unreadable".
+
+    The hook computes the same words with ``l2_fhash`` (launch-level-pre-push.sh).
+    """
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return "absent"
+    if not stat.S_ISREG(st.st_mode):
+        return "irregular"
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return "unreadable"
+
+
+def _l2_exclude_state(wt: str, home: str) -> tuple[str, str] | None:
+    """(key, text) of the exclude sources git reads besides .gitignore files, for ``wt``.
+
+    The key names the worktree (first 16 hex digits of the sha256 of its top path);
+    the text is two lines: ``.git/info/exclude`` and the global excludes file, each
+    with its hash. It is computed with the hook's own git environment and commands
+    (``l2_exclude_state``, ``l2_exclude_baseline``), so the two always agree. None
+    when git cannot answer.
+    """
+    env = {
+        "HOME": home,
+        "PATH": "/usr/bin:/bin",
+        "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+    git = ["/usr/bin/git", "-C", wt]
+    top = run([*git, "rev-parse", "--show-toplevel"], env=env)
+    common = run(
+        [*git, "rev-parse", "--path-format=absolute", "--git-common-dir"], env=env
+    )
+    cfg = run([*git, "config", "--type=path", "--get", "core.excludesFile"], env=env)
+    if not (top.ok and common.ok) or cfg.rc not in (0, 1) or cfg.timed_out:
+        return None
+    top_dir = top.out.rstrip("\n")
+    common_dir = common.out.rstrip("\n")
+    excludes = cfg.out.rstrip("\n") if cfg.rc == 0 else ""
+    if not (os.path.isabs(top_dir) and os.path.isabs(common_dir)) or "\n" in excludes:
+        return None
+    excludes = excludes or f"{home}/.config/git/ignore"
+    if not excludes.startswith("/"):
+        excludes = f"{wt}/{excludes}"
+    text = (
+        f"info-exclude {_l2_exclude_hash(common_dir + '/info/exclude')}\n"
+        f"excludes-file {excludes} {_l2_exclude_hash(excludes)}\n"
+    )
+    return hashlib.sha256(top_dir.encode()).hexdigest()[:16], text
+
+
+def _l2_write_exclude_baseline(wt: str, hooks: Path) -> str:
+    """Record the exclude sources of ``wt`` next to the hook; '' when written, else why not.
+
+    The claim runs this each time, so a person's edits between claims are the new
+    baseline; the hook refuses a push when they differ from it. The file is
+    replaced whole (a private temporary file, then a rename).
+    """
+    state = _l2_exclude_state(wt, str(home_dir()))
+    if state is None:
+        return "the exclude files could not be read"
+    key, text = state
+    target = hooks / f"{L2_DATA_NAME}.exclude-{key}"
+    try:
+        # Unchanged state: keep the file (its inode and times) as it is.
+        if (
+            _l2_read_capped(target, len(text.encode()) + 1) == text.encode()
+            and target.stat().st_uid == os.geteuid()
+            and not target.stat().st_mode & 0o022
+        ):
+            return ""
+    except OSError:
+        pass
+    tmp = hooks / f".{L2_DATA_NAME}.exclude-{key}.{uuid.uuid4().hex}"
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        try:
+            os.write(fd, text.encode())
+            os.fchmod(fd, 0o644)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, target)
+    except OSError as e:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        return f"the exclude baseline could not be written: {e.strerror}"
+    return ""
+
+
+def _l2_with_baseline(wt: str, hooks: Path, result: tuple[str, str]) -> tuple[str, str]:
+    """After a claim that leaves the hook ``installed`` or ``owned``, write the baseline."""
+    if result[0] not in ("installed", "owned"):
+        return result
+    why = _l2_write_exclude_baseline(wt, hooks)
+    return ("unavailable", why) if why else result
+
+
 def install_l2(wt: str) -> tuple[str, str]:
     """Source §3.3: claim the L2 pre-push hook for ``wt``; (state, reason).
 
@@ -1584,7 +1691,7 @@ def install_l2(wt: str) -> tuple[str, str]:
         return "unavailable", why
     entry = hooks / "pre-push"
     if os.path.lexists(entry):  # S2: the same check l2_status makes
-        return _l2_as_install(*l2_status(wt))
+        return _l2_with_baseline(wt, hooks, _l2_as_install(*l2_status(wt)))
     linked = False
     private: Path | None = None
     hooks_fd = priv_fd = -1
@@ -1622,7 +1729,7 @@ def install_l2(wt: str) -> tuple[str, str]:
                 os.close(fd)
     # S6: report what is there now, through the read-only check (a raced
     # delete reads absent, which install_l2 reports as unavailable).
-    return _l2_as_install(*l2_status(wt), linked=linked)
+    return _l2_with_baseline(wt, hooks, _l2_as_install(*l2_status(wt), linked=linked))
 
 
 def session_report(

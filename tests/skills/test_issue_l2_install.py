@@ -463,10 +463,13 @@ def test_concurrent_installs_converge_on_one_pair(l2):
     # Exactly one link wins; the other reads the winner's hook as owned.
     assert sorted(results) == [("installed", ""), ("owned", "")]
     assert l2.status() == ("owned", "")
-    assert sorted(n for n in os.listdir(l2.hooks) if not n.endswith(".sample")) == [
+    names = [n for n in os.listdir(l2.hooks) if not n.endswith(".sample")]
+    # The pair, plus the one record of the exclude files that the claim writes for this worktree.
+    assert sorted(n for n in names if not n.startswith(f"{DATA}.exclude-")) == [
         "pre-push",
         DATA,
     ]
+    assert len([n for n in names if n.startswith(f"{DATA}.exclude-")]) == 1
 
 
 def test_foreign_entry_created_before_link_survives(l2, monkeypatch):

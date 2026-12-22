@@ -869,8 +869,11 @@ def test_t18_stat_missing_failing_or_hanging_fails_closed(repo, case):
         fake.write_text("#!/bin/bash\n" + STAT_FAKES[case])
         fake.chmod(0o755)
     text = HOOK.read_text()
-    assert text.count("/usr/bin/stat -c") == 1
-    repo.hook.write_text(text.replace("/usr/bin/stat -c", f"{fake} -c"))
+    # Only the data-file mode check is the FR-001 exception; the rule-file identity checks of
+    # issue 1169 (a different format string) run only for a governed push after that check.
+    needle = "/usr/bin/stat -c '%a %s'"
+    assert text.count(needle) == 1
+    repo.hook.write_text(text.replace(needle, f"{fake} -c '%a %s'"))
     repo.hook.chmod(0o755)
     main, feature = repo.run(
         "human", [push("HEAD:main"), push("HEAD:refs/heads/feature")]
@@ -2153,6 +2156,86 @@ def test_refused_rules_untracked_ignored_rule_file(repo):
     assert repo.remote_ref("feature") == old
 
 
+def test_refused_rules_indexed_file_absent_from_the_pushed_tip(repo):
+    # PR 1610 finding: a rule file that is staged but not in the pushed commits is still read by git
+    # from the work tree, and neither the tip check nor the untracked listings saw it.
+    old = publish_feature(repo)
+    leak = commit_file(repo, "sub/.env", SECRET, force=True)
+    assert_in_commit(repo, leak, "sub/.env")
+    (repo.work / "sub/.gitignore").write_text("!.env\n")
+    repo.git("add", "sub/.gitignore")
+    assert repo.git(*RULE_LISTING) == ""  # not untracked: it is in the index
+    assert repo.git("check-ignore", "--no-index", "sub/.env", check=False) == ""
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(
+        r, "rule file sub/.gitignore is in the index but a pushed tip lacks it"
+    )
+    assert repo.remote_ref("feature") == old
+
+
+def test_allowed_indexed_rule_file_in_an_excluded_folder(repo):
+    # The exception of the same check: git never reads a rule file inside a folder that a rule excludes.
+    publish_with(repo, ".gitignore", RULES + ".tool/\n")
+    new = commit_file(repo, "plain.txt")
+    (repo.work / ".tool").mkdir()
+    (repo.work / ".tool/.gitignore").write_text("!x\n")
+    repo.git("add", "-f", ".tool/.gitignore")
+    assert repo.git("ls-files", "--cached", ".tool/.gitignore") == ".tool/.gitignore"
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+def exclude_file(repo):
+    return repo.work / ".git/info/exclude"
+
+
+def test_claim_records_the_exclude_baseline(repo):
+    files = sorted(repo.hook.parent.glob("pre-push.launch-level.exclude-*"))
+    assert len(files) == 1, files
+    key = hashlib.sha256(str(repo.work.resolve()).encode()).hexdigest()[:16]
+    assert files[0].name == f"pre-push.launch-level.exclude-{key}"
+    assert (files[0].stat().st_mode & 0o777) == 0o644
+    lines = files[0].read_text().splitlines()
+    assert lines[0].startswith("info-exclude ") and lines[1].startswith(
+        "excludes-file "
+    ), lines
+
+
+def test_refused_exclude_file_edited_after_the_claim(repo):
+    # PR 1610 finding: .git/info/exclude is read by git but is no rule file of any pushed tip, and
+    # a session can edit it. The claim records it; a push after an edit is refused.
+    old = publish_feature(repo)
+    exclude_file(repo).write_text("secret.txt\n")
+    assert repo.install_l2() == ("owned", "")  # a new claim records the edit
+    assert repo.git("check-ignore", "--no-index", "secret.txt", check=False)
+    exclude_file(repo).write_text("")  # the session weakens it
+    commit_file(repo, "secret.txt", SECRET)  # a plain add now works
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "the exclude files differ from the claim baseline")
+    assert repo.remote_ref("feature") == old
+
+
+def test_allowed_exclude_file_edited_before_a_new_claim(repo):
+    publish_feature(repo)
+    exclude_file(repo).write_text("other.txt\n")
+    assert repo.install_l2() == ("owned", "")
+    new = commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    allowed(r)
+    assert repo.remote_ref("feature") == new
+
+
+def test_refused_exclude_baseline_missing(repo):
+    old = publish_feature(repo)
+    for f in repo.hook.parent.glob("pre-push.launch-level.exclude-*"):
+        f.unlink()
+    commit_file(repo, "plain.txt")
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "no exclude baseline for this worktree")
+    assert repo.remote_ref("feature") == old
+
+
 def test_signature_output_cannot_hide_a_candidate(repo):
     # PR 1610 finding: log.showSignature=true makes git print gpg diagnostics before the first
     # path of `log --name-only -z`, so ".env" would reach check-ignore as "<diagnostic>\n.env".
@@ -2498,6 +2581,44 @@ def test_rule_patch_line_over_cap(repo):
 
 
 @needs_seam
+def test_rule_file_swapped_while_git_decides(repo):
+    # PR 1610 finding: the rule file was hashed, then git read it again. A helper that swaps it while
+    # check-ignore runs (and puts it back) must not get a verdict from the weakened copy.
+    update_leak(repo)
+    rules = repo.work / ".gitignore"
+    saved = repo.tmp / "rules.orig"
+    git_stub(
+        repo,
+        f"if [[ $sub == check-ignore ]]; then /usr/bin/cp {q(rules)} {q(saved)};"
+        f" printf 'weak\\n' > {q(rules)}; /usr/bin/git \"$@\"; rc=$?;"
+        f" /usr/bin/cp {q(saved)} {q(rules)}; exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "rule file .gitignore changed while the hook read it")
+
+
+@needs_seam
+def test_graft_made_after_the_check_cannot_hide_a_commit(repo):
+    # PR 1610 finding: a graft created after the one-time check (and removed before the objects are
+    # packed) made the commit list skip the commit that added .env. The runner switches grafts off.
+    old = publish_feature(repo)
+    prepare_leak(repo, "plumbing")
+    repo.git("rm", "-q", "-f", ".env")
+    repo.git("commit", "-q", "-m", "drop .env again")
+    tip = repo.git("rev-parse", "HEAD")
+    graft = repo.work / ".git/info/grafts"
+    git_stub(
+        repo,
+        "if [[ $sub == log && \" $* \" == *' --diff-filter=A '* ]]; then"
+        f" printf '%s %s\\n' {tip} {old} > {q(graft)}; /usr/bin/git \"$@\"; rc=$?;"
+        f" /usr/bin/rm -f {q(graft)}; exit $rc; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignored(r, ".env")
+    assert not graft.exists()
+
+
+@needs_seam
 @pytest.mark.parametrize("delta", [-1, 0, 1], ids=["limit-1", "limit", "limit+1"])
 def test_cap_is_complete(repo, delta):
     # Grandfathered-size filler first and the forbidden path last: at or under the cap the
@@ -2553,6 +2674,8 @@ def test_hostile_home_config(repo):
         "[diff]\n\trenames = true\n"
         "[log]\n\tshowRoot = false\n\tshowSignature = true\n\tdecorate = full\n"
     )
+    # A person set this up before the claim: a new claim records the exclude files as they are.
+    assert repo.install_l2() == ("owned", "")
     update_leak(repo)
     # Control: the planted command really runs for a git that reads this config, so the
     # absence of the marker after the push proves the hook's runner switched it off.
@@ -2594,9 +2717,11 @@ def test_hostile_home_hides_nothing_root_and_gitlink(repo, case):
     if case == "root_commit":
         # A brand-new orphan root commit on the recorded branch, which has no remote ref
         # (a new-ref push). It adds only .env: a root commit that carried its own
-        # .gitignore would refuse earlier (P3, a new ref may not touch a rule file), so
-        # the rules that match .env are the committed ones on disk and the remote.
-        seed_rules(repo)
+        # .gitignore would refuse earlier (P3, a new ref may not touch a rule file), and a
+        # rule file on disk that the root commit lacks refuses too (P2b). So the rule that
+        # matches .env is in .git/info/exclude, which the claim records.
+        (repo.work / ".git/info/exclude").write_text(".env\n")
+        assert repo.install_l2() == ("owned", "")
         (repo.work / ".env").write_text(SECRET)
         blob = repo.git("hash-object", "-w", ".env")
         tree = plumbing("mktree", stdin=f"100644 blob {blob}\t.env\n")

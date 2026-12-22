@@ -2,7 +2,8 @@
 # launch-level-pre-push-version: 5
 # Launch-level L2 git pre-push hook, IronbellyOrg/IronClaude issue #441.
 # Installed by the claim as <git-common-dir>/hooks/pre-push next to its data
-# file pre-push.launch-level (line 1: pinned HOME, line 2: pinned uv directory).
+# file pre-push.launch-level (line 1: pinned HOME, line 2: pinned uv directory) and, per worktree,
+# pre-push.launch-level.exclude-<key>, the claim's record of the exclude files (read only).
 # The actor is decided first by the launch-job identity selector; an ordinary
 # push exits 0 at once and silently, without reading stdin. A governed push to
 # refs/heads/main, refs/heads/master, refs/heads/integration or refs/heads/staging is refused; an
@@ -10,7 +11,9 @@
 # is full-submit (issue 1143) may push only to refs/heads/<the branch on the record's second
 # line>; with no usable branch on the record it pushes nothing. Exit 0 allows, 1 refuses, 2
 # refuses a malformed stream. Arguments are ignored; no file is written; git is called only
-# for a governed push, read-only, with a cleared environment, and never over the network.
+# for a governed push, read-only, with a cleared environment, and never over the network. A
+# governed push also runs /usr/bin/stat (rule file identity) and /usr/bin/sha256sum (the exclude
+# files and the worktree key), both read-only.
 # -p: bash ignores BASH_ENV, ENV, SHELLOPTS and imported functions. Linux only.
 
 LC_ALL=C
@@ -255,12 +258,14 @@ l2_read() {
 # fsmonitor program, no pager, a per-call timeout. log.showRoot and diff.ignoreSubmodules are pinned
 # because the user's ~/.gitconfig could otherwise hide a root commit or an added gitlink from log;
 # log.showSignature is pinned off because gpg diagnostics would be printed before the first path.
+# GIT_GRAFT_FILE=/dev/null switches off info/grafts for every call, so a graft made after the one-time
+# check in l2_grafts (and removed again before the objects are packed) cannot hide a commit.
 # It carries no --literal-pathspecs: the
 # constant :(glob) calls need the magic, and check-ignore rejects the flag (probe 12 and 15);
 # a caller that needs it passes it as its first argument. Stdin belongs to the caller.
 l2_git() {
     /usr/bin/env -i HOME="$L2_HOME" PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
-        GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 \
+        GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null \
         /usr/bin/timeout "$L2_T" "$L2_GIT" -c core.fsmonitor=false -c log.showRoot=true -c log.showSignature=false -c diff.ignoreSubmodules=none --no-pager -C "$L2_WT" "$@" 2>/dev/null
 }
 
@@ -292,6 +297,13 @@ L2_RAW_CAP=4194304   # l2_run keeps at most 4 MiB of git output (a record plus o
 L2_REC_CAP=262144    # and at most 256 Ki records: each one is its own array element, which costs far more than its bytes
 L2_OUT=()    # the records of the last l2_run
 L2_SHOWN=    # a path safe to print, set by l2_show
+L2_TIPS=()   # the distinct pushed tips
+declare -A L2_TIPRULES=()   # "<tip> <path>": a rule file that the pushed tip holds
+declare -A L2_RSEEN=()      # "k<path>": a rule file already recorded in L2_RFILES
+L2_RFILES=() # every rule file P2 hashed, with its identity (inode, size, change time) before the hash
+L2_RSTAT=()
+L2_H=        # set by l2_fhash
+L2_XS=       # set by l2_exclude_state
 
 # Refuse at once when the 30-second total is spent.
 l2_tick() {
@@ -372,14 +384,15 @@ l2_objects() {
 # The rule files of a tip are listed with an empty-tree diff (probe 12: ls-tree rejects a :(glob)
 # pathspec, and a full listing is unbounded); the empty tree id is asked of git, never hardcoded.
 l2_rule_bytes() {
-    local empty tip i n p tips=() paths ids
+    local empty tip i n p paths ids
+    L2_TIPS=()
     l2_run $'\n' hash-object -t tree --stdin </dev/null
     empty=${L2_OUT[0]}
     [[ ${#L2_OUT[@]} == 1 && $empty =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || l2_refuse PATHS-UNKNOWN 'git failed'
     for tip in "${L2_UPD_LOCAL[@]}" "${L2_NEW_LOCAL[@]}"; do
-        [[ " ${tips[*]} " == *" $tip "* ]] || tips+=("$tip")
+        [[ " ${L2_TIPS[*]} " == *" $tip "* ]] || L2_TIPS+=("$tip")
     done
-    for tip in "${tips[@]}"; do
+    for tip in "${L2_TIPS[@]}"; do
         l2_run '' diff --raw -z --no-abbrev --no-renames --no-ext-diff --no-textconv "$empty" "$tip" -- ':(glob)**/.gitignore'
         n=${#L2_OUT[@]}
         (( n % 2 == 0 )) || l2_refuse PATHS-UNKNOWN 'git failed'
@@ -396,6 +409,14 @@ l2_rule_bytes() {
                 l2_refuse IGNORE-RULES "rule file $L2_SHOWN differs from the pushed tip"
             paths+=("$p")
             ids+=("$4")
+            L2_TIPRULES["$tip $p"]=1
+            # The file's identity (inode, size, change time) before it is hashed: l2_rule_recheck
+            # compares it again after the ignore decision, so a swap and restore cannot go unseen.
+            if [[ -z ${L2_RSEEN["k$p"]+x} ]]; then
+                L2_RSEEN["k$p"]=1
+                L2_RFILES+=("$p")
+                L2_RSTAT+=("$(/usr/bin/stat -c '%i %s %z' -- "$p" 2>/dev/null </dev/null)")
+            fi
         done
         (( ${#paths[@]} > 0 )) || continue
         l2_run $'\n' hash-object --no-filters -- "${paths[@]}"
@@ -481,6 +502,123 @@ l2_rule_untracked() {
     done
 }
 
+# P2b: a rule file that is in the index but that a pushed tip lacks is still read by git from the work
+# tree (or from the index when it is not checked out), and P2 never saw it. Every such file refuses,
+# except one inside a folder that an ignore rule excludes: git never reads inside that folder.
+l2_rule_indexed() {
+    local p tip anc idx=() miss=() dirs=() skip keep=("${L2_IGN[@]}") d
+    declare -A dirig=()
+    l2_run '' ls-files -z --cached -- ':(glob)**/.gitignore'
+    for p in "${L2_OUT[@]}"; do
+        [[ -z $p ]] || idx+=("$p")
+    done
+    (( ${#idx[@]} <= 512 )) || l2_refuse PATHS-UNKNOWN 'rule files over the cap'
+    for p in "${idx[@]}"; do
+        for tip in "${L2_TIPS[@]}"; do
+            [[ -z ${L2_TIPRULES["$tip $p"]+x} ]] || continue
+            miss+=("$p")
+            break
+        done
+    done
+    (( ${#miss[@]} > 0 )) || return 0
+    for p in "${miss[@]}"; do
+        anc=
+        while [[ $p == */* ]]; do
+            p=${p%/*}
+            anc=$p/
+            [[ " ${dirs[*]} " == *" $anc "* ]] || dirs+=("$anc")
+        done
+    done
+    l2_check_ignore "${dirs[@]}"
+    for d in "${L2_IGN[@]}"; do
+        dirig["k$d"]=1
+    done
+    L2_IGN=("${keep[@]}")
+    for p in "${miss[@]}"; do
+        skip=0
+        anc=$p
+        while [[ $anc == */* ]]; do
+            anc=${anc%/*}
+            [[ -z ${dirig["k$anc/"]+x} ]] || skip=1
+        done
+        (( skip == 1 )) && continue
+        l2_show "$p"
+        l2_refuse IGNORE-RULES "rule file $L2_SHOWN is in the index but a pushed tip lacks it"
+    done
+}
+
+# The sha256 of one file for the exclude baseline, in L2_H: the hex digest, "absent", "irregular" (not
+# a plain file: a link, folder or pipe is never read) or "unreadable". The installer writes the same
+# words (orca_worktree.py, _l2_exclude_hash).
+l2_fhash() {
+    local out
+    L2_H=absent
+    [[ -e $1 || -L $1 ]] || return 0
+    L2_H=irregular
+    [[ -f $1 && ! -L $1 ]] || return 0
+    L2_H=unreadable
+    out=$(/usr/bin/timeout 5 /usr/bin/sha256sum -- "$1" 2>/dev/null </dev/null) || return 0
+    out=${out%% *}
+    [[ $out =~ ^[0-9a-f]{64}$ ]] && L2_H=$out
+    return 0
+}
+
+# The exclude sources git reads besides the .gitignore files: .git/info/exclude, and the global excludes file
+# (core.excludesFile as git itself resolves it for the hook's pinned HOME, else HOME/.config/git/ignore).
+# Sets L2_XS to two lines. Nothing in a worktree keeps a worker from editing these, so the claim records them.
+l2_exclude_state() {
+    local common cfg rc
+    l2_run $'\n' rev-parse --path-format=absolute --git-common-dir
+    (( ${#L2_OUT[@]} == 1 )) && [[ ${L2_OUT[0]} == /* ]] || l2_refuse PATHS-UNKNOWN 'git failed'
+    common=${L2_OUT[0]}
+    l2_fhash "$common/info/exclude"
+    L2_XS="info-exclude $L2_H"$'\n'
+    l2_tick
+    cfg=$(l2_git config --type=path --get core.excludesFile </dev/null)
+    rc=$?
+    (( rc == 0 || rc == 1 )) || l2_gitfail "$rc"
+    [[ -n $cfg ]] || cfg=$L2_HOME/.config/git/ignore
+    [[ $cfg != *$'\n'* ]] || l2_refuse PATHS-UNKNOWN 'git failed'
+    [[ $cfg == /* ]] || cfg=$L2_WT/$cfg
+    l2_fhash "$cfg"
+    L2_XS+="excludes-file $cfg $L2_H"$'\n'
+}
+
+# P4b: the exclude sources must be as the claim recorded them for this worktree (a person edits them
+# between claims, never the session). The record is <hooks>/pre-push.launch-level.exclude-<key>, key =
+# the first 16 hex digits of the sha256 of the worktree top path. A missing record refuses.
+l2_exclude_baseline() {
+    local top key file have=
+    l2_run $'\n' rev-parse --show-toplevel
+    (( ${#L2_OUT[@]} == 1 )) && [[ ${L2_OUT[0]} == /* ]] || l2_refuse PATHS-UNKNOWN 'git failed'
+    top=${L2_OUT[0]}
+    read -r key _ < <(printf '%s' "$top" | /usr/bin/sha256sum 2>/dev/null)
+    [[ $key =~ ^[0-9a-f]{64}$ ]] || l2_refuse PATHS-UNKNOWN 'git failed'
+    file=$L2_HOOKS/pre-push.launch-level.exclude-${key:0:16}
+    [[ -f $file && ! -L $file && -O $file ]] || l2_refuse IGNORE-RULES 'no exclude baseline for this worktree'
+    IFS= read -r -N 4096 have <"$file" 2>/dev/null
+    l2_exclude_state
+    [[ $have == "$L2_XS" ]] || l2_refuse IGNORE-RULES 'the exclude files differ from the claim baseline'
+}
+
+# After the ignore decision: the rule files must be the very files that were hashed (same inode, size and
+# change time, which a swap and a restore both move), and no new rule file or exclude change may have
+# appeared. A helper that swaps a rule file only while git decides is caught here.
+l2_rule_recheck() {
+    local i p now
+    for i in "${!L2_RFILES[@]}"; do
+        p=${L2_RFILES[i]}
+        now=$(/usr/bin/stat -c '%i %s %z' -- "$p" 2>/dev/null </dev/null)
+        if [[ $now != "${L2_RSTAT[i]}" ]]; then
+            l2_show "$p"
+            l2_refuse IGNORE-RULES "rule file $L2_SHOWN changed while the hook read it"
+        fi
+    done
+    l2_rule_untracked
+    l2_rule_indexed
+    l2_exclude_baseline
+}
+
 L2_CAP=1048576   # the candidate list may hold 1 MiB, counted in bytes with one separator per path
 L2_CAND=()       # P5: the paths that a pushed commit adds
 L2_CAND_N=0      # their byte count so far
@@ -526,11 +664,17 @@ l2_candidates() {
 # with the ignored paths printed; any other status refuses. Read file-free like l2_run, which
 # cannot be used here because it treats status 1 as a failure.
 l2_ignored() {
+    l2_check_ignore "${L2_CAND[@]}"
+}
+
+# l2_check_ignore <paths...>: the paths that the rules match, in L2_IGN (a folder is given with a
+# trailing slash).
+l2_check_ignore() {
     local fd pid rc rec
     L2_IGN=()
-    (( ${#L2_CAND[@]} > 0 )) || return 0
+    (( $# > 0 )) || return 0
     l2_tick
-    exec {fd}< <(l2_git check-ignore --no-index --stdin -z < <(printf './%s\0' "${L2_CAND[@]}"))
+    exec {fd}< <(l2_git check-ignore --no-index --stdin -z < <(printf './%s\0' "$@"))
     pid=$!
     mapfile -d '' -t L2_OUT <&"$fd"
     exec {fd}<&-
@@ -602,10 +746,13 @@ l2_paths() {
     l2_grafts
     l2_objects
     l2_rule_bytes
+    l2_rule_indexed
     l2_rule_changes
     l2_rule_untracked
+    l2_exclude_baseline
     l2_candidates
     l2_ignored
+    l2_rule_recheck
     l2_allow
     return 0
 }
