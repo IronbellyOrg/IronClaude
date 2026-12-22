@@ -1,0 +1,6 @@
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+= 5 failed, 44964 passed, 91 skipped, 8 xfailed, 9 warnings in 3085.77s (0:51:25) =

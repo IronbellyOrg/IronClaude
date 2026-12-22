@@ -176,13 +176,12 @@ def test_a_no_any_severity_wording_in_tracked_primitives():
     assert not hits, "any-severity wording survives:\n" + "\n".join(hits)
 
 
-# --- (c) S1-S3 / S5 copies in the eleven-file set ---------------------------
+# --- (c) S1-S3 / S5 copies in the ten-file set ------------------------------
 
 S1_S3_FILES = (
     "src/superclaude/agents/rf-qa.md",
     "src/superclaude/agents/rf-qa-qualitative.md",
     "src/superclaude/templates/documents/agent_template_qa.md",
-    "src/superclaude/templates/documents/skill_template.md",
     "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
     "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
     "src/superclaude/rules/prompts/automated_qa_workflow_qa_prompt.md",
@@ -191,7 +190,14 @@ S1_S3_FILES = (
     "src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md",
     "src/superclaude/agents/reflect-reviewer.md",
 )
-S5_FILES = S1_S3_FILES[:6]
+S5_FILES = (
+    "src/superclaude/agents/rf-qa.md",
+    "src/superclaude/agents/rf-qa-qualitative.md",
+    "src/superclaude/templates/documents/agent_template_qa.md",
+    "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+    "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+)
+assert set(S5_FILES) <= set(S1_S3_FILES)
 
 
 @pytest.mark.parametrize("rel", S1_S3_FILES)
@@ -282,14 +288,14 @@ def _failing_rows(fixture: str) -> list[str]:
 
 def test_e_every_cap_edits_row_holds():
     rows = _rows("review_severity_cap_edits.yaml")
-    assert len(rows) == 52
+    assert len(rows) == 51
     bad = _failing_rows("review_severity_cap_edits.yaml")
     assert not bad, "cap-edits rows not applied:\n" + "\n".join(bad)
 
 
 def test_j_every_sweep_edits_row_holds():
     rows = _rows("review_severity_sweep_edits.yaml")
-    assert len(rows) == 25
+    assert len(rows) == 24
     bad = _failing_rows("review_severity_sweep_edits.yaml")
     assert not bad, "sweep-edits rows not applied:\n" + "\n".join(bad)
 
@@ -351,21 +357,6 @@ def test_f_no_old_cap_numbers_outside_implement_protocol():
     assert used == CAP_REGRESSION_ALLOW, (
         f"stale allowlist entries: {CAP_REGRESSION_ALLOW - used}"
     )
-
-
-# --- (g) shared verdict suffixes kept ---------------------------------------
-
-NO_CONDITIONAL_PASS = "Only PASS or FAIL — no conditional pass."
-
-
-@pytest.mark.parametrize(
-    "rel",
-    [
-        "src/superclaude/templates/documents/skill_template.md",
-    ],
-)
-def test_g_no_conditional_pass_kept(rel):
-    assert NO_CONDITIONAL_PASS in _read(rel)
 
 
 # --- (h) sc-implement-protocol plugin twins ---------------------------------
@@ -521,3 +512,103 @@ def test_k_zero_tolerance_only_with_a_qualifier():
     assert used == set(ZERO_TOLERANCE_ALLOW), (
         f"stale allowlist entries: {set(ZERO_TOLERANCE_ALLOW) - used}"
     )
+
+
+# --- (l) the retired skill starter is named only by explained history --------
+
+_RETIRED_NAME = "skill_template.md"
+
+# Files that carry the review-rule edit rows. They must never name the retired
+# starter, so a row that edits it can not come back. This wins over a prefix key.
+_MUST_NOT_NAME = (
+    "tests/skills/fixtures/review_severity_cap_edits.yaml",
+    "tests/skills/fixtures/review_severity_sweep_edits.yaml",
+    ".dev/review-severity-rule/cap-edits.yaml",
+    ".dev/review-severity-rule/sweep-edits.yaml",
+)
+
+# Tracked files that may still name the retired starter, and why. An exact key
+# equals the path; a key that ends in a slash is a prefix. A blank reason fails.
+_RETIRED_TEMPLATE_HISTORY = {
+    "tests/skills/test_review_severity_rule.py": (
+        "this scan names the starter as its needle and in its own notes"
+    ),
+    "tests/unit/test_cli_install.py": (
+        "the install tests name the starter to prove it is gone"
+    ),
+    "docs/developer-guide/agent-dispositions.md": (
+        "dated snapshot of the issue 572 audit; the column is stale in every row"
+    ),
+    "docs/releases/": "published release pages that record the starter as shipped",
+    "docs/testing/": "captured install output of release test runs",
+    ".dev/archive/": "archived worktree records",
+    ".dev/brainstorms/": "brainstorm records that discuss the starter",
+    ".dev/cleanup/bundle/": "cleanup audit evidence",
+    ".dev/codegraph-migration/evidence/": "migration evidence",
+    ".dev/designs/": "design research notes",
+    ".dev/estimation/dataset/": "estimation dataset rows",
+    ".dev/issuecleanup/": "open-issue review evidence",
+    ".dev/issues/": "per-issue work records",
+    ".dev/launch-level-observations/evidence/": "launch-level probe evidence",
+    ".dev/reflect/": "review run records",
+    ".dev/review-severity-rule/": (
+        "the rule's inventory and site notes (the two edit tables are excluded"
+        " by _MUST_NOT_NAME)"
+    ),
+    ".dev/tasks/": (
+        "plan and ledger records; the older and the revised stage 4 plans of"
+        " issue 552 and its stage 4 request check text inside the starter, stay"
+        " unchanged because issue 552 is closed with stage 4 held, and their"
+        " disposition is recorded in the retirement evidence of issue 1583"
+    ),
+}
+
+
+def _tracked_hits(name: str) -> list[str]:
+    """Tracked files whose text holds ``name``; git exit code 1 means no hit."""
+    proc = subprocess.run(
+        ["git", "grep", "-l", "-z", "-F", "-e", name],
+        cwd=_REPO,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode == 1:
+        return []
+    if proc.returncode != 0:
+        raise RuntimeError(f"git grep failed ({proc.returncode}): {proc.stderr}")
+    return sorted(filter(None, proc.stdout.split("\0")))
+
+
+def _history_key(path: str) -> str | None:
+    for key in _RETIRED_TEMPLATE_HISTORY:
+        if path == key or (key.endswith("/") and path.startswith(key)):
+            return key
+    return None
+
+
+def test_retired_template_names_only_in_history():
+    """Every tracked file that names the retired starter is explained by a key.
+
+    Known limits: a new plan or script inside an already keyed group, a new live
+    reference inside an exact-key file, a name built from pieces, a future
+    release page that tells readers to use the file, and an editable-only run
+    for the duplicate wheel payload are not caught.
+    """
+    problems = []
+    keys_hit = set()
+    for path in _tracked_hits(_RETIRED_NAME):
+        if path in _MUST_NOT_NAME:
+            problems.append(f"must not name the retired starter: {path}")
+            continue
+        key = _history_key(path)
+        if key is None:
+            problems.append(f"unexplained reference: {path}")
+        else:
+            keys_hit.add(key)
+    for key in _RETIRED_TEMPLATE_HISTORY:
+        if key not in keys_hit:
+            problems.append(f"stale key, no tracked hit: {key}")
+    for key, reason in _RETIRED_TEMPLATE_HISTORY.items():
+        if not reason.strip():
+            problems.append(f"blank reason for key: {key}")
+    assert not problems, "\n".join(problems)
