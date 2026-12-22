@@ -1,0 +1,42 @@
+diff --git a/src/superclaude/cli/sweep/classify.py b/src/superclaude/cli/sweep/classify.py
+index 46e043ec4..c66ce829e 100644
+--- a/src/superclaude/cli/sweep/classify.py
++++ b/src/superclaude/cli/sweep/classify.py
+@@ -131,6 +131,8 @@ _STATUS_OUTCOME = {
+     "failed": "failed",
+     "blocked": "failed",
+ }
++# WC-4: a succeeded contract may leave these two keys out; every other status writes all seven.
++_OPTIONAL_ON_SUCCESS = ("blocked_question", "reason")
+ # WC-5: after an authorized commit is refused or fails, the worker reports Orca ``failed``
+ # with ``worker_status: succeeded`` and starts its done message with this sentence.
+ _COMMIT_NOT_MADE = "worker_status: succeeded; commit not made"
+@@ -143,7 +145,9 @@ def contract_problems(
+ 
+     The reasons name only fixed words (a WC-4 key, a worker_status word, an Orca outcome),
+     never text copied from the contract file. A key counts as present even when its value is
+-    empty. ``keys_present`` None means the record was not built by the contract reader (the
++    empty. ``blocked_question`` and ``reason`` may be absent on a ``succeeded`` contract only
++    (WC-4); every other status, and an unknown or absent status word, needs all seven keys.
++    ``keys_present`` None means the record was not built by the contract reader (the
+     reader always sets it), so there is nothing to validate and the result is ``()``.
+     Outcome evidence that is unavailable (no Orca row, no settled outcome, no done message)
+     never raises a flag.
+@@ -151,10 +155,15 @@ def contract_problems(
+     if contract.keys_present is None:
+         return ()
+     problems: list[str] = []
+-    missing = [k for k in WC4_KEYS if k not in contract.keys_present]
++    status = contract.worker_status
++    missing = [
++        k
++        for k in WC4_KEYS
++        if k not in contract.keys_present
++        and not (status == "succeeded" and k in _OPTIONAL_ON_SUCCESS)
++    ]
+     if missing:
+         problems.append("missing keys " + ", ".join(missing))
+-    status = contract.worker_status
+     if status not in _STATUS_OUTCOME:
+         problems.append("worker_status is not one of " + ", ".join(_STATUS_OUTCOME))
+         return tuple(problems)

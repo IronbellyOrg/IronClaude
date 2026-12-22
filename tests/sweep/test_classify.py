@@ -964,15 +964,33 @@ def checked(status, question="q", **kw) -> ContractRecord:
     return contract(status, blocked_question=question, **kw)
 
 
+OPTIONAL_ON_SUCCESS = ("blocked_question", "reason")
+
+
+def _keys_without(*keys):
+    return tuple(sorted(set(WC4_KEYS) - set(keys)))
+
+
 def _missing_key_cases():
+    # WC-4: a succeeded contract may omit blocked_question and reason, so only the other five
+    # keys are flagged there; every other status word needs all seven.
     for key in WC4_KEYS:
-        present = tuple(sorted(set(WC4_KEYS) - {key}))
+        if key in OPTIONAL_ON_SUCCESS:
+            continue
         yield pytest.param(
-            checked("succeeded", keys_present=present),
+            checked("succeeded", keys_present=_keys_without(key)),
             None,
             f"missing keys {key}",
             id=f"missing-{key}",
         )
+    for status in ("partial", "failed", "blocked"):
+        for key in OPTIONAL_ON_SUCCESS:
+            yield pytest.param(
+                checked(status, keys_present=_keys_without(key)),
+                None,
+                f"missing keys {key}",
+                id=f"{status}-missing-{key}",
+            )
 
 
 @pytest.mark.parametrize(
@@ -993,6 +1011,34 @@ def _missing_key_cases():
             orca(outcome="succeeded"),
             None,
             id="ok-empty-conditional-values",
+        ),
+        # WC-4: a succeeded contract may leave reason and blocked_question out
+        pytest.param(
+            checked("succeeded", reason=None, keys_present=_keys_without("reason")),
+            orca(outcome="succeeded"),
+            None,
+            id="ok-succeeded-without-reason",
+        ),
+        pytest.param(
+            checked(
+                "succeeded",
+                question=None,
+                keys_present=_keys_without("blocked_question"),
+            ),
+            orca(outcome="succeeded"),
+            None,
+            id="ok-succeeded-without-blocked-question",
+        ),
+        pytest.param(
+            checked(
+                "succeeded",
+                question=None,
+                reason=None,
+                keys_present=_keys_without(*OPTIONAL_ON_SUCCESS),
+            ),
+            orca(outcome="succeeded"),
+            None,
+            id="ok-succeeded-without-either",
         ),
         # WC-5 exception: an authorized commit was refused after a succeeded run
         pytest.param(
@@ -1034,6 +1080,20 @@ def _missing_key_cases():
         ),
         pytest.param(
             checked("Succeeded"), None, "worker_status is not one of", id="status-case"
+        ),
+        # flagged: the two optional keys are optional on succeeded only, so an absent or
+        # unknown status word still needs reason
+        pytest.param(
+            checked(None, keys_present=_keys_without("reason")),
+            None,
+            "missing keys reason",
+            id="none-status-without-reason",
+        ),
+        pytest.param(
+            checked("running", keys_present=_keys_without("reason")),
+            None,
+            "missing keys reason",
+            id="running-status-without-reason",
         ),
         # flagged: blocked without a question (empty, whitespace, absent)
         pytest.param(
