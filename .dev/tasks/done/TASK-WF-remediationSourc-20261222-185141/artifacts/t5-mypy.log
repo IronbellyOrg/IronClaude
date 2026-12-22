@@ -1,0 +1,2 @@
+src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py:674: error: Returning Any from function declared to return "int"  [no-any-return]
+Found 1 error in 1 file (checked 1 source file)
