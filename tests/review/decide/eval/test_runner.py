@@ -1034,6 +1034,30 @@ def test_a_finished_call_is_not_accepted_for_inputs_it_never_saw(env, capsys):
     )  # a finished call is never relaunched either
 
 
+def test_a_call_stays_open_until_its_unit_is_finalized(env, monkeypatch):
+    """A stop between the attempt's `complete.json` and the unit's completion record must not
+    look like a closed call: scoring stays blocked, and the rerun closes it without a call."""
+    env.build(arms=[T1B], n_cases=1, repeats=1, proxy_slots=1)
+
+    def stop(self, unit, rec):
+        raise RuntimeError("the machine stopped at the start of finalization")
+
+    real = runner_supervisor.Supervisor._finalize
+    monkeypatch.setattr(runner_supervisor.Supervisor, "_finalize", stop)
+    try:
+        env.run()
+    except RuntimeError:
+        pass
+    launched = len(env.fakes.calls)
+    assert [e["state"] for e in entries(env)] == ["running"]
+    with pytest.raises(SystemExit) as stopped:  # E-CALLS-OPEN
+        score.assert_no_open_calls(env.root, env.state()["freeze_root"])
+    assert stopped.value.code == 1
+    monkeypatch.setattr(runner_supervisor.Supervisor, "_finalize", real)
+    assert env.run() == 0 and len(env.fakes.calls) == launched
+    assert [e["state"] for e in entries(env)] == ["complete-valid"]
+
+
 def test_a_recovered_attempt_is_finalized_only_for_the_inputs_it_saw(env, capsys):
     """A run stopped after an attempt's `complete.json` but before the unit's own completion
     record is finished from the attempt, and only when the saved inputs still match."""

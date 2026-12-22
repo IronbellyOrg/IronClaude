@@ -496,11 +496,17 @@ class Supervisor:
             self._check_inputs(unit)
             if rec["valid"] or not rec["retryable"] or n >= MAX_ATTEMPTS:
                 return self._finalize(unit, rec)
+            self.set_state(
+                unit.key, n, "complete-invalid"
+            )  # this attempt is closed: retried
             self.deps.sleep(RETRY_DELAYS[n - 1])
         while True:
             rec = self._attempt(unit, attempt)
             if rec["valid"] or not rec["retryable"] or attempt >= MAX_ATTEMPTS:
                 break
+            self.set_state(
+                unit.key, attempt, "complete-invalid"
+            )  # closed: a retry follows
             self.departure(
                 f"{rec['call_id']}: infrastructure fault ({'; '.join(rec['reasons'])}); "
                 f"retry in {RETRY_DELAYS[attempt - 1]} s with identical inputs"
@@ -706,8 +712,9 @@ class Supervisor:
             "proxy_slot": slot,
             "outputs": self._outputs(unit, adir),
         }
+        # The state stays `running` (open, it blocks scoring) until `_finalize` has written the
+        # unit's completion record; a stop in between must not look like a closed call.
         write_json_atomic(adir / "complete.json", rec)
-        self.set_state(unit.key, n, "complete-valid" if valid else "complete-invalid")
         self.log(f"end {call_id} {'valid' if valid else 'INVALID ' + ','.join(rules)}")
         return rec
 
@@ -745,6 +752,7 @@ class Supervisor:
         }
         record["outputs"] = self._outputs(unit)
         write_json_atomic(unit.completion, record)
+        self._sync(unit, record)  # only now does the call stop blocking scoring
         return self._outcome(unit, record)
 
     # ------------------------------------------------------------ several units

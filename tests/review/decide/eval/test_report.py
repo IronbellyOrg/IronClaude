@@ -171,6 +171,18 @@ def test_writes_the_report_each_summary_and_the_public_report(scored):
     assert not (committed / "report.md").exists()
 
 
+def test_a_symlink_planted_at_a_report_path_is_replaced_not_followed(scored, tmp_path):
+    study, committed, _, _ = scored
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("untouched", encoding="utf-8")
+    (committed / "report-public.md").symlink_to(target)
+    (study / "report.md.tmp").symlink_to(target)  # a planted temporary name too
+    report.render_study(study, committed)
+    assert target.read_text(encoding="utf-8") == "untouched"
+    for planted in (committed / "report-public.md", study / "report.md"):
+        assert planted.is_file() and not planted.is_symlink()
+
+
 # ---------------------------------------------------------------- the limits text (AC-A-18)
 
 

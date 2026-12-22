@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -463,8 +464,15 @@ def render_summary(
 
 
 def _write(path: Path, text: str) -> None:
+    """Write a new file and rename it over `path`: a symlink planted at `path` (the committed
+    study folder is checkout content) is replaced, never followed to its target."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(text.encode("utf-8"))
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.unlink(missing_ok=True)  # removes a planted link itself, not what it points at
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(text.encode("utf-8"))
+    os.replace(tmp, path)
 
 
 def render_study(study: Path, public_dir: Path | None = None) -> list[Path]:
