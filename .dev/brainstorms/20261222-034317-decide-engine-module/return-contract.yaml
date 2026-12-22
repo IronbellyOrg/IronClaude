@@ -1,0 +1,26 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261222-034317-decide-engine-module/seed-brief.md
+merged_output_path: .dev/brainstorms/20261222-034317-decide-engine-module/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261222-034317-decide-engine-module/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "INV-024 (HIGH, unaddressed invariant): the issue's old allowed-file list is superseded by a reconciled list; no owner approval of the new list is recorded; carried as an accepted risk in the merged spec (sections 4 and 10)"
+telemetry:
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  blind: true
+  depth: standard
+  adversarial_status: partial
+  base_variant: variant-B
+  notes: "Convergence 40 of 40 diff points (36 unanimous, 4 majority); gate BLOCKED_BY_INVARIANTS by INV-024; 30 of 30 planned merge changes applied; scoring validator gate exit 0"

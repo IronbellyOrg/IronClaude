@@ -15,6 +15,7 @@ import pytest
 from test_review_cli import A_S1, A_S3, SEEDED, finding, report
 
 from superclaude.cli.review import cluster as cl
+from superclaude.cli.review import findings_v2 as v2
 
 SNAP = ["src/a.py", "src/b.py", "plan.md", "spec.md"]
 MODULE = Path(cl.__file__)
@@ -291,6 +292,88 @@ def test_finding_without_citations_has_no_primary_and_stays_alone():
     )
     assert len(out["clusters"]) == 2
     assert out["clusters"][0]["members"][0]["primary_citation"] is None
+
+
+def _decide(fid, cits, refs=("REQ-1",)):
+    if cits is None:  # an anchor-only finding
+        return {
+            "id": fid,
+            "severity": "MAJOR",
+            "blocking": True,
+            "category": "other",
+            "anchor": "an anchor quote of enough length",
+            "claim": "x",
+            "refs": list(refs),
+            "lens": "decide",
+        }
+    return fnd(fid, *cits, refs=refs, lens="decide")
+
+
+@pytest.mark.parametrize(
+    "cits, index, has_fp",
+    [
+        pytest.param(
+            [cit("src/a.py", 10, role="source"), cit("spec.md", 1, role="spec")],
+            0,
+            True,
+            id="resolved-first",
+        ),
+        pytest.param(
+            [cit("src/gone.py", 10, role="source"), cit("spec.md", 1, role="spec")],
+            0,
+            False,
+            id="unresolved-first",
+        ),
+        pytest.param(None, None, False, id="anchor-only"),
+    ],
+)
+def test_decide_finding_uses_first_citation_as_primary(cits, index, has_fp):
+    """Characterization: passes before and after the decide lens is accepted; no PRIMARY_ROLES entry is needed."""
+    assert "decide" not in cl.PRIMARY_ROLES
+    view = cl.annotate(_decide("A", cits), set(SNAP))
+    if index is None:
+        assert view["primary_citation"] is None
+    else:
+        assert view["primary_citation"]["index"] == index
+    assert bool(view["fp"]) is has_fp
+    assert (view["fp"] is None) is (not has_fp)
+    out = cl.cluster_v2(
+        [
+            rec("r1", 1, fnd("A", cit("src/a.py", 10), refs=["REQ-1"], lens="decide")),
+            rec("r2", 2, fnd("B", cit("src/a.py", 12), refs=["REQ-1"], lens="decide")),
+        ],
+        SNAP,
+    )
+    assert ids(out) == [[("r1", "A"), ("r2", "B")]]
+
+
+def _v2_text(*lines):
+    body = "\n".join(json.dumps(x) for x in lines)
+    return f"review: 1 of 1\n\n## Findings block\n\n```findings-v2\n{body}\n```\n"
+
+
+def test_parsed_decide_block_clusters_by_first_citation():
+    lines = [
+        _decide("A", [cit("src/a.py", 10)]),
+        _decide("B", [cit("src/gone.py", 10), cit("src/a.py", 10)]),
+        _decide("C", None),
+    ]
+    parsed = v2.parse_block(_v2_text(*lines))
+    assert parsed["state"] == "complete", parsed["errors"]
+    views = {f["id"]: cl.annotate(f, set(SNAP)) for f in parsed["findings"]}
+    assert views["A"]["primary_citation"]["index"] == 0 and views["A"]["fp"]
+    assert views["B"]["primary_citation"]["index"] == 0 and views["B"]["fp"] is None
+    assert views["C"]["primary_citation"] is None and views["C"]["fp"] is None
+    # a block lens over lines that carry no lens of their own clusters the same way
+    bare = [{k: v for k, v in f.items() if k != "lens"} for f in lines]
+    inherited = v2.parse_block(_v2_text(*bare), lens="decide")
+    assert inherited["state"] == "complete", inherited["errors"]
+
+    def shape(block):
+        out = cl.cluster_v2([("r1", 1, block, None)], SNAP)
+        return [(m["id"], m["fp"]) for c in out["clusters"] for m in c["members"]]
+
+    assert shape(inherited) == shape(parsed)
 
 
 # ------------------------------------------------------------ cluster_agreement, support, representative
