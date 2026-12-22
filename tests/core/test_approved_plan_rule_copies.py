@@ -146,8 +146,8 @@ def test_an_official_spec_is_copied_into_the_issue_folder_and_the_status_read_is
     call rules must allow the read-only status read of claim Wave 4."""
     claim = _SRC / "skills/sc-issue-protocol/refs/claim.md"
     skill = _SRC / "skills/sc-issue-protocol/SKILL.md"
-    assert "copies that file into `<D>/spec-evidence/`" in _read(claim), claim.name
-    assert ".dev/issues/<N>/spec-evidence/" in _read(_GUIDE), (
+    assert "`cp -- <path> <D>/design-spec.md`" in _read(claim), claim.name
+    assert "copies it to `.dev/issues/<N>/design-spec.md`" in _read(_GUIDE), (
         "start-rule block of the guide"
     )
     text = _read(skill)
@@ -169,10 +169,33 @@ def test_a_chain_without_design_carries_the_criteria_into_the_spec_copy():
     }
     for row in ("R6", "R13"):
         assert "the criteria carry rule of `refs/chains.md`" in rows[row], row
-        assert "spec-evidence/" in rows[row], row
+        assert "the copy at `.dev/issues/<N>/design-spec.md`" in rows[row], row
     assert "the summary path as its one source file" in rows["R8"]
-    assert "gets the same append on the copy in `<D>/spec-evidence/`" in claim
-    assert "takes the same append on the copy of that spec" in chains
+    assert (
+        "gets the same append on the copy of Wave 4, `.dev/issues/<N>/design-spec.md`"
+        in claim
+    )
+    assert (
+        "takes the same append on the copy of that spec at `.dev/issues/<N>/design-spec.md`"
+        in chains
+    )
     assert _read(_GUIDE) == _read(
         _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
+    )
+
+
+def test_an_official_spec_must_be_a_regular_file_inside_the_checkout():
+    """Review of PR 1601 (Codex security, Augment): the copy must refuse a symlink and any path
+    that leaves the checkout, in the claim worker's job and in the guide's definition."""
+    claim = _normalised(_read(_SRC / "skills/sc-issue-protocol/refs/claim.md"))
+    for phrase in (
+        "`test -f <path>`",
+        "`test ! -L <path>`",
+        "`realpath <path>` equals the checkout root, a slash and `<path>`",
+        "refuses a symlink in any part of the path and a `..` escape",
+    ):
+        assert phrase in claim, phrase
+    assert (
+        "a regular file whose real path is inside the checkout (never a symlink)"
+        in _read(_GUIDE)
     )

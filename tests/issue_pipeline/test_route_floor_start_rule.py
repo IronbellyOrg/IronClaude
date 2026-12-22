@@ -426,3 +426,43 @@ def test_every_claim_reachable_fact_matches_a_guide_row():
     assert match_row("bug", None, None, "none") == "R14"
     result = judge(summary("bug", None, None, "official-spec"), WORKFLOW, IMPLEMENT)
     assert (result.floor, result.reason) == ("not-applicable", "bug")
+
+
+# --- the official-spec chain (rows R6 and R13; review of PR 1601) -----------------------
+
+_SCRIPT = "~/.claude/skills/sc-issue-protocol/scripts/issue_criteria.py"
+
+
+def _official_spec_chain(target: str):
+    append = (
+        f"uv run --no-project python {_SCRIPT} append "
+        f"--criteria .dev/issues/1101/criteria.md --to '{target}'"
+    )
+    return judge(
+        summary("feature", "complex", None, "official-spec"),
+        append,
+        "/sc:workflow .dev/issues/1101/design-spec.md --depth deep --handoff none",
+        IMPLEMENT,
+    )
+
+
+def test_the_official_spec_copy_is_an_allowed_design_file_for_the_append_step():
+    """The claim copies an official spec to ``.dev/issues/<N>/design-spec.md``; the append of
+    the criteria block on it passes the parser, so the chain is not rewritten to the default."""
+    result = _official_spec_chain(".dev/issues/1101/design-spec.md")
+    assert (result.floor, result.reason, result.problems) == (
+        "not-applicable",
+        "evidence",
+        (),
+    )
+
+
+def test_an_append_on_another_copy_path_stays_a_refused_shell_step():
+    """The allowlist is closed: a copy under ``spec-evidence/`` is a shell step, so the claim
+    text must never name it."""
+    result = _official_spec_chain(".dev/issues/1101/spec-evidence/design-spec.md")
+    assert (result.floor, result.reason) == ("violated", rf.SHELL_STEP)
+    claim = (ROOT / "src/superclaude/skills/sc-issue-protocol/refs/claim.md").read_text(
+        encoding="utf-8"
+    )
+    assert "spec-evidence" not in claim
