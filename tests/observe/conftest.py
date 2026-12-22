@@ -49,6 +49,16 @@ def _subprocess_guard(request, monkeypatch):
     monkeypatch.setattr(subprocess, "run", refuse)
 
 
+@pytest.fixture(autouse=True)
+def _state_home(tmp_path, monkeypatch):
+    """Keep the creation markers of Coordinator ledgers (issue 1558) out of the real state home.
+
+    ``test_decision_adapter.py`` writes ``Coordinator.jsonl`` through the real writer. The folder
+    is not created until something writes.
+    """
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state-home"))
+
+
 # -- fake clock ---------------------------------------------------------------------------
 
 

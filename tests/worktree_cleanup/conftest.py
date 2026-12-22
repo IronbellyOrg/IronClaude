@@ -38,6 +38,16 @@ def wc():
 
 
 @pytest.fixture(autouse=True)
+def _state_home(tmp_path, monkeypatch):
+    """Keep the creation markers of Coordinator ledgers (issue 1558) out of the real state home.
+
+    The retire-copy tests write ``Coordinator.jsonl`` through the real writer, also in a child
+    process that inherits this environment. The folder is not created until something writes.
+    """
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state-home"))
+
+
+@pytest.fixture(autouse=True)
 def git_identity(monkeypatch):
     """The evidence commit needs an identity; the throwaway one never leaves the tests.
 

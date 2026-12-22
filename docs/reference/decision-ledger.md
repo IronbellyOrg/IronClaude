@@ -128,6 +128,8 @@ A reader handles `v` up to the highest it knows. A line with a higher `v` is not
 
 Damage rule: lines that cannot be read in some other source do not stop an answer. It exits 3 and appends nothing when the `asked` line of the named ask cannot be read, when a whole source cannot be read, or, for a record that names no code, when any damage could hide a second open entry.
 
+`superclaude asks outstanding` reads a never-created Coordinator ledger as empty and fails with `missing_source` only for one that was deleted; its tokens are listed in the [user guide](../user-guide/cli-groups.md).
+
 `superclaude asks decided <ask id> --pipeline quick|standard|deep --config <name> --attempt <id> [--answer-file <path>] [--status succeeded|failed|cancelled|timed_out] [--tokens N] [--seconds S] [--result-ref <path>]` appends one `decided` annotation to `Coordinator.jsonl` and prints the same JSON object. Exit `0` is applied or a duplicate of a line already there, `2` is refused (no `decided` line is written), `3` is a failure. It uses the tokens above (`unmatched` means no ask has that ask id) and one more:
 
 | Exit | Token | Meaning |

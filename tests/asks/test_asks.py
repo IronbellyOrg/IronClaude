@@ -1570,6 +1570,7 @@ def test_the_asks_group_has_the_relay_retire_status_check_repair_retire_copy_out
         "retire-copy",
         "outstanding",
         "answer",
+        "create-ledger",
         "decided",
     }
 
@@ -1587,6 +1588,7 @@ def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names()
     assert names == [
         "answer",
         "check",
+        "create-ledger",
         "decided",
         "net-status",
         "outstanding",
