@@ -74,13 +74,17 @@ def _blank(tasklist) -> None:
     )
 
 
-def _strict_git(monkeypatch, top, calls) -> None:
-    """Recording fake of ``_git``: unlike ``patch_git`` it fails on any branch but trunk."""
+_SHOW = ("show", "origin/HEAD:.github/branch-roles.conf")
+
+
+def _strict_git(monkeypatch, roles_text, calls, merge_base=_FAKE_BASE) -> None:
+    """Recording fake of ``_git``: roles come from ``origin/HEAD`` only, and any other call fails."""
     answers = {
-        ("rev-parse", "--show-toplevel"): top,
         ("rev-parse", "HEAD"): _FAKE_HEAD,
-        ("merge-base", "HEAD", "trunk"): _FAKE_BASE,
+        ("merge-base", "HEAD", "trunk"): merge_base,
     }
+    if roles_text is not None:
+        answers[_SHOW] = roles_text
 
     def fake(cwd, *args):
         calls.append(args)
@@ -91,99 +95,106 @@ def _strict_git(monkeypatch, top, calls) -> None:
     monkeypatch.setattr(config_mod, "_git", fake)
 
 
-def _repo(tmp_path, roles_text=None) -> str:
-    (tmp_path / ".github").mkdir()
-    if roles_text is not None:
-        (tmp_path / ".github/branch-roles.conf").write_text(roles_text)
-    return str(tmp_path)
-
-
-def test_merge_base_fallback(temp_tasklist, monkeypatch, tmp_path) -> None:
+def test_merge_base_fallback(temp_tasklist, monkeypatch) -> None:
     """No --base AND no frontmatter start_commit -> merge-base of the development role."""
     calls: list = []
-    _strict_git(monkeypatch, _repo(tmp_path, _ROLES), calls)
+    _strict_git(monkeypatch, _ROLES, calls)
     _blank(temp_tasklist)
     assert _config(temp_tasklist).base == _FAKE_BASE  # via the merge-base fake
     assert ("merge-base", "HEAD", "trunk") in calls  # the configured branch
 
 
-def test_default_base_follows_roles_in_a_real_repository(tmp_path, monkeypatch) -> None:
-    """Fails with a fixed ``integration`` default: this repository has only ``trunk``."""
+@pytest.mark.parametrize(
+    "feature_roles",
+    [_ROLES, "[roles]\n\tdevelopment = HEAD\n", "[roles]\n\tdevelopment = feature\n"],
+    ids=["same-roles", "audited-branch-says-HEAD", "audited-branch-names-itself"],
+)
+def test_default_base_comes_from_the_remote_default_branch(
+    tmp_path, monkeypatch, feature_roles
+) -> None:
+    """The branch being audited cannot choose the default base: trunk's roles file decides."""
     for var in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     root = tmp_path / "repo"
     (root / ".github").mkdir(parents=True)
-    (root / ".github/branch-roles.conf").write_text(_ROLES)
+    roles_file = root / ".github/branch-roles.conf"
+    roles_file.write_text(_ROLES)
     ident = "-c user.name=t -c user.email=t@t -c commit.gpgsign=false".split()
 
     def git(*args):
         cmd = ["git", "-C", str(root), *ident, *args]
         return subprocess.run(cmd, capture_output=True, text=True)
 
+    def run(*args):
+        assert git(*args).returncode == 0, args
+
     for args in (("init", "-b", "trunk"), ("add", "."), ("commit", "-m", "init")):
-        assert git(*args).returncode == 0
-    assert git("rev-parse", "--verify", "--quiet", "refs/heads/integration").returncode
+        run(*args)
+    trunk = git("rev-parse", "HEAD").stdout.strip()
+    run("update-ref", "refs/remotes/origin/trunk", trunk)
+    run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+    run("switch", "-c", "feature")
+    roles_file.write_text(feature_roles)
+    (root / "change.txt").write_text("change\n")
+    run("add", ".")
+    run("commit", "-m", "feature work")
     tasklist = root / "tasks" / "deep" / "TASK-REAL-0001.md"
     tasklist.parent.mkdir(parents=True)
     tasklist.write_text(
         '---\nid: "TASK-REAL-0001"\ntitle: "real"\nstart_commit: ""\nspec_path: ""\n---\n'
     )
-    seen, real = [], config_mod._git
-    monkeypatch.setattr(
-        config_mod, "_git", lambda cwd, *a: seen.append(a) or real(cwd, *a)
-    )
-    assert _config(tasklist).base == git("rev-parse", "HEAD").stdout.strip()
-    assert ("merge-base", "HEAD", "trunk") in seen
+    base = _config(tasklist).base
+    assert base == trunk != git("rev-parse", "HEAD").stdout.strip()
 
 
 @pytest.mark.parametrize(
-    "top, roles_text",
-    [("repo", None), ("repo", "# no section\n"), ("", None), (".", None)],
-    ids=["no-file", "no-roles-section", "empty-top-level", "relative-top-level"],
+    "roles_text",
+    [None, "# no section\n", "[roles]\n\tdevelopment = HEAD\n"],
+    ids=["no-origin-head-file", "no-roles-section", "development-is-HEAD"],
 )
 def test_unresolvable_default_is_base_unresolved(
-    temp_tasklist, monkeypatch, tmp_path, top, roles_text
+    temp_tasklist, monkeypatch, roles_text
 ) -> None:
-    root = _repo(tmp_path, roles_text)
-    _strict_git(monkeypatch, root if top == "repo" else top, [])
-    read, real = [], config_mod.roles
-    monkeypatch.setattr(
-        config_mod, "roles", lambda *a, **k: read.append(a) or real(*a, **k)
-    )
+    _strict_git(monkeypatch, roles_text, [])
     _blank(temp_tasklist)
     with pytest.raises(ValueError, match="^base-unresolved:") as err:
         _config(temp_tasklist)
     assert "--base" in str(err.value) and "start_commit" in str(err.value)
-    # A bad top level never reads the live repository's roles file.
-    assert bool(read) == (top == "repo") and (
-        "branch-roles.conf" in str(err.value)
-    ) == (top == "repo")
+
+
+def test_role_that_resolves_to_the_audited_commit_is_refused(
+    temp_tasklist, monkeypatch
+) -> None:
+    _strict_git(monkeypatch, _ROLES, [], merge_base=_FAKE_HEAD)
+    _blank(temp_tasklist)
+    with pytest.raises(ValueError, match="^base-unresolved:.*audited commit"):
+        _config(temp_tasklist)
 
 
 def test_explicit_base_and_start_commit_need_no_roles_file(
-    temp_tasklist, monkeypatch, tmp_path
+    temp_tasklist, monkeypatch
 ) -> None:
     """--base and start_commit win with no roles file: only ``rev-parse HEAD`` may run."""
     calls: list = []
-    _strict_git(monkeypatch, _repo(tmp_path), calls)
+    _strict_git(monkeypatch, None, calls)
     assert _config(temp_tasklist, base_override=_EXPLICIT).base == _EXPLICIT
     assert _config(temp_tasklist).base == _FAKE_BASE  # start_commit from the tasklist
     assert set(calls) == {("rev-parse", "HEAD")}
 
 
 def test_caller_base_branch_beats_the_development_role(
-    temp_tasklist, monkeypatch, tmp_path
+    temp_tasklist, monkeypatch
 ) -> None:
     """A caller-supplied ``base_branch`` wins over the roles file (which names trunk)."""
     calls: list = []
-    _strict_git(monkeypatch, _repo(tmp_path, _ROLES), calls)
+    _strict_git(monkeypatch, _ROLES, calls)
     _blank(temp_tasklist)
     with pytest.raises(ValueError, match="'elsewhere' did not resolve"):
         _config(temp_tasklist, base_branch="elsewhere")
     assert ("merge-base", "HEAD", "elsewhere") in calls
-    assert ("rev-parse", "--show-toplevel") not in calls  # the role was never read
+    assert _SHOW not in calls  # the role was never read
 
 
 def test_diff_arg_is_single_ref_no_range(temp_tasklist, patch_git) -> None:

@@ -255,17 +255,13 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
         f'start_commit: "{_FAKE_BASE}"', 'start_commit: ""'
     )
     temp_tasklist.write_text(text, encoding="utf-8")
-    # The default branch is the development role of this repository root's roles file.
-    root = temp_tasklist.parent
-    (root / ".github").mkdir()
-    (root / ".github/branch-roles.conf").write_text(
-        "[roles]\n\tdevelopment = integration\n"
-    )
+    # The default branch is the development role of the roles file committed on origin/HEAD.
+    roles_text = "[roles]\n\tdevelopment = integration\n"
 
     # ---- master-only path: resolution unchanged, exactly ONE merge-base call ----
     def _fake_git_master(cwd, *args):
-        if args == ("rev-parse", "--show-toplevel"):
-            return str(root)
+        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+            return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":
@@ -276,21 +272,21 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
     monkeypatch.setattr(config_mod, "_git", mock)
     config = resolve_config(str(temp_tasklist), depth="standard", model="test-model")
     assert config.base == _FAKE_BASE
-    # Count merge-base SPECIFICALLY (the same mock also records rev-parse HEAD and
-    # rev-parse --show-toplevel, so total call_count == 3). Proves no EXTRA merge-base git call was added vs
-    # pre-fix. The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
+    # Count merge-base SPECIFICALLY (the same mock also records show and two rev-parse
+    # HEAD calls, so total call_count == 4). Proves no EXTRA merge-base git call was added.
+    # The fake is invoked as _git(cwd, *args) so "merge-base" is in c.args.
     merge_base_calls = [c for c in mock.call_args_list if "merge-base" in c.args]
     assert len(merge_base_calls) == 1
     assert (
         merge_base_calls[0].args[-1] == "integration"
     )  # the roles file's development value
-    # Exactly THREE git calls: merge-base, rev-parse HEAD, rev-parse --show-toplevel.
-    assert mock.call_count == 3
+    # Exactly FOUR git calls: show, merge-base, rev-parse HEAD (twice).
+    assert mock.call_count == 4
 
     # ---- main-only path: master doesn't exist -> actionable base-unresolved ----
     def _fake_git_main_only(cwd, *args):
-        if args == ("rev-parse", "--show-toplevel"):
-            return str(root)
+        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+            return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
         if args and args[0] == "merge-base":

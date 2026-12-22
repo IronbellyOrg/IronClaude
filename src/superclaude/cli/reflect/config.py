@@ -11,16 +11,17 @@ Isolation guardrails:
 
 FR-3 input derivation, FR-4 pinned output dir + ``.claude`` STOP, G1 max_turns
 default (Open Question OQ6), OQ1 base-branch default: the development role of
-``.github/branch-roles.conf``, read at call time.
+``.github/branch-roles.conf`` as committed on ``origin/HEAD``, read at call time.
 """
 
 from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
-from superclaude.cli.branch_roles import roles
+from superclaude.cli.branch_roles import ROLES_FILE, roles
 from superclaude.cli.pipeline.frontmatter import extract_frontmatter
 
 from .models import ReflectConfig
@@ -76,15 +77,27 @@ def _git(cwd: Path, *args: str) -> str:
 
 
 def _development_branch(cwd: Path) -> str:
-    """Read the development role of the repository that holds ``cwd``, at call time.
+    """Read the development role from the remote's default branch, at call time.
 
-    The top level must be a non-empty absolute path: ``roles`` would otherwise read
-    a relative ``.github/branch-roles.conf`` of the caller's own directory.
+    The roles file is read from ``origin/HEAD``, never from the working tree: the
+    branch being audited could set ``development = HEAD`` and make the default
+    diff empty. A role named ``HEAD`` is refused as well.
     """
-    top = _git(cwd, "rev-parse", "--show-toplevel")
-    if not top or not Path(top).is_absolute():
-        raise ValueError(f"repository top level is not an absolute path: {top!r}")
-    return roles(Path(top), "development")["development"]
+    try:
+        text = _git(cwd, "show", f"origin/HEAD:{ROLES_FILE}")
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(
+            f"{ROLES_FILE} cannot be read from origin/HEAD ({exc}); "
+            "run git remote set-head origin --auto"
+        ) from exc
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / ROLES_FILE
+        target.parent.mkdir(parents=True)
+        target.write_text(text + "\n", encoding="utf-8")
+        branch = roles(Path(tmp), "development")["development"]
+    if branch.casefold() == "head":
+        raise ValueError("the development role is HEAD, the audited commit")
+    return branch
 
 
 def _resolve_base(
@@ -99,7 +112,9 @@ def _resolve_base(
     ``git merge-base HEAD <branch>`` -> else raise a ``ValueError`` whose
     message begins ``base-unresolved:`` and carries the ``--base`` /
     ``start_commit`` remediation. ``<branch>`` is the caller's ``base_branch``,
-    else the development role of ``.github/branch-roles.conf`` (no fallback).
+    else the development role of ``.github/branch-roles.conf`` as committed on
+    ``origin/HEAD`` (no fallback). A role-derived base equal to the audited commit
+    is refused: it would make the audit diff empty.
 
     The ``base_override`` value is stored VERBATIM as a SINGLE ref: no ``..``
     range parsing/splitting is performed (F3 de-range invariant, FR-6). The
@@ -118,12 +133,19 @@ def _resolve_base(
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
     try:
-        return _git(cwd, "merge-base", "HEAD", branch)
+        base = _git(cwd, "merge-base", "HEAD", branch)
+        head = _git(cwd, "rev-parse", "HEAD")
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(
             f"base-unresolved: {branch!r} did not resolve; "
             "pass --base <ref> or set frontmatter start_commit"
         ) from exc
+    if not base_branch and base == head:
+        raise ValueError(
+            f"base-unresolved: the development role {branch!r} resolves to the "
+            "audited commit; pass --base <ref> or set frontmatter start_commit"
+        )
+    return base
 
 
 def _audit_tree_dirty(git_cwd: Path, base: str) -> bool:
@@ -296,7 +318,7 @@ def resolve_config(
         promote / allow_single_vendor / tmux / dry_run / print_command /
         resume: wrapper-side flags threaded through to the runner.
         base_branch: base for ``git merge-base`` fallback (default: the development
-            role of ``.github/branch-roles.conf``, read at call time).
+            role of ``.github/branch-roles.conf`` on ``origin/HEAD``, read at call time).
         transport: Tier-2 worker transport (``openai_compat`` or ``stub``).
         reviewers: Tier-2 reviewer slots; ``1`` is preserved as the negative
             witness, otherwise values are clamped to ``[2,4]``.
