@@ -813,6 +813,8 @@ def _ledger_state(source: Path) -> str | None:
     (``missing_source``), so the outstanding view keeps failing for it.
     """
     present = os.path.lexists(source)
+    if present and not source.is_file():  # a directory or a special file is no ledger
+        raise _Stop(3, "not_a_regular_file", str(source))
     marked = decision_store.was_created(source)
     if present and marked:
         return "exists"
@@ -876,7 +878,9 @@ def create_ledger_command() -> None:
     exists (nothing to do); the line names the ledger and its creation marker. Exit 2:
     not_coordinator_checkout. Exit 3: missing_source (the ledger was created and then deleted; it
     is never recreated; the line's detail is the path of its creation marker: delete that file
-    when the Coordinator checkout was recreated at the same path), symlink, not_local_disk, lock_timeout,
+    when the Coordinator checkout was recreated at the same path), not_a_regular_file (the
+    ledger path is a directory or another special file; its path is the detail), symlink,
+    not_local_disk, lock_timeout,
     coordinator_checkout_missing, coordinator_checkout_ambiguous, origin_unreadable,
     worktree_list_failed, io_error, exception.
     """

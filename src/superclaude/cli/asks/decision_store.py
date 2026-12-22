@@ -309,6 +309,11 @@ def mark_created(ledger: Path, state_home: str | os.PathLike | None = None) -> N
     }
     with private_umask():
         write_atomic(marker, record)
+        # write_atomic syncs the file, not the rename: sync the marker folder and the folders
+        # above it that this call may have made, so power loss cannot erase a marker whose
+        # ledger line is already durable
+        for folder in (marker.parent, marker.parent.parent, state_base(state_home)):
+            _fsync_dir(folder)
 
 
 def was_created(ledger: Path, state_home: str | os.PathLike | None = None) -> bool:

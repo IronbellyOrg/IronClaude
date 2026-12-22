@@ -1343,6 +1343,25 @@ def test_a_marker_is_private_and_a_second_mark_leaves_it_unchanged(tmp_path):
     assert marker.read_bytes() == first
 
 
+def test_a_marker_syncs_its_folder_and_the_folders_above_it_after_the_rename(
+    tmp_path, monkeypatch
+):
+    ledger = coordinator_ledger(tmp_path)
+    home = tmp_path / "own-home"
+    marker = created_marker(ledger, home)
+    synced = []
+
+    def record(folder):
+        assert marker.exists()  # the rename is done before any folder is synced
+        synced.append(folder)
+
+    monkeypatch.setattr(ds, "_fsync_dir", record)
+    mark_created(ledger, home)
+    assert synced == [marker.parent, marker.parent.parent, home]
+    mark_created(ledger, home)  # an existing marker is left alone, nothing more to sync
+    assert len(synced) == 3
+
+
 def test_an_unreadable_marker_still_counts_as_created(tmp_path):
     ledger = coordinator_ledger(tmp_path)
     home = tmp_path / "own-home"
@@ -1534,6 +1553,22 @@ def test_a_failed_marker_write_leaves_a_window_that_create_ledger_closes_only_be
         scene.ledger
     ).unlink()  # a deletion after which nothing marks the ledger
     assert said(scene.create())["status"] == "created"  # it hides the loss
+
+
+def test_create_ledger_refuses_a_ledger_path_that_is_a_directory(scene):
+    scene.ledger.mkdir(parents=True)  # Coordinator.jsonl is a directory by accident
+    for _ in range(2):  # a repeat gives the same refusal, never exists
+        result = scene.create()
+        assert result.exit_code == 3
+        out = said(result)
+        assert (out["status"], out["reason"]) == ("failed", "not_a_regular_file")
+        assert out["detail"] == str(scene.ledger)
+        assert not was_created(scene.ledger)
+    mark_created(scene.ledger)  # a marker does not turn the directory into a ledger
+    result = scene.create()
+    assert result.exit_code == 3
+    assert said(result)["reason"] == "not_a_regular_file"
+    assert scene.ledger.is_dir()
 
 
 def test_create_ledger_takes_the_lock_only_on_the_writing_paths(scene):
