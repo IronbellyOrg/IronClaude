@@ -2879,8 +2879,8 @@ def test_route_floor_skill_problems_catch_a_removed_row_and_status():
 
 PROPOSED_SENTENCE = (
     "so an issue arrives with a proposed approach, written by the drafting agent; "
-    "it is not an approved plan, and a medium or complex feature claim still runs "
-    "brainstorm and design first (`refs/claim.md` Wave 5)."
+    "it is not an approved plan, and where a claim starts is decided by the start "
+    "rule of the routing guide (`~/.claude/HOW-WE-WORK.md`)."
 )
 STATUS_LINE = "Status: proposed at filing; not an approved plan."
 # The sentence pinned as PLAN_SECTIONS_RULE today (issue 651): it must not change.

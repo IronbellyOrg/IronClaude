@@ -445,6 +445,134 @@ def test_prepare_alone_reads_neither_approval_nor_project(tmp_path):
     assert not [c for c in world.calls if c[:3] == ["gh", "api", "graphql"]]
 
 
+# --- --read-status: the read-only Project Status read of the start rule (issue 1101) ----
+
+
+class ReadFails(World):
+    """A World whose one GraphQL read (``projectsV2`` or ``projectItems``) fails."""
+
+    def __init__(self, fail, **kwargs):
+        super().__init__(**kwargs)
+        self.fail = fail
+
+    def _graphql(self, argv):
+        query = next(a for a in argv if a.startswith("query="))
+        if self.fail in query:
+            return 1, "", "HTTP 502: Bad Gateway"
+        return super()._graphql(argv)
+
+
+def assert_only_the_two_read_queries(world):
+    """No call but the Project and the Project-items read queries reached the runner."""
+    assert world.calls, "the helper made no call"
+    for argv in world.calls:
+        assert argv[:3] == ["gh", "api", "graphql"], argv
+        query = next(a for a in argv if a.startswith("query="))
+        assert ("projectsV2" in query) != ("projectItems" in query), argv
+        assert "mutation" not in query.lower(), argv
+    assert world.mutations == []
+    assert world.issue_edits() == []
+    assert world.field_posts == []
+
+
+@pytest.mark.parametrize(
+    "option,word",
+    [
+        ("Plan", "plan"),
+        ("plan", "plan"),
+        ("Spec", "spec"),
+        ("Research", "research"),
+        ("Backlog", "none"),
+        ("Ready", "none"),
+        ("Done", "none"),
+        ("Totally Unknown", "none"),
+    ],
+)
+def test_read_status_maps_the_status_option_and_makes_only_read_calls(
+    tmp_path, option, word
+):
+    world = World(status=option)
+    code, lines = run(world, tmp_path, "--read-status")
+    assert code == 0
+    assert lines == [f"project-status: {word} - option {option}"]
+    assert_only_the_two_read_queries(world)
+
+
+def test_read_status_with_no_status_set_reads_none(tmp_path):
+    world = World()
+    code, lines = run(world, tmp_path, "--read-status")
+    assert (code, lines) == (0, ["project-status: none - no Status set"])
+    assert_only_the_two_read_queries(world)
+
+
+@pytest.mark.parametrize("fail", ["projectsV2", "projectItems"])
+def test_read_status_after_a_failed_read_is_none_and_never_a_stop(tmp_path, fail):
+    world = ReadFails(fail, status="Plan")
+    code, lines = run(world, tmp_path, "--read-status")
+    assert (code, lines) == (0, ["project-status: none - lookup failed"])
+    assert world.mutations == []
+    assert world.issue_edits() == []
+
+
+@pytest.mark.parametrize(
+    "projects,reason",
+    [
+        ((PROJECT, "PVT_kwDOtest0002"), "project_ambiguous"),
+        ((), "no_project"),
+    ],
+)
+def test_read_status_with_an_unresolved_project_is_none_with_the_reason(
+    tmp_path, projects, reason
+):
+    world = World(status="Plan", projects=projects)
+    code, lines = run(world, tmp_path, "--read-status")
+    assert code == 0
+    assert lines == [f"project-status: none - project not resolved ({reason})"]
+    assert world.mutations == []
+
+
+def test_read_status_with_a_project_that_does_not_match_the_watcher_config_is_none(
+    tmp_path,
+):
+    config = write_config(
+        tmp_path, watcher={"repo": REPO, "project_id": "PVT_kwDOother0001"}
+    )
+    world = World(status="Plan")
+    code, lines = run(world, tmp_path, "--read-status", config=config)
+    assert code == 0
+    assert lines == ["project-status: none - project not resolved (project_mismatch)"]
+    assert world.mutations == []
+
+
+def test_read_status_for_an_issue_that_is_not_in_the_project_is_none(tmp_path):
+    world = World(items=lambda read: [])
+    code, lines = run(world, tmp_path, "--read-status")
+    assert (code, lines) == (0, ["project-status: none - issue is not in the Project"])
+    assert world.mutations == []
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--status", "plan"),
+        ("--level", "full"),
+        ("--assignee", LOGIN),
+        ("--no-assign",),
+        ("--no-label",),
+        ("--complexity", "simple"),
+        ("--priority", "high"),
+        ("--iteration", "current"),
+        ("--out", "prepare.json"),
+    ],
+)
+def test_read_status_with_a_write_flag_exits_2_without_any_gh_call(tmp_path, flags):
+    world = World()
+    code, lines = run(world, tmp_path, "--read-status", *flags)
+    assert code == 2
+    assert lines == []
+    assert world.calls == []
+
+
 def test_the_json_out_file_holds_the_same_facts(tmp_path):
     world = World()
     out = tmp_path / "out" / "prepare.json"

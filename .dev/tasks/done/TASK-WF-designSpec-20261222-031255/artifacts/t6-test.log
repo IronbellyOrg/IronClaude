@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1101
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 234 items
+
+tests/skills/test_sc_recommend_routing_contract.py ..................... [  8%]
+......                                                                   [ 11%]
+tests/recommend/test_best_model.py ........                              [ 14%]
+tests/recommend/test_cache.py ...............                            [ 21%]
+tests/recommend/test_cli_registration.py ....                            [ 23%]
+tests/recommend/test_dispatch.py ...............                         [ 29%]
+tests/recommend/test_eval_pipeline.py .....                              [ 31%]
+tests/recommend/test_plugin_eval.py ........                             [ 35%]
+tests/recommend/test_routing_refresh.py ................................ [ 48%]
+........................................................................ [ 79%]
+.......................................                                  [ 96%]
+tests/recommend/test_telemetry.py .........                              [100%]
+
+============================= 234 passed in 5.85s ==============================

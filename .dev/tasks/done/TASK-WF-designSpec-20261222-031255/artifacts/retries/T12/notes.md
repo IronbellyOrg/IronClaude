@@ -1,0 +1,2 @@
+aaaf1f715b1947834d431f486bdd9589e8ed4844
+A1 r1-1 F1.1 note .dev/tasks/to-do/TASK-WF-designSpec-20261222-031255/artifacts/t12-mutation.log:1-8 ac=T12.AC2 n,n,n,n the reviewer found no mutation row that restores the old create.md clause; the log's seventh row (skills/sc-issue-protocol/refs/create.md, exit=1, names_the_file=True) is exactly that mutation, so the gap is a misreading and nothing is missing

@@ -8,6 +8,8 @@ Handled by issue-worker-t2 (tier 2): tier1b is not available to this user.
 - Complexity: <simple | medium | complex> (rubric: `refs/claim.md`)
 - Effort estimate: <hours> hours
 - spec-route: <design | brainstorm> — <one-line reason> (design: Simple or Medium with a stated acceptance criterion; brainstorm: anything else, and always for Complex, which then hands off to `/sc:design`)
+- Project status: <research | spec | plan | none> - <option name read, or why it was not read>
+- Spec evidence: <official-spec | spec | design | root-cause | none> - <section heading or file path>
 
 ## In plain words
 

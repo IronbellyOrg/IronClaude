@@ -446,6 +446,17 @@ def test_existing_approved_plan_and_explicit_executor_keep_their_identity():
     assert "task-builder" not in _TOKEN_RE.findall(resume["steps"])
 
 
+def test_level_block_defines_approved_and_names_the_start_rule():
+    """Issue 1101: approved means an owner decision on record, never an agent's proposal."""
+    block = _block(_text(), _LEVEL_BEGIN, _LEVEL_END)
+    assert (
+        "Approved means an owner decision on record or a spec the owner approved; "
+        "an agent-written plan, including an issue's Fix approach, is a proposal "
+        "(see the start rule)."
+    ) in block
+    assert "start rule" in block
+
+
 def test_inspection_breadth_does_not_require_an_implementation_plan():
     """T12: reading thirty files for a report is not a thirty-file source edit."""
     block = _block(_text(), _LEVEL_BEGIN, _LEVEL_END)

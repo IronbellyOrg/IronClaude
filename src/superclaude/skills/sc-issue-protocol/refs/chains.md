@@ -15,6 +15,8 @@ These are the default rows passed to `/sc:recommend` as the suggested route. `/s
 | Bug, medium | `/model claude-gw-tier1b` | 1. `/sc:troubleshoot "<symptom>" --fix --context <S> --scope <scope>` (plan route: after the report it offers to build the `/sc:workflow` package; the user accepts, and it then prints the `/sc:implement` command)<br>2. `/sc:implement <plan path printed by step 1>` |
 | Bug, complex | `/model claude-gw-tier1b` | 1. `/sc:troubleshoot "<symptom>" --depth deep --fix --context <S> --scope <scope>` (after the report it offers to build the `/sc:workflow` package; the user accepts, and it then prints the `/sc:implement` command)<br>2. `/sc:implement <plan path printed by step 1>` |
 
+These rows are the status-`none`, no-evidence case of the start rule of the routing guide (`~/.claude/HOW-WE-WORK.md`), and they are the rows the step 2a rewrite of `refs/claim.md` uses; `/sc:recommend` applies the start rule to the goal below and may start later than a row does.
+
 Criteria carry rule. The rows are only a suggestion and `/sc:recommend` makes the final pick, so claim Wave 5 step 2 applies `--output` and the append to every `/sc:design` step of the final `next-steps.md` chain, stage chains included, and the planning step after it reads `<design file>`. When the chain has no brainstorm step, the design file is `.dev/issues/<N>/design-spec.md`. The append replaces any block already in the design file, so a resumed or repeated chain leaves one block. The script lookup is the installed `~/.claude/skills/sc-issue-protocol/scripts/issue_criteria.py` first, then the project copy `.claude/skills/sc-issue-protocol/scripts/issue_criteria.py`; when neither exists or the script exits non-zero, print "criteria handoff unchecked" and continue. No carry is needed for the simple feature row or the watcher's plan stage, because those plan from the summary itself, which already holds the block. The bug rows plan through `/sc:troubleshoot`, which does not carry the block into its plan yet, so a bug plan has no `REQ-` IDs to cite.
 
 Notes:
@@ -50,6 +52,8 @@ Without `--stage`, invoke `Skill sc-recommend` with this goal, filled from `issu
 Pick the next-step chain for GitHub issue <issue url>.
 Type: <feature|bug>. Complexity: <simple|medium|complex>.
 Summary: .dev/issues/<N>/issue-summary.md
+Project status: <research|spec|plan|none>.
+Spec evidence: <official-spec|spec|design|root-cause|none> (<where>).
 Suggested route (default row "<Type>, <complexity>" of the /sc:issue chains):
 <tier line>
 <the numbered chain of that row, one step per line>

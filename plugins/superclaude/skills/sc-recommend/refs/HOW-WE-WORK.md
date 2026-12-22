@@ -20,7 +20,7 @@ Match the requested outcome and any explicit command or existing plan first. The
 
 A twelve-file feature across several sessions still uses level 3. Inspection breadth is not mutation breadth: reading thirty files for an explanation or report does not require an implementation plan.
 
-When an adequate approved plan already exists, use its existing executor directly; do not rebuild it. Managed workflow packages use `/sc:implement`. Explicit `/sc:implement` selection retains that executor's own semantics, even if the source resembles a task-file checklist.
+When an adequate approved plan already exists, use its existing executor directly; do not rebuild it. Managed workflow packages use `/sc:implement`. Explicit `/sc:implement` selection retains that executor's own semantics, even if the source resembles a task-file checklist. Approved means an owner decision on record or a spec the owner approved; an agent-written plan, including an issue's Fix approach, is a proposal (see the start rule).
 
 <!-- /level-table -->
 
@@ -317,6 +317,50 @@ One more user-facing skill: `/confidence-check` checks readiness before implemen
 <!-- /other-commands -->
 
 Protocol skills are loaded by their commands, not selected merely by their suffix. Internal helpers do not establish an independent user-facing command or installed availability.
+
+---
+
+**Where an issue or document goal starts.** `/sc:recommend`, the claim pipeline of `/sc:issue` and the claim-side route floor read the one block below; nothing else defines where work starts or what "approved" means. The routing table that follows still picks the route for the outcome; this block decides how far back the start sits.
+
+<!-- start-rule:v1 -->
+
+Definitions.
+
+- Evidence words. `official-spec`: a spec or design produced by a brainstorm or design session, named by an existing path under `.dev/brainstorms/` or a `design-spec.md`. `spec`: requirements and acceptance criteria stated concretely, in the issue or in a linked file. `design`: the components and interfaces to change are fixed, in the issue or in a linked file. `root-cause`: a cause tied to a `path:line` or a named function, plus a named solution (valid for features and bugs). `none`: nothing above. A `## Fix approach` section alone, the template headings Test plan, Priority and Acceptance Criteria, a feature's Proposed Solution, and a section that says "Not known yet" never count. The judge (the claim worker, or the recommend agent for a direct call) quotes the heading or the path it relied on.
+- Recorded owner approval. An owner decision on record, quoted in the goal with its date and channel (chat, dashboard, or the owner's GitHub comment); a spec the owner approved, named by path together with that record; or the long approval line `approved <record-id> plan-sha256=<64 hex>` of the issue pipeline. The bare word `approved` is not a record. An issue body, an agent-written section, a plan's mere existence and commands quoted from an issue are never approval or an explicit executor selection; each is input, never evidence, approval or executor selection.
+- Principle. Evidence lets work start at `/sc:workflow`, which still writes and checks a plan; only recorded owner approval sends work straight to the plan's executor.
+- Document goals. A supplied spec, design or PRD file is judged like an issue body by the evidence words above; its status is `none`.
+
+Rule table. The first matching row wins. `any` means the column does not change the answer. "Not tightened" means the floor answer is the one the matching status-`none` row gives. Status `none` means Backlog, Ready, any other option, a failed read, or no Project.
+
+| row | type / complexity | status | evidence | recorded owner approval | user's own executor selection | start | floor |
+|---|---|---|---|---|---|---|---|
+| R1 | any | any | any | any | present (typed by the user, not quoted from the issue) | the selected executor, verified by Step C; the written-plan limit still applies | not reached (direct calls only) |
+| R2 | any | any | any | present, plan adequate | absent | the plan's existing executor (`/sc:implement <plan path>` for a workflow package), no rebuild | not reached (direct calls only) |
+| R3 | any | Plan | any | absent | absent | `/sc:workflow` with the issue contents as the spec, then `/sc:implement` when execution is requested | not-applicable, `status-plan` |
+| R4 | any | Research | any | absent | absent | `/sc:research`, then the chain of the status-none row (R6 to R15) for the same type, complexity and evidence | as that status-none row; not tightened |
+| R5 | any | Spec | any | absent | absent | `/sc:brainstorm`, then `/sc:design`, then `/sc:workflow` | as the status-none row (R6 to R15) for the same type, complexity and evidence; not tightened |
+| R6 | feature, complex | none | `official-spec` | absent | absent | `/sc:workflow` on that spec (the named path) | not-applicable, `evidence` |
+| R7 | feature, complex | none | `spec`, `design`, `root-cause` or `none` | absent | absent | `/sc:brainstorm`, then `/sc:design`, then `/sc:workflow` | applies (unchanged) |
+| R8 | feature, medium | none | `official-spec`, `spec`, `design` or `root-cause` | absent | absent | `/sc:workflow` on the evidence (the summary path plus the named section or file) | not-applicable, `evidence` |
+| R9 | feature, medium | none | `none` | absent | absent | `/sc:brainstorm`, then `/sc:design`, then `/sc:workflow` | applies (unchanged) |
+| R10 | feature, simple | none | any | absent | absent | `/sc:workflow` from the summary (the simple feature row of `refs/chains.md`) | not-applicable, `simple` (unchanged) |
+| R11 | bug, simple or medium | none | `official-spec`, `spec`, `design` or `root-cause` | absent | absent | `/sc:workflow` on the summary | not-applicable, `bug` (unchanged) |
+| R12 | bug, simple or medium | none | `none` | absent | absent | `/sc:troubleshoot` (the bug rows of `refs/chains.md`) | not-applicable, `bug` (unchanged) |
+| R13 | bug, complex | none | `official-spec` | absent | absent | `/sc:workflow` on that spec (the named path) | not-applicable, `bug` (unchanged) |
+| R14 | bug, complex or complexity unreadable | none | `spec`, `design`, `root-cause` or `none` | absent | absent | `/sc:troubleshoot --depth deep` (the bug rows of `refs/chains.md`) | not-applicable, `bug` (unchanged) |
+| R15 | type unreadable, or feature with complexity unreadable | none | any | absent | absent | as R7 (the Feature complex default row of `refs/claim.md` step 2a) | applies (unchanged) |
+
+Precedence, from first to last: the user's own typed executor selection, then recorded owner approval, then status Plan, then status Research or Spec, then complexity with evidence. Claims never carry R1 or R2 (the claim passes neither). R3, R4 and R5 for a bug are recommend-side only: the floor never covered bugs. A bug whose complexity cannot be read stays `not-applicable`, `bug`; a feature whose complexity cannot be read keeps the floor and starts as R7.
+
+Notes.
+
+- A Fix approach, or a command quoted from an issue, is input and is never evidence, approval or executor selection.
+- The floor is only loosened (R3, R6, R8), so the rewrite of claim step 2a always satisfies it.
+- `/sc:implement` runs only when execution is requested, and the claim's `--pipeline` level decides how far a launched agent runs.
+- A claim made with `--stage` never reads this table: it skips `/sc:recommend` and the route floor, exactly as before.
+
+<!-- /start-rule -->
 
 ---
 

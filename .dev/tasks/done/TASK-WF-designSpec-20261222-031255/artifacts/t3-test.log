@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1101
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 265 items
+
+tests/core/test_how_we_work_routing_table.py ........................... [ 10%]
+........................................................................ [ 37%]
+.......................                                                  [ 46%]
+tests/recommend/test_routing_refresh.py ................................ [ 58%]
+........................................................................ [ 85%]
+.......................................                                  [100%]
+
+============================= 265 passed in 3.00s ==============================
