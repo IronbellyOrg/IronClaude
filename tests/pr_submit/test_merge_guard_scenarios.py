@@ -136,7 +136,7 @@ class Guarded:
         if run.returncode != 0:
             return mg.GuardRead(ok=False)
         j = run.json
-        return mg.GuardRead(
+        read = mg.GuardRead(
             ok=j["ok"],
             state=j["state"],
             is_draft=j["isDraft"],
@@ -145,6 +145,11 @@ class Guarded:
             transitions=j["transitions"],
             complete=j["complete"],
         )
+        # issue 1593: the first successful merged read of the run is kept for the exit report,
+        # whichever step made it (the window, a checkpoint or the exit itself)
+        if self.merge_seen is None and mg.merged_read(read):
+            self.merge_seen = f"merge_seen: pr={PR} repo={REPO} state=MERGED"
+        return read
 
     def live_read(self):
         """A read for the decision: inert settings never read the PR."""
@@ -329,17 +334,14 @@ class Guarded:
         return False
 
     def exit_report(self):
-        """The exit's one live read feeds ``merged_read`` (issue 1593).
+        """The exit's one live read, and the ``merge_seen`` line of the run (issue 1593).
 
-        Returns the ``merge_seen`` line when a successful read of this run showed a merge, else
-        ``None``. The first merged read is kept for the report of this one run, so a later failed
-        read does not erase it; the later read stays in ``last_exit_read``. It is a plain read: no
-        event, no push, no draft or ready call.
+        Returns the line when a successful read of this run showed a merge (an earlier read of the
+        window, or this exit read), else ``None``. A failed exit read does not erase an earlier
+        verified merge; it stays in ``last_exit_read`` and is reported apart. It is a plain read:
+        no event, no push, no draft or ready call.
         """
-        read = self.read()
-        self.last_exit_read = read
-        if self.merge_seen is None and mg.merged_read(read):
-            self.merge_seen = f"merge_seen: pr={PR} repo={REPO} state=MERGED"
+        self.last_exit_read = self.read()
         return self.merge_seen
 
     def push_start(self, cycle, target=TARGET):
@@ -2979,14 +2981,31 @@ def test_a_closed_unreadable_or_branchless_open_pr_never_gets_a_merge_report(
         assert run.ready_calls() == []
 
 
-def test_the_first_merged_read_survives_a_failed_last_read(fake_gh, tmp_path):
-    run = Guarded(tmp_path, fake_gh, state="MERGED")
-    assert run.exit_report() == MERGE_SEEN
+def test_a_merge_seen_in_the_window_is_reported_when_the_exit_read_fails(
+    fake_gh, tmp_path
+):
+    # The window's live read sees MERGED; the exit's own read then fails.
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    _merge(run)
+    d = run.post_ready("clean")
+    assert (d.action, d.reason) == (A.HALT_PR_NOT_OPEN, "pr_not_open")
     fake_gh.flag("fail_view")
-    assert run.exit_report() == MERGE_SEEN  # kept for the report of this one run
-    assert run.last_exit_read.ok is False  # the failed last read is reported apart
+    assert run.exit_report() == MERGE_SEEN  # the earlier verified merge is kept
+    assert run.last_exit_read.ok is False  # the failed exit read is reported apart
     fake_gh.flag("fail_view", False)
     assert not PUSH_EVENTS & set(run.types())
+
+
+def test_a_failed_exit_read_alone_never_reports_a_merge(fake_gh, tmp_path):
+    # The window saw an open pull request; the exit read then fails: nothing was verified.
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    run.window_outcome()  # a live read of the open pull request
+    fake_gh.flag("fail_view")
+    assert run.exit_report() is None
+    assert run.last_exit_read.ok is False
+    fake_gh.flag("fail_view", False)
 
 
 def test_an_open_read_then_a_merged_read_reports_false_then_true(fake_gh, tmp_path):

@@ -1354,9 +1354,7 @@ def test_the_exit_table_splits_the_not_open_row_into_merged_and_closed_or_unread
     assert "| PR closed or merged |" not in text
     rows = [line for line in text.splitlines() if NOT_OPEN_ROW in line]
     assert len(rows) == 2, rows
-    assert rows[0].startswith(
-        "| PR merged (the exit's live read passes `merged_read`) |"
-    )
+    assert rows[0].startswith("| PR merged (a read of this run passes `merged_read`) |")
     assert rows[1].startswith(
         "| PR closed without a merge, or its live state unreadable |"
     )
@@ -1374,7 +1372,8 @@ def test_the_output_table_has_one_merge_seen_row_right_after_merge_guard_live():
 def test_the_exit_report_names_the_merge_line_and_neither_waits_nor_cleans_up():
     report = _section("Exit report")
     assert f"`{MERGE_SEEN_LINE}`" in report
-    assert "only when the exit's live read passes `merged_read`" in report
+    assert "only when a read of this run passes `merged_read`" in report
+    assert "the exit's live read, or an earlier read of the same run" in report
     assert "a failed read never prints it" in report
     assert "never waits for a merge after its existing windows" in report
     assert "never runs `/sc:closeout` or `/sc:worktrees`" in report
@@ -1382,6 +1381,23 @@ def test_the_exit_report_names_the_merge_line_and_neither_waits_nor_cleans_up():
         "the first successful merged read is remembered for the exit report" in report
     )
     assert "a resume assumes nothing survived" in report
+
+
+def test_the_output_row_and_the_ref_say_the_same_about_an_earlier_merged_read():
+    # Greptile review of pull request 1606: the row and the ref must not disagree on whether
+    # a merge seen earlier in the run is reported when the exit's own read fails.
+    row = next(
+        line for line in _skill().splitlines() if line.startswith("| `merge_seen` |")
+    )
+    for text in (row, " ".join(_section("Exit report").split())):
+        assert "only when a read of this run passes `merged_read`" in text
+        assert "an earlier read of the same run" in text
+    assert "a later failed exit read does not erase" in row
+    assert (
+        "a later failed live read is reported apart and does not erase it"
+        in " ".join(_section("Exit report").split())
+    )
+    assert "the exit's live read is a successful read" not in row
 
 
 def test_the_ref_writes_the_state_words_merged_and_closed_without_backticks():
