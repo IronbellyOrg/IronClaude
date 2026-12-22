@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-040214
++slug: TASK-WF-remediationSourc-20261222-040643
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -116,11 +116,11 @@
+ 
+ Depends on: Task 2, Task 3, Task 4, Task 5
+ 
+-Change no file other than the logs below. Run every check in the environment that Task 1 set up (`uv pip install -e ".[dev]"`, ruff 0.15.20) (D-001). After every code, test and documentation change, run `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` (the CI gates in `.github/workflows/test.yml` lines 100-106), then `uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py` and compare the count on its result line with the one on the last line of `./artifacts/t1-mypy-baseline.log` (D-001) (mypy is configured in `pyproject.toml` but no CI step or Makefile target runs it), then `uv run pytest tests/asks tests/worktree_cleanup tests/observe -q`. Save each command, its output and its exit code in `./artifacts/t6-final-checks.log`. Last, run `git diff --name-only <commit>`, where `<commit>` is the first line of `./artifacts/t1-mypy-baseline.log`, and save its output in the same log (D-005). A ruff failure or a higher mypy error count stops the run for an operator ruling (D-003).
++Change no file other than the logs below. Run every check in the environment that Task 1 set up (`uv pip install -e ".[dev]"`, ruff 0.15.20) (D-001). After every code, test and documentation change, run `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` (the CI gates in `.github/workflows/test.yml` lines 100-106), then `uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py` and compare the count on its result line with the one on the last line of `./artifacts/t1-mypy-baseline.log` (D-001) (mypy is configured in `pyproject.toml` but no CI step or Makefile target runs it), then `uv run pytest tests/asks tests/worktree_cleanup tests/observe -q`. Save each command, its output and its exit code in `./artifacts/t6-final-checks.log`. Last, run `git diff --name-only <commit> -- . ':!.dev/tasks'`, where `<commit>` is the first line of `./artifacts/t1-mypy-baseline.log`, and save its output in the same log (D-005). A ruff failure or a higher mypy error count stops the run for an operator ruling (D-003).
+ 
+ Acceptance criteria:
+ - `./artifacts/t6-final-checks.log` shows `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` each with exit code 0.
+ - The mypy error count after the change is not higher than the count in `./artifacts/t1-mypy-baseline.log`, and the log states both counts.
+ - `uv run pytest tests/asks tests/worktree_cleanup tests/observe -q` ends with exit code 0 and the log holds its summary line.
+ - No file outside `./artifacts/` is changed by this task.
+-- The logged `git diff --name-only` output lists only files from the Constraints list (D-005).
++- The logged `git diff --name-only` output, with `.dev/tasks` excluded from the listing, lists only files from the Constraints list (D-005).

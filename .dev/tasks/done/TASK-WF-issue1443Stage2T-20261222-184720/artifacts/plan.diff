@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issue1443Stage2T-20261222-183952
++slug: TASK-WF-issue1443Stage2T-20261222-184720
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -20,7 +20,7 @@
+ - Keep `ALLOWED_GIT` exactly as it is (the test `test_allowed_git_is_unchanged_by_issue_706` pins it) and keep every Git call going through `check_git_args` and the `_git` argv prefix (`git --no-optional-locks -C <path> -c core.fsmonitor=false`). Add no Git verb and no flag.
+ - Do not raise `OUTPUT_LIMIT`. It still bounds the Orca, `gh pr list` and inbox reads and every other `_git` call, and `_trim_history` in `src/superclaude/cli/sweep/commands.py` keeps its 8 MiB protection through the default.
+ - A read that fails, times out, is malformed or comes back with the wrong number of fields leaves the row unscanned as `worktree not readable` (or the existing time-budget reason when the budget was cut). Never treat an unread reply as read, and never skip the filter check to save size.
+-- The chosen reading method is a larger separate bound plus attribute reads in batches, not a streaming reader. The cheaper alternative of one Popen with a chunked read and a kill at the limit is left for the day a call is seen to exceed the new bound; `_git` records that trigger in its shortcut comment.
++- The chosen reading method is a larger separate bound plus attribute reads in batches, not a streaming reader. The cheaper alternative of one Popen with a chunked read and a kill at the limit is left for the day a call is seen to exceed the new bound; `_git` records that trigger in its shortcut comment. `subprocess.run` still buffers all child output and the bound is checked only after the child exits, so the 64 MiB bound caps the replies accepted, not the bytes held while reading (R2:F4).
+ - Run Python and tests only through `uv run`. Task-owned evidence goes under `./artifacts/` in this package. Stage nothing under `.claude/`.
+ 
+ ## Phase 1: A larger, separate bound for the two calls that can exceed 8 MiB
+@@ -106,6 +106,6 @@
+ In `tests/coord_watch/test_observation.py`, add a test that connects the real producer to the watcher. Monkeypatch `probes._git` with a small stand-in that answers the config call with a clean-filter driver (`file:/x\0filter.lfs.clean\ncat\0`), the `ls-files` call with 90,000 paths of 100 bytes, each `check-attr` call with `unspecified` triples for the paths of its stdin, and the status call with the line `## main\0`. Call `probes.read_worktree(tmp_path, probes.Budget())` and build the payload sources from its `SourceCoverage` row the way the sweep reports it (an unscanned row becomes `source(row.name, row.unscanned)`, a read row adds no source). Use the file's existing helpers `settled`, `gone`, `source` and `payload` to add two settled finished rows of removed workers (each with `NOTE_CONTRACT_UNREADABLE` and its `gone(...)` source, as the stage 1 tests do). Assert that the row is read, that the sources hold no `git status` entry, and that `observe(...)` gives `obs.complete is True` with no unread row. Add two more cases built the same way: the stand-in raises `GitCallFailed` from `check-attr`, so the sources hold `git status <path>` with `worktree not readable` (a Git read that failed is shown as unscanned, never as read) and the scan stays complete because that source alone never counts; and a settled row whose own `contract d3` source reads `worktree not readable` (a truly unreadable contract, not the removed text) stays unread and makes `obs.complete` False.
+ 
+ Acceptance criteria:
+-- All three cases pass with `uv run pytest tests/coord_watch/test_observation.py -q`. The first case builds its `check-attr` reply from the stand-in per call, so it can only pass when the production code sends the paths in batches and each reply stays small.
++- All three cases pass with `uv run pytest tests/coord_watch/test_observation.py -q`. The first case shows that the large worktree reads and seeds; it does not pin batching, because its stand-in has no size bound (Tasks 3 and 4 pin batching) (R2:F3).
+ - No file under `src/superclaude/cli/coord_watch/` changed: `git diff --stat -- src/superclaude/cli/coord_watch` prints nothing.
+ - `uv run pytest tests/coord_watch tests/sweep -q` passes in full, which includes the stage 1 removed-worker tests (`test_only_the_removed_worktree_exemption_marks_a_row_cleaned` and its neighbours) and `tests/coord_watch/test_module.py`, unchanged.

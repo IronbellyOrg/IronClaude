@@ -1,0 +1,22 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.882
+base_variant: variant-2-original (reviewer-2 card, haiku:qa)
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-review-card.yaml
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+status: success
+unresolved_conflicts: 2
+merged_findings:
+  - {id: F1, grade: "MAJOR, blocking", from: ["reviewer-2:F1"]}
+  - {id: F2, grade: "MAJOR, blocking", from: ["reviewer-1:F1"]}
+  - {id: F3, grade: "MAJOR, non-blocking", from: ["reviewer-1:F2", "reviewer-2:F4"]}
+  - {id: F4, grade: "MAJOR, non-blocking", from: ["reviewer-2:F2"]}
+  - {id: F5, grade: "MINOR", from: ["reviewer-1:F3"]}
+  - {id: F6, grade: "MINOR", from: ["reviewer-2:F3"]}
+  - {id: F7, grade: "MINOR", from: ["reviewer-2:F5"]}
+dropped_findings:
+  - {id: "reviewer-1:F4", reason: "nothing rests on it; both advocates agreed to drop it (C-007)"}
+note: copied from the sc-adversarial-protocol return contract and merged-review-card.yaml; no value invented

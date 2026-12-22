@@ -21,6 +21,7 @@ from . import net, relay, store
 from .decide_commands import decide_group
 from .decision_commands import (
     answer_command,
+    create_ledger_command,
     decided_command,
     outstanding_command,
     repair_command,
@@ -299,6 +300,7 @@ def check_command(use_stdin: bool, source: str) -> None:
 # The decision ledger's commands (issue 989) live in ``decision_commands.py``.
 asks_group.add_command(outstanding_command)
 asks_group.add_command(answer_command)
+asks_group.add_command(create_ledger_command)
 asks_group.add_command(decided_command)
 asks_group.add_command(repair_command)
 asks_group.add_command(retire_copy_command)

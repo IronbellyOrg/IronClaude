@@ -274,3 +274,73 @@ def test_submodule_local_filter_does_not_run(tmp_path):
     sweep_read(wt)
 
     assert not marker.exists()
+
+
+# --- Issue 1443: a worktree whose git output is over 8 MiB is read, and a filter is still refused ----
+
+
+def git_input(cwd: Path, args: list[str], data: bytes) -> str:
+    """Run ``git -C cwd <args>`` with ``data`` on stdin and return its stdout."""
+    proc = subprocess.run(
+        ["git", "-C", str(cwd), *args],
+        input=data,
+        capture_output=True,
+        timeout=120,
+        check=True,
+    )
+    return proc.stdout.decode()
+
+
+def make_wide_repo(tmp_path: Path, count: int) -> Path:
+    """A repository whose index holds ``count`` tracked paths of 100 bytes on one blob.
+
+    The paths are index-only entries, so no file exists on disk and status reports them as deleted.
+    90,000 of them make an ``ls-files -z`` reply and a status reply that are each over 8 MiB.
+    """
+    repo = tmp_path / "wide"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    blob = git_input(repo, ["hash-object", "-w", "--stdin"], b"blob\n").strip()
+    lines = "".join(f"100644 {blob} 0\td{n:07d}/{'x' * 87}.txt\n" for n in range(count))
+    git_input(repo, ["update-index", "--add", "--index-info"], lines.encode())
+    return repo
+
+
+@integration
+def test_large_worktree_with_an_unselected_filter_is_read(tmp_path):
+    """A filter is defined but no path selects it; the list and status replies pass 8 MiB."""
+    repo = make_wide_repo(tmp_path, 90_000)
+    marker = tmp_path / "marker"
+    git(repo, "config", "filter.lfs.clean", f"sh -c 'touch {marker}; cat'")
+    # the list reply is over the old bound, so the case cannot pass on a smaller repository
+    assert len(git(repo, "ls-files", "-z")) > probes.OUTPUT_LIMIT
+
+    state, row = sweep_read(repo)
+
+    assert row.coverage == "read"
+    assert row.unscanned is None
+    assert state.status_read is True
+    assert len(state.changed_paths) == 90_000
+    assert not marker.exists()
+
+
+@integration
+def test_large_worktree_with_a_selected_filter_in_the_last_batch_is_refused(tmp_path):
+    """The one tracked path that selects the driver sorts last, in the last attribute batch."""
+    repo = make_wide_repo(tmp_path, 90_000)
+    marker = tmp_path / "marker"
+    # A clean filter runs only for a tracked file that exists on disk and is stat-dirty, so the
+    # planted file is written and added before the filter config and .gitattributes exist.
+    (repo / "zz-last.dat").write_text("last\n")
+    git(repo, "add", "zz-last.dat")
+    (repo / ".gitattributes").write_text("*.dat filter=lfs\n")
+    git(repo, "config", "filter.lfs.clean", f"sh -c 'touch {marker}; cat'")
+    make_stat_dirty(repo / "zz-last.dat")
+    assert_plant_works(repo, marker)
+    make_stat_dirty(repo / "zz-last.dat")
+
+    _state, row = sweep_read(repo)
+
+    assert not marker.exists()
+    assert row.coverage == "unscanned"
+    assert row.unscanned == FILTER_REASON

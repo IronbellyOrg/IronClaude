@@ -829,3 +829,36 @@ def test_an_insteadof_alias_is_expanded_before_the_identity_is_read(
     git(root, "config", "url.https://github.com/.insteadOf", "gh:")
     store = write_record(tmp_path, head_of(root))
     assert_honoured(with_record(root, store))
+
+
+# --------------------------------------------------------------------------
+# Issue 1454: an optional last ``## After merge`` section is invisible to both
+# the publish gate and the implement executor's task enumeration.
+# --------------------------------------------------------------------------
+AFTER_MERGE_PLAN = (
+    "# plan\n\n## Task 1: Do it\n\nAcceptance criteria:\n- a local check\n\n"
+    "## After merge\n\n- Task 1: the service shows it; why after merge: needs the "
+    "deployed service; runs: operator; check: open the page; expected: it shows\n"
+)
+
+
+def test_gate_passes_a_reviewed_plan_with_an_after_merge_section(tmp_path):
+    root = make_repo(tmp_path)
+    digest = hashlib.sha256(AFTER_MERGE_PLAN.encode()).hexdigest()
+    write_pkg(
+        root,
+        c(HEAD, "review_verdict: PASS", f"reviewed_plan_sha256: {digest}"),
+        plan=AFTER_MERGE_PLAN,
+    )
+    assert_pass(gate(root), unreviewed=False)
+
+
+def test_after_merge_heading_is_not_an_implement_task():
+    import importlib.util
+
+    path = _SCRIPT.parents[2] / "sc-implement-protocol/scripts/archive_workspace.py"
+    spec = importlib.util.spec_from_file_location("archive_workspace_probe", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    found = [m.group(1) for m in module._TASK_HEADING.finditer(AFTER_MERGE_PLAN)]
+    assert found == ["1"]

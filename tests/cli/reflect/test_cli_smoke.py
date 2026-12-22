@@ -260,7 +260,7 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
 
     # ---- master-only path: resolution unchanged, exactly ONE merge-base call ----
     def _fake_git_master(cwd, *args):
-        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+        if args == ("show", "refs/remotes/origin/HEAD:.github/branch-roles.conf"):
             return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD
@@ -285,7 +285,7 @@ def test_base_unresolved_message_is_actionable(temp_tasklist, monkeypatch) -> No
 
     # ---- main-only path: master doesn't exist -> actionable base-unresolved ----
     def _fake_git_main_only(cwd, *args):
-        if args == ("show", "origin/HEAD:.github/branch-roles.conf"):
+        if args == ("show", "refs/remotes/origin/HEAD:.github/branch-roles.conf"):
             return roles_text
         if args and args[0] == "rev-parse":
             return _FAKE_HEAD

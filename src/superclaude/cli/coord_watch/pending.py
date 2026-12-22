@@ -246,6 +246,11 @@ def build_event(
     }
 
 
+def _marked(record: dict[str, Any]) -> bool:
+    """True when a baseline record carries a grace hold or a late join (a ``CARRY_KEYS`` key)."""
+    return any(key in record for key in CARRY_KEYS)
+
+
 def _accept(s: WatchState, slot: dict[str, Any], *, carry: bool = False) -> WatchState:
     """State (b): the baseline of the event's snapshot, ``seq`` plus one, the obligations cleared.
 
@@ -255,18 +260,24 @@ def _accept(s: WatchState, slot: dict[str, Any], *, carry: bool = False) -> Watc
     tick wrote (issue 1347, stage 2, F2). Only a record of the live baseline (``s.baseline``) that carries
     ``held_at`` or ``joined_at`` and is missing from the slot's snapshot is kept: never every missing
     key, and never a row that a gone kind of the slot removed (it must not come back).
+
+    A row the snapshot holds with a hold or join marker, and the live baseline also holds, takes the
+    live record: a later tick may have cleared the marker (a held row that promoted silently), and the
+    older snapshot must not bring the hold back (issue 1618, G1). A snapshot record without a marker
+    is never replaced.
     """
     baseline = slot["snapshot"]
     if carry:
         removed = {c["row_id"] for c in slot["changes"] if c["kind"] in GONE_KINDS}
         baseline = {
-            **baseline,
+            **{
+                k: s.baseline[k] if k in s.baseline and _marked(v) else v
+                for k, v in baseline.items()
+            },
             **{
                 k: v
                 for k, v in s.baseline.items()
-                if k not in baseline
-                and k not in removed
-                and any(key in v for key in CARRY_KEYS)
+                if k not in baseline and k not in removed and _marked(v)
             },
         }
     return replace(

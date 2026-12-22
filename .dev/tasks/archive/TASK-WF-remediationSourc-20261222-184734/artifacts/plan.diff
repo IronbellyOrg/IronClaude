@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-180314
++slug: TASK-WF-remediationSourc-20261222-184734
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -37,7 +37,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `tests/skills/test_issue_criteria.py`, next to the test from Task 1, add `test_append_removes_only_the_records_directly_after_the_replaced_block` and `test_append_removes_the_record_run_after_each_replaced_block`. The first writes a target holding an old block directly followed by the header line and one record line, then a fenced record line and an unrelated record line further down, appends a source without records, and asserts the old block is replaced, the header and the record directly after it are gone, and the fenced and unrelated lines remain. The second writes a target of the form `before`, block, header, record, `middle`, block, header, record, `after` (blocks and lines taken from `_block` and `ic._HANDED_HEADER`), appends a source without records, and asserts `replaced` is 2, one block remains where the first stood, and both header and record runs are gone while `before`, `middle` and `after` remain.
++In `tests/skills/test_issue_criteria.py`, next to the test from Task 1, add `test_append_removes_only_the_records_directly_after_the_replaced_block` and `test_append_removes_the_record_run_after_each_replaced_block`. The first writes a target holding an old block directly followed by the header line and one record line, then a fenced record line and an unrelated record line further down, appends a source without records, and asserts the old block is replaced, the header and the record directly after it are gone, and the fenced and unrelated lines remain. The second writes a target of the form `before`, block, header, record, `middle`, block, header, record, `after` (blocks and lines taken from `_block` and `ic._HANDED_HEADER`), appends a source without records, and asserts `replaced` is 2, one block remains where the first stood, and both header and record runs are gone while `before`, `middle` and `after` remain. Before Task 3 starts, while the script is still unfixed, run `uv run mypy src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py` and save the output to `./artifacts/t3-mypy-baseline.log` (R1:M-1).
+ 
+ Acceptance criteria:
+ - Both tests exist in `tests/skills/test_issue_criteria.py` and build their targets from `_block(tmp_path)`, `ic._HANDED_HEADER` and records of the exact shape `Handed off to <owner/repo>: REQ-899001 (split file /path)`.
+@@ -58,6 +58,7 @@
+ - `uv run pytest tests/skills/test_issue_criteria.py -v` passes in full, including the three tests from Tasks 1 and 2 and the existing carry, two-block and fenced-block tests; the output is saved to `./artifacts/t3-test.log`.
+ - Running `append` with a source that has no records on a target holding a fenced handed-off example and an unrelated record leaves both lines in the file, and the printed summary keeps its keys `status`, `items`, `replaced` (and `handed_off` only when a record is carried).
+ - `_handed_off_lines`, `_HANDED_HEADER`, `_HANDED_LINE`, `render_block`, `find_blocks` and `check_block` are unchanged, and `build_parser` and `main` are not edited.
++- No new mypy errors (R1:M-1): `uv run mypy src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py` reports no error that is absent from the baseline `./artifacts/t3-mypy-baseline.log` saved before this task.
+ - Start state: none, launch path unchanged: src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py:605
+ 
+ ## Phase 3: Cover the edge cases
+@@ -87,4 +88,5 @@
+ - The docstring names the adjacent-record removal and the untouched fenced code, and the only differences from the previous file in this task are docstring lines.
+ - `make lint` and `make verify-sync` both pass, and their output is saved to `./artifacts/t5-gates.log`.
+ - `uv run pytest tests/skills/test_issue_criteria.py -v` still passes after the docstring edit.
++- No new mypy errors (R1:M-1): `uv run mypy src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py` reports no error that is absent from the baseline `./artifacts/t3-mypy-baseline.log` saved before Task 3.
+ - `git status --short` shows no `.claude/` path (the development copy is ignored by git), and the tracked files it lists are the source script and the test file, with `.dev/tasks` staged.

@@ -1,0 +1,47 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-025711
++slug: TASK-WF-remediationSourc-20261222-035403
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -28,7 +28,7 @@
+ 
+ ## Task 1: Add the creation marker to the shared locked writer and isolate test state
+ 
+-Record the baseline first: before any edit, run `uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py` and save its output and final error count in `./artifacts/t1-mypy-baseline.log`. Then, in `src/superclaude/cli/asks/decision_store.py`, import `state_base`, `root_key` and `write_atomic` from `superclaude.cli.engine.state` (the module already imports `private_umask`, `locked` and `LockTimeout` from there) and add three functions. `created_marker(ledger, state_home=None)` returns `state_base(state_home) / "superclaude" / "decisions-created" / f"{root_key(ledger)}.json"`, one marker per ledger path. `mark_created(ledger, state_home=None)` does nothing when the marker exists, otherwise calls `write_atomic` on the marker path with a small JSON record (`v`, the ledger path, the creation time from `iso_utc(utc_now())`) inside `private_umask()`. `was_created(ledger, state_home=None)` returns `os.path.lexists` of the marker path, so a marker that is present but unreadable still counts as created. In `_append_locked` (the function `append`, `_put` and `decision_ingest._append_batch` all reach) call `mark_created(source)` right after the successful `os.open`, only when `source.name == "Coordinator.jsonl"`, on every call so an existing unmarked ledger gains its marker on its next append, and swallow an `OSError` because the line is durable and its acknowledgement must not turn into a failure.
++Setup first, before any edit (D-001): run `uv pip install -e ".[dev]"`, after which `uv run ruff --version` must print `ruff 0.15.20` and `uv run mypy --version` must start; if either does not, stop and report instead of editing. Then record the baseline: run `uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py` and save its output in `./artifacts/t1-mypy-baseline.log`, which must end with mypy's own result line (`Success: ...` or `Found N errors in M files ...`) because the error count is read from that line (D-001). Then, in `src/superclaude/cli/asks/decision_store.py`, import `state_base`, `root_key` and `write_atomic` from `superclaude.cli.engine.state` (the module already imports `private_umask`, `locked` and `LockTimeout` from there) and add three functions. `created_marker(ledger, state_home=None)` returns `state_base(state_home) / "superclaude" / "decisions-created" / f"{root_key(ledger)}.json"`, one marker per ledger path. `mark_created(ledger, state_home=None)` does nothing when the marker exists, otherwise calls `write_atomic` on the marker path with a small JSON record (`v`, the ledger path, the creation time from `iso_utc(utc_now())`) inside `private_umask()`. `was_created(ledger, state_home=None)` returns `os.path.lexists` of the marker path, so a marker that is present but unreadable still counts as created. In `_append_locked` (the function `append`, `_put` and `decision_ingest._append_batch` all reach) call `mark_created(source)` right after the successful `os.open`, only when `source.name == "Coordinator.jsonl"`, on every call so an existing unmarked ledger gains its marker on its next append, and swallow an `OSError` because the line is durable and its acknowledgement must not turn into a failure.
+ 
+ State isolation: add an autouse fixture that sets `XDG_STATE_HOME` to a folder under `tmp_path` named `state-home` (not `xdg`, and not created until something writes) to `tests/asks/conftest.py`, `tests/worktree_cleanup/conftest.py` and `tests/observe/conftest.py`, because `tests/worktree_cleanup/test_retire_copy.py` (lines 75 and 608, a subprocess that inherits the real environment) and `tests/observe/test_decision_adapter.py` (lines 73-91) also write `Coordinator.jsonl` through the real writer. Add the marker tests to `tests/asks/test_decision_store.py`.
+ 
+@@ -39,7 +39,7 @@
+ - When the marker cannot be written (the test makes `write_atomic` raise `OSError`), `append` still returns an acknowledged `appended` result and the line is on disk.
+ - The marker file is created under a private umask (mode 0600 inside a 0700 folder).
+ - Each of the three conftest files keeps `XDG_STATE_HOME` inside the test's temporary folder, so no test in `tests/asks`, `tests/worktree_cleanup` or `tests/observe` writes a marker into the real home, and `uv run pytest tests/asks/test_decision_store.py tests/worktree_cleanup tests/observe -q` passes.
+-- `./artifacts/t1-mypy-baseline.log` holds the mypy output and error count taken before the edit.
++- Before any edit, `uv run ruff --version` printed `ruff 0.15.20` and mypy started, and `./artifacts/t1-mypy-baseline.log` holds the mypy output taken before the edit and ends with mypy's own result line (D-001).
+ 
+ ## Phase 2: Reader
+ 
+@@ -95,7 +95,7 @@
+ Acceptance criteria:
+ - `docs/user-guide/cli-groups.md` names `create-ledger` in the asks command table, no longer says an absent `Coordinator.jsonl` is always an error, and carries the upgrade step and the stale-marker step.
+ - `docs/reference/decision-ledger.md` holds the one new sentence about `asks outstanding` and its `missing_source` row at line 124 is unchanged.
+-- The exit codes and tokens listed for `outstanding` in both files stay unchanged.
++- In `docs/user-guide/cli-groups.md` the `outstanding` exit codes and token names are unchanged apart from the `missing_source` gloss and the new `create-ledger` row, and `docs/reference/decision-ledger.md` changes only by the one new sentence (D-002).
+ 
+ ## Task 5: Narrow the requirements wording for a never-created ledger
+ 
+@@ -113,7 +113,7 @@
+ 
+ Depends on: Task 2, Task 3, Task 4, Task 5
+ 
+-Change no file other than the logs below. After every code, test and documentation change, run `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` (the CI gates in `.github/workflows/test.yml` lines 100-106), then `uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py` and compare its error count with `./artifacts/t1-mypy-baseline.log` (mypy is configured in `pyproject.toml` but no CI step or Makefile target runs it), then `uv run pytest tests/asks tests/worktree_cleanup tests/observe -q`. Save each command, its output and its exit code in `./artifacts/t6-final-checks.log`. A ruff failure or a higher mypy error count is fixed in the file that caused it by the task that owns that file, not here; this task records the rerun.
++Change no file other than the logs below. Run every check in the environment that Task 1 set up (`uv pip install -e ".[dev]"`, ruff 0.15.20) (D-001). After every code, test and documentation change, run `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` (the CI gates in `.github/workflows/test.yml` lines 100-106), then `uv run mypy src/superclaude/cli/asks/decision_store.py src/superclaude/cli/asks/decision_commands.py src/superclaude/cli/asks/commands.py` and compare the count on its result line with the one on the last line of `./artifacts/t1-mypy-baseline.log` (D-001) (mypy is configured in `pyproject.toml` but no CI step or Makefile target runs it), then `uv run pytest tests/asks tests/worktree_cleanup tests/observe -q`. Save each command, its output and its exit code in `./artifacts/t6-final-checks.log`. A ruff failure or a higher mypy error count is fixed in the file that caused it by the task that owns that file, not here; this task records the rerun.
+ 
+ Acceptance criteria:
+ - `./artifacts/t6-final-checks.log` shows `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` each with exit code 0.
