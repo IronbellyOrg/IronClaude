@@ -1,0 +1,9 @@
+Task 5 block-removal check (run 2026-12-22 by the executor, method: saved copy, restore, sha256 compare)
+Coordinator block of src/superclaude/skills/ccsession-tag/ccsession-orca (the comment through the holder check, up to `name=""`) removed from the working file; `uv run pytest tests/unit/test_ccsession_tag.py -k coord`:
+FAILED test_orca_coordinator_folder_gets_coord_name[no terminal]
+FAILED test_orca_coordinator_folder_gets_coord_name[terminal]
+FAILED test_orca_coordinator_prompt_reaches_claude_last
+FAILED test_orca_coordinator_symlinks_use_physical_folder[link to Coordinator]
+FAILED test_orca_coordinator_nested_folder_counts
+5 failed, 14 passed (the 14 are the negative tests: other folders, explicit name or resume, link named Coordinator)
+Restored from the saved copy: sha256 of the wrapper before and after are equal (521d1197b984845ac2f9f7b1177b2071f0719f72c5d3f5a5545c5e86b547c065) and its git diff against the task start snapshot is unchanged.

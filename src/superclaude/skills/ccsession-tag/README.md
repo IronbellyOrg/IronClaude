@@ -463,6 +463,7 @@ What each launch does:
 | Claude's own `--name`, `-n` or `--name=` | No | Left for Claude as given; nothing is added |
 | `--resume`, `-r`, `--continue`, `-c`, `--fork-session`, `--from-pr` | No | None: the session names itself |
 | A tab Orca relaunches after a restart, with a recorded session | No | The tab's own session is reopened (below) |
+| A launch in a folder named `Coordinator`, with no name and no resume option (a prompt does not matter) | No | `COORD-<RepoName>` (see "The Coordinator folder" below) |
 | No terminal and no task or name (a worker start with nothing given) | No (nobody to ask) | An automatic name |
 | `-p` / `--print` (print mode) | No | None: the run is untagged |
 | `CCSESSION_AUTOSTART=0` | No | None: the launch is untagged |
@@ -475,6 +476,11 @@ launch that starts a new session. Do not combine it with a resume option (with
 `--resume <id>` and a name that is also a saved label, Claude would get two
 `--resume` arguments) or with Claude's own `--name` (Claude would get two
 `--name` arguments).
+
+The Coordinator row wins over the automatic-name rows (a prompt, `--prefill`,
+and the no-terminal row). It never wins over a name (`CCSESSION_NAME`,
+`--name`), a resume option, a `--session-id` you chose, print mode,
+`CCSESSION_AUTOSTART=0`, or a tab Orca reopens.
 
 `--fork-session` and `--from-pr` are resume options like `--resume`, so they
 skip the question and get no name. `--session-id` starts a new session under an
@@ -526,6 +532,73 @@ name. A launch with a valid
 argument, or `CCSESSION_NAME`). Without either, on a terminal the worker waits
 for the question until the time limit; with no terminal it is auto-named at
 once.
+
+#### The Coordinator folder: COORD-<RepoName>
+
+A session started in a folder named `Coordinator` is named
+`COORD-<RepoName>`, so that a restart reopens the same conversation and a
+second copy of it cannot start.
+
+- **The folder rule.** The real folder (after symlinks) is named exactly
+  `Coordinator`, with that capital letter. Any folder with that name counts,
+  also one nested inside an ordinary worktree.
+- **The name.** `<RepoName>` is the last part of the repo's `origin` address
+  (`https://github.com/acme/Shop.git` gives `COORD-Shop`). A repo with no
+  network `origin` (none, a `file://` address, or not a git repo) keeps the old
+  behavior: the launch is handled as if this rule did not exist. Two repos
+  whose `origin` ends in the same name share one name, so they share one check.
+- **What it never overrides.** A name (`CCSESSION_NAME`, `--name`), a resume
+  option, a `--session-id` you chose, print mode, a launch that starts no
+  session, `CCSESSION_AUTOSTART=0`, and a tab Orca reopens after a restart (that
+  tab reopens its own session). A prompt does not matter: it is passed to Claude
+  as usual, and no question is asked. So a supervised worker started with a
+  prompt and no `CCSESSION_NAME` inside the Coordinator folder also takes the
+  coordinator's name (workers normally run in their own worktrees).
+- **A relaunch resumes.** If a saved conversation has this name, it resumes
+  (with the `Resuming '<name>'` line). If its conversation is gone, a new one
+  starts under the name.
+- **A second live copy is refused.** If the name is already running,
+  `ccsession-orca` exits with status 75 and Claude is not started. The message
+  says `'COORD-<RepoName>' is already running` and holds the process id. Go to
+  that terminal, end that process if it is stale, or use another name.
+- **How "running" is read.** One look at the current user's process list, for a
+  command holding the whole words `--name <name>` (or `--name=<name>`), or
+  `--resume <saved id>` (or `--resume=<id>`, `-r <id>`) of the saved label of
+  that name. The checking process and its parent are skipped.
+  `ccsession --name-holder <name>` runs the same check by hand: it prints the
+  process id and exits 0, exits 1 when the name is free, and exits 2 when it
+  cannot tell. `ccsession --repo-name` prints the `<RepoName>`.
+- **An unreadable process list warns and starts.** When the list cannot be read
+  (no `ps`, `ps` fails, an empty list, or no row for the check's own process),
+  the launch prints `cannot check whether '<name>' is already running; starting
+  it anyway` and starts.
+- **The override.** `CCSESSION_NAME` and `--name` give a different name and are
+  not guarded. They are the way out when a second copy is wanted.
+- **Where it shows.** The session is agent-named (nobody typed the name), so
+  `ccsession --here --agents` and `orca terminal list` show it, while the
+  ordinary `ccsession --here` list does not.
+
+Limits of the holder check:
+
+1. A tab Orca reopens after a restart skips the check (it takes the reopen path
+   above).
+2. `/rename` inside the session does not change the argument list, so the
+   check still sees the old name.
+3. Two launches in the same instant can both pass.
+4. A command that merely holds the same two words (for example an editor open
+   on a file, or a shell line that quotes them) also matches.
+5. A process in another process-id namespace (a container, another login) is not
+   visible.
+6. The process listing on macOS is not verified: `ps -U` may leave out a process
+   that has no controlling terminal. No `-x` is added until a macOS host checks
+   it.
+
+For Coder: a session started by Coder's helper should show as `COORD-<Repo>` in
+`orca terminal list` and in `ccsession --here --agents`, and a restart leaves no
+second conversation. This rewords the issue's `ccsession --here` check, because
+the session stays agent-named; the owner has not ruled on that wording. The
+guard only helps if Coder's helper passes no `CCSESSION_NAME` or `--name` and
+does not retry in a loop on exit status 75.
 
 #### Known exception
 

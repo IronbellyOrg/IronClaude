@@ -22,6 +22,7 @@ import termios
 import threading
 import time
 import urllib.request
+import uuid
 from collections import Counter
 from pathlib import Path
 
@@ -2109,11 +2110,15 @@ def _orca_tty(
     keys: str | None,
     env: dict[str, str] | None = None,
     typed_ahead: str = "",
+    cwd: Path | None = None,
 ) -> tuple[str, dict]:
-    """Launch ccsession-orca on a terminal. keys=None: expect no question."""
+    """Launch ccsession-orca on a terminal. keys=None: expect no question.
+
+    cwd is the launch folder (default tmp_path / "work").
+    """
     env = env or _orca_env(tmp_path)
     proc, master = _spawn_on_pty(
-        [str(ORCA), *args], env, tmp_path / "work", typed_ahead
+        [str(ORCA), *args], env, cwd or tmp_path / "work", typed_ahead
     )
     try:
         output = ""
@@ -2130,20 +2135,95 @@ def _orca_tty(
     return output, json.loads((tmp_path / "record.json").read_text())
 
 
-def _orca_no_tty(tmp_path: Path, *args: str, **extra: str) -> tuple[str, dict]:
+def _orca_no_tty(
+    tmp_path: Path,
+    *args: str,
+    cwd: Path | None = None,
+    check: bool = True,
+    **extra: str,
+):
+    """Launch ccsession-orca with no terminal; returns (output, record).
+
+    cwd is the launch folder (default tmp_path / "work"). With check=False the
+    launch may fail: the record is None when Claude never started (a refused
+    launch writes none) and the result is (output, record, exit status).
+    """
     result = subprocess.run(
         [str(ORCA), *args],
         env=_orca_env(tmp_path, **extra),
-        cwd=tmp_path / "work",
+        cwd=cwd or tmp_path / "work",
         stdin=subprocess.DEVNULL,
         text=True,
         capture_output=True,
         timeout=60,
+        check=check,
+    )
+    output = result.stdout + result.stderr
+    record_file = tmp_path / "record.json"
+    if check:
+        return output, json.loads(record_file.read_text())
+    record = json.loads(record_file.read_text()) if record_file.exists() else None
+    return output, record, result.returncode
+
+
+def _repo_name() -> str:
+    """A repository name unique to this call, so tests that run side by side never share a holder name."""
+    return f"Repo{uuid.uuid4().hex[:10]}"
+
+
+def _coord_repo(
+    tmp_path: Path, origin: str | None, folder: str = "Coordinator"
+) -> Path:
+    """Make tmp_path/folder a git repository, with `origin` as its origin when given."""
+    path = tmp_path / folder
+    path.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "-q"], cwd=path, check=True)
+    if origin:
+        subprocess.run(["git", "remote", "add", "origin", origin], cwd=path, check=True)
+    return path
+
+
+def _seed_repo_label(
+    tmp_path: Path, cwd: Path, name: str, session: str | None = None
+) -> str:
+    """Save label `name` and its transcript under the `ccsession --key` key of cwd; line 1 is `session` (default SESSION_ID), returned."""
+    session = session or SESSION_ID
+    key = subprocess.run(
+        [str(SKILL_DIR / "ccsession"), "--key"],
+        cwd=cwd,
+        env=_orca_env(tmp_path),
+        text=True,
+        capture_output=True,
         check=True,
+    ).stdout.strip()
+    topics = tmp_path / "home" / ".claude" / "projects" / key / "topics"
+    topics.mkdir(parents=True, exist_ok=True)
+    (topics / f"{name}.txt").write_text(f"{session}\n")
+    (topics.parent / f"{session}.jsonl").write_text("{}\n")
+    return session
+
+
+def _holder(*args: str) -> subprocess.Popen:
+    """Start a process whose command text holds the given words; the caller kills it in a finally."""
+    holder = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)", *args]
     )
-    return result.stdout + result.stderr, json.loads(
-        (tmp_path / "record.json").read_text()
-    )
+    time.sleep(0.3)  # let the process start, so the process list shows it
+    return holder
+
+
+def _fake_ps(tmp_path: Path, mode: str) -> None:
+    """Write a fake ps into tmp_path/tools: exits-1, prints-nothing or prints-rows-without-own-pid."""
+    bodies = {
+        "exits-1": "exit 1",
+        "prints-nothing": "exit 0",
+        "prints-rows-without-own-pid": "printf '    1 init\\n   22 sleep 1\\n'",
+    }
+    tools = tmp_path / "tools"
+    tools.mkdir(exist_ok=True)
+    fake = tools / "ps"
+    fake.write_text(f"#!/bin/sh\n{bodies[mode]}\n")
+    fake.chmod(0o700)
 
 
 def test_version_through_orca_keeps_stdout_clean(tmp_path: Path) -> None:
@@ -2526,14 +2606,16 @@ def _tab_runs(
     handle: str = "term_before",
     launched: bool = True,
     nested: bool = False,
+    folder: Path | None = None,
     **extra: str,
 ) -> None:
     """The hooks of the Claude Code ccsession launched in an Orca tab, reporting
-    a session; the transcript is saved as Claude Code saves it."""
+    a session; the transcript is saved as Claude Code saves it. The tab runs in
+    `folder` (default tmp_path / "work")."""
     env = _orca_env(tmp_path, ORCA_PANE_KEY=pane, ORCA_TERMINAL_HANDLE=handle, **extra)
     if launched:
         env["CCSESSION_LAUNCH_ID"] = f"{os.getpid()}.1"
-    work = (tmp_path / "work").resolve()
+    work = (folder or tmp_path / "work").resolve()
     saved = tmp_path / "home" / ".claude" / "projects" / str(work).replace("/", "-")
     saved.mkdir(parents=True, exist_ok=True)
     (saved / f"{session}.jsonl").write_text("{}\n")
@@ -7441,3 +7523,376 @@ def test_ccsession_tests_never_copy_the_whole_environment():
     files = [here / "test_ccsession_tag.py", here / "test_ccsession_tiers.py"]
     hits = [hit for path in files for hit in _whole_environment_copies(path)]
     assert not hits, f"{len(hits)} whole-environment copies: {hits}"
+
+
+# --- the Coordinator folder (issue 925) ---------------------------------------
+# A launch of ccsession-orca in a folder named exactly Coordinator, with no name
+# and no resume, is named COORD-<RepoName>. Every test takes its own repository
+# name (_repo_name) and its own tmp_path, so tests running side by side never see
+# each other's holders.
+
+
+def _coord_origin(repo: str) -> str:
+    return f"https://github.com/Org/{repo}.git"
+
+
+@pytest.mark.parametrize("terminal", [False, True], ids=["no terminal", "terminal"])
+def test_orca_coordinator_folder_gets_coord_name(
+    tmp_path: Path, terminal: bool
+) -> None:
+    repo = _repo_name()
+    name = f"COORD-{repo}"
+    folder = _coord_repo(tmp_path, _coord_origin(repo))
+    if terminal:
+        output, record = _orca_tty(tmp_path, keys=None, cwd=folder)
+    else:
+        output, record, status = _orca_no_tty(tmp_path, cwd=folder, check=False)
+        assert status == 0, output
+    argv = record["argv"]
+    assert argv.count("--name") == 1, argv
+    assert argv[argv.index("--name") + 1] == name
+    assert record["topic"] == name
+    assert record["origin"] == "agent"
+    assert ORCA_QUESTION not in output
+
+
+@pytest.mark.parametrize("folder", ["work", "coordinator", "Coordinator-2"])
+def test_orca_coordinator_rule_only_for_exact_folder_name(
+    tmp_path: Path, folder: str
+) -> None:
+    repo = _repo_name()
+    cwd = _coord_repo(tmp_path, _coord_origin(repo), folder)
+    output, record, status = _orca_no_tty(tmp_path, cwd=cwd, check=False)
+    assert status == 0, output
+    name = record["topic"]
+    assert not name.startswith("COORD-"), name
+    # The folder's automatic name: the folder, up to four words, a stamp (not
+    # AUTO_LABEL, which is anchored to "work").
+    pattern = rf"^{re.escape(folder)}(-[a-z0-9]+)*-\d{{4}}-\d{{6}}-[0-9a-f]{{4}}$"
+    assert re.match(pattern, name), name
+
+
+_COORD_OVERRIDES = [
+    pytest.param((), {"CCSESSION_NAME": "mine"}, id="CCSESSION_NAME=mine"),
+    pytest.param(("--name", "x"), {}, id="--name x"),
+    pytest.param(("-n", "x"), {}, id="-n x"),
+    pytest.param(("--name=x",), {}, id="--name=x"),
+    pytest.param(("--resume", str(uuid.uuid4())), {}, id="--resume <id>"),
+    pytest.param(("--continue",), {}, id="--continue"),
+    pytest.param(("--session-id", str(uuid.uuid4())), {}, id="--session-id <id>"),
+    pytest.param(("-p", "hi"), {}, id="-p hi"),
+    pytest.param(("--version",), {}, id="--version"),
+    pytest.param((), {"CCSESSION_AUTOSTART": "0"}, id="CCSESSION_AUTOSTART=0"),
+]
+
+
+@pytest.mark.parametrize(("args", "extra"), _COORD_OVERRIDES)
+def test_orca_explicit_name_and_resume_beat_coordinator_default(
+    tmp_path: Path, args: tuple[str, ...], extra: dict[str, str]
+) -> None:
+    folder = _coord_repo(tmp_path, _coord_origin(_repo_name()))
+    output, record, status = _orca_no_tty(
+        tmp_path, *args, cwd=folder, check=False, **extra
+    )
+    assert status == 0, output
+    assert not [a for a in record["argv"] if "COORD-" in a], record["argv"]
+    assert "COORD-" not in (record["topic"] or "")
+
+
+def test_orca_coordinator_prompt_reaches_claude_last(tmp_path: Path) -> None:
+    repo = _repo_name()
+    folder = _coord_repo(tmp_path, _coord_origin(repo))
+    output, record, status = _orca_no_tty(
+        tmp_path, "do the thing", cwd=folder, check=False
+    )
+    assert status == 0, output
+    argv = record["argv"]
+    assert argv.count("--name") == 1, argv
+    assert argv[argv.index("--name") + 1] == f"COORD-{repo}"
+    assert argv[-1] == "do the thing"
+
+
+@pytest.mark.parametrize(
+    "coordinator_link",
+    [True, False],
+    ids=["link named Coordinator", "link to Coordinator"],
+)
+def test_orca_coordinator_symlinks_use_physical_folder(
+    tmp_path: Path, coordinator_link: bool
+) -> None:
+    repo = _repo_name()
+    if coordinator_link:
+        # A link named Coordinator to some other folder: the rule is off.
+        real = _coord_repo(tmp_path, _coord_origin(repo), "real")
+        link = tmp_path / "Coordinator"
+    else:
+        # A link named x to a real Coordinator folder: the rule is on.
+        real = _coord_repo(tmp_path, _coord_origin(repo), "Coordinator")
+        link = tmp_path / "x"
+    link.symlink_to(real, target_is_directory=True)
+    output, record, status = _orca_no_tty(tmp_path, cwd=link, check=False)
+    assert status == 0, output
+    if coordinator_link:
+        assert not record["topic"].startswith("COORD-"), record["topic"]
+    else:
+        assert record["topic"] == f"COORD-{repo}"
+
+
+def test_orca_coordinator_nested_folder_counts(tmp_path: Path) -> None:
+    # Any folder named Coordinator counts, also one inside an ordinary worktree.
+    repo = _repo_name()
+    work = _coord_repo(tmp_path, _coord_origin(repo), folder="work")
+    nested = work / "notes" / "Coordinator"
+    nested.mkdir(parents=True)
+    output, record, status = _orca_no_tty(tmp_path, cwd=nested, check=False)
+    assert status == 0, output
+    assert record["topic"] == f"COORD-{repo}"
+
+
+@pytest.mark.parametrize("transcript", [True, False], ids=["saved", "transcript gone"])
+def test_orca_coordinator_resumes_saved_label(tmp_path: Path, transcript: bool) -> None:
+    repo = _repo_name()
+    name = f"COORD-{repo}"
+    folder = _coord_repo(tmp_path, _coord_origin(repo))
+    session = _seed_repo_label(tmp_path, folder, name, str(uuid.uuid4()))
+    if not transcript:
+        for saved in tmp_path.glob(f"home/.claude/projects/*/{session}.jsonl"):
+            saved.unlink()
+    output, record, status = _orca_no_tty(tmp_path, cwd=folder, check=False)
+    assert status == 0, output
+    argv = record["argv"]
+    assert argv.count("--name") == 1, argv
+    assert argv[argv.index("--name") + 1] == name
+    if transcript:
+        # The saved conversation resumes under its name.
+        assert argv[argv.index("--name") + 2 : argv.index("--name") + 4] == [
+            "--resume",
+            session,
+        ]
+        assert f"Resuming '{name}'" in output
+    else:
+        # The transcript is gone: a new session starts under the same name.
+        assert "--resume" not in argv, argv
+        assert "has no saved conversation" in output
+
+
+@pytest.mark.parametrize(
+    "row",
+    ["no remote", "not a git repository", "file origin", "250-character repository"],
+)
+def test_orca_coordinator_without_origin_falls_through(
+    tmp_path: Path, row: str
+) -> None:
+    if row == "no remote":
+        folder = _coord_repo(tmp_path, None)
+    elif row == "not a git repository":
+        folder = tmp_path / "Coordinator"
+        folder.mkdir()
+    elif row == "file origin":
+        folder = _coord_repo(tmp_path, f"file://{tmp_path}/origin.git")
+    else:
+        folder = _coord_repo(tmp_path, _coord_origin("R" * 250))
+    output, record, status = _orca_no_tty(tmp_path, cwd=folder, check=False)
+    assert status == 0, output
+    # The ordinary behavior: the folder's automatic name, and nothing from the rule.
+    # (the 250-character row has no automatic name either: its list cannot be made)
+    assert not (record["topic"] or "").startswith("COORD-"), record["topic"]
+    assert not [a for a in record["argv"] if "COORD-" in a], record["argv"]
+    assert "second copy" not in output
+    assert "cannot check whether" not in output
+
+
+def test_orca_coordinator_tab_reopen_keeps_precedence(tmp_path: Path) -> None:
+    repo = _repo_name()
+    folder = _coord_repo(tmp_path, _coord_origin(repo))
+    # The Coordinator's own conversation is saved, and so is another session
+    # that this Orca tab ran: the reopen wins over the Coordinator default.
+    _seed_repo_label(tmp_path, folder, f"COORD-{repo}", str(uuid.uuid4()))
+    session = _seed_repo_label(tmp_path, folder, "demo", str(uuid.uuid4()))
+    _tab_runs(tmp_path, session, folder=folder)
+    output, record = _orca_tty(
+        tmp_path, ORCA_DEFAULT, keys=None, env=_tab_env(tmp_path), cwd=folder
+    )
+    assert "Reopening this tab's session 'demo'" in output
+    assert record["argv"] == [
+        *ORCA_FLAGS,
+        "--name",
+        "demo",
+        "--resume",
+        session,
+        ORCA_DEFAULT,
+    ]
+    assert not [a for a in record["argv"] if "COORD-" in a], record["argv"]
+
+
+# A live holder: a process whose command text holds the words `--name <name>` (or
+# `--resume <the saved id>`). Each row is its own test, with its own repository
+# name, saved session id and tmp_path, and its holder is killed in a finally.
+_HOLDER_ROWS = [
+    pytest.param("--name", True, id="--name <name>"),
+    pytest.param("--name=", True, id="--name=<name>"),
+    pytest.param("--resume", True, id="--resume <saved id>"),
+    pytest.param("repo-2", False, id="--name <name>-2"),
+    pytest.param("other", False, id="--name COORD-Other"),
+    pytest.param("=repo-2", False, id="--name=<name>-2"),
+    pytest.param("killed", False, id="holder killed before the launch"),
+]
+
+
+@pytest.mark.parametrize(("kind", "refused"), _HOLDER_ROWS)
+def test_orca_coordinator_refuses_live_holder(
+    tmp_path: Path, kind: str, refused: bool
+) -> None:
+    repo = _repo_name()
+    name = f"COORD-{repo}"
+    folder = _coord_repo(tmp_path, _coord_origin(repo))
+    session = _seed_repo_label(tmp_path, folder, name, str(uuid.uuid4()))
+    words = {
+        "--name": ["--name", name],
+        "--name=": [f"--name={name}"],
+        "--resume": ["--resume", session],
+        "repo-2": ["--name", f"{name}-2"],
+        "other": ["--name", "COORD-Other"],
+        "=repo-2": [f"--name={name}-2"],
+        "killed": ["--name", name],
+    }[kind]
+    holder = _holder(*words)
+    try:
+        if kind == "killed":
+            holder.kill()
+            holder.wait()
+        output, record, status = _orca_no_tty(tmp_path, cwd=folder, check=False)
+        if refused:
+            assert status == 75, output
+            assert record is None, record  # Claude never started
+            assert "Not starting a second copy" in output
+            assert f"is already running (process {holder.pid})" in output
+            second = [line for line in output.splitlines() if "end process" in line]
+            assert len(second) == 1, output
+            assert f"end process {holder.pid}" in second[0]
+            assert "CCSESSION_NAME" in second[0]
+            assert "--name" in second[0]
+        else:
+            assert status == 0, output
+            assert record["topic"] == name
+            assert "second copy" not in output
+    finally:
+        holder.kill()
+        holder.wait()
+
+
+@pytest.mark.parametrize("mode", ["exits-1", "prints-nothing"])
+def test_orca_coordinator_unreadable_process_list_warns_and_starts(
+    tmp_path: Path, mode: str
+) -> None:
+    repo = _repo_name()
+    name = f"COORD-{repo}"
+    folder = _coord_repo(tmp_path, _coord_origin(repo))
+    _fake_ps(tmp_path, mode)
+    output, record, status = _orca_no_tty(tmp_path, cwd=folder, check=False)
+    assert status == 0, output
+    assert (
+        f"cannot check whether '{name}' is already running; starting it anyway"
+        in output
+    )
+    argv = record["argv"]
+    assert argv[argv.index("--name") + 1] == name
+
+
+def _direct(
+    tmp_path: Path, cwd: Path, *args: str
+) -> tuple[subprocess.CompletedProcess, float]:
+    """Run ccsession itself with the given arguments; returns the result and seconds taken."""
+    started = time.monotonic()
+    result = subprocess.run(
+        [str(SKILL_DIR / "ccsession"), *args],
+        cwd=cwd,
+        env=_orca_env(tmp_path),
+        text=True,
+        capture_output=True,
+        timeout=60,
+    )
+    return result, time.monotonic() - started
+
+
+_DIRECT_CASES = [
+    "repo-name prints the name",
+    "repo-name without an origin",
+    "name-holder free",
+    "name-holder --name",
+    "name-holder --name=",
+    "name-holder --resume",
+    "name-holder -r",
+    "name-holder --resume=",
+    "name-holder near misses",
+    "name-holder ps exits 1",
+    "name-holder ps prints nothing",
+    "name-holder ps without its own row",
+    "name-holder empty name",
+]
+
+
+@pytest.mark.parametrize("case", _DIRECT_CASES)
+def test_name_holder_and_repo_name_direct(tmp_path: Path, case: str) -> None:
+    repo = _repo_name()
+    name = f"COORD-{repo}"
+    folder = _coord_repo(
+        tmp_path, None if case == "repo-name without an origin" else _coord_origin(repo)
+    )
+    if case == "repo-name prints the name":
+        result, _ = _direct(tmp_path, folder, "--repo-name")
+        assert (result.returncode, result.stdout, result.stderr) == (0, f"{repo}\n", "")
+        return
+    if case == "repo-name without an origin":
+        result, _ = _direct(tmp_path, folder, "--repo-name")
+        assert (result.returncode, result.stdout, result.stderr) == (1, "", "")
+        return
+    session = _seed_repo_label(tmp_path, folder, name, str(uuid.uuid4()))
+    words = {
+        "name-holder --name": ["--name", name],
+        "name-holder --name=": [f"--name={name}"],
+        "name-holder --resume": ["--resume", session],
+        "name-holder -r": ["-r", session],
+        "name-holder --resume=": [f"--resume={session}"],
+    }.get(case)
+    if case == "name-holder ps exits 1":
+        _fake_ps(tmp_path, "exits-1")
+    elif case == "name-holder ps prints nothing":
+        _fake_ps(tmp_path, "prints-nothing")
+    elif case == "name-holder ps without its own row":
+        _fake_ps(tmp_path, "prints-rows-without-own-pid")
+    near = []
+    holder = None
+    try:
+        if words:
+            holder = _holder(*words)
+        elif case == "name-holder near misses":
+            near = [
+                _holder("--name", f"{name}-2"),
+                _holder("--name", "COORD-Other"),
+                _holder(f"--name={name}-2"),
+            ]
+        if case == "name-holder empty name":
+            result, seconds = _direct(tmp_path, folder, "--name-holder", "")
+        else:
+            result, seconds = _direct(tmp_path, folder, "--name-holder", name)
+    finally:
+        for process in [holder, *near]:
+            if process is not None:
+                process.kill()
+                process.wait()
+    assert seconds < 2, seconds
+    if holder is not None:
+        assert (result.returncode, result.stdout.strip()) == (0, str(holder.pid))
+    elif case in ("name-holder free", "name-holder near misses"):
+        assert (result.returncode, result.stdout) == (1, "")
+    else:
+        # cannot tell: a ps that fails, prints nothing or has no row for the helper, or an empty name
+        assert (result.returncode, result.stdout) == (2, "")
+
+
+def test_readme_states_coordinator_rule() -> None:
+    """The README documents the Coordinator folder rule and the refusal."""
+    readme = (SKILL_DIR / "README.md").read_text()
+    assert "COORD-<RepoName>" in readme
+    assert "already running" in readme

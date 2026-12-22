@@ -60,6 +60,7 @@ name_carried=0
 task_carried=0
 no_session=0
 print_mode=0
+session_id_given=0
 task_text=""
 _expect=""
 _dd=0
@@ -93,9 +94,13 @@ for _arg in "$@"; do
     --name=*) name_carried=1 ;;
     --session-id)
       task_carried=1
+      session_id_given=1
       _expect=value
       ;;
-    --session-id=*) task_carried=1 ;;
+    --session-id=*)
+      task_carried=1
+      session_id_given=1
+      ;;
     -p | --print)
       task_carried=1
       print_mode=1
@@ -190,6 +195,42 @@ if [ "$ask_ok" = 1 ] && [ -n "${ORCA_PANE_KEY:-}" ] && [ "$name_from_env" = 0 ];
   fi
 fi
 
+# A launch in a folder named exactly Coordinator (the real folder, case-sensitive)
+# takes the name COORD-<RepoName>, so a relaunch resumes that conversation, and a
+# second live copy of it is refused. It applies only where nothing else names or
+# resumes the session: no name (CCSESSION_NAME, --name), no resume option, no
+# chosen --session-id (a chosen id plus the saved label's resume id would give
+# Claude two session ids), not print mode, not a launch that starts no session,
+# and not CCSESSION_AUTOSTART=0. A prompt does not matter. Every call below is
+# guarded because the script runs under set -e; when any step cannot be done
+# (no network origin, not a git repo, an invalid name) the rule is skipped
+# silently and the launch is exactly as without it.
+coord_name=""
+if [ "$name_carried" = 0 ] && [ "$resume_like" = 0 ] && [ "$session_id_given" = 0 ] &&
+  [ "$print_mode" = 0 ] && [ "$no_session" = 0 ] && [ "$autostart" = 1 ] &&
+  [ "$(basename "$(pwd -P)")" = Coordinator ]; then
+  _repo=$("$CCSESSION" --repo-name 2>/dev/null) || _repo=""
+  if [ -n "$_repo" ] && "$CCSESSION" --check-name "COORD-$_repo" 2>/dev/null; then
+    coord_name="COORD-$_repo"
+  fi
+fi
+if [ -n "$coord_name" ]; then
+  ask=0
+  # Refuse a second live copy of the same conversation. A listing that cannot be
+  # read does not block the launch: warn and start.
+  rc=0
+  holder=$("$CCSESSION" --name-holder "$coord_name" 2>/dev/null) || rc=$?
+  case "$rc" in
+    0)
+      echo "[ccsession] '$coord_name' is already running (process $holder). Not starting a second copy of the same conversation." >&2
+      echo "[ccsession] Go to that terminal, or end process $holder if it is stale, then start again, or set CCSESSION_NAME or pass --name to use another name." >&2
+      exit 75
+      ;;
+    1) : ;;
+    *) echo "[ccsession] cannot check whether '$coord_name' is already running; starting it anyway" >&2 ;;
+  esac
+fi
+
 name=""
 message=""
 # Who chose this launch's name, for the hook's new-session marker (R2.1): a
@@ -198,6 +239,8 @@ message=""
 origin=agent
 if [ "$name_from_env" = 1 ]; then
   name=$env_name
+elif [ -n "$coord_name" ]; then
+  name=$coord_name
 elif [ "$ask" = 1 ]; then
   # The time limit is ccsession's (CCSESSION_ASK_TIMEOUT, default 30); @LIMIT@
   # in the hint becomes that number.
