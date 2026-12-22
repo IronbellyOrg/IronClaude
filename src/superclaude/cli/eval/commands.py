@@ -639,9 +639,12 @@ def _format_coverage_summary(result: CoverageResult) -> str:
     )
 
 
-def _format_coverage_missing_roster(result: CoverageResult) -> str:
-    """Render the stderr artifact when the coverage gate fails."""
-    lines = ["eval doctor: coverage gate FAILED — uncovered matcher patterns:"]
+def _format_coverage_missing_roster(result: CoverageResult, command: str) -> str:
+    """Render the stderr artifact when the coverage gate fails.
+
+    The first line names the calling command (``command``).
+    """
+    lines = [f"{command}: coverage gate FAILED — uncovered matcher patterns:"]
     for m in result.missing:
         lines.append(f"  - {m.event}: {m.pattern}")
     return "\n".join(lines)
@@ -917,7 +920,10 @@ def doctor(
         sys.exit(HARD_FAIL_EXIT_CODE)
 
     if coverage_result is not None and not coverage_result.passed:
-        click.echo(_format_coverage_missing_roster(coverage_result), err=True)
+        click.echo(
+            _format_coverage_missing_roster(coverage_result, "eval doctor"),
+            err=True,
+        )
         sys.exit(COVERAGE_GATE_FAILED_EXIT_CODE)
 
 
@@ -1831,7 +1837,7 @@ def eval_run(
         output_dir=resolved_run_dir,
     )
     if not coverage.passed:
-        click.echo(_format_coverage_missing_roster(coverage), err=True)
+        click.echo(_format_coverage_missing_roster(coverage, "eval run"), err=True)
         sys.exit(COVERAGE_GATE_FAILED_EXIT_CODE)
 
     # ------------------------------------------------------------------
