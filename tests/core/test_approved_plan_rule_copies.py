@@ -155,3 +155,24 @@ def test_an_official_spec_is_copied_into_the_issue_folder_and_the_status_read_is
         "src/superclaude/skills/sc-issue-protocol/SKILL.md"
     )
     assert "only with `--prepare`: assigns" not in text
+
+
+def test_a_chain_without_design_carries_the_criteria_into_the_spec_copy():
+    """Review of PR 1601: R6 and R13 plan from an official spec with no `/sc:design` step, so the
+    criteria block must be appended to the copy of that spec, and R8 must plan from the summary."""
+    claim = _normalised(_read(_SRC / "skills/sc-issue-protocol/refs/claim.md"))
+    chains = _normalised(_read(_CHAINS))
+    rows = {
+        line.split("|")[1].strip(): line
+        for line in _read(_GUIDE).splitlines()
+        if line.startswith("| R")
+    }
+    for row in ("R6", "R13"):
+        assert "the criteria carry rule of `refs/chains.md`" in rows[row], row
+        assert "spec-evidence/" in rows[row], row
+    assert "the summary path as its one source file" in rows["R8"]
+    assert "gets the same append on the copy in `<D>/spec-evidence/`" in claim
+    assert "takes the same append on the copy of that spec" in chains
+    assert _read(_GUIDE) == _read(
+        _REPO / "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md"
+    )
