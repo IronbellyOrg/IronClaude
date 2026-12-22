@@ -3222,8 +3222,11 @@ def test_claim_marks_moved_criteria_as_handed_off_outside_the_hashed_block():
     for needle in (
         "stays exactly as the script wrote it",
         "nothing inside it is edited",
-        "at the end of `<D>/issue-summary.md`, outside the block",
+        "at the end of `<D>/criteria.md`, after the block",
         "`Handed off to <owner/repo>: <those REQ ids, comma separated> (split file <path>)`",
+        "then run the `append` command of the acceptance criteria handoff again",
+        "directly after the block of `<D>/issue-summary.md`",
+        "the `append` of the design chain (`refs/chains.md`, criteria carry rule) carries them",
         "on a `Covers:` line of a task that records the hand-off and changes nothing in this checkout",
         "`handed-off criteria unmarked: <reason>`, never a STOP",
     ):
@@ -3232,6 +3235,18 @@ def test_claim_marks_moved_criteria_as_handed_off_outside_the_hashed_block():
     held = next(ln for ln in final.splitlines() if "Every warning" in ln)
     assert "`Handed off to <owner/repo>:`" in held
     assert "`handed-off criteria unmarked: <reason>`" in held
+
+
+def test_create_keeps_moved_to_entries_out_of_the_issue_body():
+    create = _text(REFS / "create.md")
+    rule = next(ln for ln in create.splitlines() if "Every New material item" in ln)
+    assert (
+        "Every New material item except a `Moved to <owner/repo>: <text>` entry" in rule
+    )
+    assert (
+        "a `Moved to` entry stays in `draft-notes.md` and in the split file only, "
+        "and this rule never keeps or restores it in `<D>/issue-body.md`"
+    ) in rule
 
 
 # --- cross-repository split, create side (issue 1453) ------------------------------
