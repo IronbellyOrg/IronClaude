@@ -1,0 +1,98 @@
+diff --git a/src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md b/src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+index d0b88e2dd..87bc78e11 100644
+--- a/src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
++++ b/src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md
+@@ -55,6 +55,8 @@ The owner asked for the commit and push by passing `--submit`. This replaces the
+ 6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.
+ 7. Run `/sc:pr-submit --monitor 3 --head <branch> --title "..." --body "..."` through the Skill tool. Never merge.
+ 
++If the report of that last run prints a `merge_seen` line, the body of the completion call in the last step starts with the sentence `Pull request <number> in <R> merged.`, using the number on the `pull_request:` line of the result file; nothing else is run for the merge.
++
+ <!-- block:research -->
+ Stage: research. Step 1 of `next-steps.md` is `/sc:research` on `.dev/issues/<N>/issue-summary.md`. Keep its report under `.dev/issues/<N>/`.
+ 
+@@ -88,4 +90,4 @@ artifacts: <repo-relative paths, comma separated, or empty>
+ pull_request: <the number, or none>
+ ```
+ 
+-Use `failed`, `blocked` or `partial` in place of `succeeded` when that is the truth. When you have a Dispatch, after the result file is written send one completion call as a single Bash line: `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/<N>/result.md`. Take the handle, task id and dispatch id from the preamble, and use --outcome failed when the outcome in the result file is failed or blocked, and --outcome succeeded when it is succeeded or partial. Plain words only; no tool or command names and no word that ends in .claude or .claude/ in the subject or body. A session without a Dispatch sends nothing and ends with the result file. The coordinator reads this file and does everything on GitHub itself.
++Use `failed`, `blocked` or `partial` in place of `succeeded` when that is the truth. A run whose monitor report printed `merge_seen` and had no other failure never writes `failed` or `blocked` for the merge alone: it writes `succeeded` when the acceptance criteria are met or `partial` when criteria remain, and a separate real failure keeps its truthful outcome. When you have a Dispatch, after the result file is written send one completion call as a single Bash line: `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/<N>/result.md`. Take the handle, task id and dispatch id from the preamble, and use --outcome failed when the outcome in the result file is failed or blocked, and --outcome succeeded when it is succeeded or partial. Plain words only; no tool or command names and no word that ends in .claude or .claude/ in the subject or body. A session without a Dispatch sends nothing and ends with the result file. Send the completion call once: when it fails or its result is unclear, do not send it again, and end your final message with the line `completion send uncertain: exit <code>`, writing the code only when you observed one. The coordinator reads this file and does everything on GitHub itself.
+diff --git a/tests/skills/test_issue_protocol.py b/tests/skills/test_issue_protocol.py
+index e2ebc1e6e..e5d22b629 100644
+--- a/tests/skills/test_issue_protocol.py
++++ b/tests/skills/test_issue_protocol.py
+@@ -2620,7 +2620,10 @@ STAGE_TEXT_PINS = {
+             # text is unchanged. The previous digest was 084214b0367274d9c1d8bc40bbfae820aa9dd541e8cb8fd72449ac40789ec1c0.
+             # Issue 1298 changed the marker sentence of the common block (an ask block, not one line);
+             # the card-moving text is unchanged. The previous digest was 248c91c5a6e8b3f8df132d94311808f6a0c42e582863b7181014be668a5e0f7c.
+-            "05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6",
++            # Issue 1593 added the merge sentence to the --submit block and the outcome and send-once
++            # sentences to the result block; the card-moving text (the stage.md clause at lines 32 and
++            # 68) is unchanged. The previous digest was 05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6.
++            "fd8407a51af4ad4d7f5760df724c3ea97258234abd7231b9009b115a1bb6c71f",
+         ),
+     ],
+ }
+diff --git a/tests/skills/test_launch_prompt_handoff.py b/tests/skills/test_launch_prompt_handoff.py
+index 5947537f5..40eb34c91 100644
+--- a/tests/skills/test_launch_prompt_handoff.py
++++ b/tests/skills/test_launch_prompt_handoff.py
+@@ -399,6 +399,58 @@ def test_c9_skill_states_no_script_checks_the_choice():
+     assert SKILL_SENTENCE in SKILL.read_text(encoding="utf-8")
+ 
+ 
++# --- issue 1593: a merge the monitor saw travels in the one completion message ----
++
++MERGE_BODY_START = f"Pull request <number> in {REPO} merged."
++
++
++def test_1593_the_merge_sentence_has_its_own_line_after_step_seven():
++    lines = _render("full", True).splitlines()
++    at = lines.index(PR_SUBMIT_STEP)  # step 7 stays a whole unchanged line
++    assert lines[at + 1] == ""  # the merge sentence is a paragraph of its own
++    line = lines[at + 2]
++    assert line.startswith("If the report of that last run prints a `merge_seen` line")
++    assert MERGE_BODY_START in line
++    assert "`pull_request:` line" in line
++    assert "nothing else is run for the merge" in line
++    # the line sits outside step 7 and holds none of the words the prompt keeps in submit
++    for token in (*PR_TOKENS, "orca"):
++        assert token not in line, token
++
++
++def test_1593_the_completion_call_is_sent_once_and_an_unclear_send_stays_visible():
++    text = _render("full", True)
++    added = text[
++        text.index("when that is the truth.") : text.index("The coordinator reads this")
++    ]
++    assert "Send the completion call once" in added
++    assert "do not send it again" in added
++    assert "`completion send uncertain: exit <code>`" in added
++    assert "writing the code only when you observed one" in added
++
++
++def test_1593_a_seen_merge_alone_never_makes_the_outcome_failed_or_blocked():
++    text = _render("full", True)
++    rule = "never writes `failed` or `blocked` for the merge alone"
++    assert rule in text
++    assert text.index("when that is the truth.") < text.index(rule)
++    assert "it writes `succeeded` when the acceptance criteria are met" in text
++    assert "`partial` when criteria remain" in text
++    assert "a separate real failure keeps its truthful outcome" in text
++
++
++@pytest.mark.parametrize("level", LEVELS)
++def test_1593_the_added_result_text_keeps_the_plain_words_rule(level):
++    text = _render(level, level == "full")
++    added = text[
++        text.index("when that is the truth.") : text.index("The coordinator reads this")
++    ]
++    rest = added.replace(f"`{_call_in(added)}`", "")
++    for word in ("orca", *PR_TOKENS):
++        assert word not in rest, word
++    assert text.rstrip().endswith("does everything on GitHub itself.")
++
++
+ # --- issue 1446: the completion call of the brief and of the prompt are one text ---
+ 
+ COMPLETION_CALL = re.compile(r"`(orca orchestration send --from [^`\n]*)`")

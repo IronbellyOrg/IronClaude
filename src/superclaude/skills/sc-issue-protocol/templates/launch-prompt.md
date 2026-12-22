@@ -29,7 +29,7 @@ Ruling halt: when `/sc:implement` stops for a Ruling (`E-HALT-QA` or `E-NO-RULIN
 
 Secrets: never print, log, commit, or write into a file, pull request or comment a token, password, API key, private key or credential; name the file that holds one, never its value. If a command prints one, copy it nowhere.
 
-At the start of every stage, including a stage a person tells you in this session to begin, first delete `.dev/issues/<N>/result.md` if it exists, then write `.dev/issues/<N>/stage.md` with exactly one line `stage: <research|spec|plan|implement|debug>` (the word of the stage you are starting). The coordinator reads `stage.md` to move the Project Status; you never move it yourself.
+At the start of every stage, including a stage a person tells you in this session to begin, first, if `.dev/issues/<N>/result.md` exists, rename it to `result.done` when its `pull_request:` line holds a number, and delete it otherwise; then write `.dev/issues/<N>/stage.md` with exactly one line `stage: <research|spec|plan|implement|debug>` (the word of the stage you are starting). The coordinator reads `stage.md` to move the Project Status; you never move it yourself.
 
 <!-- block:worktree -->
 Level: worktree. Follow the steps of `next-steps.md` up to the line `Plan boundary: after step <K>` (the number after `after step` is the last step you may run before a human approves). If the line reads `Plan boundary: before step 1`, there is nothing to run yet. Do not run `/sc:implement`, `/task`, `git commit`, `git push` or `/sc:pr-submit`.
@@ -55,6 +55,8 @@ The owner asked for the commit and push by passing `--submit`. This replaces the
 6. Push the current feature branch with `git push origin <branch>`, never to the default branch or to a development, staging or release branch, and never with `--force` or `--force-with-lease`.
 7. Run `/sc:pr-submit --monitor 3 --head <branch> --title "..." --body "..."` through the Skill tool. Never merge.
 
+If the report of that last run prints a `merge_seen` line, the body of the completion call in the last step starts with the sentence `Pull request <number> in <R> merged.`, using the number on the `pull_request:` line of the result file; nothing else is run for the merge.
+
 <!-- block:research -->
 Stage: research. Step 1 of `next-steps.md` is `/sc:research` on `.dev/issues/<N>/issue-summary.md`. Keep its report under `.dev/issues/<N>/`.
 
@@ -65,7 +67,7 @@ Stage: spec. Step 1 of `next-steps.md` is `/sc:design` when `issue-summary.md` h
 Stage: plan. Step 1 of `next-steps.md` is `/sc:workflow` on `.dev/issues/<N>/issue-summary.md`. Stop at the tasklist package it writes; never run `/sc:implement` or `/task` for this stage.
 
 <!-- block:planfull -->
-Stage: plan. Step 1 of `next-steps.md` is `/sc:workflow` on `.dev/issues/<N>/issue-summary.md`. When the tasklist package exists, do not stop: continue with the implement step of the chain in `next-steps.md`, which runs the tasklist locator it describes and then `/sc:implement`. At the start of that step, delete `.dev/issues/<N>/result.md` if it exists and write `.dev/issues/<N>/stage.md` with the one line `stage: implement`.
+Stage: plan. Step 1 of `next-steps.md` is `/sc:workflow` on `.dev/issues/<N>/issue-summary.md`. When the tasklist package exists, do not stop: continue with the implement step of the chain in `next-steps.md`, which runs the tasklist locator it describes and then `/sc:implement`. At the start of that step, if `.dev/issues/<N>/result.md` exists, rename it to `result.done` when its `pull_request:` line holds a number, and delete it otherwise, and write `.dev/issues/<N>/stage.md` with the one line `stage: implement`.
 
 <!-- block:implementworktree -->
 Stage: implement. You run no implement step yourself at this level. Run the tasklist locator of `next-steps.md`. When it finds none or several tasklists, write `.dev/issues/<N>/result.md` with outcome `blocked` and stop. When it finds exactly one, write `.dev/issues/<N>/continue.md` with exactly one line `continue: implement`, print the tasklist path and the words `Waiting for the coordinator`, then wait. The coordinator sends the `/sc:implement` instruction in this session.
@@ -88,4 +90,4 @@ artifacts: <repo-relative paths, comma separated, or empty>
 pull_request: <the number, or none>
 ```
 
-Use `failed`, `blocked` or `partial` in place of `succeeded` when that is the truth. When you have a Dispatch, after the result file is written send one completion call as a single Bash line: `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/<N>/result.md`. Take the handle, task id and dispatch id from the preamble, and use --outcome failed when the outcome in the result file is failed or blocked, and --outcome succeeded when it is succeeded or partial. Plain words only; no tool or command names and no word that ends in .claude or .claude/ in the subject or body. A session without a Dispatch sends nothing and ends with the result file. The coordinator reads this file and does everything on GitHub itself.
+Use `failed`, `blocked` or `partial` in place of `succeeded` when that is the truth. A run whose monitor report printed `merge_seen` and had no other failure never writes `failed` or `blocked` for the merge alone: it writes `succeeded` when the acceptance criteria are met or `partial` when criteria remain, and a separate real failure keeps its truthful outcome. When you have a Dispatch, after the result file is written send one completion call as a single Bash line: `orca orchestration send --from <handle> --type worker_done --subject "<subject>" --body "<body>" --task-id <task_id> --dispatch-id <dispatch_id> --outcome succeeded --report-path .dev/issues/<N>/result.md`. Take the handle, task id and dispatch id from the preamble, and use --outcome failed when the outcome in the result file is failed or blocked, and --outcome succeeded when it is succeeded or partial. Plain words only; no tool or command names and no word that ends in .claude or .claude/ in the subject or body. A session without a Dispatch sends nothing and ends with the result file. Send the completion call once: when it fails or its result is unclear, do not send it again, and end your final message with the line `completion send uncertain: exit <code>`, writing the code only when you observed one. The coordinator reads this file and does everything on GitHub itself.
