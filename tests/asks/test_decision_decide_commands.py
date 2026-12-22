@@ -812,3 +812,39 @@ def test_delivered_needs_a_message_id(world, tmp_path):
     code, out = run("delivered", ask_id(1), "--run-dir", built["run_dir"])
     assert code == 2 and "message-id" in out
     assert not (Path(built["run_dir"]) / "delivered.json").exists()
+
+
+@pytest.mark.parametrize("leftover", ["", '{"schema": "decide-deliv', "[]", "null"])
+def test_a_partial_delivery_note_does_not_block_the_retry(world, tmp_path, leftover):
+    # an interrupted write used to leave an empty or cut file, and every retry then said
+    # delivered_conflict while sent listed the send as missing (Greptile review)
+    seeded(world, dispatch_ask(1), classified(1))
+    built = routed(world, tmp_path)
+    folder = Path(built["run_dir"])
+    (folder / "delivered.json").write_text(leftover, encoding="utf-8")
+    (folder / f"delivered.json.tmp.{os.getpid()}").write_text("{", encoding="utf-8")
+    assert sent()[0] == dcm.UNSENT_HEADING  # a damaged note counts for nothing
+    args = ("delivered", ask_id(1), "--run-dir", built["run_dir"], "--message-id", "m1")
+    code, out = run_json(*args)
+    assert (code, out["status"]) == (0, "recorded")
+    note = json.loads((folder / "delivered.json").read_text())
+    assert (note["ask_id"], note["message_id"]) == (ask_id(1), "m1")
+    assert not list(folder.glob("delivered.json.tmp.*"))  # the temporary file is gone
+    assert run_json(*args)[1]["status"] == "duplicate"
+    assert len(sent()) == 1 and sent()[0].startswith("Decide answered q-000001")
+
+
+def test_a_complete_note_of_another_ask_is_still_a_conflict(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    built = routed(world, tmp_path)
+    note = Path(built["run_dir"]) / "delivered.json"
+    other = {
+        "ask_id": ask_id(2),
+        "attempt": Path(built["run_dir"]).name,
+        "message_id": "m",
+    }
+    note.write_text(json.dumps(other), encoding="utf-8")
+    args = ("delivered", ask_id(1), "--run-dir", built["run_dir"], "--message-id", "m1")
+    code, out = run_json(*args)
+    assert (code, out["reason"]) == (2, "delivered_conflict")
+    assert json.loads(note.read_text()) == other  # left as it was

@@ -104,6 +104,10 @@ RESERVED_WORDS = (
     "roll back",
     "restor",
     "disabl",
+    # irregular past forms that the stems "send" and "pay" cannot reach (a stem matches the start
+    # of a word, and sent and paid do not start with them)
+    "sent",
+    "paid",
 )
 _WORD = re.compile(r"[a-z0-9]+")
 

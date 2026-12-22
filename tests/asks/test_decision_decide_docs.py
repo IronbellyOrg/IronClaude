@@ -41,7 +41,7 @@ def test_the_tokens_appear_in_the_order_the_checks_run():
     positions = [body.index(f"| `{token}` |") for token in dd.ROUTE_TOKENS]
     assert positions == sorted(positions)
     assert len(dd.ROUTE_TOKENS) == 15 and len(dd.BUILD_REFUSALS) == 9
-    assert len(dd.RESERVED_WORDS) == 40
+    assert len(dd.RESERVED_WORDS) == 42
     assert "a second net behind the category rule, not proof of safety" in body
 
 

@@ -111,7 +111,7 @@ def test_the_route_tokens_are_the_fifteen_of_the_rule_in_order():
         "disagrees",
         "shadow_phase",
     )
-    assert len(dd.RESERVED_WORDS) == 40
+    assert len(dd.RESERVED_WORDS) == 42
 
 
 def escalated(facts: dict, token: str):
@@ -196,6 +196,9 @@ def test_the_reviewers_example_a_dropped_table_is_not_answered_by_rule():
         ("Roll back the change now", "roll back"),
         ("Restore the backup", "restor"),
         ("Disabling the check", "disabl"),
+        # the irregular past forms that the stems "send" and "pay" cannot reach (Augment review)
+        ("Should this email be sent?", "sent"),
+        ("Should this invoice be paid?", "paid"),
     ],
 )
 def test_the_irreversible_action_stems_fire_in_inflected_forms(text, entry):

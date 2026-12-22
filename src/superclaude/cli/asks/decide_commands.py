@@ -21,7 +21,7 @@ from typing import Any
 import click
 
 from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
-from superclaude.cli.engine.state import LockTimeout
+from superclaude.cli.engine.state import LockTimeout, write_atomic
 
 from . import decision_decide as dd
 from . import decision_record, decision_store
@@ -581,7 +581,9 @@ def delivered_command(ask_id: str, run_dir: Path, message_id: str) -> None:
     """Record that the recorded Decide answer for ASK_ID was sent to the worker.
 
     Run it only after the send succeeded (``orca orchestration reply`` exited 0). It writes
-    ``delivered.json`` in the run folder once; the same call again adds nothing. ``sent`` lists an
+    ``delivered.json`` in the run folder (a temporary file renamed into place, so an interrupted
+    write leaves no half note: a missing, empty or cut note is simply written again); the same call
+    again adds nothing. ``sent`` lists an
     answer as sent only when this note exists. Exit 2 (nothing written): unmatched, no_request,
     request_mismatch, not_routed_answer (no recorded route ``answer`` for this run), bad_message_id,
     delivered_conflict (a note of another ask or attempt is in the way).
@@ -610,23 +612,28 @@ def delivered_command(ask_id: str, run_dir: Path, message_id: str) -> None:
         }
         target = Path(run_dir) / DELIVERED_FILE
         status = "recorded"
-        try:
-            fd = os.open(target, _FILE_FLAGS, 0o644)
-        except FileExistsError:
-            held = _read_json(target)
-            if not (
-                isinstance(held, dict)
-                and held.get("ask_id") == ask_id
-                and held.get("attempt") == attempt
-                and isinstance(held.get("message_id"), str)
-                and held["message_id"]
-            ):
-                raise _Stop(2, "delivered_conflict") from None
+        held = _read_json(
+            target
+        )  # None when missing, empty or cut by an interrupted write
+        if isinstance(held, dict) and (
+            held.get("ask_id") not in (None, ask_id)
+            or held.get("attempt") not in (None, attempt)
+        ):
+            raise _Stop(
+                2, "delivered_conflict"
+            )  # a whole note of another ask or attempt
+        if (
+            isinstance(held, dict)
+            and held.get("ask_id") == ask_id
+            and held.get("attempt") == attempt
+            and isinstance(held.get("message_id"), str)
+            and held["message_id"]
+        ):
             status, message = "duplicate", held["message_id"]
         else:
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(note, handle, indent=2)
-                handle.write("\n")
+            # a missing or damaged note is replaced whole: write a temporary file in the folder and
+            # publish it with one rename, so an interrupted write leaves nothing that blocks a retry
+            write_atomic(target, note)
         return {
             "status": status,
             "ask_id": ask_id,
