@@ -18,6 +18,7 @@ from superclaude.cli.sweep import ledger as run_ledger
 
 from . import module as ask_module
 from . import net, relay, store
+from .decide_commands import decide_group
 from .decision_commands import (
     answer_command,
     decided_command,
@@ -301,3 +302,5 @@ asks_group.add_command(answer_command)
 asks_group.add_command(decided_command)
 asks_group.add_command(repair_command)
 asks_group.add_command(retire_copy_command)
+# Decide on a relayed Dispatch question and the written escalation rule (issue 1623).
+asks_group.add_command(decide_group)

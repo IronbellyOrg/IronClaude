@@ -1,0 +1,112 @@
+"""The built Wave 5 body of the coordinator skill: the Decide step (issue 1623, Task 9).
+
+Static text checks. Each pinned sentence of ``refs/watch.md`` is one rule of the step, and the test
+fails when any one is removed.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tests.skills.test_coordinator_protocol import (
+    MAX_BUILT_REF_LINES,
+    SKILL_DIR,
+    _allowed_commands,
+    _skill_md,
+    _waves,
+    check_orca_commands,
+    check_refs,
+)
+
+WATCH = SKILL_DIR / "refs" / "watch.md"
+
+# name -> the exact words that carry the rule in refs/watch.md
+PINNED = {
+    "relay shown first": "Show the relay to the person first",
+    "trigger is a newly relayed ask": "the trigger is a newly relayed ask",
+    "never the backlog": "never the outstanding list or the old backlog",
+    "live only after the owner's words": "Add `--live` only when the owner's own chat words",
+    "draft before that": "Until then every result is a draft",
+    "only a Decide answer waits": "only a Decide answer waits for them",
+    "a fact or owner reply does not": "Neither a fact reply nor an owner reply needs the owner's live words",
+    "never answered": (
+        "Never answer a screen question, a Ruling, a grant row, a plan approval or a "
+        "permission prompt"
+    ),
+    "never twice": "Never run Decide twice for one ask id",
+    "sent after outstanding": "superclaude asks decide sent --since",
+    "right after the outstanding decisions": "right after them",
+    "reply id is the question message id": (
+        "The reply id is the id of the worker's `question` message as `check` shows it"
+    ),
+    "nothing sent when the id is unknown": "When that id is not known, send nothing",
+}
+
+
+def check_watch(text: str) -> None:
+    for name, words in PINNED.items():
+        assert words in text, f"refs/watch.md lacks: {name}"
+
+
+def test_the_built_wave_body_keeps_every_pinned_rule_and_the_shared_checks_pass():
+    text = WATCH.read_text(encoding="utf-8")
+    check_watch(text)
+    check_refs(
+        SKILL_DIR
+    )  # the 60-line cap, heading, owner, forbidden text, write verbs
+    check_orca_commands(SKILL_DIR)  # the one orca command of the body is in the table
+    lines = text.splitlines()
+    assert lines[0] == "# Wave 5: Watch the worker"
+    assert "Template: templates/escalation.md" in text
+    assert len(lines) <= MAX_BUILT_REF_LINES
+    assert "issue 716" in text and "issue 1623" in text
+    assert "Scaffolding" not in text
+
+
+@pytest.mark.parametrize("name", sorted(PINNED))
+def test_removing_one_pinned_sentence_fails_the_check(name: str):
+    text = WATCH.read_text(encoding="utf-8")
+    assert PINNED[name] in text
+    with pytest.raises(AssertionError, match="refs/watch.md lacks"):
+        check_watch(text.replace(PINNED[name], "", 1))
+
+
+def test_the_wave_row_names_the_real_commands_and_not_the_ones_that_do_not_exist():
+    row = next(r for r in _waves(SKILL_DIR) if r["wave"] == "5")
+    for word in (
+        "superclaude asks decide build",
+        "route",
+        "reply-text",
+        "sent",
+        "orca orchestration reply",
+    ):
+        assert word in row["commands"], word
+    assert "answer-check" not in row["commands"]
+    assert "coordinator escalate" not in row["commands"]
+    text = _skill_md(SKILL_DIR)
+    assert "superclaude coordinator answer-check" not in text
+
+
+def test_the_allowed_table_has_the_reply_row_with_its_condition():
+    rows = _allowed_commands(SKILL_DIR)
+    row = rows[("orchestration", "reply")]
+    assert row["run_by"] == "coordinator"
+    assert "refs/watch.md" in row["where"]
+    assert "--live" in row["condition"] and "fact or owner reply" in row["condition"]
+    assert len(rows) == 3  # worker-start, the loader's skills get, and reply
+
+
+def test_the_skill_says_wave_5_is_built_not_only_waves_0_and_9():
+    text = _skill_md(SKILL_DIR)
+    assert "Waves 0, 5 and 9 are built" in text
+    assert "Waves 0 and 9 are built" not in text
+    description = text.split("\n", 3)[2]
+    assert "Decide step of Wave 5" in description
+
+
+def test_the_body_never_names_a_command_that_publishes_or_answers_a_permission_prompt():
+    body = Path(WATCH).read_text(encoding="utf-8").lower()
+    assert "publish" not in body and "always allow" not in body
+    assert "approve a permission" not in body

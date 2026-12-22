@@ -1,0 +1,551 @@
+"""``superclaude asks decide``: build a Decide request, route its result, build a reply, list sent answers.
+
+Four subcommands that the coordinator runs on each newly relayed Dispatch question (issue 1623,
+``refs/watch.md``). Each prints one JSON object (``sent`` prints plain lines) and uses the exit codes
+of ``asks decided``: 0 applied, 2 refused with a token, 3 failed. The rule itself lives in
+``decision_decide`` (pure functions); this module reads the ledger the way ``asks decided`` does,
+writes the run folder and records the outcome as a ``decided`` annotation before it prints anything.
+``route`` prints ``answer`` only with ``--live``; without it the result is a draft.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+from typing import Any
+
+import click
+
+from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
+from superclaude.cli.engine.state import LockTimeout
+
+from . import decision_decide as dd
+from . import decision_record, decision_store
+from . import decision_view as view_mod
+from .decision_commands import (
+    _decided,
+    _Failed,
+    _read_world,
+    _say,
+    _Stop,
+)
+from .decision_fold import Fold, fold
+from .decision_store import Failure, coordinator_checkout
+
+DEFAULT_OUT_ROOT = Path(".dev") / "decide"
+SENT_QUESTION_CHARS = 60
+NO_SENT_LINE = "No Decide answers are waiting for the owner."
+_FILE_FLAGS = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+
+
+# ------------------------------------------------------------------------------ the ledger
+
+
+@dataclasses.dataclass
+class _State:
+    """One read of the ledger: the Coordinator checkout, the fold and the annotations by ask."""
+
+    root: Path
+    ledger: Fold
+    classified: dict[str, dict]
+    decided: dict[str, list[dict]]
+
+    def row(self, ask_id: str) -> dict | None:
+        found = next((r for r in self.ledger.rows if r.ask_id == ask_id), None)
+        return None if found is None else dataclasses.asdict(found)
+
+
+def _load() -> _State:
+    """Read every source of the decision ledger; raise ``_Stop`` (exit 3) when it cannot be trusted."""
+    git_runner = (
+        decision_store.default_git_runner
+    )  # looked up now, so a test can replace it
+    cwd = Path.cwd()
+    checkout = coordinator_checkout(git_runner, cwd)
+    if isinstance(checkout, Failure):
+        raise _Stop(3, checkout.reason)
+    try:
+        world = _read_world(git_runner, cwd)
+    except _Failed as exc:
+        raise _Stop(3, exc.reason) from exc
+    ledger = fold(world.pairs)
+    classified: dict[str, dict] = {}
+    decided: dict[str, list[dict]] = {}
+    seen: set[str] = set()
+    for event in view_mod.annotations_of(world.pairs):
+        event_id = event.get("event_id")
+        if event_id in seen:  # a mirror repeats its source's lines
+            continue
+        seen.add(event_id)
+        ask_id = event.get("ask_id")
+        if not isinstance(ask_id, str):
+            continue
+        if event.get("event") == "classified":
+            held = classified.get(ask_id)
+            if held is None or (event["at"], event_id) > (held["at"], held["event_id"]):
+                classified[ask_id] = event
+        elif event.get("event") == "decided":
+            decided.setdefault(ask_id, []).append(event)
+    for lines in decided.values():
+        lines.sort(key=lambda e: (str(e.get("at")), str(e.get("event_id"))))
+    return _State(checkout.root, ledger, classified, decided)
+
+
+def _classified_by_ask(state: _State) -> dict[str, dict]:
+    """Each ask's ``classified`` event with the ledger row's worktree added (``is_repeat`` reads it)."""
+    out = {}
+    for ask_id, event in state.classified.items():
+        row = state.row(ask_id)
+        out[ask_id] = {**event, "worktree": row.get("worktree") if row else None}
+    return out
+
+
+def _all_decided(state: _State) -> list[dict]:
+    return [e for lines in state.decided.values() for e in lines]
+
+
+# ---------------------------------------------------------------------------- run folders
+
+
+def _read_json(path: Path) -> Any:
+    """The parsed JSON of a regular, non-symlink file, or None when it is missing or unreadable."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1
+            return json.loads(handle.read(decision_record.MAX_EVENT_BYTES * 4))
+    except (OSError, ValueError):
+        return None
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
+def _models_totals(path: Path) -> tuple[int | None, float | None]:
+    """``(tokens, seconds)`` summed over the rows of ``models.jsonl``; None for a value no row has."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None, None
+    tokens: int | None = None
+    seconds: float | None = None
+    for line in text.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        for key in ("tokens_in", "tokens_out"):
+            value = row.get(key)
+            if isinstance(value, int) and not isinstance(value, bool):
+                tokens = (tokens or 0) + value
+        value = row.get("seconds")
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            seconds = (seconds or 0.0) + float(value)
+    return tokens, seconds
+
+
+def _ref_of(path: Path, root: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(root.resolve()))
+    except ValueError:
+        return str(path)
+
+
+# ------------------------------------------------------------------------------ plumbing
+
+
+def _finish(run) -> None:
+    """Run one subcommand body; print its JSON object and exit with its code (the ``decided`` way)."""
+    try:
+        out = run()
+        code = 0
+    except _Stop as stop:
+        code = stop.code
+        out = {
+            "status": "refused" if stop.code == 2 else "failed",
+            "reason": stop.reason,
+            "detail": stop.detail,
+        }
+    except LockTimeout:
+        code, out = 3, {"status": "failed", "reason": "lock_timeout", "detail": None}
+    except Exception as exc:  # a signal (BaseException) must still kill the process
+        code = 3
+        out = {
+            "status": "failed",
+            "reason": "exception",
+            "detail": f"{type(exc).__name__}: {exc}",
+        }
+    if out is not None:
+        _say(**out)
+    sys.exit(code)
+
+
+@click.group("decide")
+def decide_group() -> None:
+    """Run Decide on a relayed Dispatch question and apply the written escalation rule (issue 1623).
+
+    Subcommands: ``build`` (a request, or a refusal and no draft), ``route`` (record the result and
+    say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker)
+    and ``sent`` (the answers the owner has not yet seen). Exit 0 applied, 2 refused, 3 failed.
+    """
+
+
+# ---------------------------------------------------------------------------------- build
+
+
+@decide_group.command("build")
+@click.argument("ask_id")
+@click.option(
+    "--out-root",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="The folder that holds the run folders (default: .dev/decide of the Coordinator checkout).",
+)
+def build_command(ask_id: str, out_root: Path | None) -> None:
+    """Write ``request.json`` for ASK_ID in a new run folder, or refuse with a token and no draft.
+
+    Refusals (exit 2, nothing written): unmatched, not_open, already_decided, no_category,
+    bad_quality, multi_question, fewer_than_two_options, run_dir_exists.
+    """
+
+    def run() -> dict:
+        state = _load()
+        row = state.row(ask_id)
+        refusal = dd.build_refusal(
+            row, state.classified.get(ask_id), state.decided.get(ask_id, [])
+        )
+        if refusal:
+            raise _Stop(2, refusal)
+        root = out_root if out_root is not None else state.root / DEFAULT_OUT_ROOT
+        run_id = dd.make_run_id(utc_now(), row.get("code") or "ask")
+        run_dir = Path(root) / run_id
+        try:
+            run_dir.parent.mkdir(parents=True, exist_ok=True)
+            run_dir.mkdir()  # new directory only: an existing folder or a planted link is refused
+        except FileExistsError as exc:
+            raise _Stop(2, "run_dir_exists") from exc
+        request = dd.build_request(
+            row,
+            state.classified[ask_id],
+            run_id=run_id,
+            output_dir=str(run_dir.resolve()),
+        )
+        fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(request, handle, indent=2)
+            handle.write("\n")
+        return {
+            "status": "built",
+            "run_dir": str(run_dir.resolve()),
+            "request": request,
+        }
+
+    _finish(run)
+
+
+# ---------------------------------------------------------------------------------- route
+
+
+def _decision_row(result: Any) -> dict:
+    row = dd._row_of(result)
+    return row if row is not None else {}
+
+
+@decide_group.command("route")
+@click.argument("ask_id")
+@click.option(
+    "--run-dir",
+    "run_dir",
+    required=True,
+    type=click.Path(path_type=Path),
+    help="The run folder that `build` made and Decide wrote its result into.",
+)
+@click.option(
+    "--live",
+    is_flag=True,
+    help="Allow the route `answer`. Without it every result is a draft (reason shadow_phase).",
+)
+@click.option(
+    "--dry-run", is_flag=True, help="Record nothing; print what would be recorded."
+)
+def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None:
+    """Apply the escalation rule to Decide's result for ASK_ID and record it as a ``decided`` line.
+
+    Prints ``route`` (answer or escalate), the ``reason`` token, ``would_route`` (the route with the
+    live gate ignored), the matched reserved entry and, only for the route ``answer``, the
+    ``reply_text`` to send. The line is written before anything is printed; the same call again
+    adds nothing. Exit 2 (nothing recorded): unmatched, not_open, no_request.
+    """
+
+    def run() -> dict:
+        state = _load()
+        row = state.row(ask_id)
+        if row is None:
+            raise _Stop(2, "unmatched")
+        if row.get("status") != "open":
+            raise _Stop(2, "not_open")
+        request = _read_json(run_dir / "request.json")
+        if not isinstance(request, dict):
+            raise _Stop(2, "no_request")
+        result = _read_json(run_dir / "result.json")
+        result = result if isinstance(result, dict) else None
+        classified = state.classified.get(ask_id) or {}
+        fields = classified.get("fields") if isinstance(classified, dict) else None
+        fields = fields if isinstance(fields, dict) else {}
+        options = [o for o in fields.get("options") or [] if isinstance(o, dict)]
+        depth = result.get("depth") if result else None
+        pipeline = depth if depth in decision_record.PIPELINES else "standard"
+        config = (
+            result.get("config")
+            if result and isinstance(result.get("config"), str) and result["config"]
+            else dd.CONFIG
+        )
+        attempt = Path(run_dir).name
+        repeat = dd.is_repeat(
+            row,
+            _classified_by_ask(state),
+            _all_decided(state),
+            attempt,
+            pipeline=pipeline,
+            config=config,
+        )
+        facts = {
+            "kind": row.get("kind"),
+            "dispatch": row.get("dispatch"),
+            "category": classified.get("category"),
+            "quality": fields.get("quality") or [],
+            "question": fields.get("question") or row.get("question"),
+            "option_labels": [str(o.get("label") or "") for o in options],
+            "option_effects": [str(o.get("effect") or "") for o in options],
+            "multi_select": bool(fields.get("multi_select")),
+            "repeat": repeat,
+            "result": result,
+            "request": request,
+            "recommend": fields.get("recommend"),
+            "worker_confidence": None,  # the ask block carries no confidence (see the plan)
+            "live": live,
+        }
+        outcome = dd.route(facts)
+        decision = _decision_row(result)
+        rationale = decision.get("rationale")
+        label = outcome["pick_label"]
+        answer = (
+            f"{label}\n\n{rationale}"
+            if label and isinstance(rationale, str) and rationale
+            else label
+        )
+        tokens, seconds = _models_totals(Path(run_dir) / "models.jsonl")
+        recorded = {
+            "pipeline": pipeline,
+            "config": config,
+            "attempt": attempt,
+            "status": "succeeded"
+            if result and result.get("state") == "READY"
+            else "failed",
+            "tokens": tokens,
+            "seconds": seconds,
+            "result_ref": _ref_of(Path(run_dir) / "result.json", state.root)
+            if result is not None
+            else None,
+            "route": outcome["route"],
+            "reason": outcome["reason"],
+            "would_route": outcome["would_route"],
+            "confidence": outcome["confidence"],
+            "pick": outcome["pick_label"],
+        }
+        status = "dry_run"
+        if not dry_run:
+            done = _decided(
+                ask_id,
+                recorded,
+                None,
+                decision_store.default_git_runner,
+                utc_now(),
+                answer_text=answer,
+            )
+            status = (
+                "applied"
+                if done["status"] in ("applied", "duplicate")
+                else done["status"]
+            )
+        reply = None
+        if outcome["route"] == "answer":
+            reply = dd.reply_text(
+                "decide",
+                pick=label,
+                confidence=outcome["confidence"],
+                rationale=rationale,
+            )
+        return {
+            "status": status,
+            "route": outcome["route"],
+            "reason": outcome["reason"],
+            "would_route": outcome["would_route"],
+            "would_reason": outcome["would_reason"],
+            "matched": outcome["matched"],
+            "pick": label,
+            "confidence": outcome["confidence"],
+            "reply_text": reply,
+        }
+
+    _finish(run)
+
+
+# ------------------------------------------------------------------------------ reply-text
+
+
+@decide_group.command("reply-text")
+@click.argument("ask_id")
+@click.option(
+    "--kind",
+    type=click.Choice(list(dd.REPLY_KINDS)),
+    required=True,
+    help="decide (a recorded live answer), fact (a cited fact) or owner (the owner's recorded words).",
+)
+@click.option("--run-dir", "run_dir", type=click.Path(path_type=Path), default=None)
+@click.option("--fact", "fact", default=None, help="The fact, for --kind fact.")
+@click.option(
+    "--source",
+    "sources",
+    multiple=True,
+    help="A citation (path:line or a link) of the fact; repeat it. Needed for --kind fact.",
+)
+def reply_text_command(
+    ask_id: str,
+    kind: str,
+    run_dir: Path | None,
+    fact: str | None,
+    sources: tuple[str, ...],
+) -> None:
+    """Print the text to send a worker with ``orca orchestration reply`` (in a JSON object).
+
+    ``decide`` needs ``--run-dir`` and the route ``answer`` recorded for that run (so a draft is
+    never sent). ``fact`` needs ``--fact`` and at least one ``--source``. ``owner`` quotes the
+    answer the ledger applies. Exit 2 (refused): unmatched, not_routed_answer, no_request, or a
+    token of the reply text (no_source, no_fact, not_answered, confidence_not_high, no_pick).
+    """
+
+    def run() -> dict:
+        state = _load()
+        row = state.row(ask_id)
+        if row is None:
+            raise _Stop(2, "unmatched")
+        try:
+            if kind == "decide":
+                text = dd.reply_text("decide", **_decide_parts(state, ask_id, run_dir))
+            elif kind == "fact":
+                text = dd.reply_text("fact", fact=fact, sources=list(sources))
+            else:
+                resolved = next(
+                    (r for r in state.ledger.resolved if r.ask_id == ask_id), None
+                )
+                text = dd.reply_text("owner", resolved=resolved)
+        except dd.ReplyRefused as refusal:
+            raise _Stop(2, refusal.reason) from refusal
+        return {"status": "built", "kind": kind, "ask_id": ask_id, "text": text}
+
+    _finish(run)
+
+
+def _decide_parts(state: _State, ask_id: str, run_dir: Path | None) -> dict:
+    """Pick, confidence and rationale of Decide's result, once the route ``answer`` is recorded."""
+    if run_dir is None:
+        raise _Stop(2, "no_request")
+    attempt = Path(run_dir).name
+    lines = [e for e in state.decided.get(ask_id, []) if e.get("attempt") == attempt]
+    if not lines or lines[-1].get("route") != "answer":
+        raise _Stop(2, "not_routed_answer")
+    request = _read_json(Path(run_dir) / "request.json")
+    result = _read_json(Path(run_dir) / "result.json")
+    if not isinstance(request, dict) or not isinstance(result, dict):
+        raise _Stop(2, "no_request")
+    _, label, confidence = dd._pick({"result": result, "request": request})
+    return {
+        "pick": label,
+        "confidence": confidence,
+        "rationale": _decision_row(result).get("rationale"),
+    }
+
+
+# ------------------------------------------------------------------------------------ sent
+
+
+def _sent_line(row: dict, line: dict) -> str:
+    question = " ".join(str(row.get("question") or "").split())[:SENT_QUESTION_CHARS]
+    date = str(line.get("at") or "")[:10]
+    return (
+        f'Decide answered {row.get("code")} ({question}): sent "{line.get("pick")}" '
+        f"with high confidence on {date}. A recommendation, not your decision; tell the "
+        "coordinator the new answer to overrule it."
+    )
+
+
+def sent_lines(state: _State, since: str | None) -> list[str]:
+    """The lines of ``asks decide sent``: open asks whose latest route is ``answer``, plus asks
+    with a route ``answer`` line recorded at or after ``since`` (inclusive; an ask closed since is
+    shown once). The time that counts is the ``at`` of the ``decided`` line, never the owner's."""
+    out: list[tuple[str, str, str]] = []
+    for row in state.ledger.rows:
+        lines = state.decided.get(row.ask_id, [])
+        if not lines:
+            continue
+        info = dataclasses.asdict(row)
+        latest = lines[-1]
+        listed = row.status == "open" and latest.get("route") == "answer"
+        recent = [
+            e
+            for e in lines
+            if e.get("route") == "answer"
+            and since is not None
+            and str(e.get("at")) >= since
+        ]
+        if listed:
+            chosen = latest
+        elif recent:
+            chosen = recent[-1]
+        else:
+            continue
+        out.append((str(chosen.get("at")), row.ask_id, _sent_line(info, chosen)))
+    return [line for _, _, line in sorted(out)]
+
+
+@decide_group.command("sent")
+@click.option(
+    "--since",
+    "since",
+    default=None,
+    help="UTC time (like 2026-12-22T12:00:00Z) of the previous owner report; includes answers "
+    "recorded at or after it.",
+)
+def sent_command(since: str | None) -> None:
+    """Print the Decide answers the owner has not yet seen, one plain line each.
+
+    Lists every open ask whose latest ``decided`` route is ``answer`` (until the owner answers or
+    withdraws it) and every ask with a route ``answer`` line recorded at or after ``--since``.
+    Prints "No Decide answers are waiting for the owner." when there are none. Exit 0, or 3 when
+    the ledger cannot be read, 2 for a bad ``--since``.
+    """
+    stamp: str | None = None
+    if since is not None:
+        parsed = parse_time(since)
+        if parsed is None:
+            _say(status="refused", reason="bad_since", detail=since)
+            sys.exit(2)
+        stamp = iso_utc(parsed)
+    try:
+        lines = sent_lines(_load(), stamp)
+    except _Stop as stop:
+        _say(status="failed", reason=stop.reason, detail=stop.detail)
+        sys.exit(stop.code)
+    click.echo("\n".join(lines) if lines else NO_SENT_LINE)
