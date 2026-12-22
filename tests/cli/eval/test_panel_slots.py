@@ -145,6 +145,9 @@ def test_slot_map_aliases_and_live_models_match_the_data(
         names = slot["live_model"].split("|")
         assert all(item in models for item in names), (name, names, models)
         assert names[0] == models[0], f"{name} must lead with {models[0]}"
+        # A mock slot stays a stand-in: its own model is not the live model.
+        assert slot.get("stand_in") is True, f"{name} must stay a stand-in"
+        assert slot["model"] not in names, f"{name} stand-in is its live model"
         with_live_model.append(name)
     assert {"tier2", "tier2b", "tier3", "tier4"} <= set(with_live_model)
 
