@@ -2620,7 +2620,13 @@ STAGE_TEXT_PINS = {
             # text is unchanged. The previous digest was 084214b0367274d9c1d8bc40bbfae820aa9dd541e8cb8fd72449ac40789ec1c0.
             # Issue 1298 changed the marker sentence of the common block (an ask block, not one line);
             # the card-moving text is unchanged. The previous digest was 248c91c5a6e8b3f8df132d94311808f6a0c42e582863b7181014be668a5e0f7c.
-            "05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6",
+            # Issue 1593 added the merge sentence to the --submit block and the outcome and send-once
+            # sentences to the result block; the card-moving text (the stage.md clause at lines 32 and
+            # 68) is unchanged. The previous digest was 05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6.
+            # Issue 1593, task 5, changed the stage-start step of the common and planfull blocks: it
+            # renames a result.md that holds a pull request number to result.done instead of deleting
+            # it; the stage.md clause is unchanged. The previous digest was fd8407a51af4ad4d7f5760df724c3ea97258234abd7231b9009b115a1bb6c71f.
+            "56f49b1f1b009d751b291a936a79f93f26b5de717c0d0efd477ead315bf8262b",
         ),
     ],
 }

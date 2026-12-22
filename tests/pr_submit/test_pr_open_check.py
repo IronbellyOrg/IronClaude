@@ -121,6 +121,14 @@ def test_step_10a_is_unchanged_and_the_file_adds_no_forbidden_git_use():
     assert not re.search(r"\bgit\s+stash\b", text)
 
 
+def test_the_push_check_still_refuses_a_merged_pr_and_a_missing_branch():
+    # Issue 1593: the exit report names a merge with merged_read; this check is unchanged.
+    refs = f"{'a' * 40}\trefs/heads/pr\n"
+    assert pr_open_ok("MERGED", "pr", refs) is False
+    assert pr_open_ok("OPEN", "pr", "") is False
+    assert pr_open_ok("OPEN", "pr", refs) is True
+
+
 # --- Replay of the written protocol against a real local origin ------------------
 # Only temporary bare repositories: no network, no push to a real remote, no real PR.
 # The state read is a stub value, because it comes from the pull request, not from git.

@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-061650
+plan_path: ./TASK-WF-designSpec-20261222-061650.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-040335-pr-submit-merge-alert/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1593/.dev/reflect/pre-designSpec1593-20261222053542/rereview-2/REPORT.md
+unresolved:
+  - "reflect review 1 (REPORT.md in the same folder) found 3 Blocking, 6 Medium, 5 Note; the Blocking were repaired and the re-review passed (rereview-1), the Medium pass was placed and the one final review passed (rereview-2) with one Note; the five first-review Notes (F10 to F14) were not repaired by design"
+  - "reflect_status is partial because the adversarial merge ended partial (unaddressed invariant INV-001, adopted in the plan as finding M-1) and the scope of the last reviews is changed lines plus prior blockers"
+supersedes: TASK-WF-designSpec-20261222-061151
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: b1062f920d9c07369652f7c0571e18930a8cada51e6e02c2edc20e9b2f4f349a

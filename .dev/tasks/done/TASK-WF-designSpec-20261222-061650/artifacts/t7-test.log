@@ -1,0 +1,1 @@
+T7 tests: tests/skills/test_worker_contract.py all pass after contract edit; all test files that read WORKER-CONTRACT: 3864 passed, 22 skipped, 2 xfailed; ruff check and format clean.

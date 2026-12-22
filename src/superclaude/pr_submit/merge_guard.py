@@ -580,6 +580,17 @@ def _open_gate(read: GuardRead) -> GuardDecision | None:
     return None
 
 
+def merged_read(read: GuardRead) -> bool:
+    """True only for a successful read whose state word is exactly ``MERGED``.
+
+    The exit report names a merge only on this verified answer; the not-open halt
+    of :func:`_open_gate` (closed and merged alike) never does. The comparison is
+    exact on purpose, like the guard's own ``read.state != "OPEN"`` tests; the push
+    check ``pr_open_ok`` in ``fsm`` strips the state word.
+    """
+    return read.ok is True and read.state == "MERGED"
+
+
 def _read_gate(guard: dict | None, read: GuardRead) -> GuardDecision | None:
     """The read, open-state and foreign-toggle rows shared by the whole-run decisions."""
     gated = _open_gate(read)
@@ -890,6 +901,7 @@ __all__ = [
     "fold_draft_guard",
     "guard_status",
     "held_cycle_published",
+    "merged_read",
     "next_cycle_number",
     "pending_requests",
     "post_ready_decision",

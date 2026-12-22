@@ -349,7 +349,16 @@ ready and not clean prints "ready, not clean: <reason>".
 | Window `auto_merge_armed` | `terminal_halted` | `auto_merge_armed` | Draft (re-drafted) |
 | Timeline unreadable in the window | `terminal_halted` | `timeline_unreadable` | Ready, not re-drafted, reported |
 | Engage unavailable at create or attach | `terminal_halted` | `draft_guard_unavailable` | As found |
-| PR closed or merged | `terminal_halted` | `pr_not_open` | The live state |
+| PR merged (the exit's live read passes `merged_read`) | `terminal_halted` | `pr_not_open` | The live state |
+| PR closed without a merge, or its live state unreadable | `terminal_halted` | `pr_not_open` | The live state |
+
+The exit prints `merge_seen: pr=<N> repo=<REPO> state=MERGED observed=<UTC time>` once, and only when the
+exit's live read passes `merged_read` (a successful read of a merged pull request): a halt reason, the
+`pr_state` of a halt record, a missing branch or a failed read never prints it. The run never waits for a
+merge after its existing windows, never re-reads to look for one, and
+never runs `/sc:closeout` or `/sc:worktrees`: a merge it reports is finished by the coordinator. Within one
+run the first successful merged read is remembered for the exit report, a later failed live read is reported
+apart and does not erase it, and a resume assumes nothing survived.
 
 For a fresh `--monitor 2` run that applies fixes and halts before the push, the final report also
 carries the L2 line. Its literal text lives in the output table of `SKILL.md`, which every run loads;
