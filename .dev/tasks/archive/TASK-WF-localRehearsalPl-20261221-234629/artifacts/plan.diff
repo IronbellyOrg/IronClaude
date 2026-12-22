@@ -1,0 +1,24 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-localRehearsalPl-20261221-234118
++slug: TASK-WF-localRehearsalPl-20261221-234629
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -36,10 +36,10 @@
+ 
+ Depends on: Task 1
+ 
+-Run, as separate driver steps, what the pipeline skill's `## Prep and its merge` says: the prep checkout command with a branch named `release-prep-<date>-<time>`, `scripts/release_prep.py propose` with no version from that checkout (the version it proposes is written to the log), the prep pull request step (the stand-in `gh` logs the one `gh pr create` write, standing in for what `/sc:pr-submit` would do, and answers `gh pr list` with that open request, titled `chore(release): prepare X.Y.Z`), and `release.sh state X.Y.Z` with its exit code. Then start `RELEASE_WAIT_SECONDS=1 release.sh wait X.Y.Z --pr <n>` while the request is open, read its line, and stop it. That stop is W1.
++Run, as separate driver steps, what the pipeline skill's `## Prep and its merge` says: the prep checkout command with a branch named `release-prep-<date>-<time>`, `scripts/release_prep.py propose` with no version from that checkout (the version it proposes is written to the log), the prep pull request step (the stand-in `gh` logs the one `gh pr create` write, standing in for what `/sc:pr-submit` would do, and answers `gh pr list` with that open request, titled `chore(release): prepare X.Y.Z`), and `release.sh state X.Y.Z` with its exit code. Then run `RELEASE_WAIT_SECONDS=1 release.sh wait X.Y.Z --pr <n>` under `timeout 5` while the request is open. It prints no CHECK line then, and the end of that bounded run is W1.
+ 
+ Acceptance criteria:
+-- The log holds the version `propose` gave, its `PROPOSED` or `PREP_IN_PROGRESS` line, the `release.sh state` lines and exit code, and the wait line while the request is open.
++- The log holds the version `propose` gave, its `PROPOSED` or `PREP_IN_PROGRESS` line, the `release.sh state` lines and exit code, and a note that the bounded `wait` run printed no CHECK line, so it was still waiting.
+ - The stand-in `gh` call log holds exactly one write (the `pr create`) and the other calls are reads; `git worktree list` in the working clone shows exactly one `release-prep-` checkout.
+ - Any refusal that stems from the fixture, not from a script, is noted in the log as a fixture adjustment and not as a finding.
+ 
