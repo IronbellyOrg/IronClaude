@@ -272,7 +272,9 @@ def _cmd_route(args):
     return 0
 
 
-_COMPLEXITY_RE = re.compile(r"^- Complexity:\s*([A-Za-z]+)", re.M)
+# spaces and tabs only: `\s*` would also cross a line end, so a bare "- Complexity:" line
+# followed by a line that starts with "Simple" would read as a Simple label
+_COMPLEXITY_RE = re.compile(r"^- Complexity:[ \t]*([A-Za-z]+)", re.M)
 
 
 def _complexity(source_text):
@@ -1006,7 +1008,8 @@ def mark(
         # source.md counts as not Simple; a lowered or dropped label is accepted)
         old_simple = False
         for state in ("archive", "to-do"):
-            if (tasks_dir / state / supersedes).is_dir():
+            # `_real_dir`, not `is_dir()`: a symlinked package must not lend its source.md
+            if _real_dir(tasks_dir / state / supersedes):
                 old_simple = _complexity(
                     _read_source_text(tasks_dir / state / supersedes)
                 )

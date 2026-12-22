@@ -1230,6 +1230,10 @@ def test_complexity_parse_two_lines_is_not_simple():
     assert rm._complexity("no label here\n") is False
     assert rm._complexity("- Complexity: medium\n") is False
     assert rm._complexity("  - Complexity: simple\n") is False  # not at line start
+    # the word must follow the label on the same line: a line end is not a space
+    assert rm._complexity("- Complexity:\nSimple\n") is False
+    assert rm._complexity("- Complexity:\n\n  simple plan\n") is False
+    assert rm._complexity("- Complexity:\tsimple\n") is True
 
 
 def test_complexity_reads_source_not_front_matter(croot, capsys):
@@ -1623,6 +1627,22 @@ def test_mark_regenerate_refuses_label_raised_to_simple(repo):
         _set_label(pkg, new_label)
         (pkg / "return-contract.yaml").write_bytes(before)
         assert "remediation_route: regenerate" in _regenerate(pkg)
+
+
+def test_mark_regenerate_ignores_a_symlinked_superseded_package(repo):
+    # a symlink named like the superseded package, pointing at an unrelated Simple package,
+    # must not lend its source.md: the old plan then counts as not Simple and the raise is refused
+    decoy = repo / ".dev/tasks/archive/decoy-package"
+    decoy.mkdir(parents=True)
+    _set_label(decoy, "simple")
+    (repo / ".dev/tasks/archive" / OLDER).symlink_to(decoy, target_is_directory=True)
+    pkg = make_pkg(repo)
+    _set_label(pkg, "simple")
+    before = (pkg / "return-contract.yaml").read_bytes()
+    with pytest.raises(rm.RemediateError) as exc:
+        rm.mark(pkg, supersedes=OLDER, route_name="regenerate", finding_counts=COUNTS)
+    assert exc.value.code == "E-REMEDIATE-SOURCE"
+    assert (pkg / "return-contract.yaml").read_bytes() == before  # nothing written
 
 
 def test_mark_regenerate_counts_one_from_an_old_contract_without_the_key(repo):
