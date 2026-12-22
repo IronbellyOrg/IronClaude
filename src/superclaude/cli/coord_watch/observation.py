@@ -10,11 +10,15 @@ Issue 1443 narrows rule 1 of section 6.3 for a row whose ``detail.dimensions.lif
 ``"settled"``, by exact text only: the sweep never fills in ``fenced_evidence``, so every exited row carries
 the exit note, and the contract of a removed worktree can never be read again. Without the exemption the
 first scan never completes and the watcher never seeds. See ``_unread_rows``.
+
+Issue 1347, stage 2, widens that for a settled row that the payload proves ended (``_ended``: a settled
+lifecycle in a fully read Run worker list): its contract note and any contract-source reason are waived,
+except the reasons that keep blocking (``_blocks_ended``). Such a row is ``waived``, not ``cleaned``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +47,37 @@ SETTLED = "settled"
 # It must equal ``probes.WORKTREE_GONE_REASON``; this module does not import ``probes``, and
 # ``tests/coord_watch/test_observation.py`` pins the two equal.
 WORKTREE_GONE_REASON = "worktree removed: contract gone"
+# The contract-source reasons that keep a row unread even when its worker is proved ended (issue 1347,
+# stage 2): the contract sits outside the allowed roots, or a kept copy was refused. The second is
+# ``probes.KEPT_REFUSED``; ``tests/coord_watch/test_observation.py`` pins the two equal.
+OUTSIDE_ROOT_REASON = "outside root"
+KEPT_REFUSED_PREFIX = "kept copy refused: "
+# The sweep names every Run-level worker-list source ``orca worker-list <run>`` (and ``... page N``,
+# ``... rows``, ``... row N`` for its gaps).
+WORKER_LIST_SOURCE = "orca worker-list"
+
+# The row families the detector keeps a seed marker for (issue 1347, stage 2). A ``Row`` carries no source
+# field, so the row id says it: ``pr:`` is the pull-request source, ``inbox:`` the coordinator inbox, and
+# every other row the workers source, whose completeness is ``Observation.complete``.
+SOURCE_WORKERS = "workers"
+SOURCE_PR = "pr"
+SOURCE_INBOX = "inbox"
+SOURCES_WORKERS_ONLY = frozenset({SOURCE_WORKERS})
+# The payload source names of the two optional sources (the sweep sources of Tasks 11 and 12 must use these
+# names). A source counts as scanned complete only when it is listed and none of its entries is unscanned;
+# an absent source is simply not scanned, and a failed one never blocks the seed or removes a row.
+PR_SOURCE = "gh pr list"
+INBOX_SOURCE = "orca inbox"
+
+
+def source_of(row_id: str) -> str:
+    """The source a row belongs to, from its id prefix."""
+    if row_id.startswith("pr:"):
+        return SOURCE_PR
+    if row_id.startswith("inbox:"):
+        return SOURCE_INBOX
+    return SOURCE_WORKERS
+
 
 # A row note that says the row was not read completely (section 6.3, rule 1): the five named
 # constants and every ``NOTE_ORIGIN_*`` value of the classifier. For a settled row ``_unread_rows``
@@ -91,6 +126,10 @@ class Row:
     # The removed-worktree exemption of ``_unread_rows`` applied to this row and nothing else keeps it
     # unread (issue 1443). Not in ``fields()`` or the fingerprint, so a stored record never holds it.
     cleaned: bool = False
+    # The ended-worker waiver of ``_unread_rows`` read this row although its contract note or a contract
+    # source gap stays (issue 1347, stage 2). Not in ``fields()`` or the fingerprint, and never ``cleaned``:
+    # the row compares normally, so a contract that becomes readable later is a real change.
+    waived: bool = False
 
     @property
     def terminal_ask(self) -> bool:
@@ -125,6 +164,18 @@ class Observation:
     window: str
     rows: dict[str, Row]
     complete: bool
+    # The source keys (``SOURCE_*``) this payload read without a gap, filled by ``observe``. ``None`` (a
+    # hand-built observation) means "only ``workers``, and only when ``complete``"; see ``scanned_sources``.
+    scanned: frozenset[str] | None = None
+    # The names of the sources the payload left unscanned, in payload order (the fault notice names them).
+    gaps: tuple[str, ...] = field(default=(), compare=False)
+
+    @property
+    def scanned_sources(self) -> frozenset[str]:
+        """The sources scanned complete in this observation; ``workers`` is exactly ``complete``."""
+        if self.scanned is None:
+            return SOURCES_WORKERS_ONLY if self.complete else frozenset()
+        return self.scanned
 
 
 @dataclass(frozen=True)
@@ -200,12 +251,65 @@ def _contracts_read(sources: list[dict[str, Any]]) -> set[str]:
     }
 
 
+def _ended(rows: list[dict[str, Any]], sources: list[dict[str, Any]]) -> frozenset[str]:
+    """The dispatch ids of ``settled`` rows that this payload proves ended (issue 1347, stage 2).
+
+    The proof is two payload fields together: the row's ``detail.dimensions.lifecycle`` is ``"settled"``
+    (the sweep sets it from the outcome Orca reports for that worker, ``classify._lifecycle``), and the
+    Run-level worker list was read without a gap: at least one ``orca worker-list`` source is present and
+    none of them carries an ``unscanned`` reason. A row exists only because that list named its dispatch,
+    and a live worker has no settled outcome, so a settled row in a fully read list is an ended worker.
+    Any worker-list gap, or no worker-list source at all, proves nothing.
+    """
+    lists = [
+        s
+        for s in sources
+        if isinstance(s.get("name"), str) and s["name"].startswith(WORKER_LIST_SOURCE)
+    ]
+    if not lists or any(s.get("unscanned") is not None for s in lists):
+        return frozenset()
+    return frozenset(
+        r["row_id"].removeprefix("orca:")
+        for r in rows
+        if r["row_id"].startswith("orca:") and r.get("lifecycle") == SETTLED
+    )
+
+
+def _scanned_sources(sources: list[dict[str, Any]], complete: bool) -> frozenset[str]:
+    """The source keys this payload read without a gap (see ``SOURCE_*``)."""
+    scanned = {SOURCE_WORKERS} if complete else set()
+    for key, name in ((SOURCE_PR, PR_SOURCE), (SOURCE_INBOX, INBOX_SOURCE)):
+        listed = [
+            s
+            for s in sources
+            if isinstance(s.get("name"), str) and s["name"].startswith(name)
+        ]
+        if listed and all(s.get("unscanned") is None for s in listed):
+            scanned.add(key)
+    return frozenset(scanned)
+
+
+def _blocks_ended(reason: str) -> bool:
+    """A contract-source reason that keeps the row unread whatever the proof of its end."""
+    return (
+        reason == OUTSIDE_ROOT_REASON
+        or reason.startswith(KEPT_REFUSED_PREFIX)
+        or any(cut in reason for cut in CUT_SHOW_REASONS)
+    )
+
+
 def _unread_rows(
     rows: list[dict[str, Any]],
     unscanned: list[tuple[str, str]],
     read_contracts: set[str] | frozenset[str] = frozenset(),
-) -> tuple[set[str], set[str]]:
-    """The ids of rows the sweep did not read completely (section 6.3), and the ids of ``cleaned`` rows.
+    ended: frozenset[str] = frozenset(),
+) -> tuple[set[str], set[str], set[str]]:
+    """The ids of rows the sweep did not read completely (section 6.3), of ``cleaned`` rows and of ``waived`` rows.
+
+    A dispatch in ``ended`` (``_ended``) has its contract note and every contract-source reason waived,
+    except ``outside root``, ``kept copy refused: ...`` and a budget cut (``_blocks_ended``), a cut
+    worker-show, and a transcript gap for a transcript row. The row is then read and ``waived``, unless
+    the removed-worktree case below already made it ``cleaned``; a waived row compares normally.
 
     A cleaned row is a settled row whose dispatch has only the removed-worktree reason, no contract the
     sweep did read (``read_contracts``), and that nothing else keeps unread; the change detector treats it
@@ -221,6 +325,7 @@ def _unread_rows(
     """
     unread: set[str] = set()
     cleaned: set[str] = set()
+    waived: set[str] = set()
     transcript_gap = any(name.startswith("transcript ") for name, _ in unscanned)
     cut_shows = {
         name.removeprefix("orca worker-show ")
@@ -239,27 +344,37 @@ def _unread_rows(
         for d, why in reasons.items()
         if why == {WORKTREE_GONE_REASON} and d not in read_contracts
     }
+    blocked = {d for d, why in reasons.items() if any(_blocks_ended(w) for w in why)}
     for row in rows:
         row_id = row["row_id"]
         dispatch = row_id.removeprefix("orca:") if row_id.startswith("orca:") else None
         settled = row.get("lifecycle") == SETTLED
         gone = settled and dispatch in gone_only
+        # proved ended, and nothing in the contract sources that always blocks
+        waive = (
+            not gone
+            and dispatch in ended
+            and dispatch not in blocked
+            and (dispatch in contract_gaps or NOTE_CONTRACT_UNREADABLE in row["notes"])
+        )
         triggers = [note for note in row["notes"] if note.startswith(UNREAD_NOTES)]
         if settled:
             triggers = [note for note in triggers if note != NOTE_EXITED_UNREADABLE]
-        if gone:
+        if gone or waive:
             triggers = [note for note in triggers if note != NOTE_CONTRACT_UNREADABLE]
         if triggers:
             unread.add(row_id)
         elif dispatch is not None and (
-            dispatch in cut_shows or (dispatch in contract_gaps and not gone)
+            dispatch in cut_shows or (dispatch in contract_gaps and not (gone or waive))
         ):
             unread.add(row_id)
         elif row_id.startswith("transcript:") and transcript_gap:
             unread.add(row_id)  # coarse on purpose: it errs towards unread
         elif gone:
             cleaned.add(row_id)
-    return unread, cleaned
+        elif waive:
+            waived.add(row_id)
+    return unread, cleaned, waived
 
 
 def observe(
@@ -309,13 +424,16 @@ def observe(
         return _unusable("runs")
 
     unscanned = _unscanned(sources)
-    unread, cleaned = _unread_rows(rows, unscanned, _contracts_read(sources))
+    unread, cleaned, waived = _unread_rows(
+        rows, unscanned, _contracts_read(sources), _ended(rows, sources)
+    )
     # Positive proof that a row that is absent is really gone: nothing is unread, the Run-level
     # worker list was read in full and no transcript source was left unscanned.
     gap = any(
         name.startswith(("orca worker-list",) + tuple(ASK_SOURCE_PREFIXES))
         for name, _ in unscanned
     )
+    complete = not unread and not gap
     return Observation(
         observed_at=observed_at,
         run="",
@@ -332,10 +450,13 @@ def observe(
                 notes=tuple(r["notes"]),
                 unread=r["row_id"] in unread,
                 cleaned=r["row_id"] in cleaned,
+                waived=r["row_id"] in waived,
             )
             for r in rows
         },
-        complete=not unread and not gap,
+        complete=complete,
+        scanned=_scanned_sources(sources, complete),
+        gaps=tuple(dict.fromkeys(name for name, _ in unscanned)),
     )
 
 

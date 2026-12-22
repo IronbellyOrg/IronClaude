@@ -1,0 +1,11 @@
+17:Exit code 1. Key line: `25 failed, 205 deselected`. Every new test fails (a `TypeError` for the unknown `sources` / `
+21:First run after the change (saved log `/tmp/t4-rg/run-b.txt`): exit code 1, key line `1 failed, 24 passed, 205 desele
+23:Run B2, all new tests after the correction (saved log `./artifacts/t4-run-b2.txt`, from the checkout with `uv run pyt
+29:- M1, `_health_only` no longer passes `sources`: `1 failed` = `test_an_unusable_tick_keeps_every_source_marker`.
+30:- M2, `row_gone` needs only `obs.complete` instead of the row's own source: `1 failed` = `test_a_partial_read_of_a_so
+31:- M3, the late-join branch disabled (a new row of an unmarked source is announced): `3 failed` = `test_late_source_se
+32:- M4, a seeded state without a `workers` marker is not read as having it: `3 failed` = the three cases of `test_new_r
+33:- M5, the seed sets only the `workers` marker: `1 failed` = `test_a_source_scanned_complete_at_the_seed_gets_its_mark
+39:- `uv run pytest -p no:cacheprovider tests/coord_watch -q`: exit 0, `346 passed` (321 before this task plus 25 new; n
+40:- `uv run pytest -p no:cacheprovider tests/engine/test_quiet_tick.py -q`: exit 0, `25 passed` (includes `test_a_host_
+41:- `uv run pytest -p no:cacheprovider tests/engine tests/sweep -q`: exit 0, `2012 passed`

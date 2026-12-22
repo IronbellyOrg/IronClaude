@@ -1,0 +1,3 @@
+085267dc69211f69a82fab65ebc10fba957c257a
+A1 r1-1 F1.1 minor tests/sweep/test_probes_allowlist.py:574 ac=scope n,n,n,n the edit that lets the word open into the allowed words of test_probes_source_holds_no_write_verb_even_as_a_string is required by the literal --state open, but it exempts the word from the whole of probes.py; limiting the exemption to the constants inside gh_pr_list_argv would keep the check catching an Orca verb open added elsewhere in probes.py.
+A1 r1-1 F1.2 note src/superclaude/cli/sweep/pr_source.py:50-53 ac=T11.AC1 n,n,n,n the read docstring says it never raises, but RecursionError from deeply nested malformed gh output is not a ValueError; only a pathological reply reaches it.

@@ -27,6 +27,9 @@ RUNBOOK = (
 )
 
 
+GUIDE = Path(__file__).resolve().parents[2] / "docs/developer-guide/sweep-engine.md"
+
+
 def fenced_block(text: str, info: str) -> str:
     """The body of the one fenced block whose info string is ``info``."""
     found = re.findall(rf"^```{re.escape(info)}\n(.*?)^```$", text, re.S | re.M)
@@ -179,3 +182,188 @@ def test_the_check_fails_when_the_module_option_is_removed_from_the_command():
     assert unknown_options(fenced_block(text, "cron-stage-one"), without_module) == {
         "--module"
     }
+
+
+# --- the guide and the runbook say the same thing about the dated host record (issue 1347, Task 14) ---
+
+
+def lines_of(path: Path) -> list[str]:
+    return path.read_text(encoding="utf-8").splitlines()
+
+
+def test_the_guide_and_the_runbook_give_one_x006_answer_for_the_wake_send():
+    guide = GUIDE.read_text(encoding="utf-8")
+    [row] = [x for x in lines_of(RUNBOOK) if x.startswith("| X-006 |")]
+    assert "**Met on 2026-12-14" in row  # the runbook's dated record
+    assert not re.search(
+        r"has to be (re-run|run again)", guide
+    )  # the guide no longer asks again
+    [fu7] = [x for x in lines_of(GUIDE) if x.startswith("| FU-7 |")]
+    [item3] = [
+        x for x in lines_of(GUIDE) if x.startswith("3. **The live send check (X-006)")
+    ]
+    for text in (fu7, item3):
+        assert "met on 2026-12-14" in text
+    # the ask send (`--from ask-relay`) is a different check: still unrun, and issue 1399's
+    for text in (fu7, item3):
+        assert "--from ask-relay" in text and "not been run" in text
+    assert "1399" in item3 or "1399" in fu7
+
+
+def test_the_runbook_promises_no_decision_wake_at_the_first_seed():
+    runbook = RUNBOOK.read_text(encoding="utf-8")
+    assert not re.search(r"bootstrap`? wake that lists", runbook)
+    assert not re.search(r"first seed of the watcher sends", runbook)
+    [row] = [x for x in lines_of(RUNBOOK) if x.startswith("| Wake enabled (G3) |")]
+    assert "design decision for the owner" not in row  # the owner answered: fix it
+    assert "that seeds the watcher sends no wake" in runbook
+
+
+def test_the_workspace_line_text_does_not_say_the_sweep_limit_stays_for_good():
+    section = workspace_section(RUNBOOK.read_text(encoding="utf-8"))
+    assert "`--module sweep` stays" not in section
+    assert "`--module coord_watch`" in section and "`asks`" in section
+
+
+STAGE_DATES = {("one", "2026-12-14"), ("two", "2026-12-15")}
+
+
+def stage_install_dates(path: Path) -> set[tuple[str, str]]:
+    text = path.read_text(encoding="utf-8")
+    return set(
+        re.findall(
+            r"stage (one|two)(?: was)? installed on (\d{4}-\d\d-\d\d)", text, re.I
+        )
+    )
+
+
+def test_the_guide_and_the_runbook_agree_on_the_dates_they_state():
+    assert stage_install_dates(RUNBOOK) == STAGE_DATES
+    assert stage_install_dates(GUIDE) == STAGE_DATES
+    for path in (GUIDE, RUNBOOK):
+        # "since" or "from" a date says a state still holds; the host record dates installs only
+        assert not re.search(r"(since|from) 2026-12-15", path.read_text("utf-8")), path
+
+
+# --- the cutover rows and the live line form (issue 1347, Task 15) ---
+
+CUTOVER_GATES = (
+    "D-1",
+    "Stage-two line form",
+    "Q-D1",
+    "Pull-request limit",
+    "LC4",
+    "LC8",
+    "LC9",
+    "Live no-change chat check",
+)
+
+
+def gate_row(gate: str) -> str:
+    """The one results-table row of ``gate``; two rows (a duplicate) or none fail the test."""
+    rows = [x for x in lines_of(RUNBOOK) if x.startswith(f"| {gate} |")]
+    assert len(rows) == 1, f"expected one {gate!r} row, found {len(rows)}"
+    return rows[0]
+
+
+def test_each_cutover_gate_and_the_x006_answer_has_exactly_one_row():
+    for gate in ("X-006", *CUTOVER_GATES):
+        gate_row(gate)
+
+
+def test_the_lc4_row_holds_a_date_and_the_word_reported_and_claims_no_observation():
+    row = gate_row("LC4")
+    assert "2026-12-21" in row and re.search(r"[Rr]eported by the coordinator", row)
+    assert "msg_a18fd77f4b1d" in row and "[SWEEP-CHANGE] 554d909ba82baca3" in row
+    assert "100+ `new_row` lines" in row
+    assert "not observed by the agent" in row
+    assert "No wake was sent" not in row  # the Task 14 present-tense claim is replaced
+
+
+def test_the_lc8_row_is_reported_by_the_coordinator_and_replaces_the_not_run_row():
+    row = gate_row("LC8")
+    assert "2026-12-21" in row and re.search(r"[Rr]eported by the coordinator", row)
+    assert "not part of the go" not in row
+    assert "in-chat" in row and "retired" in row
+
+
+def test_the_lc9_row_is_not_run_and_holds_its_pass_condition():
+    row = gate_row("LC9")
+    assert "Not run" in row and "725" in row
+    assert "crontab -l" in row and "success" in row and "engine line" in row
+    assert "restart" in row
+
+
+def test_the_q_d1_row_says_a_new_row_in_a_terminal_ask_stays_frozen_for_the_relay():
+    row = gate_row("Q-D1")
+    assert "frozen" in row and "terminal ask" in row and "ask relay" in row
+
+
+def test_the_stage_two_line_form_row_names_whether_asks_runs():
+    row = gate_row("Stage-two line form")
+    assert "no `--module` flag" in row and "`asks`" in row and "runs" in row
+    assert "`--module coord_watch`" in row and "stop" in row
+    assert "1399" in row and "--from ask-relay" in row and "unrun" in row
+
+
+def test_the_pull_request_limit_row_records_an_exact_limit_result_as_unscanned():
+    row = gate_row("Pull-request limit")
+    assert "PR_LIST_LIMIT" in row and "300" in row
+    assert "exactly" in row and "unscanned" in row
+    # the merged pull request check moved to issue 1593 (owner ruling of 2026-12-22): no pr_gone wake
+    assert "1593" in row and "no `pr_gone` wake" in row
+
+
+def test_the_d1_row_records_its_read_only_run_and_the_chat_check_is_not_run():
+    row = gate_row(
+        "D-1"
+    )  # run read-only on 2026-12-22: date, source, files read, output
+    assert "**Run read-only**" in row and "2026-12-22" in row
+    assert re.search(r"Source: that run", row) and "latest.json" in row
+    assert "watch.json" in row or "coord_watch/" in row
+    assert re.search(r"\b\d+ baseline ids were not in the newest scan", row)
+    assert "Not run" in gate_row("Live no-change chat check")
+    block = fenced_block(RUNBOOK.read_text(encoding="utf-8"), "d1-seed-input")
+    for line in block.splitlines():
+        assert line.split()[0] in {"jq", "comm", "printf"}, line
+    assert " > " not in block and ">>" not in block  # nothing is written
+
+
+def test_the_d1_entry_describes_the_commands_and_the_seed_as_the_code_does():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    # the second command prints observed_at and scope; the first prints the root key
+    assert "The second command below shows `observed_at` and `scope`" in text
+    assert "The first command below shows `observed_at`" not in text
+    # the first seed reads no baseline (it only writes one); later ticks compare
+    assert "the first seed itself reads no baseline, it only writes one" in text
+    assert "what the seed would treat as gone" not in text
+    # the last command needs bash and a resolved path
+    assert "Run the sequence in bash" in text and "every symbolic link resolved" in text
+
+
+def test_every_cutover_row_says_its_date_its_source_and_its_status():
+    for gate in CUTOVER_GATES:
+        row = gate_row(gate)
+        assert re.search(r"2026-12-2[12]", row), gate  # its date
+        assert re.search(
+            r"[Rr]eported by the coordinator|Not run|Default of the plan|Run read-only",
+            row,
+        ), gate  # what it is
+        assert re.search(r"[Ss]ource", row), gate
+
+
+def test_the_runbook_names_the_proof_commands_and_who_performs_the_host_steps():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    assert "`crontab -l`" in text and "`superclaude engine status" in text
+    assert "engine tick" in text  # the engine line itself
+    assert re.search(
+        r"the coordinator, not a worker, performs the host steps under the owner's typed go",
+        text,
+    )
+
+
+def test_a_dated_row_says_what_its_record_covers_not_a_whole_day():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    assert "on that day the watcher" not in text
+    assert "the watcher had not seeded on 2026-12-15" not in text
+    assert "ticks recorded" in gate_row("Wake enabled (G3)")

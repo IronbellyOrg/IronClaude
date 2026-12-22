@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261221210928/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.952
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261221210928/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-2-original (reviewer 2, qa lens, opus class)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes: "Standard depth: Round 1, Round 2, Round 2.5 and one forced round (surface level). C-003 (Task 7) was split after Round 2 and adjudicated by the orchestrator as Blocking (Decision). INV-002 (HIGH) was resolved by a fix inside finding F2, read by the orchestrator in pending.py, not debated."

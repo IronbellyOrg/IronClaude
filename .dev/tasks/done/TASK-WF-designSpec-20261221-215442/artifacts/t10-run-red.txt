@@ -1,0 +1,20 @@
+=== test_allowlist_gh
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/engine/test_allowlist_gh.py:19: in <module>
+    from superclaude.cli.engine.allowlist import (
+E   ImportError: cannot import name 'GH_PR_LIST' from 'superclaude.cli.engine.allowlist' (/home/coder/workspaces/worktrees/IronClaude/issue-1347-2/src/superclaude/cli/engine/allowlist.py)
+=========================== short test summary info ============================
+ERROR tests/engine/test_allowlist_gh.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 1.59s ===============================
+exit=2
+=== test_callsite_inventory
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/engine/test_callsite_inventory.py:29: in <module>
+    from superclaude.cli.engine.allowlist import GH_PR_LIST, check
+E   ImportError: cannot import name 'GH_PR_LIST' from 'superclaude.cli.engine.allowlist' (/home/coder/workspaces/worktrees/IronClaude/issue-1347-2/src/superclaude/cli/engine/allowlist.py)
+=========================== short test summary info ============================
+ERROR tests/engine/test_callsite_inventory.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 1.56s ===============================
+exit=2

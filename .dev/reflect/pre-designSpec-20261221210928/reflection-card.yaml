@@ -1,0 +1,18 @@
+calibration:
+  calibrator_model_class: sonnet
+  calibrator_diversity: full
+  self_reported_confidence: 0.80
+  per_dimension:
+    citation_grounding: 0.78
+    coverage_completeness: 0.65
+    deviation_classification_clarity: 0.50
+    risk_surface_coverage: 0.68
+    recommendation_actionability: 0.45
+  C: 0.61
+  citations_checked: 22
+  citations_failed:
+    - "plan:57-58 cited for 'Task 1 changes no existing fixture' (the sentence is at plan:41)"
+    - "plan:225 cited for the Task 11 _parse_row class point (text at plan:223)"
+    - "plan:97 cited for the Task 4 marker rule (text at plan:99)"
+    - "count errors: Task 5 names eight new tests, not seven; the card explains 12 of the 14 unmapped rows, not 13"
+  calibrator_note: "F1 to F14 cites that were opened hold. The card marks everything Present and classifies none of the plan's departures from the design (limit 300, config read, held row in two maps); risks carry no next action or success check."

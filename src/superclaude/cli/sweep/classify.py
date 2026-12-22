@@ -1195,4 +1195,6 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
         truncated=inp.truncated,
         collected_start=inp.collected_start,
         collected_end=inp.collected_end,
+        pull_requests=inp.pull_requests,
+        inbox=inp.inbox,
     )

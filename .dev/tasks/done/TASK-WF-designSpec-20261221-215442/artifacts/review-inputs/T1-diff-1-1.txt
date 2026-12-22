@@ -1,0 +1,333 @@
+diff --git a/tests/engine/test_quiet_tick.py b/tests/engine/test_quiet_tick.py
+index 322d19fc7..4959b50a3 100644
+--- a/tests/engine/test_quiet_tick.py
++++ b/tests/engine/test_quiet_tick.py
+@@ -17,7 +17,10 @@ from __future__ import annotations
+ 
+ import json
+ import os
++import re
++import subprocess
+ import sys
++import time
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ 
+@@ -27,6 +30,7 @@ from superclaude.cli.coord_watch.policy import WATCH_ORCA, WATCH_READ_GIT
+ from superclaude.cli.engine import state
+ from superclaude.cli.engine.allowlist import check
+ from superclaude.cli.engine.worker import run_tick
++from superclaude.cli.sweep import probes
+ 
+ from . import fake_modules
+ 
+@@ -365,3 +369,222 @@ def test_a_tick_without_a_usable_watcher_run_reads_nothing_and_a_sweep_only_tick
+ 
+     assert len(lab.reads()) == 2 and lab.git() == [lab.origin_read()] * 2
+     assert lab.calls() == []
++
++
++# --- the REAL sweep module, through the real worker (issue 1347, stage 2, Task 1) ---------------------
++# The tests above use a stand-in sweep. These run ``superclaude.cli.sweep.module`` itself: a real git
++# checkout, a fake Orca that answers the sweep's three reads with an empty Run, a Run ledger that names
++# that Run, and no Orca identity, so the sweep takes the ledger Run as the engine's cron tick does.
++
++REAL_REFS = ["superclaude.cli.sweep.module:SPEC"]
++REAL_RUN = "run_0123456789ab"
++
++FAKE_SWEEP_ORCA = f"""#!{sys.executable}
++import json, os, sys
++with open(os.environ["FAKE_ORCA_LOG"], "a") as log:
++    log.write(json.dumps(sys.argv[1:]) + "\\n")
++answers = {{"worker-list": {{"workers": []}}, "task-list": {{"tasks": []}}, "ps": {{"worktrees": []}}}}
++result = answers.get(sys.argv[2]) if len(sys.argv) > 2 else None
++if result is None:
++    sys.exit(1)
++print(json.dumps({{"ok": True, "result": result}}))
++"""
++
++
++class RealSweepLab:
++    def __init__(self, tmp_path: Path, monkeypatch) -> None:
++        from superclaude.cli.sweep.ledger import compute_counts
++
++        self.root = (tmp_path / "checkout").resolve()
++        self.root.mkdir()
++        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
++        self.home = tmp_path / "home"
++        (self.home / ".local" / "state").mkdir(parents=True)
++        self.xdg = tmp_path / "xdg"
++        self.xdg.mkdir()
++        self.log = tmp_path / "orca-calls.log"
++        self.shims = tmp_path / "shims.log"
++        exe = tmp_path / "fake-orca"
++        exe.write_text(FAKE_SWEEP_ORCA)
++        exe.chmod(0o755)
++        bin_dir = tmp_path / "bin"
++        bin_dir.mkdir()
++        for name in ("claude", "codex", "orca", "orca-ide"):
++            (bin_dir / name).write_text(SHIM)
++            (bin_dir / name).chmod(0o755)
++        entries = [{"id": REAL_RUN, "source": "build", "reasons": ["new"]}]
++        ledger = tmp_path / "run-ledger.json"
++        ledger.write_text(
++            json.dumps(
++                {
++                    "version": 1,
++                    "generated_at": "2026-12-14T10:00:00Z",
++                    "orca": {"runs_listed": 0, "worktrees_listed": 0},
++                    "counts": compute_counts(entries),
++                    "runs": entries,
++                }
++            )
++        )
++        for name in ("ORCA_AGENT_SESSION_ID", "ORCA_TERMINAL_HANDLE"):
++            monkeypatch.delenv(name, raising=False)
++        monkeypatch.setenv("SHIM_LOG", str(self.shims))
++        monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
++        monkeypatch.setenv("HOME", str(self.home))
++        monkeypatch.setenv("XDG_STATE_HOME", str(self.home / ".local" / "state"))
++        monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(ledger))
++        monkeypatch.setenv("ORCA_CLI_COMMAND", str(exe))
++        monkeypatch.setenv("FAKE_ORCA_LOG", str(self.log))
++        self.k = 0
++
++    @property
++    def sweeps(self) -> Path:
++        return self.root / ".dev" / "sweeps"
++
++    def tick(self):
++        """One engine tick of the real sweep in a real worker process (the clock is the host's)."""
++        from superclaude.cli.sweep import module as sweep_module
++
++        self.k += 1
++        moment = datetime.now(timezone.utc) + timedelta(seconds=400 * self.k)
++        return run_tick(
++            self.root,
++            specs=[sweep_module.SPEC],
++            refs=REAL_REFS,
++            state_home=self.xdg,
++            now=lambda: moment,
++        )
++
++    def attempt(self, at: datetime):
++        """The worker's own routine for one module at a pinned clock, in this process."""
++        from superclaude.cli.engine.worker import run_attempt
++        from superclaude.cli.sweep import module as sweep_module
++
++        return run_attempt(
++            sweep_module.SPEC,
++            sweep_module.MODULE,
++            key=state.root_key(self.root),
++            root=self.root,
++            state_home=self.xdg,
++            retry=False,
++            deadline_cap=time.monotonic() + 60,
++            clock=lambda: at,
++        )
++
++    def record(self):
++        path = state.module_state_path(state.root_key(self.root), "sweep", self.xdg)
++        return state.read_module_state(path)[0]
++
++    def pairs(self) -> list[str]:
++        """The names of the report pairs (``*-sweep*.md`` and ``*-sweep*.json``) in the report folder."""
++        if not self.sweeps.exists():
++            return []
++        return sorted(p.name for p in self.sweeps.iterdir() if "-sweep" in p.name)
++
++    def latest(self) -> dict:
++        return json.loads((self.sweeps / "latest.json").read_text())
++
++    def break_project_folder(self) -> None:
++        """Make the sweep's Claude project folder unreadable: the ask scan is then incomplete."""
++        key = re.sub(r"[^A-Za-z0-9]", "-", str(self.root))
++        folder = self.home / ".claude" / "projects"
++        folder.mkdir(parents=True)
++        (folder / key).write_text("not a folder")
++
++
++@pytest.fixture
++def real(tmp_path, monkeypatch):
++    lab = RealSweepLab(tmp_path, monkeypatch)
++    yield lab
++    # a sweep tick starts no model: none of the shims ran, and every Orca call is an allowed read
++    assert not lab.shims.exists(), lab.shims.read_text()
++    if lab.log.exists():
++        for line in lab.log.read_text().splitlines():
++            probes.check_orca_argv(tuple(json.loads(line)))
++
++
++def status_of(result) -> tuple[str, str | None]:
++    [row] = result.modules
++    return row["status"], row["reason_code"]
++
++
++def test_a_quiet_tick_ends_success_and_moves_the_complete_scan_stamp(real):
++    first = real.tick()
++    pairs, stamp = real.pairs(), real.record().last_complete_scan_at
++    first_latest = real.latest()
++    time.sleep(1.1)  # the stamp has a resolution of one second
++
++    second = real.tick()
++
++    assert status_of(first) == ("success", None) == status_of(second)
++    assert len(pairs) == 2  # the first tick published one report and its json
++    assert real.pairs() == pairs  # the second published no new pair
++    assert real.record().last_complete_scan_at > stamp  # and still moved the stamp
++    # latest.json was rewritten in place and names the first pair
++    latest = real.latest()
++    assert latest["observed_at"] > first_latest["observed_at"]
++    assert latest["report_path"] == first_latest["report_path"]
++
++
++def test_a_publication_just_under_1800_seconds_old_is_quiet_and_exactly_1800_is_not(
++    real,
++):
++    t0 = datetime.now(timezone.utc).replace(microsecond=0)
++    assert real.attempt(t0).status == "success"
++    assert len(real.pairs()) == 2
++
++    just_under = real.attempt(t0 + timedelta(seconds=1799))
++    assert just_under.status == "success" and len(real.pairs()) == 2  # still quiet
++
++    at_limit = real.attempt(t0 + timedelta(seconds=1800))
++    assert at_limit.status == "success" and len(real.pairs()) == 4  # a new pair
++
++
++def test_a_quiet_tick_whose_report_is_gone_publishes_a_new_pair(real):
++    real.tick()
++    Path(real.latest()["report_path"]).unlink()
++    # a pair is named by the second, so the new one differs from the old
++    time.sleep(1.1)
++
++    result = real.tick()
++
++    assert status_of(result) == ("success", None)
++    assert Path(real.latest()["report_path"]).is_file()
++    assert len(real.pairs()) == 3  # the old json, and the new report and json
++
++
++def test_a_tick_with_incomplete_coverage_ends_degraded_and_keeps_the_stamp_even_when_quiet(
++    real,
++):
++    real.tick()
++    stamp = real.record().last_complete_scan_at
++    real.break_project_folder()
++    time.sleep(1.1)
++
++    # the scan changed (a source is unread): a new pair, and not complete
++    changed = real.tick()
++    pairs = real.pairs()
++    # the same incomplete scan again: quiet
++    quiet = real.tick()
++
++    assert status_of(changed) == ("degraded", "coverage_incomplete")
++    assert status_of(quiet) == ("degraded", "coverage_incomplete")
++    assert len(pairs) == 4 and real.pairs() == pairs
++    assert real.record().last_complete_scan_at == stamp
++
++
++def test_a_quiet_tick_whose_latest_file_cannot_be_written_ends_degraded_and_keeps_the_stamp(
++    real,
++):
++    real.tick()
++    stamp = real.record().last_complete_scan_at
++    pairs = real.pairs()
++    (real.sweeps / "latest.json").unlink()
++    # a folder in its place: the in-place write fails
++    (real.sweeps / "latest.json").mkdir()
++    time.sleep(1.1)
++
++    result = real.tick()
++
++    assert status_of(result) == ("degraded", "latest_not_written")
++    assert real.pairs() == pairs  # the tick was quiet: no new pair
++    assert real.record().last_complete_scan_at == stamp
+diff --git a/tests/engine/test_workspace.py b/tests/engine/test_workspace.py
+index 79d7b4944..0c64277dd 100644
+--- a/tests/engine/test_workspace.py
++++ b/tests/engine/test_workspace.py
+@@ -495,6 +495,82 @@ def test_each_project_keeps_its_own_state_and_report_folders(ws, tmp_path):
+     assert not (ws / ".dev").exists()  # nothing at workspace level
+ 
+ 
++def test_a_workspace_tick_wakes_only_the_project_with_a_coordinator_run(
++    tmp_path, monkeypatch
++):
++    """Issue 1347, stage 2: one wake per tick, to the project whose origin has a ``COORD-<RepoName>`` Run.
++
++    Two projects, the real ``run_workspace``, the real ``run_tick`` and the real ``coord_watch`` module.
++    The lab's fake Orca lists one Run, ``COORD-IronClaude``, and records every call; its ``git`` answers
++    ``IronClaude`` for the project ``mine`` and ``Other`` for the project ``other``. No real send runs.
++    """
++    from .test_quiet_tick import BASE, NEW_ROW, REFS, Lab
++
++    trusted_root_or_skip()
++    (tmp_path / "lab").mkdir()
++    lab = Lab(tmp_path / "lab", monkeypatch)
++    (lab.bin / "git").write_text(
++        '#!/bin/sh\necho "$0 $@" >> "$SHIM_LOG"\n'  # $2 is the project folder of ``-C``
++        'case "$2" in */other) echo "https://github.com/IronbellyOrg/Other.git";;\n'
++        '*) echo "https://github.com/IronbellyOrg/IronClaude.git";; esac\n'
++    )
++    workspace = tmp_path / "workspaces"
++    workspace.mkdir()
++    mine, other = make_checkout(workspace, "mine"), make_checkout(workspace, "other")
++
++    def real(root, **kw):
++        kw.pop("env")  # the worker tests run with their own environment
++        return run_tick(root, env=dict(os.environ), **kw)
++
++    def tick(rows):
++        lab.script.write_text(json.dumps({"rows": rows}))
++        lab.mode.write_text("accept")
++        lab.k += 1
++        moment = lab.base + timedelta(seconds=400 * lab.k)  # every module is due again
++        return run_workspace(
++            workspace,
++            only=None,
++            specs=lab.specs,
++            refs=REFS,
++            state_home=lab.xdg,
++            now=lambda: moment,
++            runner=real,
++            find=Finder([mine, other]),
++            log=lambda line: None,
++        )
++
++    def watch(result, folder):
++        [project] = [p for p in result.projects if p.root == str(folder.resolve())]
++        row = next(m for m in project.modules if m["name"] == "coord_watch")
++        return row["status"], row["reason_code"]
++
++    def seeded(folder):
++        state_file = module_state_path(
++            root_key(folder.resolve()), "coord_watch", lab.xdg
++        )
++        return (state_file.parent / "watch.json").is_file()
++
++    seed = tick(BASE)
++    assert lab.sent() == []  # a first scan wakes nobody
++    assert watch(seed, mine) == ("success", None)
++    assert watch(seed, other) == ("degraded", "run_mismatch")
++
++    changed = tick(NEW_ROW)  # both projects see the new row
++
++    [event] = lab.sent()  # one wake for the whole tick, not one per project
++    assert [c["row_id"] for c in event["payload"]["changes"]] == ["orca:d2"]
++    assert watch(changed, mine) == ("success", None)
++    assert watch(changed, other) == ("degraded", "run_mismatch")  # and nothing sent
++    # the other project's watcher never got a baseline
++    assert seeded(mine) and not seeded(other)
++    tick(NEW_ROW)  # nothing changed since
++    assert len(lab.sent()) == 1
++    # each tick looked the Run up once per project, and read each origin once
++    assert len(lab.reads()) == 6
++    origins = [f"{lab.bin / 'git'} -C {p.resolve()} remote get-url origin" for p in (mine, other)]  # fmt: skip
++    assert sorted(lab.git()) == sorted(origins * 3)
++
++
+ # --- the quiet log -----------------------------------------------------------------------------
+ 
+ 

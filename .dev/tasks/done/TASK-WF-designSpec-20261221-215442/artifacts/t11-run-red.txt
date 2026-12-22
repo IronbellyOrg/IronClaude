@@ -1,0 +1,71 @@
+### CMD1: uv run pytest -p no:cacheprovider tests/sweep/test_pr_source.py -q
+==================================== ERRORS ====================================
+________________ ERROR collecting tests/sweep/test_pr_source.py ________________
+ImportError while importing test module '/home/coder/workspaces/worktrees/IronClaude/issue-1347-2/tests/sweep/test_pr_source.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/sweep/test_pr_source.py:25: in <module>
+    from superclaude.cli.sweep import pr_source, probes, report
+E   ImportError: cannot import name 'pr_source' from 'superclaude.cli.sweep' (/home/coder/workspaces/worktrees/IronClaude/issue-1347-2/src/superclaude/cli/sweep/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/sweep/test_pr_source.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 1.39s ===============================
+EXIT=2
+### CMD2: uv run pytest -p no:cacheprovider tests/coord_watch/test_changes.py -q -k 'pr_new_with_the_default_fixture_class or pr_gone or a_worker_row_that_is_gone_is_still_row_gone or failed_pull_request_source or a_partial_read_of_a_source_never'
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 77 items / 71 deselected / 6 selected
+
+tests/coord_watch/test_changes.py F..F..                                 [100%]
+
+=================================== FAILURES ===================================
+__________ test_a_partial_read_of_a_source_never_makes_its_rows_gone ___________
+tests/coord_watch/test_changes.py:767: in test_a_partial_read_of_a_source_never_makes_its_rows_gone
+    assert kinds(complete) == [("pr_gone", "pr:1")]
+E   AssertionError: assert [('row_gone', 'pr:1')] == [('pr_gone', 'pr:1')]
+E     
+E     At index 0 diff: ('row_gone', 'pr:1') != ('pr_gone', 'pr:1')
+E     Use -v to get more diff
+_ test_a_pull_request_gone_after_a_complete_read_is_pr_gone_after_the_hysteresis _
+tests/coord_watch/test_changes.py:1291: in test_a_pull_request_gone_after_a_complete_read_is_pr_gone_after_the_hysteresis
+    assert kinds(second) == [("pr_gone", "pr:1")]
+E   AssertionError: assert [('row_gone', 'pr:1')] == [('pr_gone', 'pr:1')]
+E     
+E     At index 0 diff: ('row_gone', 'pr:1') != ('pr_gone', 'pr:1')
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/coord_watch/test_changes.py::test_a_partial_read_of_a_source_never_makes_its_rows_gone
+FAILED tests/coord_watch/test_changes.py::test_a_pull_request_gone_after_a_complete_read_is_pr_gone_after_the_hysteresis
+================== 2 failed, 4 passed, 71 deselected in 1.53s ==================
+EXIT=1
+### CMD3: uv run pytest -p no:cacheprovider tests/engine/test_callsite_static.py -q
+
+tests/engine/test_callsite_static.py ......F.FF..                        [100%]
+
+=================================== FAILURES ===================================
+_ test_the_gh_argv_function_is_found_in_the_real_probes_and_fits_the_gh_template _
+tests/engine/test_callsite_static.py:180: in test_the_gh_argv_function_is_found_in_the_real_probes_and_fits_the_gh_template
+    argv = gh_argv(PROBES.read_text(encoding="utf-8"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/engine/test_callsite_static.py:175: in gh_argv
+    assert literal is not None, f"{GH_FUNCTION} not found"
+E   AssertionError: gh_pr_list_argv not found
+E   assert None is not None
+_ test_the_same_source_with_merge_instead_of_list_does_not_fit_the_gh_template _
+tests/engine/test_callsite_static.py:196: in test_the_same_source_with_merge_instead_of_list_does_not_fit_the_gh_template
+    function = next(
+E   StopIteration
+_ test_the_gh_process_start_takes_its_argv_from_the_function_and_is_checked_first _
+tests/engine/test_callsite_static.py:217: in test_the_gh_process_start_takes_its_argv_from_the_function_and_is_checked_first
+    runner = next(
+E   StopIteration
+=========================== short test summary info ============================
+FAILED tests/engine/test_callsite_static.py::test_the_gh_argv_function_is_found_in_the_real_probes_and_fits_the_gh_template
+FAILED tests/engine/test_callsite_static.py::test_the_same_source_with_merge_instead_of_list_does_not_fit_the_gh_template
+FAILED tests/engine/test_callsite_static.py::test_the_gh_process_start_takes_its_argv_from_the_function_and_is_checked_first
+========================= 3 failed, 9 passed in 2.15s ==========================
+EXIT=1

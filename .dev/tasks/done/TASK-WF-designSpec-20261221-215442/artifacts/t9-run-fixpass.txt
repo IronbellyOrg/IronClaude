@@ -1,0 +1,20 @@
+## Mutation: in _echo_rows change ' age=' to ' AGE=' (cli.py:199)
+199:                line += f" AGE={row['age_s']}s"
+E       asks
+=========================== short test summary info ============================
+FAILED tests/engine/test_cli.py::test_status_root_output_is_byte_identical_to_the_task_8_output
+============================== 1 failed in 1.82s ===============================
+exit-mutated=1
+RESTORED_IDENTICAL
+## After reverting
+tests/engine/test_cli.py .                                               [100%]
+
+============================== 1 passed in 1.80s ===============================
+## tests/engine/test_discover.py tests/engine/test_workspace.py
+tests/engine/test_workspace.py .............................             [100%]
+
+============================== 73 passed in 6.78s ==============================
+## uv run pytest tests/engine -q
+...................                                                      [100%]
+
+======================= 595 passed in 104.65s (0:01:44) ========================

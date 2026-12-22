@@ -380,6 +380,38 @@ class SourceCoverage:
     unscanned: str | None
 
 
+# The rows of the open pull request source (issue 1347, stage 2, Task 11): ``pr:<number>`` rows with
+# one fixed class and rule, because a pull request is not a session and has no Orca class.
+PR_ROW_CLASS = "open pull request"
+PR_ROW_RULE = "open_pull_request"
+
+
+@dataclass(frozen=True)
+class PullRequest:
+    """One open pull request. Only ``number`` is compared; the rest is display text."""
+
+    number: int
+    title: str
+    branch: str
+    draft: bool
+
+
+# The rows of the coordinator inbox source (issue 1347, stage 2, Task 12): ``inbox:<message id>`` rows
+# with one fixed class and rule. The inbox is only ever peeked, so a message that leaves it is not a change.
+INBOX_ROW_CLASS = "inbox message"
+INBOX_ROW_RULE = "inbox_message"
+
+
+@dataclass(frozen=True)
+class InboxMessage:
+    """One unread message of the coordinator Run's inbox. Only ``id`` is compared; the rest is display text."""
+
+    id: str
+    sender: str
+    kind: str
+    line: str  # the one-line body: the subject, else the first line of the body
+
+
 @dataclass(frozen=True)
 class SweepInput:
     orca_rows: tuple[OrcaObservation, ...]
@@ -396,6 +428,10 @@ class SweepInput:
     collected_end: datetime
     # The Runs collect kept (named with --run, or trusted from the ledger); None = not reported.
     trusted_runs: tuple[str, ...] | None = None
+    # The open pull requests of the pull-request source; the engine tick's sweep module sets them.
+    pull_requests: tuple[PullRequest, ...] = ()
+    # The unread messages of the coordinator inbox source (the engine tick's sweep module sets them).
+    inbox: tuple[InboxMessage, ...] = ()
 
 
 # OQ-14: builder decision, the row plus Classification, policy and SafeToClose (DESIGN line 468).
@@ -425,3 +461,7 @@ class SweepResult:
     truncated: bool
     collected_start: datetime
     collected_end: datetime
+    # The open pull requests (``classify_all`` copies them from ``SweepInput``); the JSON lists them as rows.
+    pull_requests: tuple[PullRequest, ...] = ()
+    # The unread inbox messages (copied the same way); the JSON lists them as rows too.
+    inbox: tuple[InboxMessage, ...] = ()

@@ -1,0 +1,128 @@
+diff --git a/src/superclaude/cli/engine/cli.py b/src/superclaude/cli/engine/cli.py
+index 76a46d0b5..c5f5dab3b 100644
+--- a/src/superclaude/cli/engine/cli.py
++++ b/src/superclaude/cli/engine/cli.py
+@@ -145,6 +145,16 @@ def _health(state: Any, problem: str, now: datetime) -> dict[str, Any]:
+     return {"healthy": True, "problem": ""}
+ 
+ 
++def _age_s(state: Any, now: datetime) -> int | None:
++    """Seconds since the last attempt ended, or since it began while it is still ``running``."""
++    if state is None:
++        return None
++    stamp = parse_time(state.finished_at or state.started_at or "")
++    if stamp is None:
++        return None
++    return max(0, int((now - stamp).total_seconds()))
++
++
+ def _status(root: Path, now: datetime) -> dict[str, Any]:
+     from . import registry
+ 
+@@ -161,6 +171,7 @@ def _status(root: Path, now: datetime) -> dict[str, Any]:
+             row["state"] = None if state is None else dataclasses.asdict(state)
+             row["state_problem"] = problem
+             row["health"] = _health(state, problem, now)
++            row["age_s"] = _age_s(state, now)
+         rows.append(row)
+     return {
+         "schema_version": SCHEMA_VERSION,
+@@ -196,4 +207,9 @@ def status_command(root: str | None, as_json: bool) -> None:
+             record is not None
+         ):  # the last attempt's outcome, so a degraded module shows why
+             line += f" status={record['status']} reason_code={record['reason_code']}"
++            line += f" last_attempt_finished_at={record['finished_at']}"
++            if row["age_s"] is not None:
++                line += f" age={row['age_s']}s"
++            if record["status"] == "running":  # a killed attempt stays running
++                line += f" running_since={record['started_at']}"
+         click.echo(line)
+diff --git a/tests/engine/test_cli.py b/tests/engine/test_cli.py
+index 7c5293750..7b73c4fa8 100644
+--- a/tests/engine/test_cli.py
++++ b/tests/engine/test_cli.py
+@@ -10,6 +10,7 @@ from __future__ import annotations
+ import dataclasses
+ import json
+ import os
++import re
+ import subprocess
+ import time
+ from datetime import datetime, timedelta, timezone
+@@ -543,6 +544,68 @@ def test_the_text_form_names_each_module(where):
+     assert "coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
+ 
+ 
++# --- liveness: last attempt, age and running-since (issue 1347, Task 8) ---------------------------
++
++
++def liveness_record(where, **fields):
++    began = fields.pop("started_at", iso_utc(utc_now() - timedelta(seconds=5)))
++    record = state.ModuleState(
++        module_id="sweep",
++        root_key=state.root_key(where.root),
++        attempt_id="a",
++        started_at=began,
++        cycle_started_at=began,
++        **fields,
++    )
++    path = state.module_state_path(state.root_key(where.root), "sweep", where.xdg)
++    state.write_module_state(path, record)
++
++
++def sweep_line(where):
++    out = run("status", "--root", str(where.root)).stdout
++    [line] = [ln for ln in out.splitlines() if ln.startswith("sweep:")]
++    return line
++
++
++def test_a_recent_degraded_attempt_shows_its_finish_and_age(where):
++    finished = iso_utc(utc_now() - timedelta(seconds=90))
++    liveness_record(
++        where, status="degraded", finished_at=finished, reason_code="send_refused"
++    )
++
++    row = status_json(where)["modules"][0]
++    line = sweep_line(where)
++
++    assert 90 <= row["age_s"] < 150
++    assert f"last_attempt_finished_at={finished} age=" in line
++    assert "status=degraded reason_code=send_refused" in line
++    assert "running_since" not in line
++
++
++def test_a_killed_attempt_left_running_shows_running_since_and_a_large_age(where):
++    began = iso_utc(utc_now() - timedelta(seconds=7200))
++    liveness_record(where, status="running", started_at=began)
++
++    row = status_json(where)["modules"][0]
++    line = sweep_line(where)
++
++    assert row["state"]["status"] == "running"
++    assert row["age_s"] >= 7200
++    assert row["health"]["healthy"] is False  # healthy keeps its 600 s rule
++    assert f"running_since={began}" in line
++    assert "last_attempt_finished_at=None" in line
++    assert int(re.search(r"age=(\d+)s", line).group(1)) >= 7200
++
++
++def test_a_module_with_no_record_shows_no_age_and_no_running_since(where):
++    row = status_json(where)["modules"][0]
++    line = sweep_line(where)
++
++    assert row["state"] is None and row["age_s"] is None
++    assert "age=" not in line and "running_since" not in line
++    assert "last_attempt_finished_at" not in line
++
++
+ # --- the change watcher in a real tick (issue 1347, Task 10) -------------------------------------------
+ # The sweep is a stand-in that hands on a complete scan whose rows a test sets; ``coord_watch`` is the
+ # real module and its send goes to a fake Orca executable that refuses. The module finds the coordinator
+@@ -666,6 +729,7 @@ def test_the_json_form_of_status_keeps_its_shape(where, refused):
+             "state",
+             "state_problem",
+             "health",
++            "age_s",
+         }
+ 
+ 

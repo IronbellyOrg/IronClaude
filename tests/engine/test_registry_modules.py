@@ -6,6 +6,7 @@ from superclaude.cli.asks import module as ask_module
 from superclaude.cli.coord_watch import module as watch_module
 from superclaude.cli.coord_watch.policy import WATCH_ORCA, WATCH_READ_GIT
 from superclaude.cli.engine import registry
+from superclaude.cli.engine.allowlist import ORCA_INBOX_PEEK
 from superclaude.cli.engine.contract import ModuleSpec
 from superclaude.cli.sweep import module as sweep_module
 from superclaude.cli.sweep import probes
@@ -39,7 +40,8 @@ def test_the_coord_watch_spec_values():
 def test_the_sweep_spec_values():
     spec = sweep_module.SPEC
     assert (spec.trigger, spec.cadence_s, spec.timeout_s) == ("engine-tick", 300, 100.0)
-    assert spec.allowlist.orca is probes.ALLOWED_ORCA
+    # the sweep's own twelve reads, then the one inbox peek (Task 12 of issue 1347, stage 2)
+    assert spec.allowlist.orca == (*probes.ALLOWED_ORCA, *ORCA_INBOX_PEEK.templates)
     assert spec.allowlist.git is probes.ALLOWED_GIT
 
 

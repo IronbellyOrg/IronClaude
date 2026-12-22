@@ -495,6 +495,82 @@ def test_each_project_keeps_its_own_state_and_report_folders(ws, tmp_path):
     assert not (ws / ".dev").exists()  # nothing at workspace level
 
 
+def test_a_workspace_tick_wakes_only_the_project_with_a_coordinator_run(
+    tmp_path, monkeypatch
+):
+    """Issue 1347, stage 2: one wake per tick, to the project whose origin has a ``COORD-<RepoName>`` Run.
+
+    Two projects, the real ``run_workspace``, the real ``run_tick`` and the real ``coord_watch`` module.
+    The lab's fake Orca lists one Run, ``COORD-IronClaude``, and records every call; its ``git`` answers
+    ``IronClaude`` for the project ``mine`` and ``Other`` for the project ``other``. No real send runs.
+    """
+    from .test_quiet_tick import BASE, NEW_ROW, REFS, Lab
+
+    trusted_root_or_skip()
+    (tmp_path / "lab").mkdir()
+    lab = Lab(tmp_path / "lab", monkeypatch)
+    (lab.bin / "git").write_text(
+        '#!/bin/sh\necho "$0 $@" >> "$SHIM_LOG"\n'  # $2 is the project folder of ``-C``
+        'case "$2" in */other) echo "https://github.com/IronbellyOrg/Other.git";;\n'
+        '*) echo "https://github.com/IronbellyOrg/IronClaude.git";; esac\n'
+    )
+    workspace = tmp_path / "workspaces"
+    workspace.mkdir()
+    mine, other = make_checkout(workspace, "mine"), make_checkout(workspace, "other")
+
+    def real(root, **kw):
+        kw.pop("env")  # the worker tests run with their own environment
+        return run_tick(root, env=dict(os.environ), **kw)
+
+    def tick(rows):
+        lab.script.write_text(json.dumps({"rows": rows}))
+        lab.mode.write_text("accept")
+        lab.k += 1
+        moment = lab.base + timedelta(seconds=400 * lab.k)  # every module is due again
+        return run_workspace(
+            workspace,
+            only=None,
+            specs=lab.specs,
+            refs=REFS,
+            state_home=lab.xdg,
+            now=lambda: moment,
+            runner=real,
+            find=Finder([mine, other]),
+            log=lambda line: None,
+        )
+
+    def watch(result, folder):
+        [project] = [p for p in result.projects if p.root == str(folder.resolve())]
+        row = next(m for m in project.modules if m["name"] == "coord_watch")
+        return row["status"], row["reason_code"]
+
+    def seeded(folder):
+        state_file = module_state_path(
+            root_key(folder.resolve()), "coord_watch", lab.xdg
+        )
+        return (state_file.parent / "watch.json").is_file()
+
+    seed = tick(BASE)
+    assert lab.sent() == []  # a first scan wakes nobody
+    assert watch(seed, mine) == ("success", None)
+    assert watch(seed, other) == ("degraded", "run_mismatch")
+
+    changed = tick(NEW_ROW)  # both projects see the new row
+
+    [event] = lab.sent()  # one wake for the whole tick, not one per project
+    assert [c["row_id"] for c in event["payload"]["changes"]] == ["orca:d2"]
+    assert watch(changed, mine) == ("success", None)
+    assert watch(changed, other) == ("degraded", "run_mismatch")  # and nothing sent
+    # the other project's watcher never got a baseline
+    assert seeded(mine) and not seeded(other)
+    tick(NEW_ROW)  # nothing changed since
+    assert len(lab.sent()) == 1
+    # each tick looked the Run up once per project, and read each origin once
+    assert len(lab.reads()) == 6
+    origins = [f"{lab.bin / 'git'} -C {p.resolve()} remote get-url origin" for p in (mine, other)]  # fmt: skip
+    assert sorted(lab.git()) == sorted(origins * 3)
+
+
 # --- the quiet log -----------------------------------------------------------------------------
 
 

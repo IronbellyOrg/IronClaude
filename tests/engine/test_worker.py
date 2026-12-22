@@ -1339,6 +1339,39 @@ def test_worker_env_does_not_change_the_mapping_it_is_given(monkeypatch, tmp_pat
     assert env == {"XDG_STATE_HOME": "s", "SUPERCLAUDE_RUN_LEDGER": "l.json"}
 
 
+def test_root_tick_drops_orca_identity(where, monkeypatch):
+    # a hand tick inside an Orca terminal must scan what a cron tick (no identity) scans
+    trusted_root_or_skip()
+    given = {
+        **ENV,
+        "ORCA_AGENT_SESSION_ID": "sess-1347",
+        "ORCA_TERMINAL_HANDLE": "term-1347",
+    }
+    started = []
+    real_popen = subprocess.Popen
+
+    def spy(argv, **kw):
+        started.append(kw["env"])
+        return real_popen(argv, **kw)
+
+    monkeypatch.setattr(worker.subprocess, "Popen", spy)
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("ok")],
+        refs=["fake_modules:S_ok"],
+        state_home=where.home,
+        env=given,
+    )
+
+    assert ran_ok(result)
+    assert len(started) == 1
+    assert "ORCA_AGENT_SESSION_ID" not in started[0]
+    assert "ORCA_TERMINAL_HANDLE" not in started[0]
+    # the caller's mapping is not changed
+    assert given["ORCA_AGENT_SESSION_ID"] == "sess-1347"
+
+
 def test_the_cwd_relative_names_are_the_state_home_and_the_two_ledger_variables():
     from superclaude.cli.asks import store
     from superclaude.cli.sweep import ledger

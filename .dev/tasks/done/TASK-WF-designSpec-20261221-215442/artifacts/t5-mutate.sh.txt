@@ -1,0 +1,90 @@
+#!/bin/bash
+# Temporary mutations for Task 5. Each one edits a copy-backed file, runs the named tests, restores, and cmp-checks.
+cd /home/coder/workspaces/worktrees/IronClaude/issue-1347-2 || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+CH=src/superclaude/cli/coord_watch/changes.py
+PE=src/superclaude/cli/coord_watch/pending.py
+OB=src/superclaude/cli/coord_watch/observation.py
+mkdir -p /tmp/t5-rg/orig
+cp $CH /tmp/t5-rg/orig/changes.py
+cp $PE /tmp/t5-rg/orig/pending.py
+cp $OB /tmp/t5-rg/orig/observation.py
+
+restore() {
+  cp /tmp/t5-rg/orig/changes.py $CH
+  cp /tmp/t5-rg/orig/pending.py $PE
+  cp /tmp/t5-rg/orig/observation.py $OB
+  for p in "changes.py $CH" "pending.py $PE" "observation.py $OB"; do
+    set -- $p
+    cmp -s /tmp/t5-rg/orig/$1 $2 && echo "  $1 RESTORED_IDENTICAL" || echo "  $1 NOT_RESTORED"
+  done
+}
+
+run() { # name, file-to-mutate, python-expression on text, tests (-k)
+  local name="$1" file="$2" old="$3" new="$4" ksel="$5"
+  python_edit "$file" "$old" "$new" || { echo "$name: MUTATION_NOT_APPLIED"; restore; return; }
+  echo "== $name"
+  uv run pytest -p no:cacheprovider tests/coord_watch/test_changes.py tests/coord_watch/test_pending.py -k "$ksel" -q --tb=no 2>&1 | grep -E "^FAILED|passed|failed" | sed 's/^/  /'
+  echo "  exit=${PIPESTATUS[0]}"
+  restore
+}
+
+python_edit() {
+  uv run python -I - "$1" "$2" "$3" <<'EOF'
+import sys
+path, old, new = sys.argv[1:4]
+text = open(path).read()
+if text.count(old) != 1:
+    sys.exit(1)
+open(path, "w").write(text.replace(old, new))
+EOF
+}
+
+run "M1 held_at made a watched field" "$OB" '    "result",
+)
+# The fields that move when' '    "result",
+    "held_at",
+)
+# The fields that move when' "test_held_at_and_joined_at_are_not_watched_fields"
+
+run "M2 carry-over ignores the removed rows (resurrection)" "$PE" "                and k not in removed
+" "" "test_accepted_resend_does_not_resurrect_a_delivered_row_gone"
+
+run "M3 GONE_KINDS lacks pr_gone" "$PE" 'GONE_KINDS = ("row_gone", "pr_gone")' 'GONE_KINDS = ("row_gone",)' "test_accepted_resend_does_not_resurrect_a_delivered_row_gone or test_a_pr_gone_kept_in_a_combined"
+
+run "M4 no carry-over on a resend" "$PE" "_accept(s, slot, carry=True)" "_accept(s, slot)" "test_accepted_resend_keeps_held_and_late_join_records or test_hold_written_while_a_send_slot_retries"
+
+run "M5 held record written to the baseline only" "$CH" "                baseline[row_id] = snapshot[row_id] = record
+            continue
+        if prev.get(\"entered_in_ask\"):" "                baseline[row_id] = record
+            continue
+        if prev.get(\"entered_in_ask\"):" "test_hold_written_in_the_same_tick_as_an_accepted_wake or test_unknown_599_600_and_restart"
+
+run "M6 grace is 599" "$CH" "GRACE_S = 600" "GRACE_S = 599" "test_unknown_599_600_and_restart or test_the_wake_now_names or test_held_row_entering"
+
+run "M7 grace is 601" "$CH" "GRACE_S = 600" "GRACE_S = 601" "test_unknown_599_600_and_restart or test_the_wake_now_names or test_held_record_survives"
+
+run "M8 a held row in an ask is not frozen (guard moved after the held branch)" "$CH" "        if row.terminal_ask:  # frozen: the ask itself moves nothing
+            continue
+        if prev.get(\"held_at\") is not None:" "        if prev.get(\"held_at\") is not None and not row.terminal_ask:" "test_held_row_entering_terminal_ask_stays_frozen"
+
+run "M9 a pr row goes through the class rule" "$CH" "elif source != SOURCE_WORKERS or row.class_name in WAKE_NOW_CLASSES:" "elif row.class_name in WAKE_NOW_CLASSES:" "test_pr_and_inbox_rows_skip_the_class_rule"
+
+run "M10 late-join record has no joined_at" "$CH" '                        "joined_at": obs.observed_at,
+                    }' '                    }' "test_pr_and_inbox_rows_skip_the_class_rule or test_accepted_resend_keeps_held_and_late_join_records"
+
+run "M11 a vanished held row is not dropped silently" "$CH" "if prev.get(\"entered_in_ask\") or prev.get(\"held_at\") is not None:" "if prev.get(\"entered_in_ask\"):" "test_grace_vanish_and_quiet_seed"
+
+run "M12 pr_new missing from OBLIGATION_KINDS" "$PE" '    "pr_new",
+    "pr_gone",
+    "inbox_new",
+    "watch_degraded",' '    "pr_gone",
+    "inbox_new",
+    "watch_degraded",' "test_the_new_kinds_are_obligations or test_a_pr_new_in_a_rebuilt_slot"
+
+run "M13 a stuck row never announces (expiry ignored)" "$CH" "            expired = held is None or at - held >= GRACE_S" "            expired = False" "test_unknown_599_600_and_restart"
+
+run "M14 promotion is not silent (announce on any class move)" "$CH" "            elif row.class_name != UNKNOWN_CLASS:
+                baseline[row_id] = snapshot[row_id] = fold(prev, row, now)  # promoted" "            elif row.class_name != UNKNOWN_CLASS:
+                announce(row)" "test_a_held_row_that_moves_to_another_class_is_promoted_silently"
+echo ALL_DONE

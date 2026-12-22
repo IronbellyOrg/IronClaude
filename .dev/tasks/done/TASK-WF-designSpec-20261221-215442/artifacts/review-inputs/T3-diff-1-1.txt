@@ -1,0 +1,586 @@
+diff --git a/src/superclaude/cli/coord_watch/observation.py b/src/superclaude/cli/coord_watch/observation.py
+index 6666ddadd..41c38a152 100644
+--- a/src/superclaude/cli/coord_watch/observation.py
++++ b/src/superclaude/cli/coord_watch/observation.py
+@@ -10,6 +10,10 @@ Issue 1443 narrows rule 1 of section 6.3 for a row whose ``detail.dimensions.lif
+ ``"settled"``, by exact text only: the sweep never fills in ``fenced_evidence``, so every exited row carries
+ the exit note, and the contract of a removed worktree can never be read again. Without the exemption the
+ first scan never completes and the watcher never seeds. See ``_unread_rows``.
++
++Issue 1347, stage 2, widens that for a settled row that the payload proves ended (``_ended``: a settled
++lifecycle in a fully read Run worker list): its contract note and any contract-source reason are waived,
++except the reasons that keep blocking (``_blocks_ended``). Such a row is ``waived``, not ``cleaned``.
+ """
+ 
+ from __future__ import annotations
+@@ -43,6 +47,14 @@ SETTLED = "settled"
+ # It must equal ``probes.WORKTREE_GONE_REASON``; this module does not import ``probes``, and
+ # ``tests/coord_watch/test_observation.py`` pins the two equal.
+ WORKTREE_GONE_REASON = "worktree removed: contract gone"
++# The contract-source reasons that keep a row unread even when its worker is proved ended (issue 1347,
++# stage 2): the contract sits outside the allowed roots, or a kept copy was refused. The second is
++# ``probes.KEPT_REFUSED``; ``tests/coord_watch/test_observation.py`` pins the two equal.
++OUTSIDE_ROOT_REASON = "outside root"
++KEPT_REFUSED_PREFIX = "kept copy refused: "
++# The sweep names every Run-level worker-list source ``orca worker-list <run>`` (and ``... page N``,
++# ``... rows``, ``... row N`` for its gaps).
++WORKER_LIST_SOURCE = "orca worker-list"
+ 
+ # A row note that says the row was not read completely (section 6.3, rule 1): the five named
+ # constants and every ``NOTE_ORIGIN_*`` value of the classifier. For a settled row ``_unread_rows``
+@@ -91,6 +103,10 @@ class Row:
+     # The removed-worktree exemption of ``_unread_rows`` applied to this row and nothing else keeps it
+     # unread (issue 1443). Not in ``fields()`` or the fingerprint, so a stored record never holds it.
+     cleaned: bool = False
++    # The ended-worker waiver of ``_unread_rows`` read this row although its contract note or a contract
++    # source gap stays (issue 1347, stage 2). Not in ``fields()`` or the fingerprint, and never ``cleaned``:
++    # the row compares normally, so a contract that becomes readable later is a real change.
++    waived: bool = False
+ 
+     @property
+     def terminal_ask(self) -> bool:
+@@ -200,12 +216,51 @@ def _contracts_read(sources: list[dict[str, Any]]) -> set[str]:
+     }
+ 
+ 
++def _ended(rows: list[dict[str, Any]], sources: list[dict[str, Any]]) -> frozenset[str]:
++    """The dispatch ids of ``settled`` rows that this payload proves ended (issue 1347, stage 2).
++
++    The proof is two payload fields together: the row's ``detail.dimensions.lifecycle`` is ``"settled"``
++    (the sweep sets it from the outcome Orca reports for that worker, ``classify._lifecycle``), and the
++    Run-level worker list was read without a gap: at least one ``orca worker-list`` source is present and
++    none of them carries an ``unscanned`` reason. A row exists only because that list named its dispatch,
++    and a live worker has no settled outcome, so a settled row in a fully read list is an ended worker.
++    Any worker-list gap, or no worker-list source at all, proves nothing.
++    """
++    lists = [
++        s
++        for s in sources
++        if isinstance(s.get("name"), str) and s["name"].startswith(WORKER_LIST_SOURCE)
++    ]
++    if not lists or any(s.get("unscanned") is not None for s in lists):
++        return frozenset()
++    return frozenset(
++        r["row_id"].removeprefix("orca:")
++        for r in rows
++        if r["row_id"].startswith("orca:") and r.get("lifecycle") == SETTLED
++    )
++
++
++def _blocks_ended(reason: str) -> bool:
++    """A contract-source reason that keeps the row unread whatever the proof of its end."""
++    return (
++        reason == OUTSIDE_ROOT_REASON
++        or reason.startswith(KEPT_REFUSED_PREFIX)
++        or any(cut in reason for cut in CUT_SHOW_REASONS)
++    )
++
++
+ def _unread_rows(
+     rows: list[dict[str, Any]],
+     unscanned: list[tuple[str, str]],
+     read_contracts: set[str] | frozenset[str] = frozenset(),
+-) -> tuple[set[str], set[str]]:
+-    """The ids of rows the sweep did not read completely (section 6.3), and the ids of ``cleaned`` rows.
++    ended: frozenset[str] = frozenset(),
++) -> tuple[set[str], set[str], set[str]]:
++    """The ids of rows the sweep did not read completely (section 6.3), of ``cleaned`` rows and of ``waived`` rows.
++
++    A dispatch in ``ended`` (``_ended``) has its contract note and every contract-source reason waived,
++    except ``outside root``, ``kept copy refused: ...`` and a budget cut (``_blocks_ended``), a cut
++    worker-show, and a transcript gap for a transcript row. The row is then read and ``waived``, unless
++    the removed-worktree case below already made it ``cleaned``; a waived row compares normally.
+ 
+     A cleaned row is a settled row whose dispatch has only the removed-worktree reason, no contract the
+     sweep did read (``read_contracts``), and that nothing else keeps unread; the change detector treats it
+@@ -221,6 +276,7 @@ def _unread_rows(
+     """
+     unread: set[str] = set()
+     cleaned: set[str] = set()
++    waived: set[str] = set()
+     transcript_gap = any(name.startswith("transcript ") for name, _ in unscanned)
+     cut_shows = {
+         name.removeprefix("orca worker-show ")
+@@ -239,27 +295,37 @@ def _unread_rows(
+         for d, why in reasons.items()
+         if why == {WORKTREE_GONE_REASON} and d not in read_contracts
+     }
++    blocked = {d for d, why in reasons.items() if any(_blocks_ended(w) for w in why)}
+     for row in rows:
+         row_id = row["row_id"]
+         dispatch = row_id.removeprefix("orca:") if row_id.startswith("orca:") else None
+         settled = row.get("lifecycle") == SETTLED
+         gone = settled and dispatch in gone_only
++        # proved ended, and nothing in the contract sources that always blocks
++        waive = (
++            not gone
++            and dispatch in ended
++            and dispatch not in blocked
++            and (dispatch in contract_gaps or NOTE_CONTRACT_UNREADABLE in row["notes"])
++        )
+         triggers = [note for note in row["notes"] if note.startswith(UNREAD_NOTES)]
+         if settled:
+             triggers = [note for note in triggers if note != NOTE_EXITED_UNREADABLE]
+-        if gone:
++        if gone or waive:
+             triggers = [note for note in triggers if note != NOTE_CONTRACT_UNREADABLE]
+         if triggers:
+             unread.add(row_id)
+         elif dispatch is not None and (
+-            dispatch in cut_shows or (dispatch in contract_gaps and not gone)
++            dispatch in cut_shows or (dispatch in contract_gaps and not (gone or waive))
+         ):
+             unread.add(row_id)
+         elif row_id.startswith("transcript:") and transcript_gap:
+             unread.add(row_id)  # coarse on purpose: it errs towards unread
+         elif gone:
+             cleaned.add(row_id)
+-    return unread, cleaned
++        elif waive:
++            waived.add(row_id)
++    return unread, cleaned, waived
+ 
+ 
+ def observe(
+@@ -309,7 +375,9 @@ def observe(
+         return _unusable("runs")
+ 
+     unscanned = _unscanned(sources)
+-    unread, cleaned = _unread_rows(rows, unscanned, _contracts_read(sources))
++    unread, cleaned, waived = _unread_rows(
++        rows, unscanned, _contracts_read(sources), _ended(rows, sources)
++    )
+     # Positive proof that a row that is absent is really gone: nothing is unread, the Run-level
+     # worker list was read in full and no transcript source was left unscanned.
+     gap = any(
+@@ -332,6 +400,7 @@ def observe(
+                 notes=tuple(r["notes"]),
+                 unread=r["row_id"] in unread,
+                 cleaned=r["row_id"] in cleaned,
++                waived=r["row_id"] in waived,
+             )
+             for r in rows
+         },
+diff --git a/tests/coord_watch/test_observation.py b/tests/coord_watch/test_observation.py
+index 4a94d13e7..e8538795d 100644
+--- a/tests/coord_watch/test_observation.py
++++ b/tests/coord_watch/test_observation.py
+@@ -7,6 +7,7 @@ pins that shape against the real sweep.
+ from __future__ import annotations
+ 
+ import copy
++import json
+ 
+ import pytest
+ 
+@@ -37,6 +38,8 @@ from superclaude.cli.sweep.models import (
+     TIME_BUDGET_REASON,
+ )
+ 
++from .dry_seed import dry_seed
++
+ RUN = "run_aaaaaaaaaaaa"
+ T0 = "2026-12-14T10:00:00Z"
+ 
+@@ -587,6 +590,140 @@ def test_the_local_gone_reason_equals_the_sweeps_constant():
+     assert observation.WORKTREE_GONE_REASON == probes.WORKTREE_GONE_REASON == GONE
+ 
+ 
++# --- settled rows that the payload proves ended (issue 1347, stage 2, Task 3) -----------------------------
++#
++# A settled row in a fully read Run worker list is an ended worker: its contract note and any contract
++# gap are waived, except the reasons that always block. The row is ``waived``, never ``cleaned``.
++
++
++def list_read():
++    """The Run worker-list source, read without a gap."""
++    return source(f"orca worker-list {RUN}")
++
++
++def waived_payload(tmp_path, *, cls="finished", result=None, readable=False, extra=()):
++    """One settled row in a fully read worker list; its contract is unreadable unless ``readable``."""
++    notes = [] if readable else [NOTE_CONTRACT_UNREADABLE]
++    gap = [] if readable else [source("contract d1", "contract not readable")]
++    rows = [settled("orca:d1", cls=cls, result=result, notes=notes)]
++    return payload(tmp_path, rows=rows, sources=[list_read(), *gap, *extra])
++
++
++def test_a_waived_row_is_read_waived_and_not_cleaned(tmp_path):
++    obs = observe(waived_payload(tmp_path), tmp_path)
++
++    built = obs.rows["orca:d1"]
++    assert (built.unread, built.waived, built.cleaned) == (False, True, False)
++    assert obs.complete is True
++    assert "waived" not in built.fields()
++    assert "waived" not in observation.FINGERPRINT_FIELDS
++
++
++def test_a_waived_row_compares_normally(tmp_path):
++    record = fold(None, observe(waived_payload(tmp_path), tmp_path).rows["orca:d1"], T0)
++
++    # the class moves: a cleaned row (class, rule and result ignored) would report nothing here
++    moved = observe(waived_payload(tmp_path, cls="working"), tmp_path).rows["orca:d1"]
++    assert moved.waived is True and diff_fields(record, moved) == ["class"]
++    # the contract becomes readable later: the result is a real change, not hidden
++    readable = observe(
++        waived_payload(tmp_path, result="succeeded", readable=True), tmp_path
++    ).rows["orca:d1"]
++    assert diff_fields(record, readable) == ["result"]
++
++
++def test_without_a_read_worker_list_nothing_is_proved_ended(tmp_path):
++    for sources in (
++        [
++            source("contract d1", "contract not readable")
++        ],  # no worker-list source at all
++        [
++            source(f"orca worker-list {RUN} page 2", "list cut"),  # a gap in the list
++            source("contract d1", "contract not readable"),
++        ],
++    ):
++        rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
++
++        obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
++
++        assert unread_ids(obs) == ["orca:d1"] and obs.complete is False
++
++
++@pytest.mark.parametrize(
++    "blocker",
++    [
++        source("contract d1", "outside root"),
++        source("contract d1", "kept copy refused: hash mismatch"),
++        source("contract d1", "time budget reached (90 s)"),
++        source("orca worker-show d1", f"{SHOW_CAP_REASON} (3 of 9)"),
++    ],
++)
++def test_a_blocking_reason_keeps_an_ended_row_unread(tmp_path, blocker):
++    obs = observe(waived_payload(tmp_path, extra=[blocker]), tmp_path)
++
++    assert unread_ids(obs) == ["orca:d1"] and obs.complete is False
++    assert obs.rows["orca:d1"].waived is False
++
++
++def test_a_transcript_gap_keeps_an_ended_transcript_row_unread(tmp_path):
++    rows = [settled("orca:d1"), row("transcript:s1")]
++    sources = [list_read(), source("transcript /x/y.jsonl", "not readable")]
++
++    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
++
++    assert unread_ids(obs) == ["transcript:s1"] and obs.complete is False
++
++
++def test_the_local_blocker_texts_equal_the_sweeps_constants():
++    assert observation.KEPT_REFUSED_PREFIX == probes.KEPT_REFUSED
++
++
++def host_shaped_latest(tmp_path, *, list_gap=False):
++    """The 2026-12-15 shape: 14 old finished workers, 9 with an unreadable contract, 5 with the exit note."""
++    rows = [
++        settled(f"orca:c{n}", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE])
++        for n in range(9)
++    ]
++    rows += [
++        settled(f"orca:e{n}", cls="finished", notes=[NOTE_EXITED_UNREADABLE])
++        for n in range(5)
++    ]
++    sources = (
++        [list_read()] if not list_gap else [source(f"orca worker-list {RUN}", "cut")]
++    )
++    sources += [source(f"contract c{n}", "contract not readable") for n in range(9)]
++    sources += [source("git status /wt/large", "worktree not readable")]
++    scratch = tmp_path / "scratch"
++    scratch.mkdir(exist_ok=True)
++    latest = scratch / "cron-latest.json"
++    latest.write_text(json.dumps(payload(tmp_path, rows=rows, sources=sources)))
++    return latest
++
++
++def test_the_dry_seed_of_a_host_shaped_latest_json_ends_seeded(tmp_path):
++    latest = host_shaped_latest(tmp_path)
++    before = latest.read_bytes()
++    work = tmp_path / "dry"
++    work.mkdir()
++
++    done = dry_seed(latest, work)
++
++    assert (done.seeded, done.reason, done.unread, done.rows) == (True, "", (), 14)
++    assert latest.read_bytes() == before  # the original is never touched
++    assert sorted(p.name for p in work.iterdir()) == [
++        "latest.json"
++    ]  # nor is anything else written
++
++
++def test_the_dry_seed_of_the_same_shape_with_a_worker_list_gap_is_not_seeded(tmp_path):
++    work = tmp_path / "dry"
++    work.mkdir()
++
++    done = dry_seed(host_shaped_latest(tmp_path, list_gap=True), work)
++
++    assert done.seeded is False and len(done.unread) == 9
++
++
+ # --- terminal-ask rows (section 6.4) --------------------------------------------------------------------
+ 
+ 
+diff --git a/tests/engine/fake_modules.py b/tests/engine/fake_modules.py
+index d1b15db0f..a17653588 100644
+--- a/tests/engine/fake_modules.py
++++ b/tests/engine/fake_modules.py
+@@ -277,12 +277,32 @@ globals()["S_dep"] = dep_spec()
+ # Named ``sweep`` so the real ``coord_watch`` module can need it. Its payload holds a complete sweep
+ # JSON whose rows come from the JSON file named by SC1347_ROWS_FILE (a list of [row_id, class,
+ # waiting_kind] triples, or a dict with ``rows``, an optional ``observed_at`` and an optional ``fail``
+-# flag), so a test changes what the watcher sees between ticks.
++# flag), so a test changes what the watcher sees between ticks. A triple may carry a 4th item, a dict
++# with ``rule``, ``notes`` and ``lifecycle`` for that row, and the dict a ``sources`` list of
++# ``{"name", "unscanned"?}`` entries (issue 1347, stage 2, Task 3); a script that sets none of them
++# gives the payload it always gave.
+ 
+ ROWS_ENV = "SC1347_ROWS_FILE"
+ STUB_RUN = "run_0123456789ab"
+ 
+ 
++def _stub_row(row_id, cls, kind, more: dict) -> dict:
++    """One payload row. ``more`` may set ``rule``, ``notes`` and ``lifecycle`` (the 4th item of a row triple)."""
++    dims: dict = {"result": None}
++    if "lifecycle" in more:  # absent unless set: a payload with no lifecycle, as before
++        dims["lifecycle"] = more["lifecycle"]
++    return {
++        "row_id": row_id,
++        "class": cls,
++        "waiting_kind": kind,
++        "rule": more.get("rule", "running"),
++        "policy": None,
++        "person_started": False,
++        "detail": {"dimensions": dims},
++        "notes": list(more.get("notes", [])),
++    }
++
++
+ class SweepStub:
+     def gather(self, ctx: ModuleContext):
+         (Path(ctx.state_dir) / "pid").write_text(str(os.getpid()))
+@@ -296,6 +316,17 @@ class SweepStub:
+         if script.get("fail"):
+             raise RuntimeError("the stand-in sweep was told to fail")
+         triples = script["rows"]
++        # ``sources`` entries ({"name", optional "unscanned"}) follow the ``incomplete`` worker-list entry;
++        # one without a reason is a clean source, such as a worker list read without a gap
++        extra_sources = [
++            {
++                "name": entry["name"],
++                "coverage": "read" if entry.get("unscanned") is None else "unscanned",
++                "age_seconds": None,
++                "unscanned": entry.get("unscanned"),
++            }
++            for entry in script.get("sources", [])
++        ]
+         return {
+             "schema_version": JSON_SCHEMA_VERSION,
+             "observed_at": script.get("observed_at") or iso_utc(ctx.now),
+@@ -306,19 +337,11 @@ class SweepStub:
+                 [{"name": "orca worker-list", "unscanned": "timed out"}]
+                 if script.get("incomplete")
+                 else []
+-            ),
++            )
++            + extra_sources,
+             "rows": [
+-                {
+-                    "row_id": row_id,
+-                    "class": cls,
+-                    "waiting_kind": kind,
+-                    "rule": "running",
+-                    "policy": None,
+-                    "person_started": False,
+-                    "detail": {"dimensions": {"result": None}},
+-                    "notes": [],
+-                }
+-                for row_id, cls, kind in triples
++                _stub_row(row_id, cls, kind, *(extra or ({},)))
++                for row_id, cls, kind, *extra in triples
+             ],
+         }
+ 
+diff --git a/tests/engine/test_quiet_tick.py b/tests/engine/test_quiet_tick.py
+index 4959b50a3..cf0ac8471 100644
+--- a/tests/engine/test_quiet_tick.py
++++ b/tests/engine/test_quiet_tick.py
+@@ -31,6 +31,10 @@ from superclaude.cli.engine import state
+ from superclaude.cli.engine.allowlist import check
+ from superclaude.cli.engine.worker import run_tick
+ from superclaude.cli.sweep import probes
++from superclaude.cli.sweep.classify import (
++    NOTE_CONTRACT_UNREADABLE,
++    NOTE_EXITED_UNREADABLE,
++)
+ 
+ from . import fake_modules
+ 
+@@ -103,20 +107,30 @@ class Lab:
+         self.k = 0
+ 
+     def tick(
+-        self, rows, *, t: int, mode="accept", only=None, fail=False, incomplete=False
++        self,
++        rows,
++        *,
++        t: int,
++        mode="accept",
++        only=None,
++        fail=False,
++        incomplete=False,
++        sources=None,
+     ):
+-        """One engine tick whose scan has ``rows`` and was observed ``t`` seconds after T0."""
++        """One engine tick whose scan has ``rows`` and was observed ``t`` seconds after T0.
++
++        ``sources`` is a list of ``{"name", "unscanned"?}`` entries added to the scan's sources.
++        """
+         self.k += 1
+-        self.script.write_text(
+-            json.dumps(
+-                {
+-                    "rows": rows,
+-                    "observed_at": at(t),
+-                    "fail": fail,
+-                    "incomplete": incomplete,
+-                }
+-            )
+-        )
++        script = {
++            "rows": rows,
++            "observed_at": at(t),
++            "fail": fail,
++            "incomplete": incomplete,
++        }
++        if sources is not None:
++            script["sources"] = sources
++        self.script.write_text(json.dumps(script))
+         self.mode.write_text(mode)
+         moment = self.base + timedelta(
+             seconds=400 * self.k
+@@ -343,6 +357,78 @@ def test_a_host_whose_scans_never_complete_shows_not_seeded_and_never_looks_heal
+     assert (lab.folder("coord_watch") / "watch.json").exists()
+ 
+ 
++# --- the host shape of 2026-12-15: old finished workers nobody can read (issue 1347, stage 2, Task 3) ---
++
++
++def old_worker(row_id, *notes):
++    return [row_id, "finished", None, {"lifecycle": "settled", "notes": list(notes)}]
++
++
++def worker_list(unscanned=None, name=f"orca worker-list {fake_modules.STUB_RUN}"):
++    """A worker-list source of the scan; with no reason it is a list read without a gap."""
++    return {"name": name, "unscanned": unscanned}
++
++
++def host_shape():
++    """14 old finished workers, as on the host: 9 with an unreadable contract, 5 with the exit note only."""
++    rows = [old_worker(f"orca:c{n}", NOTE_CONTRACT_UNREADABLE) for n in range(9)]
++    rows += [old_worker(f"orca:e{n}", NOTE_EXITED_UNREADABLE) for n in range(5)]
++    sources = [
++        {"name": f"contract c{n}", "unscanned": "contract not readable"}
++        for n in range(9)
++    ]
++    return [*BASE, *rows], [worker_list(), *sources]
++
++
++def test_host_shape_seeds_through_run_tick(lab):
++    rows, sources = host_shape()
++
++    first = lab.tick(rows, t=0, sources=sources)
++    second = lab.tick(rows, t=300, sources=sources)
++
++    for result in (first, second):
++        row = next(r for r in result.modules if r["name"] == "coord_watch")
++        assert (row["status"], row["reason_code"]) == ("success", None)
++    watch = json.loads((lab.folder("coord_watch") / "watch.json").read_text())
++    assert len(rows) == 15 and "orca:c0" in json.dumps(watch)
++    assert lab.calls() == []  # the seed and the quiet tick after it send nothing
++
++
++@pytest.mark.parametrize(
++    "blocker",
++    [
++        {"name": "contract c0", "unscanned": "outside root"},
++        {"name": "contract c0", "unscanned": "kept copy refused: hash mismatch"},
++        {"name": "orca worker-show c0", "unscanned": "show cap reached (3 of 9)"},
++        {"name": "orca worker-show c0", "unscanned": "time budget reached (90 s)"},
++        {"name": "claude project key file.jsonl", "unscanned": "scan cap"},
++        {"name": "transcript /x/y.jsonl", "unscanned": "transcript not readable"},
++        {
++            "name": f"orca worker-list {fake_modules.STUB_RUN} page 2",
++            "unscanned": "cut",
++        },
++    ],
++    ids=[
++        "outside-root",
++        "kept-copy-refused",
++        "show-cap",
++        "time-budget",
++        "ask-transcript-scan-cap",
++        "transcript-source",
++        "worker-list-gap",
++    ],
++)
++def test_retired_exemption_preserves_blockers(lab, blocker):
++    rows, sources = host_shape()
++
++    result = lab.tick(rows, t=0, sources=[*sources, blocker])
++
++    row = next(r for r in result.modules if r["name"] == "coord_watch")
++    assert (row["status"], row["reason_code"]) == ("degraded", "not_seeded")
++    assert not (lab.folder("coord_watch") / "watch.json").exists()
++    assert lab.calls() == []
++
++
+ def test_every_process_the_ticks_start_is_the_allowed_send_and_none_is_a_model(lab):
+     lab.tick(BASE, t=0)
+     lab.tick(NEW_ROW, t=300)
+
+=== new file (untracked): tests/coord_watch/dry_seed.py ===
+"""A dry seed of a copied sweep payload (issue 1347, stage 2, Task 3).
+
+``dry_seed`` answers one question offline: would the watcher seed on this ``latest.json``? It copies the
+file into the folder it is given, reads the copy, and feeds it through ``observe`` and ``detect`` with an
+empty ``DetectorState``. It reads no live state, writes nothing but that copy, sends nothing and starts no
+process, so a cron-origin ``latest.json`` of a host may be checked without touching the host's watcher
+folder. Test-side only: the engine never imports it.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from superclaude.cli.coord_watch.changes import DetectorState, detect
+from superclaude.cli.coord_watch.observation import Observation, Unusable, observe
+
+
+@dataclass(frozen=True)
+class DrySeed:
+    seeded: bool
+    reason: str  # the ``Unusable`` reason token, empty when the payload was usable
+    unread: tuple[str, ...]  # the ids of the rows the observation kept unread
+    rows: int  # the rows the seeded baseline holds
+
+
+def dry_seed(latest_json: Path, scratch: Path) -> DrySeed:
+    """Seed a fresh detector from a copy of ``latest_json`` made in ``scratch``; never touches the original."""
+    copy = Path(scratch) / "latest.json"
+    shutil.copyfile(latest_json, copy)
+    payload = json.loads(copy.read_text())
+    scope = payload.get("scope") if isinstance(payload, dict) else None
+    root = Path(scope["root"]) if isinstance(scope, dict) else Path(scratch)
+    obs = observe(payload, root)
+    if isinstance(obs, Unusable):
+        return DrySeed(False, obs.reason, (), 0)
+    assert isinstance(obs, Observation)
+    result = detect(obs, DetectorState(), obs.observed_at)
+    unread = tuple(sorted(i for i, r in obs.rows.items() if r.unread))
+    return DrySeed(result.seeded, "", unread, len(result.baseline))

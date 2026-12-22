@@ -174,7 +174,7 @@ New since 6.1.0. Operator only. It runs the periodic modules of the sweep engine
 |---|---|---|---|
 | `sweep` | `engine-tick` | 300 seconds (time limit 100 seconds) | The same collect, classify and publish steps as [`sweep run`](#superclaude-sweep): it writes the dated report and `latest.json`. |
 | `asks` | `orca-automation` | 300 seconds (time limit 120 seconds) | The ask precheck (`asks relay --check`). It is started by its Orca automation, never by the tick, so `engine tick` leaves it alone. |
-| `coord_watch` | `engine-tick` | runs in each tick where `sweep` ran (it needs `sweep`; time limit 60 seconds) | The change watcher. It reads the sweep scan in process and compares it with the last state it delivered. When something changed, or a decision first became outstanding, it sends one `[SWEEP-CHANGE]` wake (an Orca `status` message, sent `--from coord-watch`) to the one Run whose objective starts with `COORD-<RepoName>`. Its own state is `watch.json` in the module's state folder. |
+| `coord_watch` | `engine-tick` | runs in each tick where `sweep` ran (it needs `sweep`; time limit 60 seconds) | The change watcher. It reads the sweep scan in process and compares it with the last state it delivered. When something changed, it sends one `[SWEEP-CHANGE]` wake (an Orca `status` message, sent `--from coord-watch`; outstanding decisions are shown by `superclaude asks outstanding --if-changed`, never by a wake) to the one Run whose objective starts with `COORD-<RepoName>`. Its own state is `watch.json` in the module's state folder. |
 
 **`engine tick`.**
 

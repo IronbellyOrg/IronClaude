@@ -5,7 +5,8 @@ the readers for disk and git state, and ``collect``, which gathers one ``SweepIn
 (DESIGN sections 2.1, 7.1 and 7.3). Nothing here writes a file, takes a file lock or uses the
 network (the only lock is the in-process one that keeps the call count exact when the
 ``worker-show`` reads run in threads): every ``open`` is a read, every subprocess is one allowlisted ``git status`` or
-one allowlisted ``orca-ide`` read verb.
+one allowlisted ``orca-ide`` read verb. The one exception to "no network" is ``gh_pr_list`` (issue 1347, stage 2):
+the one allowlisted ``gh pr list`` read of the open pull request source (``pr_source``).
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from typing import BinaryIO
 import yaml
 
 # Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.allowlist import PR_LIST_LIMIT, check_gh, check_inbox_peek
 from superclaude.cli.engine.clock import parse_time
 
 from .asks import detect_asks, has_human_reply
@@ -155,6 +157,14 @@ _NO_BINDING = "No Run is bound to this terminal."  # captured no-binding sentenc
 
 class GitCallFailed(Exception):
     """A git call exited non-zero, timed out, could not start or printed too much."""
+
+
+class GhCallFailed(Exception):
+    """The ``gh pr list`` call timed out, could not start, printed too much or exited non-zero."""
+
+
+class InboxCallFailed(Exception):
+    """The non-consuming inbox read timed out, could not start, printed too much or exited non-zero."""
 
 
 class BindingError(Exception):
@@ -442,6 +452,99 @@ def _git(
             f"git exited {proc.returncode}" + (f": {detail[0]}" if detail else "")
         )
     return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
+
+
+def read_origin_repo(root: Path, timeout: float) -> str | None:
+    """Lower-cased ``owner/name`` of the origin of ``root``, through the allowed config read.
+
+    The sweep's allowed git calls hold no ``remote get-url``; the origin comes from the same
+    ``config --show-origin --list -z`` bytes the filter check reads. None for any non-GitHub form;
+    ``GitCallFailed`` when the config cannot be read.
+    """
+    return _origin_repo(_git(root, *CONFIG_LIST, timeout=timeout, binary=True))
+
+
+def gh_pr_list_argv(repo: str) -> list[str]:
+    """The one ``gh`` argv of the sweep: the open pull requests of ``repo``, read once (no page flag)."""
+    return [
+        "gh",
+        "pr",
+        "list",
+        "--repo",
+        repo,
+        "--state",
+        "open",
+        "--json",
+        "number,title,headRefName,isDraft",
+        "--limit",
+        str(PR_LIST_LIMIT),
+    ]
+
+
+def gh_pr_list(repo: str, timeout: float) -> str:
+    """Run the one allowed ``gh pr list`` read for ``repo`` and return its stdout.
+
+    ``ArgvRejected`` (an ``OSError``) before any process starts when the argv is outside the allowed
+    template; ``GhCallFailed`` when the call times out, cannot start, prints too much or exits non-zero.
+    """
+    argv = gh_pr_list_argv(repo)
+    check_gh(argv)
+    try:
+        proc = subprocess.run(
+            argv,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise GhCallFailed(f"timeout after {timeout:g} s") from exc
+    except FileNotFoundError as exc:
+        raise GhCallFailed("could not start gh: not found") from exc
+    except OSError as exc:
+        raise GhCallFailed(f"could not start gh: {exc}") from exc
+    if len(proc.stdout) + len(proc.stderr) > OUTPUT_LIMIT:
+        raise GhCallFailed(f"output over {OUTPUT_LIMIT // _MIB} MiB")
+    if proc.returncode != 0:
+        lines = proc.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise GhCallFailed(
+            f"gh exited {proc.returncode}" + (f": {lines[0][:200]}" if lines else "")
+        )
+    return proc.stdout.decode("utf-8", "replace")
+
+
+def inbox_peek(argv: list[str], timeout: float) -> str:
+    """Run the one allowed non-consuming inbox read ``argv`` (``inbox_source.inbox_peek_argv``) and return its stdout.
+
+    The argv is built by the source (this file holds no Orca verb string, ``test_probes_source_holds_no_write_verb_even_as_a_string``)
+    and checked here against ``ORCA_INBOX_PEEK``: ``ArgvRejected`` (an ``OSError``) before any process
+    starts for anything but the peek template; ``InboxCallFailed`` when the call times out, cannot start,
+    prints too much or exits non-zero.
+    """
+    check_inbox_peek(argv)
+    binary = orca_binary()
+    try:
+        proc = subprocess.run(
+            [binary, *argv],
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise InboxCallFailed(f"timeout after {timeout:g} s") from exc
+    except FileNotFoundError as exc:
+        raise InboxCallFailed(f"could not start orca: not found: {binary}") from exc
+    except OSError as exc:
+        raise InboxCallFailed(f"could not start orca: {exc}") from exc
+    if len(proc.stdout) + len(proc.stderr) > OUTPUT_LIMIT:
+        raise InboxCallFailed(f"output over {OUTPUT_LIMIT // _MIB} MiB")
+    if proc.returncode != 0:
+        lines = proc.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise InboxCallFailed(
+            f"orca exited {proc.returncode}" + (f": {lines[0][:200]}" if lines else "")
+        )
+    return proc.stdout.decode("utf-8", "replace")
 
 
 # The result key that must hold a list in each captured list reply (steps 1.0a and 1.4).

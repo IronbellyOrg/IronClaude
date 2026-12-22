@@ -1,0 +1,29 @@
+=== mutation A: repo pattern widened to .+
+77:    {"<repo>": r".+"},
+E   Failed: DID NOT RAISE ArgvRejected
+=========================== short test summary info ============================
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo is a url]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo with a host]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo with three parts]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo with no owner]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo starts with a dash]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo name starts with a slash]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo with a space]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo with a newline]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[repo with a flag]
+======================== 9 failed, 27 passed in 35.26s =========================
+exit=1
+=== mutation B: limit token no longer fixed (placeholder .*)
+74:            *("--limit", "<n>"),
+77:    {"<n>": r"\d+", "<repo>": r"[A-Za-z0-9_.][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+"},
+E    +  where True = <function shape_ok at 0x70533bbfbf60>(Policy(templates=(('gh', 'pr', 'list', '--repo', '<repo>', '--state', 'open', '--json', 'number,title,headRefName,isDr...s={'<n>': '\\d+', '<repo>': '[A-Za-z0-9_.][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+'}, forbidden=frozenset({'--include-remote'})), ('gh', 'pr', 'list', '--repo', None, '--state', ...))
+=========================== short test summary info ============================
+FAILED tests/engine/test_allowlist_gh.py::test_the_limit_is_written_once_as_a_named_constant
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[a different limit]
+FAILED tests/engine/test_allowlist_gh.py::test_every_other_gh_argv_is_rejected[limit 100]
+FAILED tests/engine/test_allowlist_gh.py::test_a_rejection_is_an_oserror_and_the_policy_is_the_one_check_uses
+FAILED tests/engine/test_allowlist_gh.py::test_the_helpers_of_the_call_site_check_can_read_the_template_form
+========================= 5 failed, 31 passed in 1.36s =========================
+exit=1
+=== restored
+identical

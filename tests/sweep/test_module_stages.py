@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
+from superclaude.cli.engine.allowlist import ORCA_INBOX_PEEK
 from superclaude.cli.engine.contract import ModuleContext
 from superclaude.cli.sweep import commands, probes, sweep_group
 from superclaude.cli.sweep import module as sweep_module
@@ -191,7 +192,8 @@ def test_the_spec_names_the_sweep_with_the_same_policy_objects():
         300.0,
         100.0,
     )
-    assert spec.allowlist.orca is probes.ALLOWED_ORCA
+    # the sweep's own twelve reads, then the one inbox peek (Task 12 of issue 1347, stage 2)
+    assert spec.allowlist.orca == (*probes.ALLOWED_ORCA, *ORCA_INBOX_PEEK.templates)
     assert spec.allowlist.git is probes.ALLOWED_GIT
 
 

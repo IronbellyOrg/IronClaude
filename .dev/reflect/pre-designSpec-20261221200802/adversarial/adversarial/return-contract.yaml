@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261221200802/adversarial/adversarial/merged-output.md"
+  convergence_score: 0.952
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261221200802/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-2-original (reviewer 2, qa lens, opus class)"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+  notes: "Standard depth: Round 1, Round 2, Round 2.5 and one forced round (surface level). INV-001 (HIGH, unaddressed after the probe) was resolved by adding finding F5, verified by the orchestrator against plan:109, :195, :210 and changes.py:286-295 rather than by a Round 3 (standard depth has none). A-006 is the one unresolved diff point."
+

@@ -1,0 +1,830 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is not met in Variant A: the card does not cover the plan's requirement areas.",
+     "evidence": "No evidence found - searched findings A1-A2, checked, adherence_summary. Only 2 findings; the debate consensus (consensus-after-round2.md) carries M-B3, M-B4 and M-M1..M-M6 that A never raised, and the calibrator note says 'the card covers a narrow slice (7 checked entries, engine tests and allowlist)'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "COMP-2 is met in Variant A: it addresses a failure scenario of an incomplete read.",
+     "evidence": "A2 fix: 'Require tests with more than 100 results and treat an exhausted cap or incomplete listing as unknown coverage.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "COMP-3 is met in Variant A: it identifies cross-task dependencies and a missing prerequisite.",
+     "evidence": "A1 ties Task 5 to Task 1's protected process-check test (tests/engine/test_quiet_tick.py:342-348); A2 fix: 'Add discovery before Task 10 to establish a supported bounded paging method'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "COMP-4 is met in Variant A: it states a verdict and what a passing state looks like.",
+     "evidence": "verdict: FAIL; A1 fix: '...preserve the decision-silence assertions, and explicitly test that a new working worker remains silent.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "COMP-5 is met in Variant A: it states what it did not check or claim.",
+     "evidence": "inferred: '[INFERRED] The installed GitHub CLI's paging behavior was not verified'; adherence_summary: 'no implementation claim'; A2: 'inherited design defect ... not an implemented regression'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is met in Variant A: no factual error or hallucinated claim survived.",
+     "evidence": "calibration.citations_failed: []; finding_checks 'A1: supported', 'A2: supported'; consensus M-B1 and M-B2 adopt A1 and A2 as Blocking.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 is not met in Variant A: the A2 fix is not feasible as stated.",
+     "evidence": "No evidence found - searched A1/A2 fixes against round2-advocate-1.md D1 and consensus M-B2. A2 asks to 'establish a supported bounded paging method', but gh pr list has no page flag (round2-advocate-1 D1: 'its only size flag is -L, --limit'); the consensus replaced it with one template at --limit 300, no paging.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "CORR-3 is met in Variant A: terms are used consistently.",
+     "evidence": "Grades 'Blocking (Decision)' and 'Medium' used uniformly; 'working worker', 'fixed-length template', 'pull-request listing command' keep one meaning across A1, A2 and the checked list.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "CORR-4 is met in Variant A: no internal contradictions.",
+     "evidence": "adherence_summary '15 task work units audited; 12 fully adherent; Drift 3 (the plan findings; the second finding affects two tasks)' matches A1 (Task 5, Task 1) and A2 (Tasks 10, 11); no conflicting statement found across checked, findings, inferred.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "CORR-5 is met in Variant A: each claim carries evidence.",
+     "evidence": "A1 evidence lists plan:117, source.md:88, tests/engine/test_quiet_tick.py:303-313, :342-348, :38; A2 lists plan:181-184, :195-198, allowlist.py:54-60, source.md:119-121.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "STR-1 is met in Variant A: logical section ordering.",
+     "evidence": "Order is verdict/confidence, checked, findings, inferred, self-report, adherence_summary, then calibration; evidence is read before findings are drawn.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "STR-2 is met in Variant A: consistent hierarchy depth.",
+     "evidence": "A1 and A2 both use the same fields: id, grade, claim, evidence, why_it_matters, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "STR-3 is met in Variant A: concerns are separated.",
+     "evidence": "'checked', 'findings', 'inferred' and 'calibration' are separate top-level blocks; unverified items are kept out of findings and put in 'inferred'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "STR-4 is met in Variant A: navigation aids present.",
+     "evidence": "Finding ids A1/A2 and file:line cross-references in every evidence list; calibration finding_checks refer back by id ('A1: supported').",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in Variant A: follows the reflect-reviewer card conventions.",
+     "evidence": "card.{reviewer, persona, model_class, verdict, confidence, checked, findings, inferred, reviewer_model_self_report}, graded findings with claim/evidence/fix, '[INFERRED]' tagging.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 is met in Variant A: unambiguous language.",
+     "evidence": "A1: 'The required test run cannot pass with both instructions followed.'; A2: 'The plan supplies no permitted way to request a distinct subsequent page.' No 'might', 'may' or 'as appropriate' found in the findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "CLR-2 is not met in Variant A: fixes stay abstract.",
+     "evidence": "No evidence found - searched A1 and A2 fix fields. A1: 'update the existing wake-driving fixtures to an immediately actionable class' (no class named, no test list); A2: 'establish a supported bounded paging method' (no method named).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "CLR-3 is met in Variant A: each finding has a purpose statement.",
+     "evidence": "A1 and A2 each carry 'why_it_matters' (A1: 'The required test run cannot pass with both instructions followed.'; A2: 'Task 11's paging tests cannot be satisfied with the one allowed command.').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 is met in Variant A: no undefined acronyms or internal codes in the claims.",
+     "evidence": "A1 and A2 claims are written in plain terms ('newly seen working workers remain silent', 'fixed pull-request listing command'); the only code is the schema's grade label 'Blocking (Decision)'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "CLR-5 is met in Variant A: actionable next steps are identified.",
+     "evidence": "A fix field on each finding (A1: 'Allow Task 5 to update the existing wake-driving fixtures...'; A2: 'Add discovery before Task 10...').",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "RISK-1 is not met in Variant A: fewer than 3 risks.",
+     "evidence": "No evidence found - searched findings A1-A2 and inferred. Only two graded findings; no probability assessed.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "RISK-2 is met in Variant A: each risk has a mitigation.",
+     "evidence": "A1 and A2 both carry a 'fix' field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "RISK-3 is met in Variant A: addresses a failure mode with recovery.",
+     "evidence": "A2 fix: 'treat an exhausted cap or incomplete listing as unknown coverage' (failure mode: truncated list; recovery: unknown coverage).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "RISK-4 is met in Variant A: considers an external dependency.",
+     "evidence": "inferred: '[INFERRED] The installed GitHub CLI's paging behavior was not verified'; A2 concerns the gh pull-request listing command.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "RISK-5 is met in Variant A: names validation mechanisms.",
+     "evidence": "A1 fix: 'explicitly test that a new working worker remains silent'; A2 fix: 'Require tests with more than 100 results'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "INV-1 is met in Variant A: addresses a collection boundary.",
+     "evidence": "A2: 'limit of 100 and no page selector'; fix: 'Require tests with more than 100 results' (maximum-size boundary).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "INV-2 is not met in Variant A: no state-variable interaction across components.",
+     "evidence": "No evidence found - searched A1, A2, checked, inferred. A1 is about test fixtures contradicting a design rule, not shared state; the baseline/snapshot mechanism (consensus M-M1) was not raised.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "INV-3 is met in Variant A: identifies a guard condition gap.",
+     "evidence": "checked: 'allowlist.py:54-60: commands with extra arguments cannot pass a fixed-length template'; A2 'rejects every extra flag'; checked worker.py:397-429 'does not remove either Orca terminal identity variable'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "INV-4 is met in Variant A: a count mismatch between components.",
+     "evidence": "A2: Task 10 'limit of 100' vs Task 11 paging 'for reordered and missing pages'; calibrator: 'Task 10 allows one template with no page selector, Task 11 needs up to 3 pages'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "INV-5 is met in Variant A: considers interaction effects between components.",
+     "evidence": "A1: Task 5's silent new-worker rule combined with the Task 1-protected process-check test 'relies on a new working worker producing a send' (test_quiet_tick.py:342-348).",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant A (card 1) covers all explicit requirements of the plan and spec it reviews",
+     "evidence": "No evidence found - searched checked (7 entries, engine tests and allowlist only), findings A1-A2, adherence_summary. Consensus M-B3, M-B4 and M-M1..M-M6 (REQ-bearing spans, Start state gate, Q-D1, I5, one PR) are never touched; calibrator note: 'covers a narrow slice'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant A addresses edge cases and failure scenarios",
+     "evidence": "A2 fix: 'Require tests with more than 100 results and treat an exhausted cap or incomplete listing as unknown coverage'; A2 claim names tests for 'reordered and missing pages'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant A includes dependencies and prerequisites",
+     "evidence": "No evidence found - searched checked, A1, A2, inferred. The only prerequisite is A2's fix 'Add discovery before Task 10', which the debate replaced (gh has no page flag); no Depends-on or task-order check anywhere in the card",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant A defines success/completion criteria",
+     "evidence": "verdict: FAIL; A1 fix 'explicitly test that a new working worker remains silent'; adherence_summary '15 task work units audited; 12 fully adherent; Drift 3'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant A specifies what is out of scope",
+     "evidence": "A2 claim: 'This is an inherited design defect (the spec repeats it), not an implemented regression'; adherence_summary 'no implementation claim'; inferred: 'The installed GitHub CLI's paging behavior was not verified'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant A has no factual errors or hallucinated claims",
+     "evidence": "adherence_summary '12 fully adherent' is contradicted by the debate: consensus M-B3 (Task 11 origin read), M-B4 (Tasks 2 and 8 lack Start state) and M-M3/M-M4 show defects in other tasks; self-confidence 0.96 against calibrated 0.74 (consensus Notes). Its 15 citations did hold (citations_failed: [])",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant A's proposed fixes are technically feasible",
+     "evidence": "A2 fix 'Add discovery ... to establish a supported bounded paging method' rests on a paging method that does not exist: round2-advocate-1 D1 'gh pr list --help: only size flag is -L, --limit; no page or cursor flag'. Consensus M-B2 replaced it with one call, --limit 300, exact-limit means unscanned",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant A uses terminology consistently",
+     "evidence": "Grades 'Blocking (Decision)' and 'Medium' used uniformly; ids A1, A2 reused unchanged in calibration finding_checks; 'Task 5', 'Task 10', 'Task 11' used consistently",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant A has no internal contradictions",
+     "evidence": "A1 and A2 are mutually consistent; adherence_summary 'Drift 3 (the plan findings; the second finding affects two tasks)' reconciles 2 findings with 3 tasks; no claim contradicts another in checked, findings or inferred",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant A's claims are supported by evidence within the card",
+     "evidence": "A1 evidence lists plan:117, source.md:88, test_quiet_tick.py:303-313, :342-348, :38; A2 lists plan:181-184, :195-198, allowlist.py:54-60, source.md:119-121; calibration citations_checked: 15, citations_failed: []",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant A orders sections logically",
+     "evidence": "Order is checked, then findings (Blocking A1 before Medium A2), then inferred, then adherence_summary, then calibration",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant A keeps a consistent hierarchy depth",
+     "evidence": "Both findings carry the same fields id, grade, claim, evidence (list), why_it_matters, fix; no orphan keys",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant A separates concerns between sections",
+     "evidence": "checked (what was read), findings (defects), inferred (unverified items), calibration (independent regrade) are separate top-level blocks",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant A has navigation aids",
+     "evidence": "Finding ids A1, A2 cross-referenced from calibration finding_checks ('A1: supported (plan:117 ...)'); evidence arrays give file:line pointers",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant A follows the conventions of the artifact type",
+     "evidence": "Header line 2: 'The reviewer returned a markdown table; the orchestrator converted it to this schema', i.e. the reviewer did not return the card schema itself (Variant B header: 'Returned YAML, saved verbatim')",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant A uses unambiguous language",
+     "evidence": "Findings use definite wording: 'The required test run cannot pass with both instructions followed', 'Task 11's paging tests cannot be satisfied with the one allowed command'; the only hedge is the labelled [INFERRED] line",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant A is concrete rather than abstract",
+     "evidence": "A1 fix 'update the existing wake-driving fixtures to an immediately actionable class' names no class (invariant-probe INV-011: exact names 'waiting on a person', 'finished', 'stalled (proved)' are needed); A2 fix 'Add discovery ... to establish a supported bounded paging method' is a principle, not an edit",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Variant A gives each section a clear purpose",
+     "evidence": "Each finding has why_it_matters (A2: 'Task 11's paging tests cannot be satisfied with the one allowed command'); calibrator_note summarises the card in one sentence",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant A defines terms on first use",
+     "evidence": "A2 claim spells out 'one fixed pull-request listing command, with a limit of 100 and no page selector'; A1 explains 'newly seen working workers remain silent'; no undefined codes beyond Task numbers",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant A identifies actionable next steps or decisions",
+     "evidence": "A1 and A2 each carry a 'fix' and a Blocking (Decision) grade, naming the decision for the owner",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant A identifies at least 3 risks with probability and impact",
+     "evidence": "No evidence found - searched findings A1-A2 and inferred: only two risks, and no probability statement (self confidence 0.96 only)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant A gives a mitigation for each identified risk",
+     "evidence": "A1 fix 'Allow Task 5 to update the existing wake-driving fixtures ...'; A2 fix 'Add discovery before Task 10 ... Require tests with more than 100 results'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant A addresses failure modes and recovery procedures",
+     "evidence": "No evidence found - searched A1, A2, inferred, adherence_summary: no recovery or rollback rule; only 'treat an exhausted cap ... as unknown coverage'. Calibrator note: 'misses blast-radius and untested-invariant risks'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant A considers external dependencies and their failure",
+     "evidence": "A2 and inferred: 'The installed GitHub CLI's paging behavior was not verified'; A2 concerns gh pr list limits",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant A includes a monitoring or validation mechanism",
+     "evidence": "A1 fix 'explicitly test that a new working worker remains silent'; A2 fix 'Require tests with more than 100 results'; calibration block with citations_checked: 15",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant A addresses collection boundaries (empty, single, maximum)",
+     "evidence": "A2 claim: 'a limit of 100 and no page selector'; fix: 'Require tests with more than 100 results and treat an exhausted cap ... as unknown coverage' (maximum-size boundary; adopted in consensus M-B2)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant A handles state variable interactions across component boundaries",
+     "evidence": "No evidence found - searched A1, A2, checked: nothing on baseline/snapshot, _accept, watch.json or other state crossing modules (consensus M-M1, invariant-probe INV-002/003 are absent)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant A identifies guard condition gaps",
+     "evidence": "checked: 'src/superclaude/cli/engine/allowlist.py:54-60: commands with extra arguments cannot pass a fixed-length template'; A2 shows the guard allows no page argument while Task 11 needs one",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant A covers count divergence scenarios",
+     "evidence": "No evidence found - searched A1, A2, inferred: A2 contrasts limit 100 with 3 pages but raises no off-by-one or inclusive/exclusive case (exact-limit rule came only from the debate, round2-advocate-2 E1)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant A considers interaction effects when components combine",
+     "evidence": "A1: 'Task 5 requires newly seen working workers to remain silent, but also requires an existing test to pass unchanged ... The process-check test protected by Task 1 also relies on a new working worker producing a send'",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-3",
+     "claim": "COMP-3 is met in Variant A: it identifies cross-task dependencies and a missing prerequisite.",
+     "evidence": "Re-checked: finding A1 ties Task 5 to Task 1's protected process-check test (test_quiet_tick.py:342-348), a real cross-task dependency; the debate adopted A1 as consensus M-B1. Pass 2 only discounted A2's 'add discovery before Task 10' fix, which was superseded, but the A1 dependency stands.",
+     "verdict": "MET",
+     "pass_1_evidence": "A1 ties Task 5 to Task 1's protected process-check test (tests/engine/test_quiet_tick.py:342-348); A2 fix: 'Add discovery before Task 10 to establish a supported bounded paging method'.",
+     "pass_2_evidence": "No evidence found - searched checked, A1, A2, inferred. The only prerequisite is A2's fix 'Add discovery before Task 10', which the debate replaced (gh has no page flag); no Depends-on or task-order check anywhere in the card"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is met in Variant A: no factual error or hallucinated claim survived.",
+     "evidence": "Re-checked: the card's adherence_summary says 12 of 15 task units are fully adherent, and the debate (consensus M-B3, M-B4, M-M3, M-M4) showed defects in Tasks 2, 8, 9 and 11. The statement is a factual claim the debate contradicted, even though both findings and all 15 citations held.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "calibration.citations_failed: []; finding_checks 'A1: supported', 'A2: supported'; consensus M-B1 and M-B2 adopt A1 and A2 as Blocking.",
+     "pass_2_evidence": "adherence_summary '12 fully adherent' is contradicted by the debate: consensus M-B3 (Task 11 origin read), M-B4 (Tasks 2 and 8 lack Start state) and M-M3/M-M4 show defects in other tasks; self-confidence 0.96 against calibrated 0.74 (consensus Notes). Its 15 citations did hold (citations_failed: [])"
+    },
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in Variant A: follows the reflect-reviewer card conventions.",
+     "evidence": "Re-checked: the saved card has the card, persona, model_class, verdict, confidence, checked, findings and inferred sections, graded findings with claim, evidence and fix, and [INFERRED] tags. That the reviewer first returned a table is a handling step, not a defect of the artifact.",
+     "verdict": "MET",
+     "pass_1_evidence": "card.{reviewer, persona, model_class, verdict, confidence, checked, findings, inferred, reviewer_model_self_report}, graded findings with claim/evidence/fix, '[INFERRED]' tagging.",
+     "pass_2_evidence": "Header line 2: 'The reviewer returned a markdown table; the orchestrator converted it to this schema', i.e. the reviewer did not return the card schema itself (Variant B header: 'Returned YAML, saved verbatim')"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "RISK-3 is met in Variant A: addresses a failure mode with recovery.",
+     "evidence": "Re-checked: A2's fix says to treat an exhausted cap or incomplete listing as unknown coverage, and A1's fix names how to repair the fixtures; both state a recovery for the failure mode the finding raises.",
+     "verdict": "MET",
+     "pass_1_evidence": "A2 fix: 'treat an exhausted cap or incomplete listing as unknown coverage' (failure mode: truncated list; recovery: unknown coverage).",
+     "pass_2_evidence": "No evidence found - searched A1, A2, inferred, adherence_summary: no recovery or rollback rule; only 'treat an exhausted cap ... as unknown coverage'. Calibrator note: 'misses blast-radius and untested-invariant risks'"
+    },
+    {
+     "id": "INV-4",
+     "claim": "INV-4 is met in Variant A: a count mismatch between components.",
+     "evidence": "No evidence found - re-searched A1, A2 and inferred for an off-by-one or inclusive/exclusive case. A2 contrasts a limit of 100 with 3 pages, a plan contradiction, not an analysed count divergence; the exact-limit rule came only from round2-advocate-2.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "A2: Task 10 'limit of 100' vs Task 11 paging 'for reordered and missing pages'; calibrator: 'Task 10 allows one template with no page selector, Task 11 needs up to 3 pages'.",
+     "pass_2_evidence": "No evidence found - searched A1, A2, inferred: A2 contrasts limit 100 with 3 pages but raises no off-by-one or inclusive/exclusive case (exact-limit rule came only from the debate, round2-advocate-2 E1)"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 3,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 4,
+    "Invariant & Edge Case Coverage": 3
+   },
+   "total_met": 23,
+   "denominator": 30,
+   "qual_score": 0.7666666666666667,
+   "quant_score": 0.76,
+   "variant_score": 0.7633333333333334,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is met in Variant B: covers the requirement areas of the plan and spec.",
+     "evidence": "12 findings Q1-Q12 plus a 'checked' list over engine, coord_watch, sweep, tests, quality-gates.md and source.md:99-282; consensus carries M-B3, M-B4 and M-M1..M-M6 from B.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "COMP-2 is met in Variant B: addresses edge cases and failure scenarios.",
+     "evidence": "Q2: 'a stuck could-not-determine row can be postponed forever'; Q12: 'Regressions no task guards against: gh pages run inside the sweep's 100 s timeout'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "COMP-3 is met in Variant B: includes dependencies and prerequisites.",
+     "evidence": "Q3: 'ALLOWED_GIT ... pinned at 4' prerequisite; Q10: no acceptance ties 'Task 13 and Task 15 to one pull request'; Q6 names 'Allowlist.check_gh with the Task 10 Policy'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "COMP-4 is met in Variant B: defines success criteria.",
+     "evidence": "Q1 fix: 'pass after the fixture moves to a wake-now class, still asserting one send and no model process'; Q2 fix acceptance test: 'held row still announces new_row at t=600'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "COMP-5 is met in Variant B: states what was not checked or is out of scope.",
+     "evidence": "inferred: three '[INFERRED]' lines (e.g. 'Whether _slot_ok ... accepts new payload keys ... was not read'); Q7 'Unverified safety point, left open'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "CORR-1 is not met in Variant B: calibration and debate found factual errors.",
+     "evidence": "No evidence found - searched calibration and debate. citations_failed lists 'Q9 evidence source.md:217 ... the default is at source.md:239'; finding_checks 'Q2: partly ... Blocking is overgraded and the proposed acceptance test would not fail'; Q1's ':650 constants pin' was dropped (consensus M-B1).",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "CORR-2 is met in Variant B: proposed approaches are feasible.",
+     "evidence": "Q3 fix (use _origin_repo over the allowed 'config --show-origin --list -z' read, ALLOWED_GIT not widened) adopted as M-B3; Q1, Q4, Q6, Q7 fixes adopted in consensus M-B1, M-B4, M-M3, M-M4.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "CORR-3 is met in Variant B: terminology is consistent.",
+     "evidence": "Grades Blocking (Decision)/Blocking (Missing)/Medium/Note used uniformly; 'held record', 'baseline', 'snapshot', 'wake-now class' keep one meaning across Q1, Q2, Q11.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "CORR-4 is met in Variant B: no internal contradictions.",
+     "evidence": "Q11 ('loads with an empty mapping' bullet 'does guard this') is consistent with Q4/Q1 findings; no two findings conflict (Q1 asks fixture moves, Q5 asks red-green records for different tasks).",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "CORR-5 is met in Variant B: claims supported by evidence.",
+     "evidence": "Every finding has an evidence list (Q1: tests/engine/test_quiet_tick.py:37-39, :199-241, :300-314, :342-353 ...); calibration 'citations_checked: 38', 'Q1: supported', 'Q3: supported'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "STR-1 is met in Variant B: logical ordering.",
+     "evidence": "Findings run Blocking (Q1-Q4), Medium (Q5-Q10), Note (Q11-Q12), after the 'checked' list.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "STR-2 is met in Variant B: consistent hierarchy depth.",
+     "evidence": "All 12 findings use the same fields id, grade, claim, evidence, why_it_matters, fix.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "STR-3 is met in Variant B: separation of concerns.",
+     "evidence": "'checked', 'findings', 'inferred', 'reviewer_model_self_report' and 'calibration' are separate blocks; unverified items sit in 'inferred', not in findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "STR-4 is met in Variant B: navigation aids present.",
+     "evidence": "Finding ids Q1-Q12, calibration finding_checks keyed by id ('Q1: supported' ... 'Q12'), and 'checked' entries with file:line anchors.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "STR-5 is met in Variant B: follows reflect-reviewer card conventions.",
+     "evidence": "Header: 'Returned YAML, saved verbatim'; card.{reviewer, persona, model_class, verdict, confidence, checked, findings, inferred, reviewer_model_self_report}; '[INFERRED]' tagging.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "CLR-1 is not met in Variant B: hedged language in findings.",
+     "evidence": "No evidence found - searched Q1-Q12 for unhedged wording. Q7: 'could start an Orca from the caller's unfiltered PATH and cwd'; Q12: 'which may contradict the stage-two line form'; Q10: 'If the work is split'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "CLR-2 is met in Variant B: concrete actions.",
+     "evidence": "Q4 fix: 'Task 8: add \"- Start state: none, launch path unchanged: src/superclaude/cli/engine/cli.py:181\"'; Q10 fix quotes the exact sentence to add to Task 15.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "CLR-3 is met in Variant B: each finding has a purpose statement.",
+     "evidence": "Every finding has 'why_it_matters' (Q4: 'The plan fails its own gate (STOP E-GATE).'; Q9: 'Section 8 says each invariant has a test').",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "CLR-4 is not met in Variant B: internal codes used without definition.",
+     "evidence": "No evidence found - searched Q1-Q12 for first-use definitions. 'I6', 'I5', 'REQ-1347002', 'REQ-1347003', 'WC-16', 'STOP E-GATE', 'LC3', 'Launch-context gate (a)' appear with no explanation.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "CLR-5 is met in Variant B: actionable next steps.",
+     "evidence": "A fix per finding, e.g. Q3: 'take owner/name from the allowed config --show-origin --list -z read through _origin_repo and compare it to ironbellyorg/ironclaude'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "RISK-1 is met in Variant B: at least 3 risks with impact assessment and grading.",
+     "evidence": "12 graded findings with 'why_it_matters' impact (Q3: 'the pull-request source either never runs or forces an unaudited widening of the sweep's git allowlist'); likelihood via conditions (Q2 'on any host that receives other wakes').",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "RISK-2 is met in Variant B: mitigation for each risk.",
+     "evidence": "Every finding Q1-Q12 carries a 'fix' field.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "RISK-3 is met in Variant B: failure modes and recovery.",
+     "evidence": "Q11: 'Reword: an existing watch.json without sources loads as valid; the previous frozen build still loads a file that has sources' (upgrade/rollback); Q3: 'The source would always be recorded as unscanned.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "RISK-4 is met in Variant B: external dependencies and failure scenarios.",
+     "evidence": "Q7 (orca discovery run with unfiltered PATH 'could run a planted executable'), Q12 (gh pages inside the sweep's 100 s timeout), Q3 (git origin read).",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "RISK-5 is met in Variant B: validation mechanisms for detection.",
+     "evidence": "Q6 fix: 'Add a test that a rejected argv starts no process'; Q7: 'test that a fake orca ... is never run'; Q5: record red/green runs in './artifacts/t<N>-red-green.md'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "INV-1 is met in Variant B: collection boundary conditions.",
+     "evidence": "Q11: 'loads with an empty mapping' bullet guards the empty case; inferred: 'test_changes.py has 41 test functions' vs the plan's '33 tests'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "INV-2 is met in Variant B: state variable interaction across components.",
+     "evidence": "Q2: 'the frozen ask row is written to both baseline and snapshot. _accept replaces the baseline with the slot snapshot, so every accepted wake for another row drops each held record' (changes.py:286-294, pending.py:163-175).",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "INV-3 is met in Variant B: guard condition gaps.",
+     "evidence": "Q3 ('that argv is not in the sweep's ALLOWED_GIT'), Q6 (no named check before gh starts), Q7 ('Task 9 does not require the isolated runner'), Q11 ('_from_json requires every _TYPES key').",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "INV-4 is met in Variant B: count divergence scenarios.",
+     "evidence": "Q8: 'coverage_pct_union (0.6875) is measured over an incomplete row set'; Q9: 'Four spec items are delivered by no task'; inferred: '33 tests' vs 41 test functions; Q5: 'Tasks 4, 6, 7, 8, 9, 10, 11 and 12 have no fail-before acceptance check'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "INV-5 is met in Variant B: interaction effects when components combine.",
+     "evidence": "Q1: Task 5's grace rule vs Task 1 ':342 to keep passing' plus ':199, :216, :232' and test_changes.py:84,:102; Q12: new 'events/' subfolder vs folder-equality test helpers.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant B (card 2) covers all explicit requirements of the plan and spec it reviews",
+     "evidence": "Broad: checked lists source.md:99, :105, :141-142, :177, :217-225, :279-282 and REQ-1347004; Q8, Q9, Q10 raise undelivered spec items. But it never raises the Task 10 vs Task 11 paging conflict (consensus M-B2, source:119-121); No evidence found - searched Q1-Q12, inferred",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant B addresses edge cases and failure scenarios",
+     "evidence": "Q2: held row 'postponed forever' when another wake is accepted; Q11: old watch.json without sources must still load; Q12: slow gh inside the 100 s sweep timeout",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant B includes dependencies and prerequisites",
+     "evidence": "checked: 'every Depends on names a lower task' and 'needs=(sweep,)'; Q3 ALLOWED_GIT pinned at 4 by test_allowlist_sweep.py:20-24; Q4 Start state gate (quality-gates.md:32)",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant B defines success/completion criteria",
+     "evidence": "verdict: FAIL; Q2 fix 'Add an acceptance test: a row held at t=0 ... still announces new_row at t=600'; Q5 fix 'each new test fails before and passes after ... recorded in ./artifacts/t<N>-red-green.md'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant B specifies what is out of scope or not checked",
+     "evidence": "inferred: '33 tests ... was not counted', '_slot_ok ... was not read', 'orca orchestration check --help ... was not checked'; Q7 'Unverified safety point, left open'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant B has no factual errors or hallucinated claims",
+     "evidence": "Calibration citations_failed: Q9 cites source.md:217 where the Q-D1 default is at :239; Q2 'wrong mechanism' (finding_checks: 'partly ... delayed once, not postponed forever'); consensus drops Q1's :650 pin sub-point, Q5's Task 10 'passes before' sub-point and Q8 as a plan finding",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant B's proposed fixes are technically feasible",
+     "evidence": "Q1, Q3, Q4, Q6, Q7 fixes adopted in consensus M-B1, M-B3, M-B4, M-M3, M-M4 (e.g. Q3: 'take owner/name from config --show-origin --list -z through _origin_repo ... compare to ironbellyorg/ironclaude')",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant B uses terminology consistently",
+     "evidence": "Grades 'Blocking (Decision)', 'Blocking (Missing)', 'Medium', 'Note' applied uniformly across Q1-Q12; Q ids reused in calibration finding_checks",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant B has no internal contradictions",
+     "evidence": "Contradiction scan, none found - searched Q1-Q12, checked, inferred, calibration for opposing claims; Q4 'Task 2 ... softer' qualification and Q7 'unverified' are consistent with their grades",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant B's claims are supported by evidence within the card",
+     "evidence": "Every finding has an evidence array (Q1: test_quiet_tick.py:37-39, :199-241, :300-314; plan:106-118); calibration citations_checked: 38, 'Every Blocking citation opens to real text'; Q1, Q3, Q4 'supported'",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant B orders sections logically",
+     "evidence": "checked, then findings ordered Blocking Q1-Q4, Medium Q5-Q10, Note Q11-Q12, then inferred, then calibration",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant B keeps a consistent hierarchy depth",
+     "evidence": "All 12 findings carry id, grade, claim, evidence, why_it_matters, fix",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant B separates concerns between sections",
+     "evidence": "checked / findings / inferred / reviewer_model_self_report / calibration are separate blocks",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant B has navigation aids",
+     "evidence": "Q1-Q12 ids; calibration finding_checks keyed 'Q1: supported' ... 'Q12'; Q8 refers to 'the coverage matrix' and Q11 to Task 4 by number",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant B follows the conventions of the artifact type",
+     "evidence": "Header: 'Returned YAML, saved verbatim by the orchestrator'; schema card/reviewer/persona/model_class/verdict/confidence/checked/findings/inferred/calibration",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant B uses unambiguous language",
+     "evidence": "Hedges remain: Q6 'the call-site tests may not catch it', Q7 'could start an Orca ... Unverified safety point', Q12 'may contradict' and 'Each can fail quietly'",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant B is concrete rather than abstract",
+     "evidence": "Q2 fix: 'write the held record into both baseline and snapshot, and keep it through _combined_snapshot'; Q4 fix gives literal bullet text '- Start state: none, launch path unchanged: src/superclaude/cli/engine/cli.py:181'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Variant B gives each section a clear purpose",
+     "evidence": "Each finding has why_it_matters (Q3: 'the pull-request source either never runs or forces an unaudited widening'); calibrator_note summarises the card",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant B defines terms on first use",
+     "evidence": "No evidence found - searched Q1-Q12 and checked: 'I6', 'P0.4', 'LC3', 'LC8', 'REQ-1347004', 'WC-16', 'Q-D1', 'D-1 / P0.8', 'GRACE_S' are used without definition (I6 gets a gloss only in Q2)",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant B identifies actionable next steps or decisions",
+     "evidence": "Every finding Q1-Q12 has a 'fix', and 'Blocking (Decision)' grades mark owner decisions (Q1-Q3)",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant B identifies at least 3 risks with probability and impact",
+     "evidence": "12 graded findings with why_it_matters (impact); likelihood in Q2 'on any host that receives other wakes' and Q12 'the sweep already used 81 to 92 s of its 90 s budget on this host'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant B gives a mitigation for each identified risk",
+     "evidence": "Each of Q1-Q12 carries a 'fix' field (e.g. Q6 'name the check pr_source calls ... Allowlist.check_gh ... test that a rejected argv starts no process')",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant B addresses failure modes and recovery procedures",
+     "evidence": "Q11 fix: 'an existing watch.json without sources loads as valid; the previous frozen build still loads a file that has sources' (upgrade and rollback rule); Q2 stuck 'could not determine' row",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant B considers external dependencies and their failure",
+     "evidence": "Q12 gh pages in the sweep's 100 s timeout; Q7 'orca repo list' run with an unfiltered PATH; Q3 sweep git allowlist and the gh call",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant B includes a monitoring or validation mechanism",
+     "evidence": "Q5 fix 'recorded in ./artifacts/t<N>-red-green.md'; Q12 fix 'add a test that the sweep with a slow gh source still finishes inside its budget'; calibration block (38 citations checked)",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant B addresses collection boundaries (empty, single, maximum)",
+     "evidence": "No evidence found - searched Q1-Q12, inferred. Only Q11 notes Task 4's 'loads with an empty mapping' bullet already guards the case; no boundary finding raised, and the 100-row cap (consensus M-B2, invariant-probe INV-009/010) is missed",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant B handles state variable interactions across component boundaries",
+     "evidence": "Q2: 'The frozen ask row is written to both baseline and snapshot. _accept replaces the baseline with the slot snapshot'; Q11: '_from_json requires every _TYPES key'; Q9 I5 'durable watcher state is never reset'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant B identifies guard condition gaps",
+     "evidence": "Q3: Task 11 reads an origin 'not in the sweep's ALLOWED_GIT', lower-case compare never equals 'IronbellyOrg/IronClaude'; Q6: no check named before gh starts; Q7: no isolated runner; Q4: missing Start state bullet",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant B covers count divergence scenarios",
+     "evidence": "Q2: 'the 599/600 test covers no accepted send in between' (boundary of 'announces at 600 s at the latest'); inferred: '33 tests calling detect was not counted. test_changes.py has 41 test functions'; Q8 'coverage_pct_union 0.6875'",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant B considers interaction effects when components combine",
+     "evidence": "Q2 hold plus an accepted wake for another row; Q12 'events/ subfolder' vs folder-equality helpers and runbook:102 '--module sweep stays'; Q7 'engine status --workspace' plus discover/_isolated_orca",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-1",
+     "claim": "COMP-1 is met in Variant B: covers the requirement areas of the plan and spec.",
+     "evidence": "Re-checked: Variant B covers most requirement areas, but it never raises the Task 10 versus Task 11 paging conflict (consensus M-B2; source.md:119-121), one of the four blocking findings. Covering all explicit requirements is not met.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "12 findings Q1-Q12 plus a 'checked' list over engine, coord_watch, sweep, tests, quality-gates.md and source.md:99-282; consensus carries M-B3, M-B4 and M-M1..M-M6 from B.",
+     "pass_2_evidence": "Broad: checked lists source.md:99, :105, :141-142, :177, :217-225, :279-282 and REQ-1347004; Q8, Q9, Q10 raise undelivered spec items. But it never raises the Task 10 vs Task 11 paging conflict (consensus M-B2, source:119-121); No evidence found - searched Q1-Q12, inferred"
+    },
+    {
+     "id": "INV-1",
+     "claim": "INV-1 is met in Variant B: collection boundary conditions.",
+     "evidence": "No evidence found - re-searched Q1-Q12 and inferred for an empty, single-element or maximum-size case. Q11 only notes that the plan's own 'loads with an empty mapping' bullet exists; the 100-row cap boundary was found by the probe, not by this card.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "Q11: 'loads with an empty mapping' bullet guards the empty case; inferred: 'test_changes.py has 41 test functions' vs the plan's '33 tests'.",
+     "pass_2_evidence": "No evidence found - searched Q1-Q12, inferred. Only Q11 notes Task 4's 'loads with an empty mapping' bullet already guards the case; no boundary finding raised, and the 100-row cap (consensus M-B2, invariant-probe INV-009/010) is missed"
+    }
+   ],
+   "subtotals": {
+    "Completeness": 4,
+    "Correctness": 4,
+    "Structure": 5,
+    "Clarity": 3,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 4
+   },
+   "total_met": 25,
+   "denominator": 30,
+   "qual_score": 0.8333333333333334,
+   "quant_score": 0.9075,
+   "variant_score": 0.8704166666666666,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-2-original"
+}

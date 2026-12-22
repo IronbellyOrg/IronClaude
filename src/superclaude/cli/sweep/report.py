@@ -45,9 +45,15 @@ import unicodedata
 
 from .models import (
     CLASSES,
+    INBOX_ROW_CLASS,
+    INBOX_ROW_RULE,
     JSON_SCHEMA_VERSION,
+    PR_ROW_CLASS,
+    PR_ROW_RULE,
     SCAN_CAP_REASON,
     ClassifiedRow,
+    InboxMessage,
+    PullRequest,
     SourceCoverage,
     SweepContext,
     SweepResult,
@@ -933,6 +939,72 @@ def _row_detail(
     }
 
 
+def pull_request_row(pr: PullRequest) -> dict[str, object]:
+    """The JSON row of one open pull request (issue 1347, stage 2, Task 11).
+
+    One fixed class and rule; the watcher compares the row id only. The title and branch are
+    untrusted display text: sanitized, and in no watched field.
+    """
+    return {
+        "row_id": f"pr:{pr.number}",
+        "class": PR_ROW_CLASS,
+        "waiting_kind": None,
+        "rule": PR_ROW_RULE,
+        "evidence": sanitize(f"#{pr.number} {pr.title} ({pr.branch})"),
+        "notes": [],
+        "policy": None,
+        "person_started": None,
+        "safe_to_close": {
+            "terminal": "could not determine",
+            "worktree": "could not determine",
+            "reason": None,
+        },
+        "detail": {
+            "branch": sanitize(pr.branch),
+            "dimensions": {
+                "lifecycle": None,
+                "health": None,
+                "result": None,
+                "freshness": None,
+            },
+            "summary": sanitize(f"{PR_ROW_CLASS}: #{pr.number} {pr.title}"),
+        },
+    }
+
+
+def inbox_row(msg: InboxMessage) -> dict[str, object]:
+    """The JSON row of one unread coordinator inbox message (issue 1347, stage 2, Task 12).
+
+    One fixed class and rule; the watcher compares the row id only. The sender, kind and the one-line
+    body are untrusted display text: sanitized, and in no watched field.
+    """
+    return {
+        "row_id": f"inbox:{msg.id}",
+        "class": INBOX_ROW_CLASS,
+        "waiting_kind": None,
+        "rule": INBOX_ROW_RULE,
+        "evidence": sanitize(f"{msg.kind} from {msg.sender}: {msg.line}"),
+        "notes": [],
+        "policy": None,
+        "person_started": None,
+        "safe_to_close": {
+            "terminal": "could not determine",
+            "worktree": "could not determine",
+            "reason": None,
+        },
+        "detail": {
+            "branch": None,
+            "dimensions": {
+                "lifecycle": None,
+                "health": None,
+                "result": None,
+                "freshness": None,
+            },
+            "summary": sanitize(f"{INBOX_ROW_CLASS}: {msg.line}"),
+        },
+    }
+
+
 def _cap_source_left_out(
     source: SourceCoverage, left_out: set[tuple[str, str]]
 ) -> bool:
@@ -1038,7 +1110,12 @@ def to_json(
                 "detail": _row_detail(r, by_path),
             }
             for r in result.rows
-        ],
+        ]
+        + [
+            pull_request_row(pr)
+            for pr in sorted(result.pull_requests, key=lambda p: p.number)
+        ]
+        + [inbox_row(m) for m in sorted(result.inbox, key=lambda m: m.id)],
         "worktrees": [
             {
                 "path": sanitize(w.path),
