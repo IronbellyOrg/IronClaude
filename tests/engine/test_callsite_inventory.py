@@ -26,7 +26,7 @@ from superclaude.cli.asks import net, relay
 from superclaude.cli.coord_watch import policy as watch_policy
 from superclaude.cli.coord_watch import send as watch_send
 from superclaude.cli.engine import orca as engine_orca
-from superclaude.cli.engine.allowlist import check
+from superclaude.cli.engine.allowlist import GH_PR_LIST, check
 from superclaude.cli.engine.contract import ModuleContext
 from superclaude.cli.sweep import ledger
 from superclaude.cli.sweep import module as sweep_module
@@ -50,6 +50,7 @@ POLICIES = {
     "watch_send": WATCH,
     "watch_read": WATCH_READ,
     "watch_git": WATCH_GIT,
+    "gh": GH_PR_LIST,  # the read-only ``gh pr list`` family (issue 1347, Task 10)
 }
 
 FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
@@ -318,6 +319,24 @@ def test_the_watcher_run_lookup_fits_the_two_read_policies(monkeypatch, tmp_path
     ):  # neither read is a send, and no send fits a read
         assert not shape_ok(other, tuple(seen[0]))
     assert not shape_ok(WATCH_READ, tuple(SEND_SHAPE))
+
+
+GH_SHAPE = (
+    *("gh", "pr", "list", "--repo", None, "--state", "open"),
+    *("--json", "number,title,headRefName,isDraft", "--limit", "300"),
+)
+
+
+def test_only_the_gh_policy_admits_the_gh_argv_and_it_admits_nothing_else():
+    assert [n for n, p in POLICIES.items() if shape_ok(p, GH_SHAPE)] == ["gh"]
+    others = [
+        ("orchestration", "run-list", "--json"),
+        SEND_SHAPE,
+        ("remote", "get-url", "origin"),
+        ("gh", "pr", "merge", "1"),
+    ]
+    for argv in others:
+        assert not shape_ok(GH_PR_LIST, argv), argv
 
 
 SEND_SHAPE = (

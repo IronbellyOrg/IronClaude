@@ -374,7 +374,7 @@ def test_a_scanner_with_no_patterns_would_pass_a_secret(tmp_path, capsys, monkey
 # --- the dependency section and repeated rulings -------------------------------------
 
 
-def _reply(rows: str, dependencies: str = "None") -> str:
+def _reply(rows: str, dependencies: str = "None", recommendation: str = "None") -> str:
     return f"""# Related issues
 
 ## Rulings
@@ -384,7 +384,7 @@ def _reply(rows: str, dependencies: str = "None") -> str:
 {rows}
 ## Recommendation
 
-None
+{recommendation}
 
 ## Dependencies
 
@@ -439,3 +439,163 @@ def test_a_second_ruling_for_the_same_issue_is_refused():
     assert _reasons(text, {702, 5}) == ["a second ruling about the same issue"]
     rows = _row(1) + _row(1) + _row(1) + "".join(_row(n) for n in range(2, 6))
     assert _reasons(_reply(rows)) == ["a second ruling about the same issue"] * 2
+
+
+# --- a comment recommendation binds to a ruling of the same reply (issue 1051) ---------
+
+UNBOUND = "the comment recommendation has no completed Overlap ruling for that issue"
+
+
+def _none_row(number):
+    return _row(number, "None", "", "")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "comment on #702 instead",
+        "comment on #702 instead, because the rules are the same",
+        "- comment on #702 instead",
+        "`comment on #702 instead`",
+        "**comment on #702 instead**",
+    ],
+)
+def test_a_comment_on_an_overlap_ruled_by_the_same_reply_is_accepted(line):
+    text = _reply(_row(702, "Overlap"), recommendation=line)
+    assert _reasons(text) == []
+    assert _reasons(text, {702}) == []
+
+
+@pytest.mark.parametrize(
+    "kind", ["Related", "Blocks", "Blocked by", "Duplicate", "None"]
+)
+def test_a_comment_on_an_issue_ruled_otherwise_is_refused(kind):
+    row = _none_row(702) if kind == "None" else _row(702, kind)
+    text = _reply(row, recommendation="comment on #702 instead")
+    line = text.splitlines().index("comment on #702 instead") + 1
+    assert check.problems_of(text) == [(line, UNBOUND)]
+    assert _reasons(text, {702}) == [UNBOUND]
+
+
+def test_a_comment_on_an_issue_the_reply_does_not_rule_is_refused():
+    text = _reply(_row(703, "Overlap"), recommendation="comment on #702 instead")
+    assert _reasons(text) == [UNBOUND]
+    assert _reasons(text, {703}) == [UNBOUND]
+
+
+def test_each_unbound_comment_line_is_one_reason():
+    two = _reply(
+        _row(702, "Related"),
+        recommendation="comment on #702 instead\ncomment on #703 instead",
+    )
+    assert _reasons(two) == [UNBOUND, UNBOUND]
+    one = _reply(
+        _row(702, "Overlap"),
+        recommendation="comment on #702 instead\ncomment on #703 instead",
+    )
+    assert _reasons(one) == [UNBOUND]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "None",
+        "post with the overlap stated",
+        "post with the overlap stated, because only the tag rules are new",
+        "Comment on #702 instead",
+        "comment on #<M> instead",
+        "do not comment on #702 instead",
+        "",
+    ],
+)
+def test_a_recommendation_line_the_merge_ignores_is_ignored(line):
+    text = _reply(_row(702, "Related"), recommendation=line)
+    assert _reasons(text) == []
+    assert _reasons(text, {702}) == []
+
+
+def test_a_comment_target_is_the_whole_number():
+    assert (
+        _reasons(
+            _reply(_row(7020, "Overlap"), recommendation="comment on #7020 instead")
+        )
+        == []
+    )
+    assert _reasons(
+        _reply(_row(702, "Overlap"), recommendation="comment on #7020 instead")
+    ) == [UNBOUND]
+    assert _reasons(
+        _reply(_row(7020, "Overlap"), recommendation="comment on #702 instead")
+    ) == [UNBOUND]
+
+
+def test_a_comment_line_under_an_unknown_heading_is_ignored_like_the_merge_does():
+    """R2:M3: the merge ends the recommendation section at any line that starts with #."""
+    under = _reply(
+        _row(702, "Related"), recommendation="### x\ncomment on #702 instead"
+    )
+    assert _reasons(under) == []
+    before = _reply(
+        _row(702, "Related"),
+        recommendation="comment on #702 instead\n### x\ncomment on #703 instead",
+    )
+    assert _reasons(before) == [UNBOUND]
+
+
+WHOLE_ROWS = _row(2, "Overlap") + _row(3) + _row(5, "Blocks")
+WHOLE_TAIL = "\nNone\n<!-- a trailing comment -->"
+
+
+def test_a_whole_reply_with_three_kinds_binds_the_comment_to_its_own_overlap(
+    tmp_path, capsys
+):
+    """The pair of the hardening proof: a bound comment passes, the same reply with the
+    comment on the Related issue gives exit 1 with exactly one reason."""
+    good = _reply(WHOLE_ROWS, "Blocks #5", "comment on #2 instead" + WHOLE_TAIL)
+    assert _reasons(good) == [] and _reasons(good, {2, 3, 5}) == []
+    assert _run(tmp_path, capsys, good) == (0, "related-issues check: ok\n")
+    bad = _reply(WHOLE_ROWS, "Blocks #5", "comment on #3 instead" + WHOLE_TAIL)
+    assert _reasons(bad) == [UNBOUND] and _reasons(bad, {2, 3, 5}) == [UNBOUND]
+    line = bad.splitlines().index("comment on #3 instead") + 1
+    assert _run(tmp_path, capsys, bad) == (
+        1,
+        f"related-issues check: 1 problem(s)\nline {line}: {UNBOUND}\n",
+    )
+
+
+def test_the_command_line_refuses_an_unbound_comment_and_prints_no_file_text(
+    tmp_path, capsys
+):
+    desc = tmp_path / "description.md"
+    desc.write_text(DESCRIPTION, encoding="utf-8")
+    group = tmp_path / "group-1.json"
+    group.write_text(
+        json.dumps(
+            [
+                {"number": n, "title": text.split("\n")[0], "body": text.split("\n")[1]}
+                for n, text in CANDIDATES.items()
+            ]
+        ),
+        encoding="utf-8",
+    )
+    sentence = "post with the overlap stated, because only the tag rules are new"
+    for line, code in (
+        ("comment on #438 instead, ZZMARK-secret-words", 1),
+        ("comment on #702 instead", 0),
+    ):
+        text = GOOD.replace(sentence, line)
+        full = [
+            "--file",
+            str(_file(tmp_path, text)),
+            "--group",
+            str(group),
+            "--description",
+            str(desc),
+        ]
+        assert check.main(full) == code
+        out = capsys.readouterr().out
+        if code:
+            n = text.splitlines().index(line) + 1
+            assert out == f"related-issues check: 1 problem(s)\nline {n}: {UNBOUND}\n"
+        else:
+            assert out == "related-issues check: ok\n"

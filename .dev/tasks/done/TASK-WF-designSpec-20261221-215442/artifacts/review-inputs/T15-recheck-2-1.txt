@@ -1,0 +1,4 @@
+15:9. [Seed-input record (D-1)](#seed-input-record-d-1)
+35:| D-1 | [Seed-input record (D-1)](#seed-input-record-d-1) | **Run read-only** by the agent that wrote this 
+140:## Seed-input record (D-1)
+154:**Record.** When the host files exist, the agent that runs it writes into the "D-1" row of the results tab

@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: 4                       # S_domains >= 3 (code, tests, docs); rule 5 also holds (S_dev_density 0.31 > 0.20); rules 1 and 2 are blocked by the parsed-sparse pre-filter
+coverage_degraded: parsed-sparse           # inferred_count 44 > parsed_count 4 (Step 1B.2b); table-wide pre-filter
+surface_unreached: null
+composite_score: 9
+per_signal_breakdown: {scope_size: 2, task_count: 2, blast_radius: 2, spec_density: 2, ambiguity_signals: 1}
+escalation_reason: "C = 0.69 < 0.85 (rule 6), S_domains = 3 (rule 4, first match), union coverage 0.6875, parsed-sparse pre-filter"
+t2_engine_requested: panel                 # default
+t2_engine_effective: legacy
+panel_fallback_reason: "ExclusionExhausted: no model available for tier5a after exclusion (executor class sonnet excluded); gateway environment, rule D4"

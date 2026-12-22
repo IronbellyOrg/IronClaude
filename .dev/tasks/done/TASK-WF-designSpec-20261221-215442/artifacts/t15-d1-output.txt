@@ -1,0 +1,112 @@
+# raw output of the D-1 sequence run read-only on the host (the script is /tmp/d1-seed-input.sh, a copy of the three commands of the runbook entry with the paths filled in)
+date: 2026-12-22T01:36:06Z
+== 1. root key
+3c97a012ff205fd58bc74166767dd124ef66f76767782b0af859485b2f693779  -
+state folder read: /home/coder/.local/state/superclaude/engine/3c97a012ff205fd58bc74166767dd124ef66f76767782b0af859485b2f693779/coord_watch/
+total 160
+-rw------- 1 coder coder    516 2026-12-22T01:35:24Z state.json
+-rw-rw-r-- 1 coder coder 158421 2026-12-22T01:35:24Z watch.json
+== 2. observed_at and scope of latest.json
+-rw------- 1 coder coder 841696 2026-12-22T01:35:23Z /home/coder/workspaces/IronClaude/.dev/sweeps/latest.json
+{
+  "observed_at": "2026-12-22T01:35:04Z",
+  "scope": {
+    "runs": [],
+    "root": "/home/coder/workspaces/IronClaude",
+    "worktrees": 17
+  }
+}
+== 3. baseline ids missing from the scan
+count: 60
+orca:ctx_0d3e1271487d
+orca:ctx_0d9508bb6fc9
+orca:ctx_102a646c3143
+orca:ctx_2a8a599c1abd
+orca:ctx_2d955dfbb1e4
+orca:ctx_2e4029e31524
+orca:ctx_32032c513f67
+orca:ctx_374cde83a3f8
+orca:ctx_4270b0399aa6
+orca:ctx_45e399c0621a
+orca:ctx_4bcacd10c910
+orca:ctx_531a9fa3a3f6
+orca:ctx_57e499ca87cc
+orca:ctx_7274ad13bf7f
+orca:ctx_83c11d25d335
+orca:ctx_95c1f22650c8
+orca:ctx_9cd260133f4d
+orca:ctx_9ed6ce17a324
+orca:ctx_9f9d8b940dcd
+orca:ctx_aa232c4fcfd4
+orca:ctx_ae2de7d92e38
+orca:ctx_bd76bb6b1950
+orca:ctx_cad97b90642d
+orca:ctx_e92730b6c73a
+orca:ctx_edef53ea30df
+transcript:08d8d0bf-9344-405a-8c0f-834656d37ce0
+transcript:0e5ab7f3-fa0f-4795-8944-2458ac2dcad1
+transcript:20c49898-cce6-4878-b579-4b0e1c849c3d
+transcript:219a235f-3738-4813-86d4-4dbf3fa3f144
+transcript:29df3887-3617-4da8-a409-1266e5016800
+baseline size: 459; scan rows: 399; seeded: true
+== all 60 baseline ids missing from the scan
+orca:ctx_0d3e1271487d
+orca:ctx_0d9508bb6fc9
+orca:ctx_102a646c3143
+orca:ctx_2a8a599c1abd
+orca:ctx_2d955dfbb1e4
+orca:ctx_2e4029e31524
+orca:ctx_32032c513f67
+orca:ctx_374cde83a3f8
+orca:ctx_4270b0399aa6
+orca:ctx_45e399c0621a
+orca:ctx_4bcacd10c910
+orca:ctx_531a9fa3a3f6
+orca:ctx_57e499ca87cc
+orca:ctx_7274ad13bf7f
+orca:ctx_83c11d25d335
+orca:ctx_95c1f22650c8
+orca:ctx_9cd260133f4d
+orca:ctx_9ed6ce17a324
+orca:ctx_9f9d8b940dcd
+orca:ctx_aa232c4fcfd4
+orca:ctx_ae2de7d92e38
+orca:ctx_bd76bb6b1950
+orca:ctx_cad97b90642d
+orca:ctx_e92730b6c73a
+orca:ctx_edef53ea30df
+transcript:08d8d0bf-9344-405a-8c0f-834656d37ce0
+transcript:0e5ab7f3-fa0f-4795-8944-2458ac2dcad1
+transcript:20c49898-cce6-4878-b579-4b0e1c849c3d
+transcript:219a235f-3738-4813-86d4-4dbf3fa3f144
+transcript:29df3887-3617-4da8-a409-1266e5016800
+transcript:34b74314-1a0c-402b-aaec-fd7dbe65a697
+transcript:35e2cf36-c99e-4b99-9c84-5d2b068e3ce5
+transcript:36ccc373-439f-49b9-bc93-0b64696ae3f2
+transcript:38094512-7d0e-4613-bbfd-cc677374a407
+transcript:394e7ca2-0e12-47c9-ab55-4d1ef07889c4
+transcript:3c8f0ad5-dafe-49fc-93e8-3c0f4ec02854
+transcript:4f0179b9-0914-4d79-a403-411d00ad5a24
+transcript:50456f8a-a1a2-46ab-bbfa-e384444ffc46
+transcript:55528a5b-936c-4833-b420-04336b64015f
+transcript:5ef7e4cd-c0db-4a14-89a5-28f51af9880e
+transcript:72fc2fa2-78e8-4f0e-adba-f6ef41938828
+transcript:75b7483e-aeb0-4bc5-a258-f9c83b306b88
+transcript:7862d26f-362b-4163-8c7a-d38500ad14b1
+transcript:7b263b67-451a-4df3-bab9-dd62f6837abe
+transcript:7bde4d86-2de7-4ff1-b8d3-96236aace8a9
+transcript:8071297e-ebd4-4e60-b61e-44caa0de32f9
+transcript:88cef7b8-31a2-43ac-ad04-2ec424c8547e
+transcript:88f00c1f-e547-423a-bd1b-87a267f403fd
+transcript:954eb44f-4d80-40b4-b687-f6adc9e8351c
+transcript:9d47d726-41d6-47a3-bbce-1cc1cb5ab2f7
+transcript:9fa1724a-399d-4c30-8f5c-587ce78f974f
+transcript:a31d6b97-b564-4a8c-82b0-4dda1914eb3c
+transcript:a9b0a4d5-6973-4396-8d23-7409abc7cfb8
+transcript:c577daaa-5958-43a3-bd32-fba0e0e1ee8c
+transcript:ea8e915a-909e-4e1b-a552-3e9407c52435
+transcript:f0a5c787-895d-4c2e-b705-21fd8144f603
+transcript:fb26bd34-d160-4861-904b-6fdade6f46fc
+transcript:fc238cf7-0e35-4579-8945-2efbdc8315ec
+transcript:fdd7b845-7b00-439b-8034-cfb47ac07a26
+transcript:ffa903b1-41ca-460c-a8b1-6c1304d5f557

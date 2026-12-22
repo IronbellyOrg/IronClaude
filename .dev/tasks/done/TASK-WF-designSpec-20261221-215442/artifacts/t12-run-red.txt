@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347-2
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 83 items / 75 deselected / 8 selected
+
+tests/coord_watch/test_changes.py ...FF...                               [100%]
+
+=================================== FAILURES ===================================
+_____________ test_an_acknowledged_inbox_message_is_never_a_change _____________
+tests/coord_watch/test_changes.py:1405: in test_an_acknowledged_inbox_message_is_never_a_change
+    assert result.changes == () and result.candidates == {}, seconds
+E   AssertionError: 300
+E   assert (() == ()
+E     
+E     Use -v to get more diff and {'gone:inbox:...05:00Z', ...}} == {}
+E     
+E     Left contains 1 more item:
+E     {'gone:inbox:m1': {'agree_count': 1,
+E                        'first_obs_at': '2026-12-14T10:05:00Z',
+E                        'from': {'class': 'inbox message',
+E                                 'person_started': False,
+E                                 'policy': None,...
+E     
+E     ...Full output truncated, use '-vv' to show)
+______ test_an_acknowledged_inbox_message_leaves_no_trace_in_the_snapshot ______
+tests/coord_watch/test_changes.py:1416: in test_an_acknowledged_inbox_message_leaves_no_trace_in_the_snapshot
+    assert "inbox:m1" not in result.baseline and "inbox:m1" not in result.snapshot
+E   AssertionError: assert ('inbox:m1' not in {'orca:d1': {'class': 'working', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}, 'inbox:m1': {'class': 'inbox message', 'waiting_kind': None, 'rule': 'inbox_message', 'policy': None, ...}})
+E    +  where {'orca:d1': {'class': 'working', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}, 'inbox:m1': {'class': 'inbox message', 'waiting_kind': None, 'rule': 'inbox_message', 'policy': None, ...}} = Detection(changes=(), baseline={'orca:d1': {'class': 'working', 'waiting_kind': None, 'rule': 'running', 'policy': Non...graded=False, seeded=True, complete=True, sources={'workers': '2026-12-14T10:00:00Z', 'inbox': '2026-12-14T10:00:00Z'}).baseline
+=========================== short test summary info ============================
+FAILED tests/coord_watch/test_changes.py::test_an_acknowledged_inbox_message_is_never_a_change
+FAILED tests/coord_watch/test_changes.py::test_an_acknowledged_inbox_message_leaves_no_trace_in_the_snapshot
+================== 2 failed, 6 passed, 75 deselected in 1.45s ==================
+exit 1

@@ -197,6 +197,90 @@ def test_each_earlier_recovery_adds_one_to_the_new_epoch(tmp_path):
     assert load(tmp_path).epoch == 3
 
 
+# --- the per-source seed marker (issue 1347, stage 2, Task 4) -----------------------------------
+
+
+def old_file(**override) -> dict:
+    """The saved shape of a file written before ``sources`` existed."""
+    data = {**full_state().to_json(), **override}
+    del data["sources"]
+    return data
+
+
+def test_a_state_with_sources_round_trips(tmp_path):
+    original = WatchState(
+        seeded=True, sources={"workers": "2026-12-14T10:00:00Z", "pr": "t2"}
+    )
+
+    save(tmp_path, original)
+    loaded = load(tmp_path)
+
+    assert loaded.status == "ok" and loaded.state == original
+    saved = json.loads((tmp_path / STATE_NAME).read_text())
+    assert saved["sources"] == original.sources
+
+
+def test_a_state_without_sources_round_trips_as_the_empty_mapping(tmp_path):
+    save(tmp_path, WatchState())
+
+    loaded = load(tmp_path)
+
+    assert loaded.status == "ok" and loaded.state.sources == {}
+    assert json.loads((tmp_path / STATE_NAME).read_text())["sources"] == {}
+
+
+def test_an_old_file_without_the_key_is_valid_and_gets_only_the_workers_marker(
+    tmp_path,
+):
+    (tmp_path / STATE_NAME).write_text(json.dumps(old_file()))
+
+    loaded = load(tmp_path)
+
+    assert loaded.status == "ok"
+    assert set(loaded.state.sources) == {"workers"}  # never pr or inbox
+    assert loaded.state.detector().sources == loaded.state.sources
+
+
+def test_an_old_file_that_was_never_seeded_gets_no_marker(tmp_path):
+    (tmp_path / STATE_NAME).write_text(json.dumps(old_file(seeded=False)))
+
+    assert load(tmp_path).state.sources == {}
+
+
+def test_a_file_saved_with_empty_sources_is_current_and_is_not_given_a_marker(
+    tmp_path,
+):
+    save(tmp_path, WatchState(seeded=True, sources={}))
+
+    assert load(tmp_path).state.sources == {}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [[], "workers", 5, {"pr": 3}, {"pr": None}, {"pr": ["t"]}],
+    ids=["list", "text", "number", "int value", "null value", "list value"],
+)
+def test_a_wrong_typed_sources_is_invalid_and_the_file_is_untouched(tmp_path, bad):
+    path = tmp_path / STATE_NAME
+    path.write_text(json.dumps({**full_state().to_json(), "sources": bad}))
+    before = (path.read_bytes(), os.stat(path).st_mtime_ns)
+
+    assert load(tmp_path).status == "invalid"
+
+    assert (path.read_bytes(), os.stat(path).st_mtime_ns) == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == [STATE_NAME]
+
+
+def test_the_detector_part_carries_the_sources():
+    state = full_state()
+    detector = DetectorState(seeded=True, sources={"workers": "t", "pr": "t2"})
+
+    changed = state.with_detector(detector)
+
+    assert changed.sources == detector.sources
+    assert changed.detector() == detector
+
+
 def test_a_recovered_sibling_alone_is_not_a_recovery(tmp_path):
     (tmp_path / f"{RECOVERED_PREFIX}20261201T100000Z").write_text("older")
 

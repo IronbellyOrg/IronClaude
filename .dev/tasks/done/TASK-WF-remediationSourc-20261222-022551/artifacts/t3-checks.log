@@ -1,0 +1,39 @@
+$ uv run pytest tests/skills/test_worker_contract.py tests/skills/test_coordinator_startup_contract.py tests/skills/test_confirmation_channels.py -q
+........................................................................ [ 97%]
+...........                                                              [ 97%]
+tests/skills/test_coordinator_startup_contract.py ..............         [ 98%]
+tests/skills/test_confirmation_channels.py ....................          [100%]
+
+============================= 1592 passed in 6.77s =============================
+$ make verify-sync
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+verify-sync-rc=2
+$ git status --short, tracked changes only
+ M src/superclaude/cli/sweep/classify.py
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M tests/sweep/test_classify.py
+$ make sync-dev (environment fix; the local mirror was missing), then make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync-rc=0
+$ git status --short, tracked changes only
+ M src/superclaude/cli/sweep/classify.py
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M tests/sweep/test_classify.py
+$ git status --short, untracked entries
+?? .dev/issues/1155/
+?? .dev/reflect/pre-remediationsourc-20261222015248/
+?? .dev/tasks/archive/TASK-WF-remediationSourc-20261222-015042/
+?? .dev/tasks/to-do/TASK-WF-remediationSourc-20261222-022551/
+?? .dev/troubleshoot/bug-sweep-flags-succeeded-worker-contract-20261222013638/

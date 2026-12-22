@@ -1,0 +1,40 @@
+# Merged verdict of the Tier 2 reviewer cards (reflect Wave 4, second review). The full text of every finding is in adversarial/adversarial/merged-output.md.
+merge_method: adversarial
+verdict: FAIL
+mode: pre
+plan: .dev/tasks/to-do/TASK-WF-designSpec-20261221-210348/TASK-WF-designSpec-20261221-210348.md
+base_variant: variant-2-original        # reviewer 2, qa lens, opus class
+base_score: 0.912098
+other_score: 0.711666
+convergence_score: 0.952               # 20 of 21 diff points agreed; C-003 adjudicated by the orchestrator
+unresolved_conflicts: 0
+adversarial_artifacts_dir: .dev/reflect/pre-designSpec-20261221210928/adversarial/adversarial/
+merged_output_path: .dev/reflect/pre-designSpec-20261221210928/adversarial/adversarial/merged-output.md
+reviewer_cards:
+  - .dev/reflect/pre-designSpec-20261221210928/reviewer-cards/reviewer-1-card.yaml   # haiku, self 0.91, calibrated 0.85
+  - .dev/reflect/pre-designSpec-20261221210928/reviewer-cards/reviewer-2-card.yaml   # opus, self 0.80, calibrated 0.89
+confidence_calibrated: 0.89
+unaddressed_invariants: []              # INV-002 (HIGH) resolved by a fix inside finding F2
+finding_counts: {blocking: 5, medium: 8, note: 6}
+findings:
+  - {id: F1, grade: "Blocking (Decision)", title: "Task 4 marker rule cannot be computed and is wrong for an empty old baseline", sources: [Q4, A1, INV-001]}
+  - {id: F2, grade: "Blocking (Decision)", title: "Task 5 two-map write does not survive an accepted resend of an older pending slot", sources: [Q2, A2, INV-002, INV-012]}
+  - {id: F3, grade: "Blocking (Decision)", title: "Task 7 says an unseeded tick both updates and leaves unchanged the fault state", sources: [A3, INV-010]}
+  - {id: F4, grade: "Blocking (Missing)", title: "Task 5 fixture search is too narrow", sources: [Q1, INV-007]}
+  - {id: F5, grade: "Blocking (Decision)", title: "Task 5 uses kinds that Tasks 11 and 12 add", sources: [Q3, INV-006]}
+  - {id: F6, grade: Medium, title: "Task 3 needs an edit to fake_modules.py that it does not name", sources: [Q5]}
+  - {id: F7, grade: Medium, title: "The static call-site check cannot see a gh call", sources: [Q6, INV-011]}
+  - {id: F8, grade: Medium, title: "The plan applies its own Start state rule unevenly", sources: [Q7]}
+  - {id: F9, grade: Medium, title: "Task 13 start-up read sentence overlaps the contract's per-wake read", sources: [Q8]}
+  - {id: F10, grade: Medium, title: "Task 14 misses the date lines 164 and 165", sources: [Q9]}
+  - {id: F11, grade: Medium, title: "The sources marker has more carriers than DetectorState", sources: [INV-003]}
+  - {id: F12, grade: Medium, title: "A held row that later enters a terminal ask is announced by the hold branch", sources: [INV-004]}
+  - {id: F13, grade: Medium, title: "An unusable payload with no state file never reaches the fault counter", sources: [INV-009]}
+  - {id: N1, grade: Note, title: "Three small wording or citation slips", sources: [Q11]}
+  - {id: N2, grade: Note, title: "A held_at stamp that does not parse raises on every tick", sources: [INV-005]}
+  - {id: N3, grade: Note, title: "The fixture-move count is an estimate, and the sort test is not unchanged", sources: [INV-007]}
+  - {id: N4, grade: Note, title: "Task 6's order rule gives the recovery bootstrap change no position", sources: [INV-008]}
+  - {id: N5, grade: Note, title: "The reworded never-reset test needs planted state", sources: [INV-010]}
+  - {id: N6, grade: Note, title: "A held record dropped during a retry comes back from the old slot snapshot", sources: [INV-012]}
+report_coverage_notes:
+  - {id: R1, grade: "Medium (report note, not counted)", title: "Only three coverage rows come from the Revision 1 section", sources: [Q10]}

@@ -31,6 +31,27 @@ WORDS = re.compile(
 )
 
 
+def status_listing(worktree):
+    """The test's own view of a worktree, taken before a run and never from the script:
+    path -> two-letter status, and the nested repository roots git lists as one entry."""
+    out = git_in(
+        worktree, "status", "--porcelain", "-z", "--ignored", "--untracked-files=all"
+    )
+    entries, fields = {}, out.split("\0")
+    while fields:
+        item = fields.pop(0)
+        if not item:
+            continue
+        code, path = item[:2], item[3:]
+        if code[0] in "RC":
+            fields.pop(0)  # a rename or copy carries its old path in the next field
+        entries[path] = code
+    nested = {
+        p for p in entries if p.endswith("/") and os.path.exists(os.path.join(worktree, p, ".git"))
+    }  # fmt: skip
+    return entries, nested
+
+
 @pytest.fixture
 def spy_cls(runner_cls):
     """A recording runner that checks the preconditions of the clear and of the terminal close."""
@@ -40,6 +61,10 @@ def spy_cls(runner_cls):
         ready: frozenset[str] = (
             frozenset()
         )  # worktrees every rule passed for, from the dry run
+        # real worktree path -> status_listing taken by the test right before the run
+        listing: dict | None = None
+        skips: tuple[str, ...] = ()  # the run's --skip paths
+        cleared: list | None = None  # (worktree, dropped paths) of every clear
 
         def _saved_lists(self):
             names = git_in(
@@ -51,12 +76,46 @@ def spy_cls(runner_cls):
                 if n.endswith("/saved-paths.txt")
             ]
 
+        def check_clean(self, cwd, wanted):
+            """The independent oracle: what git clean takes is saved or dropped, nothing else.
+
+            The dropped paths are the clean paths minus every saved-paths.txt; each must be
+            in the pre-run listing (a file in a nested repository under a listed nested
+            root), untracked or ignored, and under .dev or .superclaude or a --skip path.
+            """
+            lists = self._saved_lists()
+            saved = set().union(*lists)
+            dropped = wanted - saved
+            kept = wanted & saved
+            assert not kept or kept in lists, (
+                "git clean was issued before a verified save listed exactly these paths"
+            )
+            assert not dropped & saved, "a dropped path is also in saved-paths.txt"
+            if dropped:
+                assert (self.listing or {}).get(os.path.realpath(cwd)), (
+                    "a path that was not saved is cleared, with no listing taken before the run"
+                )
+                entries, nested = (self.listing or {})[os.path.realpath(cwd)]
+            for p in sorted(dropped):
+                root = next((r for r in nested if p.startswith(r)), None)
+                code = entries.get(p) if root is None else entries[root]
+                assert code is not None, (
+                    f"a cleared path is not in the pre-run listing: {p!r}"
+                )
+                assert code in ("??", "!!"), (
+                    f"a cleared path is not untracked or ignored: {p!r}"
+                )
+                under = Path(p).parts[0] in (".dev", ".superclaude") or any(
+                    p == s or p.startswith(s.rstrip("/") + "/") for s in self.skips
+                )
+                assert under, f"a cleared path is outside .dev and .superclaude: {p!r}"
+            if self.cleared is not None:
+                self.cleared.append((os.path.realpath(cwd), dropped))
+
         def _execute(self, argv, cwd, stdin):
             if self.bare is not None and argv[:2] == ["xargs", "-0"]:
-                wanted = {p for p in (stdin or b"").decode().split("\0") if p}
-                assert wanted in self._saved_lists(), (
-                    "git clean was issued before a verified save listed exactly these paths"
-                )
+                raw = (stdin or b"").decode("utf-8", "surrogateescape")
+                self.check_clean(cwd, {p for p in raw.split("\0") if p})
             if self.bare is not None and argv[:3] == ["orca", "terminal", "close"]:
                 name = argv[4].removeprefix("id:id-")
                 assert name in self.ready, (
@@ -291,6 +350,54 @@ def test_every_gh_call_names_its_repo(recorded):
         assert re.fullmatch(r"IronbellyOrg/[\w.-]+", argv[argv.index("--repo") + 1]), (
             argv
         )
+
+
+def test_clean_paths_are_saved_or_dropped_and_never_other(
+    wc, spy_cls, throwaway_repo, evidence_bare, tmp_path, capsys, monkeypatch
+):
+    world = World(wc, spy_cls, throwaway_repo, evidence_bare, tmp_path)
+    spy = world.runner
+    spy.bare, spy.cleared = evidence_bare, []
+    path = world.add("done")
+    for i in range(4):
+        write(path / ".dev" / "out" / f"f{i}.bin", "x\n")
+    write(path / ".dev" / "issues" / "12" / "gate-a.log", "gate\n")
+    write(path / ".dev" / "local" / "run.log", "ignored\n")
+    write(path / ".superclaude" / "memory" / "n.bin", "a note\n")
+    monkeypatch.setattr(wc, "SAVE_MAX_FILES", 2)
+    spy.listing = {os.path.realpath(path): status_listing(path)}
+    assert world.run("retire", "done", "--apply") == 0, capsys.readouterr().out
+    assert not path.exists()
+    # the oracle ran on a clear that took dropped files of every kind
+    [(_where, dropped)] = spy.cleared
+    assert {
+        ".dev/issues/12/gate-a.log",
+        ".dev/local/run.log",
+        ".dev/out/f3.bin",
+    } <= dropped
+    assert ".superclaude/memory/n.bin" in dropped
+
+    # the oracle itself refuses a tracked, an unlisted, an outside and a nested stray path
+    other = throwaway_repo.add_worktree("other")
+    write(other / ".dev" / "out" / "a.bin")
+    write(other / "loose.txt")
+    nested = other / ".dev" / "nest"
+    nested.mkdir(parents=True)
+    git_in(nested, "init", "-q", "-b", "main")
+    write(nested / "in.txt")
+    spy.listing = {os.path.realpath(other): status_listing(other)}
+    assert ".dev/nest/" in spy.listing[os.path.realpath(other)][1]
+    spy.check_clean(
+        str(other), {".dev/out/a.bin", ".dev/nest/in.txt", ".dev/nest/.git/HEAD"}
+    )
+    for bad in ("README.md", ".dev/out/new.bin", "loose.txt"):
+        with pytest.raises(AssertionError):
+            spy.check_clean(str(other), {".dev/out/a.bin", bad})
+    spy.skips = ("loose.txt",)  # a person's --skip path outside .dev may be cleared
+    spy.check_clean(str(other), {"loose.txt"})
+    spy.listing = None
+    with pytest.raises(AssertionError, match="no listing"):
+        spy.check_clean(str(other), {".dev/out/a.bin"})
 
 
 # -- outputs and credentials ------------------------------------------------------------------------------

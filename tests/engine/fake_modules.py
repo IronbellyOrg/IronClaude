@@ -277,10 +277,30 @@ globals()["S_dep"] = dep_spec()
 # Named ``sweep`` so the real ``coord_watch`` module can need it. Its payload holds a complete sweep
 # JSON whose rows come from the JSON file named by SC1347_ROWS_FILE (a list of [row_id, class,
 # waiting_kind] triples, or a dict with ``rows``, an optional ``observed_at`` and an optional ``fail``
-# flag), so a test changes what the watcher sees between ticks.
+# flag), so a test changes what the watcher sees between ticks. A triple may carry a 4th item, a dict
+# with ``rule``, ``notes`` and ``lifecycle`` for that row, and the dict a ``sources`` list of
+# ``{"name", "unscanned"?}`` entries (issue 1347, stage 2, Task 3); a script that sets none of them
+# gives the payload it always gave.
 
 ROWS_ENV = "SC1347_ROWS_FILE"
 STUB_RUN = "run_0123456789ab"
+
+
+def _stub_row(row_id, cls, kind, more: dict) -> dict:
+    """One payload row. ``more`` may set ``rule``, ``notes`` and ``lifecycle`` (the 4th item of a row triple)."""
+    dims: dict = {"result": None}
+    if "lifecycle" in more:  # absent unless set: a payload with no lifecycle, as before
+        dims["lifecycle"] = more["lifecycle"]
+    return {
+        "row_id": row_id,
+        "class": cls,
+        "waiting_kind": kind,
+        "rule": more.get("rule", "running"),
+        "policy": None,
+        "person_started": False,
+        "detail": {"dimensions": dims},
+        "notes": list(more.get("notes", [])),
+    }
 
 
 class SweepStub:
@@ -296,29 +316,36 @@ class SweepStub:
         if script.get("fail"):
             raise RuntimeError("the stand-in sweep was told to fail")
         triples = script["rows"]
+        # ``sources`` entries ({"name", optional "unscanned"}) follow the ``incomplete`` worker-list entry;
+        # one without a reason is a clean source, such as a worker list read without a gap
+        extra_sources = [
+            {
+                "name": entry["name"],
+                "coverage": "read" if entry.get("unscanned") is None else "unscanned",
+                "age_seconds": None,
+                "unscanned": entry.get("unscanned"),
+            }
+            for entry in script.get("sources", [])
+        ]
         return {
             "schema_version": JSON_SCHEMA_VERSION,
             "observed_at": script.get("observed_at") or iso_utc(ctx.now),
             "window": "6h",
-            "scope": {"root": str(ctx.root), "runs": [STUB_RUN]},
+            # ``scope_root`` makes the payload unusable for the watcher (a scan of another checkout)
+            "scope": {
+                "root": script.get("scope_root") or str(ctx.root),
+                "runs": [STUB_RUN],
+            },
             # ``incomplete`` leaves the Run-level worker list unread: the scan is usable, not complete
             "sources": (
                 [{"name": "orca worker-list", "unscanned": "timed out"}]
                 if script.get("incomplete")
                 else []
-            ),
+            )
+            + extra_sources,
             "rows": [
-                {
-                    "row_id": row_id,
-                    "class": cls,
-                    "waiting_kind": kind,
-                    "rule": "running",
-                    "policy": None,
-                    "person_started": False,
-                    "detail": {"dimensions": {"result": None}},
-                    "notes": [],
-                }
-                for row_id, cls, kind in triples
+                _stub_row(row_id, cls, kind, *(extra or ({},)))
+                for row_id, cls, kind, *extra in triples
             ],
         }
 

@@ -568,8 +568,10 @@ def test_probes_source_holds_no_write_verb_even_as_a_string():
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     }
     # "dispatch" is also the name of the JSON object in a ``worker-show`` reply, which
-    # ``parse_worker_show`` reads; it is a key there, never an argv token.
-    assert strings.isdisjoint(set(FORBIDDEN_VERBS) - {"dispatch"})
+    # ``parse_worker_show`` reads; it is a key there, never an argv token. "open" is the value of
+    # ``gh pr list --state open`` in ``gh_pr_list_argv`` (issue 1347, Task 11): a gh word, never an Orca
+    # verb (``test_fr021_forbidden_verbs_are_in_no_template_and_are_refused`` still pins the Orca templates).
+    assert strings.isdisjoint(set(FORBIDDEN_VERBS) - {"dispatch", "open"})
 
 
 GIT_NEGATIVE = {

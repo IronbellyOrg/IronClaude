@@ -1,0 +1,92 @@
+diff --git a/tests/cli/reflect/test_cli_smoke.py b/tests/cli/reflect/test_cli_smoke.py
+index f59ec34de..0c2b58fe3 100644
+--- a/tests/cli/reflect/test_cli_smoke.py
++++ b/tests/cli/reflect/test_cli_smoke.py
+@@ -404,3 +404,87 @@ def test_unexpected_runtime_error_still_propagates_after_blocked_exit_change(
+     assert data["reason"] == "runner-error"
+     # The crash path writes no exit-code sentinel (only the blocked exit does).
+     assert not (out_dir / ".reflect-exitcode").exists()
++
++
++# Issue 564, end to end: ``ReflectRunner.run`` and ``ClaudeProcess`` stay unpatched, so
++# the real eager T2 environment check runs. ``patch_runner_env`` only lets the
++# ``claude`` binary preflight pass, so these tests do not depend on ``claude`` being
++# installed (the CI ``test`` job does not install it). No model call is made.
++_KEY_MARKER = "not-a-real-key-marker"
++_T2_ENV_NAMES = ("T2ProxyUrl", "T2ProxyKey", *(f"T2Model0{i}" for i in range(1, 10)))
++
++
++def _invoke_run_with_t2_env(cli_runner, temp_tasklist, out_dir, monkeypatch, env):
++    """Invoke the real ``reflect run`` with exactly ``env`` as the T2 settings."""
++    monkeypatch.delenv(_WRAPPER_MARKER_ENV, raising=False)
++    for name in _T2_ENV_NAMES:
++        monkeypatch.delenv(name, raising=False)
++    for name, value in env.items():
++        monkeypatch.setenv(name, value)
++    return cli_runner.invoke(
++        reflect_group,
++        ["run", str(temp_tasklist), "--output", str(out_dir)],
++    )
++
++
++def test_missing_t2_env_exits_blocked_end_to_end(
++    cli_runner, temp_tasklist, tmp_path, patch_git, patch_runner_env, monkeypatch
++) -> None:
++    """Issue 564: no T2 proxy settings at all ends as a blocked result, exit code 2."""
++    out_dir = tmp_path / "out"
++    result = _invoke_run_with_t2_env(
++        cli_runner, temp_tasklist, out_dir, monkeypatch, {}
++    )
++    assert result.exit_code == 2
++    assert not isinstance(result.exception, TransportEnvError)
++    assert result.output.splitlines()[0].startswith("reflect: blocked (runner-error)")
++    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
++    assert data["verdict"] == "blocked"
++    assert data["reason"] == "runner-error"
++    assert "T2ProxyUrl" in data["error_detail"]
++    assert "T2ProxyKey" in data["error_detail"]
++    assert (out_dir / ".reflect-exitcode").read_text(encoding="utf-8").strip() == "2"
++
++
++def test_t2_key_value_never_appears_in_blocked_output(
++    cli_runner, temp_tasklist, tmp_path, patch_git, patch_runner_env, monkeypatch
++) -> None:
++    """Issue 564: a set key is never echoed; the message names only what is missing."""
++    out_dir = tmp_path / "out"
++    result = _invoke_run_with_t2_env(
++        cli_runner, temp_tasklist, out_dir, monkeypatch, {"T2ProxyKey": _KEY_MARKER}
++    )
++    assert result.exit_code == 2
++    sidecar = (out_dir / "wrapper-result.yaml").read_text(encoding="utf-8")
++    data = yaml.safe_load(sidecar)
++    assert data["reason"] == "runner-error"
++    # The key is set, so it is not in the missing list; URL and models are.
++    assert "missing: T2ProxyUrl, T2Model01..9" in data["error_detail"]
++    sentinel = (out_dir / ".reflect-exitcode").read_text(encoding="utf-8")
++    for text in (result.output, sidecar, sentinel):
++        assert _KEY_MARKER not in text
++
++
++def test_t2_pool_smaller_than_reviewers_exits_blocked_end_to_end(
++    cli_runner, temp_tasklist, tmp_path, patch_git, patch_runner_env, monkeypatch
++) -> None:
++    """Issue 564: one model for three reviewers is a blocked result too (no network)."""
++    out_dir = tmp_path / "out"
++    result = _invoke_run_with_t2_env(
++        cli_runner,
++        temp_tasklist,
++        out_dir,
++        monkeypatch,
++        {
++            "T2ProxyUrl": "not-a-real-url-marker",
++            "T2ProxyKey": _KEY_MARKER,
++            "T2Model01": "not-a-real-model-marker",
++        },
++    )
++    assert result.exit_code == 2
++    assert not isinstance(result.exception, ModelPoolTooSmallError)
++    data = yaml.safe_load((out_dir / "wrapper-result.yaml").read_text(encoding="utf-8"))
++    assert data["reason"] == "runner-error"
++    assert "1 model(s)" in data["error_detail"]
++    assert "3 worker(s)" in data["error_detail"]
++    assert _KEY_MARKER not in result.output

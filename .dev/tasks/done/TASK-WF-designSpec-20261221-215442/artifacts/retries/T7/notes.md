@@ -1,0 +1,3 @@
+fec75e25926242971dd0ba155f400b70f5945091
+A1 r1-1 F1.1 minor src/superclaude/cli/coord_watch/pending.py:632 ac=T7.AC1 n,n,n,n after one refused try, tries is above 0 and every retry payload of the fault notice says duplicate_possible true although a refusal means nothing was stored; the existing event path leaves the flag alone after a refusal (pending.py:294-298). No AC depends on it, the only retry test covers the uncertain case.
+A1 r1-1 F1.2 note src/superclaude/cli/coord_watch/pending.py:598-602 ac=scope n,n,n,n the notice event id is built from the episode and the constant FAULT_AT, not the live count; deterministic per episode and unique across episodes, differing from the literal wording only if count jumps past 3 before a notice exists.

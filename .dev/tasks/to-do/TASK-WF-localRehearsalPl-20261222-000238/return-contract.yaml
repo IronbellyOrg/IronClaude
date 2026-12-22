@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-localRehearsalPl-20261222-000238
+plan_path: ./TASK-WF-localRehearsalPl-20261222-000238.md
+source_path: ./source.md
+source_origin: .dev/issues/1476/localRehearsalPlan.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-localRehearsalPl-20261221234259/REPORT.md
+unresolved:
+  - "reflect_status partial: first review at Tier 1 (depth quick) with two citations re-cited; re-reviews of changed lines plus prior blockers passed at review 3 of 4 (.dev/reflect/pre-localRehearsalPl-20261221234259/re-review-2/REPORT.md) and the final review passed (.dev/reflect/pre-localRehearsalPl-20261221234259/final-review/REPORT.md)."
+  - "Open Medium follow-ups of the final review, left to the executor: J1 (name the mechanism that fakes every get-url form of origin as the fork URL, never set a real url or pushurl) and J2 (run-test.sh run copies the faked origin URL into its test checkout, so choose only a row whose commands make no git network call and log the checkout's origin address)."
+  - "Open Notes: H2 (the W1 note should cite CHECK origin pass as the only CHECK line and exit 124), N-01 (constraints omit the prose-pinning, CHANGELOG heading and .claude staging rules and the model first line), N-02, N-03."
+supersedes: TASK-WF-localRehearsalPl-20261221-235118
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 1}
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: 04c2dbc6c358fc72e47711ba69217d0112c38b0f31524f80e4d9a3105ce48c55

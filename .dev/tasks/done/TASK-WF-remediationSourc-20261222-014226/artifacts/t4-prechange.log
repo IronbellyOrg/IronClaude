@@ -1,0 +1,15 @@
+# pre-change commands.py (the T1 start snapshot) with the new T4 test
+collected 18 items / 17 deselected / 1 selected
+
+tests/cli/eval/test_eval_run.py F                                        [100%]
+
+=================================== FAILURES ===================================
+_____________ test_suite_load_error_exits_2_and_creates_no_folders _____________
+tests/cli/eval/test_eval_run.py:463: in test_suite_load_error_exits_2_and_creates_no_folders
+    assert not (allowlisted_output_dir / "le").exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = (PosixPath('/tmp/eval-runs/pytest-c92ae421e4d5') / 'le').exists
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_eval_run.py::test_suite_load_error_exits_2_and_creates_no_folders
+======================= 1 failed, 17 deselected in 1.33s =======================

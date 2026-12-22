@@ -1,0 +1,291 @@
+=== M1: src/superclaude/cli/engine/allowlist.py :: s#"orchestration", "check", "--peek", "--run", "<run>"#"orchestration", "check", "--run", "<run>"#
+exit 1
+FAILED tests/engine/test_allowlist_inbox.py::test_the_one_template_passes
+FAILED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[consuming: no --peek]
+FAILED tests/engine/test_allowlist_inbox.py::test_the_template_is_a_peek_and_never_a_consuming_read
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv0]
+FAILED tests/sweep/test_inbox_source.py::test_a_command_outside_the_template_starts_no_process_through_the_source
+FAILED tests/sweep/test_inbox_source.py::test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline
+FAILED tests/sweep/test_inbox_source.py::test_a_complete_read_gives_the_messages_sorted_by_id_and_a_read_source
+FAILED tests/sweep/test_inbox_source.py::test_an_empty_inbox_is_a_complete_read
+FAILED tests/sweep/test_inbox_source.py::test_a_message_from_the_watcher_or_the_ask_relay_is_left_out
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[the subject-line one\nline two-the subject]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[   -\n\n  first real line \nsecond-first real line]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[--]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[subject3--expected3]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-1-runtime_unavailable-orca exited 1: runtime_unavailable]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-2--orca exited 2]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[not json-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[[]-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": false, "error": {"code": "x"}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_ffffffffffff", "messages": []}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_0123456789ab", "messages": {}}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout8-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout9-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout10-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout11-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout12-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_orca_missing_from_the_machine_is_an_unscanned_source
+FAILED tests/sweep/test_inbox_source.py::test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives
+FAILED tests/sweep/test_inbox_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
+FAILED tests/sweep/test_inbox_source.py::test_the_read_never_marks_a_message_read
+=== M2: src/superclaude/cli/engine/allowlist.py :: s#FORBIDDEN_TOKENS | {"--ack"}#FORBIDDEN_TOKENS#
+exit 1
+FAILED tests/engine/test_allowlist_inbox.py::test_the_template_is_a_peek_and_never_a_consuming_read
+======================== 1 failed, 170 passed in 3.62s =========================
+=== M3: src/superclaude/cli/sweep/probes.py :: /^    check_inbox_peek(argv)$/d
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv0]
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv1]
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv2]
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv3]
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv4]
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv5]
+FAILED tests/sweep/test_inbox_source.py::test_a_command_outside_the_template_starts_no_process_through_the_source
+FAILED tests/engine/test_callsite_static.py::test_the_inbox_process_start_checks_the_peek_template_before_it_starts
+======================== 8 failed, 163 passed in 4.40s =========================
+=== M4: src/superclaude/cli/sweep/inbox_source.py :: s#"orchestration", "check", "--peek", "--run", run#"orchestration", "check", "--run", run#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline
+FAILED tests/sweep/test_inbox_source.py::test_a_complete_read_gives_the_messages_sorted_by_id_and_a_read_source
+FAILED tests/sweep/test_inbox_source.py::test_an_empty_inbox_is_a_complete_read
+FAILED tests/sweep/test_inbox_source.py::test_a_message_from_the_watcher_or_the_ask_relay_is_left_out
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[the subject-line one\nline two-the subject]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[   -\n\n  first real line \nsecond-first real line]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[--]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[subject3--expected3]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-1-runtime_unavailable-orca exited 1: runtime_unavailable]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-2--orca exited 2]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[not json-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[[]-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": false, "error": {"code": "x"}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_ffffffffffff", "messages": []}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_0123456789ab", "messages": {}}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout8-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout9-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout10-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout11-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout12-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_orca_missing_from_the_machine_is_an_unscanned_source
+FAILED tests/sweep/test_inbox_source.py::test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives
+FAILED tests/sweep/test_inbox_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
+FAILED tests/sweep/test_inbox_source.py::test_the_read_never_marks_a_message_read
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_publishes_an_unscanned_source_when_the_read_fails
+=== M5: src/superclaude/cli/sweep/inbox_source.py :: s#frozenset({"coord-watch", "ask-relay"})#frozenset()#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_senders_left_out_are_the_wake_and_the_ask_relay
+FAILED tests/sweep/test_inbox_source.py::test_a_message_from_the_watcher_or_the_ask_relay_is_left_out
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload
+FAILED tests/sweep/test_inbox_source.py::test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone
+======================== 5 failed, 166 passed in 3.60s =========================
+=== M6: src/superclaude/cli/coord_watch/changes.py :: s#if source_of(row_id) == SOURCE_INBOX:#if False:#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/coord_watch/test_changes.py::test_an_acknowledged_inbox_message_is_never_a_change
+FAILED tests/coord_watch/test_changes.py::test_an_acknowledged_inbox_message_leaves_no_trace_in_the_snapshot
+======================== 3 failed, 168 passed in 3.67s =========================
+=== M7: src/superclaude/cli/coord_watch/changes.py :: s#source_of(row_id) not in scanned#False#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+FAILED tests/coord_watch/test_changes.py::test_an_absent_row_without_proof_of_completeness_changes_nothing
+FAILED tests/coord_watch/test_changes.py::test_a_partial_read_of_a_source_never_makes_its_rows_gone
+FAILED tests/coord_watch/test_changes.py::test_a_worker_row_needs_the_workers_scan_complete_to_be_gone_even_if_pr_is_complete
+FAILED tests/coord_watch/test_changes.py::test_a_failed_pull_request_source_never_gives_pr_gone
+FAILED tests/coord_watch/test_changes.py::test_a_failed_inbox_read_keeps_the_rows_and_never_announces_them_again
+======================== 6 failed, 165 passed in 3.69s =========================
+=== M8: src/superclaude/cli/sweep/report.py :: s#"evidence": sanitize(f"{msg.kind} from {msg.sender}: {msg.line}"),#"evidence": f"{msg.kind} from {msg.sender}: {msg.line}",#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_an_inbox_row_keeps_the_fixed_class_and_never_carries_a_decision
+======================== 1 failed, 170 passed in 3.52s =========================
+=== M9: src/superclaude/cli/sweep/inbox_source.py :: /^            or ident in found$/d
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
+======================== 1 failed, 170 passed in 3.58s =========================
+=== M10: src/superclaude/cli/sweep/inbox_source.py :: s#result.get("runId") != run#False#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_ffffffffffff", "messages": []}}-0--malformed]
+======================== 1 failed, 170 passed in 3.70s =========================
+=== M11: src/superclaude/cli/sweep/module.py :: /^            inbox=inbox,$/d
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload
+======================== 1 failed, 170 passed in 3.60s =========================
+=== M12: src/superclaude/cli/sweep/module.py :: s#, \*ORCA_INBOX_PEEK.templates)#)#
+exit 2
+ERROR tests/engine/test_allowlist_inbox.py
+ERROR tests/sweep/test_inbox_source.py
+ERROR tests/engine/test_callsite_static.py
+=== M13: src/superclaude/cli/sweep/inbox_source.py :: s#SourceCoverage(SOURCE_NAME, "unscanned", None, reason)#SourceCoverage(SOURCE_NAME, "read", None, None)#
+exit 1
+    assert failed[1].coverage == "unscanned"
+FAILED tests/sweep/test_inbox_source.py::test_a_command_outside_the_template_starts_no_process_through_the_source
+FAILED tests/sweep/test_inbox_source.py::test_a_missing_ambiguous_or_unreadable_coordinator_run_is_unscanned_and_peeks_nothing
+FAILED tests/sweep/test_inbox_source.py::test_an_origin_that_is_not_a_github_address_peeks_nothing
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-1-runtime_unavailable-orca exited 1: runtime_unavailable]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-2--orca exited 2]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[not json-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[[]-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": false, "error": {"code": "x"}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_ffffffffffff", "messages": []}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_0123456789ab", "messages": {}}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout8-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout9-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout10-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout11-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout12-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_orca_missing_from_the_machine_is_an_unscanned_source
+FAILED tests/sweep/test_inbox_source.py::test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives
+FAILED tests/sweep/test_inbox_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
+FAILED tests/sweep/test_inbox_source.py::test_a_spent_budget_starts_no_process
+FAILED tests/sweep/test_inbox_source.py::test_a_tick_with_too_little_time_left_looks_up_nothing
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_publishes_an_unscanned_source_when_the_read_fails
+FAILED tests/sweep/test_inbox_source.py::test_a_hung_peek_is_stopped_inside_the_budget
+======================== 24 failed, 147 passed in 3.82s ========================
+RESTORED_IDENTICAL
+
+##### M12 redone (mutate12.sh)
+=== M12: the sweep spec no longer names the peek
+exit 1
+FAILED tests/engine/test_allowlist_inbox.py::test_the_sweep_spec_names_the_peek_after_its_own_reads
+FAILED tests/engine/test_allowlist_sweep.py::test_the_sweep_spec_names_the_probes_objects_themselves
+FAILED tests/engine/test_registry_modules.py::test_the_sweep_spec_values
+FAILED tests/sweep/test_module_stages.py::test_the_spec_names_the_sweep_with_the_same_policy_objects
+========================= 4 failed, 77 passed in 1.50s =========================
+RESTORED_IDENTICAL
+
+##### second set (mutate2.sh)
+=== M14: src/superclaude/cli/sweep/probes.py :: /^def inbox_peek/,/^def _call/ s#^            timeout=timeout,$##
+exit 1
+    failed = read(root)
+FAILED tests/sweep/test_inbox_source.py::test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline
+FAILED tests/sweep/test_inbox_source.py::test_a_complete_read_gives_the_messages_sorted_by_id_and_a_read_source
+FAILED tests/sweep/test_inbox_source.py::test_an_empty_inbox_is_a_complete_read
+FAILED tests/sweep/test_inbox_source.py::test_a_message_from_the_watcher_or_the_ask_relay_is_left_out
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[the subject-line one\nline two-the subject]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[   -\n\n  first real line \nsecond-first real line]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[--]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[subject3--expected3]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-1-runtime_unavailable-orca exited 1: runtime_unavailable]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-2--orca exited 2]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[not json-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[[]-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": false, "error": {"code": "x"}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_ffffffffffff", "messages": []}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_0123456789ab", "messages": {}}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout8-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout9-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout10-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout11-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout12-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives
+FAILED tests/sweep/test_inbox_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
+FAILED tests/sweep/test_inbox_source.py::test_the_read_never_marks_a_message_read
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_adds_the_source_and_the_rows_to_its_payload
+FAILED tests/sweep/test_inbox_source.py::test_the_sweep_module_publishes_an_unscanned_source_when_the_read_fails
+=== M15: src/superclaude/cli/sweep/inbox_source.py :: s#^SOURCE_NAME = .*#SOURCE_NAME = "zzz"#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_source_name_is_the_one_the_watcher_looks_for
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+======================== 4 failed, 167 passed in 3.64s =========================
+=== M16: src/superclaude/cli/sweep/inbox_source.py :: 0,/^    if budget.call_timeout() is None:$/ s##    if False:#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_a_spent_budget_starts_no_process
+======================== 1 failed, 170 passed in 5.12s =========================
+=== M17: src/superclaude/cli/coord_watch/target.py :: s#^    return call_timeout(ctx, wanted) < wanted$#    return False#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_a_tick_with_too_little_time_left_looks_up_nothing
+======================== 1 failed, 170 passed in 3.76s =========================
+=== M18: tests/sweep/test_inbox_source.py :: s#if "--peek" not in argv:#if False:#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_fake_mailbox_would_notice_a_consuming_read
+======================== 1 failed, 170 passed in 3.55s =========================
+=== M19: src/superclaude/cli/engine/allowlist.py :: s#^RUN_ID = .*#RUN_ID = r"run_[0-9a-f]{13}"#
+exit 1
+FAILED tests/engine/test_allowlist_inbox.py::test_the_one_template_passes
+FAILED tests/engine/test_allowlist_inbox.py::test_the_run_id_pattern_is_the_sweeps
+FAILED tests/sweep/test_inbox_source.py::test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline
+FAILED tests/sweep/test_inbox_source.py::test_a_complete_read_gives_the_messages_sorted_by_id_and_a_read_source
+FAILED tests/sweep/test_inbox_source.py::test_an_empty_inbox_is_a_complete_read
+FAILED tests/sweep/test_inbox_source.py::test_a_message_from_the_watcher_or_the_ask_relay_is_left_out
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[the subject-line one\nline two-the subject]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[   -\n\n  first real line \nsecond-first real line]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[--]
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[subject3--expected3]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-1-runtime_unavailable-orca exited 1: runtime_unavailable]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[-2--orca exited 2]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[not json-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[[]-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": false, "error": {"code": "x"}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_ffffffffffff", "messages": []}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[{"ok": true, "result": {"runId": "run_0123456789ab", "messages": {}}}-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout7-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout8-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout9-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout10-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout11-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_call_or_bad_output_is_an_unscanned_source_with_a_reason[stdout12-0--malformed]
+FAILED tests/sweep/test_inbox_source.py::test_orca_missing_from_the_machine_is_an_unscanned_source
+FAILED tests/sweep/test_inbox_source.py::test_a_slow_peek_ends_at_its_own_deadline_and_the_sweep_budget_survives
+FAILED tests/sweep/test_inbox_source.py::test_a_timeout_that_the_budget_cut_is_reported_as_the_budget
+FAILED tests/sweep/test_inbox_source.py::test_the_read_never_marks_a_message_read
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+=== M20: src/superclaude/cli/coord_watch/changes.py :: s#SOURCE_INBOX: "inbox_new"#SOURCE_INBOX: "new_row"#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/coord_watch/test_changes.py::test_pr_and_inbox_rows_skip_the_class_rule
+FAILED tests/coord_watch/test_changes.py::test_a_new_inbox_message_is_inbox_new_and_a_known_one_is_not_announced_again
+FAILED tests/coord_watch/test_changes.py::test_a_first_seed_is_not_blocked_by_a_failing_inbox_source
+======================== 4 failed, 167 passed in 3.65s =========================
+=== M21: src/superclaude/cli/coord_watch/observation.py :: s#^INBOX_SOURCE = .*#INBOX_SOURCE = "zzz"#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_source_name_is_the_one_the_watcher_looks_for
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+======================== 4 failed, 167 passed in 3.55s =========================
+=== M22: src/superclaude/cli/sweep/inbox_source.py :: s#^LINE_MAX = 120#LINE_MAX = 5000#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_each_message_is_one_line[subject3--expected3]
+======================== 1 failed, 170 passed in 3.52s =========================
+=== M23: src/superclaude/cli/sweep/probes.py :: /^def inbox_peek/,/^def _call/ s#"\[binary, \*argv\]"##; /^def inbox_peek/,/^def _call/ s#\[binary, \*argv\]#[binary, *argv, "--ack"]#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_the_one_allowed_command_is_a_peek_of_the_coordinator_run_with_a_deadline
+FAILED tests/sweep/test_inbox_source.py::test_the_read_never_marks_a_message_read
+FAILED tests/sweep/test_inbox_source.py::test_a_fake_orca_executable_is_peeked_and_the_mailbox_is_left_alone
+FAILED tests/engine/test_callsite_static.py::test_the_inbox_process_start_checks_the_peek_template_before_it_starts
+======================== 4 failed, 167 passed in 3.55s =========================
+RESTORED_IDENTICAL
+
+##### third set (mutate3.sh)
+=== M24: src/superclaude/cli/coord_watch/observation.py :: s#, (SOURCE_INBOX, INBOX_SOURCE)):#):#; s#((SOURCE_PR, PR_SOURCE)#((SOURCE_PR, PR_SOURCE),#
+exit 1
+FAILED tests/sweep/test_inbox_source.py::test_acknowledging_a_message_between_two_reads_is_not_a_change
+FAILED tests/sweep/test_inbox_source.py::test_the_own_wake_never_comes_back_as_a_new_inbox_message
+FAILED tests/sweep/test_inbox_source.py::test_a_failed_inbox_source_never_blocks_the_first_seed_or_makes_a_message_gone
+FAILED tests/coord_watch/test_changes.py::test_a_first_seed_is_not_blocked_by_a_failing_inbox_source
+FAILED tests/coord_watch/test_changes.py::test_a_complete_inbox_source_is_scanned_and_a_failed_one_is_not
+======================== 5 failed, 166 passed in 3.64s =========================
+=== M25: src/superclaude/cli/engine/allowlist.py :: s#^RUN_ID = .*#RUN_ID = r".*"#
+exit 1
+FAILED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[a bad Run id]
+FAILED tests/engine/test_allowlist_inbox.py::test_every_other_check_argv_is_rejected[a Run id with a newline]
+FAILED tests/engine/test_allowlist_inbox.py::test_the_run_id_pattern_is_the_sweeps
+FAILED tests/sweep/test_inbox_source.py::test_a_consuming_or_other_command_starts_no_process[argv4]
+======================== 4 failed, 167 passed in 3.77s =========================
+RESTORED_IDENTICAL

@@ -455,8 +455,8 @@ def record_mark_command(
 @click.option(
     "--repo",
     default=None,
-    help="owner/repo of the issue's repository (the checkout's origin); the gate honours "
-    "the row only there.",
+    help="owner/repo the checkout pushes to, as `git remote get-url --push --all origin` "
+    "names it; the gate honours the row only there.",
 )
 @click.option(
     "--revoke", is_flag=True, help="End the issue's row; give no other option."

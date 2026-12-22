@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1342
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 187 items
+
+tests/worktree_cleanup/test_save_limit.py .............................. [ 16%]
+.........                                                                [ 20%]
+tests/worktree_cleanup/test_runner.py .................................. [ 39%]
+........................................................................ [ 77%]
+..........................................                               [100%]
+
+============================= 187 passed in 1.46s ==============================
+rc=0

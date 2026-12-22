@@ -1,0 +1,55 @@
+## RED: Task 8 cli.py (no --workspace), new tests unchanged
+--- -k test_status_workspace_with_one_project_prints_one_block
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+======================= 1 failed, 53 deselected in 2.02s =======================
+exit=1
+--- -k test_status_workspace_with_many_projects_prints_a_block_each
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+======================= 1 failed, 53 deselected in 1.52s =======================
+exit=1
+--- -k test_status_workspace_writes_nothing
+E   AssertionError: assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+E    +    where <Result SystemExit(2)> = wstatus(PosixPath('/tmp/pytest-of-coder/pytest-866/test_status_workspace_writes_n0/workspaces'))
+======================= 1 failed, 53 deselected in 1.52s =======================
+exit=1
+--- -k test_status_workspace_with_no_project_is_a_fault_and_exits_nonzero
+E   assert 2 == 1
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+======================= 1 failed, 53 deselected in 1.54s =======================
+exit=1
+--- -k test_status_workspace_on_a_missing_folder_is_a_fault
+E   assert 2 == 1
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+======================= 1 failed, 53 deselected in 5.13s =======================
+exit=1
+--- -k test_status_takes_root_or_workspace_not_both
+E   assert ('--root' in "Usage: main engine status [OPTIONS]\nTry 'main engine status --help' for help.\n\nError: No such option '--workspace'.\n")
+E    +  where "Usage: main engine status [OPTIONS]\nTry 'main engine status --help' for help.\n\nError: No such option '--workspace'.\n" = <Result SystemExit(2)>.stderr
+======================= 1 failed, 53 deselected in 1.79s =======================
+exit=1
+--- -k planted
+E   AssertionError: Usage: main engine status [OPTIONS]
+E     Try 'main engine status --help' for help.
+E     
+E     Error: No such option '--workspace'.
+exit=1
+--- -k test_status_root_output_is_byte_identical_to_the_task_8_output
+======================= 1 passed, 53 deselected in 1.61s =======================
+exit=0
+## MUTATION: discovery through the default runner (planted-executable test)
+217:        roots = discover(folder)
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-873/test_status_workspace_never_ru0/ran-the-planted-orca').exists
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-873/test_status_workspace_never_ru1/ran-the-planted-orca').exists
+E   AssertionError: assert not True
+E    +  where True = exists()
+exit=1
+## GREEN: Task 9 cli.py restored
+restored-identical
+
+====================== 15 passed, 39 deselected in 5.15s =======================
+exit=0

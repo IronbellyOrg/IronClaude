@@ -1,19 +1,9 @@
+<!-- trimmed 2026-12-22 from 653 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-workflowSource2-20261220-181924/artifacts/retries/T4/prompt-1-1.md -->
 002254171132d049e830512890b8abdcdd5f6a71
 Review one task for spec compliance.
 
 Task brief: ## Task 4: Add `scripts/live-session.sh`, its tests and its two script-list entries
-
-Add `src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh` with the six verbs of design section 4.1 (`ready`, `setup`, `check`, `open`, `send`, `close`), loading `common.sh` for `usage_error` (exit 2, not a verb result) the way `run-test.sh` does, but reading its own flags in a short loop (D-005: `parse_flags` stops on any flag outside its fixed list and wants a value for every flag, so `--shell` takes none here) and printing its own `LIVE refuse <token>: <text>` line with exit 1 (`refuse` prints `REFUSE`), with a header in the shape of `build-template.sh` (usage, output lines, contract, bounds, test-only settings). Behaviour, from the design:
-- `ready --workspace --environment --head --version`: refuse `sessions_open` when the run file (below) holds a handle; read the installed commit with `coder ssh --wait yes <ws> -- sed -n 's/^git_sha=//p' /etc/aidev02/ironclaude-provenance` (stderr discarded); only when it differs or cannot be read, `coder update <ws> --template-version <version> -y`; read again until equal or the bound; then `orca worktree list --environment <name>`, and when that fails kill only the process whose command line is exactly `coder port-forward <ws> --tcp <port>:6768` (the port from the `ws://127.0.0.1:<port>` of `orca environment list` for that name), start it again with `setsid nohup` (log under `~/.local/state/rt-forward/`), and ask again until it answers or the bound. Last line `LIVE ready ...` or `LIVE not_ready why=<update_failed|commit_differs|no_environment|server_silent>`.
-- `setup --workspace --environment --file [--source] [--path-first]`: one `bash -s` on the workspace (snapshot of variables and functions; `. <source>`; the block; the save step); refuse `not_scratch` when the block ends in a folder that is not under `/tmp/`; write `<folder>.rt-env` (`declare` lines of every variable and function that changed, never `PATH`); only when the block exported a variable or `--path-first` is given, write `<folder>/.claude/settings.local.json` (`env` = the changed exported variables as literal strings, plus `PATH` with `<folder>/<path-first>` first when given); then `orca repo add --path <folder> --kind folder --environment <name>`. Last line `LIVE setup folder=<folder> env=<folder>.rt-env`.
-- `check --workspace --file [--source]`: one `bash -s` with `. <source>` then the block; prints its output, last line `LIVE check exit=<n>`.
-- `open --environment --folder --line --out [--shell]`: `orca agent launch --agent claude --worktree path:<folder> --surface terminal --prompt <line> --environment <name> --json` (handle at `.result.outcome.handle`), or with `--shell` `orca terminal create --worktree path:<folder> --command <line> ...` (handle at `.result.terminal.handle`); the handle is added to the run file `${XDG_STATE_HOME:-$HOME/.local/state}/rt-live/<environment>.handles`; then the wait; then `orca terminal read --screen` written to a temporary file and moved to `--out`.
-- `send --environment --terminal --line --out`: refuse `not_opened` when the handle is not in the run file; `orca terminal send --terminal <h> --text <line> --enter --wait-submit 20`, the wait, the screen read.
-- `close --environment --terminal`: refuse `not_opened` when the handle is not in the run file; `orca terminal close`; the handle leaves the run file; last line `LIVE closed terminal=<h>`.
-- The wait: repeat `orca terminal wait --for tui-idle --timeout-ms 600000` until satisfied (`LIVE idle`), a `blockedReason` (`LIVE blocked ... reason=<r>`), the terminal no longer running (`LIVE exited`), or the bound of 3 hours (`LIVE timeout`).
-Add `tests/skills/test_release_testing_live_session.py` with a fake `coder` (its `ssh` runs `bash -s` locally, its `update` and `port-forward` record their call) and a fake `orca` (records each call, answers from canned JSON) on `PATH`, one small test per behaviour: `ready` updates only when the commit differs and then prints `LIVE ready`; `ready` prints `LIVE not_ready why=commit_differs` when the commit never matches (bound shortened by its test-only setting); `ready` restarts a silent forward (a fake workspace name, so no real forward can match); `ready` refuses while a handle is open; `setup` writes the env file, and the settings file with the exported values and `PATH` starting with the `--path-first` folder; `setup` writes no settings file when the block exports nothing; `setup` refuses a folder outside `/tmp`; `open` calls `agent launch --agent claude ... --surface terminal` and saves the screen; `send` to a blocked session prints `LIVE blocked`; `send` refuses a handle `open` did not record. Add `live-session.sh` to the exact script list of `test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts` in `tests/skills/test_release_testing_e2e_install.py` (lines 849-857), and to the presence loop of `docs/testing/release/G01-routing-help.md` line 68 before `scripts/record.sh` (D-001), so the loop still ends `scripts/record.sh scripts/build-template.sh`, which `test_the_g01_presence_loop_lists_the_script_after_record_sh_and_keeps_its_expected_result` (`tests/skills/test_release_testing_build_template.py:1770`) asserts.
-
-Acceptance criteria:
+[trimmed: 12 lines copied from .dev/tasks/done/TASK-WF-workflowSource2-20261220-181924/TASK-WF-workflowSource2-20261220-181924.md (lines 63-74)]
 - T4.AC1: `uv run pytest tests/skills/test_release_testing_live_session.py tests/skills/test_release_testing_e2e_install.py tests/skills/test_release_testing_build_template.py tests/skills/test_release_testing_promote.py -q` passes (evidence `./artifacts/t4-tests.log`); every verb ends with one `LIVE` line, and a failed or refused verb exits non-zero.
 - T4.AC2: `grep -n 'claude -p\|--print\|surface chat' src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh` prints nothing; the only `orca terminal create` call is behind `--shell`; `grep -nw 'integration\|master\|main' src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh` prints nothing.
 - T4.AC3: The script holds no default workspace, environment or repository name (the caller passes them) and reads no secret.
@@ -35,31 +25,8 @@ Global constraints: ## Constraints
 - Not edited: `scripts/record.sh` (its group capture `C?` keeps working with one row per group), `human_rows` and the `human` Runner (design section 6), `docs/designs/sc-release-testing.md`.
 
 Start sha: 002254171132d049e830512890b8abdcdd5f6a71
-Diff against the start snapshot: diff --git a/docs/testing/release/G01-routing-help.md b/docs/testing/release/G01-routing-help.md
-index 74acf58ea..92c225a3e 100644
---- a/docs/testing/release/G01-routing-help.md
-+++ b/docs/testing/release/G01-routing-help.md
-@@ -65,7 +65,7 @@ B=~/.claude/skills/sc-release-testing-protocol
- test -f "$B/SKILL.md"; echo "exit=$?"
- sed -n '1,4p' "$B/SKILL.md" | grep -c '^name: sc:release-testing-protocol'
- grep -c 'Skill sc:release-testing-protocol' ~/.claude/commands/sc/release-testing.md
--for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/preflight.sh scripts/promote.sh scripts/file-tests.sh scripts/run-test.sh scripts/record.sh scripts/build-template.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
-+for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/preflight.sh scripts/promote.sh scripts/file-tests.sh scripts/run-test.sh scripts/live-session.sh scripts/record.sh scripts/build-template.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
- ```
- 
- **Expected result:** `exit=0`, then `1`, then `1`, then `files done` with no `missing` line before it.
-diff --git a/tests/skills/test_release_testing_e2e_install.py b/tests/skills/test_release_testing_e2e_install.py
-index faf520991..5dc5fcf53 100644
---- a/tests/skills/test_release_testing_e2e_install.py
-+++ b/tests/skills/test_release_testing_e2e_install.py
-@@ -850,6 +850,7 @@ def test_the_installed_skill_folder_holds_common_sh_next_to_the_scripts(
-         "build-template.sh",
-         "common.sh",
-         "file-tests.sh",
-+        "live-session.sh",
-         "preflight.sh",
-         "promote.sh",
-         "record.sh",
+Diff against the start snapshot: [trimmed: 13 lines copied from .dev/tasks/done/TASK-WF-workflowSource2-20261220-181924/artifacts/retries/T4/attempt-2.diff (lines 1-13)]
+[trimmed: 12 lines copied from .dev/tasks/done/TASK-WF-workflowSource2-20261220-181924/artifacts/retries/T4/attempt-2.diff (lines 253-264)]
 diff --git a/src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh b/src/superclaude/skills/sc-release-testing-protocol/scripts/live-session.sh
 new file mode 100755
 index 000000000..0e0535107
@@ -631,23 +598,4 @@ Delta diff from the previous reviewed tree (empty on the first review):
 Earlier blocking findings of this start (empty on the first review): 
 Saved-probe re-check hit locations (may be empty): 
 
-Do not trust the implementer's report.
-
-First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
-
-For every finding answer four questions, each yes or no:
-1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
-2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
-3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
-4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
-
-Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
-
-Write one line per finding:
-F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
-Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
-
-Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
-
-You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
-The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.
+[trimmed: 20 lines copied from src/superclaude/skills/sc-implement-protocol/refs/qa.md (lines 332-351)]

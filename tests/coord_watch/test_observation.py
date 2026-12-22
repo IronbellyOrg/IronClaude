@@ -7,6 +7,7 @@ pins that shape against the real sweep.
 from __future__ import annotations
 
 import copy
+import json
 
 import pytest
 
@@ -36,6 +37,8 @@ from superclaude.cli.sweep.models import (
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
 )
+
+from .dry_seed import dry_seed
 
 RUN = "run_aaaaaaaaaaaa"
 T0 = "2026-12-14T10:00:00Z"
@@ -587,6 +590,140 @@ def test_the_local_gone_reason_equals_the_sweeps_constant():
     assert observation.WORKTREE_GONE_REASON == probes.WORKTREE_GONE_REASON == GONE
 
 
+# --- settled rows that the payload proves ended (issue 1347, stage 2, Task 3) -----------------------------
+#
+# A settled row in a fully read Run worker list is an ended worker: its contract note and any contract
+# gap are waived, except the reasons that always block. The row is ``waived``, never ``cleaned``.
+
+
+def list_read():
+    """The Run worker-list source, read without a gap."""
+    return source(f"orca worker-list {RUN}")
+
+
+def waived_payload(tmp_path, *, cls="finished", result=None, readable=False, extra=()):
+    """One settled row in a fully read worker list; its contract is unreadable unless ``readable``."""
+    notes = [] if readable else [NOTE_CONTRACT_UNREADABLE]
+    gap = [] if readable else [source("contract d1", "contract not readable")]
+    rows = [settled("orca:d1", cls=cls, result=result, notes=notes)]
+    return payload(tmp_path, rows=rows, sources=[list_read(), *gap, *extra])
+
+
+def test_a_waived_row_is_read_waived_and_not_cleaned(tmp_path):
+    obs = observe(waived_payload(tmp_path), tmp_path)
+
+    built = obs.rows["orca:d1"]
+    assert (built.unread, built.waived, built.cleaned) == (False, True, False)
+    assert obs.complete is True
+    assert "waived" not in built.fields()
+    assert "waived" not in observation.FINGERPRINT_FIELDS
+
+
+def test_a_waived_row_compares_normally(tmp_path):
+    record = fold(None, observe(waived_payload(tmp_path), tmp_path).rows["orca:d1"], T0)
+
+    # the class moves: a cleaned row (class, rule and result ignored) would report nothing here
+    moved = observe(waived_payload(tmp_path, cls="working"), tmp_path).rows["orca:d1"]
+    assert moved.waived is True and diff_fields(record, moved) == ["class"]
+    # the contract becomes readable later: the result is a real change, not hidden
+    readable = observe(
+        waived_payload(tmp_path, result="succeeded", readable=True), tmp_path
+    ).rows["orca:d1"]
+    assert diff_fields(record, readable) == ["result"]
+
+
+def test_without_a_read_worker_list_nothing_is_proved_ended(tmp_path):
+    for sources in (
+        [
+            source("contract d1", "contract not readable")
+        ],  # no worker-list source at all
+        [
+            source(f"orca worker-list {RUN} page 2", "list cut"),  # a gap in the list
+            source("contract d1", "contract not readable"),
+        ],
+    ):
+        rows = [settled("orca:d1", notes=[NOTE_CONTRACT_UNREADABLE])]
+
+        obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+        assert unread_ids(obs) == ["orca:d1"] and obs.complete is False
+
+
+@pytest.mark.parametrize(
+    "blocker",
+    [
+        source("contract d1", "outside root"),
+        source("contract d1", "kept copy refused: hash mismatch"),
+        source("contract d1", "time budget reached (90 s)"),
+        source("orca worker-show d1", f"{SHOW_CAP_REASON} (3 of 9)"),
+    ],
+)
+def test_a_blocking_reason_keeps_an_ended_row_unread(tmp_path, blocker):
+    obs = observe(waived_payload(tmp_path, extra=[blocker]), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d1"] and obs.complete is False
+    assert obs.rows["orca:d1"].waived is False
+
+
+def test_a_transcript_gap_keeps_an_ended_transcript_row_unread(tmp_path):
+    rows = [settled("orca:d1"), row("transcript:s1")]
+    sources = [list_read(), source("transcript /x/y.jsonl", "not readable")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert unread_ids(obs) == ["transcript:s1"] and obs.complete is False
+
+
+def test_the_local_blocker_texts_equal_the_sweeps_constants():
+    assert observation.KEPT_REFUSED_PREFIX == probes.KEPT_REFUSED
+
+
+def host_shaped_latest(tmp_path, *, list_gap=False):
+    """The 2026-12-15 shape: 14 old finished workers, 9 with an unreadable contract, 5 with the exit note."""
+    rows = [
+        settled(f"orca:c{n}", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE])
+        for n in range(9)
+    ]
+    rows += [
+        settled(f"orca:e{n}", cls="finished", notes=[NOTE_EXITED_UNREADABLE])
+        for n in range(5)
+    ]
+    sources = (
+        [list_read()] if not list_gap else [source(f"orca worker-list {RUN}", "cut")]
+    )
+    sources += [source(f"contract c{n}", "contract not readable") for n in range(9)]
+    sources += [source("git status /wt/large", "worktree not readable")]
+    scratch = tmp_path / "scratch"
+    scratch.mkdir(exist_ok=True)
+    latest = scratch / "cron-latest.json"
+    latest.write_text(json.dumps(payload(tmp_path, rows=rows, sources=sources)))
+    return latest
+
+
+def test_the_dry_seed_of_a_host_shaped_latest_json_ends_seeded(tmp_path):
+    latest = host_shaped_latest(tmp_path)
+    before = latest.read_bytes()
+    work = tmp_path / "dry"
+    work.mkdir()
+
+    done = dry_seed(latest, work)
+
+    assert (done.seeded, done.reason, done.unread, done.rows) == (True, "", (), 14)
+    assert latest.read_bytes() == before  # the original is never touched
+    assert sorted(p.name for p in work.iterdir()) == [
+        "latest.json"
+    ]  # nor is anything else written
+
+
+def test_the_dry_seed_of_the_same_shape_with_a_worker_list_gap_is_not_seeded(tmp_path):
+    work = tmp_path / "dry"
+    work.mkdir()
+
+    done = dry_seed(host_shaped_latest(tmp_path, list_gap=True), work)
+
+    assert done.seeded is False and len(done.unread) == 9
+
+
 # --- terminal-ask rows (section 6.4) --------------------------------------------------------------------
 
 
@@ -841,3 +978,49 @@ def test_a_settled_row_with_a_readable_contract_and_the_exit_note_is_read_not_cl
     assert obs.rows["orca:d1"].cleaned is False
     assert unread_ids(obs) == []
     assert obs.complete is True
+
+
+# --- the sources scanned complete (issue 1347, stage 2, Task 4) -------------------------------------
+
+
+def test_observe_names_the_sources_scanned_complete(tmp_path):
+    rows = [row("orca:d1")]
+
+    plain = observe(payload(tmp_path, rows=rows), tmp_path)
+    both = observe(
+        payload(
+            tmp_path, rows=rows, sources=[source("gh pr list"), source("orca inbox")]
+        ),
+        tmp_path,
+    )
+    pr_failed = observe(
+        payload(
+            tmp_path,
+            rows=rows,
+            sources=[source("gh pr list", "gh failed"), source("orca inbox")],
+        ),
+        tmp_path,
+    )
+
+    assert plain.scanned_sources == {
+        "workers"
+    }  # no pr or inbox source: nothing scanned
+    assert both.scanned_sources == {"workers", "pr", "inbox"}
+    assert pr_failed.scanned_sources == {"workers", "inbox"}
+    assert pr_failed.complete is True  # a failing pr source never blocks the first seed
+
+
+def test_an_incomplete_workers_scan_leaves_workers_out_of_the_scanned_sources(
+    tmp_path,
+):
+    obs = observe(
+        payload(
+            tmp_path,
+            rows=[row("orca:d1", notes=[NOTE_ORCA_NOT_OBSERVED])],
+            sources=[source("gh pr list")],
+        ),
+        tmp_path,
+    )
+
+    assert obs.complete is False
+    assert obs.scanned_sources == {"pr"}

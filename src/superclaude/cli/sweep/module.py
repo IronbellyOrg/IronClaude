@@ -28,7 +28,12 @@ from typing import Any
 
 import click
 
-from superclaude.cli.engine.allowlist import Policy
+from superclaude.cli.engine.allowlist import (
+    GH_PR_LIST,
+    ORCA_INBOX_PEEK,
+    Policy,
+    check_gh,
+)
 from superclaude.cli.engine.contract import (
     Allowlist,
     ModuleContext,
@@ -36,7 +41,7 @@ from superclaude.cli.engine.contract import (
     ModuleSpec,
 )
 
-from . import commands, contract, probes
+from . import commands, contract, inbox_source, pr_source, probes
 from .models import SweepContext
 
 REASON_SCOPE = "scope_unknown"
@@ -274,6 +279,19 @@ class SweepModule:
         )
         sweep_ctx, budget = commands._build_context(now, span, checkout, scope, runs, guess_terminal=False)  # fmt: skip
         collected, sweep_ctx = collect_step(sweep_ctx, budget, checkout)
+        # the open pull request source (issue 1347, stage 2); it never raises, and a failed read is an
+        # unscanned source row, so it cannot fail the tick or block the first seed
+        pulls, source = pr_source.read(checkout, budget)
+        collected = dataclasses.replace(
+            collected, sources=(*collected.sources, source), pull_requests=pulls
+        )
+        # the coordinator inbox source (issue 1347, stage 2, Task 12): the same rules, and a peek only
+        inbox, inbox_source_row = inbox_source.read(ctx, budget)
+        collected = dataclasses.replace(
+            collected,
+            sources=(*collected.sources, inbox_source_row),
+            inbox=inbox,
+        )
         return Gathered(collected, sweep_ctx, output_dir, checkout, now)
 
     def ingest(self, raw: Gathered, ctx: ModuleContext) -> Gathered:
@@ -391,5 +409,11 @@ SPEC = ModuleSpec(
     trigger="engine-tick",
     cadence_s=300.0,
     timeout_s=100.0,
-    allowlist=Allowlist(orca=probes.ALLOWED_ORCA, git=probes.ALLOWED_GIT),
+    allowlist=Allowlist(
+        # the sweep's own twelve reads, then the one peek of ``inbox_source`` (never a consuming read)
+        orca=(*probes.ALLOWED_ORCA, *ORCA_INBOX_PEEK.templates),
+        git=probes.ALLOWED_GIT,
+        gh=GH_PR_LIST.templates,  # the one open pull request read of ``pr_source``
+        check_gh=check_gh,
+    ),
 )

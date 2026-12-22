@@ -17,7 +17,9 @@ With ``--group`` (the records of the judge's group, written by
 ruling about any other issue is refused, so a crafted issue cannot steer a
 dependency write to an unrelated issue and no flagged issue goes unjudged. Every
 line of ``## Dependencies`` must name an issue that has a completed ruling of the
-same kind (Blocks or Blocked by) in the rulings table. With ``--description`` every
+same kind (Blocks or Blocked by) in the rulings table, and a ``comment on #<M> instead``
+line of ``## Recommendation`` must name an issue that the same reply rules Overlap
+(issue 1051). With ``--description`` every
 quote about the new description must occur in it, and every quote about an existing
 issue must occur in that issue's title or body in the group records (compared
 without case and with the whitespace collapsed), so a fabricated quote is refused.
@@ -44,6 +46,7 @@ MAX_QUOTE = 200
 MAX_WHY = 400
 MAX_CHARS = 30000
 DEPENDENCY_RE = re.compile(r"(Blocked by|Blocks) #(\d+)(?::.*)?")
+COMMENT_RE = re.compile(r"comment on #(\d+) instead")
 
 
 def _scan_kinds(text: str) -> list[str]:
@@ -120,15 +123,20 @@ def problems_of(
     ruled_numbers: set[int] = set()
     kind_of: dict[int, str] = {}
     dependencies: list[tuple[int, str, int]] = []
+    comments: list[tuple[int, int]] = []  # (line, target)
     completed = 0
     in_rulings = table_first
     in_dependencies = False
+    in_recommendation = False
     for number, line in enumerate(lines, start=1):
         stripped = line.strip()
         if stripped in SECTIONS:
             in_rulings = stripped == "## Rulings"
             in_dependencies = stripped == "## Dependencies"
+            in_recommendation = stripped == "## Recommendation"
             continue
+        if stripped.startswith("#"):
+            in_recommendation = False  # the merge also ends the section at any '#' line
         if in_dependencies and stripped and not stripped.startswith("<!--"):
             entry = stripped.removeprefix("- ").strip("`").strip()
             match = DEPENDENCY_RE.fullmatch(entry)
@@ -141,6 +149,11 @@ def problems_of(
                 )
             elif match:
                 dependencies.append((number, match[1], int(match[2])))
+        if in_recommendation and stripped and not stripped.startswith("<!--"):
+            # same normalisation as _line_text of merge_related_issues.py
+            comment = COMMENT_RE.match(stripped.removeprefix("- ").strip("`* ").strip())
+            if comment:
+                comments.append((number, int(comment[1])))
         if not (in_rulings and stripped.startswith("|")):
             continue
         cells = _cells(stripped)
@@ -199,6 +212,14 @@ def problems_of(
                 (
                     number,
                     f"the dependency has no completed {kind} ruling for that issue",
+                )
+            )
+    for number, target in comments:
+        if kind_of.get(target) != "Overlap":
+            found.append(
+                (
+                    number,
+                    "the comment recommendation has no completed Overlap ruling for that issue",
                 )
             )
     if completed and members is not None:

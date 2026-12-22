@@ -1,0 +1,16 @@
+# trimmed 2026-12-22 from 43463 lines; the full run is in the review history of PR 1586
+Running tests...
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1051/.venv/bin/python
+cachedir: .pytest_cache
+SuperClaude: 6.5.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1051
+configfile: pyproject.toml
+testpaths: tests
+plugins: superclaude-6.5.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collecting ... collected 43366 items / 1 skipped
+
+==== 43270 passed, 89 skipped, 8 xfailed, 9 warnings in 2888.83s (0:48:08) =====
+make-test-exit=0

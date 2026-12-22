@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 317 lines; full copy: git show e133ffb4513b:.dev/tasks/archive/TASK-WF-remediationSourc-20261218-202752/artifacts/reflect-pre/reviewer-briefs/reviewer-1.md -->
 # Reviewer 1 brief (analyzer)
 
 Spec: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/source.md. Plan: .dev/tasks/to-do/TASK-WF-remediationSourc-20261218-202752/TASK-WF-remediationSourc-20261218-202752.md. Mode: UC-1 pre-execution review of a plan; nothing has been implemented. Lens, analyzer: find where the plan's described mechanism would not do what the spec requires. Test each task's described code change against the real source in the hunks (and the rest of the files named in the plan): wrong line anchors, wrong helper names, call paths that bypass the new check, states the plan does not handle.
@@ -46,140 +47,11 @@ F6 (Note, from the calibrator) A merged-away later copy that was already stored 
 codegraph run state: index_state=fresh checked_at=2026-12-18T19:45:39Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1452 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1452
 
 ### src/superclaude/cli/asks/relay.py:471-514
-
-```python
-        "failed": [],
-        "skipped": [],
-        "deferred": [],
-    }
-    payload, complete, reason = _scan(sweep, ledger_file, now, run_id)
-    if payload is None:
-        summary["reason"] = reason
-        return summary
-    summary["scan"] = "complete" if complete else "coverage-unknown"
-    if complete:
-        summary["last_scan_recorded"] = run_ledger.record_scan(run_ledger_file, now)
-    else:
-        # Issue 1142: say how many rows made the scan unknown, so a failed pass explains itself.
-        coverage = payload.get("ask_coverage")
-        rows = coverage.get("unknown_rows") if isinstance(coverage, dict) else None
-        if isinstance(rows, list):
-            summary["unknown_rows"] = len(rows)
-    run_id = run_id or single_run(payload)
-    for row in store.pending_relays(ledger_file, now, run_id):
-        ask_id = row["ask_id"]
-        if run_id is None:
-            summary["failed"].append(
-                {"ask_id": ask_id, "reason": "no single Run to send to"}
-            )
-            continue
-        if ready is not None and not ready():
-            summary["deferred"].append(ask_id)  # no time for a send: it stays pending
-            continue
-        if not store.begin_relay(ledger_file, ask_id, now):
-            summary["skipped"].append(
-                ask_id
-            )  # another pass holds it, or it is delivered
-            continue
-        stored = store.read_store(ledger_file)["asks"][ask_id]
-        ok, receipt = sender(
-            run_id,
-            SUBJECT,
-            format_body(stored, decision_ingest.asked_code(stored, sources)),
-        )
-        store.finish_relay(ledger_file, ask_id, now, ok, receipt)
-        (summary["relayed"] if ok else summary["failed"]).append(
-            ask_id if ok else {"ask_id": ask_id, "reason": "the send was not accepted"}
-        )
-    return summary
-```
-
+[trimmed: 48 lines copied from .dev/tasks/archive/TASK-WF-remediationSourc-20261218-194539/artifacts/reflect-pre/reviewer-briefs/reviewer-1.md lines 53-100]
 ### src/superclaude/cli/asks/store.py:215-243
-
-```python
-            if row.get("payload_hash") != digest:
-                row["conflict"] = True  # quarantined: never sent again
-            if row.get("resolution") != "pending":
-                row["resolution"] = "pending"
-                row.pop("resolved_at", None)
-        if coverage_complete:
-            for ask_id, row in rows.items():
-                in_scope = row.get("run_id") in (None, run_id)
-                key = row.get("project_key")
-                in_view = (
-                    scanned_keys is None
-                    or not isinstance(key, str)
-                    or key in scanned_keys
-                )
-                if (
-                    ask_id not in seen
-                    and in_scope
-                    and in_view
-                    and row.get("resolution") == "pending"
-                ):
-                    row["resolved_at"] = stamp
-                    if _excluded(ask_id, row, excluded):
-                        row["resolution"] = "coverage_excluded"
-                        closed_excluded.append(ask_id)
-                    else:
-                        row["resolution"] = "reply_observed"
-                        resolved.append(ask_id)
-        write_atomic(path, data)
-    return {"new": new, "resolved": resolved, "excluded": closed_excluded}
-```
-
+[trimmed: 33 lines copied from .dev/tasks/archive/TASK-WF-remediationSourc-20261218-194539/artifacts/reflect-pre/reviewer-briefs/reviewer-1.md lines 102-134]
 ### src/superclaude/cli/asks/decision_ingest.py:1053-1099
-
-```python
-        events: list[dict[str, Any]] = []
-        built: list[tuple[Any, dict, dict, dict]] = []
-        for ask in _all_asks(usable, session):
-            payload, view = _build(ask, usable, session)
-            ask_id = payload["ask_id"]
-            held = state.rows.get(ask_id)
-            code = held.code if held is not None else short_code(ask_id, state.taken)
-            asked = _asked(payload, code, source, state.run, state.stamp)
-            if held is None:
-                state.taken.add(code)
-                events.append(asked)
-            elif held.payload_hash != view["payload_hash"]:
-                refused = {**asked, "v": RECORD_VERSION, "by": BY}
-                conflict = _flag(
-                    "payload_conflict",
-                    ask_id,
-                    asked["payload_hash"],
-                    state.stamp,
-                    refused,
-                )
-                events.append(conflict)
-                continue  # a conflicting ask is not settled either: it stays as it was
-            built.append((ask, payload, view, asked))
-            if source is None:
-                ref = ask_id.split(":", 2)[-1]
-                events.append(_flag("unresolved_worktree", ask_id, ref, state.stamp))
-        views = [*pending, *(view for _, _, view, _ in built)]
-        settled, waiting = _settle(
-            usable, views, session=session, transcript=key, at=state.stamp
-        )
-        events += settled
-
-        if not self._write(dest, events, state, out):
-            out.behind = True  # the cursor stays: the next tick reads these bytes again
-            return
-        results = {
-            b.get("tool_use_id")
-            for r in usable
-            if r["type"] == "user"
-            for b in _blocks(r)
-            if b.get("type") == "tool_result"
-        }
-        out.asks += [
-            ForwardAsk(asked, _settled_by(ask, usable)) for ask, _, _, asked in built
-        ]
-        out.answers += [e for e in settled if e["event"] == "answered"]
-        out.flags += [e for e in events if e["event"] == "flagged"]
-```
-
+[trimmed: 51 lines copied from .dev/tasks/archive/TASK-WF-remediationSourc-20261218-194539/artifacts/reflect-pre/reviewer-briefs/reviewer-1.md lines 136-186]
 ### src/superclaude/cli/sweep/asks.py:696-732
 
 ```python

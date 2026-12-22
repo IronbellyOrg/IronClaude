@@ -1886,26 +1886,44 @@ def _valid_publish_row(row, issue):
 
 
 def _origin_repository(root):
-    """The canonical ``owner/repo`` of the checkout's origin, or ``None`` when it cannot be read.
+    """The canonical ``owner/repo`` the checkout's origin sends a push to, or ``None``.
 
-    The same reduction as the ``REPO`` line of ``/sc:pr-submit`` Wave 0: strip ``ssh://host/``,
-    ``git@host:``, ``http(s)://host/`` and a trailing ``.git``.
+    Reads every push address (``remote get-url --push --all origin``: the push addresses when
+    any is set, else the fetch addresses, with ``insteadOf`` and ``pushInsteadOf`` already
+    applied) and reduces each line by itself, as the ``REPO`` line of ``/sc:pr-submit`` Wave 0
+    does: strip ``ssh://host/``, ``git@host:``, ``http(s)://host/`` and a trailing ``.git``.
+    Fails closed: no address, one unreadable address, or addresses that name different
+    repositories give ``None``.
     """
     try:
-        url = _git(root, "remote", "get-url", "origin").strip()
+        output = _git(root, "remote", "get-url", "--push", "--all", "origin")
     except RemediateError:
         return None
-    for pattern in (r"^ssh://[^/]+/", r"^git@[^:]+:", r"^https?://[^/]+/", r"\.git$"):
-        url = re.sub(pattern, "", url)
-    return url if _publish_match(_PUBLISH_REPOSITORY, url) else None
+    identities = set()
+    for line in output.splitlines():
+        url = line.strip()
+        if not url:
+            continue
+        for pattern in (
+            r"^ssh://[^/]+/",
+            r"^git@[^:]+:",
+            r"^https?://[^/]+/",
+            r"\.git$",
+        ):
+            url = re.sub(pattern, "", url)
+        if not _publish_match(_PUBLISH_REPOSITORY, url):
+            return None
+        identities.add(url)
+    return identities.pop() if len(identities) == 1 else None
 
 
 def _gate_record(root, store, issue, refusals):
     """(row, reason): the owner's publish-ok row when it may lift ``refusals``, else why not.
 
     Read with the standard library only. The row lifts a refusal only while it is
-    ``recorded``, names this issue, names the repository of this checkout's origin (the store
-    is global to the machine), its head equals the checkout's HEAD, it lists every refused
+    ``recorded``, names this issue, names the repository this checkout pushes to (every push
+    address of origin, not its fetch address; the store is global to the machine), its head
+    equals the checkout's HEAD, it lists every refused
     package id, and every refusal is a failed review (E-PLAN-REVIEW-FAIL): a contract-shape
     refusal (E-PLAN-CONTRACT) is never lifted by a record. A row with no repository field is
     malformed and lifts nothing.
@@ -1929,12 +1947,13 @@ def _gate_record(root, store, issue, refusals):
     if origin is None:
         return (
             None,
-            "the repository of origin cannot be read, so the record is not bound",
+            "the push addresses of origin cannot be read or name different "
+            "repositories, so the record is not bound",
         )
     if origin != row["repository"]:
         return None, (
             f"the publish-ok record is for repository {row['repository']}, "
-            f"this checkout's origin is {origin}"
+            f"this checkout pushes to {origin}"
         )
     if _git(root, "rev-parse", "HEAD").strip() != row["head"]:
         return None, "the publish-ok record head does not match HEAD (the head moved)"

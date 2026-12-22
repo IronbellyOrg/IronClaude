@@ -1,0 +1,3 @@
+2c5d3717f23a29d5877f503df9fce5d83e89bd2a
+A1 r1-1 F1.1 note src/superclaude/cli/coord_watch/changes.py:355-359 ac=scope n,n,n,n a worker row first seen in a terminal ask and leaving it as working or could not determine announces new_row at once on leaving the ask, bypassing the class rule and the grace hold; the task keeps the freeze and leaves the exit rule alone, so a later task may decide.
+A1 r1-1 F1.2 note src/superclaude/cli/coord_watch/changes.py:351 ac=scope n,n,n,n the joined_at stamp is also written for silently joined working, idle and fenced worker rows, not only late-source rows; harmless (out of FINGERPRINT_FIELDS, dropped by fold on the next change) and it makes those rows eligible for the accepted-resend carry-over.

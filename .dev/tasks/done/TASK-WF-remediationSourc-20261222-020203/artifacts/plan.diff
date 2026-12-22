@@ -1,0 +1,36 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-012522
++slug: TASK-WF-remediationSourc-20261222-020203
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -31,7 +31,7 @@
+ In `src/superclaude/cli/reflect/commands.py`, in the `run` command, the `except Exception as exc:` handler of the crash-durability wrap (the block after `result = ReflectRunner(config).run()`) builds the blocked `runner-error` sidecar, writes it inside a `try/except OSError`, and ends with a bare `raise`. After that sidecar `try/except OSError` and before the bare `raise`, add a branch that applies when `isinstance(exc, (TransportEnvError, ModelPoolTooSmallError))`: print one line to stderr with `click.echo(..., err=True)` in the existing style `reflect: blocked (runner-error): <exception text>` (the text of both classes lists environment variable names or pool counts only), write the `.reflect-exitcode` sentinel with `_write_exit_sentinel(config.output_dir, blocked.verdict.exit_code)` only when `not (config.dry_run or config.print_command)` (the same condition the normal path uses), and call `sys.exit(blocked.verdict.exit_code)`. Import the two classes lazily inside the handler next to the existing lazy imports (`TransportEnvError` from `superclaude.cli.swarm.transports.openai_compat`, `ModelPoolTooSmallError` from `superclaude.cli.swarm.commands`). Leave the bare `raise` in place for every other exception.
+ 
+ Acceptance criteria:
+-- With the T2 proxy variables unset, `superclaude reflect run <tasklist> --output <dir>` exits with code 2 (the value of `Verdict.BLOCKED.exit_code`), prints a first stderr line that starts with `reflect: blocked (runner-error)` and names the missing variables, and prints no Python traceback.
++- With the T2 proxy variables unset and `claude` on PATH (or a stub `claude` there, as the v6.4.0 test guide does), `superclaude reflect run <tasklist> --output <dir>` exits with code 2 (the value of `Verdict.BLOCKED.exit_code`), prints a first stderr line that starts with `reflect: blocked (runner-error)` and names the missing variables, and prints no Python traceback.
+ - `<dir>/wrapper-result.yaml` is still written before the exit with `verdict: blocked`, `reason: runner-error` and the variable names in `error_detail`, byte-for-byte as before the change.
+ - `<dir>/.reflect-exitcode` contains `2` after such a run, and is not written under `--dry-run` or `--print-command`.
+ - A `RuntimeError` raised by `ReflectRunner.run` (and any other exception that is neither expected class) still propagates: `uv run pytest tests/cli/reflect/test_cli_smoke.py::test_runner_crash_writes_blocked_runner_error_sidecar -q` passes unchanged.
+@@ -60,13 +60,13 @@
+ Covers: REQ-564001
+ Depends on: Task 1
+ 
+-In `tests/cli/reflect/test_cli_smoke.py`, add a test that does not patch `ReflectRunner.run`: with `monkeypatch.delenv(name, raising=False)` for `T2ProxyUrl`, `T2ProxyKey` and `T2Model01` to `T2Model09`, and with the existing `patch_git` fixture (so `resolve_config` succeeds), invoke `reflect_group` with `["run", str(temp_tasklist), "--output", str(out_dir)]` at the default depth and transport. This reaches the real eager environment check (`run_tier2_ensemble` in `src/superclaude/cli/reflect/ensemble.py` through `read_env_for_pool`). Add a variant in the same test module where `T2ProxyKey` is set to the marker value `not-a-real-key-marker` while the URL and models stay unset, to prove that values never appear in output.
++In `tests/cli/reflect/test_cli_smoke.py`, add a test that does not patch `ReflectRunner.run` or `ClaudeProcess`: with `monkeypatch.delenv(name, raising=False)` for `T2ProxyUrl`, `T2ProxyKey` and `T2Model01` to `T2Model09`, and with the existing `patch_git` and `patch_runner_env` fixtures (so `resolve_config` succeeds and the `claude` preflight passes; the variant below uses both too), invoke `reflect_group` with `["run", str(temp_tasklist), "--output", str(out_dir)]` at the default depth and transport. This reaches the real eager environment check (`run_tier2_ensemble` in `src/superclaude/cli/reflect/ensemble.py` through `read_env_for_pool`). Add a variant in the same test module where `T2ProxyKey` is set to the marker value `not-a-real-key-marker` while the URL and models stay unset, to prove that values never appear in output.
+ 
+ Acceptance criteria:
+ - The environment-driven test asserts `result.exit_code == 2`, a sidecar with `verdict == "blocked"` and `reason == "runner-error"`, and that `error_detail` names `T2ProxyUrl` and `T2ProxyKey`; it needs no credentials and makes no model call.
+ - The marker variant asserts that the string `not-a-real-key-marker` appears in none of the invoke output, `wrapper-result.yaml` or `.reflect-exitcode`.
+ - Missing configuration is still rejected: in both tests the exit code is never 0, and the test fails on the pre-change code (exit code 1 with `TransportEnvError` in `result.exception`).
+-- `uv run pytest tests/cli/reflect -q` passes, including `tests/cli/reflect/test_docs_cli_parity.py`, and `make lint` passes with no new findings in the edited Python files.
++- `uv run pytest tests/cli/reflect -q` passes on a machine with no `claude` on PATH (as on the CI `test` job), including `tests/cli/reflect/test_docs_cli_parity.py`, and `make lint` passes with no new findings in the edited Python files.
+ 
+ ## Phase 4: Reconcile the test guides
+ 

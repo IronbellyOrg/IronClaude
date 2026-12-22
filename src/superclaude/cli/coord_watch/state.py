@@ -20,8 +20,10 @@ from typing import Any
 from superclaude.cli.engine.state import write_atomic
 
 from .changes import DetectorState
+from .observation import SOURCE_WORKERS
 
 STATE_NAME = "watch.json"
+LEGACY_MARKER = "before-source-markers"  # the ``workers`` stamp given to a file saved without ``sources``
 SCHEMA_VERSION = 1
 MAX_BYTES = 8 * 1024 * 1024  # a larger file is invalid, never read whole
 INVALID_PREFIX = f"{STATE_NAME}.invalid-"
@@ -46,6 +48,8 @@ class WatchState:
     pending: dict[str, Any] | None = None
     obligations: list[dict[str, Any]] = field(default_factory=list)
     send_refusals: int = 0
+    # source key to the observed_at of its first complete read (``changes.DetectorState.sources``)
+    sources: dict[str, str] = field(default_factory=dict)
 
     def detector(self) -> DetectorState:
         return DetectorState(
@@ -55,6 +59,7 @@ class WatchState:
             consecutive_unreadable=self.consecutive_unreadable,
             degraded=self.degraded,
             seeded=self.seeded,
+            sources=self.sources,
         )
 
     def with_detector(self, detector: DetectorState) -> WatchState:
@@ -66,6 +71,7 @@ class WatchState:
             consecutive_unreadable=detector.consecutive_unreadable,
             degraded=detector.degraded,
             seeded=detector.seeded,
+            sources=detector.sources,
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -171,7 +177,22 @@ def _from_json(data: object) -> WatchState | None:
         return None
     if not _candidates_ok(data["candidates"]):
         return None
-    return WatchState(**{k: data[k] for k in _TYPES}, pending=pending)
+    # ``sources`` is not in ``_TYPES``: a file of an earlier run lacks it and is still valid
+    if "sources" in data:
+        sources = data["sources"]
+        if not isinstance(sources, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in sources.items()
+        ):
+            return None
+    elif data["seeded"]:
+        # an old seeded file: its worker rows were all read at the seed, so a worker row that is new
+        # after the load is announced; the pr and inbox sources get a marker only on their first read
+        sources = {SOURCE_WORKERS: LEGACY_MARKER}
+    else:
+        sources = {}
+    return WatchState(
+        **{k: data[k] for k in _TYPES}, pending=pending, sources=dict(sources)
+    )
 
 
 def _siblings(state_dir: Path, prefix: str) -> list[str]:

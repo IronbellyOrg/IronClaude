@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 423 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/retries/T14/prompt-1-1.md -->
 b91b4aec1f88b02b9633dbff736fac15e0416836
 Review one task for spec compliance.
 
@@ -55,108 +56,8 @@ index 000000000..497dec6c3
 +- Interactive v0: the eval runs v0 fresh and tool-free on pasted context, while interactive v0 gathers its own (FR-A-019).
 +
 +**Too small to call:** any per-arm rate difference under about 0.20 (3 cases of 15); any `b`, `w`, `e` rate when the repeat's differing count is below 10 (counts only, FR-A-073); any paired difference whose discordant cases split less lopsidedly than the thresholds above. At n = 15 a paired comparison needs at least 6 discordant cases to reach p below 0.05 at all; the least lopsided split that does, by discordant total from 6 to 15, is 6-0, 7-0, 8-0, 8-1, 9-1, 10-1, 10-2, 11-2, 12-2 and 12-3.
-diff --git a/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/case-audit-summary.md b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/case-audit-summary.md
-new file mode 100644
-index 000000000..5e07e7075
---- /dev/null
-+++ b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/case-audit-summary.md
-@@ -0,0 +1,56 @@
-+# Case audit summary (Task 14, LR-1)
-+
-+Date: 2026-12-19. Numbers, opaque case ids and rule ids only. No case text, option text, key quote or
-+reader reply appears here. These are preflight calls, not scored. Model: `claude-haiku-5-5`, tool-free,
-+through the shared launch builder.
-+
-+## Command
-+
-+`uv run superclaude review decide eval case-audit --study ~/.local/share/superclaude/decide-eval/owner30-s1`
-+
-+- First attempt: exit 1, `E-FREEZE-ROOT` after 1 second, no call made. Cause: `preflight/run-state.json` in
-+  the study root still held the LR-0 smoke run (freeze_root `preflight-lr0`) and the audit supervisor uses
-+  freeze_root `case-audit`. Fix: the three LR-0 supervisor files (`run-state.json`, `run.log`,
-+  `departures.md`) were MOVED, not deleted, to `preflight/_lr0-supervisor/` in the private study root; the
-+  LR-0 call folders were not touched. No process held the lock.
-+- Second attempt: exit 0, elapsed 43 seconds. Last stdout line: `case-audit ok: 15 study cases survive`.
-+
-+## Audit counts
-+
-+| Set | Audited | Passed | Dropped | Unaudited | Survivors |
-+|---|---|---|---|---|---|
-+| Study cases (c01 to c16) | 16 | 15 | 1 | 0 | 15 |
-+| Development cases (c01 to c03, pilot root) | 3 | 3 | 0 | 0 | 3 |
-+
-+- Dropped study case: `c16`, rule id `E-MAP` (the mapping reader did not agree with `human_option_id`). Its
-+  leak reader result was clean (no key option named, no quote). Its files were moved to `dropped/c16/` in the
-+  private study root, in all four groups (`cases`, `excerpts`, `keys`, `requests`). No replacement.
-+- Leak reader (`E-LEAK-READER`): 0 cases failed. Mapping reader: 1 disagreement (`c16`), 18 agreements.
-+- Reader said something is missing: 16 of 16 study cases and 3 of 3 development cases (a count only).
-+- Recount of E (eligible past decisions): before 16, after 15. Development cases: before 3, after 3.
-+- The study `cases/` folder holds 15 public files (the survivors); `dev/cases/` holds 3.
-+- `leak-audit.json` (`complete` true) exists in the study root `owner30-s1` and in the pilot root
-+  `owner30-s1-pilot`.
-+
-+## Calls
-+
-+| Root | Valid | Invalid | Retries |
-+|---|---|---|---|
-+| Study | 32 (16 leak reader, 16 mapping reader) | 0 | 0 |
-+| Development | 6 (3 leak reader, 3 mapping reader) | 0 | 0 |
-+| Total | 38 | 0 | 0 |
-+
-+All 38 calls were VALID on attempt 1 (counted from `preflight/run-state.json` in each root). Elapsed time
-+of the live run: 43 seconds.
-+
-+## Consequence for the next tasks
-+
-+15 study cases survive, so the study `n` becomes 15 (the freeze needs `study.json` `n` = the number of case
-+files; that file is built in Task 16). The limits text for n = 15 was made: see
-+`limits-n15-changes.md` in this folder.
-+
-+## Where the private files are
-+
-+The dropped case files are under `dropped/c16/` in the private study root
-+`~/.local/share/superclaude/decide-eval/owner30-s1/`. The audit rows are under `preflight/<case id>/` in that
-+root and in the pilot root. Nothing from those folders is copied into a checkout.
-diff --git a/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n15-changes.md b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n15-changes.md
-new file mode 100644
-index 000000000..f892d0a69
---- /dev/null
-+++ b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n15-changes.md
-@@ -0,0 +1,34 @@
-+# Limits text at n = 15: what changed and why (Task 14)
-+
-+Files: `src/superclaude/cli/review/decide/eval/data/limits-text-n15.md` and
-+`.dev/issues/917/tracks/track-a/section-10-n15.md` (byte-identical). Made by the method of
-+`limits-n16-changes.md` (Task 5). The n = 30 and n = 16 files are untouched. Numbers and rule ids only.
-+Reason for n = 15: the case audits left 15 of 16 study cases (one dropped, rule id `E-MAP`).
-+
-+The n = 15 file differs from the n = 30 text only in lines 8 and 21 (the same two lines as n = 16).
-+
-+## Changed figures
-+
-+| # | Where | n = 16 text | n = 15 text | Computation |
-+|---|---|---|---|---|
-+| 1 | "Equivalence." bullet, interval width | about ±0.22 at 8 of 16 (0.28 to 0.72) | about ±0.23 at 8 of 15 (0.30 to 0.75) | `stats.wilson(8, 15)` = 0.301 to 0.752; half-width 0.2254, printed 0.23; 8 is round(15 / 2) |
-+| 2 | same bullet, second interval | the interval for 11 of 16 is 0.44 to 0.86 | the interval for 10 of 15 is 0.42 to 0.85 | `stats.wilson(10, 15)` = 0.417 to 0.848; 10 of 15 (0.67) is the counterpart of 20 of 30 |
-+| 3 | "Too small to call", rate gap | about 0.20 (3 cases of 16) | about 0.20 (3 cases of 15) | round(0.20 x 15) = 3 |
-+| 4 | "Too small to call", last sentence | totals 6 to 16, ends 12-3 and 13-3 | "At n = 15 ... by discordant total from 6 to 15, is 6-0, 7-0, 8-0, 8-1, 9-1, 10-1, 10-2, 11-2, 12-2 and 12-3." | `stats.min_split(total)` for total 6 to 15; `stats.min_split(5)` is None, so 6 stays the floor |
-+
-+## Kept figures
-+
-+Every sign-test p value, the "6 discordant cases" floor, the "at least 6 to 9 times one way" range, the
-+FR-A-073 differing-count rule and the sentence "two arms 2 or 3 cases apart cannot be told apart" are
-+unchanged: none of them takes n as an input. At n = 15 a gap of 2 or 3 cases is 0.13 to 0.20, inside the
-+±0.23 width of figure 1, so the last claim still holds.
-+
-+## Code and tests
-+
-+No code changed: `report.limits_file(n)` finds `limits-text-n<n>.md` by name and `limits_heading(15)` gives
-+"What the eval can and cannot show at n = 15". Tests added to `tests/review/decide/eval/test_report.py`:
-+`test_n15_limits_file_is_pinned_and_served`, `test_n15_text_figures_are_recomputed_with_the_stats_module`,
-+`test_n15_text_differs_from_the_n30_text_only_in_the_two_n_dependent_lines`, and a `(15, 3)` case in
-+`test_the_range_sentence_gives_the_case_count_of_the_studys_n`. The existing
-+`test_every_packaged_n_text_equals_its_section_10_file` covers the copy. sha256 of the n = 15 file:
-+`9817936c371ce30b43f6b4595b5551d4a46fd9ae87c145f35ae5d2a394658594`.
+[trimmed: 62-line new-file diff block (6 diff header lines, then each line of the file with a leading +) of .dev/tasks/done/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/case-audit-summary.md]
+[trimmed: 40-line new-file diff block (6 diff header lines, then each line of the file with a leading +) of .dev/tasks/done/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/limits-n15-changes.md]
 diff --git a/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/lr0-smoke.md b/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/lr0-smoke.md
 index 22a5daaa9..3b1dcb6c4 100644
 --- a/.dev/tasks/to-do/TASK-WF-plan1BSourceR1-20261218-182032/artifacts/lr0-smoke.md
@@ -309,33 +210,7 @@ index 000000000..0510e501d
 +================== 1855 passed, 1 skipped in 62.25s (0:01:02) ==================
 +All checks passed!
 +rc=pytest:0 ruff:0
-diff --git a/src/superclaude/cli/review/decide/eval/data/limits-text-n15.md b/src/superclaude/cli/review/decide/eval/data/limits-text-n15.md
-new file mode 100644
-index 000000000..497dec6c3
---- /dev/null
-+++ b/src/superclaude/cli/review/decide/eval/data/limits-text-n15.md
-@@ -0,0 +1,21 @@
-+**It can show:**
-+- A large difference between two arms. With the paired sign test, 6 cases going one way and none the other gives p = 0.031; 8 to 1 gives p = 0.039; 9 to 1 gives p = 0.021. Only when most of the cases where two arms differ go the same way does a difference register.
-+- Gross failure: an arm whose not-worse rate is far below the baseline's, or whose format failure rate is high.
-+- Whether an arm that differs from the owner tends to be judged better or worse, when that happens at least 6 to 9 times one way.
-+- Stability: how often an arm's three repeats agree.
-+
-+**It cannot show:**
-+- Equivalence. "NOT SHOWN WORSE" means no difference was detected, not that none exists; with fewer than 6 cases differing in direction it prints as UNINFORMATIVE (FR-A-077). The width of a single rate's interval at n = 15 is about ±0.23 at 8 of 15 (0.30 to 0.75) and the interval for 10 of 15 is 0.42 to 0.85; two arms 2 or 3 cases apart cannot be told apart. A 7 to 1 split gives p = 0.070, not enough; 10 to 2 (12 discordant cases) gives p = 0.039.
-+- That a judge's "better" is truly better. Two small judges are a signal, checked by probes and by the `later_reversed` cases, not ground truth; Zheng et al. put a strong judge's agreement with humans at about 80 percent (research-deep, finding 2).
-+- Truth: the owner may have been wrong; agreement is a parity measure, and "better or worse" is one judge pair's opinion. The two judges' agreement and flip rates are reported so the reader can weigh it.
-+- Whether a decision turned out well later: the judge sees only pre-cutoff context, so it judges the decision on what was known (ex ante), by design, to avoid hindsight.
-+- Context gathering. Arms receive the context inlined (FR-A-050); in real use v0 and the pipeline must find their own sources. The eval measures deciding from given evidence, not collecting it.
-+- Generality beyond this owner and this repository, or beyond decisions that were documented before they were made (outside-information cases are excluded, E7).
-+- Small differences in tokens or time as a cost of quality: they are reported, not weighed.
-+- Batched use: every eval request holds one decision, while real runs send 5 to 40.
-+- Shared judge errors: one cached verdict serves every arm that chose the same options, so arms share judge mistakes by design and results are not independent samples of judge noise.
-+- The write-up: the judge compares the picks as option texts, not the rationales.
-+- Serving as deployed: substituted calls are INVALID, so an outcome covers models served as requested (each arm's substitution rate is printed).
-+- Interactive v0: the eval runs v0 fresh and tool-free on pasted context, while interactive v0 gathers its own (FR-A-019).
-+
-+**Too small to call:** any per-arm rate difference under about 0.20 (3 cases of 15); any `b`, `w`, `e` rate when the repeat's differing count is below 10 (counts only, FR-A-073); any paired difference whose discordant cases split less lopsidedly than the thresholds above. At n = 15 a paired comparison needs at least 6 discordant cases to reach p below 0.05 at all; the least lopsided split that does, by discordant total from 6 to 15, is 6-0, 7-0, 8-0, 8-1, 9-1, 10-1, 10-2, 11-2, 12-2 and 12-3.
+[trimmed: 27-line new-file diff block (6 diff header lines, then each line of the file with a leading +) of src/superclaude/cli/review/decide/eval/data/limits-text-n15.md]
 diff --git a/tests/review/decide/eval/test_report.py b/tests/review/decide/eval/test_report.py
 index bba228aec..1329ac594 100644
 --- a/tests/review/decide/eval/test_report.py

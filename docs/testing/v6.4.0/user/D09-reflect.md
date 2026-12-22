@@ -49,6 +49,7 @@ Tier A and Tier B (Steps 1 to 17) were run by the guide author at the tag and ne
   - Every `reflect run` at the default depth takes the Tier-2 ensemble path: three reviewers (stub or proxy) plus one headless `/sc:adversarial` scoring session. The `/sc:reflect` prompt that `--print-command` prints is the Tier-1 prompt, which the shipped code launches only when the process class is replaced by a test double (`runner.py:538-570`).
   - The ensemble contract always has `status: success`, clean deviation flags and no remediation path (`ensemble.py:787-835`; Step 16 counts 0 `remediation` lines in it). So `halted` (exit 10) cannot come out of a `reflect run` by hand, and `--fix` never reaches its apply step: the loop applies a remediation only after a `halted` audit classified auto-fixable that names a `remediation_plan_path` (`runner.py:744-770`). The apply step launches `/sc:implement <remediation_plan_path>` (`runner.py:582-608`); the older MDTM route (`/task <remediation_task_path>`) no longer exists (the code comment at `runner.py:762-764` says it was removed in 6.1.0). Exit 10 and the apply step are therefore checked as code only (Step 16).
   - With the default `--transport openai_compat` and no proxy credentials, the run ends in a Python traceback and exit 1, not exit 2; the sidecar still records `blocked` / `runner-error` (Step 17).
+    - Historical for tag v6.4.0: this was repaired after the tag (issue 564). On a build that includes the repair the same command ends with `exit=2`, a first log line `reflect: blocked (runner-error): T2 proxy env contract incomplete; missing: ...`, no traceback, and the same `verdict: blocked` / `reason: runner-error` sidecar.
   - `--isolate-reviewers` misses a lone **unstaged** edit when that file is the first line of `git status --short` (Step 13 and the note there). This is a defect found by this guide's author; see the ledger entry. The guide's step uses a staged edit, which is detected.
 - `/sc:reflect` has no `--onboard` flag; the skill's contract keeps `onboarding_ran: false` as a constant (`SKILL.md:736`).
 
@@ -682,6 +683,8 @@ reason: runner-error
 ```
 
 The missing-credential error is raised inside the run, after the configuration check, so the crash handler writes a `blocked` / `runner-error` sidecar and re-raises: the exit code is Python's 1, not the verdict code 2. Scripts must treat any non-zero exit as a failure. Record as observed-as-coded. (source: real run at the tag; crash handler `commands.py:435-468`; message `cli/swarm/transports/openai_compat.py:149-165`)
+
+**Historical record (tag v6.4.0).** The `exit=1` and the traceback in the expected result above are what the tag did. This was repaired after the tag (issue 564): on a build that includes the repair the same command prints `exit=2`, a first log line `reflect: blocked (runner-error): T2 proxy env contract incomplete; missing: ...`, no traceback, and the same `verdict: blocked` / `reason: runner-error` in `wrapper-result.yaml`.
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 

@@ -1,3 +1,4 @@
+<!-- trimmed 2026-12-22 from 327 lines; full copy: git show e133ffb4513b:.dev/tasks/done/TASK-WF-issue1474Release-20261219-004755/artifacts/retries/T2/prompt-2-1.md -->
 9fa7d9300a990bf11231a08879c521b9c95d1413
 Review one task for spec compliance.
 
@@ -29,37 +30,7 @@ Global constraints: ## Constraints
 Start sha: 9fa7d9300a990bf11231a08879c521b9c95d1413
 Diff against the start snapshot: diff --git a/scripts/release_prep_write.py b/scripts/release_prep_write.py
 index a2caa97c1..49c60c491 100644
---- a/scripts/release_prep_write.py
-+++ b/scripts/release_prep_write.py
-@@ -2,10 +2,16 @@
- """Writer for /sc:release-prep: the fixed edits of a release prep and its two commits.
- 
- Calls, each safe to rerun (what is already done stays as it is):
--  edit X.Y.Z    set the version in two files, cut the changelog, regenerate the retire data
--
--scripts/release_prep.py stays read-only and owns every rule and every check; this script
--imports it by name and only writes. The release notes are written by the session, not here.
-+  edit X.Y.Z                    set the version in two files, cut the changelog, regenerate
-+                                the retire data
-+  commit X.Y.Z --base REF       check, stage the five prep paths, check, make the prep commit
-+  commit-docs X.Y.Z --base REF  check the five paths are untouched, stage what the docs update
-+                                wrote, check --docs, make the docs commit
-+
-+REF is the ref release_prep.py check takes (origin/<development branch>). scripts/release_prep.py
-+stays read-only and owns every rule and every check; this script imports it by name and only
-+writes. The release notes are written by the session, not here. A failed check leaves the
-+last line release_prep.py printed; git runs with an argument list, never through a shell.
- Python 3.10, standard library only.
- """
- 
-@@ -13,6 +19,7 @@ from __future__ import annotations
- 
- import argparse
- import datetime
-+import os
- import re
- import subprocess
- import sys
+[trimmed: 31 lines copied from .dev/tasks/done/TASK-WF-issue1474Release-20261219-004755/artifacts/retries/T2/prompt-1-1.md lines 32-62]
 @@ -104,16 +111,107 @@ def edit(version: str) -> int:
      return 0
  

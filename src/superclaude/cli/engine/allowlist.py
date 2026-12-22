@@ -22,6 +22,9 @@ FORBIDDEN_TOKENS = frozenset(
 )  # rejected in any position, as in probes
 
 
+PR_LIST_LIMIT = 300  # the one place the open-pull-request read's row limit is written
+
+
 class ArgvRejected(OSError):
     """An argv matched no template of the policy."""
 
@@ -58,3 +61,40 @@ def check(policy: Policy, argv: Iterable[str]) -> None:
                 return
     shown = args[:4] if all(isinstance(a, str) for a in args) else ()
     raise ArgvRejected(f"argv is not allowed: {shown!r} ({len(args)} tokens)")
+
+
+# The ``gh`` family: one read, the open pull requests of one repository. The repository is a plain
+# ``<owner>/<name>`` (no host, no URL, no leading dash); the limit is ``PR_LIST_LIMIT``, never a
+# literal. ``gh pr list`` has no page flag, so the source reads once.
+GH_PR_LIST = Policy(
+    (
+        (
+            *("gh", "pr", "list", "--repo", "<repo>", "--state", "open"),
+            *("--json", "number,title,headRefName,isDraft"),
+            *("--limit", str(PR_LIST_LIMIT)),
+        ),
+    ),
+    {"<repo>": r"[A-Za-z0-9_.][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+"},
+)
+
+
+def check_gh(argv: Iterable[str]) -> None:
+    """Raise ``ArgvRejected`` unless ``argv`` is the one allowed ``gh pr list`` read."""
+    check(GH_PR_LIST, argv)
+
+
+# The coordinator inbox read (issue 1347, stage 2, Task 12): one Orca read, peek only. A consuming
+# ``check`` marks the batch it returns as handled and would take mail the coordinator never sees, so the
+# template has ``--peek`` and no other flag, and ``--ack`` is refused in any position. The Run id is the
+# one placeholder; it equals ``sweep.probes.RUN_ID_RE`` (a test pins the two).
+RUN_ID = r"run_[0-9a-f]{12}"
+ORCA_INBOX_PEEK = Policy(
+    (("orchestration", "check", "--peek", "--run", "<run>", "--json"),),
+    {"<run>": RUN_ID},
+    FORBIDDEN_TOKENS | {"--ack"},
+)
+
+
+def check_inbox_peek(argv: Iterable[str]) -> None:
+    """Raise ``ArgvRejected`` unless ``argv`` is the one allowed non-consuming inbox read."""
+    check(ORCA_INBOX_PEEK, argv)
