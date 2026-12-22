@@ -107,7 +107,7 @@
 #   ccsession --name-holder <name>
 #                             Exit 0 and print the process id when a live process
 #                             of this user holds <name> (its command text holds
-#                             the words --name <name>, or --resume <saved id>);
+#                             the words --name <name> or -n <name>, or --resume <saved id>);
 #                             exit 1 when none does; exit 2 when it cannot tell
 #   ccsession-orca [<claude args>]
 #                             Orca's Claude command: asks for a session name only
@@ -424,7 +424,7 @@ session_saved() {
 name_holder() {
   # <name>: is a live process of this user holding that session name? Reads one
   # process listing, then matches whole words only (never a regex or substring):
-  # `--name <name>`, `--name=<name>`, and, when this repo's list holds a saved
+  # `--name <name>`, `-n <name>`, `--name=<name>`, and, when this repo's list holds a saved
   # session id for the name, `--resume <id>`, `-r <id>` or `--resume=<id>`. The
   # rows of this process and its parent are skipped. Prints the holder's process
   # id and returns 0 when held; returns 1 (nothing printed) when the list was
@@ -449,7 +449,7 @@ name_holder() {
       if (pid == parent || hit != "") next
       for (i = 2; i <= NF; i++) {
         w = $i
-        if ((w == "--name" && $(i + 1) == name) || w == "--name=" name ||
+        if (((w == "--name" || w == "-n") && $(i + 1) == name) || w == "--name=" name ||
             (id != "" && (w == "--resume" || w == "-r") && $(i + 1) == id) ||
             (id != "" && w == "--resume=" id)) { hit = pid; break }
       }

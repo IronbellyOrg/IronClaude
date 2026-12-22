@@ -562,7 +562,8 @@ second copy of it cannot start.
   says `'COORD-<RepoName>' is already running` and holds the process id. Go to
   that terminal, end that process if it is stale, or use another name.
 - **How "running" is read.** One look at the current user's process list, for a
-  command holding the whole words `--name <name>` (or `--name=<name>`), or
+  command holding the whole words `--name <name>` (or `-n <name>`, or
+  `--name=<name>`), or
   `--resume <saved id>` (or `--resume=<id>`, `-r <id>`) of the saved label of
   that name. The checking process and its parent are skipped.
   `ccsession --name-holder <name>` runs the same check by hand: it prints the

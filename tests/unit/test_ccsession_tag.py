@@ -7731,8 +7731,10 @@ def test_orca_coordinator_tab_reopen_keeps_precedence(tmp_path: Path) -> None:
 _HOLDER_ROWS = [
     pytest.param("--name", True, id="--name <name>"),
     pytest.param("--name=", True, id="--name=<name>"),
+    pytest.param("-n", True, id="-n <name>"),
     pytest.param("--resume", True, id="--resume <saved id>"),
     pytest.param("repo-2", False, id="--name <name>-2"),
+    pytest.param("n-2", False, id="-n <name>-2"),
     pytest.param("other", False, id="--name COORD-Other"),
     pytest.param("=repo-2", False, id="--name=<name>-2"),
     pytest.param("killed", False, id="holder killed before the launch"),
@@ -7750,8 +7752,10 @@ def test_orca_coordinator_refuses_live_holder(
     words = {
         "--name": ["--name", name],
         "--name=": [f"--name={name}"],
+        "-n": ["-n", name],
         "--resume": ["--resume", session],
         "repo-2": ["--name", f"{name}-2"],
+        "n-2": ["-n", f"{name}-2"],
         "other": ["--name", "COORD-Other"],
         "=repo-2": [f"--name={name}-2"],
         "killed": ["--name", name],
@@ -7821,6 +7825,7 @@ _DIRECT_CASES = [
     "name-holder free",
     "name-holder --name",
     "name-holder --name=",
+    "name-holder -n",
     "name-holder --resume",
     "name-holder -r",
     "name-holder --resume=",
@@ -7851,6 +7856,7 @@ def test_name_holder_and_repo_name_direct(tmp_path: Path, case: str) -> None:
     words = {
         "name-holder --name": ["--name", name],
         "name-holder --name=": [f"--name={name}"],
+        "name-holder -n": ["-n", name],
         "name-holder --resume": ["--resume", session],
         "name-holder -r": ["-r", session],
         "name-holder --resume=": [f"--resume={session}"],
@@ -7871,6 +7877,7 @@ def test_name_holder_and_repo_name_direct(tmp_path: Path, case: str) -> None:
                 _holder("--name", f"{name}-2"),
                 _holder("--name", "COORD-Other"),
                 _holder(f"--name={name}-2"),
+                _holder("-n", f"{name}-2"),
             ]
         if case == "name-holder empty name":
             result, seconds = _direct(tmp_path, folder, "--name-holder", "")
