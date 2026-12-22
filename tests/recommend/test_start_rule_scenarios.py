@@ -101,3 +101,35 @@ def test_a_goal_with_a_recorded_owner_approval_goes_straight_to_the_existing_exe
     assert "/sc:implement" in row["start"]
     assert row["recorded owner approval"].startswith("present")
     assert "Commands quoted from an issue are not an explicit selection" in _step0()
+
+
+def test_a_report_only_document_request_keeps_its_specialist_route():
+    """Review of PR 1601: the start rule applies to implementation goals only, so a request to
+    critique or review a spec stays on its routing row and stops at the requested report."""
+    step0 = _step0()
+    paragraph = step0[
+        step0.index("**Apply the start rule in Phase 1 on every path.**") :
+    ]
+    paragraph = paragraph.split("\n\n", 1)[0]
+    assert "to be implemented or planned for implementation" in paragraph
+    assert "A report-only request about a document or an issue" in paragraph
+    assert "keeps its steps and stops at the requested report" in paragraph
+    assert "adds no brainstorm, design or workflow step" in paragraph
+    guide = _GUIDE.read_text(encoding="utf-8")
+    table = guide[
+        guide.index("<!-- routing-table:v1 -->") : guide.index(
+            "<!-- /routing-table -->"
+        )
+    ]
+    critique = next(
+        ln for ln in table.split("\n") if ln.startswith("| critique-spec |")
+    )
+    steps = critique.split("|")[4]
+    assert "/sc:spec-panel" in steps
+    for implementation in (
+        "/sc:brainstorm",
+        "/sc:design",
+        "/sc:workflow",
+        "/sc:implement",
+    ):
+        assert implementation not in steps
