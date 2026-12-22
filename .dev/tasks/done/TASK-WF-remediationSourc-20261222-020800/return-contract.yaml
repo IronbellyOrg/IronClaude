@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261222-020800
+plan_path: ./TASK-WF-remediationSourc-20261222-020800.md
+source_path: ./source.md
+source_origin: .dev/issues/560/worker-debug/troubleshoot/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-560/.dev/reflect/pre-TASK-WF-remediationSourc-20261222-013107-20261222013354/final-review.md
+unresolved:
+  - "reflect_status records the final review of this package (PASS, changed lines plus dependencies), not a full review of the plan. The first full review (.dev/reflect/pre-TASK-WF-remediationSourc-20261222-013107-20261222013354/REPORT.md) was FAIL with 2 Blocking, 2 Medium, 6 Note; the Blocking findings B1 and B2 were repaired in one surgical cycle and the re-review marked both resolved."
+  - "Medium pass used once for the re-review's Medium finding F1 (make test baseline); the first review's Medium findings M1 (D15 cites that shift by 2 after the formatter wrap) and M2 (rest of the baseline and in-place-mutating test advice) could not be read by the id tool (3 unreadable ids) and were not repaired: follow-up candidates, recorded in the first REPORT.md."
+  - "Final review follow-up candidates, not repaired: F1 (the baseline step for make test sits in Task 2 but must run before Task 1), F2 and F3 (Notes, stale line numbers and a wording clash about the sync step)."
+supersedes: TASK-WF-remediationSourc-20261222-020120
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 609190d47d05d851b8f360e75a9b56265af0b09260aeb98f1f7f8c6643a3a9b6

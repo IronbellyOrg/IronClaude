@@ -1,0 +1,10 @@
+# implement ledger — source: ./TASK-WF-remediationSourc-20261222-020800.md — created: 2026-12-22T02:12:47Z
+PLAN: sha256=609190d47d05d851b8f360e75a9b56265af0b09260aeb98f1f7f8c6643a3a9b6 source_sha256=bb6a5c49fa8d494fd6d212ac796fd7ed6f9715ea4d86abab81d80b0631d0c17b
+T1: start sha=816258e0b69d546d97540250e42722ab0e7c1c50
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@src/superclaude/cli/eval/commands.py:642-649,T1.AC2@src/superclaude/cli/eval/commands.py:923-927,T1.AC3@src/superclaude/cli/eval/commands.py:1834,T1.AC4@src/superclaude/cli/eval/commands.py:642,T1.AC5@src/superclaude/cli/eval/commands.py:1834 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/eval/commands.py
+T2: start sha=2ba593894d2328a327251587e7956e8a8a3836cc
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@tests/cli/eval/test_coverage_gate_integration.py:165,T2.AC1@tests/cli/eval/test_coverage_gate_integration.py:270,T2.AC2@tests/cli/eval/test_coverage_gate_integration.py:193,T2.AC3@tests/cli/eval/test_coverage_gate_integration.py:249-263,T2.AC4@tests/cli/eval/test_coverage_gate_integration.py:165-271,T2.AC5@tests/cli/eval/test_coverage_gate_integration.py:162-163 extras=lint:pass,typecheck:skip,test:pass files=tests/cli/eval/test_coverage_gate_integration.py
+T3: start sha=f069e32eb3b4ea44cf69d102247d6636b2bcce41
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@docs/testing/v5.0.0/user/D15-eval-harness.md:448,T3.AC2@docs/testing/v5.0.0/user/D15-eval-harness.md:28,T3.AC2@docs/testing/v5.0.0/user/D15-eval-harness.md:459,T3.AC3@docs/testing/v5.0.0/user/D15-eval-harness.md:461,T3.AC4@docs/testing/v5.0.0/user/D15-eval-harness.md:28-28 extras=lint:skip,typecheck:skip,test:skip files=docs/testing/v5.0.0/user/D15-eval-harness.md
+FINAL: pass evidence=T1@src/superclaude/cli/eval/commands.py:642-650,T2@tests/cli/eval/test_coverage_gate_integration.py:165-271,T3@docs/testing/v5.0.0/user/D15-eval-harness.md:448 state=499dcc6808b0d05cbd6510bb61f8d27590f552b6c83c56a60f1470d46afc894a
+ARCHIVE: start id=TASK-WF-remediationSourc-20261222-020800 token=2b380382cd45f40d
