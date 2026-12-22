@@ -118,7 +118,11 @@ ITERATION_SUBJECT = "Iteration current"
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 MAX_ISSUE_NUMBER = 999_999_999
-MAX_CALLS = 30
+MAX_CALLS = 70
+"""Calls one run may make. 70 covers the measured worst case of 63 (every flag, every
+Project read paginated to the page cap); the Priority write path added the second Project
+resolve, item lookup and read-back, which took the old limit of 30 past the budget of a
+paginated run that used to finish (issue 1301)."""
 PUSH_PERMISSIONS = ("admin", "maintain", "write")
 """The collaborator permissions that may be assigned an issue (push access)."""
 CALL_TIMEOUT_S = 60
@@ -1176,10 +1180,22 @@ def sync_iteration(ctx: Context, report: Report, project_id: str, item: Item) ->
         report.not_set("Iteration", ITERATION_SUBJECT, "not applied after write")
 
 
+_CONFIRMED_ABSENT = (
+    "project not resolved (no_project)",
+    "issue is not in the Project",
+)
+"""The ``resolve_project`` and ``locate_item`` reasons that confirm there is nothing to check."""
+
+
 def _project_unread(report: Report, reason: str | None) -> None:
-    """Remember that the Project Priority could not be read (a failed read), as opposed to
-    a Project, item or field that is confirmed absent, so the check never says ``agree``."""
-    if not reason or reason == "lookup failed":
+    """Remember that the Project Priority was not checked, so the check never says ``agree``.
+
+    Only a confirmed absence leaves the Project as ``n/a``: no Project at all, or an issue
+    that is on none after every membership read. Every other result (a failed read, more
+    than one Project the helper cannot choose between, a Project other than the
+    watcher's, or more than one live item) leaves the Project Priority unchecked.
+    """
+    if reason not in _CONFIRMED_ABSENT:
         report.priority_seen["project_unread"] = True
 
 
@@ -1278,7 +1294,7 @@ def priority_check(ctx: Context, report: Report, issue: Issue) -> None:
     if places or unread:
         reasons = [f"mismatch ({', '.join(places)})"] if places else []
         if unread:
-            reasons.append("unchecked (project read failed)")
+            reasons.append("unchecked (project not checked)")
         report.not_set("Priority check", f"priority check: {shown}", "; ".join(reasons))
     else:
         report.prepared("Priority check", f"priority check: {shown}: agree")

@@ -128,6 +128,8 @@ class World:
         self.mutations: list[tuple[str, dict]] = []
         self.item_reads = 0
         self.more_from_read = 0  # from this item read on, every page says "more follow"
+        self.pages_per_read = 1  # each complete item read is served in this many pages
+        self._page = 0
         self.runs = 0
         self.canary = None
         self.canary_served = False
@@ -300,6 +302,12 @@ class World:
             self.item_reads += 1
             nodes = self.items(self.item_reads) if self.items else [self.node()]
             more = bool(self.more_from_read) and self.item_reads >= self.more_from_read
+            if self.pages_per_read > 1:  # every item read comes in this many pages
+                after = any(a.startswith("after=") for a in argv)
+                self._page = self._page + 1 if after else 1
+                more = self._page < self.pages_per_read
+                if more:
+                    nodes = []  # the item is on the last page
             info = {"hasNextPage": more, "endCursor": "cursor-1" if more else None}
             page = {"nodes": nodes, "pageInfo": info}
             reply = {"data": {"repository": {"issue": {"projectItems": page}}}}
@@ -1141,8 +1149,9 @@ def test_a_bad_assignee_request_is_a_usage_error_with_no_gh_call(capsys, extra):
     assert capsys.readouterr().out == ""
 
 
-def test_the_call_cap_is_30_and_the_31st_call_is_refused():
-    assert ip.MAX_CALLS == 30
+def test_the_call_cap_is_70_and_the_71st_call_is_refused():
+    # 70 covers the measured worst case of 63 calls (every flag, every read paginated)
+    assert ip.MAX_CALLS == 70
     seen = []
 
     def fake_run(argv, **kwargs):
@@ -1150,10 +1159,10 @@ def test_the_call_cap_is_30_and_the_31st_call_is_refused():
         return subprocess.CompletedProcess(argv, 0, "ok", "")
 
     runner = ip.make_runner(run=fake_run)
-    results = [runner(["gh", "api", "user"]) for _ in range(31)]
-    assert len(seen) == 30
-    assert all(rc == 0 for rc, _, _ in results[:30])
-    assert results[30] == (1, "", "call budget exhausted")
+    results = [runner(["gh", "api", "user"]) for _ in range(71)]
+    assert len(seen) == 70
+    assert all(rc == 0 for rc, _, _ in results[:70])
+    assert results[70] == (1, "", "call budget exhausted")
 
 
 def test_a_closed_issue_gets_no_write_under_the_new_flags(tmp_path):
@@ -1361,6 +1370,35 @@ def test_a_run_with_every_item_stays_inside_the_call_budget(tmp_path):
     assert "prepared: Iteration current (Sprint 2)" in lines
 
 
+def test_a_five_page_project_read_still_writes_status_inside_the_call_budget(tmp_path):
+    # A run that finished on the parent (24 calls) must still write Status now that the
+    # Priority path reads the Project too: with the old limit of 30 Status stayed at Backlog.
+    every = (
+        "--no-assign",
+        "--no-label",
+        "--complexity",
+        "medium",
+        "--priority",
+        "high",
+    )
+    every += ("--iteration", "current", "--status", "research", "--level", "worktree")
+
+    def paged_world():
+        world = World(pipeline="Worktree")
+        world.pages_per_read = 5
+        return world
+
+    world = paged_world()
+    code, lines = run_with_budget(world, tmp_path, ip.MAX_CALLS, *every)
+    assert "prepared: Status Research" in lines
+    assert not any("call budget exhausted" in line for line in lines)
+    assert len(world.calls) <= ip.MAX_CALLS
+    assert STATUS_FIELD in world.mutated_fields()
+    old = paged_world()  # the same run under the old limit loses Status
+    code, lines = run_with_budget(old, tmp_path, 30, *every)
+    assert "prepared: Status Research" not in lines
+
+
 # --- the Project Priority field and the priority check (issue 1301) ------------------------
 
 
@@ -1485,10 +1523,53 @@ def test_a_failed_project_read_is_unchecked_and_never_agrees(tmp_path):
     assert "not set: Project Priority High: lookup failed" in lines
     assert (
         "not set: priority check: field High | project unread | labels none"
-        " | body High: unchecked (project read failed)"
+        " | body High: unchecked (project not checked)"
     ) in lines
     assert not any("agree" in line for line in lines)
     assert lines[-1] == "prepare: partial"
+
+
+UNCHECKED = (
+    "not set: priority check: field High | project unread | labels none"
+    " | body High: unchecked (project not checked)"
+)
+
+
+def test_an_ambiguous_project_is_unchecked_and_never_agrees(tmp_path):
+    world = World(projects=(PROJECT, "PVT_kwDOother001"))
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert (
+        "not set: Project Priority High: project not resolved (project_ambiguous)"
+        in lines
+    )
+    assert UNCHECKED in lines
+    assert not any("agree" in line for line in lines)
+    assert world.mutations == []
+
+
+def test_a_project_other_than_the_watchers_is_unchecked_and_never_agrees(tmp_path):
+    world = World()
+    config = write_config(
+        tmp_path, watcher={"repo": REPO, "project_id": "PVT_kwDOelsewhere"}
+    )
+    code, lines = run(world, tmp_path, *CREATE_MODE, config=config)
+    assert (
+        "not set: Project Priority High: project not resolved (project_mismatch)"
+        in lines
+    )
+    assert UNCHECKED in lines
+    assert not any("agree" in line for line in lines)
+    assert world.mutations == []
+
+
+def test_two_live_items_are_unchecked_and_never_agree(tmp_path):
+    world = World()
+    world.items = lambda read: [world.node(item="PVTI_a"), world.node(item="PVTI_b")]
+    code, lines = run(world, tmp_path, *CREATE_MODE)
+    assert "not set: Project Priority High: more than one live item" in lines
+    assert UNCHECKED in lines
+    assert not any("agree" in line for line in lines)
+    assert priority_mutations(world) == []
 
 
 def test_an_unread_project_and_a_label_mismatch_are_both_named(tmp_path):
@@ -1496,7 +1577,7 @@ def test_an_unread_project_and_a_label_mismatch_are_both_named(tmp_path):
     code, lines = run(world, tmp_path, *CREATE_MODE)
     assert (
         "not set: priority check: field High | project unread | labels low"
-        " | body High: mismatch (labels); unchecked (project read failed)"
+        " | body High: mismatch (labels); unchecked (project not checked)"
     ) in lines
 
 
