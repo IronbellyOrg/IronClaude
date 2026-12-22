@@ -1,0 +1,4 @@
+82b38ca6790efe52cd68216ce56f5b86c6cb353c
+A1 r1-1 F1.1 minor .dev/tasks/to-do/TASK-WF-designSpecRegen1-20261222-104108/artifacts/hosted-run-runbook.md:60 ac=T19.AC1 chk=n,n,n,n family=B4-ref the trial dispatch named a commit for --ref, which takes a branch or tag only; no live-source anchor, fixed in the runbook after the review (B4 now says to push each commit to its own branch first)
+A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-designSpecRegen1-20261222-104108/artifacts/hosted-run-runbook.md:22 ac=T19.AC1 chk=n,n,n,n family=evidence-path the text said .dev/issues/ is not staged although the folder holds tracked files; no valid anchor, reworded after the review
+A1 r1-1 F1.3 note scope ac=scope chk=n,n,n,n family=scope-note ci-trial.yml inputs got defaults so the plain dispatch of the staging proof works, plus one test; judged benign by the reviewer, to be covered by the final review

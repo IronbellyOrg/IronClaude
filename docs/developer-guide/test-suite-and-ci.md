@@ -2,7 +2,7 @@
 
 This page says how `tests/` is laid out, which tests pin text byte for byte, what the paid-test switches are, and what CI runs. It is for an engineer who changes a primitive and needs to know which test will fail and why. How to run and debug tests is in [Testing and Debugging](testing-debugging.md); the paid suite is in [Paid Tests](paid-tests.md).
 
-Every line reference is to tag `v6.4.0` (commit `f06c16c61`). Anything not read at the tag is marked `[UNVERIFIED]`.
+Every line reference is to tag `v6.4.0` (commit `f06c16c61`). Anything not read at the tag is marked `[UNVERIFIED]`. The last section, "CI selection, recording and trials", describes the working tree of the change for issue 1420 instead; it names files and commands and gives no line numbers.
 
 ## Layout
 
@@ -54,7 +54,7 @@ A change to these files fails a test even when the behaviour is fine. Change the
 | `swarm-marker-matrix` | `pytest tests/swarm/ -m imm` and `-m inv`, one lane each | `test.yml:49-80` |
 | `lint` ("Lint, Plugin, Sync and Dependency Checks") | `scripts/ruff.sh check src/ tests/`, `scripts/ruff.sh format --check src/ tests/`, the plugin-loaded and fixtures checks, `make verify-deps`, `make sync-dev`, `make verify-sync`, `make lint-architecture`, then `tests/cli/test_verify_sync_hooks.py` serially | `test.yml:82-142` |
 | `doctor-check` | Installs the Claude CLI, runs `superclaude install` and `superclaude doctor --verbose` | `test.yml:144-189` |
-| `test-summary` | Needs the four jobs above; fails if any failed or was cancelled | `test.yml:191-200` |
+| `test-summary` | Needs the four jobs above; at the tag it fails if any failed or was cancelled, and since the change for issue 1420 it fails unless every one succeeded (a skipped job fails it too) and checks the recorded lanes (see the last section) | `test.yml:191-200` (at the tag) |
 
 Two rules follow from the file:
 
@@ -62,3 +62,46 @@ Two rules follow from the file:
 - `tests/cli/test_verify_sync_hooks.py` rewrites hook files in place, so it is excluded from the parallel job and runs last and serially in `lint` (`test.yml:44-45,137-142`).
 
 The workflow `branches:` lists are literal and must hold every role value of `.github/branch-roles.conf` (`.github/workflows/README.md:5`).
+
+## CI selection, recording and trials
+
+This section is the foundation for making the Python 3.10 job faster (issue 1420). It adds measurement, a completeness check and a trial workflow; it does not change which tests run. The goal of a five times faster job is a target of that issue, not a result of this change: the hosted runs that would show it are started separately by the coordinator.
+
+### Recording and the lane table
+
+- `pytest --ci-record DIR` (registered in `tests/conftest.py`, written by `tests/ci_support/record.py`) saves what a run collected and deselected in `DIR/record.json`, and the seconds of each test in `DIR/timing-*.json`. The environment variable `CI_LANE` names the lane in the record. Without the option nothing is recorded, so `make test` and `uv run pytest` behave as before. Under xdist only one process writes `record.json` and every worker writes its own timing file.
+- `tests/ci_support/lanes.yaml` is the one place that lists the paths that must not run in a shared run (loaded by `tests/ci_support/lanes.py`). Entries of kind `ignore-everywhere` feed `collect_ignore` in `tests/conftest.py`; the one entry of kind `serial-only` is `tests/cli/test_verify_sync_hooks.py`. It also names the four recorded lanes and their artifacts: `big` (`ci-record-big`), `swarm-imm` (`ci-record-swarm-imm`), `swarm-inv` (`ci-record-swarm-inv`) and `lint-serial` (`ci-record-lint-serial`).
+- `tests/cli/test_verify_sync_hooks.py` raises `SerialOnlyError` when it is imported inside an xdist worker. Running the whole suite with `-n` and no `--ignore=tests/cli/test_verify_sync_hooks.py` therefore stops at that guard; the `test` job passes the `--ignore`, and the serial step of the `lint` job runs the file alone.
+
+### The command line tool
+
+`scripts/ci_selection.py` uses only the standard library and PyYAML. Exit code 0 is ok, 1 is a failed check and 2 is an unreadable input; `--json` prints JSON for machines. Its subcommands:
+
+- `scripts/ci_selection.py inventory` lists the test files that should run (the files under `testpaths`, minus the exclusions).
+- `scripts/ci_selection.py check --phase plan|job|summary|compare` is the completeness check. `plan` needs every test file in exactly one lane, `job` compares one lane's record with its planned files, its marker expression and the ledger, `summary` needs a current record of every lane of the run, and `compare` lists every difference between a candidate and a baseline. `--baseline` (job and summary) records the run and does not evaluate it.
+- `scripts/ci_selection.py ledger --validate` checks the ledger, and `ledger --markdown` prints it as a table for a pull request.
+- `scripts/ci_selection.py partition --shards K [--index i]` assigns whole files to shards from the timing record (used only by the held-back split job graph).
+- `scripts/ci_selection.py timings --from DIR` regenerates the timing record `tests/ci_support/timings.json` from the `timing-*.json` files of a run; it is the one regeneration command, and the record stays frozen from the first matched baseline run to the last final run.
+- `scripts/ci_selection.py lane --name NAME` prints the pytest words of one lane.
+- `scripts/ci_selection.py trials [--verify]` checks the saved trial manifests: every manifest is there, none overlaps another, and with `--verify` every listed id still collects.
+- `scripts/ci_selection.py report --baseline FILE... --candidate FILE...` reads saved `gh run view <id> --json jobs` files and prints, for each reading, the ratio against one fifth of the baseline median, the time until all required results, the bounding job and a verdict.
+
+Locally: `make ci-check` runs the inventory, `ledger --validate` and the plan phase of `check`; `make ci-lane LANE=<name>` runs one lane (`ARGS="--collect-only -qq"` adds pytest arguments).
+
+### The ledger
+
+`tests/ci_support/ledger.yaml` lists every test that is dropped, merged, moved, reduced or kept on purpose, so that a test that disappears from a lane is always explained. The five actions are `drop`, `merge`, `move`, `reduce` and `keep`. A row other than `keep` needs the protection lost, why the return on investment is too low, what still covers it, how to revert it, an approver, and the time saved (measured worker seconds and run links). The file starts with one `keep` row for every id that the big job and a swarm lane both collect today; their approver reads "pending: reviewer of this pull request" until the owner names who approves ledger actions.
+
+### Fail-closed aggregation and the four artifacts
+
+Each of the four lanes writes its record, uploads it as its own artifact (each upload step sets `overwrite: true`, so a re-run of a failed job can upload again) and ends with `scripts/ci_selection.py check --phase job`. The `test-summary` job ("Test Summary") downloads the four artifacts without merging, runs `check --phase summary`, and fails unless every job it needs succeeded. A manual `workflow_dispatch` run has the boolean input `baseline`; set to true it passes `--baseline` to every check step.
+
+### The trial workflow
+
+`.github/workflows/ci-trial.yml` ("CI trial") starts only by hand, with the inputs `strategy`, `arm` and `manifest`. It repeats the install steps of the `test` job and runs one saved batch of tests, from `tests/ci_support/trials/S-01.txt` to `tests/ci_support/trials/S-10.txt`, once per run. Run `uv run python scripts/ci_selection.py trials --verify` before every trial: the ids of a manifest can be renamed by a later change, and `--verify` reports any that no longer collect.
+
+Because a workflow that only starts by hand has no run on a pull request head, the staging proof (row P3 of `docs/developer-guide/branch-protection.md`) has one extra step: once `ci-trial.yml` is on the staging branch, the owner starts `gh workflow run "CI trial" --repo IronbellyOrg/IronClaude --ref <the proof head branch>` and the run must show in the run list of the proof head.
+
+### Decision still open
+
+Whether splitting the one job into several jobs that run side by side counts toward the five times target (decision D1 of the design, with the question whether the time until all required results is also a target) is not settled, and nothing here chooses. The split job graph exists only as the draft `tests/ci_support/drafts/reading-a-test.yml.draft`, outside the workflow folder, so GitHub never runs it.

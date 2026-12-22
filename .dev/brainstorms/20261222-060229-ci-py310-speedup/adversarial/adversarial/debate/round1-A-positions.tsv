@@ -1,0 +1,71 @@
+S-001	B	60	YAML sources plus checked_by list is machine-readable; A and C equivalent in content
+S-002	A	80	Only A defines components, boundaries, extension points and rejects inline-YAML alternative fairly
+S-003	TIE	70	Requirement counts and AC wording are cosmetic; all three have per-requirement checks
+S-004	A	70	A's G3 keeps speed-up from decaying; B's waste-first G2 also strong
+S-005	C	65	C demands separate verdicts per reading; A's B-implies-A insight should be kept
+S-006	C	65	C adds Basis and Fair alternative per strategy; A's batch table worth keeping
+S-007	C	70	REQ-1420004 says different batches; A's B9 and B10 overlap by design
+S-008	A	80	A's sums reconcile: 2,000 plus 1,130, about 282 s on 4 workers
+S-009	B	70	B table adds reduce action and Still covered by field
+S-010	B	65	R-IDs and Reading column make risks traceable
+S-011	B	60	B tags each decision owner or design; C's closing rule worth merging
+S-012	A	60	A table maps criterion to requirements and evidence, lists maintainability-only requirements
+C-001	A	60	A covers collection and all ten slow files; C's single-file worksteal trial is weak
+C-002	B	75	B states waste-first execution order and steelmans sharding-first before rejecting it
+C-003	A	70	A maps all ten slow files; C leaves pre_push and release_protocol unaddressed
+C-004	C	60	C's NOT DEMONSTRATED rule is strictest; merge A's B-satisfies-A implication
+C-005	A	65	A gives explicit split-in-disguise rule for owner confirmation; B leaves fully open
+C-006	B	70	Reviewer for covered moves, owner for uncovered drops and guard tests, approval quoted
+C-007	A	75	A's check fails the workflow at runtime; add C's multiplicity and outcome categories
+C-008	B	60	B adds instrumentation-flag control and runner image; A's target-per-option numbers also useful
+C-009	C	65	C adds total runner time, queue delay and time until all required results
+C-010	B	60	B bans continue-on-error and adds per-item ceiling; A names more timing tests
+C-011	TIE	60	A names negative control at line 1327; C adds sample split and approval
+C-012	A	60	A names files and prefers gate job; C names no file
+C-013	A	85	Verified: 36 imm/inv marks in tests/pr_submit outside matrix scope tests/swarm/
+C-014	B	60	B splits collection by source including conftest and xdist start
+C-015	TIE	65	A and B agree: explicit file lists versus pytest-split, decided at design step
+C-016	C	75	A 100 s item is below 244 s; 544 s is accumulated work, conceded
+C-017	B	55	B's R10 measure then report to owner before large drops; A's arithmetic complements
+C-018	C	60	Decision-class map with failure-sensitivity checks beats A's row mapping alone
+C-019	A	60	A keeps maxfail per shard and names shard in failure log
+C-020	B	65	B treats -v trim as own experiment, notes addopts at pyproject.toml:113
+C-021	A	65	A's FR-005 and NFR-006 have dry-run checks for new and stale data
+C-022	C	60	C requires actual bounded trial, not forecast; A close, B allows not tried
+C-023	C	65	C records actual capacity instead of assuming 4 vCPU on unverified visibility
+C-024	TIE	60	All three allow workflow-only install with documentation; ordering differences minor
+C-025	A	60	A requires one documented command to rerun one shard locally
+C-026	C	60	C adds no concurrent reader, restoration after failure and prerequisite skips
+C-027	C	70	C read shadow_exit, orca_worktree and ccsession_tiers code directly
+X-001	A	90	test.yml:80 runs tests/swarm only; B's exclusion drops pr_submit imm/inv tests
+X-002	C	75	Conceded: 100 s item fits under 244 s with item-level scheduling
+X-003	B	60	Reviewer approval of covered moves is the middle path; A too loose without check
+X-004	A	55	Explicit rule routed to owner beats open question; report moved work separately as C says
+X-005	C	65	performance and nfr_benchmark unused; speed cases carry no marker; A and B wrong
+X-006	A	55	A's 0.5-0.9 s per run bounds cost below 402 s; nobody reconciled
+X-007	C	65	REQ-1420004 says testing 10 strategies; trials required, forecasts not enough
+X-008	B	80	Conceded: A's ledger lacks reduce though S-03 option a is a reduction
+A-001	QUALIFY	80	Plan must name who triggers runs and the run budget; coordinator pushes outward
+A-002	ACCEPT	80	Gate job lasts seconds; state openly measured quantity is longest shard
+A-003	ACCEPT	80	Test Summary needs all four jobs; time sibling jobs in baseline and report
+A-004	QUALIFY	75	Shard arithmetic is a lower bound until measured per-test totals exist
+A-005	ACCEPT	75	Guard file idle vs -n auto figures show contention; re-measure in destination lane
+A-006	ACCEPT	85	Verified test_github_files_and_floors.py 58-66; new workflows not in _WORKFLOWS lines 30-34
+A-007	QUALIFY	80	CLAUDE.md says private fork, test.yml:41 says public; check visibility, record CPU
+U-001	INCORPORATE	80	Timing record, partition, completeness check keep gain after new tests; design may slim
+U-002	INCORPORATE	90	Prevents loss of pr_submit imm/inv tests from CI
+U-003	INCORPORATE	75	Concrete Reading B boundary rule, routed to owner for confirmation
+U-004	INCORPORATE	70	Keep worker-second table and sums, but make batches disjoint per C
+U-005	INCORPORATE	65	One documented command to rerun a shard keeps sharded CI debuggable
+U-006	INCORPORATE	70	Per-item ceiling from target is a cheap falsifiable guard
+U-007	INCORPORATE	75	Waste-first order avoids balancing shards on durations about to change
+U-008	INCORPORATE	60	Cheapest experiment; addopts override needed or flag change is ineffective
+U-009	INCORPORATE	75	Timing flags cost time; baseline must use same flags
+U-010	INCORPORATE	60	Session fixtures repeat per shard; listing cost informs K
+U-011	INCORPORATE	85	NOT DEMONSTRATED instead of PASS by substitution keeps owner decision honest
+U-012	INCORPORATE	75	Disjoint node-id manifest satisfies different batches; Fair alternative aids review
+U-013	INCORPORATE	70	Grounded in verified code: module-scope CliRunner and incidental sleeps
+U-014	INCORPORATE	75	Elapsed saving and total runner work must stay separate in ledger
+U-015	INCORPORATE	80	Unanswered decisions must not become assumed acceptance rules
+U-016	INCORPORATE	75	Multiplicity and outcome categories catch duplicate and xpass changes A misses
+U-017	INCORPORATE	65	Paid-test opt-in and fresh mirrors are cheap explicit safeguards

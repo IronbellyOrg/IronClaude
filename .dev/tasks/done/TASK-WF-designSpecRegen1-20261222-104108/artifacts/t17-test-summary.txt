@@ -1,0 +1,4 @@
+uv run --python 3.10 pytest tests/ci_support (separate environment, lib folder python3.10): ================== 185 passed, 2 skipped, 5 warnings ==================
+================== 231 passed, 3 skipped, 1 warning in 1.40s ===================
+All checks passed!
+24 files already formatted

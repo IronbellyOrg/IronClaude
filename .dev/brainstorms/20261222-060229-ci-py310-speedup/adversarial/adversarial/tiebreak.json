@@ -1,0 +1,40 @@
+{
+ "debate_points_won": {
+  "A": 12,
+  "B": 14,
+  "C": 19
+ },
+ "tiebreaker": {
+  "applied": true,
+  "level": 1,
+  "reason": "debate points won"
+ },
+ "ranking": [
+  [
+   "C",
+   0.9667,
+   28,
+   5,
+   5,
+   true
+  ],
+  [
+   "B",
+   0.9325,
+   26,
+   4,
+   5,
+   true
+  ],
+  [
+   "A",
+   0.9295,
+   27,
+   4,
+   5,
+   true
+  ]
+ ],
+ "selected_base": "C",
+ "margin_top2": 0.0341
+}

@@ -1,0 +1,2 @@
+# S-07: the release testing file tests
+tests/skills/test_release_testing_file_tests.py

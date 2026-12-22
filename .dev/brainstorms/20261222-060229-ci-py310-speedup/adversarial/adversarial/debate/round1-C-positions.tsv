@@ -1,0 +1,71 @@
+S-001	TIE	86	All separate checked sources from unverified facts; presentation alone does not improve test protection.
+S-002	A	90	A Functional Requirements defines timing, assignment and completeness interfaces, including deliberate missing and duplicate assignment checks.
+S-003	TIE	94	Requirement counts and acceptance-check wording do not establish coverage or correctness.
+S-004	C	80	C Problem and Goals keeps coverage-preserving scheduling open without assuming waste removal or infrastructure is sufficient.
+S-005	C	93	C target evaluation requires separate ratios and NOT DEMONSTRATED for an unavailable interpretation.
+S-006	C	87	C Strategy Portfolio adds evidence basis and a fair alternative for every trial.
+S-007	C	94	C distinct experiments saves disjoint primary identifier manifests; A and B include whole-suite or moved-case overlaps.
+S-008	A	73	A combination arithmetic exposes the residual budget clearly; estimates still require complete timers.
+S-009	B	84	B ledger table explicitly includes reduced sampling, destinations, replacement protection and approval evidence.
+S-010	TIE	89	All connect risks to mitigations; table versus bullets does not prove mitigation works.
+S-011	C	82	C Open Decisions forbids turning unanswered questions into acceptance rules.
+S-012	C	84	C Acceptance Criteria Mapping gives quoted criteria, mapped requirements and concrete acceptance evidence.
+C-001	C	83	C trials isolate ten mechanisms and demand retained behavior evidence instead of assuming large file totals are removable.
+C-002	C	79	C isolates trials before combined validation without making unsupported benchmark rewrites a prerequisite to parallel scheduling.
+C-003	C	76	C assigns narrow batches and states each mechanism's evidence; omitted slow files remain a final-validation risk.
+C-004	C	94	C target evaluation forbids passing one interpretation using the other's result.
+C-005	C	88	C ledger separates reduced target-job time from transferred work and lost early protection.
+C-006	C	83	C ledger requires actual approval evidence and preserves owner control until delegation is named.
+C-007	A	87	A completeness check fails the workflow and tests missing and duplicate assignments; C adds richer outcome checks.
+C-008	B	85	B Measurement Plan proposes matched repeated runs, median, spread and controlled instrumentation; C leaves sample count unresolved.
+C-009	C	90	C final verdicts include teardown, queue delay, total runner time and completion of required sibling checks.
+C-010	C	88	C benchmark integrity preserves real assertions and slow controls; flakiness rules forbid contention-driven weakening.
+C-011	C	91	C benchmark strategy checks sample totals, worst call, input shapes, negative controls and worker-local evidence.
+C-012	A	92	A stable check names identifies affected references and preserves the old name through a combining job.
+C-013	A	94	A swarm strategy explicitly limits exclusion to identifiers actually collected by existing marker jobs.
+C-014	B	77	B collection requirement enumerates import, parameter generation, shared setup and worker startup; methods still need validation.
+C-015	A	82	A compares explicit file selection with full collection and requires measured shard sizing; C single-file slices are narrow.
+C-016	C	94	C Two Readings distinguishes 100-second items from a 243.8-second limit and accumulated file work.
+C-017	C	89	C Risks says report an unmet single-job target rather than treating estimated arithmetic as permission to delete.
+C-018	C	92	C retained-test protection requires negative and boundary cases, assertion mapping and checked failure sensitivity.
+C-019	B	89	B failure-signal requirement deliberately verifies readable failure names and tracebacks while retaining early stop.
+C-020	B	90	B reporting strategy isolates output cost and notices existing verbosity configuration; C omits this experiment.
+C-021	A	87	A tests new-file assignment and stale timings, and names an automatic timing refresh route.
+C-022	C	94	C distinct experiments requires real before/after trials, saved manifests, risks and retain/reject decisions.
+C-023	C	91	C runner capacity records actual resources and queueing rather than treating unverified runner specifications as guarantees.
+C-024	C	83	C dependency discipline records workflow-only tools and reproducibility impact alongside resolved-version measurement controls.
+C-025	A	85	A local reproduction requires a documented single-job or tier command and matching collected identifiers.
+C-026	C	87	C serial mutation requirement adds concurrent-reader exclusion, independent outcomes and restoration after failure.
+C-027	C	83	C Strategy Portfolio states concrete import-time, repository-setup and readiness evidence; savings remain unverified.
+X-001	A	96	A swarm exclusion targets actual destination identifiers; a global marker exclusion loses marked tests outside the swarm directory.
+X-002	C	94	C distinguishes an indivisible item's duration from accumulated file work and the actual job budget.
+X-003	C	82	C ledger requires selection proof and recorded approval rather than presuming all per-push moves preserve protection.
+X-004	C	83	C separates transferred work from faster execution; approved moves can reduce job time but must disclose changed early coverage.
+X-005	C	81	C later-tier trial names explicit file inputs and requires destination execution evidence; marker registration alone proves no selection.
+X-006	TIE	91	All rely on approximate historical costs; source comments are not measured upper bounds or proof of contention's contribution.
+X-007	C	94	C requires actual bounded trials and recorded rejection; unsafe trials stay blocked, not counted as tested.
+X-008	B	91	B ledger explicitly names reduce; A offers reduced repetitions without a corresponding action type.
+A-001	QUALIFY	96	Hosted trials require an authorized launcher and publication route; the brief reserves outward pushes for the coordinator.
+A-002	QUALIFY	96	The brief conditionally defines longest-shard timing; owner confirmation and actual job identities are required, never the combining job alone.
+A-003	REJECT	94	Unmeasured sibling jobs cannot prove faster overall feedback; their durations do not invalidate a narrower test-job improvement.
+A-004	REJECT	96	Matched timestamp estimates are not total measured work; unused capacity cannot be assigned without complete timers and utilization evidence.
+A-005	REJECT	95	The guard records load-sensitive maxima; remeasure final configurations rather than transferring contention-dependent durations or assuming the discrepancy's cause.
+A-006	QUALIFY	97	Preserve existing branch-role triggers and job-name checks; the fixed workflow list does not automatically verify newly created lanes.
+A-007	QUALIFY	96	Verify runner class, authorization, resources and queueing; workflow labels do not establish public visibility, free billing or unrestricted capacity.
+U-001	INCORPORATE	88	A component boundaries make assignment and completeness testable; keep implementation minimal rather than mandating three new systems.
+U-002	INCORPORATE	96	A identifier-limited exclusion prevents loss of marked cases outside destination jobs.
+U-003	INCORPORATE	83	A rejects disguised per-push splitting; credit later moves only after explicit metric and early-coverage approval.
+U-004	INCORPORATE	77	A residual-work table exposes budget pressure; label timestamp totals partial and prevent double-counting trial effects.
+U-005	INCORPORATE	87	A local rerun command with identical selection makes failures reproducible without all hosted jobs.
+U-006	INCORPORATE	75	B item-budget diagnostic helps identify tails when derived from measured overhead, not an arbitrary fractional ceiling.
+U-007	SKIP	87	B mandatory waste-first ordering rests on an unproved floor; measure coverage-preserving scheduling before requiring reductions.
+U-008	SKIP	72	B output experiment is useful but whole-suite scoped; adding it exceeds the exact-ten portfolio without replacing another trial.
+U-009	INCORPORATE	92	B matched timing flags and runner images prevent measurement overhead from masquerading as optimization.
+U-010	SKIP	75	B all-fixture inventory exceeds targeted profiling; measure repeated setup and isolation risks actually affected by the design.
+U-011	INCORPORATE	95	C separate verdicts prevent one interpretation's evidence from silently satisfying the other.
+U-012	INCORPORATE	90	C disjoint primary manifests isolate trials; record global interaction effects separately during combined validation.
+U-013	INCORPORATE	85	C import-time and readiness trials separate incidental overhead from behavior that requires real elapsed waits.
+U-014	INCORPORATE	93	C ledger distinguishes measured work, estimated critical-path changes and actual job elapsed effects.
+U-015	INCORPORATE	95	C Open Decisions keeps unanswered metric and approval questions from becoming assumed acceptance rules.
+U-016	INCORPORATE	95	C multiplicity and complete outcomes expose duplicate execution, new skips and falsely fast interrupted runs.
+U-017	INCORPORATE	92	C safe-execution and mirror requirements retain offline boundaries, paid-test opt-in and candidate-source parity.

@@ -8,23 +8,28 @@ The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generat
 
 ### 1. **test.yml** - Test Suite
 
-**Triggers**: Push/PR to the development, staging and release branches, manual dispatch
+**Triggers**: Push/PR to the development, staging and release branches, manual dispatch (the dispatch has a boolean input `baseline`, default `false`: a baseline run records what every lane collected and passes `--baseline` to each `check` step, which then prints that the run was recorded and not evaluated)
 **Jobs**:
 
 - **test**: Run the test suite on Python 3.10, except `tests/cli/test_verify_sync_hooks.py`
   - Set up uv and Python 3.10, install dependencies
   - Sync `src/superclaude/` → `.claude/` mirrors
   - Run the suite once, in parallel (`-n auto`), stopping after 3 failures; `tests/cli/test_verify_sync_hooks.py` is excluded because it rewrites hook files in place, and runs serially in the lint job
+  - Lane `big`: the run writes its record with `--ci-record`, uploads it as the artifact `ci-record-big` and ends with `scripts/ci_selection.py check --phase job`
 - **swarm-marker-matrix**: Run the swarm `imm` and `inv` acceptance lanes
+  - Lanes `swarm-imm` and `swarm-inv`: each leg records, uploads `ci-record-swarm-<marker>` and runs the job check
 - **lint**: Lint, plugin, sync and dependency checks in one job
   - `ruff check` and `ruff format --check`, run through the launcher `scripts/ruff.sh`; `.ruff-version` is the one place the ruff version is set
   - Verify the pytest plugin loads and its fixtures are available
   - `make verify-deps` (dependency allow-list)
   - `make sync-dev`, then `make verify-sync`
   - `make lint-architecture`
-  - `pytest tests/cli/test_verify_sync_hooks.py`, serially, as the last step (runs even if an earlier lint step failed)
+  - `pytest tests/cli/test_verify_sync_hooks.py`, serially, as the last test step (runs even if an earlier lint step failed)
+  - Lane `lint-serial`: that serial step records, then the job uploads `ci-record-lint-serial` and runs the job check
 - **doctor-check**: Run `superclaude install` and `superclaude doctor` health check
-- **test-summary**: Aggregate check that fails if any job above failed or was cancelled
+- **test-summary**: Aggregate check ("Test Summary") that fails unless every job above succeeded: a failed, cancelled or skipped job fails it
+  - Downloads the records of the four lanes (`actions/download-artifact`, no merging) and runs `scripts/ci_selection.py check --phase summary`, which needs a current record for every lane
+  - Every upload step sets `overwrite: true`, so a re-run of a failed job can upload the same artifact name again; the lane table is `tests/ci_support/lanes.yaml`
 
 **Status Badge**:
 

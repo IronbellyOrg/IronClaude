@@ -1,0 +1,10 @@
+C-001	C	65	C mechanisms match code; widen C S-08 with pre_push and release_protocol, both build git repos per test
+C-011	C	75	Control spins fixed 2x limit independent of LARGE_RUNS (lines 1336-1352); C FR-008 complete, no new test needed
+C-015	A	75	A and B both prefer per-shard file lists; C now agrees; keeps import-time work out of other shards
+C-024	C	70	test.yml 26-27: workflow-only install bypasses verify-deps by design; uv pip list line 30 records versions
+S-003	TIE	80	Wording only; three-way TIE now counts as agreement; merge picks one check label
+S-004	A	60	A limits partition to Reading A and adopts B G2 as constraint; A goals become base
+X-006	TIE	80	404 runs x 0.5-0.9 s = 202-364 s; 402 s implies worst-run average; re-measure per case
+X-003	B	65	Reviewer approves only with destination node-id and outcome proof; swarm lanes lack xdist (line 72)
+C-007	A	75	Runtime completeness step under both readings; nightly lanes also need destination run evidence (C FR-010)
+U-007	INCORPORATE	65	Floor reason withdrawn; order governs landing, not trials; matrix balanced on settled durations

@@ -1,0 +1,2 @@
+# S-05: the swarm acceptance tests
+tests/swarm

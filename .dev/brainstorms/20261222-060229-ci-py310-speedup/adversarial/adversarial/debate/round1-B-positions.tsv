@@ -1,0 +1,71 @@
+S-001	B	60	YAML sources plus checked_by list plus closing not-checked list is machine-readable and complete
+S-002	A	60	Completeness check boundary is valuable; partition component should be deferred to Reading A only
+S-003	TIE	70	Counts and check wording are surface differences; all three give every requirement a check
+S-004	B	70	B G2 requires waste removal before new CI machinery; G3 leaves suite simpler
+S-005	C	65	C gives each strategy explicit Reading A and Reading B lines plus separate verdicts
+S-006	C	60	C template adds Basis and Fair alternative per strategy; B only has ordering paragraph
+S-007	C	75	B S-07 and S-10 batches overlap others; C disjoint node-id manifests fit different batches
+S-008	A	75	Only A sums 2,000 plus 1,130 worker-seconds showing Reading B needs remainder cuts
+S-009	B	70	B ledger table has ten fields incl reduce action, still covered by, revert path
+S-010	B	60	R-IDs and a Reading column make risks traceable per reading
+S-011	B	60	Numbered decisions tagged owner or design; C closing rule worth adding
+S-012	A	55	Table with evidence column per criterion is easiest to audit
+C-001	B	55	B covers more slow files; add C import-time and readiness strategies grounded in code
+C-002	B	75	Only B states waste-first order and steelmans sharding-first before rejecting it
+C-003	C	55	C direct reads show distinct mechanisms per file; B lumps five files as setup reuse
+C-004	C	70	Separate B/L and B/J verdicts; unavailable reading NOT DEMONSTRATED, never PASS
+C-005	A	60	A proposes split-in-disguise rule for owner to confirm; B left D2 fully open
+C-006	B	60	Reviewer for covered moves; owner for uncovered drops and guard tests, quoted from chat
+C-007	A	60	Runtime check failing workflow catches silent loss as suite evolves; B only checks once
+C-008	B	65	Fresh 3-run median, same reporting flags or both, runner image recorded
+C-009	C	60	C adds total runner time and time until all required results incl moved lanes
+C-010	B	60	B cites 1,166 ms worst CI max vs 3.5 s limit; bans continue-on-error too
+C-011	A	70	A keeps negative control test_speed_large_limit_catches_10x_slower_guard; B omitted it
+C-012	TIE	60	A and B name same files and gate-job approach; B adds equality-check warning
+C-013	A	90	Repo: 36 imm/inv marks in tests/pr_submit; matrix runs only tests/swarm
+C-014	B	55	B tables cost by source with noconftest; C caveat on 90 s should be added
+C-015	TIE	65	A and B both prefer explicit file lists per shard and defer tool choice
+C-016	C	60	100 s item below 244 s limit is not a floor alone; needs real timers
+C-017	B	55	B R10 measure first, report numbers to owner before any large drop
+C-018	C	65	Decision-class map plus faulty-fixture checks; B coverage listing cannot see bash branches
+C-019	B	55	B keeps maxfail and tb=short with a throwaway failing-test check
+C-020	B	60	Cheapest zero-risk experiment; notes -v also in addopts pyproject.toml line 113
+C-021	A	65	A requires default placement, automatic refresh, and stale file still passing completeness check
+C-022	C	70	REQ-1420004 says testing 10 strategies; B not-tried rows fail it
+C-023	C	60	C records actual CPU, memory, concurrency, queue delay instead of assuming capacity
+C-024	B	55	Explicit order: no package, workflow-only install, then dev extra with both files
+C-025	A	55	A adds one documented command to rerun a shard locally
+C-026	C	55	C adds restoration after failure and no concurrent reader of the checkout
+C-027	C	70	C verified module-scope CliRunner, orca repo fixture, tiers sleeps by direct read
+X-001	A	90	B FR-006 would drop 36 pr_submit imm/inv tests from CI; A limits to matrix node ids
+X-002	C	60	100 s item fits under 244 s; becomes floor only with setup and collection added
+X-003	B	60	Reviewer sign-off with still-covered proof; owner approval for proven duplicate adds friction only
+X-004	C	60	Report moved work as coverage change, not faster execution, until owner rules on D2
+X-005	C	65	performance and nfr_benchmark markers unused; speed cases unmarked; select by file or node id
+X-006	TIE	60	None reconciles 4-minute file comment with 402 s; contention likely inflates figure
+X-007	C	70	Every strategy needs an actual bounded trial and rejection record, per REQ-1420004
+X-008	B	80	B ledger has reduce action; A ledger cannot record its own S-03 option
+A-001	QUALIFY	75	workflow_dispatch exists but only coordinator pushes outward; spec must name who triggers runs
+A-002	QUALIFY	75	Keep gate name but state measured quantity openly; owner confirms within D1
+A-003	REJECT	75	Test Summary needs all four jobs; sibling durations unmeasured, must be recorded
+A-004	REJECT	75	About 1,200 worker-seconds unmatched; shard arithmetic must use per-test timers
+A-005	REJECT	80	Guard file lines 1036-1037: 893.9 ms idle vs 998.6 ms under -n auto
+A-006	QUALIFY	70	Safe only if new workflows keep branch lists parsed by test_github_files_and_floors.py
+A-007	QUALIFY	70	Record actual CPU, memory, queue delay per run; visibility and limits unverified
+U-001	INCORPORATE	65	Take completeness check for both readings; partition and auto-refresh only under Reading A
+U-002	INCORPORATE	95	Repo confirms marked tests outside tests/swarm; replaces B FR-006
+U-003	INCORPORATE	70	Concrete rule for owner to confirm under D2, not an assumed acceptance rule
+U-004	INCORPORATE	75	Reconciling sums show Reading B needs remainder cuts; count each test once
+U-005	INCORPORATE	55	One documented command is cheap and useful once shards exist
+U-006	INCORPORATE	75	One mechanical check stops new long items returning without a partition component
+U-007	INCORPORATE	75	Plan needs an order; waste first keeps matrix balanced on settled durations
+U-008	INCORPORATE	60	Cheapest one-line experiment; must override addopts -v
+U-009	INCORPORATE	75	FR-001 timing flags change the command; baseline must use same flags
+U-010	SKIP	60	Fixture inventory is busywork; per-shard cost already visible in timers
+U-011	INCORPORATE	80	Prevents PASS by substitution while D1 is unanswered
+U-012	INCORPORATE	65	Disjoint manifests and fair alternative; allow whole-run batch for scheduling strategies
+U-013	INCORPORATE	75	Code-grounded mechanisms replace B lumped setup-reuse hypothesis
+U-014	INCORPORATE	75	Stops tier moves being reported as real speed-up
+U-015	INCORPORATE	75	Keeps open owner decisions from turning into silent acceptance rules
+U-016	INCORPORATE	65	Multiplicity and outcome-category reconciliation catch duplicates and interrupted runs
+U-017	INCORPORATE	60	Cheap explicit guards for paid-test opt-in, offline fixtures, fresh mirrors

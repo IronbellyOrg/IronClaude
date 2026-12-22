@@ -1,0 +1,9 @@
+C-001	C	60	C mechanisms match code (shadow_exit:29 import-time call, tiers sleeps); A's S-08/S-10 mislabel them; widen batches
+C-011	C	70	Control spins fixed 2x limit, independent of LARGE_RUNS, and says it does not prove real loop runs
+C-015	A	70	File lists keep import-time work (shadow_exit:29, guard grids) out of other shards; conftest hook only marks paid_real
+C-024	C	65	verify-deps runs in separate uv.lock venv (test.yml:116-123), blind to workflow-only installs; record versions
+S-003	TIE	80	Wording only; unanimous TIE stays unresolved by convergence.py line 53; merge picks one label
+S-004	A	60	A G3 is the only durability goal; add B G2 as constraint; partition limited to Reading A
+X-006	TIE	70	402 s over 404 runs equals worst-run max; none reconciles; fresh per-case durations required
+U-001	INCORPORATE	70	Completeness check under both readings; partition and auto-placement only under Reading A
+U-010	SKIP	60	Setup timers in FR-001 show per-shard fixture cost; one session autouse fixture found
