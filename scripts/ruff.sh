@@ -4,9 +4,15 @@
 set -euo pipefail
 
 # The repository root is the parent of the directory that holds this script (real location,
-# symlinks resolved). The script never changes directory, so ruff finds its config from the caller's.
-script="$(readlink -f "${BASH_SOURCE[0]}")"
-root="$(dirname "$(dirname "$script")")"
+# symlinks resolved with plain readlink: BSD readlink before macOS 12.3 has no -f). The script
+# never changes directory itself (the cd below runs only inside a $(...) subshell), so ruff
+# finds its config from the caller's directory.
+script="${BASH_SOURCE[0]}"
+while [ -L "$script" ]; do
+  link="$(readlink "$script")"
+  case "$link" in /*) script="$link" ;; *) script="$(dirname "$script")/$link" ;; esac
+done
+root="$(cd -P "$(dirname "$script")/.." && pwd -P)"
 vfile="$root/.ruff-version"
 
 if [ ! -r "$vfile" ]; then
@@ -17,7 +23,7 @@ fi
 version="$(cat "$vfile")"
 # strip trailing whitespace (spaces, tabs, a carriage return, newlines)
 version="${version%"${version##*[![:space:]]}"}"
-# shortcut: three numeric parts only, allow a pre-release suffix when a bump needs one
+# shortcut: three numeric parts only, so a pre-release like 0.18.0rc1 exits 2; widen the pattern below when a bump needs one
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   shown="${version:0:40}"
   shown="${shown//$'\n'/ }"
