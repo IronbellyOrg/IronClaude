@@ -1,0 +1,21 @@
+diff --git a/docs/testing/v5.0.0/user/D12-reflect.md b/docs/testing/v5.0.0/user/D12-reflect.md
+index adc78044a..1d13c080b 100644
+--- a/docs/testing/v5.0.0/user/D12-reflect.md
++++ b/docs/testing/v5.0.0/user/D12-reflect.md
+@@ -28,6 +28,7 @@
+   - The Tier-2 reviewers receive the task file text and the base commit id, not the code diff (`ensemble.py:601-630`, docstring "full git-diff materialization is a rollout refinement").
+   - The ensemble contract always has `status: success`, clean deviation flags and no remediation path (`ensemble.py:787-835`; `run_adversarial_scorer` fills only the score, report path and status, `ensemble.py:514-561`). So `halted` (exit 10) cannot come out of a 5.0.0 run, and `--fix` never reaches its apply step: the loop applies a remediation only after a `halted` audit classified auto-fixable with a remediation path (`runner.py:748-793`). The plan route (`/sc:implement <remediation_plan_path>`, used whenever the contract has no `remediation_task_path`) and the MDTM route (`/task <remediation_task_path>`) exist in code (`runner.py:584-609,768-781`) but are not reachable by hand. Exit 10 and the apply step are therefore checked as code only (Step 15).
+   - With the default `--transport openai_compat` and no proxy credentials, the run ends in a Python traceback and exit 1, not exit 2; the sidecar still records `blocked` / `runner-error` (Step 16).
++    - Historical for 5.0.0: this was repaired after the tag (issue 564). On a build that includes the repair the same command ends with `exit=2`, a first log line `reflect: blocked (runner-error): T2 proxy env contract incomplete; missing: ...`, no traceback, and the same `verdict: blocked` / `reason: runner-error` sidecar.
+ - `/sc:reflect` has no `--onboard` flag; the skill's contract keeps `onboarding_ran: false` as a constant (`SKILL.md:676`).
+ 
+ Settings this guide does not exercise: `--tmux` (a detached tmux window that reads its exit code back from `.reflect-exitcode`, `commands.py:429-431,560-584`), `--timeout`, `--base` beyond one edge row, `--isolate-reviewers`, `--allow-single-vendor` beyond Step 18, `--max-fix-iterations` and `--tier2-fallback`. All are listed by `superclaude reflect run --help`.
+@@ -567,6 +568,8 @@ verdict: blocked
+ reason: runner-error
+ ```
+ 
++**Historical record (5.0.0).** The `exit=1` and the traceback in the expected result above are what 5.0.0 did. This was repaired after the tag (issue 564): on a build that includes the repair the same command prints `exit=2`, a first log line `reflect: blocked (runner-error): T2 proxy env contract incomplete; missing: ...`, no traceback, and the same `verdict: blocked` / `reason: runner-error` in `wrapper-result.yaml`.
++
+ The missing-credential error is raised inside the run, after the configuration check, so the crash handler writes a `blocked` / `runner-error` sidecar (with `error_detail`) and re-raises: the exit code is Python's 1, not the verdict code 2. Scripts must treat any non-zero exit as a failure. Record as observed-as-coded. (source: crash handler `commands.py:434-468`; eager env read `ensemble.py:154-182,333-338`; message `openai_compat.py:149-165`)
+ 
+ **Pass/Fail:** ☐ PASS ☐ FAIL — notes: `______`

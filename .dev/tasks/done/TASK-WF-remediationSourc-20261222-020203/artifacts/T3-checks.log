@@ -1,0 +1,25 @@
+# T3 checks 2026-12-22T02:13:33Z
+## claude on PATH here: /usr/local/bin/claude
+## suite tests/cli/reflect with no claude on PATH (dirs holding claude removed)
+    with cli_runner.isolated_filesystem() as fs:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 395 passed, 5 warnings in 52.79s =======================
+## new end-to-end tests on pre-change commands.py (F2)
+FAILED tests/cli/reflect/test_cli_smoke.py::test_expected_config_error_exits_blocked_with_sidecar[transport-env-error]
+FAILED tests/cli/reflect/test_cli_smoke.py::test_expected_config_error_exits_blocked_with_sidecar[model-pool-too-small]
+FAILED tests/cli/reflect/test_cli_smoke.py::test_missing_t2_env_exits_blocked_end_to_end
+FAILED tests/cli/reflect/test_cli_smoke.py::test_t2_key_value_never_appears_in_blocked_output
+FAILED tests/cli/reflect/test_cli_smoke.py::test_t2_pool_smaller_than_reviewers_exits_blocked_end_to_end
+========================= 5 failed, 13 passed in 0.77s =========================
+RESTORED_OK
+## lint (make lint)
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+## ruff format --check on edited files
+2 files already formatted
+## parity and alias policy tests
+
+============================= 181 passed in 3.85s ==============================
