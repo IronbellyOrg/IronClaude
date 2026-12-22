@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-180331
++slug: TASK-WF-remediationSourc-20261222-180812
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - The change is limited to the five files named under Files in `./source.md`: `src/superclaude/cli/sweep/probes.py`, `tests/sweep/test_probes_allowlist.py`, `tests/sweep/test_cli_contract.py`, `tests/sweep/fixtures/captured-worker-list-concise.json` and `tests/sweep/fixtures/SOURCES.md`, with fewer than 200 changed lines in all.
+-- Line budget (M-2): the cap counts every added and deleted line of the five files, the new fixture and any helper lines copied into a test file included. Budget: `probes.py` 8, `SOURCES.md` 6, the fixture 50, `test_cli_contract.py` 60, `test_probes_allowlist.py` 65, 189 in all. The fixture is indent-2 JSON with exactly three rows and is never minified; each test file uses parametrized tests with one shared helper and copies only the helper lines it calls. Measure with the check in the last acceptance bullet of Task 4 as each file is finished. Stop rule: when the measured total reaches 199 before the work is done, stop and raise a DECISION NEEDED; do not drop a required test or minify a file to fit.
++- Line budget (M-2): the cap counts every added and deleted line of the five files, the new fixture and any helper lines copied into a test file included. Budget: `probes.py` 12, `SOURCES.md` 6, the fixture 56, `test_cli_contract.py` 55, `test_probes_allowlist.py` 60, 189 in all (R1:F1). The fixture is indent-2 JSON with exactly three rows and is never minified; each test file uses parametrized tests with one shared helper and copies only the helper lines it calls. Measure with the check in the last acceptance bullet of Task 4 as each file is finished, on ruff-formatted files (for example after `make format`) (R1:F1). Stop rule: when the measured total reaches 199 before the work is done, stop and raise a DECISION NEEDED; do not drop a required test or minify a file to fit.
+ - Do not change the sweep's classes, the classifier, `coord_watch`, the existing path parser `path_of_ident` in `src/superclaude/cli/sweep/scope.py`, or the allowed Orca command templates (no `--full` form).
+ - Another project's Run id, worker id or path must never reach the report, the JSON or any source name; the new count row names no Run.
+ - Three other modules read the same worker-list field by its old names (`src/superclaude/cli/sweep/ledger.py`, `src/superclaude/cli/coord_standing/owned.py`, `src/superclaude/cli/observe/parse.py`). They are out of scope here and stay unchanged.

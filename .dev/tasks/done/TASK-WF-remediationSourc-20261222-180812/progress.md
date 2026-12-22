@@ -1,0 +1,12 @@
+# implement ledger — source: ./TASK-WF-remediationSourc-20261222-180812.md — created: 2026-12-22T18:13:08Z
+PLAN: sha256=439209e67fc12c53621808258a986951dff18ab91811b61d9930a050dbd822ba source_sha256=247d918bb296cf0caf5f75955cdaa8596e45741d2f0c41cc5509937748baa892
+T1: start sha=79f9f9fe09ded6fa92812d3de011c466f6c3153f
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@tests/sweep/fixtures/captured-worker-list-concise.json:2-55,T1.AC2@tests/sweep/fixtures/captured-worker-list-concise.json:2-52,T1.AC3@tests/sweep/fixtures/SOURCES.md:20,T1.AC3@tests/sweep/fixtures/SOURCES.md:42,T1.AC4@./artifacts/t1-sweep.log:59 extras=lint:skip,typecheck:skip,test:pass files=tests/sweep/fixtures/captured-worker-list-concise.json,tests/sweep/fixtures/SOURCES.md
+T2: start sha=354cad147524f217851fcb08442c02e17f675820
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/sweep/test_probes_allowlist.py:4627-4677,T2.AC1@tests/sweep/test_cli_contract.py:2234-2275,T2.AC2@./artifacts/t2-red.log:47,T2.AC2@./artifacts/t2-red.log:85,T2.AC3@./artifacts/t2-scope.log:17 extras=lint:skip,typecheck:skip,test:pass files=tests/sweep/test_probes_allowlist.py,tests/sweep/test_cli_contract.py
+T3: start sha=2f7301194ef6a69b6b51ecc796a07a95ccd847df
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@src/superclaude/cli/sweep/probes.py:653-659,T3.AC2@src/superclaude/cli/sweep/probes.py:68,T3.AC3@./artifacts/t3-green.log:21,T3.AC4@./artifacts/t3-green.log:21 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/probes.py
+T4: start sha=7456ee0f53d5f0be4523cfd1be5d9ae254d0e404
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4,T4.AC5 evidence=T4.AC1@src/superclaude/cli/sweep/probes.py:1703-1704,T4.AC2@tests/sweep/test_probes_allowlist.py:4651,T4.AC3@./artifacts/t4-green.log:6,T4.AC4@./artifacts/t4-scope.log:15,T4.AC5@./artifacts/t4-scope.log:2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/sweep/probes.py
+FINAL: pass evidence=src/superclaude/cli/sweep/probes.py:653-659,src/superclaude/cli/sweep/probes.py:1703-1704,tests/sweep/fixtures/captured-worker-list-concise.json:2-55,tests/sweep/fixtures/SOURCES.md:20,tests/sweep/test_probes_allowlist.py:4627-4677,tests/sweep/test_cli_contract.py:2234-2275,./artifacts/t2-red.log:47,./artifacts/t4-green.log:7,./artifacts/t4-scope.log:14 state=11e75e936253ec697186f92c91658eb56aad34dc1386a7009ef0511b86429f15
+ARCHIVE: start id=TASK-WF-remediationSourc-20261222-180812 token=e6ac027ecbb79817

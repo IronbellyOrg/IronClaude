@@ -4622,3 +4622,56 @@ def test_bind_run_fails_open_when_the_orca_argv_is_refused(
     assert str(exc.value).startswith("Orca unavailable")
     assert not str(exc.value).startswith("no Run bound")
     assert fake_run.calls == []  # no process was started
+
+
+# --- Concise worker-list rows: only a top-level ``workspace`` string (issue 1614) ---------
+
+_OLD = {"resource": {"worktreeId": "r::/w/a"}}
+_MID = {"projection": {"workspace": {"id": "p::/w/b"}}}
+_NEW = {"workspace": "u::/w/c"}
+_FIXTURE_ROW = _captured("captured-worker-list-concise.json")["result"]["workers"][0]
+
+
+@pytest.mark.parametrize(
+    ("row", "path"),
+    [
+        (_FIXTURE_ROW, "/home/user/workspaces/worktrees/IronClaude/issue-701"),
+        (_OLD, "/w/a"),
+        (_MID, "/w/b"),
+        (_NEW, "/w/c"),
+        ({**_OLD, **_MID, **_NEW}, "/w/a"),  # the first existing source wins
+        ({**_MID, **_NEW}, "/w/b"),
+        ({"workspace": 7}, None),
+        ({"workspace": "no-separator"}, None),
+        ({"workspace": "u::relative/path"}, None),
+    ],
+)
+def test_list_row_path_reads_resource_then_projection_then_workspace(row, path):
+    assert probes._list_row_path(row) == path
+
+
+@pytest.mark.parametrize(
+    ("path", "workspace", "trusted", "counted"),
+    [
+        (None, True, True, False),  # concise rows inside the project: the Run is tied
+        (None, False, False, True),  # no readable path: counted, the Run never named
+        ("/elsewhere/wt", True, False, False),  # valid paths outside: no trace
+    ],
+)
+def test_ledger_run_with_concise_rows(
+    sweep_root, patch_orca, patch_git, clock, path, workspace, trusted, counted
+):
+    has = {"workspace": _worker_id(path)} if workspace else {}
+    rows = [{"dispatchId": did(n), "taskId": f"task_{n}", **has} for n in (1, 2)]
+    _stock_run(patch_orca, RUN1, rows)
+    _stock_ps(patch_orca)
+    ctx = replace(
+        _ctx(sweep_root.root, (RUN1,)), bound_runs=(), run_source="Run ledger"
+    )
+
+    inp = probes.collect(ctx, (RUN1,), sweep_root.root, probes.Budget(clock=clock))
+
+    assert (RUN1 in (inp.trusted_runs or ())) is trusted
+    pathless = [s.coverage for s in inp.sources if s.name == "orca worker rows"]
+    assert pathless == (["2 without a worktree path"] if counted else [])
+    assert trusted or not [s for s in inp.sources if RUN1 in s.name]

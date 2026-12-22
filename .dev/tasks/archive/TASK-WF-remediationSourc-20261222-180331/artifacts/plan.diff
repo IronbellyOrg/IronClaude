@@ -1,0 +1,44 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-172949
++slug: TASK-WF-remediationSourc-20261222-180331
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -17,6 +17,7 @@
+ ## Constraints
+ 
+ - The change is limited to the five files named under Files in `./source.md`: `src/superclaude/cli/sweep/probes.py`, `tests/sweep/test_probes_allowlist.py`, `tests/sweep/test_cli_contract.py`, `tests/sweep/fixtures/captured-worker-list-concise.json` and `tests/sweep/fixtures/SOURCES.md`, with fewer than 200 changed lines in all.
++- Line budget (M-2): the cap counts every added and deleted line of the five files, the new fixture and any helper lines copied into a test file included. Budget: `probes.py` 8, `SOURCES.md` 6, the fixture 50, `test_cli_contract.py` 60, `test_probes_allowlist.py` 65, 189 in all. The fixture is indent-2 JSON with exactly three rows and is never minified; each test file uses parametrized tests with one shared helper and copies only the helper lines it calls. Measure with the check in the last acceptance bullet of Task 4 as each file is finished. Stop rule: when the measured total reaches 199 before the work is done, stop and raise a DECISION NEEDED; do not drop a required test or minify a file to fit.
+ - Do not change the sweep's classes, the classifier, `coord_watch`, the existing path parser `path_of_ident` in `src/superclaude/cli/sweep/scope.py`, or the allowed Orca command templates (no `--full` form).
+ - Another project's Run id, worker id or path must never reach the report, the JSON or any source name; the new count row names no Run.
+ - Three other modules read the same worker-list field by its old names (`src/superclaude/cli/sweep/ledger.py`, `src/superclaude/cli/coord_standing/owned.py`, `src/superclaude/cli/observe/parse.py`). They are out of scope here and stay unchanged.
+@@ -26,7 +27,7 @@
+ 
+ ## Task 1: Add the current-shape worker-list fixture and record its source
+ 
+-Create `tests/sweep/fixtures/captured-worker-list-concise.json`, a worker-list reply of the same envelope as `tests/sweep/fixtures/captured-worker-list.json` (`id`, `ok`, `result` with `workers`, `counts`, `page` and `scope`) whose worker rows have the concise shape of Orca 1.4.295-aidev02 described in `./source.md` and in issue 1614 (fact F2): the keys `agent`, `attention`, `dispatchId`, `host`, `liveness`, `state`, `taskId`, `terminal`, `terminalState` and `workspace`, with no `resource` and no `projection`, and `workspace` a string `<uuid>::<absolute worktree path>`. Hold at least three rows: two whose `workspace` path lies in a worktree folder of the project and one whose `workspace` is missing. Follow the sanitize rules of `tests/sweep/fixtures/SOURCES.md` (home prefix `/home/user`, fake UUIDs of the form `00000000-0000-4000-8000-<12 digits>` numbered from 62 because 61 is the highest used, free text replaced by `<text removed>`).
++Create `tests/sweep/fixtures/captured-worker-list-concise.json`, a worker-list reply of the same envelope as `tests/sweep/fixtures/captured-worker-list.json` (`id`, `ok`, `result` with `workers`, `counts`, `page` and `scope`) whose worker rows have the concise shape of Orca 1.4.295-aidev02 described in `./source.md` and in issue 1614 (fact F2): the keys `agent`, `attention`, `dispatchId`, `host`, `liveness`, `state`, `taskId`, `terminal`, `terminalState` and `workspace`, with no `resource` and no `projection`, and `workspace` a string `<uuid>::<absolute worktree path>`. Hold exactly three rows (M-2): two whose `workspace` path lies in a worktree folder of the project and one whose `workspace` is missing. Follow the sanitize rules of `tests/sweep/fixtures/SOURCES.md` (home prefix `/home/user`, fake UUIDs of the form `00000000-0000-4000-8000-<12 digits>` numbered from 62 because 61 is the highest used, free text replaced by `<text removed>`).
+ 
+ Edit `tests/sweep/fixtures/SOURCES.md`: add the new file to its Files table with the command as issued (`orca orchestration worker-list --run <run> --json`), and state plainly that the live capture was not possible from the worker session (the launch-level guard blocked Orca calls), so the file is shaped from issue 1614 fact F2 and is to be replaced by a real sanitized capture when one is taken. Update the sentence in Notes that counts the files of the folder (it says 20) to the new count and keep its other statements true.
+ 
+@@ -46,7 +47,7 @@
+ 
+ In `tests/sweep/test_cli_contract.py`, one test that runs the whole command, `CliRunner` through `sweep_group` with `run`, the pattern of `tests/sweep/test_project_scope.py` (`test_ledger_fallback_keeps_own_runs_and_drops_foreign`): a ledger file (set `SUPERCLAUDE_RUN_LEDGER` to a JSON file written in the test with a ledger entry for the Run and no Run bound) and a canned concise worker-list reply for that Run. It asserts that the JSON payload's `scope.runs` holds the Run and that line 2 of the Markdown report is not `Scope: Runs none`. A second command-level test uses a Run whose rows all lack a path and asserts that the `orca worker rows` source row exists with the count, and that the Run id appears nowhere in the payload or the Markdown. If the ledger-writing lines are needed in `tests/sweep/test_cli_contract.py`, copy the few lines of `_put_ledger` and `_entry` from `tests/sweep/test_project_scope.py` into it; do not import from `tests/sweep/test_project_scope.py` (that file imports this one).
+ 
+-Run the new tests before any change to `src/`. Save the failing output to `./artifacts/t2-red.log`.
++Keep each file within its line budget in Constraints (M-2). Run the new tests before any change to `src/`. Save the failing output to `./artifacts/t2-red.log`.
+ 
+ Acceptance criteria:
+ - The new tests exist in `tests/sweep/test_probes_allowlist.py` and `tests/sweep/test_cli_contract.py` and import cleanly (collection succeeds), and no existing test file other than those two and the fixtures is changed.
+@@ -77,5 +78,5 @@
+ - A ledger Run whose listed rows all lack a readable path adds `N without a worktree path` to the `orca worker rows` source row, the Run stays out of `scope.runs`, and neither the payload nor the Markdown report holds the Run id: the all-pathless tests of Task 2 pass.
+ - A ledger Run with valid out-of-scope paths still leaves no trace; `tests/sweep/test_project_scope.py::test_ledger_fallback_keeps_own_runs_and_drops_foreign` and its neighbours pass unchanged.
+ - All new tests pass and `uv run pytest tests/sweep -q` passes; the run before Task 3 recorded them failing in `./artifacts/t2-red.log`, and the output after Task 4 is saved to `./artifacts/t4-green.log`.
+-- `make test`, `make lint` and `make verify-sync` pass; `git diff --name-only` lists only the five files named under Files in `./source.md` (plus the package under `.dev/tasks/`), and the total diff of those five files is fewer than 200 changed lines.
++- `make test`, `make lint` and `make verify-sync` pass. From the repository root (M-1), `git status --porcelain --untracked-files=all -- . ':(exclude).dev'` prints exactly the five files named under Files in `./source.md` (all of `.dev` is excluded), and the changed-line total is at most 199: the added plus deleted columns of `git diff HEAD --numstat -- . ':(exclude).dev'`, plus `wc -l` of the untracked `tests/sweep/fixtures/captured-worker-list-concise.json`, summed and compared with 199 by a command, not by eye. Stage nothing and do not use `git add -N`. If the total reaches 199 before the work is done, follow the stop rule in Constraints.
+ - `src/superclaude/cli/sweep/ledger.py`, `src/superclaude/cli/coord_standing/owned.py` and `src/superclaude/cli/observe/parse.py` are unchanged.

@@ -1,0 +1,43 @@
+7456ee0f53d5f0be4523cfd1be5d9ae254d0e404
+Review one task for spec compliance.
+
+Task brief: Task 4: Count the rows of a ledger Run whose rows all lack a readable path. Edit `_orca_reads` in `src/superclaude/cli/sweep/probes.py`: inside `if ledger_run and not tied:` (line 1698), before the `continue` at line 1701, add `pathless_total += len(pathless)` for the case where the list was read (`listed`), the Run has workers, and every worker lacks a path (`len(pathless) == len(workers)`). The Run stays untrusted, nothing else is committed, no source row names the Run, and a ledger Run that has at least one row with a valid path outside the project scope (`pathless` shorter than `workers`) still adds nothing. The existing `orca worker rows` row at lines 1771 to 1779 then reports the count with its text `not read: unknown ownership is foreign`. The callers of `_orca_reads` (`collect` at line 2060 and, through it, `collect_step` in `src/superclaude/cli/sweep/module.py`) need no change.
+Acceptance criteria:
+T4.AC1: A ledger Run whose listed rows all lack a readable path adds `N without a worktree path` to the `orca worker rows` source row, the Run stays out of `scope.runs`, and neither the payload nor the Markdown report holds the Run id: the all-pathless tests of Task 2 pass.
+T4.AC2: A ledger Run with valid out-of-scope paths still leaves no trace; `tests/sweep/test_project_scope.py::test_ledger_fallback_keeps_own_runs_and_drops_foreign` and its neighbours pass unchanged.
+T4.AC3: All new tests pass and `uv run pytest tests/sweep -q` passes; the run before Task 3 recorded them failing in `./artifacts/t2-red.log`, and the output after Task 4 is saved to `./artifacts/t4-green.log`.
+T4.AC4: `make test`, `make lint` and `make verify-sync` pass. From the repository root (M-1), `git status --porcelain --untracked-files=all -- . ':(exclude).dev'` prints exactly the five files named under Files in `./source.md` (all of `.dev` is excluded), and the changed-line total is at most 199: the added plus deleted columns of `git diff HEAD --numstat -- . ':(exclude).dev'`, plus `wc -l` of the untracked `tests/sweep/fixtures/captured-worker-list-concise.json`, summed and compared with 199 by a command, not by eye. Stage nothing and do not use `git add -N`. If the total reaches 199 before the work is done, follow the stop rule in Constraints.
+T4.AC5: `src/superclaude/cli/sweep/ledger.py`, `src/superclaude/cli/coord_standing/owned.py` and `src/superclaude/cli/observe/parse.py` are unchanged.
+
+Global constraints: (plan `## Constraints`, `/home/coder/workspaces/worktrees/IronClaude/issue-1614/.dev/tasks/to-do/TASK-WF-remediationSourc-20261222-180812/TASK-WF-remediationSourc-20261222-180812.md` lines 17-24): the change is limited to the five files named under Files in `./source.md` (probes.py, test_probes_allowlist.py, test_cli_contract.py, captured-worker-list-concise.json, SOURCES.md) with fewer than 200 changed lines in all; line budget (M-2): `probes.py` 12, `SOURCES.md` 6, the fixture 56, `test_cli_contract.py` 55, `test_probes_allowlist.py` 60, 189 in all; stop rule: when the measured total reaches 199 before the work is done, stop and raise a DECISION NEEDED; do not change the sweep's classes, the classifier, `coord_watch`, `path_of_ident` in `scope.py`, or the allowed Orca command templates; another project's Run id, worker id or path must never reach the report, the JSON or any source name; the new count row names no Run; three other modules (ledger.py, owned.py, parse.py) stay unchanged.
+
+Start sha: 7456ee0f53d5f0be4523cfd1be5d9ae254d0e404
+
+Diff against the start snapshot: `git diff 7456ee0f53d5f0be4523cfd1be5d9ae254d0e404 -- src` changes only `src/superclaude/cli/sweep/probes.py`, in `_orca_reads` (around line 1700): after `if not listed:` / `generic_row()` the new lines are `elif workers and len(pathless) == len(workers):` and `pathless_total += len(pathless)  # counted, the Run is never named`, before the unchanged `continue  # no row, no flag, no further call`. Read the live text of probes.py lines 1696-1712 and the unchanged `orca worker rows` row at lines about 1773-1782. Observed by the orchestrator: `uv run pytest tests/sweep -q`: 1577 passed (./artifacts/t4-green.log, last line); ruff format --check on probes.py and both test files: 3 files already formatted (same log, line 1); `make lint`: rc=0 and `make verify-sync`: rc=0 (/home/coder/workspaces/worktrees/IronClaude/issue-1614/.dev/issues/1614/regression-gate.log; `make sync-dev` was run first because this worktree's dev copies were missing, which produced only ignored files); `make test` (full suite): 3 failed, 46749 passed; the 3 failures are file-mode tests (two scripts were mode 700 on disk while the repository records 755, an umask effect unrelated to this change); after `chmod 755` on those two files (no diff results) the three test files were re-run: 240 passed (/home/coder/workspaces/worktrees/IronClaude/issue-1614/.dev/issues/1614/regression-gate.log, last lines; full log .dev/issues/1614/make-test.log). Scope and size check (./artifacts/t4-scope.log): `git status --porcelain --untracked-files=all -- . ':(exclude).dev'` prints exactly the five files; changed lines total 168 (tracked 112 + fixture 56), "SIZE OK (<=199)". Red run before the change: ./artifacts/t2-red.log lines 47 and 85 (4 failed + 2 failed). The ledger.py, owned.py and parse.py files are not in the git status output. Codegraph context: index_state: fresh, checked_at: 2026-12-22T18:13:08Z, worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1614, projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-1614; call codegraph only when index_state: fresh, never to widen scope. Q2b: `_orca_reads` has one caller (`collect`, probes.py about line 2062); its signature and return are unchanged.
+
+Delta diff from the previous reviewed tree (empty on the first review): 
+
+Earlier blocking findings of this start (empty on the first review): 
+
+Saved-probe re-check hit locations (may be empty): 
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

@@ -1,0 +1,56 @@
+{
+  "id": "00000000-0000-4000-8000-000000000062",
+  "ok": true,
+  "result": {
+    "workers": [
+      {
+        "agent": "claude",
+        "attention": "none",
+        "dispatchId": "ctx_f20000000001",
+        "host": "local",
+        "liveness": "live",
+        "state": "running",
+        "taskId": "task_f20000000001",
+        "terminal": "term_00000000-0000-4000-8000-000000000065",
+        "terminalState": "live",
+        "workspace": "00000000-0000-4000-8000-000000000063::/home/user/workspaces/worktrees/IronClaude/issue-701"
+      },
+      {
+        "agent": "claude",
+        "attention": "none",
+        "dispatchId": "ctx_f20000000002",
+        "host": "local",
+        "liveness": "live",
+        "state": "running",
+        "taskId": "task_f20000000002",
+        "terminal": "term_00000000-0000-4000-8000-000000000066",
+        "terminalState": "live",
+        "workspace": "00000000-0000-4000-8000-000000000064::/home/user/workspaces/worktrees/IronClaude/issue-702"
+      },
+      {
+        "agent": "claude",
+        "attention": "none",
+        "dispatchId": "ctx_f20000000003",
+        "host": "local",
+        "liveness": "unknown",
+        "state": "running",
+        "taskId": "task_f20000000003",
+        "terminal": "term_00000000-0000-4000-8000-000000000067",
+        "terminalState": "live"
+      }
+    ],
+    "counts": {
+      "running": 3
+    },
+    "page": {
+      "limit": 100,
+      "total": 3,
+      "hasMore": false,
+      "nextCursor": null
+    },
+    "scope": {
+      "run": "run_f20000000001",
+      "source": "flag"
+    }
+  }
+}

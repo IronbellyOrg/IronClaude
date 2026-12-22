@@ -1,0 +1,22 @@
+Task 3 checks: every new test except the two all-pathless count cases (Task 4 makes those pass; they fail here by design, see t2-red.log)
+1 file already formatted
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1614
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 652 items / 608 deselected / 44 selected
+
+tests/sweep/test_probes_allowlist.py .................                   [ 38%]
+tests/sweep/test_cli_contract.py .                                       [ 40%]
+tests/sweep/test_project_scope.py ..........................             [100%]
+
+=============================== warnings summary ===============================
+tests/ci_support/lanes.py:93
+  /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.py:93: UserWarning: /home/coder/workspaces/worktrees/IronClaude/issue-1614/tests/ci_support/lanes.yaml: exclusion path 'tests/sprint/test_property_based.py' does not exist under /home/coder/workspaces/worktrees/IronClaude/issue-1614
+    return [e["path"] for e in load_lanes(path)["exclusions"] if e["kind"] == kind]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 44 passed, 608 deselected, 1 warning in 1.09s =================
+rc=0

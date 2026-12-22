@@ -1,0 +1,18 @@
+== wc -l fixture
+56 tests/sweep/fixtures/captured-worker-list-concise.json
+== envelope keys
+["id","ok","result"]
+["counts","page","scope","workers"]
+== row keys (per row) and resource/projection absence
+["agent,attention,dispatchId,host,liveness,state,taskId,terminal,terminalState,workspace",false,false,"string"]
+["agent,attention,dispatchId,host,liveness,state,taskId,terminal,terminalState,workspace",false,false,"string"]
+["agent,attention,dispatchId,host,liveness,state,taskId,terminal,terminalState",false,false,"null"]
+== uuids not of the fake shape
+0
+== home paths other than /home/user
+2
+/home/user
+== captured-*.json count
+21
+== diff stat
+3	2	tests/sweep/fixtures/SOURCES.md
