@@ -1225,6 +1225,58 @@ def test_accepted_resend_does_not_resurrect_a_delivered_row_gone(folder, root):
     assert "orca:a" in after.baseline
 
 
+def _resend_after_the_hold_was_cleared(folder, root, last_scan=None):
+    """G1 (issue 1618): a row is held, a wake is refused, the row works again (the tick clears its
+    hold) and the older wake is resent and accepted; ``last_scan`` adds a later tick at that second
+    where the row is unknown again."""
+    seed_files(folder, root, row("orca:a"))
+    send = Send(pending.REFUSED)
+    a, n = row("orca:a"), row("orca:n", cls="finished")
+    tick_at(folder, root, obs(0, a, unknown("orca:h")), send)  # held at second 0
+    assert send.calls == []
+    tick_at(
+        folder, root, obs(100, a, unknown("orca:h"), n), send
+    )  # refused: the slot waits
+    assert stored(folder).pending is not None
+    tick_at(
+        folder, root, obs(700, a, row("orca:h"), n), send
+    )  # works again; resend accepted
+    assert stored(folder).pending is None
+    if last_scan is not None:
+        tick_at(folder, root, obs(last_scan, a, unknown("orca:h"), n), send)
+    return send
+
+
+def test_an_accepted_resend_does_not_bring_back_a_hold_the_tick_cleared(folder, root):
+    _resend_after_the_hold_was_cleared(folder, root)
+
+    record = stored(folder).baseline["orca:h"]
+
+    assert "held_at" not in record
+    assert record["class"] == "working"
+
+
+def test_no_unneeded_new_row_wake_after_the_hold_was_cleared(folder, root):
+    send = _resend_after_the_hold_was_cleared(folder, root, last_scan=800)
+
+    kinds = [(c["kind"], c["row_id"]) for call in send.calls for c in call["changes"]]
+
+    assert len(send.calls) == 2  # the refused wake and its resend: nothing more
+    assert ("new_row", "orca:h") not in kinds
+
+
+def test_the_carry_over_keeps_the_snapshot_record_when_it_carries_no_marker():
+    slot = {
+        "snapshot": {"orca:h": {"class": "working", "note": "announced"}},
+        "changes": [],
+    }
+    live = {"orca:h": {"class": UNKNOWN, "held_at": at(5)}}
+    s = watch_state.WatchState(baseline=live)
+
+    # the snapshot's record is not a hold or a join, so the live record never replaces it
+    assert pending._accept(s, slot, carry=True).baseline == slot["snapshot"]
+
+
 def test_the_carry_over_takes_only_hold_and_join_records():
     slot = {"snapshot": {"orca:a": {"class": "working"}}, "changes": []}
     live = {

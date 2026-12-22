@@ -1,0 +1,7 @@
+E   AssertionError: assert 'held_at' not in {'class': 'could not determine', 'waiting_kind': None, 'rule': 'running', 'policy': None, ...}
+E   AssertionError: assert 3 == 2
+E    +  where 3 = len([{'source': 'coord-watch', 'version': 1, 'run': 'run_aaaaaaaaaaaa', 'epoch': 1, ...}, {'source': 'coord-watch', 'versi...n_aaaaaaaaaaaa', 'epoch': 1, ...}, {'source': 'coord-watch', 'version': 1, 'run': 'run_aaaaaaaaaaaa', 'epoch': 1, ...}])
+E    +    where [{'source': 'coord-watch', 'version': 1, 'run': 'run_aaaaaaaaaaaa', 'epoch': 1, ...}, {'source': 'coord-watch', 'versi...n_aaaaaaaaaaaa', 'epoch': 1, ...}, {'source': 'coord-watch', 'version': 1, 'run': 'run_aaaaaaaaaaaa', 'epoch': 1, ...}] = <tests.coord_watch.test_changes.Send object at 0x749dcfaa63d0>.calls
+FAILED tests/coord_watch/test_changes.py::test_an_accepted_resend_does_not_bring_back_a_hold_the_tick_cleared
+FAILED tests/coord_watch/test_changes.py::test_no_unneeded_new_row_wake_after_the_hold_was_cleared
+=================== 2 failed, 84 passed, 1 warning in 1.00s ====================

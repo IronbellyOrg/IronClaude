@@ -11,6 +11,9 @@ before the process starts; a consuming read has no template.
 The coordinator Run is found as the watcher finds it (``coord_watch.target.find_coordinator_run``: the one
 Run whose objective starts with ``COORD-<RepoName>``). A message whose sender is the watcher's wake
 (``coord-watch``) or the ask relay (``ask-relay``) is left out: the wake is itself an inbox message.
+The lookup is bounded by the sweep Budget as well as the module deadline (it needs 30 s plus the peek's
+``per_call_s``); when the Budget cannot hold it, the source is unscanned with the Budget reason, which
+shows the whole Budget total, not the seconds left.
 
 A Run that cannot be found, a failed call, a timeout, an unusable reply or a spent time budget records the
 source as unscanned with a reason (unknown coverage), never as messages disappearing, and never blocks the
@@ -20,8 +23,10 @@ the inbox was read, which is not a change.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
+import time
 
 from superclaude.cli.engine.allowlist import ArgvRejected
 from superclaude.cli.engine.contract import ModuleContext
@@ -107,15 +112,28 @@ def parse(text: str, run: str) -> tuple[InboxMessage, ...] | None:
     return tuple(found[i] for i in sorted(found))
 
 
-def _coordinator_run(ctx: ModuleContext) -> tuple[str | None, str]:
-    """The id of the coordinator Run, or ``(None, why not)``."""
-    # imported here, not at module level: ``target`` imports the ask relay, which imports this package
-    from superclaude.cli.coord_watch.target import find_coordinator_run
+def _coordinator_run(
+    ctx: ModuleContext, budget: probes.Budget
+) -> tuple[str | None, str]:
+    """The id of the coordinator Run, or ``(None, why not)``.
 
+    The lookup (git 10 s, then Orca 30 s) is bounded by the module deadline and by the sweep Budget:
+    its deadline is the earlier of the two, the Budget's side leaving ``per_call_s`` for the peek.
+    So no lookup starts that the Budget cannot hold together with the peek, and a lookup stopped
+    for that reason is reported as the Budget (issue 1618, G2).
+    """
+    # imported here, not at module level: ``target`` imports the ask relay, which imports this package
+    from superclaude.cli.coord_watch.target import NO_TIME, find_coordinator_run
+
+    room = time.monotonic() + budget.left() - budget.per_call_s
     try:
-        found = find_coordinator_run(ctx)
+        found = find_coordinator_run(
+            dataclasses.replace(ctx, deadline=min(ctx.deadline, room))
+        )
     except ArgvRejected as exc:
         return None, str(exc)
+    if found.kind == "unreadable" and found.message == NO_TIME and room < ctx.deadline:
+        return None, _budget_reason(budget)
     if found.kind != "found" or found.run_id is None:
         detail = f": {found.message}" if found.kind == "unreadable" else ""
         return None, f"coordinator Run is {found.kind}{detail}"
@@ -128,7 +146,7 @@ def read(
     """The unread inbox messages and the coverage row of the source; never raises."""
     if budget.call_timeout() is None:
         return _unscanned(_budget_reason(budget))
-    run, why = _coordinator_run(ctx)
+    run, why = _coordinator_run(ctx, budget)
     if run is None:
         return _unscanned(why)
     timeout = budget.call_timeout()
