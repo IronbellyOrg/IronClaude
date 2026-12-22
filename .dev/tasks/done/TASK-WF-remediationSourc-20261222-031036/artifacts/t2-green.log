@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1215
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 141 items
+
+tests/skills/test_plan_gate.py ......................................... [ 29%]
+...........................................                              [ 59%]
+tests/skills/test_plan_gate_record_schema.py ........................... [ 78%]
+.......................                                                  [ 95%]
+tests/skills/test_plan_gate_head.py .......                              [100%]
+
+============================= 141 passed in 15.20s =============================
+rc=0

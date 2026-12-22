@@ -220,6 +220,14 @@ def test_a_symlinked_store_is_refused(tmp_path: Path) -> None:
     assert result.exit_code == 1 and result.output.strip() == "refused:bad-dir"
 
 
+def test_the_repo_help_names_the_push_destination() -> None:
+    """Issue 1215: the gate binds the row to where a push goes, so the writer help says so."""
+    result = CliRunner().invoke(issue_pipeline_group, ["publish-ok", "--help"])
+    assert result.exit_code == 0
+    help_text = " ".join(result.output.split())
+    assert "the checkout pushes to" in help_text, help_text
+
+
 def test_the_verb_prints_one_closed_word_and_no_issue_text(store: Path) -> None:
     result = _order(store)
     assert result.output == "recorded\n"
