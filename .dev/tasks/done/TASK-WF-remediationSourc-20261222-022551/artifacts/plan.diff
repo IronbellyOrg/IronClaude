@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-015042
++slug: TASK-WF-remediationSourc-20261222-022551
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -42,15 +42,16 @@
+ ## Task 2: Rewrite the missing-key table and add the allowed-omission cases
+ 
+ Depends on: Task 1
+-Covers: REQ-1155001, REQ-1155003, R-002, R-004
++Covers: REQ-1155001, REQ-1155003, R-002, R-004, R-007
+ 
+-In `tests/sweep/test_classify.py`, the table `test_contract_problems_table` (:978-1097) takes its missing-key rows from the generator `_missing_key_cases` (:967-975), which today builds, for each of the seven `WC4_KEYS`, a `checked("succeeded", keys_present=<all keys but that one>)` row that expects `missing keys <key>`. Rewrite that generator so that: a `succeeded` row is flagged only for the five keys other than `blocked_question` and `reason`; and for each of the status words `partial`, `failed` and `blocked`, each of `blocked_question` and `reason` missing is still flagged with `missing keys <key>` (a `blocked` row without `blocked_question` also carries the empty-question note, so check with the same substring match the table already uses). Add explicit rows with ids such as `ok-succeeded-without-reason`, `ok-succeeded-without-blocked-question` and `ok-succeeded-without-either`, each a `succeeded` record whose `keys_present` lacks the named key or keys and that expects no problem. Keep the existing rows for empty conditional values, the three `blocked` empty-question rows (:1039-1056), the bad-status rows and the Orca outcome disagreement rows unchanged.
++In `tests/sweep/test_classify.py`, the table `test_contract_problems_table` (:978-1097) takes its missing-key rows from the generator `_missing_key_cases` (:967-975), which today builds, for each of the seven `WC4_KEYS`, a `checked("succeeded", keys_present=<all keys but that one>)` row that expects `missing keys <key>`. Rewrite that generator so that: a `succeeded` row is flagged only for the five keys other than `blocked_question` and `reason`; and for each of the status words `partial`, `failed` and `blocked`, each of `blocked_question` and `reason` missing is still flagged with `missing keys <key>` (a `blocked` row without `blocked_question` also carries the empty-question note, so check with the same substring match the table already uses). Add explicit rows with ids such as `ok-succeeded-without-reason`, `ok-succeeded-without-blocked-question` and `ok-succeeded-without-either`, each a `succeeded` record whose `keys_present` lacks the named key or keys and that expects no problem. Add two rows (R1:M2), ids `none-status-without-reason` and `running-status-without-reason`, with `worker_status` `None` and `running`, whose `keys_present` lacks only `reason`, each expecting `missing keys reason`. Keep the existing rows for empty conditional values, the three `blocked` empty-question rows (:1039-1056), the bad-status rows and the Orca outcome disagreement rows unchanged.
+ 
+ Acceptance criteria:
+-- `uv run pytest tests/sweep/test_classify.py -q` passes, and the table contains the three allowed-omission rows named above plus a still-flagged row for each of the five always-required keys on `succeeded` and for `reason` and `blocked_question` on `partial`, `failed` and `blocked`.
++- `uv run pytest tests/sweep/test_classify.py -q` passes, and the table contains the three allowed-omission rows named above plus a still-flagged row for each of the five always-required keys on `succeeded` and for `reason` and `blocked_question` on `partial`, `failed` and `blocked`, plus the two rows for status None and `running` that lack `reason` (R1:M2).
+ - The test `test_an_invalid_contract_keeps_its_class_and_gains_the_note` (:1099) and the rows `blocked-empty`, `blocked-blank` and `blocked-absent` still pass unchanged.
+ - `uv run pytest tests/skills/test_implement_unattended_report.py -q` passes: the check at :1648-1652 (a `partial` contract with its reason line removed must still report `missing keys reason`) keeps passing because `partial` stays strict.
+-- `uv run ruff check tests/sweep/test_classify.py src/superclaude/cli/sweep/classify.py` reports no new error.
++- `uv run ruff check` and `uv run ruff format --check` on `tests/sweep/test_classify.py` and `src/superclaude/cli/sweep/classify.py` report no new error (R-007).
++- Type check (R-007, R1:M1): before Task 1 starts, record the `uv run mypy` error count for each of those two files (the review saw 3 in classify.py and 65 in test_classify.py); after Task 2 neither count is higher and no error message is new.
+ 
+ ## Phase 3: Worker rule WC-4
+ 
+@@ -58,7 +59,7 @@
+ 
+ Covers: REQ-1155002, R-003, R-006, R-007
+ 
+-In `src/superclaude/core/WORKER-CONTRACT.md`, rule WC-4 ("One report file, known before dispatch, written on every outcome"), the bullet at :34 lists the worker fields and says `blocked_question` "when blocked" and `reason` "when failed". Do not edit that bullet: `tests/skills/test_worker_contract.py` (:186) pins a fragment of it. Add one new sibling bullet right after it, at the same indent, that says: `blocked_question` and `reason` may be omitted from a contract whose `worker_status` is `succeeded`; on `partial`, `failed` and `blocked` the sweep still expects all seven keys (an empty value is allowed), and a `blocked` contract must carry a non-empty `blocked_question`. The new text names no `src/superclaude/` path (this file is installed outside a checkout) and does not mention staging.
++In `src/superclaude/core/WORKER-CONTRACT.md`, rule WC-4 ("One report file, known before dispatch, written on every outcome"), the bullet at :34 lists the worker fields and says `blocked_question` "when blocked" and `reason` "when failed". Do not edit that bullet: `tests/skills/test_worker_contract.py` (:186) pins a fragment of it. Add one new sibling bullet right after it, at the same indent, that per R1:M3, says: a `partial`, `failed` or `blocked` contract writes all seven keys, with `blocked_question` and `reason` null or empty when they do not apply (a `blocked` contract must carry a non-empty `blocked_question`); only a `succeeded` contract may leave `blocked_question` and `reason` out. The new text names no `src/superclaude/` path (this file is installed outside a checkout) and does not mention staging.
+ 
+ Acceptance criteria:
+ - `src/superclaude/core/WORKER-CONTRACT.md` holds the new bullet directly after the bullet at :34, and the bullet at :34 is byte-for-byte unchanged.

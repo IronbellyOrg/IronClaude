@@ -1,0 +1,24 @@
+$ uv run ruff check src/superclaude/cli/sweep/classify.py
+All checks passed!
+$ uv run ruff format --check src/superclaude/cli/sweep/classify.py
+1 file already formatted
+$ uv run mypy src/superclaude/cli/sweep/classify.py
+src/superclaude/cli/sweep/classify.py:1148: error: No overload variant of "__add__" of "tuple" matches argument type "list[str]"  [operator]
+src/superclaude/cli/sweep/classify.py:1148: note: Possible overload variants:
+src/superclaude/cli/sweep/classify.py:1148: note:     def __add__(self, tuple[str, ...], /) -> tuple[str, ...]
+src/superclaude/cli/sweep/classify.py:1148: note:     def [_T] __add__(self, tuple[_T, ...], /) -> tuple[str | _T, ...]
+src/superclaude/cli/sweep/classify.py:1150: error: Argument 2 to "_force_unknown" has incompatible type "list[str]"; expected "tuple[str, ...]"  [arg-type]
+Found 3 errors in 1 file (checked 1 source file)
+$ uv run pytest tests/sweep/test_classify.py -q -p no:cacheprovider
+____________ test_contract_problems_table[missing-blocked_question] ____________
+tests/sweep/test_classify.py:1096: in test_contract_problems_table
+    assert problems and expected in " | ".join(problems)
+E   assert (())
+_________________ test_contract_problems_table[missing-reason] _________________
+tests/sweep/test_classify.py:1096: in test_contract_problems_table
+    assert problems and expected in " | ".join(problems)
+E   assert (())
+=========================== short test summary info ============================
+FAILED tests/sweep/test_classify.py::test_contract_problems_table[missing-blocked_question]
+FAILED tests/sweep/test_classify.py::test_contract_problems_table[missing-reason]
+======================== 2 failed, 278 passed in 1.52s =========================
