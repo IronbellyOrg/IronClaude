@@ -48,7 +48,7 @@ The owner's choice among upgrading IronbellyOrg to the Team plan, moving chosen 
 
 ## Facts requiring refresh before reliance
 
-The values of F1, F2, F3, F6 and F10 were read on 2026-12-11 by read-only GitHub API calls made through the organization owner's logged-in account, aggregate numbers only; no repository name was printed or recorded. This is how REQ-20 (billing facts are refreshed by the organization owner) is read here: the calls ran through the organization owner's logged-in account but the executor ran them, and no billing page was read, so the billing seat count of F3 and the price of F4 stay unverified.
+The values of F1, F2, F6 and F10, and the filled-seat count of F3, were read on 2026-12-11 by read-only GitHub API calls that the executor ran through the organization owner's logged-in account, aggregate numbers only; no repository name was printed or recorded. Using that account is access, not a billing check and not an approval to change any setting, and no billing page was read. REQ-20 (billing facts are refreshed by the organization owner) assigns the billing seat count of F3 and the price of F4 to the organization owner (FU-1): no call checked them, so they stay unverified.
 
 | Id | Fact | Value | Label | Verifier |
 |---|---|---|---|---|
@@ -183,7 +183,7 @@ GitHub Free offers no rulesets or protected branches for private repositories, a
 
 ## Facts requiring refresh before reliance
 
-The values of F1, F2, F3, F6 and F10 were read on 2026-12-11 by read-only GitHub API calls made through the organization owner's logged-in account, aggregate numbers only; no repository name was printed or recorded. This is how REQ-20 (billing facts are refreshed by the organization owner) is read here: the calls ran through the organization owner's logged-in account but the executor ran them, and no billing page was read, so the billing seat count of F3 and the price of F4 stay unverified. Option C needs neither of those two facts. No fact was refreshed for revision 2, so every label below is as of 2026-12-11.
+The values of F1, F2, F6 and F10, and the filled-seat count of F3, were read on 2026-12-11 by read-only GitHub API calls that the executor ran through the organization owner's logged-in account, aggregate numbers only; no repository name was printed or recorded. Using that account is access, not a billing check and not an approval to change any setting, and no billing page was read. REQ-20 (billing facts are refreshed by the organization owner) assigns the billing seat count of F3 and the price of F4 to the organization owner (FU-1): no call checked them, so they stay unverified. Option C needs neither of those two facts. No fact was refreshed for revision 2, so every label below is as of 2026-12-11.
 
 | Id | Fact | Value | Label | Verifier |
 |---|---|---|---|---|

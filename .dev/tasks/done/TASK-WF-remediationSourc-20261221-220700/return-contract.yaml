@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261221-220700
+plan_path: ./TASK-WF-remediationSourc-20261221-220700.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-private-repo-protection-decision-20261221201749/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review scope: changed lines plus prior blockers (final review after the Medium pass: scoped PASS). The first full review (Tier 2 panel, status partial, verdict FAIL with 2 blocking) is .dev/reflect/pre-remediationSourc-20261221205935/REPORT.md
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1367/.dev/reflect/pre-remediationSourc-20261221205935/rereview-final/REPORT.md
+unresolved:
+  - "Medium findings M3 and M4 of the first review (as ids R1:M3, R1:M4) were repaired in the one Medium pass. medium-ids also counted 2 unreadable Medium findings: the saved copy of the first report in artifacts/prior-findings.md has no findings block (the report got its block after that copy was placed); the 2 unreadable are those same M3 and M4, not extra findings."
+  - "Not repaired by design (Note findings): M5 (Task 4 says 'the three' names; the record names one repository and two organizations) and M6 (Task 3 line-number anchors shift by 2 after Task 2). Final review notes F1 (Constraints say three files, Task 4 also asks for a progress ledger line) and F2 (the tag (R1:M3) sits in the plan text; the reusable pull request paragraph must say both hand-offs) are non-blocking."
+  - "The 26 new test cases are hand-traced predictions; nobody has run them. /sc:implement runs them."
+  - "Reviewer identity: reviewer 2 of the first review self-reports a model other than its pin (identity_mismatch_suspected); the merge judge ran on the same model class as the debaters."
+supersedes: TASK-WF-remediationSourc-20261221-220346
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: cea8cba6830ebab90b37fe0280d396edc4e4901cf16d2372356cb54fd0235db1
