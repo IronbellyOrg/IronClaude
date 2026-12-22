@@ -1,0 +1,35 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261222-093052
++slug: TASK-WF-designSpec-20261222-093417
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -37,7 +37,7 @@
+ 
+ Acceptance criteria:
+ - `tests/skills/test_issue_template_consistency.py` exists and `uv run pytest tests/skills/test_issue_template_consistency.py --collect-only -q` imports it without error.
+-- `layout_problems` returns an empty list for an in-memory create-shaped body and for an in-memory core-shaped body that follows the layout contract, and every message above is produced by a body that breaks exactly that rule.
++- `layout_problems` returns an empty list for an in-memory create-shaped body and for an in-memory core-shaped body that follows the layout contract, and every message above is produced by a body that breaks exactly that rule; the T-mut items of Task 3 show all of them except `Priority value line lacks the level phrase`, which is shown once by an in-memory call on a body without its Priority value line, outside the 28 items (F5).
+ - Heading counts and positions use whole-line equality: a body whose only `## Priority` text sits inside an HTML comment or a fenced block counts zero.
+ - The tests that compare the template layouts reach the reader only through its own `_classify` and `_starts_section`; no copy of the reader's heading regexes exists in the file unless the fallback is used and commented.
+ 
+@@ -58,7 +58,7 @@
+ 
+ Depends on: Task 2
+ 
+-In `tests/skills/test_issue_template_consistency.py` add T-mut, eight items, each applying one defect to a T-base body that was first checked to return an empty list, and asserting that the named message is in the returned list (not that the list equals it): rename `## Acceptance Criteria` to `## Done when` (the criteria-sources message; the count message also fires); move the Priority block above the criteria (the order message); add an extra heading after Priority (the closing-set message); add an old bold `**Priority.**` line (the bold-line message); put `Expected Behavior` on a feature row (the criteria-sources message); use the wrong case `## Acceptance criteria` (the count message, the uniform-wrong-name control); use `### Priority` instead of `## Priority` (the Priority count message); keep a shared heading only inside an HTML comment (the count message of that heading). Add T6 (one item), `test_tiers_doc_names_the_contract_strings`: `src/superclaude/core/ISSUE-TIERS.md` must contain the heading line `## Shared layout of issue bodies`, and the text from that heading to the end of the file must contain the code span form of every name in `{Acceptance Criteria, Priority}` plus every row's closing set (six names: `Acceptance Criteria`, `Priority`, `Fix approach`, `Test plan`, `Who it is for`, `Pick-up note`), the list derived from `ROWS` and not from a second hand-written list. Then run the file alone (`uv run pytest tests/skills/test_issue_template_consistency.py -q`) before any template edit and save only its summary line and its `FAILED` lines to `./artifacts/t3-red-run.txt`.
++In `tests/skills/test_issue_template_consistency.py` add T-mut, eight items, each applying one defect to a T-base body that was first checked to return an empty list, and asserting that the named message is in the returned list (not that the list equals it): rename `## Acceptance Criteria` to `## Done when` (the criteria-sources message; the count message also fires); move the Priority block above the criteria (the order message); add an extra `##` heading after Priority (the closing-set message; F4); add an old bold `**Priority.**` line (the bold-line message); put `Expected Behavior` on a feature row (the criteria-sources message); use the wrong case `## Acceptance criteria` (the count message, the uniform-wrong-name control); use `### Priority` instead of `## Priority` (the Priority count message); keep a shared heading only inside an HTML comment (the count message of that heading). Add T6 (one item), `test_tiers_doc_names_the_contract_strings`: `src/superclaude/core/ISSUE-TIERS.md` must contain the heading line `## Shared layout of issue bodies`, and the text from that heading to the end of the file must contain the code span form of every name in `{Acceptance Criteria, Priority}` plus every row's closing set (six names: `Acceptance Criteria`, `Priority`, `Fix approach`, `Test plan`, `Who it is for`, `Pick-up note`), the list derived from `ROWS` and not from a second hand-written list. Then run the file alone (`uv run pytest tests/skills/test_issue_template_consistency.py -q`) before any template edit and save only its summary line and its `FAILED` lines to `./artifacts/t3-red-run.txt`.
+ 
+ Covers: REQ-1301003
+ 
+@@ -203,4 +203,4 @@
+ - `./artifacts/pr-notes.md` exists with every item above, including the statement that the template adherence audit is appended to the issue body and reports a reproducible scoring method and results for the last 15 issues, so no audit work was done.
+ - `./artifacts/t13-gates.txt` shows exit 0 for `make sync-dev` and `make verify-sync`, a passing summary for the seven focused test files, exit 0 for `make lint`, and the summary line of the full `make test` run; it holds no verbose log. Any remaining failure is shown to fail the same way on a clean copy of `origin/integration` and is named in the notes.
+ - `git diff --name-only origin/integration` (working tree against the base; F3: the three-dot form compares commits only and is empty while nothing is committed) together with `git status --short` (F3: for untracked files) lists only the ten scope files and paths under `.dev/`, and nothing under `.claude/`; the four create templates, `src/superclaude/skills/sc-issue-protocol/refs/create.md`, `src/superclaude/skills/sc-issue-protocol/SKILL.md`, `src/superclaude/core/CLAUDE.md`, `tests/skills/test_issue_protocol.py` and `src/superclaude/skills/sc-issue-protocol/scripts/issue_criteria.py` show an empty diff.
+-- The measured total of changed lines is recorded; if it exceeds 300, the notes say so and name the two-pull-request split for the owner to decide.
++- The measured total of changed lines (`git diff --shortstat origin/integration` plus the line count of every untracked file among the ten scope files; F6) is recorded; if it exceeds 300, the notes say so and name the two-pull-request split for the owner to decide.

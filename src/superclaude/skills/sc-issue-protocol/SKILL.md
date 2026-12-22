@@ -54,10 +54,10 @@ For issues filed through `/sc:issue --create`, its four templates replace the te
 | `templates/launch-prompt.md` | `launch-prompt.md` (claim, not for `--pipeline none`): four blocks that `scripts/orca_worktree.py prompt` assembles |
 | `templates/description.md` | `description.md` (create) |
 | `templates/flags-decision.md` | `flags.md`, `flags-user.md`, `flags-t1.md` (create) |
-| `templates/issue-feature-simple.md` | `issue-body.md` (create, feature, quick or standard; ends with the required Priority, Fix approach and Test plan sections) |
-| `templates/issue-feature-complex.md` | `issue-body.md` (create, feature, deep; ends with the required Priority, Fix approach and Test plan sections) |
-| `templates/issue-bug-simple.md` | `issue-body.md` (create, bug, quick or standard; ends with the required Priority, Fix approach and Test plan sections) |
-| `templates/issue-bug-complex.md` | `issue-body.md` (create, bug, deep; ends with the required Priority, Fix approach and Test plan sections) |
+| `templates/issue-feature-simple.md` | `issue-body.md` (create, feature, quick or standard; starts with the required Priority section and ends with the required Fix approach and Test plan sections) |
+| `templates/issue-feature-complex.md` | `issue-body.md` (create, feature, deep; starts with the required Priority section and ends with the required Fix approach and Test plan sections) |
+| `templates/issue-bug-simple.md` | `issue-body.md` (create, bug, quick or standard; starts with the required Priority section and ends with the required Fix approach and Test plan sections) |
+| `templates/issue-bug-complex.md` | `issue-body.md` (create, bug, deep; starts with the required Priority section and ends with the required Fix approach and Test plan sections) |
 | `templates/draft-notes.md` | `draft-notes.md` (create) |
 | `templates/create-review-comment.md` | `create-review.md` (create, posted when needed) |
 | `templates/related-issues.md` | each judge's reply `related-<g>.md` and the joined `related-issues.md` (create, Wave 1b: one ruling for every flagged issue) |

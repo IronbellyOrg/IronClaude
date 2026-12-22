@@ -1,5 +1,7 @@
 Runner: {{RUNNER}}
 Safety: {{SAFETY}}
+## Priority
+{{PRIORITY}}: {{PRIORITY_REASON}}
 ## Feature Summary
 {{CHECK}}: one regression check of the release candidate, run on one commit.
 ## Problem Statement
@@ -16,8 +18,6 @@ Test only the commit named in the evidence line; never use the real HOME; push, 
 Covers: {{COVERS}}. Paths: {{PATHS}}.
 ## Related Issues/PRs
 Parent: #{{PARENT}}. Promotion pull request: #{{PROMOTION_PR}}; no search is run.
-## Priority
-{{PRIORITY}}: {{PRIORITY_REASON}}
 ## Fix approach
 Status: proposed at filing; not an approved plan. Repo: {{REPO}}. Base branch: {{STAGING}}. Allowed files: none, a row edits nothing.
 Commands: run `{{STEPS}}`. Step: on a FAIL file a bug issue (the fix loop in `refs/run.md` of the skill). Drawback: one run of the row. Rollback: none, it only reads.

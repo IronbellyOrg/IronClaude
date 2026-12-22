@@ -1,0 +1,9 @@
+# Panel notes (reflect-pre, run reflect-pre-designSpecR2-20261222T150925Z)
+
+- Engine: panel (default), template @wonsol, 2 reviewers resolved of 3 requested (anthropic-only environment: t5a-1 on the sonnet class, t5b-1 on the haiku class; slot t5c skipped: no model after exclusion).
+- Executor class: unknown (no flag, env var or log hint); the anti-self-confirmation guarantee is weakened and no claim of verified independence is made. Identity source: requested-pinned. Reviewer 1's self-report names the gateway tier alias `claude-gw-tier1b`; reviewer 2's self-report says "ChatGPT; exact runtime model identifier unavailable". Neither confirms the pinned model; `identity_mismatch_suspected: true`.
+- Findings blocks: 2 of 2 valid on the first parse (compliance 1.0). No re-ask. Calibration per finding: 7 of 7 scored. The orchestrator did not edit any finding: the plan line numbers the calibrator found wrong in reviewer 1's citations were left as returned (the validator and the debate dealt with them).
+- Dispatch order note: the dispatched and collected manifest stages were recorded after the cards came back (both attempts complete), because the completion state is only known then.
+- Citation pre-check: 20 checked, 5 flagged (4 quote-not-found, 1 missing-file because coverage-matrix.json is a run artifact outside the input snapshot). Flagged citations joined the evidence-validator re-read set; the validator re-read the report's own citations and dropped none.
+- Debate: run by a general-purpose agent acting as orchestrator (no debate-orchestrator agent was spawned); it reports it rewrote the quantitative scoring script, substituted general-purpose agents for the advocates, probe and scoring passes, and reconciled seven scoring disagreements itself. Judge identity unknown.
+- kept-ids.txt lists reviewer-1:F4, which the debate rejected as false; it is not a finding of the report.

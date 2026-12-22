@@ -3,16 +3,24 @@
 Use this template for an issue whose highest-scoring decision reaches the Full tier (see ~/.claude/ISSUE-TIERS.md). It has two parts. Part 1 is the issue body. Part 2 is the decision-cards comment, which you post as the FIRST comment on the issue. Copy this file to a temporary file, fill every {{placeholder}} in the copy, keep every heading, tag, table column and marker, and never edit the installed file.
 
 Rules:
-- Each placeholder says REQUIRED or OPTIONAL. Write "N/A: not known: <what was searched>" for a part you could not find out, and "N/A: <reason>" for a part with nothing to say; never guess and never delete a part. Priority, the plan and Done when are never N/A.
+- Each placeholder says REQUIRED or OPTIONAL. Write "N/A: not known: <what was searched>" for a part you could not find out, and "N/A: <reason>" for a part with nothing to say; never guess and never delete a part. Priority, the plan and Acceptance Criteria are never N/A.
 - Tag every claim VERIFIED, INFERRED or UNVERIFIED. Plain English, no em dashes.
 - Nothing is posted, pushed or merged without the owner's typed go in chat.
 - Name repositories only as <owner/repo> placeholders, and name paths relative to the repository root.
-- Keep "Done when" inside the first 20,000 characters of the body when the case is large: the closeout step reads only that much of an issue body. Put long evidence (the timeline, long file tables) after "Done when", or shorten it.
+- Keep "Acceptance Criteria" inside the first 20,000 characters of the body when the case is large: the closeout step reads only that much of an issue body. Put long evidence (the timeline, long file tables) after "Acceptance Criteria", or shorten it.
 - Part 1 ends with a hidden marker line whose text is issue-template: full, and Part 2 ends with a hidden marker line whose text is issue-template: decision-cards. Keep each as the last non-empty line of its text.
 - Delete this guide and the PART 2 note below before you post either part.
 -->
 
 <!-- PART 1 of 2: the issue body. It runs from the next line to the marker line that ends it. -->
+
+## Priority
+
+{{REQUIRED. Exactly one of Urgent, High, Medium or Low, a colon, then a one-line reason that names the trigger. Choose the highest level whose trigger the work meets:}}
+- Urgent: data loss, a security exposure, or a broken release or gate with no workaround.
+- High: a documented command or gate fails, or other work is blocked.
+- Medium: degraded behaviour with a workaround, or a planned feature.
+- Low: cosmetic, wording or docs only.
 
 <!-- [HUMAN] START. Summary for a person coming in cold. If it disagrees with the [AGENT] record below, the [AGENT] record wins, except: about a decision (options, labels, class, state) the card in the first comment wins; about the value of a fact (F1 to F{{last fact number}}) the fact register wins. -->
 
@@ -93,19 +101,13 @@ Each premise carries one authority label. **Only these may be reported as "decid
 
 ## 🤖 [AGENT]
 
-**Read order.** 🔴 REQUIRED: {{REQUIRED. list the sections an agent must read, in order: this quick reference, the "Done when" part that applies, the Pick-up note (Forbidden), the settled table in the `[HUMAN]` block, and the decision cards D1 to D{{N}} in the first comment, headed "🗳️ Decision cards D1 to D{{N}}"}}. 🟡 OPTIONAL, read only for evidence: {{OPTIONAL. which "What was tried" sections and "Relevant files" parts are evidence only}}. {{OPTIONAL. Which part is a follow-up and where it is collapsed; if none: N/A: no follow-up part}}.
+**Read order.** 🔴 REQUIRED: {{REQUIRED. list the sections an agent must read, in order: the Priority section at the top of this body, this quick reference, the "Acceptance Criteria" part that applies, the Pick-up note (Forbidden), the settled table in the `[HUMAN]` block, and the decision cards D1 to D{{N}} in the first comment, headed "🗳️ Decision cards D1 to D{{N}}"}}. 🟡 OPTIONAL, read only for evidence: {{OPTIONAL. which "What was tried" sections and "Relevant files" parts are evidence only}}. {{OPTIONAL. Which part is a follow-up and where it is collapsed; if none: N/A: no follow-up part}}.
 
 **Tags.** **VERIFIED** (someone read the source line or ran the read-only command named next to it, {{date and time window, UTC}}), **INFERRED** (reasoned from verified facts), **UNVERIFIED** (not checked; never build on it). "Judge-checked" means the judge re-ran it after the drafting agents disagreed. Fact IDs F1 to F{{last fact number}} below are stable: cite them in your answer. Decision IDs D1 to D{{N}} are the {{N}} open decisions in the Pick-up note.
 
 ### Quick reference (REQUIRED)
 
 **Metadata.** Component: {{component or command affected}}. Projects affected: {{list, or N/A: one project}}. Base branch: {{branch, or open (D<n>) when a card decides it}}. Effort in hours: {{OPTIONAL. hours of active work, or N/A: not known: <what was searched>}}. Written {{date}} by {{authors}}.
-
-**Priority.** {{REQUIRED. Exactly one of Urgent, High, Medium or Low, a colon, then a one-line reason that names the trigger. Choose the highest level whose trigger the work meets:}}
-- Urgent: data loss, a security exposure, or a broken release or gate with no workaround.
-- High: a documented command or gate fails, or other work is blocked.
-- Medium: degraded behaviour with a workaround, or a planned feature.
-- Low: cosmetic, wording or docs only.
 
 | | Goals | Non-goals (do not do here) |
 |---|---|---|
@@ -219,7 +221,7 @@ Issue links are `https://github.com/{{owner/repo}}/issues/<n>`; {{other-repo iss
 
 {{OPTIONAL. repeat for each implication: a number, a bold short title with a tag (INFERRED or VERIFIED), then one to four sentences. If none: N/A: none found}}
 
-## Done when
+## Acceptance Criteria
 
 **Step 0 (a decision, no code).** The owner records in chat which applies (card D{{n}}): {{REQUIRED. the choices, each with its letter, for example (A) ..., (A+B) ..., (drop) ...}}. The picking agent's first deliverable is a short recommendation with the evidence from "What was tried" and {{what the recommendation must contain}}, not a diff. An agent that edits files before the owner answers has overstepped.
 

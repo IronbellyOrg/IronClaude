@@ -34,3 +34,13 @@ The cutoffs are provisional: they were fitted on 24 labelled issues and Lite is 
 ## How to use the template
 
 Copy the file to a temporary file, fill every section in the copy, and run `gh issue create --title "<title>" --body-file <the copy> --repo <owner/repo>`. Never edit the installed template. For the Full tier the file holds two parts: put Part 1 (the issue body) in the copy you pass to `gh issue create`, put Part 2 (the decision-cards comment) in a second copy, and post that second copy as the first comment on the new issue with `gh issue comment <number> --body-file <the cards copy> --repo <owner/repo>`. Nothing is posted, pushed or merged without the owner's typed go in chat.
+
+## Shared layout of issue bodies
+
+Every issue body starts with `## Priority`, written as `<Level>: <reason>`, and has one `## Acceptance Criteria` section.
+
+The Priority field of the issue is the source of an issue's priority. The line in the body is a copy of it, and nothing reads priority from the body alone.
+
+After the criteria only the closing headings of the route follow: `## Fix approach` and `## Test plan` for the create templates (installed at `~/.claude/skills/sc-issue-protocol/templates/issue-<type>-<size>.md`), `## Who it is for` for the Lite handoff template, and `## Pick-up note` for the Lite backlog, Standard and Full templates. Sections that belong to one route may sit between Priority and the closing headings.
+
+Issues filed earlier with `## Done when` or a bold `**Priority.**` line stay valid, because the reader that extracts the criteria accepts both.

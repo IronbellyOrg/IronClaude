@@ -91,7 +91,7 @@ At the end of Wave 4, before Wave 5 step 0, the orchestrator writes one `<D>/spl
 
 ### Required plan sections (Priority, Fix approach, Test plan)
 
-The three sections `## Priority`, `## Fix approach` and `## Test plan` are the last three headings of every issue-body template, in that order, so an issue arrives with a proposed approach, written by the drafting agent; it is not an approved plan, and where a claim starts is decided by the start rule of the routing guide (`~/.claude/HOW-WE-WORK.md`).
+`## Priority` is the first heading and `## Fix approach` and `## Test plan` are the last two headings of every issue-body template, in that order, so an issue arrives with a proposed approach, written by the drafting agent; it is not an approved plan, and where a claim starts is decided by the start rule of the routing guide (`~/.claude/HOW-WE-WORK.md`).
 
 At every depth (quick, standard and deep) the worker fills `## Priority`, `## Fix approach` and `## Test plan` from its `/sc:analyze` pass; "Not known yet" is not allowed in these three sections; where the pass leaves a gap, the worker states its assumption in the section and lists it in `draft-notes.md`; every other section keeps the "Not known yet" rule.
 

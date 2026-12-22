@@ -1,5 +1,9 @@
 <!-- /sc:issue feature template (simple). Copy to <D>/issue-body.md and fill every placeholder in place. Keep every heading. Write "Not known yet" under a heading when the description and the codebase pass give nothing; never invent a fact. The exception is ## Priority, ## Fix approach and ## Test plan: fill them at every depth from the codebase pass, never write "Not known yet" there, and state any assumption in the section (rules in refs/create.md). Tag each fact from the codebase pass VERIFIED (you read the line or ran the command; name it), INFERRED (reasoned from verified facts) or UNVERIFIED (not checked; never build on it); never write that something was decided unless the user's description says so. -->
 
+## Priority
+
+<Exactly one of Urgent, High, Medium or Low, then a colon and a one-line reason that names the trigger of the rule it follows in the Priority rule set of the skill (refs/create.md). Never blank.>
+
 ## Feature Summary
 
 <One to three plain sentences: what the feature adds, who needs it, and what the reader is asked to do. Write "Not known yet" when nothing is known.>
@@ -31,10 +35,6 @@ As a <role>, I want <capability>, so that <benefit>. Write "Not known yet" when 
 ## Related Issues/PRs
 
 <Only the Overlap, Blocked by and Blocks rulings of related-issues.md, as #number links, each with its state (OPEN or CLOSED) and the work it shares or the order it sets; a Related ruling or a context-only link is never listed. Write "None" when there is no such ruling>
-
-## Priority
-
-<Exactly one of Urgent, High, Medium or Low, then a colon and a one-line reason that names the trigger of the rule it follows in the Priority rule set of the skill (refs/create.md). Never blank.>
 
 ## Fix approach
 

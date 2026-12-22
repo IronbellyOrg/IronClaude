@@ -1149,7 +1149,7 @@ def test_rows_body_is_the_template_filled(
     assert run_rows(repo, skill, x).code == 0
     bodies = create_bodies(repo)
     g01 = bodies["G01"]
-    assert g01.startswith("Runner: live\nSafety: no\n## Feature Summary\n")
+    assert g01.startswith("Runner: live\nSafety: no\n## Priority\n")
     assert "{{" not in g01
     ac = g01.split("## Acceptance Criteria")[1].split("\n## ")[0]
     assert ac.index(

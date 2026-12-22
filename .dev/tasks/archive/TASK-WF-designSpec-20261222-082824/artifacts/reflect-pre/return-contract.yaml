@@ -1,0 +1,104 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.83
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.726
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-002, INF-003, INF-016, INF-018, INF-024, INF-031, INF-036, INF-037, INF-038, INF-040, INF-041, INF-050, INF-051, INF-058, INF-062, INF-063, INF-065, INF-068, INF-070]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+runtime_surface_sweep_ran: false
+reachability_gate_ran: false
+reuse_sweep_ran: false
+input_sha256: {tasklist: 8caed80c4584dbf40673303ddd819fa47206cfbe1b265189b8a18642ec1caa3f, spec: a0b8a1dc1b8c506b95c98d87217843d385d9fdd0e443520b0baf787b87fa6d2f}
+input_tree_sha256: 6d454c261abbcfa316f0b0615020f418647e36336fdeb13f9ecf97d3981ff21b
+input_tree_file_count: 24
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 113
+citations_revalidated: 79
+citations_dropped: 2
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards: [/home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml, /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 3, note: 10}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_log_path: null
+promotion_gate_passed: null
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: false
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: null
+  calibration_coverage: "3/3"
+  anchor_replaced: false
+  manifest_path: /home/coder/workspaces/worktrees/IronClaude/issue-1301/.dev/tasks/to-do/TASK-WF-designSpec-20261222-082824/artifacts/reflect-pre/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 1.0
+  unaddressed_invariants: [INV-009]
+  executor_class_resolved: false
+  executor_class_source: unknown
+  degraded_components: [executor-class-unknown, t2-vendor-single]
+  memory_persist_skipped: tracked docs/memory file not written (scope guard of the issue branch)

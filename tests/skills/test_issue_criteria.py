@@ -170,6 +170,50 @@ SHAPES = {
     ),
     "free_form": ("I think it should work.\n\n## Context\nstuff\n", []),
     "empty_body": ("", []),
+    # Layout rows (issue 1301): Priority first, and the old and the new criteria names.
+    "core_layout_priority_first": (
+        "## Priority\n\nHigh: blocked\n- Urgent: data loss\n- High: a gate fails\n\n"
+        "**TL;DR.** one line\n\n## What was tried\n\nnothing\n\n"
+        "## Acceptance Criteria\n\n- it works\n\n## Who it is for\n\nsomeone\n",
+        ["it works"],
+    ),
+    "core_layout_old_bold_priority_and_done_when": (
+        "**Priority.** High: blocked\n- Urgent: data loss\n- High: a gate fails\n\n"
+        "**TL;DR.** one line\n\n## Done when\n\n- it works\n\n## Who it is for\n\nsomeone\n",
+        ["it works"],
+    ),
+    "create_bug_layout_priority_first_expected_and_acceptance": (
+        "## Priority\n\nHigh: a gate fails\n\n## Bug Summary\n\nIt breaks.\n\n"
+        "## Expected Behavior\n\nIt exits 0.\n\n## Acceptance Criteria\n\n- exit 0\n\n"
+        "## Steps to Reproduce\n\n1. run it\n\n## Fix approach\n\nDo it.\n\n"
+        "## Test plan\n\nRun it.\n",
+        ["It exits 0.", "exit 0"],
+    ),
+    "priority_bullets_before_empty_criteria": (
+        "## Priority\n\nHigh: x\n- Urgent: data loss\n- High: a gate fails\n\n"
+        "## Acceptance Criteria\n\n## Out of Scope\n\n- not this\n",
+        [],
+    ),
+    "full_style_nested_criteria": (
+        "## Priority\n\nHigh: x\n- Urgent: data loss\n\n"
+        "## Acceptance Criteria\n\n### Part A: first\n- a one\n\n"
+        "<details>\n<summary>More</summary>\n\n- hidden item\n</details>\n\n"
+        "### Part B: second\n- b one\n\n### Out of scope\n\n- not this\n",
+        ["a one", "b one"],
+    ),
+    "both_old_names_acceptance_first": (
+        "## Acceptance Criteria\n\n- Same work\n\n## Done when\n\n- same   WORK\n- Other work\n",
+        ["Same work", "Other work"],
+    ),
+    "both_old_names_done_when_first": (
+        "## Done when\n\n- same   WORK\n\n## Acceptance Criteria\n\n- Same work\n- Other work\n",
+        ["same WORK", "Other work"],
+    ),
+    "priority_hidden_between_items": (
+        "## Acceptance Criteria\n- first item\n<!--\n## Priority\nHigh: hidden\n-->\n"
+        "```\n## Priority\nLow: hidden\n```\n- second item\n",
+        ["first item", "second item"],
+    ),
 }
 
 

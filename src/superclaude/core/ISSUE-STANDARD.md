@@ -1,14 +1,16 @@
-<!-- Standard issue template (a handoff or backlog task with a few decisions). Copy to a temporary file and fill every placeholder in place. Keep every heading, tag, table column and the final marker. Each placeholder says REQUIRED or OPTIONAL. Write "N/A: not known: <what was searched>" for a part you could not find out, and "N/A: <reason>" for a part with nothing to say; never guess and never delete a part. Priority, the plan and Done when are never N/A. Tag every claim VERIFIED, INFERRED or UNVERIFIED. Plain English, no em dashes. Nothing is posted, pushed or merged without the owner's typed go in chat. Choose the tier by complexity and scope, not by the number of decisions (the factors and the tier table are in ~/.claude/ISSUE-TIERS.md). Never write the literal markers sc:issue:claim or sc:issue:accuracy-check in a comment. -->
+<!-- Standard issue template (a handoff or backlog task with a few decisions). Copy to a temporary file and fill every placeholder in place. Keep every heading, tag, table column and the final marker. Each placeholder says REQUIRED or OPTIONAL. Write "N/A: not known: <what was searched>" for a part you could not find out, and "N/A: <reason>" for a part with nothing to say; never guess and never delete a part. Priority, the plan and Acceptance Criteria are never N/A. Tag every claim VERIFIED, INFERRED or UNVERIFIED. Plain English, no em dashes. Nothing is posted, pushed or merged without the owner's typed go in chat. Choose the tier by complexity and scope, not by the number of decisions (the factors and the tier table are in ~/.claude/ISSUE-TIERS.md). Never write the literal markers sc:issue:claim or sc:issue:accuracy-check in a comment. -->
 
-## [HUMAN]
+## Priority
 
-**TL;DR.** <REQUIRED. Three sentences in plain English: what is wrong or needed and who needs it, **what the reader is asked to do** (bold it), and what is built so far or what is not changing.>
-
-**Priority.** <REQUIRED. Exactly one of Urgent, High, Medium or Low, a colon, then a one-line reason that names the trigger. Choose the highest level whose trigger the work meets:>
+<REQUIRED. Exactly one of Urgent, High, Medium or Low, a colon, then a one-line reason that names the trigger. Choose the highest level whose trigger the work meets:>
 - Urgent: data loss, a security exposure, or a broken release or gate with no workaround.
 - High: a documented command or gate fails, or other work is blocked.
 - Medium: degraded behaviour with a workaround, or a planned feature.
 - Low: cosmetic, wording or docs only.
+
+## [HUMAN]
+
+**TL;DR.** <REQUIRED. Three sentences in plain English: what is wrong or needed and who needs it, **what the reader is asked to do** (bold it), and what is built so far or what is not changing.>
 
 **Decisions: <n> open.** Answer in chat, one per message, by its reply code (for example `D1-a`). Every pick is the agent's suggestion; nothing is decided until the owner answers, and silence changes nothing. Only Owner answer, ruling and direction count as decided; Agent-accepted default, Agent triage, Inference and Unverified never do. Write "N/A: no open decision" instead of the table when there is none.
 
@@ -48,7 +50,7 @@
 - <path or link>: <OPTIONAL, repeat. What it is for here, and what must not be edited.>
 - Related issues and pull requests: <#number with its state and how it overlaps, or "N/A: none">.
 
-## Done when
+## Acceptance Criteria
 
 - [ ] <REQUIRED. A checkable condition with the command that proves it: `<command>`.>
 - [ ] <REQUIRED. Name a test that fails without the change and passes with it: `<command>`, or "N/A: no automated test fits, and the manual check is: <what to run and what a pass looks like>".>
