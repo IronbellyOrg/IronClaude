@@ -1024,3 +1024,103 @@ def test_an_incomplete_workers_scan_leaves_workers_out_of_the_scanned_sources(
 
     assert obs.complete is False
     assert obs.scanned_sources == {"pr"}
+
+
+# --- a large worktree that the sweep reads, beside removed-worker rows (issue 1443, stage 2) --------------
+#
+# The real producer (``probes.read_worktree``) runs against a stand-in for ``probes._git`` whose tracked-path
+# list is longer than 8 MiB. The sweep reports a worktree it read as no source at all and one it could not
+# read as an unscanned ``git status`` source; the watcher must seed over the first and, as before, over the
+# second, while a contract that is truly unreadable keeps its row unread. The stand-in has no size bound, so
+# these cases do not pin batching (``tests/sweep/test_probes_allowlist.py`` and
+# ``tests/sweep/test_git_config_hole.py`` do).
+
+
+def _large_git_stand_in(*, fail_attr=False):
+    paths = [b"d%07d/" % n + b"x" * 87 + b".txt" for n in range(90_000)]
+    listing = b"".join(p + b"\0" for p in paths)
+    assert len(listing) > probes.OUTPUT_LIMIT
+
+    def stand_in(cwd, *args, timeout, stdin=None, binary=False, limit=None):
+        probes.check_git_args(args)
+        if args[0] == "status":
+            return "## main\0"
+        if args[0] == "config":
+            return b"file:/x\0filter.lfs.clean\ncat\0"
+        if args[0] == "ls-files":
+            return listing
+        if fail_attr:
+            raise probes.GitCallFailed("git exited 128")
+        parts: list[bytes] = []
+        for item in stdin.split(b"\0")[:-1]:
+            parts += [item, b"filter", b"unspecified"]
+        return b"\0".join(parts) + b"\0"
+
+    return stand_in
+
+
+def _worktree_sources(path):
+    """The sources the sweep reports for the worktree ``path``: none when it was read."""
+    state, git_row = probes.read_worktree(path, probes.Budget())
+    sources = (
+        [] if git_row.unscanned is None else [source(git_row.name, git_row.unscanned)]
+    )
+    return state, git_row, sources
+
+
+def _removed_worker_rows():
+    return [
+        settled("orca:d1", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE]),
+        settled("orca:d2", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE]),
+    ]
+
+
+def test_a_large_worktree_that_was_read_leaves_the_scan_complete(tmp_path, monkeypatch):
+    monkeypatch.setattr(probes, "_git", _large_git_stand_in())
+    state, git_row, sources = _worktree_sources(tmp_path)
+    sources += [gone("d1"), gone("d2")]
+
+    obs = observe(
+        payload(tmp_path, rows=_removed_worker_rows(), sources=sources), tmp_path
+    )
+
+    assert (git_row.coverage, state.status_read) == ("read", True)
+    assert not any(s["name"].startswith("git status") for s in sources)
+    assert unread_ids(obs) == []
+    assert obs.complete is True
+
+
+def test_a_large_worktree_that_failed_is_an_unscanned_source_and_still_never_blocks(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(probes, "_git", _large_git_stand_in(fail_attr=True))
+    state, git_row, sources = _worktree_sources(tmp_path)
+    sources += [gone("d1"), gone("d2")]
+
+    obs = observe(
+        payload(tmp_path, rows=_removed_worker_rows(), sources=sources), tmp_path
+    )
+
+    assert (git_row.coverage, state.status_read) == ("unscanned", False)
+    assert [(s["name"], s["unscanned"]) for s in sources[:1]] == [
+        (f"git status {tmp_path}", "worktree not readable")
+    ]  # a failed Git read is shown as unscanned, never as read
+    assert unread_ids(obs) == []
+    assert obs.complete is True  # a git status source alone never blocks seeding
+
+
+def test_a_truly_unreadable_contract_beside_a_large_worktree_keeps_its_row_unread(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(probes, "_git", _large_git_stand_in())
+    _state, _git_row, sources = _worktree_sources(tmp_path)
+    rows = [
+        *_removed_worker_rows(),
+        settled("orca:d3", cls="finished", notes=[NOTE_CONTRACT_UNREADABLE]),
+    ]
+    sources += [gone("d1"), gone("d2"), source("contract d3", "worktree not readable")]
+
+    obs = observe(payload(tmp_path, rows=rows, sources=sources), tmp_path)
+
+    assert unread_ids(obs) == ["orca:d3"]
+    assert obs.complete is False
