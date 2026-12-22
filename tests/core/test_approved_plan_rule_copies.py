@@ -199,3 +199,23 @@ def test_an_official_spec_must_be_a_regular_file_inside_the_checkout():
         "a regular file whose real path is inside the checkout (never a symlink)"
         in _read(_GUIDE)
     )
+
+
+def test_direct_calls_and_repeat_claims_are_covered_by_the_official_spec_rows():
+    """Review of PR 1601: a direct recommend call has no claim summary or copy, and a repeat
+    claim may name its own earlier copy as the official spec."""
+    rows = {
+        line.split("|")[1].strip(): line
+        for line in _read(_GUIDE).splitlines()
+        if line.startswith("| R")
+    }
+    assert "in a direct call, the supplied document" in rows["R8"]
+    for row in ("R6", "R13"):
+        assert (
+            "in a claim, the issue's criteria block is first appended" in rows[row]
+        ), row
+    claim = _normalised(_read(_SRC / "skills/sc-issue-protocol/refs/claim.md"))
+    assert (
+        "when `<path>` already is `<D>/design-spec.md`, as after an earlier claim, it makes no copy"
+        in claim
+    )
