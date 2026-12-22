@@ -450,3 +450,23 @@ def test_finalize_cli_usage_errors_exit_2(tmp_path):
     bad_time = finalize(tmp_path, make_request(out_dir), "{}", "--started", "yesterday")
     assert bad_time.exit_code == 2
     assert CliRunner().invoke(main, ["review", "decide", "finalize"]).exit_code == 2
+
+
+def test_finalize_refuses_a_symlinked_models_log_and_writes_nothing(tmp_path):
+    """The model wrote models.jsonl with a tool that follows links; finalize repeats the check."""
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("untouched", encoding="utf-8")
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "models.jsonl").symlink_to(target)
+    request, rows = tmp_path / "request.json", tmp_path / "rows.json"
+    request.write_text(json.dumps(make_request(run)), encoding="utf-8")
+    rows.write_text(json.dumps({"decisions": [row()]}), encoding="utf-8")
+    out = CliRunner().invoke(
+        main,
+        ["review", "decide", "finalize", "--request", str(request), "--rows", str(rows),
+         "--models", str(run / "models.jsonl")],
+    )  # fmt: skip
+    assert out.exit_code == 2 and "refusing to write through a symlink" in out.output
+    assert not (run / "result.json").exists()
+    assert target.read_text(encoding="utf-8") == "untouched"

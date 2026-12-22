@@ -60,6 +60,37 @@ def test_empty_decisions_pass_intake(tmp_path):
     assert intake(tmp_path, make_request(decisions=[])).exit_code == 0
 
 
+@pytest.mark.parametrize("planted", ["", "request.json", "models.jsonl", "result.json"])
+def test_a_symlinked_output_folder_or_run_file_exits_2_before_anything_is_written(
+    tmp_path, planted
+):
+    """The skill writes request.json and models.jsonl in the request-named folder with a tool
+    that follows links, so intake refuses a link at the folder or at one of its run files."""
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("untouched", encoding="utf-8")
+    run = tmp_path / "run"
+    if planted:
+        run.mkdir()
+        (run / planted).symlink_to(target)
+        out_dir = run
+    else:
+        run.symlink_to(tmp_path)  # the folder itself is a link
+        out_dir = run
+    out = intake(tmp_path, make_request(output_dir=str(out_dir)))
+    assert out.exit_code == 2
+    assert "refusing to write through a symlink" in out.output
+    assert target.read_text(encoding="utf-8") == "untouched"
+
+
+def test_a_real_output_folder_with_ordinary_files_still_passes(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "models.jsonl").write_text(
+        "{}\n", encoding="utf-8"
+    )  # a regular file is fine
+    assert intake(tmp_path, make_request(output_dir=str(run))).exit_code == 0
+
+
 @pytest.mark.parametrize("field", FORBIDDEN)
 def test_forbidden_field_at_top_level_exits_2(tmp_path, field):
     out = intake(tmp_path, make_request(**{field: "x"}))

@@ -45,6 +45,7 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import sys
 import threading
 from collections import Counter
@@ -632,6 +633,7 @@ class Run:
         )
         atomic_write(out_dir / "request.json", _request_text(request))
         scratch = base / "eval" / "scratch-result"
+        shutil.rmtree(scratch, ignore_errors=True)  # a rerun after a stop starts clean
         _write_result(
             scratch / "result.json",
             request,
@@ -741,8 +743,13 @@ def _cell_panel(run: Run, arm: dict[str, Any], cid: str, rep: int) -> None:
     aid, sup = arm["arm_id"], run.sup
     base = run.run_dir(aid, cid, rep)
     done = base / "eval" / "complete.json"
+    chair_key = UnitKey(aid, cid, rep, "chair")
     if done.is_file():
-        sup.verified(done, base, f"{aid}/{cid}/run-{rep}")
+        rec = sup.verified(done, base, f"{aid}/{cid}/run-{rep}")
+        if rec.get("unit") == "cell" and rec.get("failed"):
+            sup.drop(
+                chair_key
+            )  # a stop after the cell record, before the chair was dropped
         return
     models = run.models[aid]
     names = [f"seat-{i}" for i in range(1, len(models) + 1)]
@@ -758,7 +765,6 @@ def _cell_panel(run: Run, arm: dict[str, Any], cid: str, rep: int) -> None:
         outcomes = sup.gather([pool.submit(sup.run_unit, u) for u in seats])
     if any(o.state == "interrupted" for o in outcomes):
         return  # listed by the supervisor; blocks scoring
-    chair_key = UnitKey(aid, cid, rep, "chair")
     invalid = [n for n, o in zip(names, outcomes) if o.state == "invalid"]
     if invalid:
         sup.set_state(chair_key, 1, "complete-invalid")
@@ -768,8 +774,11 @@ def _cell_panel(run: Run, arm: dict[str, Any], cid: str, rep: int) -> None:
         return
     failed = [(n, o) for n, o in zip(names, outcomes) if o.failed]
     if failed:
-        sup.drop(chair_key)  # the chair never runs on fewer drafts
+        # The result row and the cell record come first; the chair's pending entry (which blocks
+        # scoring) is dropped last, so a stop in between never leaves an answered repeat with
+        # no result and nothing open.
         run.seat_failed(arm, cid, rep, base, failed, started)
+        sup.drop(chair_key)  # the chair never runs on fewer drafts
         return
     rows = []
     for name, outcome in zip(names, outcomes):

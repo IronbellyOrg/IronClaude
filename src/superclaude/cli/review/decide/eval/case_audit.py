@@ -376,6 +376,15 @@ def _eligible_before(out_root: Path, audited: int) -> int:
     )
 
 
+def _file_of(rel: str, case_ids: set[str]) -> bool:
+    """Whether `rel` (like `keys/c01.key.json` or `excerpts/c01/x01.txt`) is a file of one of
+    `case_ids`: the files `drop_case` moves away, the only removals a run may make."""
+    parts = rel.split("/")
+    if len(parts) < 2 or parts[0] not in freeze.AUDITED_DIRS:
+        return False
+    return parts[1].split(".")[0] in case_ids
+
+
 def _write_record(
     case_root: Path,
     out_root: Path,
@@ -387,10 +396,15 @@ def _write_record(
 ) -> dict[str, int]:
     """Write `leak-audit.json`. The record written before the drops move any file is not final:
     it says `"complete": false`, so a run interrupted before the moves can never be frozen.
-    `seen` holds the file hashes taken when the run started: a file added or changed since
-    (the drops only remove files) was never put to a reader, so the record is not complete."""
+    `seen` holds the file hashes taken when the run started: a file added or changed since was
+    never put to a reader, and a file gone that is not one of a dropped case's files (the only
+    ones `drop_case` moves) leaves a digest of a different input set: the record is not complete."""
     hashes = freeze.case_file_hashes(case_root)
-    unchanged = seen is None or all(seen.get(rel) == h for rel, h in hashes.items())
+    dropped = {c for c, r in records.items() if r["status"] == "dropped"}
+    unchanged = seen is None or (
+        all(seen.get(rel) == h for rel, h in hashes.items())
+        and all(rel in hashes or _file_of(rel, dropped) for rel in seen)
+    )
     by = [r["status"] for r in records.values()]
     survivors = len(list((case_root / leak.CASES_DIRNAME).glob("*.public.json")))
     before = _eligible_before(out_root, len(records))

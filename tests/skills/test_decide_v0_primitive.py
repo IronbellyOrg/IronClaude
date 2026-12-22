@@ -114,6 +114,20 @@ def test_skill_never_overwrites_an_earlier_run_folder() -> None:
     assert intake.index("already exists") < intake.index("copy it there unchanged")
 
 
+def test_skill_never_writes_through_a_symlink() -> None:
+    """Intake refuses a link at the run folder or a run file; the skill says what to do then."""
+    lines = _text(SKILL).splitlines()
+    intake = [ln for ln in lines if ln.startswith("2. ")][0]
+    for phrase in (
+        "refusing to write through a symlink: <path>",
+        "`<output_dir>/models.jsonl`",
+        "never replace or remove the link",
+    ):
+        assert phrase in intake
+    models = [ln for ln in lines if ln.startswith("6. ")][0]
+    assert "the whole file in one write, never an append" in models
+
+
 def test_skill_reads_only_sources_inside_the_checkout() -> None:
     """The pinned prompt says to read every named source; the skill is where that is bounded."""
     step = [ln for ln in _text(SKILL).splitlines() if ln.startswith("5. ")][0]

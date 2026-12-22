@@ -752,6 +752,23 @@ def test_a_case_added_while_the_readers_run_leaves_the_record_incomplete(env):
     assert (env.root / "cases" / "c30.public.json").is_file()
 
 
+def test_a_file_removed_while_the_readers_run_leaves_the_record_incomplete(env):
+    """A removal outside the drops (here a key build record of a case that stays) changes the
+    input set the digest describes; the drops' own removals do not."""
+    env.build()
+    removed = []
+
+    def remove_a_file(call: fk.Call) -> None:
+        if not removed:
+            victim = env.root / "keys" / "c02.build.json"
+            victim.unlink()
+            removed.append(victim)
+
+    env.fakes.on_start = remove_a_file
+    env.run()
+    assert removed and env.record()["complete"] is False
+
+
 def test_a_run_stopped_between_calls_finishes_only_the_calls_that_were_not_done(env):
     env.build()
     started = []
