@@ -17,14 +17,25 @@
 #
 # A1 to A4 run reflect at quick depth as a first review (Tier 1) and state "Simple plan: no".
 #
-# This suite is a recorded-run suite: do not run it against live models from a plan task.
-# The coordinator runs it, saves the cards, the briefs and the outcomes, and records the
-# result. UNVERIFIED until a recorded run exists: the report file name under the --output
+# MANUAL REPLAY ONLY. `superclaude eval run` cannot replay this suite today: the shipped runner
+# uses `_NullLifecycleExecutor` (cli/eval/commands.py), which spawns no model, passes no
+# expectation callables and does not write the `seed_state` files, and every eval here is
+# tagged `no_pty: skip`. A pass or skip from that runner proves nothing about the After merge
+# rule. The suite is a checked description of the cases: `superclaude eval describe` validates
+# its shape and nothing more. Do not run it against live models from a plan task.
+#
+# Replay by hand (the coordinator does this and records the cards, briefs and outcomes):
+#   1. For each eval, write its `seed_state` files into an empty folder, keeping the paths.
+#   2. In a Claude Code session started in that folder, send the eval's prompt, with $HOME
+#      read as that folder.
+#   3. Check the `expects` of the eval against the files the session wrote (a `file:`
+#      expectation names a path relative to that folder).
+# UNVERIFIED until a recorded replay exists: the report file name under the --output
 # directory (REPORT.md), how a model words the grade, and that /sc:implement on a plain
 # markdown plan writes the files A5 expects.
 name: workflow_after_merge_rule
 version: "1.0"
-description: "Recorded-run suite for issue 1454: an After merge section is not blocked for being unrunnable before merge, a misplaced item is graded against its task, and a failing local criterion still blocks."
+description: "Manual-replay case list for issue 1454 (the shipped eval runner cannot replay it): an After merge section is not blocked for being unrunnable before merge, a misplaced item is graded against its task, and a failing local criterion still blocks."
 
 defaults:
   per_eval_timeout_sec: 300

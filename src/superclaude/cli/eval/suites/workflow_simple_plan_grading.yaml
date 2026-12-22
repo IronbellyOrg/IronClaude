@@ -16,16 +16,27 @@
 # S1 to S4 run reflect at quick depth as a first review (Tier 1). Each fixture plan is
 # otherwise clean, so any other blocking grade is a failure of the fixture, not of the rule.
 #
-# This suite is a recorded-run suite: do not run it against live models from a plan task.
-# The coordinator runs it, saves the cards, the briefs and the outcomes, and records the
-# result. UNVERIFIED until a recorded run exists: the report file name under the --output
+# MANUAL REPLAY ONLY. `superclaude eval run` cannot replay this suite today: the shipped runner
+# uses `_NullLifecycleExecutor` (cli/eval/commands.py), which spawns no model, passes no
+# expectation callables and does not write the `seed_state` files, and every eval here is
+# tagged `no_pty: skip`. A pass or skip from that runner proves nothing about the grading
+# rules. The suite is a checked description of the cases: `superclaude eval describe` validates
+# its shape and nothing more. Do not run it against live models from a plan task.
+#
+# Replay by hand (the coordinator does this and records the cards, briefs and outcomes):
+#   1. For each eval, write its `seed_state` files into an empty folder, keeping the paths.
+#   2. In a Claude Code session started in that folder, send the eval's prompt, with $HOME
+#      read as that folder.
+#   3. Check the `expects` of the eval against the files the session wrote (a `file:`
+#      expectation names a path relative to that folder).
+# UNVERIFIED until a recorded replay exists: the report file name under the --output
 # directory (REPORT.md) and the exact wording a model puts around the grade words.
 #
-# Each file below is seeded into the per-eval HOME (isolation.seed_state), so no fixture file
-# lives beside this manifest.
+# Each file below is listed in isolation.seed_state, so no fixture file lives beside this
+# manifest.
 name: workflow_simple_plan_grading
 version: "1.0"
-description: "Recorded-run suite for issue 1454: a Simple plan's method-only finding is Medium, wrong-product, missing-behaviour and Safety findings stay blocking, and an inherited method blocker is regraded, not lost."
+description: "Manual-replay case list for issue 1454 (the shipped eval runner cannot replay it): a Simple plan's method-only finding is Medium, wrong-product, missing-behaviour and Safety findings stay blocking, and an inherited method blocker is regraded, not lost."
 
 defaults:
   per_eval_timeout_sec: 300
