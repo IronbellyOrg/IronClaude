@@ -1,0 +1,9 @@
+src/superclaude/cli/eval/commands.py:42: error: Library stubs not installed for "yaml"  [import-untyped]
+src/superclaude/cli/eval/commands.py:42: note: Hint: "python3 -m pip install types-PyYAML"
+src/superclaude/cli/eval/commands.py:42: note: (or run "mypy --install-types" to install all missing stub packages)
+src/superclaude/cli/eval/commands.py:42: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+src/superclaude/cli/eval/commands.py:961: error: Unused "type: ignore" comment  [unused-ignore]
+src/superclaude/cli/eval/commands.py:1187: error: Returning Any from function declared to return "str"  [no-any-return]
+src/superclaude/cli/eval/commands.py:1276: error: Unused "type: ignore" comment  [unused-ignore]
+src/superclaude/cli/eval/commands.py:1402: error: Unused "type: ignore" comment  [unused-ignore]
+Found 5 errors in 1 file (checked 1 source file)

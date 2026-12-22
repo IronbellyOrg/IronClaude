@@ -1750,6 +1750,43 @@ def eval_run(
         click.echo(format_scratch_root_violation(exc), err=True)
         sys.exit(SCRATCH_ROOT_VIOLATION_EXIT_CODE)
 
+    # ------------------------------------------------------------------
+    # Suite resolution + parse + post-expansion filter
+    # ------------------------------------------------------------------
+    # Runs BEFORE the run-dir and homes mkdir below: a missing suite, a suite
+    # that fails to load and an unknown ``--eval`` id each exit 2, and none of
+    # them may leave a per-run folder behind. Suite lookup and loading write
+    # nothing, so postponing the folder creation (rather than deleting folders
+    # after a rejection, which could remove output shared with another run) is
+    # enough.
+    try:
+        manifest_path = resolve_suite_manifest(suite, _DEFAULT_SUITES_DIR)
+    except SuiteNotFound as exc:
+        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
+        sys.exit(SUITE_NOT_FOUND_EXIT_CODE)
+
+    loader = SuiteLoader()
+    try:
+        parsed = loader.load(manifest_path)
+    except SuiteLoaderError as exc:
+        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
+        sys.exit(SUITE_LOADER_ERROR_EXIT_CODE)
+
+    manifest_n = len(parsed.evals)
+    specs: tuple[EvalSpec, ...] = parsed.evals
+    if eval_ids:
+        wanted = set(eval_ids)
+        filtered = tuple(s for s in specs if s.id in wanted)
+        missing = wanted - {s.id for s in filtered}
+        if missing:
+            click.echo(
+                f"eval run: EvalNotFound: no specs match "
+                f"{sorted(missing)} in suite={parsed.name!r}",
+                err=True,
+            )
+            sys.exit(EVAL_NOT_FOUND_EXIT_CODE)
+        specs = filtered
+
     resolved_run_dir.mkdir(parents=True, exist_ok=True)
     home_root = resolved_run_dir / "homes"
 
@@ -1778,37 +1815,6 @@ def eval_run(
     # extension. Restores OPS-002 invariant "no filesystem write before
     # allowlist validation".
     home_root.mkdir(parents=True, exist_ok=True)
-
-    # ------------------------------------------------------------------
-    # Suite resolution + parse + post-expansion filter
-    # ------------------------------------------------------------------
-    try:
-        manifest_path = resolve_suite_manifest(suite, _DEFAULT_SUITES_DIR)
-    except SuiteNotFound as exc:
-        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
-        sys.exit(SUITE_NOT_FOUND_EXIT_CODE)
-
-    loader = SuiteLoader()
-    try:
-        parsed = loader.load(manifest_path)
-    except SuiteLoaderError as exc:
-        click.echo(f"eval run: {type(exc).__name__}: {exc}", err=True)
-        sys.exit(SUITE_LOADER_ERROR_EXIT_CODE)
-
-    manifest_n = len(parsed.evals)
-    specs: tuple[EvalSpec, ...] = parsed.evals
-    if eval_ids:
-        wanted = set(eval_ids)
-        filtered = tuple(s for s in specs if s.id in wanted)
-        missing = wanted - {s.id for s in filtered}
-        if missing:
-            click.echo(
-                f"eval run: EvalNotFound: no specs match "
-                f"{sorted(missing)} in suite={parsed.name!r}",
-                err=True,
-            )
-            sys.exit(EVAL_NOT_FOUND_EXIT_CODE)
-        specs = filtered
 
     # ------------------------------------------------------------------
     # FR-G5 hook-matcher coverage gate (T04.14 / D-0075)
