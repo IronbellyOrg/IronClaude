@@ -1,0 +1,5 @@
+# S-03: the four test_speed_large_commands cases of the launch-level guard tests
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[heredoc-git-words-64KB]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[backslash-lines-64KB]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[git-status-lines-64KB]
+tests/hooks/test_launch_level_guard.py::test_speed_large_commands[1MB-big]

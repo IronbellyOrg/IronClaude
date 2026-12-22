@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [master, integration, staging]
   workflow_dispatch:
+    inputs:
+      baseline:
+        description: "Baseline run: record what every lane collected, but do not evaluate the completeness checks"
+        type: boolean
+        default: false
 
 jobs:
   test:
@@ -43,8 +48,25 @@ jobs:
         # nothing consumed the report after the Codecov upload was removed.
         # test_verify_sync_hooks.py rewrites hook files in place and must not run beside
         # other workers (see its docstring); the lint job runs it serially.
+        # --ci-record writes what was collected and deselected (see tests/ci_support/record.py).
+        env:
+          CI_LANE: big
         run: |
-          pytest -v --tb=short --color=yes -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py
+          pytest -v --tb=short --color=yes -n auto --maxfail=3 --ignore=tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record"
+
+      - name: Upload the record of lane big
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-record-big
+          path: ${{ runner.temp }}/ci-record
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Check the record of lane big
+        if: ${{ !cancelled() }}
+        run: |
+          python scripts/ci_selection.py check --phase job --lane big --record "$RUNNER_TEMP/ci-record/record.json" ${{ inputs.baseline && '--baseline' || '' }}
 
   swarm-marker-matrix:
     name: Swarm ${{ matrix.marker }} acceptance lane
@@ -76,8 +98,24 @@ jobs:
           make sync-dev
 
       - name: Run ${{ matrix.marker }} swarm lane
+        env:
+          CI_LANE: swarm-${{ matrix.marker }}
         run: |
-          pytest tests/swarm/ -m ${{ matrix.marker }} -v --tb=short --color=yes
+          pytest tests/swarm/ -m ${{ matrix.marker }} -v --tb=short --color=yes --ci-record "$RUNNER_TEMP/ci-record"
+
+      - name: Upload the record of lane swarm-${{ matrix.marker }}
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-record-swarm-${{ matrix.marker }}
+          path: ${{ runner.temp }}/ci-record
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Check the record of lane swarm-${{ matrix.marker }}
+        if: ${{ !cancelled() }}
+        run: |
+          python scripts/ci_selection.py check --phase job --lane swarm-${{ matrix.marker }} --record "$RUNNER_TEMP/ci-record/record.json" ${{ inputs.baseline && '--baseline' || '' }}
 
   lint:
     name: Lint, Plugin, Sync and Dependency Checks
@@ -136,10 +174,27 @@ jobs:
 
       - name: Test verify-sync hook checks (serial; rewrites hook files in place)
         # Excluded from the parallel test job: these tests rewrite hook files in place (no xdist here).
-        # Last step, so a failure cannot hide lint-architecture and no later step reads the rewritten tree.
+        # Last test step, so a failure cannot hide lint-architecture; the two steps after it only
+        # upload and check the record and read no rewritten hook file.
+        if: ${{ !cancelled() }}
+        env:
+          CI_LANE: lint-serial
+        run: |
+          pytest -v --tb=short --color=yes tests/cli/test_verify_sync_hooks.py --ci-record "$RUNNER_TEMP/ci-record-serial"
+
+      - name: Upload the record of lane lint-serial
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-record-lint-serial
+          path: ${{ runner.temp }}/ci-record-serial
+          if-no-files-found: error
+          overwrite: true
+
+      - name: Check the record of lane lint-serial
         if: ${{ !cancelled() }}
         run: |
-          pytest -v --tb=short --color=yes tests/cli/test_verify_sync_hooks.py
+          python scripts/ci_selection.py check --phase job --lane lint-serial --record "$RUNNER_TEMP/ci-record-serial/record.json" ${{ inputs.baseline && '--baseline' || '' }}
 
   doctor-check:
     name: SuperClaude Doctor Check
@@ -195,6 +250,31 @@ jobs:
     if: always()
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.10
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          python-version: "3.10"
+          activate-environment: true
+
+      - name: Install pyyaml
+        run: |
+          uv pip install pyyaml
+
+      - name: Download the record of every lane
+        # No merging: each lane's artifact stays in its own folder named after the artifact.
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ci-record-*
+          path: ${{ runner.temp }}/records
+
+      - name: Check the records of this run
+        run: |
+          python scripts/ci_selection.py check --phase summary --records "$RUNNER_TEMP/records" --commit ${{ github.sha }} --run-id ${{ github.run_id }} --attempt ${{ github.run_attempt }} --event ${{ github.event_name }} --needs-json '${{ toJSON(needs) }}' ${{ inputs.baseline && '--baseline' || '' }}
+
       - name: Check test results
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        # Fail unless every needed job succeeded: a skipped or cancelled job is not a pass.
+        if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) }}
         run: exit 1

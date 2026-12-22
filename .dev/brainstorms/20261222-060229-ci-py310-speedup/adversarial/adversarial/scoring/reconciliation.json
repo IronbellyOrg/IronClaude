@@ -1,0 +1,56 @@
+{
+ "A": [
+  {
+   "id": "CLR-4",
+   "claim": "Acronyms and domain terms defined on first use is not met in Variant A",
+   "evidence": "AC, Kept suite, B1-B10 are defined, but 'xdist' (section 1: 'every xdist worker collects'), 'worksteal' (S-01), swarm markers 'imm'/'inv' (FR-011) and 'node id' are used with no definition anywhere; ROI first appears as a bare quote in section 7.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-4",
+   "claim": "No internal contradictions is not met in Variant A",
+   "evidence": "Section 5 says 'each tried on its own batch', but S-01 uses B9 and S-02 uses B9 then B10 ('the whole kept suite'), which contains B1-B9; S-02 and S-01 share a batch. Only the B1/B8 overlap is acknowledged. The REQ-1420004 'different batches' claim conflicts with this.",
+   "verdict": "NOT MET"
+  }
+ ],
+ "B": [
+  {
+   "id": "CLR-1",
+   "claim": "Unambiguous language is not met in Variant B",
+   "evidence": "Requirement values are left undefined: FR-009 'a ceiling the design derives from the target (for example, a fraction...)' so its check has no number; FR-003 'a run count whose job cost is recorded'; S-03 'to a handful'; S-10 'may be near zero'. None is tracked as an open decision.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CLR-4",
+   "claim": "Acronyms and domain terms defined on first use is not met in Variant B",
+   "evidence": "'xdist' (section 5 S-01, never explained), 'imm'/'inv' (section 1), 'worksteal', 'JUnit XML' and 'node id' have no definition; ROI appears in the section 7 quote and section 10 with no expansion. 'Worker-seconds' is defined in section 5 only after use in section 1.",
+   "verdict": "NOT MET"
+  }
+ ],
+ "C": [
+  {
+   "id": "CLR-1",
+   "claim": "Unambiguous language is met in Variant C",
+   "evidence": "Requirements are imperative with acceptance checks (FR-006 'union equals the expected item set, intersections show no unintended duplicates'). Undecided values (sample count, benchmark sampling, repeatability rule) are listed as owner decisions in section 9; remaining hedges sit in labelled UNVERIFIED hypotheses.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-2",
+   "claim": "Concrete rather than abstract is met in Variant C",
+   "evidence": "Section 5 names exact files per strategy (S-08 tests/skills/test_issue_orca_worktree.py), a concrete mechanism (S-01 xdist --dist worksteal), and measures; FR-007 names the serial hook file; FR-008 requires a deliberately over-limit negative control.",
+   "verdict": "MET"
+  },
+  {
+   "id": "CLR-4",
+   "claim": "Acronyms and domain terms defined on first use is not met in Variant C",
+   "evidence": "B, J, L and UNVERIFIED are defined (section 2, NFR-001), but 'xdist' (S-01), 'worksteal', swarm markers 'imm'/'inv' (S-05), 'node identifier' and 'mirrors' (FR-011/NFR-007) are used with no definition; ROI appears bare in the section 10 quote.",
+   "verdict": "NOT MET"
+  },
+  {
+   "id": "CORR-3",
+   "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+   "evidence": "B, J, L are defined in section 2 and reused uniformly in FR-001 and section 6 and 10; 'Reading A/B' used uniformly; collection, worker startup and first-test setup are kept distinct (section 6). The letter B also naming 'Reading B' is a notation clash, not an inconsistent use of one term.",
+   "verdict": "MET"
+  }
+ ]
+}

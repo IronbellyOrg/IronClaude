@@ -1,0 +1,2 @@
+without the variable: ======================== 10 passed, 1 warning in 0.80s =========================
+with PYTEST_XDIST_WORKER=gw3: ======================== 10 passed, 1 warning in 0.60s =========================

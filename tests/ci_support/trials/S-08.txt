@@ -1,0 +1,4 @@
+# S-08: tests that build seed repositories
+tests/skills/test_issue_orca_worktree.py
+tests/hooks/test_launch_level_pre_push.py
+tests/skills/test_release_protocol.py

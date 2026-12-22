@@ -1,0 +1,12 @@
+# sc:adversarial return contract (Mode B, blind, depth deep). Variant mapping (blind labels): A = opus:architect, B = opus:refactorer, C = haiku:qa
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261222-060229-ci-py310-speedup/adversarial/merged-output.md"
+  convergence_score: 1.0   # 54 of 54 points agreed by 2 of 3 advocates; 0.963 if a TIE shared by two advocates (S-003, X-006) is not counted
+  artifacts_dir: ".dev/brainstorms/20261222-060229-ci-py310-speedup/adversarial/adversarial/"
+  status: "success"
+  base_variant: "haiku:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

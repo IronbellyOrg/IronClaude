@@ -1,0 +1,15 @@
+INV-006	FIX	92	test.yml:195-199 tests only failure/cancelled; GitHub docs: conditionally skipped job reports Success; NFR-010a fails closed
+INV-015	FIX	90	pytest main.py:581-583 skips ignore hook for command-line paths; FR-007a shared exclusion plus xdist import guard
+INV-019	FIX	80	FR-006a uses lists jobs already emit; no second collection; Reading A gate step, Reading B in-job, at most 10 s
+INV-027	FIX	82	Seed: 1,130/4=282 s +130 = 412 s, 3.0x; FR-016 measured budget gate, owner route if gap positive
+INV-004	FIX	75	0.9^5=0.59 detection miss; NFR-004a logs every red run in window plus two placement-varied runs
+INV-007	FIX	85	GitHub docs: schedule runs on default branch master; FR-010a triggers on push to integration
+INV-010	FIX	75	FR-006b ledger is machine input; unledgered ignore or deselect fails; later deletions reviewed in their own diff
+INV-012	FIX	80	A-008 to A-013 unscored; merged Assumptions section maps each to a check or owner decision
+INV-016	FIX	82	Guard file ids from loop index at lines 2573, 3025, 3357; rename-only change before prune
+INV-022	FIX	85	Revised NFR-006: committed timing file, frozen from baseline to final runs, hash recorded per run
+INV-024	FIX	78	Seed capacity 4,340 worker-s needs K=10 (238 s); K chosen from measured K_pred with sweep above it
+INV-025	FIX	70	Max-of-K bias is conservative; margin under measured spread gives BORDERLINE, decided by pre-fixed extra runs
+INV-026	FIX	78	test.yml:194 Summary needs all jobs; W reported with own verdict; whether W is target joins D1
+INV-001	FIX	72	test.yml has no permissions on test job; committed timing file avoids cross-run artifact fetch entirely
+INV-017	FIX	70	pytest exit code 5 on empty selection; shard count capped at file count, empty lanes removed

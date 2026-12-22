@@ -1,0 +1,2 @@
+# S-01: flag only: --dist worksteal; the batch file plus a remainder set, and the remainder set is pending (chosen from the first hosted profile)
+tests/skills/test_closeout_protocol.py

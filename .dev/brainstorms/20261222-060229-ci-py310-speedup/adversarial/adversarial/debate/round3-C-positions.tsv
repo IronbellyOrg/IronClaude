@@ -1,0 +1,13 @@
+INV-006	FIX	95	Summary ignores skipped; require success-only aggregation, expected shard reports and permanent failure-state regression tests.
+INV-015	FIX	93	Cached pytest bypasses ignores for explicit paths; filter selections and separately test serial-file worker refusal.
+INV-019	FIX	88	Use ordinary collection records and independent expected manifest; measure overhead; cross-lane report comparison stays in Summary.
+INV-027	FIX	87	Seed residual exceeds single-job budget; measured pre-landing feasibility gate and conditional owner-approved routes prevent unsupported delivery claims.
+INV-004	FIX	86	Process-local state warrants placement-varied correctness checks; keep changed-worker runs outside matched final timing samples.
+INV-007	FIX	93	Integration is pull-request target; schedules use default branch; require explicit target commit and destination execution evidence.
+INV-010	FIX	91	Current-tree comparisons miss deleted rows; independent versioned expected manifest rejects disappearance without approved ledger transformation.
+INV-012	FIX	97	Comparison lists sixty rows, consensus scores fifty-four; enumerate six assumptions and adopt explicit shared-tie text.
+INV-016	FIX	94	Three guard generators use positional identifiers; require separate stable-key mapping before pruning, preserving duplicate multiplicity.
+INV-022	FIX	92	Freeze timing, assignment, tools and test-tree fingerprints per arm; prohibit silent refresh during matched comparisons.
+INV-024	FIX	85	Eight-shard sufficiency is unmeasured; derive counts from actual work, overhead and capacity, expanding sweep where justified.
+INV-025	FIX	83	Keep longest-shard metric; scale baseline variation by five and predeclare borderline extension rules without favorable sample selection.
+INV-026	FIX	91	Summary waits on sibling jobs; separately report full required-result wait, submission delay and job-time verdicts.

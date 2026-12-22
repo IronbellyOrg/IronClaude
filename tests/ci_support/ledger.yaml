@@ -1,0 +1,1734 @@
+# The ledger of tests that are dropped, merged, moved, reduced or kept in two lanes (issue 1420).
+# A bare list of rows; `scripts/ci_selection.py ledger --validate` checks every row and
+# `scripts/ci_selection.py ledger --markdown` prints them as the table of a pull-request description.
+# There is no second copy of this table in the repository.
+#
+# A row has: node_ids (or files), action (drop|merge|move|reduce|keep), destination (for a move a
+# mapping {lane, trigger} with a later trigger, for a merge the target test, for a keep the lanes that
+# both run it), keep_reason_and_end (keep only), time_saved (a mapping with measured_worker_seconds
+# and run_links; every action except keep), protection_lost, why_roi_too_low, still_covered_by,
+# strategy (S-01..S-10), implementer, reviewer, approver, approval_link, triggers_affected,
+# revert_path. On a keep row protection_lost, why_roi_too_low and revert_path hold the literal
+# "not applicable (keep)".
+
+# Seeded rows (Task 10): every node id that the big job and a swarm lane both collect today.
+# The approver is replaced by the real approver and the approval link in the runbook (Task 19).
+- node_ids: ["tests/swarm/test_imm3_parallel.py::test_imm3_parallel_wall_clock_under_sequential_budget"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm3_parallel.py::test_imm3_worker_intervals_overlap"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm3_parallel.py::test_imm3_sequential_baseline_speedup"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm3_parallel.py::test_imm3_parallel_group_invoked_exactly_once"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_guard_empty_target_passes_at_byte_floor"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_guard_empty_target_rejects_49_bytes"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_guard_empty_target_whitespace_only_is_rejected"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_guard_empty_target_respects_custom_byte_floor"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_truncate_target_keeps_short_payload_intact"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_truncate_target_chops_to_line_cap"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_truncate_target_zero_cap_disables_truncation"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_49_byte_target_raises_target_too_small"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_49_byte_target_never_reaches_dispatcher"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_50_byte_target_reaches_dispatcher_once"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_post_truncation_count_rejects_substantive_only_past_cap"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_custom_byte_floor_in_spec_tightens_imm4"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm4_empty_target.py::test_target_checksum_is_post_truncation"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=3_N=3_success]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=4_N=4_success]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=5_N=5_success]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=2_N=2_success]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=2_N=3_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=2_N=4_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=3_N=4_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=3_N=5_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=4_N=5_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=0_N=3_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=1_N=3_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=0_N=5_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=1_N=5_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=0_N=0_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_default_policy_matrix[M=1_N=1_success]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=2_N=2_floor=2_pt=2_sf=False_success]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=2_N=4_floor=3_pt=3_sf=True_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=2_N=3_floor=3_pt=3_sf=True_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=3_N=5_floor=3_pt=3_sf=True_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=1_N=3_floor=1_pt=1_sf=True_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=0_N=3_floor=1_pt=1_sf=True_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=2_N=5_floor=2_pt=3_sf=True_failed]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_policy_override_matrix[M=2_N=4_floor=2_pt=2_sf=True_partial]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_edge_cases[M_gt_N_4of3]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_edge_cases[M_gt_N_5of2]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_edge_cases[negative_M]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_edge_cases[negative_N]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_edge_cases[negative_both]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_explicit_none_policy_uses_defaults"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm5_status.py::test_imm5_test_count_matches_matrix"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_writer_module_calls_os_replace[write_state]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_writer_module_calls_os_replace[write_manifest / emit_env_missing_contract]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_writer_module_calls_os_replace[write_prepared_bytes]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_facade_runs_shared_atomic_transaction[normalize._atomic_write_text]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_facade_runs_shared_atomic_transaction[reduce._atomic_write_bytes]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_facade_replace_failure_keeps_prior_file[normalize._atomic_write_text]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_facade_replace_failure_keeps_prior_file[reduce._atomic_write_bytes]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_log_module_uses_append_only_not_replace"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_done_sentinel_writer_is_deferred_but_dataclass_exists"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_state_mid_write_kill_leaves_no_partial_live_file"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_manifest_mid_write_kill_leaves_no_partial_live_file"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_env_missing_contract_mid_write_kill_leaves_no_partial_live_file"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_state_rerun_after_kill_is_idempotent"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_manifest_rerun_after_kill_is_idempotent"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_env_missing_contract_rerun_after_kill_is_idempotent"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm6_atomic_write.py::test_no_writer_module_uses_truncating_open_for_live_artifact"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm_coverage_map_has_five_cases"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm_backing_module_exists_and_is_marked[IMM-3]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm_backing_module_exists_and_is_marked[IMM-4]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm_backing_module_exists_and_is_marked[IMM-5]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm_backing_module_exists_and_is_marked[IMM-6]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm_backing_module_exists_and_is_marked[11.5]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm3_parallel_dispatch_surface_is_importable"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm4_guard_empty_target_49_byte_floor"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm5_status_matrix_canonical_rows"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm6_atomic_writers_invoke_os_replace[write_state]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_imm6_atomic_writers_invoke_os_replace[write_manifest / emit_env_missing_contract]"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_imm_suite.py::test_section_11_5_wrap_target_neutralizes_embedded_close_marker"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_attack_fixture_contains_close_marker_and_payload"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_lens_path_dispatch_mock_no_instruction_leak"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_json_schema_path_dispatch_mock_no_instruction_leak"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_custom_prompt_dir_path_dispatch_mock_no_instruction_leak"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_all_three_paths_share_neutralization_invariant"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_mutation_removing_neutralization_fails_dispatch_assertion"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_benign_target_passes_dispatch_assertion_when_no_payload"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_missing_substring_still_rejects_when_target_is_malicious"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_prompt_injection_neutralization.py::test_dispatch_mock_records_three_calls_for_three_paths"]
+  action: keep
+  destination: [big, swarm-imm]
+  keep_reason_and_end: "collected by the big job and by the swarm-imm lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_swarm_package_exists"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_no_shell_scripts_in_swarm_package"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_no_subprocess_or_shell_imports_in_swarm_sources"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_no_shell_dispatch_calls_in_swarm_sources"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_no_retired_shell_dispatch_token[swarm_dispatch.sh]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_audit_detects_mutation_shell_script_file"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_audit_detects_mutation_subprocess_import"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_audit_detects_mutation_subprocess_call"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_audit_detects_mutation_retired_token"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_forbidden_sets_are_nonempty"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_dispatch_and_transport_surfaces_are_never_allowlisted"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_concurrency_python_only.py::test_lifecycle_allowlist_is_minimal"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_custom_prompt_dir_injection_guard.py::test_custom_prompt_dir_rejects_missing_substring"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_custom_prompt_dir_injection_guard.py::test_custom_prompt_dir_accepts_substring_present"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_custom_prompt_dir_injection_guard.py::test_custom_prompt_dir_failure_message_identifies_rule"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_custom_prompt_dir_injection_guard.py::test_same_fixture_yields_identical_rejection_on_both_paths"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_custom_prompt_dir_injection_guard.py::test_mutation_bypassing_predicate_flips_custom_prompt_dir_verdict"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_custom_prompt_dir_injection_guard.py::test_mutation_skipping_guard_call_would_fail_parity"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_each_path_rejects_missing_substring[lens]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_each_path_rejects_missing_substring[custom_prompt_dir]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_each_path_accepts_substring_present[lens]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_each_path_accepts_substring_present[custom_prompt_dir]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_normalised_failures_are_isomorphic"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_message_body_quotes_required_substring_on_both_paths"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_isomorphism_holds_without_mutation"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_asymmetric_mutation_weakening_lens_breaks_isomorphism"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_escape_hatch_guard_parity.py::test_asymmetric_mutation_weakening_cpd_breaks_isomorphism"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_default_pool_policy_is_warn"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[3-pool0-False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[2-pool1-False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[4-pool2-True]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[5-pool3-False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[1-pool4-False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[2-pool5-True]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[2-pool6-False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[3-pool7-False]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_workers_exceed_pool_detection[4-pool8-True]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_check_pool_size_stop_emits_failure_on_overage"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_check_pool_size_warn_returns_empty_on_overage"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_check_pool_size_default_policy_is_stop"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_check_pool_size_passes_when_equal_under_both_policies"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_check_pool_size_skips_empty_pool_under_both_policies"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_check_pool_size_rejects_unknown_policy"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_run_preflight_warn_mode_clamps_and_logs"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_run_preflight_default_policy_warns_not_stops"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_run_preflight_stop_mode_raises_with_inv005"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_run_preflight_warn_mode_silent_when_within_pool"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv005_pool_guard.py::test_run_preflight_stop_mode_silent_when_within_pool"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_check_empty_pool_emits_env_missing_reason_on_empty"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_check_empty_pool_filters_empty_strings"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_check_empty_pool_passes_with_one_model"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_emit_env_missing_contract_creates_dir_and_writes_yaml"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_emit_env_missing_contract_returns_none_when_output_dir_empty"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_emit_env_missing_contract_returns_none_when_mkdir_fails"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_emit_env_missing_contract_idempotent_on_existing_dir"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_emit_env_missing_contract_atomic_write_no_tmp_left"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_preflight_empty_pool_writes_contract_when_dir_creatable"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_preflight_empty_pool_bare_abort_when_dir_uncreatable"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_run_preflight_non_empty_pool_skips_env_missing_emission"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_preflight_error_carries_no_contract_path_for_non_env_missing_failures"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_preflight_error_default_env_missing_contract_path_is_none"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv007_empty_pool.py::test_preflight_error_accepts_explicit_contract_path"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_coverage_map_has_seven_cases"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-001]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-002]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-003]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-005]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-007]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-010]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv_backing_module_exists_and_is_marked[INV-014]"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv001_resume_mode_rehydrates_from_manifest"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv002_dispatch_surface_has_no_shell_dispatch_imports"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv003_custom_prompt_dir_rejects_missing_substring"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv005_check_pool_size_stop_policy_emits_failure"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv007_check_empty_pool_emits_env_missing_contract"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv010_resume_regenerates_merge_unconditionally"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_inv_suite.py::test_inv014_enforce_injection_guard_path_isomorphism"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_deletes_stale_merged_when_mode_is_normalize_merge"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_no_op_when_mode_is_raw"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_no_op_when_mode_is_normalize"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_idempotent_when_no_stale_file"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_accepts_pathlike_and_str"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_overwrites_stale_merge_with_redispatched_provenance"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_writes_merge_when_no_stale_file_present"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_deletes_stale_merge_even_when_below_floor"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_false_preserves_existing_behavior"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_no_op_for_raw_mode"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_no_op_for_normalize_mode"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_still_emits_contract"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_emit_to_disk_false_skips_hook"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_kill_mid_merge_then_resume_yields_clean_redispatched_body"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_exported_from_reduce"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_resume_respects_custom_status_policy_floor"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_regenerates_merge.py::test_helper_never_touches_files_outside_output_dir"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_returns_jobspec"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_rehydrates_lens_name_from_manifest"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_uses_manifest_prompt_fragment_not_live_registry"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_uses_manifest_user_template_not_live_registry"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_uses_manifest_recipe_not_live_registry"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_uses_manifest_next_command_template_not_live_registry"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_carries_manifest_job_id"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_carries_manifest_workers_requested"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_carries_manifest_transport_kind"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_invariant_under_post_emit_lens_mutation"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_does_not_invoke_lens_resolver"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_preserves_snapshot_field_set"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"
+- node_ids: ["tests/swarm/test_resume_uses_manifest_lens.py::test_resume_mode_exported_from_preflight"]
+  action: keep
+  destination: [big, swarm-inv]
+  keep_reason_and_end: "collected by the big job and by the swarm-inv lane today; ends when a strategy or the split moves the swarm files out of one of them"
+  protection_lost: "not applicable (keep)"
+  why_roi_too_low: "not applicable (keep)"
+  revert_path: "not applicable (keep)"
+  strategy: S-05
+  approver: "pending: reviewer of this pull request"

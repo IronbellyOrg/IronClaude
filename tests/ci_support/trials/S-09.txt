@@ -1,0 +1,2 @@
+# S-09: the shadow exit script tests
+tests/cli/reflect/test_shadow_exit_script.py

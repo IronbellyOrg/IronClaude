@@ -1,0 +1,15 @@
+INV-006	FIX	92	test.yml:199 ignores skipped; NFR-010a fails closed; static assertion in test_github_files_and_floors.py keeps it
+INV-015	FIX	85	pytest main.py:584-586 skips ignore hook for command-line paths; hook selection keeps exclusions; xdist import guard
+INV-019	FIX	80	No second collection; file-level check static; cross-lane part in Test Summary since swarm lanes are separate jobs
+INV-027	FIX	80	Seed: 1,130/4=282 s +130 = 412 s, 2.96x; FR-016 budget table before landing, owner picks route
+INV-004	FIX	72	_SPD_ROWS guard line 1060, sys.modules conftest line 29; flake log plus placement-varied runs reused from plan
+INV-007	FIX	85	Push-gated job in test.yml runs on integration push (lines 4-5); cron alone tests default branch
+INV-010	FIX	75	One machine-readable ledger read by FR-006a; unledgered ignore or deselect fails; later deletions reviewer-held
+INV-012	FIX	80	A-008 to A-013 unscored; Assumptions section maps each to a check or owner decision
+INV-016	FIX	82	Loop-index ids at guard lines 2573, 3025, 3357; rename-only change with one-to-one map before prune
+INV-022	FIX	88	Committed timing file frozen from baseline to final runs, hash per run; removes refresh machinery
+INV-024	FIX	76	Seed capacity 4,340 worker-s needs K=10; K_pred from measured totals, per-K collection measured
+INV-025	FIX	70	Max-of-K bias conservative; margin under spread gives BORDERLINE, decided by pre-fixed extra runs
+INV-026	FIX	78	Test Summary needs all jobs (test.yml:194); W verdict plus bounding job; W as target joins D1
+INV-001	FIX	75	Committed frozen timing file needs no cross-run artifact fetch or token (test job has no permissions)
+INV-017	FIX	72	Empty selection exits 5 (main.py:392); shard count capped at file count; empty list induced case

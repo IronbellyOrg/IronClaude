@@ -1,0 +1,128 @@
+{
+ "A": [
+  {
+   "id": "CLR-4",
+   "pass_1": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant A",
+    "evidence": "'acceptance check (AC)' defined in section 3; 'Kept suite' defined; ROI spelled out as 'return on investment'; UNVERIFIED explained as not checked by author in the header; REQ ids quoted in section 10.",
+    "verdict": "MET"
+   },
+   "pass_2": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant A",
+    "evidence": "AC and UNVERIFIED are defined, but 'xdist' (section 1), 'worksteal', swarm markers 'imm'/'inv' and 'node id' are used without explanation. Searched sections 1, 3, 5.",
+    "verdict": "NOT MET"
+   }
+  },
+  {
+   "id": "CORR-4",
+   "pass_1": {
+    "id": "CORR-4",
+    "claim": "No internal contradictions is not met in Variant A",
+    "evidence": "Section 5 says ten strategies are 'each tried on its own batch' but S-01 uses B9 and S-02 is 'measured first on B9, then on the whole suite' (B10, which contains B1-B9); B1 overlaps B8. Batches are not distinct.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "CORR-4",
+    "claim": "No internal contradictions is met in Variant A",
+    "evidence": "Section 5 states B1 may overlap B8 and 'the ledger counts any test once'; FR-010 stable name vs section 2 'name changes or multiplies' resolved by the gate job; section 7 and D2 agree that a per-push job move does not count under B.",
+    "verdict": "MET"
+   }
+  }
+ ],
+ "B": [
+  {
+   "id": "CLR-1",
+   "pass_1": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is not met in Variant B",
+    "evidence": "FR-009 'a ceiling the design derives from the target (for example, a fraction of the per-worker run budget)'; S-03 'Lower LARGE_RUNS (for example from 100 to a handful)'; FR-003 'a run count whose job cost is recorded'; S-10 'may be near zero'.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is met in Variant B",
+    "evidence": "Requirements are imperative with checkable 'Check:' lines (FR-005 'union of node ids across all jobs has no duplicates except ledgered ones'); parameters proposed numerically (3 baseline runs, 5 consecutive green runs); hedges only in labelled UNVERIFIED estimates.",
+    "verdict": "MET"
+   }
+  },
+  {
+   "id": "CLR-4",
+   "pass_1": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant B",
+    "evidence": "'Worker-seconds means summed test time across the 4 workers' in section 5; ROI spelled 'return on investment' in S-08 before later use; Reading A/B defined in section 2; UNVERIFIED defined by closing note.",
+    "verdict": "MET"
+   },
+   "pass_2": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant B",
+    "evidence": "'ROI' is used in section 7 before 'return on investment' appears (section 10); 'xdist', 'imm'/'inv', 'worksteal', 'JUnit XML' and 'node id' are never explained; 'worker-seconds' defined only in section 5 after use in section 1.",
+    "verdict": "NOT MET"
+   }
+  }
+ ],
+ "C": [
+  {
+   "id": "CLR-1",
+   "pass_1": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is not met in Variant C",
+    "evidence": "NFR-002 'an agreed sample count and summary rule'; S-02 'splitting this batch by test identifier where needed'; S-03 'an approved sampling reduction'; strategy lines 'Reading A: may improve balance'; NFR-009 'Prefer existing tools'.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "CLR-1",
+    "claim": "Unambiguous language is met in Variant C",
+    "evidence": "Requirements are imperative and testable (FR-006 'union equals the expected item set, intersections show no unintended duplicates'); NFR-002 fixes sample count and summary rule before results; hedges limited to labelled UNVERIFIED hypotheses.",
+    "verdict": "MET"
+   }
+  },
+  {
+   "id": "CLR-2",
+   "pass_1": {
+    "id": "CLR-2",
+    "claim": "Concrete rather than abstract is not met in Variant C",
+    "evidence": "Requirements stay at principle level: FR-004 'Preserve each retained behavior's positive, negative, boundary and failure cases'; S-01 title 'share uneven work between workers'; no sample count, run count or threshold is fixed anywhere.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "CLR-2",
+    "claim": "Concrete rather than abstract is met in Variant C",
+    "evidence": "Strategies name exact files (S-08 tests/skills/test_issue_orca_worktree.py), mechanisms (S-01 xdist --dist worksteal) and measures; FR-007 names the serial hook file; FR-008 requires a deliberately over-limit negative control.",
+    "verdict": "MET"
+   }
+  },
+  {
+   "id": "CLR-4",
+   "pass_1": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant C",
+    "evidence": "Section 2 defines 'B', 'J' and 'L' on first use; NFR-001 defines the label UNVERIFIED; ROI spelled as 'return on investment' in section 7; the ledger is defined by its required fields.",
+    "verdict": "MET"
+   },
+   "pass_2": {
+    "id": "CLR-4",
+    "claim": "Acronyms and domain terms defined on first use is met in Variant C",
+    "evidence": "B, J, L and UNVERIFIED are explained, but 'xdist', 'worksteal', swarm markers 'imm'/'inv', '.claude mirrors' and 'node identifier' appear without definition; 'ROI' first appears in section 7 undefined. Searched sections 1, 5, 7.",
+    "verdict": "NOT MET"
+   }
+  },
+  {
+   "id": "CORR-3",
+   "pass_1": {
+    "id": "CORR-3",
+    "claim": "Terminology used consistently and accurately throughout is not met in Variant C",
+    "evidence": "Section 2 'Let B be comparable baseline job elapsed time' while 'Reading B' is also the label of the second reading; section 10 'Reading B reaches B/J >= 5' uses B for both meanings in one sentence.",
+    "verdict": "NOT MET"
+   },
+   "pass_2": {
+    "id": "CORR-3",
+    "claim": "Terminology used consistently and accurately throughout is met in Variant C",
+    "evidence": "B, J, L defined in section 2 and reused in FR-001 and section 6; Reading A/B used uniformly; section 6 separates collection from worker startup and first-test setup instead of conflating them.",
+    "verdict": "MET"
+   }
+  }
+ ]
+}

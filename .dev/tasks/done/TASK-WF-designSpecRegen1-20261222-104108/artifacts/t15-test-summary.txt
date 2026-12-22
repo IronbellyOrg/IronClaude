@@ -1,0 +1,2 @@
+================== 178 passed, 2 skipped, 5 warnings in 8.97s ==================
+command: uv run pytest tests/ci_support -q; uv run python scripts/ci_selection.py trials --verify -> trials: ok, 10 manifests, S-01 and S-02 incomplete, no overlap, every id collects

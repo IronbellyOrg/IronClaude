@@ -1,0 +1,2 @@
+================== 27 passed, 2 skipped, 5 warnings in 2.33s ===================
+inventory: 1010 files, swarm 119, serial file 0

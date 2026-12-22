@@ -1,0 +1,2 @@
+================= 475 passed, 5 skipped, 5 warnings in 19.04s ==================
+command: uv run pytest tests/identity tests/docs tests/ci_support -q
