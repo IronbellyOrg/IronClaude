@@ -3279,4 +3279,5 @@ def test_create_step_6c_and_the_step_8_prints_hand_over_the_split_files():
         assert needle in tail, needle
     span = re.search(r"`(cross-repo back-link:[^`]*)`", tail)
     assert span and "--repo" in span.group(1)
-    assert '--body-file "<file>"' in span.group(1)
+    assert "--body-file '<file>'" in span.group(1)
+    assert "shell-quoted inside the single quotes" in tail
