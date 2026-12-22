@@ -314,7 +314,6 @@ def fileopen(root: Path, repo, args: list[str]) -> None:
 
 def teach_promo(root: Path, repo, state="OPEN", review="REVIEW_REQUIRED", merge=None) -> None:
     m = recall(root)["prep_merge"]
-    d = recall(root)
     row = {"number": PROMO, "state": state, "url": f"https://github.com/{SLUG}/pull/{PROMO}"}
     repo.gh.on(r"^pr list .*--head promote-", stdout=[row])
     repo.gh.on(
@@ -360,7 +359,6 @@ def promo_counts(root: Path, repo) -> dict:
 
 def resume_w2(root: Path, repo, args: list[str]) -> None:
     before = promo_counts(root, repo)
-    d = recall(root)
     rc = sh(root, repo, "resume: record.sh check (valid GO for this parent, version and staging head?)", [*(["bash", str(TEST_SCRIPTS / "record.sh")]), "check", "--staging", ROLES.staging, "--repo", SLUG, "--head", staging_head(repo)])
     first = record_answer(rc)  # stops the step unless the answer is a valid record or the explicit absence answer
     log(root, f"\nRECORD LOOKUP ANSWER (a successful read): {first}")
@@ -441,7 +439,7 @@ def run_row(root: Path, repo, args: list[str]) -> None:
     if row == "C1":
         repo.gh.on(r"^run list .*--workflow Tests", stdout=[{"databaseId": 1, "status": "completed", "conclusion": "success"}])
         log(root, "\n[SIMULATED] stand-in answer: the Tests workflow run of the staging commit concluded success (no CI exists locally)")
-    res = sh(root, repo, f"run-test.sh run --row {row} (REAL script; its blocks run here)", [*tscript("run-test.sh"), "run", "--row", row, "--commit", d["promo_merge"], "--staging", ROLES.staging, "--file", str(f)], timeout=300)
+    sh(root, repo, f"run-test.sh run --row {row} (REAL script; its blocks run here)", [*tscript("run-test.sh"), "run", "--row", row, "--commit", d["promo_merge"], "--staging", ROLES.staging, "--file", str(f)], timeout=300)
     print(f.read_text(encoding="utf-8") if f.exists() else "no evidence file")
 
 
