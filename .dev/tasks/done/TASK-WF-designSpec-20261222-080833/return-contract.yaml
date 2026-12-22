@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261222-080833
+plan_path: ./TASK-WF-designSpec-20261222-080833.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261222-050307-proportional-plan-review/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1454/.dev/reflect/pre-designSpec-20261222070931/REPORT.md
+unresolved:
+  - "Wave 4 review of the regenerated plan: verdict FAIL with 3 blocking findings (REPORT.md rows 1 to 3). The surgical repair resolved all three; re-review 3 of 4 passed scoped (re-review-1/REVIEW.md) and the one final review after the Medium pass passed with notes (final-review/REVIEW.md). Report folder: .dev/reflect/pre-designSpec-20261222070931/."
+  - "Seven Medium findings of the Wave 4 review (REPORT.md rows 4 to 10: stale Scope wording, REM undefined at Wave 4, Task 5 Safety-row test format, re-reviewer instruction after a legacy first review, duplicate prior lines, Task 14 make test wording, remediation.md line 41) were not repaired: that report has no findings block, so `medium-ids` counted them unreadable."
+  - "Follow-up candidates, not repaired: re-review findings R1, R2, R4 (Medium) and R5 (Note) in re-review-1/REVIEW.md, and the Medium finding F1 of final-review/REVIEW.md (the pair-error fixtures of Task 5 also need the table row); the seven Note findings of the Wave 4 review (REPORT.md rows 11 to 17)."
+  - "Owner decisions D-1 (replace the stop with a handoff), D-2, D-4 and D-5 stay open, and D-3 needs the owner's own go at plan approval; REQ-1454003 is not delivered, so the pull request says Refs and not Fixes."
+supersedes: TASK-WF-designSpec-20261222-075325
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 8, "note": 1}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: af37b18f45dde41e390e85a2cd6311255557c0ca85e4615e28c7c2165d2d7479

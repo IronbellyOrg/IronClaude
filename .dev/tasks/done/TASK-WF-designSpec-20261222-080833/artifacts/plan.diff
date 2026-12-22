@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261222-075325
++slug: TASK-WF-designSpec-20261222-080833
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -127,7 +127,7 @@
+ 
+ Copy `remediate.py` to its plugin twin. `_fl` of the test file already takes extra keys, so pass `regraded_of=` through `**extra`; no change to `_fl`. Add a helper `_refused_regraded(...)` that calls `rm.regraded_check` and asserts the code and that the message starts with the given text.
+ 
+-Tests, each building cards with the existing helpers `_card`, `_fl` and `_pl`: `test_regraded_check_refuses_non_simple`, `test_regraded_check_refuses_safety_and_data_loss_target` (card categories `safety` and `data-loss`), `test_regraded_check_refuses_safety_row_with_other_category_line` (a card line with `category: other` whose report row, a table row whose first cell is the id, holds `Blocking (Safety):`), `test_regraded_check_refuses_unreadable_grade` (also, finding 1: a blocking `category: other` line that no table row names, and two table rows for one id), `test_regraded_check_reads_row_prefix_when_no_block` (a `Blocking (Decision)` row is accepted, a `Blocking (Safety)` row refused), `test_regraded_check_refuses_pair_errors` (missing, orphan, duplicate, wrong-round, wrong-grade pairs, one assertion per message above) and `test_regraded_check_accepts_a_paired_simple_regrade`.
++Tests, each building cards with the existing helpers `_card`, `_fl` and `_pl`: `test_regraded_check_refuses_non_simple`, `test_regraded_check_refuses_safety_and_data_loss_target` (card categories `safety` and `data-loss`), `test_regraded_check_refuses_safety_row_with_other_category_line` (a card line with `category: other` whose report row, a table row whose first cell is the id, holds `Blocking (Safety):`), `test_regraded_check_refuses_unreadable_grade` (also, finding 1: a blocking `category: other` line that no table row names, and two table rows for one id), `test_regraded_check_reads_row_prefix_when_no_block` (a `Blocking (Decision)` row is accepted, a `Blocking (Safety)` row refused), `test_regraded_check_refuses_pair_errors` (missing, orphan, duplicate, wrong-round, wrong-grade pairs, one assertion per message above) and `test_regraded_check_accepts_a_paired_simple_regrade`. The review before of every accept fixture needs a table row outside the findings block, whose first cell is the id and whose text holds `Blocking (Decision):`, for example `| F1 | Blocking (Decision): claim of F1 |`. `_card` writes no table row, so append that line to its text; without it the accept rule finds no row and refuses the grade as unreadable.
+ 
+ Acceptance criteria:
+ - All seven tests pass and fail on the unchanged file (the function does not exist).
+@@ -148,7 +148,7 @@
+ New, only when `not decided`: when `head_open and simple and review is None`, refuse with `E-REMEDIATE-ARGS` "--review is required for the re-review of a Simple surgical package"; when `review` is given and `head_open` (Simple or not), read `pkg/artifacts/prior-findings.md` (V2, as lines 209-214), run `_check_current_card` (lines 1247-1317) to get `finds, priors`, then `_check_prior_lines`, then `regraded_check`. When `decided`, none of these new steps runs: `--review` is neither required nor read, as today. Then the existing flow: `_narrow_state` and, only when it returns a parent, `repeat_count`, then `route`. The new checks run at cycles 1, 2 and 3 and at `--blocking 0` (the states `_narrow_state` excludes, lines 890-896), before `repeat_count` and before any route is printed. A non-Simple open surgical package without `--review` routes exactly as today, so no existing fixture changes outcome (they carry a `source.md` of "the source", `_mkpkg` near line 592), and the existing test `test_cli_route_repeat_at_the_cap_skips_link_checks` (`tests/skills/test_workflow_remediation.py:3605-3609`: open surgical head, three cycles, a review file that is not a card, `--blocking 1`, expects `escalate`) stays unmodified and green because its call is the `decided` state. Copy `remediate.py` to its plugin twin.
+ 
+ Tests, nine, using `rm.main([...])` with `capsys` for the CLI tests; every refusal test names its cycle and `--blocking` and asserts the message text of Task 5 (stderr holds it), not only the code:
+-- `test_route_accepts_regraded_at_cycles_1_to_3_and_b0` (Simple package, prior `regraded` with its Medium pair: cycles 1 and 2 with `--blocking 1`, cycle 3 with `--blocking 0`, and cycle 1 with `--blocking 0`: a route is printed, never a refusal; cycle 1 uses `_chain(root, ["surgical"])` plus `_with_reviews`, cycles 2 and 3 use `_two_surgical` and a three-link `_chain`).
++- `test_route_accepts_regraded_at_cycles_1_to_3_and_b0` (Simple package, prior `regraded` with its Medium pair: cycles 1 and 2 with `--blocking 1`, cycle 3 with `--blocking 0`, and cycle 1 with `--blocking 0`: a route is printed, never a refusal; cycle 1 uses `_chain(root, ["surgical"])` plus `_with_reviews`, cycles 2 and 3 use `_two_surgical` and a three-link `_chain`). The review before in each of these fixtures needs the table row of Task 5 appended where it holds none, or the accept is refused as unreadable.
+ - `test_route_refuses_regraded_safety_at_cycle_1`, `test_route_refuses_regraded_when_grade_unreadable_at_cycle_1` and `test_route_refuses_regraded_on_non_simple_at_cycle_1` (cycle 1, `--blocking 1`).
+ - `test_route_cycle_3_blocking_0_refuses_regraded_on_non_simple` (cycle 3, `--blocking 0`: the guard still runs at the cap when R1 does not decide).
+ - `test_route_requires_review_for_simple_open_surgical_package` (cycle 1 with `--blocking 1` and cycle 3 with `--blocking 0`, no `--review`: `E-REMEDIATE-ARGS`).

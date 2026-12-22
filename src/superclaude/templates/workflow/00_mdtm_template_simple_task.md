@@ -29,7 +29,7 @@ It carries an `LC-` id on a line that is not a `Start state:` bullet, and the ga
 Delivery files (code, tests, docs) use repo-relative paths and stay canonical in the repo. Evidence or generated output a task owns goes under ./artifacts/ in this package (package-relative, e.g. ./artifacts/t2-test.log); never write operational links that embed an absolute path or a .dev/tasks/to-do/ prefix.
 No bulk tasks ("update all handlers"); name each file or component.
 For multi-item work, list every item explicitly in the plan; do not leave discovery to the executor.
-Keep outputs and acceptance criteria inside each Task; no plan-wide Outputs/Success Criteria/Verification sections.
+Keep outputs and acceptance criteria inside each Task; no plan-wide Outputs/Success Criteria/Verification sections. One exception: one optional last section `## After merge`, after the last task, of plain `- ` bullets, each of the shape `- Task <N>: <criterion>; why after merge: <reason>; runs: <role>; check: <command or observation>; expected: <result>`. It holds only criteria whose check needs the merged default branch, a state a deployed or remote service gets only from this merge, or time elapsed after merge (a missing credential is not a reason). It carries no requirement id (`REQ-`), no launch-context id (`LC-`) and no checkbox or numbered line. A mixed criterion keeps its locally testable part under its task, and each task keeps at least one local `Acceptance criteria:` bullet. `/sc:implement` never runs the section.
 This is not a task-file checklist; /sc:implement handles per-task review and the progress ledger. -->
 
 Source: [PRD/spec path or feature request]
