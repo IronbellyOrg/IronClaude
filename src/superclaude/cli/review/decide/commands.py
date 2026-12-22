@@ -51,10 +51,38 @@ def refuse_symlinked_output(args: list[str]) -> None:
         return
     if not (isinstance(out, str) and os.path.isabs(out)):
         return
-    for path in (out, *(os.path.join(out, name) for name in _RUN_FILES)):
-        if os.path.islink(path):
-            click.echo(f"refusing to write through a symlink: {path}", err=True)
-            sys.exit(2)
+    link = _symlink_on_path(out)
+    if link is None:
+        link = next(
+            (
+                p
+                for p in (os.path.join(out, name) for name in _RUN_FILES)
+                if os.path.islink(p)
+            ),
+            None,
+        )
+    if link is not None:
+        click.echo(f"refusing to write through a symlink: {link}", err=True)
+        sys.exit(2)
+
+
+def _symlink_on_path(path: str) -> str | None:
+    """The first symlink among the components of an absolute `path`, or None.
+
+    Every component is checked, not only the last (a link in a parent folder sends the write
+    just the same), and a trailing `/` or `.` is ignored (`os.path.islink("link/")` is false).
+    A `..` component is reported as a link, because its meaning depends on what is linked
+    before it. Links directly under `/` (`/tmp` -> `/private/tmp`, `/home` -> `/mnt/home`) are
+    system aliases that only an administrator can plant, so they are not refused."""
+    parts = [p for p in path.split("/") if p not in ("", ".")]
+    current = "/"
+    for i, part in enumerate(parts):
+        if part == "..":
+            return os.path.join(current, part)
+        current = os.path.join(current, part)
+        if i > 0 and os.path.islink(current):
+            return current
+    return None
 
 
 def _guarded(module: str, func: str):

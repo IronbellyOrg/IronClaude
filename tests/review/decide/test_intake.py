@@ -82,6 +82,36 @@ def test_a_symlinked_output_folder_or_run_file_exits_2_before_anything_is_writte
     assert target.read_text(encoding="utf-8") == "untouched"
 
 
+@pytest.mark.parametrize("suffix", ["/", "/.", "//", "/./"])
+def test_a_symlinked_output_folder_is_refused_with_a_trailing_slash_or_dot(
+    tmp_path, suffix
+):
+    """`os.path.islink("link/")` is false, so the path is checked component by component."""
+    real = tmp_path / "real"
+    real.mkdir()
+    (tmp_path / "link").symlink_to(real)
+    out = intake(tmp_path, make_request(output_dir=str(tmp_path / "link") + suffix))
+    assert out.exit_code == 2
+    assert "refusing to write through a symlink" in out.output
+
+
+@pytest.mark.parametrize("tail", ["run", "run/", "run/sub"])
+def test_a_symlink_in_a_parent_of_the_output_folder_is_refused(tmp_path, tail):
+    real = tmp_path / "real"
+    (real / "run" / "sub").mkdir(parents=True)
+    (tmp_path / "parent").symlink_to(real)
+    out = intake(tmp_path, make_request(output_dir=str(tmp_path / "parent" / tail)))
+    assert out.exit_code == 2
+    assert "refusing to write through a symlink" in out.output
+
+
+def test_a_dotdot_component_in_the_output_folder_is_refused(tmp_path):
+    (tmp_path / "a").mkdir()
+    out = intake(tmp_path, make_request(output_dir=str(tmp_path / "a" / ".." / "run")))
+    assert out.exit_code == 2
+    assert "refusing to write through a symlink" in out.output
+
+
 def test_a_real_output_folder_with_ordinary_files_still_passes(tmp_path):
     run = tmp_path / "run"
     run.mkdir()
