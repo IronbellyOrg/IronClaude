@@ -492,6 +492,8 @@ class Supervisor:
         attempt = dirs[-1][0] + 1 if dirs else 1
         if committed and not open_dirs:
             n, rec = committed[-1]
+            # A recovered attempt is not finalized for inputs it never saw either.
+            self._check_inputs(unit)
             if rec["valid"] or not rec["retryable"] or n >= MAX_ATTEMPTS:
                 return self._finalize(unit, rec)
             self.deps.sleep(RETRY_DELAYS[n - 1])

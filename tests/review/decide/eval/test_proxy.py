@@ -253,10 +253,33 @@ def test_a_listener_of_another_process_is_not_taken_for_the_proxy(tmp_path):
         squatter.close()
 
 
-def test_ownership_is_unknown_where_proc_net_tcp_does_not_exist(monkeypatch):
-    """Outside Linux the connect check stands: the answer is "cannot tell", never "not ours"."""
+def test_unknown_ownership_needs_the_proxys_own_listening_line(tmp_path, monkeypatch):
+    """Where the socket owner cannot be read (not Linux), a connect is not enough: the proxy
+    must have printed its "listening" line, which it does only after its own bind succeeded."""
     monkeypatch.setattr(proxy.os.path, "exists", lambda path: False)
     assert proxy._listener_is_ours(os.getpid(), 41101) is None
+    squatter = socket.socket()
+    squatter.bind(("127.0.0.1", 0))
+    squatter.listen()
+    port = squatter.getsockname()[1]
+    other = subprocess.Popen(["sleep", "30"])  # noqa: S607 - fixed argv
+    err = tmp_path / "proxy.log.stderr"
+    try:
+        assert (
+            proxy._ready(other, port, 0.5) is False
+        )  # connects, but nothing proves it
+        err.write_text(f"[proxy] ERROR: port {port} is already in use\n")
+        assert proxy._ready(other, port, 0.5, err) is False  # an error line is no proof
+        err.write_text(f"[proxy] listening on http://127.0.0.1:{port}  ->  http://u\n")
+        assert proxy._ready(other, port, 2.0, err) is True
+        err.write_text(
+            f"[proxy] listening on http://127.0.0.1:{port + 1}  ->  http://u\n"
+        )
+        assert proxy._ready(other, port, 0.5, err) is False  # a line for another port
+    finally:
+        other.kill()
+        other.wait()
+        squatter.close()
 
 
 def test_a_missing_script_is_refused(tmp_path):

@@ -1034,6 +1034,29 @@ def test_a_finished_call_is_not_accepted_for_inputs_it_never_saw(env, capsys):
     )  # a finished call is never relaunched either
 
 
+def test_a_recovered_attempt_is_finalized_only_for_the_inputs_it_saw(env, capsys):
+    """A run stopped after an attempt's `complete.json` but before the unit's own completion
+    record is finished from the attempt, and only when the saved inputs still match."""
+    env.build(arms=[T1B], n_cases=1, repeats=1, proxy_slots=1)
+    assert env.run() == 0
+    launched = len(env.fakes.calls)
+    eval_dir = env.root / "runs/v0-t1b/c01/run-1/eval"
+    (
+        eval_dir / "complete.json"
+    ).unlink()  # the stop: the attempt is committed, the unit is not
+    assert (
+        env.run() == 0 and len(env.fakes.calls) == launched
+    )  # finished without a new call
+    assert (eval_dir / "complete.json").is_file()
+    (eval_dir / "complete.json").unlink()
+    saved = eval_dir / "prompt.txt"
+    saved.write_text(saved.read_text(encoding="utf-8") + " (the case was edited)")
+    capsys.readouterr()
+    assert env.run() == 1 and "E-INPUT-CHANGED" in capsys.readouterr().err
+    assert len(env.fakes.calls) == launched
+    assert not (eval_dir / "complete.json").exists()
+
+
 def test_ten_percent_exactly_does_not_stop_an_arm(env):
     env.fakes.script = lambda c: fk.Reply(
         fk.arm_reply(), served=["model-z"] if c.case == "c01" else None

@@ -18,6 +18,7 @@ a launch by the session wrapper does; the proxy redacts credentials in its own l
 from __future__ import annotations
 
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -113,7 +114,9 @@ def _listener_is_ours(pid: int, port: int) -> bool | None:
     try:
         tables = [t for t in ("/proc/net/tcp", "/proc/net/tcp6") if os.path.exists(t)]
         if not tables:
-            return None  # not Linux: no way to tell, the connect check stands
+            return (
+                None  # not Linux: `_ready` then needs the proxy's own "listening" line
+            )
         for table in tables:
             with open(table, encoding="ascii") as fh:
                 for line in fh.readlines()[1:]:
@@ -136,7 +139,29 @@ def _listener_is_ours(pid: int, port: int) -> bool | None:
     return any(f"socket:[{ino}]" in owned for ino in inodes)
 
 
-def _ready(process: subprocess.Popen[bytes], port: int, timeout_s: float) -> bool:
+def _announced(stderr_path: Path | None, port: int) -> bool:
+    """True when the proxy wrote its "listening" line for `port` to its own stderr file. The
+    proxy prints it only after its bind succeeded, so a listener that someone else bound first
+    (the proxy then exits with an error) never produces it."""
+    if stderr_path is None:
+        return False
+    try:
+        text = stderr_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return (
+        re.search(rf"\[proxy\] listening on http://[^\s:]+:{port}\b", text) is not None
+    )
+
+
+def _ready(
+    process: subprocess.Popen[bytes],
+    port: int,
+    timeout_s: float,
+    stderr_path: Path | None = None,
+) -> bool:
+    """Ready = something accepts on `port` AND it is positively our process's listener: the
+    socket owner (Linux), or else the proxy's own "listening" line. Unknown is not ready."""
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         if process.poll() is not None:
@@ -147,11 +172,10 @@ def _ready(process: subprocess.Popen[bytes], port: int, timeout_s: float) -> boo
         except OSError:
             time.sleep(0.05)
             continue
-        if _listener_is_ours(process.pid, port) is not False:
+        ours = _listener_is_ours(process.pid, port)
+        if ours is True or (ours is None and _announced(stderr_path, port)):
             return True
-        time.sleep(
-            0.05
-        )  # someone else's listener: not ready; our proxy exits when it cannot bind
+        time.sleep(0.05)  # someone else's listener, or not yet proven: not ready
     return False
 
 
@@ -210,7 +234,7 @@ def open_proxy(
         stderr=stderr_file,
     )
     handle = ProxyHandle(slot, port, upstream, log, process, stderr_file)
-    if not _ready(process, port, ready_timeout_s):
+    if not _ready(process, port, ready_timeout_s, Path(f"{log}.stderr")):
         detail = _tail(Path(f"{log}.stderr"))
         try:
             handle.stop(grace_s=2.0)
