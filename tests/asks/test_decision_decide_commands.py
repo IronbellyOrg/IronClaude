@@ -6,6 +6,7 @@ Invented text only. Every file lives under ``tmp_path``; the clock of the new mo
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -13,10 +14,13 @@ import pytest
 from click.testing import CliRunner
 
 from superclaude.cli.asks import decide_commands as dcm
+from superclaude.cli.asks import decision_store as ds
 from superclaude.cli.asks.commands import asks_group
 from superclaude.cli.asks.decision_store import append
 from tests.asks import test_decision_consumers as consumers
 from tests.asks.test_decision_matching import ask_id, real_ask
+from tests.asks.test_decision_rollup import FakeGit, porcelain
+from tests.asks.test_decision_store import write_source
 
 # the ledger world of the decided-command tests: a Coordinator checkout and two worktrees
 world = consumers.world
@@ -129,14 +133,14 @@ def decided_of(world) -> list[dict]:
 # ------------------------------------------------------------------------------- help
 
 
-def test_the_group_lists_its_four_subcommands_and_asks_lists_decide_once():
+def test_the_group_lists_its_five_subcommands_and_asks_lists_decide_once():
     from superclaude.cli.main import main
 
     code, out = run("--help")
     assert code == 0
     block = out.split("Commands:", 1)[1]
     names = sorted(ln.split()[0] for ln in block.splitlines() if ln.startswith("  "))
-    assert names == ["build", "reply-text", "route", "sent"]
+    assert names == ["build", "delivered", "reply-text", "route", "sent"]
 
     top = CliRunner().invoke(main, ["asks", "--help"])
     assert top.exit_code == 0, top.output
@@ -361,6 +365,83 @@ def test_build_never_follows_an_existing_run_folder(world, tmp_path):
     assert list((tmp_path / "elsewhere").iterdir()) == []
 
 
+# ------------------------------------------------------------- the worker's checkout
+
+
+def symlink_free(path: str) -> bool:
+    """The rule of Decide's symlink check (``refuse_symlinked_output``, issue 917) on an output
+    folder: absolute, no ``..`` part and no link among the components below the first one."""
+    if not os.path.isabs(path):
+        return False
+    parts = [p for p in path.split("/") if p not in ("", ".")]
+    current = "/"
+    for i, part in enumerate(parts):
+        if part == "..":
+            return False
+        current = os.path.join(current, part)
+        if i > 0 and os.path.islink(current):
+            return False
+    return True
+
+
+def test_build_puts_the_workers_checkout_in_the_request_and_the_run_folder_in_the_coordinator_checkout(
+    world,
+):
+    # Decide reads the files a question names inside the checkout it runs in. A question about a
+    # file that is only in the worker's branch must be read there, while the three run files
+    # stay in the Coordinator checkout.
+    seeded(world, dispatch_ask(1), classified(1))
+    code, built = run_json("build", ask_id(1))
+    assert code == 0
+    assert built["worktree"] == str(world.wt)
+    request = json.loads((Path(built["run_dir"]) / "request.json").read_text())
+    assert request["origin"]["worktree"] == str(world.wt)
+    out = Path(request["output_dir"])
+    assert out.is_absolute() and world.coord.resolve() in out.parents
+    assert world.wt.resolve() not in out.parents
+    # PR 1621 refuses an output folder that is, or sits under, a link: this one passes
+    assert symlink_free(request["output_dir"])
+    assert os.path.realpath(request["output_dir"]) == request["output_dir"]
+
+
+def test_build_refuses_an_ask_with_no_worktree_and_writes_nothing(world, tmp_path):
+    seeded(world, dispatch_ask(1, worktree=None), classified(1))
+    code, out = run_json("build", ask_id(1), "--out-root", str(tmp_path / "runs"))
+    assert (code, out["reason"]) == (2, "no_worktree")
+    assert not (tmp_path / "runs").exists()
+
+
+def test_build_refuses_a_checkout_that_is_gone_from_disk(world, tmp_path, monkeypatch):
+    seeded(world, dispatch_ask(1), classified(1))
+    monkeypatch.setattr(dcm, "_checkout_exists", lambda path: False)
+    code, out = run_json("build", ask_id(1), "--out-root", str(tmp_path / "runs"))
+    assert (code, out["reason"]) == (2, "worktree_gone")
+    assert not (tmp_path / "runs").exists()
+
+
+def test_build_refuses_a_worktree_that_git_no_longer_lists(
+    world, tmp_path, monkeypatch
+):
+    # the ask is read from the mirror of a retired worktree: no checkout of that name is left,
+    # and Decide must not read some other checkout instead
+    write_source(
+        world.coord / ".dev" / "decisions",
+        "issue-989.jsonl",
+        [dispatch_ask(1), classified(1)],
+    )
+    git = FakeGit(
+        porcelain(
+            (world.main, "master"),
+            (world.coord, "Coordinator"),
+            (world.wt2, "ironbelly/issue-7"),
+        )
+    )
+    monkeypatch.setattr(ds, "default_git_runner", git)
+    code, out = run_json("build", ask_id(1), "--out-root", str(tmp_path / "runs"))
+    assert (code, out["reason"]) == (2, "worktree_gone")
+    assert not (tmp_path / "runs").exists()
+
+
 # ---------------------------------------------------------------------- reply-text
 
 
@@ -490,7 +571,31 @@ SENT = (
 )
 
 
-def put_decided(world, n: int, at: str, route: str = "answer", attempt: str = "run-a"):
+def put_decided(
+    world,
+    n: int,
+    at: str,
+    route: str = "answer",
+    attempt: str | None = None,
+    delivered: bool = True,
+):
+    """One ``decided`` line; by default its answer was also sent (``delivered.json`` beside it)."""
+    attempt = attempt or f"run-{n}"
+    run_dir = world.coord / ".dev" / "decide" / attempt
+    run_dir.mkdir(parents=True, exist_ok=True)
+    if delivered and route == "answer":
+        (run_dir / "delivered.json").write_text(
+            json.dumps(
+                {
+                    "schema": "decide-delivered/1",
+                    "ask_id": ask_id(n),
+                    "attempt": attempt,
+                    "message_id": "msg_1",
+                    "at": at,
+                }
+            ),
+            encoding="utf-8",
+        )
     event = {
         "event": "decided",
         "event_id": f"decided:{ask_id(n)}:standard:v0:{attempt}",
@@ -502,7 +607,7 @@ def put_decided(world, n: int, at: str, route: str = "answer", attempt: str = "r
         "answer": "disk\n\nIt is kept.",
         "tokens": None,
         "seconds": None,
-        "result_ref": None,
+        "result_ref": f".dev/decide/{attempt}/result.json",
         "status": "succeeded",
         "route": route,
         "reason": "ok" if route == "answer" else "disagrees",
@@ -584,3 +689,126 @@ def test_a_bad_since_is_refused(world):
     seeded(world, real_ask(1))
     code, out = run("sent", "--since", "yesterday")
     assert code == 2 and json.loads(out)["reason"] == "bad_since"
+
+
+# ------------------------------------------------------------ delivery of a routed answer
+
+UNSENT_LINE = (
+    'Decide answered q-{n:06x} (Question {n}?) with "disk" on {date}, but no send is recorded, '
+    "so the worker may still be waiting. Send it or relay the question, then record the send "
+    "with `superclaude asks decide delivered`."
+)
+
+
+def test_a_routed_answer_with_no_recorded_send_is_not_listed_as_sent(world):
+    # Codex and Greptile on PR 1644: route records the answer before anything is sent, and the
+    # coordinator sends nothing when the worker's message id is unknown
+    seeded(world, real_ask(1), real_ask(2))
+    put_decided(world, 1, "2026-12-20T10:00:00Z", delivered=False)
+    put_decided(world, 2, "2026-12-20T11:00:00Z")
+    assert sent() == [
+        SENT.format(n=2, date="2026-12-20"),
+        dcm.UNSENT_HEADING,
+        UNSENT_LINE.format(n=1, date="2026-12-20"),
+    ]
+
+
+def test_only_unsent_answers_print_the_heading_and_their_lines(world):
+    seeded(world, real_ask(1))
+    put_decided(world, 1, "2026-12-20T10:00:00Z", delivered=False)
+    assert sent() == [dcm.UNSENT_HEADING, UNSENT_LINE.format(n=1, date="2026-12-20")]
+    assert sent("--since", "2026-12-22T00:00:00Z") == sent()
+
+
+def test_a_closed_ask_with_an_unsent_answer_is_not_listed_as_unsent(world):
+    seeded(world, real_ask(1))
+    put_decided(world, 1, "2026-12-20T10:00:00Z", delivered=False)
+    assert world.say("q-000001", "q-000001: memory")[0] == 0
+    assert sent() == ["No Decide answers are waiting for the owner."]
+
+
+def test_a_delivery_note_of_another_ask_or_attempt_does_not_count(world):
+    seeded(world, real_ask(1))
+    put_decided(world, 1, "2026-12-20T10:00:00Z", delivered=False)
+    note = world.coord / ".dev" / "decide" / "run-1" / "delivered.json"
+    for wrong in (
+        {"ask_id": ask_id(2), "attempt": "run-1", "message_id": "m"},
+        {"ask_id": ask_id(1), "attempt": "run-9", "message_id": "m"},
+        {"ask_id": ask_id(1), "attempt": "run-1", "message_id": ""},
+    ):
+        note.write_text(json.dumps(wrong), encoding="utf-8")
+        assert sent()[0] == dcm.UNSENT_HEADING
+
+
+def routed(world, tmp_path, n: int = 1, live: bool = True) -> dict:
+    """Build, give Decide a result and route ask ``n``; return the build output."""
+    _, built = build(world, tmp_path, n)
+    write_result(built["run_dir"], result_json())
+    args = ["route", ask_id(n), "--run-dir", built["run_dir"]]
+    assert run_json(*args, *(["--live"] if live else []))[0] == 0
+    return built
+
+
+def test_delivered_records_the_send_once_and_sent_then_lists_the_answer(
+    world, tmp_path
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    built = routed(world, tmp_path)
+    head = sent()
+    assert head[0] == dcm.UNSENT_HEADING and len(head) == 2
+    args = (
+        "delivered",
+        ask_id(1),
+        "--run-dir",
+        built["run_dir"],
+        "--message-id",
+        "msg_7",
+    )
+    code, out = run_json(*args)
+    assert (code, out["status"], out["message_id"]) == (0, "recorded", "msg_7")
+    note = json.loads((Path(built["run_dir"]) / "delivered.json").read_text())
+    assert (note["ask_id"], note["attempt"], note["message_id"]) == (
+        ask_id(1),
+        Path(built["run_dir"]).name,
+        "msg_7",
+    )
+    held = (Path(built["run_dir"]) / "delivered.json").read_bytes()
+    code, again = run_json(*args)  # a second call adds nothing
+    assert (code, again["status"]) == (0, "duplicate")
+    assert (Path(built["run_dir"]) / "delivered.json").read_bytes() == held
+    lines = sent()
+    assert len(lines) == 1 and lines[0].startswith("Decide answered q-000001")
+    assert 'sent "disk"' in lines[0]
+
+
+def test_delivered_refuses_an_unknown_ask_a_draft_and_a_folder_of_another_ask(
+    world, tmp_path
+):
+    other = "Another question?"
+    seeded(
+        world,
+        dispatch_ask(1),
+        classified(1),
+        dispatch_ask(2, question=other),
+        classified(2, question=other),
+    )
+    draft = routed(world, tmp_path, 1, live=False)  # a draft: route escalate
+    path = ("--run-dir", draft["run_dir"], "--message-id", "m")
+    assert run_json("delivered", ask_id(9), *path)[1]["reason"] == "unmatched"
+    code, out = run_json("delivered", ask_id(1), *path)
+    assert (code, out["reason"]) == (2, "not_routed_answer")
+    live = routed(world, tmp_path, 2)
+    code, out = run_json(
+        "delivered", ask_id(1), "--run-dir", live["run_dir"], "--message-id", "m"
+    )
+    assert (code, out["reason"]) == (2, "request_mismatch")
+    assert not (Path(draft["run_dir"]) / "delivered.json").exists()
+    assert not (Path(live["run_dir"]) / "delivered.json").exists()
+
+
+def test_delivered_needs_a_message_id(world, tmp_path):
+    seeded(world, dispatch_ask(1), classified(1))
+    built = routed(world, tmp_path)
+    code, out = run("delivered", ask_id(1), "--run-dir", built["run_dir"])
+    assert code == 2 and "message-id" in out
+    assert not (Path(built["run_dir"]) / "delivered.json").exists()

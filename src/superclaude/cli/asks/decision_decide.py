@@ -25,6 +25,11 @@ BUILD_REFUSALS = (
     "bad_quality",
     "multi_question",
     "fewer_than_two_options",
+    # Decide reads the files a question names inside the worker's checkout, never the coordinator's:
+    # ``no_worktree`` (the ledger row names none) is decided here, ``worktree_gone`` (the named
+    # checkout is not listed or not on disk) by the command, which needs the list of checkouts.
+    "no_worktree",
+    "worktree_gone",
 )
 # A quality id that makes the question unfit for Decide: the hard-fail ids of the ask format and the
 # note that the question text could not be read exactly.
@@ -161,6 +166,9 @@ def build_refusal(
         return "multi_question"
     if len(_options_of(fields)) < 2:
         return "fewer_than_two_options"
+    worktree = row.get("worktree")
+    if not (isinstance(worktree, str) and worktree):
+        return "no_worktree"
     return None
 
 
@@ -188,7 +196,12 @@ def _context_of(fields: dict) -> str:
 
 
 def build_request(
-    row: dict, classified: dict, *, run_id: str, output_dir: str
+    row: dict,
+    classified: dict,
+    *,
+    run_id: str,
+    output_dir: str,
+    worktree: str | None = None,
 ) -> dict[str, Any]:
     """The ``decide-request/1`` object for one stored ask: one decision with its options in order.
 
@@ -196,22 +209,27 @@ def build_request(
     against the stored ledger text, not necessarily against the worker's raw text. The asker's
     ``Recommend:`` line (label, authority, reason) is never written into the request, so Decide
     answers independently and a later disagreement means something; no key of the contract's
-    ``FORBIDDEN_FIELDS`` is produced.
+    ``FORBIDDEN_FIELDS`` is produced. ``worktree`` is the absolute path of the worker's checkout
+    (``origin.worktree``): the run reads the files of the question there, while ``output_dir`` stays
+    in the Coordinator checkout.
     """
     fields = _fields_of(classified)
     options = _options_of(fields)
     question = str(fields.get("question") or row.get("question") or "")
+    origin: dict[str, Any] = {
+        "kind": "ask-ledger",
+        "ask_id": row["ask_id"],
+        "labels": [str(o.get("label") or "") for o in options],
+    }
+    if worktree:
+        origin["worktree"] = worktree
     return {
         "schema": REQUEST_SCHEMA,
         "run_id": run_id,
         "output_dir": output_dir,
         "repo": REPO,
         "config": CONFIG,
-        "origin": {
-            "kind": "ask-ledger",
-            "ask_id": row["ask_id"],
-            "labels": [str(o.get("label") or "") for o in options],
-        },
+        "origin": origin,
         "decisions": [
             {
                 "id": "d1",

@@ -56,6 +56,7 @@ def row(**over) -> dict:
         "status": "open",
         "kind": "dispatch",
         "dispatch": "ctx_aaaa",
+        "worktree": "issue-989",
         "question": "Which store should hold the cache?",
     }
     base.update(over)
@@ -92,6 +93,22 @@ def test_a_request_built_from_a_stored_ask_passes_the_decide_contract():
         "Risk: none\n"
         "Evidence: docs/cache.md:3; src/cache.py:10"
     )
+
+
+def test_a_request_names_the_workers_checkout_in_its_origin_and_stays_valid():
+    # Decide reads source files inside the checkout it is told to use: the worker's, not the
+    # coordinator's, because the worker's question may cite a file that is not merged yet
+    request = dd.build_request(
+        row(),
+        classified(),
+        run_id="r",
+        output_dir="/tmp/decide/r",
+        worktree="/work/issue-989",
+    )
+    assert request["origin"]["worktree"] == "/work/issue-989"
+    assert contract.validate_request(request) == []
+    plain = dd.build_request(row(), classified(), run_id="r", output_dir="/tmp/x")
+    assert "worktree" not in plain["origin"]
 
 
 def test_the_request_never_carries_the_askers_recommendation_or_a_forbidden_key():
@@ -150,6 +167,12 @@ def test_a_valid_ask_has_no_refusal():
             "fewer_than_two_options",
             (row(), classified(options=[{"label": "only", "effect": "x"}]), []),
         ),
+        ("no_worktree", (row(worktree=None), classified(), [])),
+        ("no_worktree", (row(worktree=""), classified(), [])),
+        (
+            "no_worktree",
+            ({k: v for k, v in row().items() if k != "worktree"}, classified(), []),
+        ),
     ],
 )
 def test_one_refusal_per_token(token, args):
@@ -169,6 +192,9 @@ def test_the_refusals_are_tried_in_the_documented_order():
     assert dd.build_refusal(row(status="answered"), both, [decided()]) == "not_open"
     assert dd.build_refusal(row(), both, [decided()]) == "already_decided"
     assert dd.build_refusal(row(), both, []) == "bad_quality"
+    # the worktree checks come last: a question that cannot go to Decide at all is refused first
+    few = classified(options=[])
+    assert dd.build_refusal(row(worktree=None), few, []) == "fewer_than_two_options"
     assert dd.BUILD_REFUSALS == (
         "unmatched",
         "not_open",
@@ -177,6 +203,8 @@ def test_the_refusals_are_tried_in_the_documented_order():
         "bad_quality",
         "multi_question",
         "fewer_than_two_options",
+        "no_worktree",
+        "worktree_gone",  # decided by the command: it needs the list of checkouts
     )
 
 

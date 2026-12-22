@@ -42,6 +42,18 @@ PINNED = {
         "The reply id is the id of the worker's `question` message as `check` shows it"
     ),
     "nothing sent when the id is unknown": "When that id is not known, send nothing",
+    # PR 1644 review: Decide reads the worker's checkout; a send is recorded only once it succeeded
+    "decide runs in the workers checkout": (
+        "the checkout root of that run is the `worktree` folder that `build` printed"
+    ),
+    "output stays in the coordinator checkout": (
+        "the absolute `output_dir` stays in the Coordinator checkout"
+    ),
+    "worktree refusals go to the person": "`no_worktree` or `worktree_gone`",
+    "record the send only after it succeeded": (
+        "Only after the send succeeded, run `superclaude asks decide delivered <ask id>"
+    ),
+    "unsent answers are listed apart": "under their own heading",
 }
 
 
@@ -79,6 +91,7 @@ def test_the_wave_row_names_the_real_commands_and_not_the_ones_that_do_not_exist
         "superclaude asks decide build",
         "route",
         "reply-text",
+        "delivered",
         "sent",
         "orca orchestration reply",
     ):

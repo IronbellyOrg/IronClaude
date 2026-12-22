@@ -1,6 +1,6 @@
-"""``superclaude asks decide``: build a Decide request, route its result, build a reply, list sent answers.
+"""``superclaude asks decide``: build a Decide request, route its result, build a reply, record a send, list sent answers.
 
-Four subcommands that the coordinator runs on each newly relayed Dispatch question (issue 1623,
+Five subcommands that the coordinator runs on each newly relayed Dispatch question (issue 1623,
 ``refs/watch.md``). Each prints one JSON object (``sent`` prints plain lines) and uses the exit codes
 of ``asks decided``: 0 applied, 2 refused with a token, 3 failed. The rule itself lives in
 ``decision_decide`` (pure functions); this module reads the ledger the way ``asks decided`` does,
@@ -39,6 +39,10 @@ from .decision_store import Failure, coordinator_checkout
 DEFAULT_OUT_ROOT = Path(".dev") / "decide"
 SENT_QUESTION_CHARS = 60
 NO_SENT_LINE = "No Decide answers are waiting for the owner."
+UNSENT_HEADING = "Routed but not sent (the worker has not received these):"
+DELIVERED_FILE = "delivered.json"  # written in the run folder by ``delivered``
+DELIVERED_SCHEMA = "decide-delivered/1"
+MAX_MESSAGE_ID_CHARS = 200
 _FILE_FLAGS = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
 
 
@@ -93,6 +97,28 @@ def _load() -> _State:
     for lines in decided.values():
         lines.sort(key=lambda e: (str(e.get("at")), str(e.get("event_id"))))
     return _State(checkout.root, ledger, classified, decided)
+
+
+def _checkout_exists(path: Path) -> bool:
+    return path.is_dir()
+
+
+def _worktree_path(row: dict) -> Path:
+    """The folder of the registered checkout the ledger row names, or exit 2 ``worktree_gone``.
+
+    The row holds the folder name of the worker's checkout. Exactly one registered checkout of that
+    name that is still on disk will do: when it is gone (a retired worktree read from its mirror) or
+    the name is not unique, Decide is not run, so it never reads some other checkout instead.
+    """
+    listed = decision_store.registered_sources(
+        decision_store.default_git_runner, Path.cwd()
+    )
+    if isinstance(listed, Failure):
+        raise _Stop(3, listed.reason)
+    hits = [s for s in listed if s.name == row.get("worktree")]
+    if len(hits) != 1 or not _checkout_exists(hits[0].root):
+        raise _Stop(2, "worktree_gone")
+    return hits[0].root
 
 
 def _classified_by_ask(state: _State) -> dict[str, dict]:
@@ -196,8 +222,9 @@ def decide_group() -> None:
     """Run Decide on a relayed Dispatch question and apply the written escalation rule (issue 1623).
 
     Subcommands: ``build`` (a request, or a refusal and no draft), ``route`` (record the result and
-    say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker)
-    and ``sent`` (the answers the owner has not yet seen). Exit 0 applied, 2 refused, 3 failed.
+    say answer or escalate; ``answer`` needs ``--live``), ``reply-text`` (the text to send a worker),
+    ``delivered`` (record that the send succeeded) and ``sent`` (the answers the owner has not yet
+    seen). Exit 0 applied, 2 refused, 3 failed.
     """
 
 
@@ -216,7 +243,10 @@ def build_command(ask_id: str, out_root: Path | None) -> None:
     """Write ``request.json`` for ASK_ID in a new run folder, or refuse with a token and no draft.
 
     Refusals (exit 2, nothing written): unmatched, not_open, already_decided, no_category,
-    bad_quality, multi_question, fewer_than_two_options, run_dir_exists.
+    bad_quality, multi_question, fewer_than_two_options, no_worktree (the ledger row names no
+    worker checkout), worktree_gone (that checkout is not listed by git or not on disk), run_dir_exists.
+    The request names the worker's checkout (``origin.worktree``, also printed as ``worktree``): Decide
+    reads the files of the question there, and its absolute ``output_dir`` is in this checkout.
     """
 
     def run() -> dict:
@@ -227,6 +257,9 @@ def build_command(ask_id: str, out_root: Path | None) -> None:
         )
         if refusal:
             raise _Stop(2, refusal)
+        worktree = _worktree_path(
+            row
+        )  # before any folder is made: a refusal writes nothing
         root = out_root if out_root is not None else state.root / DEFAULT_OUT_ROOT
         run_id = dd.make_run_id(utc_now(), row.get("code") or "ask")
         run_dir = Path(root) / run_id
@@ -240,6 +273,7 @@ def build_command(ask_id: str, out_root: Path | None) -> None:
             state.classified[ask_id],
             run_id=run_id,
             output_dir=str(run_dir.resolve()),
+            worktree=str(worktree),
         )
         fd = os.open(run_dir / "request.json", _FILE_FLAGS, 0o644)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -248,6 +282,7 @@ def build_command(ask_id: str, out_root: Path | None) -> None:
         return {
             "status": "built",
             "run_dir": str(run_dir.resolve()),
+            "worktree": str(worktree),
             "request": request,
         }
 
@@ -496,7 +531,123 @@ def _decide_parts(state: _State, ask_id: str, run_dir: Path | None) -> dict:
     return {"pick": label, "confidence": confidence, "rationale": rationale}
 
 
+# ------------------------------------------------------------------------------ delivered
+
+
+def _run_dir_of(state: _State, line: dict) -> Path | None:
+    """The run folder a ``decided`` line points at (its ``result_ref`` is ``<folder>/result.json``).
+
+    The folder must carry the line's own attempt as its name, so a ref that points elsewhere finds
+    no delivery note."""
+    ref, attempt = line.get("result_ref"), line.get("attempt")
+    if not (isinstance(ref, str) and ref and isinstance(attempt, str)):
+        return None
+    path = Path(ref)
+    folder = (path if path.is_absolute() else state.root / path).parent
+    return folder if folder.name == attempt else None
+
+
+def _is_delivered(state: _State, line: dict) -> bool:
+    """True when the run folder of ``line`` holds a delivery note written for that ask and attempt."""
+    folder = _run_dir_of(state, line)
+    if folder is None:
+        return False
+    note = _read_json(folder / DELIVERED_FILE)
+    return (
+        isinstance(note, dict)
+        and note.get("ask_id") == line.get("ask_id")
+        and note.get("attempt") == line.get("attempt")
+        and isinstance(note.get("message_id"), str)
+        and note["message_id"] != ""
+    )
+
+
+@decide_group.command("delivered")
+@click.argument("ask_id")
+@click.option(
+    "--run-dir",
+    "run_dir",
+    required=True,
+    type=click.Path(path_type=Path),
+    help="The run folder of the answer that was sent.",
+)
+@click.option(
+    "--message-id",
+    "message_id",
+    required=True,
+    help="The id of the worker message that the reply answered.",
+)
+def delivered_command(ask_id: str, run_dir: Path, message_id: str) -> None:
+    """Record that the recorded Decide answer for ASK_ID was sent to the worker.
+
+    Run it only after the send succeeded (``orca orchestration reply`` exited 0). It writes
+    ``delivered.json`` in the run folder once; the same call again adds nothing. ``sent`` lists an
+    answer as sent only when this note exists. Exit 2 (nothing written): unmatched, no_request,
+    request_mismatch, not_routed_answer (no recorded route ``answer`` for this run), bad_message_id,
+    delivered_conflict (a note of another ask or attempt is in the way).
+    """
+
+    def run() -> dict:
+        state = _load()
+        if state.row(ask_id) is None:
+            raise _Stop(2, "unmatched")
+        _request_of(ask_id, run_dir)
+        attempt = Path(run_dir).name
+        lines = [
+            e for e in state.decided.get(ask_id, []) if e.get("attempt") == attempt
+        ]
+        if not lines or lines[-1].get("route") != "answer":
+            raise _Stop(2, "not_routed_answer")
+        message = message_id.strip()
+        if not message or len(message) > MAX_MESSAGE_ID_CHARS:
+            raise _Stop(2, "bad_message_id")
+        note = {
+            "schema": DELIVERED_SCHEMA,
+            "ask_id": ask_id,
+            "attempt": attempt,
+            "message_id": message,
+            "at": iso_utc(utc_now()),
+        }
+        target = Path(run_dir) / DELIVERED_FILE
+        status = "recorded"
+        try:
+            fd = os.open(target, _FILE_FLAGS, 0o644)
+        except FileExistsError:
+            held = _read_json(target)
+            if not (
+                isinstance(held, dict)
+                and held.get("ask_id") == ask_id
+                and held.get("attempt") == attempt
+                and isinstance(held.get("message_id"), str)
+                and held["message_id"]
+            ):
+                raise _Stop(2, "delivered_conflict") from None
+            status, message = "duplicate", held["message_id"]
+        else:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(note, handle, indent=2)
+                handle.write("\n")
+        return {
+            "status": status,
+            "ask_id": ask_id,
+            "attempt": attempt,
+            "message_id": message,
+        }
+
+    _finish(run)
+
+
 # ------------------------------------------------------------------------------------ sent
+
+
+def _unsent_line(row: dict, line: dict) -> str:
+    question = " ".join(str(row.get("question") or "").split())[:SENT_QUESTION_CHARS]
+    date = str(line.get("at") or "")[:10]
+    return (
+        f'Decide answered {row.get("code")} ({question}) with "{line.get("pick")}" on {date}, '
+        "but no send is recorded, so the worker may still be waiting. Send it or relay the "
+        "question, then record the send with `superclaude asks decide delivered`."
+    )
 
 
 def _sent_line(row: dict, line: dict) -> str:
@@ -510,9 +661,11 @@ def _sent_line(row: dict, line: dict) -> str:
 
 
 def sent_lines(state: _State, since: str | None) -> list[str]:
-    """The lines of ``asks decide sent``: open asks whose latest route is ``answer``, plus asks
-    with a route ``answer`` line recorded at or after ``since`` (inclusive; an ask closed since is
-    shown once). The time that counts is the ``at`` of the ``decided`` line, never the owner's."""
+    """The lines of ``asks decide sent``: open asks whose latest route is ``answer`` and whose send
+    is recorded, plus asks with a recorded send of a route ``answer`` line at or after ``since``
+    (inclusive; an ask closed since is shown once). The time that counts is the ``at`` of the
+    ``decided`` line, never the owner's. A routed answer with no recorded send is not listed here:
+    see ``unsent_lines``."""
     out: list[tuple[str, str, str]] = []
     for row in state.ledger.rows:
         lines = state.decided.get(row.ask_id, [])
@@ -520,13 +673,18 @@ def sent_lines(state: _State, since: str | None) -> list[str]:
             continue
         info = dataclasses.asdict(row)
         latest = lines[-1]
-        listed = row.status == "open" and latest.get("route") == "answer"
+        listed = (
+            row.status == "open"
+            and latest.get("route") == "answer"
+            and _is_delivered(state, latest)
+        )
         recent = [
             e
             for e in lines
             if e.get("route") == "answer"
             and since is not None
             and str(e.get("at")) >= since
+            and _is_delivered(state, e)
         ]
         if listed:
             chosen = latest
@@ -535,6 +693,24 @@ def sent_lines(state: _State, since: str | None) -> list[str]:
         else:
             continue
         out.append((str(chosen.get("at")), row.ask_id, _sent_line(info, chosen)))
+    return [line for _, _, line in sorted(out)]
+
+
+def unsent_lines(state: _State) -> list[str]:
+    """Open asks whose latest ``decided`` line routes ``answer`` but has no recorded send."""
+    out: list[tuple[str, str, str]] = []
+    for row in state.ledger.rows:
+        lines = state.decided.get(row.ask_id, [])
+        latest = lines[-1] if lines else None
+        if (
+            latest is None
+            or row.status != "open"
+            or latest.get("route") != "answer"
+            or _is_delivered(state, latest)
+        ):
+            continue
+        info = dataclasses.asdict(row)
+        out.append((str(latest.get("at")), row.ask_id, _unsent_line(info, latest)))
     return [line for _, _, line in sorted(out)]
 
 
@@ -549,10 +725,12 @@ def sent_lines(state: _State, since: str | None) -> list[str]:
 def sent_command(since: str | None) -> None:
     """Print the Decide answers the owner has not yet seen, one plain line each.
 
-    Lists every open ask whose latest ``decided`` route is ``answer`` (until the owner answers or
-    withdraws it) and every ask with a route ``answer`` line recorded at or after ``--since``.
-    Prints "No Decide answers are waiting for the owner." when there are none. Exit 0, or 3 when
-    the ledger cannot be read, 2 for a bad ``--since``.
+    Lists every open ask whose latest ``decided`` route is ``answer`` and whose send ``delivered``
+    recorded (until the owner answers or withdraws it) and every such ask with a route ``answer``
+    line recorded at or after ``--since``. Open asks routed to ``answer`` with no recorded send come
+    after them under the heading "Routed but not sent", so they are not lost. Prints "No Decide
+    answers are waiting for the owner." when there are none of either. Exit 0, or 3 when the
+    ledger cannot be read, 2 for a bad ``--since``.
     """
     stamp: str | None = None
     if since is not None:
@@ -562,8 +740,12 @@ def sent_command(since: str | None) -> None:
             sys.exit(2)
         stamp = iso_utc(parsed)
     try:
-        lines = sent_lines(_load(), stamp)
+        state = _load()
+        lines = sent_lines(state, stamp)
+        unsent = unsent_lines(state)
     except _Stop as stop:
         _say(status="failed", reason=stop.reason, detail=stop.detail)
         sys.exit(stop.code)
+    if unsent:
+        lines = [*lines, UNSENT_HEADING, *unsent]
     click.echo("\n".join(lines) if lines else NO_SENT_LINE)

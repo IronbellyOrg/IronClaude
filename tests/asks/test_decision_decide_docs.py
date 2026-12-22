@@ -40,7 +40,7 @@ def test_the_tokens_appear_in_the_order_the_checks_run():
     body = section(DOC.read_text(encoding="utf-8"))
     positions = [body.index(f"| `{token}` |") for token in dd.ROUTE_TOKENS]
     assert positions == sorted(positions)
-    assert len(dd.ROUTE_TOKENS) == 15 and len(dd.BUILD_REFUSALS) == 7
+    assert len(dd.ROUTE_TOKENS) == 15 and len(dd.BUILD_REFUSALS) == 9
     assert len(dd.RESERVED_WORDS) == 40
     assert "a second net behind the category rule, not proof of safety" in body
 
@@ -83,10 +83,15 @@ def test_the_document_holds_the_v0_mapping_and_no_longer_says_the_fields_are_pro
     assert "`fields`" in classified and "never backfilled" in classified
 
 
-def test_the_four_subcommands_the_live_gate_and_the_lifecycle_are_documented():
+def test_the_five_subcommands_the_live_gate_and_the_lifecycle_are_documented():
     text = DOC.read_text(encoding="utf-8")
-    for name in ("build", "route", "reply-text", "sent"):
+    for name in ("build", "route", "reply-text", "delivered", "sent"):
         assert f"| `{name} " in text
+    # a routed answer counts as sent only after the send is recorded (PR 1644 review)
+    assert (
+        "`sent` lists an answer as sent only when `delivered` recorded the send" in text
+    )
+    assert "Routed but not sent" in text
     assert "`route` prints `answer` only when it is called with `--live`" in text
     assert "stays open in the ledger until the owner answers or withdraws it" in text
 
