@@ -1,0 +1,16 @@
+Command: uv run pytest tests/skills/test_issue_build_shortlist.py -q -p no:cacheprovider (run from the repository root, 2026-12-21)
+
+With the fix (merge_related_issues.py as changed by Task 1):
+============================== 44 passed in 0.25s ==============================
+
+With the fix reverted (the script restored from the first snapshot, then put back; sha256 checked identical afterwards),
+run with: -k "new_description_quote or never_writes_a_quote":
+FAILED test_the_kinds_that_reach_the_issue_keep_only_the_new_description_quote[Duplicate]
+FAILED test_the_kinds_that_reach_the_issue_keep_only_the_new_description_quote[Overlap]
+FAILED test_the_kinds_that_reach_the_issue_keep_only_the_new_description_quote[Blocked by]
+FAILED test_the_kinds_that_reach_the_issue_keep_only_the_new_description_quote[Blocks]
+FAILED test_the_command_line_never_writes_a_quote_of_an_existing_issue[Duplicate]
+FAILED test_the_command_line_never_writes_a_quote_of_an_existing_issue[Overlap]
+FAILED test_the_command_line_never_writes_a_quote_of_an_existing_issue[Blocked by]
+FAILED test_the_command_line_never_writes_a_quote_of_an_existing_issue[Blocks]
+======================= 8 failed, 36 deselected in 0.21s =======================

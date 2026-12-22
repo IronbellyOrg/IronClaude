@@ -1,0 +1,16 @@
+== diff of the test file against the task start
+@@ -109,3 +109,5 @@ def check_staleness(block):
+     assert _SENTENCE in block, "the not-authorized sentence is missing"
+-    assert _next_nonblank(block, block.index(_SENTENCE)) == _STALENESS
++    assert _next_nonblank(block, block.index(_SENTENCE)) == _STALENESS, (
++        "the staleness line does not follow the sentence"
++    )
+ 
+== pytest
+....                                                                     [100%]
+
+============================== 24 passed in 0.13s ==============================
+== ruff check
+All checks passed!
+== ruff format --check
+1 file already formatted

@@ -1,0 +1,25 @@
+1
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1451
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 139 items / 138 deselected / 1 selected
+
+tests/sweep/test_asks.py F                                               [100%]
+
+=================================== FAILURES ===================================
+____ test_dedupe_announcements_matches_the_reference_loop_on_random_scenes _____
+tests/sweep/test_asks.py:1900: in test_dedupe_announcements_matches_the_reference_loop_on_random_scenes
+    assert _outcome(got) == _outcome(want), f"seed {seed}"
+E   AssertionError: seed 0
+E   assert [('open-0', '...er', ()), ...] == [('marker-4',...er', ()), ...]
+E     
+E     At index 0 diff: ('open-0', 'dispatch', ()) != ('marker-4', 'marker', ())
+E     Left contains 4 more items, first extra item: ('marker-22', 'marker', ())
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_dedupe_announcements_matches_the_reference_loop_on_random_scenes
+====================== 1 failed, 138 deselected in 0.84s =======================
+RESTORED ok

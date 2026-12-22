@@ -7,12 +7,16 @@ uuid (``.dev/tasks/.../artifacts/brainstorm/enrichment/transcript-evidence.md``)
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import random
 import re
 from pathlib import Path
 
 import pytest
 
+from superclaude.cli.sweep import ask_format
+from superclaude.cli.sweep import asks as asks_module
 from superclaude.cli.sweep.models import AskEvidence, TranscriptTail
 from superclaude.cli.sweep.probes import TRANSCRIPT_TAIL, read_transcript_tail
 
@@ -1448,6 +1452,530 @@ def test_announcement_matching_stays_fast_for_hundreds_of_pairs():
     assert time.monotonic() - started < 5
     assert len(kept) == 800 and all(a.kind == "file" for a in kept)
     assert all("unannounced" not in a.quality for a in kept)
+
+
+def _reference_dedupe_announcements(asks, files, answered_dispatch, records, index):
+    """Oracle, do not edit: the pair loop of ``_dedupe_announcements`` before issue 1451."""
+    drop: set[str] = set()
+    kept_files: list[AskEvidence] = []
+    humans = [k for k, r in enumerate(records) if asks_module._is_human_reply(r)]
+    by_path: dict[str, list[tuple[AskEvidence, str, bool]]] = {}
+    for answered, group in ((False, asks), (True, answered_dispatch)):
+        for c in group:
+            if c.kind not in ("marker", "dispatch"):
+                continue
+            block = asks_module._norm_block(asks_module._strip_marker(c.question))
+            named_paths = {
+                asks_module._norm_path(token)
+                for token in ask_format.parse(c.question)["evidence"]
+            }
+            for named_path in named_paths:
+                by_path.setdefault(named_path, []).append((c, block, answered))
+    for f in files:
+        path = f.source_path or ""
+        named = False
+        removed = False
+        f_block = asks_module._norm_block(asks_module._strip_marker(f.question))
+        m = index.get(f.record_uuid)
+        for c, block, answered in by_path.get(asks_module._norm_path(path), []):
+            n = index.get(c.record_uuid)
+            if (
+                m is None
+                or n is None
+                or asks_module._any_between(humans, min(m, n), max(m, n))
+            ):
+                continue
+            named = True
+            if block != f_block:
+                continue
+            if answered:
+                removed = True
+            else:
+                drop.add(c.ask_id)
+        if removed:
+            continue
+        kept_files.append(
+            f
+            if named
+            else dataclasses.replace(
+                f, quality=asks_module._merge_ids(f.quality, ("unannounced",))
+            )
+        )
+    return [a for a in asks if a.ask_id not in drop] + kept_files
+
+
+class _CountingIndex(dict):
+    """A ``record uuid -> position`` index that counts how often it is read."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.reads = 0
+
+    def get(self, key, default=None):
+        self.reads += 1
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self.reads += 1
+        return super().__getitem__(key)
+
+
+def _same_path_reads(fn, n):
+    """Index reads of ``fn`` for ``n`` file asks and ``n`` announcements that all name HOLD_PATH."""
+    records = [{"type": "assistant", "uuid": f"r{i}"} for i in range(2 * n)]
+    index = _CountingIndex({r["uuid"]: i for i, r in enumerate(records)})
+    announcements = [
+        AskEvidence(
+            f"a{k}",
+            "marker",
+            BLOCK_NAMING_THE_FILE.replace("rollout order", f"rollout order {k}"),
+            record_uuid=f"r{k}",
+        )
+        for k in range(n)
+    ]
+    files = [
+        AskEvidence(
+            f"f{k}",
+            "file",
+            BLOCK_NAMING_THE_FILE.replace("rollout order", f"rollback plan {k}"),
+            record_uuid=f"r{n + k}",
+            source_path=HOLD_PATH,
+        )
+        for k in range(n)
+    ]
+    kept = fn(announcements, files, [], records, index)
+    return index.reads, kept
+
+
+def test_same_path_matching_work_grows_linearly():
+    reads_100, _ = _same_path_reads(asks_module._dedupe_announcements, 100)
+    reads_200, kept = _same_path_reads(asks_module._dedupe_announcements, 200)
+    assert reads_100 > 0
+    assert reads_200 <= 2.5 * reads_100
+    assert len(kept) == 400
+    assert all("unannounced" not in a.quality for a in kept if a.kind == "file")
+
+
+def test_the_counter_sees_the_reference_loop():
+    reads_100, _ = _same_path_reads(_reference_dedupe_announcements, 100)
+    reads_200, _ = _same_path_reads(_reference_dedupe_announcements, 200)
+    assert reads_200 > 3 * reads_100
+
+
+def _asst(uuid):
+    return {"type": "assistant", "uuid": uuid}
+
+
+def _human(uuid):
+    return {
+        "type": "user",
+        "uuid": uuid,
+        "message": {"content": "take the first order"},
+    }
+
+
+def _announce(ask_id, uuid, text=BLOCK_NAMING_THE_FILE, kind="dispatch"):
+    return AskEvidence(ask_id, kind, text, record_uuid=uuid)
+
+
+def _file_ask(ask_id, uuid, path=HOLD_PATH, text=BLOCK_NAMING_THE_FILE):
+    return AskEvidence(ask_id, "file", text, record_uuid=uuid, source_path=path)
+
+
+def _dedupe_checked(asks, files, answered_dispatch, records):
+    """Kept ids and each kept file ask's quality, after checking the result against the oracle."""
+    index = {r["uuid"]: i for i, r in enumerate(records)}
+    kept = asks_module._dedupe_announcements(
+        list(asks), list(files), list(answered_dispatch), records, index
+    )
+    reference = _reference_dedupe_announcements(
+        list(asks), list(files), list(answered_dispatch), records, index
+    )
+    assert [(a.ask_id, a.quality) for a in kept] == [
+        (a.ask_id, a.quality) for a in reference
+    ]
+    return [a.ask_id for a in kept], {
+        a.ask_id: a.quality for a in kept if a.kind == "file"
+    }
+
+
+def test_a_person_reply_cut_is_not_crowded_out_by_older_answered_asks():
+    # T1: 25 older answered announcements, each cut off by a person's reply, must not hide the marker.
+    records = []
+    for i in range(25):
+        records += [_asst(f"ans{i}"), _human(f"h{i}")]
+    records += [_asst("mk"), _asst("w")]
+    answered = [_announce(f"ans-{i}", f"ans{i}") for i in range(25)]
+    marker = _announce("mark-0", "mk", kind="marker")
+    kept, quality = _dedupe_checked(
+        [marker], [_file_ask("file-0", "w")], answered, records
+    )
+    assert kept == ["file-0"]
+    assert quality["file-0"] == ()
+
+
+def test_an_old_answered_dispatch_in_the_same_exchange_still_removes_the_file_ask():
+    # T2: only the oldest of 25 answered announcements in the exchange has the equal block.
+    other = BLOCK_NAMING_THE_FILE.replace("Recommend: First", "Recommend: Second")
+    records = [_asst(f"ans{i}") for i in range(25)] + [_asst("w")]
+    answered = [
+        _announce(f"ans-{i}", f"ans{i}", BLOCK_NAMING_THE_FILE if i == 0 else other)
+        for i in range(25)
+    ]
+    kept, _ = _dedupe_checked([], [_file_ask("file-0", "w")], answered, records)
+    assert kept == []
+
+
+def test_every_equal_open_announcement_in_one_exchange_is_dropped():
+    # T3: more than 20 equal open announcements, every one of them is dropped.
+    records = [_asst(f"d{i}") for i in range(25)] + [_asst("w")]
+    opened = [_announce(f"d-{i}", f"d{i}") for i in range(25)]
+    kept, quality = _dedupe_checked(opened, [_file_ask("file-0", "w")], [], records)
+    assert kept == ["file-0"]
+    assert quality["file-0"] == ()
+
+
+_OTHER_BLOCK = BLOCK_NAMING_THE_FILE.replace("Recommend: First", "Recommend: Second")
+_DOT_BLOCK = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, "./w/a.md")
+_TWO_PATH_BLOCK = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, "w/a.md; w/b.md")
+
+_EDGE_ROWS = {
+    "reply-between-differing-text": (
+        [_asst("a"), _human("h"), _asst("w")],
+        [_announce("d-0", "a", _OTHER_BLOCK)],
+        [_file_ask("file-0", "w")],
+        [],
+        ["d-0", "file-0"],
+        {"file-0": ("unannounced",)},
+    ),
+    "differing-text-same-exchange": (
+        [_asst("a"), _asst("w")],
+        [_announce("d-0", "a", _OTHER_BLOCK)],
+        [_file_ask("file-0", "w")],
+        [],
+        ["d-0", "file-0"],
+        {"file-0": ()},
+    ),
+    "dot-slash-path-matches": (
+        [_asst("a"), _asst("w")],
+        [_announce("d-0", "a", _DOT_BLOCK)],
+        [_file_ask("file-0", "w", "w/a.md", _DOT_BLOCK)],
+        [],
+        ["file-0"],
+        {"file-0": ()},
+    ),
+    "candidate-uuid-missing-from-index": (
+        [_asst("w")],
+        [_announce("d-0", "zz")],
+        [_file_ask("file-0", "w")],
+        [],
+        ["d-0", "file-0"],
+        {"file-0": ("unannounced",)},
+    ),
+    "file-ask-uuid-missing-from-index": (
+        [_asst("a")],
+        [_announce("d-0", "a")],
+        [_file_ask("file-0", "zz")],
+        [],
+        ["d-0", "file-0"],
+        {"file-0": ("unannounced",)},
+    ),
+    "one-candidate-naming-two-paths": (
+        [_asst("a"), _asst("w1"), _asst("w2")],
+        [_announce("d-0", "a", _TWO_PATH_BLOCK)],
+        [
+            _file_ask("file-0", "w1", "w/a.md", _TWO_PATH_BLOCK),
+            _file_ask("file-1", "w2", "w/b.md", _TWO_PATH_BLOCK),
+        ],
+        [],
+        ["file-0", "file-1"],
+        {"file-0": (), "file-1": ()},
+    ),
+    "two-file-asks-one-open-candidate": (
+        [_asst("a"), _asst("w1"), _asst("w2")],
+        [_announce("d-0", "a")],
+        [_file_ask("file-0", "w1"), _file_ask("file-1", "w2")],
+        [],
+        ["file-0", "file-1"],
+        {"file-0": (), "file-1": ()},
+    ),
+    "file-ask-without-source-path": (
+        [_asst("a"), _asst("w")],
+        [_announce("d-0", "a")],
+        [
+            AskEvidence(
+                "file-0",
+                "file",
+                BLOCK_NAMING_THE_FILE,
+                record_uuid="w",
+                source_path=None,
+            )
+        ],
+        [],
+        ["d-0", "file-0"],
+        {"file-0": ("unannounced",)},
+    ),
+    "answered-and-open-equal-in-one-slot": (
+        [_asst("a"), _asst("b"), _asst("w")],
+        [_announce("d-0", "a")],
+        [_file_ask("file-0", "w")],
+        [_announce("ans-0", "b")],
+        [],
+        {},
+    ),
+    "two-assistant-records-share-a-uuid": (
+        # D-1: index keeps the later position of "s" (record 2), in the same exchange as "w".
+        # A person's reply as the later holder of a shared uuid is the excluded case; the
+        # record-type test of Task 5 guards it.
+        [_asst("s"), _human("h"), _asst("s"), _asst("w")],
+        [_announce("d-0", "s")],
+        [_file_ask("file-0", "w")],
+        [],
+        ["file-0"],
+        {"file-0": ()},
+    ),
+    "candidate-and-file-ask-on-one-record": (
+        [_asst("a")],
+        [_announce("d-0", "a")],
+        [_file_ask("file-0", "a")],
+        [],
+        ["file-0"],
+        {"file-0": ()},
+    ),
+}
+
+
+@pytest.mark.parametrize("row", list(_EDGE_ROWS))
+def test_pinned_matching_edges(row):
+    records, asks, files, answered, want_ids, want_quality = _EDGE_ROWS[row]
+    kept, quality = _dedupe_checked(asks, files, answered, records)
+    assert kept == want_ids
+    assert quality == want_quality
+
+
+def _ask_id_reads(fn, n):
+    """Reads of ``ask_id`` on ``n`` equal open announcements that ``n`` equal file asks all meet."""
+    reads = [0]
+
+    class _Counted(AskEvidence):
+        def __getattribute__(self, name):
+            if name == "ask_id":
+                reads[0] += 1
+            return super().__getattribute__(name)
+
+    records = [_asst(f"r{i}") for i in range(2 * n)]
+    index = {r["uuid"]: i for i, r in enumerate(records)}
+    announcements = [
+        _Counted(f"d-{k}", "dispatch", BLOCK_NAMING_THE_FILE, record_uuid=f"r{k}")
+        for k in range(n)
+    ]
+    files = [_file_ask(f"file-{k}", f"r{n + k}") for k in range(n)]
+    kept = fn(announcements, files, [], records, index)
+    return reads[0], kept
+
+
+def test_the_open_ids_of_a_key_are_added_to_drop_once():
+    # ``drop`` is local to the function, so the adds are seen through reads of ``ask_id``.
+    reads_100, _ = _ask_id_reads(asks_module._dedupe_announcements, 100)
+    reads_200, kept = _ask_id_reads(asks_module._dedupe_announcements, 200)
+    assert reads_100 > 0
+    assert reads_200 <= 2.5 * reads_100
+    assert len(kept) == 200 and all(a.kind == "file" for a in kept)
+    assert all("unannounced" not in a.quality for a in kept)
+    reference_100, _ = _ask_id_reads(_reference_dedupe_announcements, 100)
+    reference_200, _ = _ask_id_reads(_reference_dedupe_announcements, 200)
+    assert reference_200 > 3 * reference_100
+
+
+_SCENE_PATHS = ("w/a.md", "./w/a.md", "w/b.md")
+
+
+def _scene_block(rng, paths, variant=None):
+    variant = variant or rng.choice(("First", "Second"))
+    block = BLOCK_NAMING_THE_FILE.replace(HOLD_PATH, "; ".join(paths)).replace(
+        "Recommend: First", f"Recommend: {variant}"
+    )
+    if rng.random() < 0.3:
+        block = block.replace(
+            "Category: open-decision",
+            "Category:" + " " * rng.randint(2, 4) + "open-decision",
+        )
+    return block
+
+
+def _heavy_specs(rng):
+    """More than 20 candidates naming one path in one exchange, the oldest the only equal open one."""
+    records = [_human(f"h{i}") for i in range(rng.randint(0, 2))]
+    first = len(records)
+    count = rng.randint(21, 30)
+    records += [_asst(f"a{i}") for i in range(count)]
+    specs: list[tuple[int, str, str, str | None]] = []
+    for i in range(count):
+        role = "open" if i == 0 else rng.choice(("open", "answered", "marker"))
+        path = rng.choice(("w/a.md", "./w/a.md"))
+        variant = "First" if i == 0 else "Second"
+        specs.append((first + i, role, _scene_block(rng, [path], variant), None))
+    for j in range(rng.randint(2, 4)):
+        records.append(_asst(f"w{j}"))
+        variant = "First" if j == 0 else "Second"
+        specs.append(
+            (len(records) - 1, "file", _scene_block(rng, ["w/a.md"], variant), "w/a.md")
+        )
+    return records, specs
+
+
+def _normal_specs(rng):
+    records: list[dict] = []
+    specs: list[tuple[int, str, str, str | None]] = []
+    for i in range(rng.randint(4, 40)):
+        roll = rng.random()
+        if roll < 0.2:
+            records.append(_human(f"h{i}"))
+        elif roll < 0.3:
+            records.append(
+                {
+                    "type": "user",
+                    "uuid": f"t{i}",
+                    "message": {
+                        "content": [
+                            {"type": "tool_result", "tool_use_id": "x", "content": "ok"}
+                        ]
+                    },
+                }
+            )
+        else:
+            records.append(_asst(f"a{i}"))
+            for _ in range(rng.choice((0, 1, 1, 2))):
+                role = rng.choice(("file", "file", "marker", "open", "answered"))
+                paths = rng.sample(_SCENE_PATHS, rng.choice((1, 2)))
+                source = rng.choice(_SCENE_PATHS) if role == "file" else None
+                if role == "file" and rng.random() < 0.8:
+                    paths = [source]
+                specs.append((i, role, _scene_block(rng, paths), source))
+    return records, specs
+
+
+def _scene(seed):
+    """``(asks, files, answered_dispatch, records, index)`` for one seeded random transcript."""
+    rng = random.Random(seed)
+    records, specs = _heavy_specs(rng) if seed % 10 == 0 else _normal_specs(rng)
+    if seed % 7 == 0:
+        # D-1: two assistant records share one uuid; a person's reply is never the later holder.
+        assistant = [k for k, r in enumerate(records) if r["type"] == "assistant"]
+        if len(assistant) >= 2:
+            first, second = sorted(rng.sample(assistant, 2))
+            records[second]["uuid"] = records[first]["uuid"]
+    index = {r["uuid"]: k for k, r in enumerate(records)}
+    asks, files, answered = [], [], []
+    for n, (position, role, text, source) in enumerate(specs):
+        uuid = f"missing-{n}" if rng.random() < 0.05 else records[position]["uuid"]
+        ask_id = f"{role}-{n}"
+        if role == "file":
+            files.append(
+                AskEvidence(ask_id, "file", text, record_uuid=uuid, source_path=source)
+            )
+        elif role == "marker":
+            asks.append(AskEvidence(ask_id, "marker", text, record_uuid=uuid))
+        elif role == "open":
+            asks.append(AskEvidence(ask_id, "dispatch", text, record_uuid=uuid))
+        else:
+            answered.append(AskEvidence(ask_id, "dispatch", text, record_uuid=uuid))
+    return asks, files, answered, records, index
+
+
+def _outcome(kept):
+    return [(a.ask_id, a.kind, a.quality) for a in kept]
+
+
+def test_dedupe_announcements_matches_the_reference_loop_on_random_scenes():
+    dropped = removed = flagged = 0
+    for seed in range(300):
+        asks, files, answered, records, index = _scene(seed)
+        got = asks_module._dedupe_announcements(
+            list(asks), list(files), list(answered), records, index
+        )
+        want = _reference_dedupe_announcements(
+            list(asks), list(files), list(answered), records, index
+        )
+        assert _outcome(got) == _outcome(want), f"seed {seed}"
+        kept_ids = {a.ask_id for a in want}
+        dropped += any(a.ask_id not in kept_ids for a in asks)
+        removed += any(f.ask_id not in kept_ids for f in files)
+        flagged += any("unannounced" in a.quality for a in want if a.kind == "file")
+    assert dropped and removed and flagged
+
+
+def _transcript_records(rng):
+    """Real-shaped records: markers, Bash asks (some answered), a person's replies and file writes."""
+    records = []
+    for i in range(rng.randint(3, 12)):
+        variant = rng.choice(("First", "Second"))
+        block = BLOCK_NAMING_THE_FILE.replace(
+            "Recommend: First", f"Recommend: {variant}"
+        )
+        path = rng.choice((HOLD_PATH, "/work/holds/hold-2.md"))
+        block = block.replace(HOLD_PATH, path)
+        piece = rng.choice(("bash", "bash-answered", "marker", "reply", "file", "file"))
+        if piece.startswith("bash"):
+            command = (
+                f"orca-ide orchestration ask --question '{block}' --timeout-ms 1500000"
+            )
+            records.append(_bash(f"toolu_B{i}", command))
+            if piece == "bash-answered":
+                records.append(_result(f"toolu_B{i}"))
+        elif piece == "marker":
+            records.append(_text("assistant", "I wrote the hold.\n\n" + block))
+        elif piece == "reply":
+            records.append(_text("user", "take the first order"))
+        else:
+            content = HOLD_FILE.replace(HOLD_PATH, path).replace(
+                "Recommend: First", f"Recommend: {variant}"
+            )
+            records += [_write(f"toolu_W{i}", path, content), _result(f"toolu_W{i}")]
+    return records
+
+
+def test_detect_asks_agrees_with_the_reference_loop_on_real_records(
+    tmp_path, monkeypatch
+):
+    announced = unannounced = 0
+    for seed in range(40):
+        records = _transcript_records(random.Random(seed))
+        got = _outcome(_tail(tmp_path, records).asks)
+        with monkeypatch.context() as mp:
+            mp.setattr(
+                asks_module, "_dedupe_announcements", _reference_dedupe_announcements
+            )
+            want = _outcome(_tail(tmp_path, records).asks)
+        assert got == want, f"seed {seed}"
+        files = [q for _, kind, q in got if kind == "file"]
+        announced += any("unannounced" not in q for q in files)
+        unannounced += any("unannounced" in q for q in files)
+    assert announced and unannounced
+
+
+def test_every_ask_sits_on_an_assistant_record():
+    command = f"orca-ide orchestration ask --question '{BLOCK_NAMING_THE_FILE}' --timeout-ms 1500000"
+    records = [
+        _text("user", "go"),
+        _text("assistant", "I wrote the hold.\n\n" + BLOCK_NAMING_THE_FILE),
+        _bash("toolu_D", command),
+        _result("toolu_D"),
+        _bash("toolu_O", command),
+        _write("toolu_W", HOLD_PATH, HOLD_FILE),
+        _result("toolu_W"),
+    ]
+    index = {r["uuid"]: k for k, r in enumerate(records)}
+
+    def parse_time(value):
+        return None
+
+    markers = asks_module._marker_asks(records, SID, parse_time)
+    dispatch = [a for a, _ in asks_module._dispatch_all(records, SID, parse_time)]
+    files = asks_module._file_asks(records, SID, parse_time)
+    assert markers and dispatch and files
+    for ask in [*markers, *dispatch, *files]:
+        assert records[index[ask.record_uuid]]["type"] == "assistant", ask.ask_id
 
 
 def test_a_differing_announcement_keeps_both_asks(tmp_path):

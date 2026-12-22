@@ -1,0 +1,49 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261221-205107
++slug: TASK-WF-remediationSourc-20261221-211922
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - Scope is item 1 of issue 1451 only. Do not touch the ask-format hook (src/superclaude/hooks/), the launch-prompt template, `tests/skills/`, or anything outside `src/superclaude/cli/sweep/asks.py` and `tests/sweep/test_asks.py`.
+-- The result of `_dedupe_announcements` must not change for any input: same kept asks, same order (the returned list is the kept announcements and asks in their existing order, followed by the kept file asks), same `quality` values. Do not cap the number of announcements compared per path (the issue's latest-20 suggestion is rejected in `./source.md`, Summary).
++- The result of `_dedupe_announcements` must not change for any input in which every ask sits on an assistant record (D-1): same kept asks, same order (the returned list is the kept announcements and asks in their existing order, followed by the kept file asks), same `quality` values. Do not cap the number of announcements compared per path (the issue's latest-20 suggestion is rejected in `./source.md`, Summary).
+ - Signature and return type of `_dedupe_announcements` stay as they are (it is called by `detect_asks` in the same file and by tests); `detect_asks`, `probes.py` and `decision_ingest.py` need no edit.
+ - All Python commands run through `uv run`. Do not stage or commit anything under `.claude/`.
+ 
+@@ -68,7 +68,7 @@
+ 
+ Add three tests. `test_a_person_reply_cut_is_not_crowded_out_by_older_answered_asks` (T1): 25 pairs of (an assistant record carrying an answered dispatch ask `ans-i` with block X, then a person's reply `h<i>`), then a record `mk` with a marker (block X) and a record `w` with the file ask; call with `asks=[marker]`, `answered_dispatch=[ans-0 .. ans-24]`; expect kept ids `["file-0"]` and `quality == ()`. `test_an_old_answered_dispatch_in_the_same_exchange_still_removes_the_file_ask` (T2): no person's reply; 25 answered dispatch asks naming P in 25 assistant records, `ans-0` with block X and the others with other text, then the file ask; expect kept `[]`. `test_every_equal_open_announcement_in_one_exchange_is_dropped` (T3): 25 open dispatch asks `d0 .. d24`, all with block X, then the file ask; expect kept `["file-0"]` and `quality == ()`.
+ 
+-Add `test_pinned_matching_edges`, a parametrized table with these rows, each asserting the kept ids in order and the file ask's `quality`: a candidate separated from the file ask by a person's reply with differing text (file ask `unannounced`, candidate kept); a differing candidate in the same exchange (both kept, not `unannounced`); the candidate names `./w/a.md` and the file ask's `source_path` is `w/a.md` (they match); a candidate whose uuid is missing from `index` (candidate not used: file ask `unannounced`, candidate kept); a file ask whose uuid is missing from `index` (kept with `unannounced`, candidate kept); one candidate naming `w/a.md; w/b.md` with two file asks on those paths and equal blocks (candidate dropped, both file asks kept); two file asks on one path equal to one open candidate (candidate dropped once, both file asks kept); a file ask with `source_path` None (kept with `unannounced`); an answered and an open equal candidate in one slot (file ask removed and the open candidate dropped); two records sharing a uuid in `index` (the later position is used, result equals the reference loop); a candidate and the file ask on the same record (both match).
++Add `test_pinned_matching_edges`, a parametrized table with these rows, each asserting the kept ids in order and the file ask's `quality`: a candidate separated from the file ask by a person's reply with differing text (file ask `unannounced`, candidate kept); a differing candidate in the same exchange (both kept, not `unannounced`); the candidate names `./w/a.md` and the file ask's `source_path` is `w/a.md` (they match); a candidate whose uuid is missing from `index` (candidate not used: file ask `unannounced`, candidate kept); a file ask whose uuid is missing from `index` (kept with `unannounced`, candidate kept); one candidate naming `w/a.md; w/b.md` with two file asks on those paths and equal blocks (candidate dropped, both file asks kept); two file asks on one path equal to one open candidate (candidate dropped once, both file asks kept); a file ask with `source_path` None (kept with `unannounced`); an answered and an open equal candidate in one slot (file ask removed and the open candidate dropped); two assistant records sharing a uuid in `index` (the later position is used, result equals the reference loop; a person's reply as the later holder is the excluded case, guarded by the record-type test of Task 5 (D-1)); a candidate and the file ask on the same record (both match).
+ 
+ Acceptance criteria:
+ - The three exactness tests and the parametrized edge table exist in tests/sweep/test_asks.py and assert the full kept id list and the `quality` tuple; the expectations of T1, T2 and T3 are the ones listed above and are also checked against `_reference_dedupe_announcements`.
+@@ -93,7 +93,7 @@
+ 
+ Depends on: Task 2
+ 
+-Edit `tests/sweep/test_asks.py` after the tests of Task 4. Add a function `_scene(seed)` using `random.Random(seed)` that builds `(asks, files, answered_dispatch, records, index)`: 4 to 40 records, 20 percent person's replies (the record shape from Task 3), 10 percent tool-result user records (`{"type": "user", "uuid": ..., "message": {"content": [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}]}}`), the rest assistant records; each assistant record hosts 0, 1, 1 or 2 asks chosen from file, file, marker, open dispatch and answered dispatch; a pool of three paths (`w/a.md`, `./w/a.md`, `w/b.md`); each block names one or two paths through `Evidence: p; q`, has two variants (`Recommend: First` or `Recommend: Second`) and gets extra inner spaces after `Category:` in 30 percent of cases; 5 percent of asks use a `record_uuid` that is not in `index`; `index = {uuid: position}`. Every tenth seed builds a heavy scene instead: more than 20 candidates naming one path in one exchange; every seventh seed makes two records share one uuid.
++Edit `tests/sweep/test_asks.py` after the tests of Task 4. Add a function `_scene(seed)` using `random.Random(seed)` that builds `(asks, files, answered_dispatch, records, index)`: 4 to 40 records, 20 percent person's replies (the record shape from Task 3), 10 percent tool-result user records (`{"type": "user", "uuid": ..., "message": {"content": [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}]}}`), the rest assistant records; each assistant record hosts 0, 1, 1 or 2 asks chosen from file, file, marker, open dispatch and answered dispatch; a pool of three paths (`w/a.md`, `./w/a.md`, `w/b.md`); each block names one or two paths through `Evidence: p; q`, has two variants (`Recommend: First` or `Recommend: Second`) and gets extra inner spaces after `Category:` in 30 percent of cases; 5 percent of asks use a `record_uuid` that is not in `index`; `index = {uuid: position}`. Every tenth seed builds a heavy scene instead: more than 20 candidates naming one path in one exchange; every seventh seed makes two assistant records share one uuid (D-1: a person's reply is never the later holder; Task 3 names that excluded case).
+ 
+ Add `test_dedupe_announcements_matches_the_reference_loop_on_random_scenes`: for 300 seeds, call `_dedupe_announcements` and `_reference_dedupe_announcements` on copies of the same lists and assert the whole returned lists are equal (ids, `quality`, order), with the seed in the failure message; after the loop assert that across the scenes at least one announcement was dropped, one file ask was removed and one file ask was flagged `unannounced`, so the test cannot pass vacuously.
+ 
+@@ -104,8 +104,10 @@
+ Acceptance criteria:
+ - The differential test passes for all 300 seeds and its reachability assertions hold; the same comparison through `detect_asks` passes; the record-type assertion passes.
+ - Run against the temporary latest-20 mutant of Task 3, the differential test fails on at least one heavy scene.
++- With the old `_dedupe_announcements` body restored temporarily (taken from the base commit's copy of src/superclaude/cli/sweep/asks.py and never kept), T1 to T3, the pinned-edge table and both differential tests pass and the bound and drop-once tests fail; with the change of Task 1 re-applied, the same tests pass (D-3).
+ - `uv run pytest tests/sweep -q` passes, and `uv run pytest tests/asks -q` passes.
+ - `uv run ruff check tests/sweep/test_asks.py` reports no finding; no file outside src/superclaude/cli/sweep/asks.py and tests/sweep/test_asks.py was changed.
++- `uv run mypy src/superclaude/cli/sweep/asks.py tests/sweep/test_asks.py` reports no more errors than the same run on the base commit's copy of the two files (D-2).
+ 
+ ## Pipeline Hardening
+ 
