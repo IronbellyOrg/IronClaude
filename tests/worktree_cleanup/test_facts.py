@@ -764,9 +764,7 @@ def test_an_unreadable_entry_that_is_not_a_clean_orca_helper_keeps_the_worktree(
     assert wc.processes_inside(scan, str(wt)) == [(501, "orca-ide")], why
 
 
-def test_a_readable_process_inside_still_counts_with_an_orca_command_line(
-    wc, tmp_path
-):
+def test_a_readable_process_inside_still_counts_with_an_orca_command_line(wc, tmp_path):
     wt = tmp_path / "wt"
     wt.mkdir()
     proc = fake_proc(tmp_path / "orca-readable", {601: wt})

@@ -12,7 +12,16 @@ COMMAND = ROOT / "src/superclaude/commands/worktrees.md"
 
 GUIDE = ROOT / "docs/user-guide/commands.md"
 SCRIPT = ROOT / "scripts/worktree_cleanup.py"
-OPTION_ROWS = ["list", "archive", "retire", "prune", "--apply", "--as", "--skip", "--out"]
+OPTION_ROWS = [
+    "list",
+    "archive",
+    "retire",
+    "prune",
+    "--apply",
+    "--as",
+    "--skip",
+    "--out",
+]
 REASON_LABELS = [
     "oneoff",
     "abandoned",
@@ -30,9 +39,7 @@ PERSON_ONLY = (
     "Let the coordinator or a worker pass `--as`; the coordinator route stays exactly "
     "`archive <worktree>` then `retire <worktree> --apply`"
 )
-SKIP_PERSON_ONLY = (
-    "Let the coordinator or a worker pass `--skip`; like `--as`, it is for a person only"
-)
+SKIP_PERSON_ONLY = "Let the coordinator or a worker pass `--skip`; like `--as`, it is for a person only"
 # Derived from _rule1 to _rule8 of scripts/worktree_cleanup.py; used word for word in both files.
 RULES_UNDER_AS = (
     "Under `--as <label>` four rules change. "
