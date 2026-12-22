@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import MISSING, dataclass, field, fields, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from .models import (
@@ -84,6 +84,11 @@ NOTE_WC13 = "WC-13 violation, review"
 NOTE_ASK_COORDINATOR = "blocked contract under ask the coordinator; may be re-running"
 NOTE_ORCA_NOT_OBSERVED = "blocked contract; Orca state not observed"
 NOTE_EXITED_UNREADABLE = "Orca: exited; fenced evidence not readable"
+# Display only (issue 1620). Must not start with any ``observation.UNREAD_NOTES`` string, or a
+# settled row that carries it would block watcher seeding (issue 1443).
+NOTE_EXITED_CONTRADICTED = (
+    "exit contradicted: transcript has records after the Dispatch closed"
+)
 NOTE_FUTURE = "timestamp in the future"
 NOTE_TRANSCRIPT_UNREADABLE = "unscanned: transcript not readable"
 NOTE_CONTRACT_UNREADABLE = "unscanned: contract not readable"
@@ -107,6 +112,9 @@ _RULING_HALT_CODES = ("E-HALT-QA", "E-NO-RULING")
 _REFUSAL_CODES = ("E-NO-SOURCE", "E-SOURCE-MISSING", "E-LEGACY", "E-PLAN-NOT-REVIEWED")
 _SETTLED_OUTCOMES = ("succeeded", "partial", "failed")
 _GUARD_REFUSED = "guard refused:"
+# shortcut: unmeasured, measure the gap between a genuine exit and the next record before
+# tightening or loosening it.
+EXIT_CONTRADICTION_MARGIN = timedelta(seconds=60)
 
 _STOP_CODE = re.compile(r"\bE-[A-Z0-9]+(?:-[A-Z0-9]+)*\b")
 _GATE_LINE = re.compile(
@@ -290,11 +298,33 @@ def _exit_proof(row: SessionRow) -> tuple[Classification | None, tuple[str, ...]
     return None, (NOTE_EXITED_UNREADABLE,) if unreadable else ()
 
 
+def _exit_contradicted(row: SessionRow, ctx: SweepContext) -> bool:
+    """True when the joined transcript has a record later than the Dispatch close (issue 1620).
+
+    Display only. Known limit: ``last_activity`` counts every timestamped record of the
+    session (queue-operation, user and system records included, ``probes.py`` transcript
+    tail), while the worker contract's third live sign counts assistant records only.
+    So this is a hint for the report, never proof that the worker is alive.
+    """
+    orca = row.orca
+    if orca is None or orca.liveness_verdict != "exited":
+        return False
+    if orca.dispatch_ended is None or row.transcript_readable is not True:
+        return False
+    if row.last_activity is None:
+        return False
+    return (
+        ctx.now >= row.last_activity > orca.dispatch_ended + EXIT_CONTRADICTION_MARGIN
+    )
+
+
 def _rule_blocked_contract(row: SessionRow, ctx: SweepContext) -> Classification | None:
     return _blocked_contract(row)[0]
 
 
 def _rule_orca_exit_proof(row: SessionRow, ctx: SweepContext) -> Classification | None:
+    if _exit_contradicted(row, ctx):
+        return None
     return _exit_proof(row)[0]
 
 
@@ -523,6 +553,8 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
     if result is None:  # RULES ends with the fallback, which always matches
         result = _rule_fallback(row, ctx)
     notes = list(_blocked_contract(row)[1] + _exit_proof(row)[1] + result.notes)
+    if _exit_contradicted(row, ctx):
+        notes.append(NOTE_EXITED_CONTRADICTED)
     if row.orca is not None and row.orca.parent is not None:
         notes.append(NOTE_WC13)
     if row.last_activity is not None and row.last_activity > ctx.now:

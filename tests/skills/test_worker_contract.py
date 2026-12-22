@@ -8274,3 +8274,96 @@ def test_the_implement_text_names_no_checkout_path_and_no_orca_command():
         assert "src/superclaude/" not in phrase
         assert not _ORCA_NAME_RE.search(phrase)
         assert not WRITE_VERB_RE.search(phrase)
+
+
+# --- The exit check, the refused-report notice and WC-22 (issue 1620) --------------------------
+# A separate group: it pins only the sentences issue 1620 added and edits no existing pin.
+
+EXIT_CHECK_PINS = (
+    # the WC-6 bullet "The exit check (issue 1620)"
+    "- The exit check (issue 1620). An `exited` verdict, Orca's exit escalation and a worker-list row with state `failed` and liveness `exited` are Orca's claim, not proof",
+    "(a) A screen read shows the agent's own interface.",
+    "(b) A read-only process listing finds a running agent of the worker's own session, found through its ccsession tab record",
+    "(c) An assistant record of the worker's own session is more than 60 seconds newer than the Dispatch close time, both compared in UTC; user, queue and system records do not count",
+    "One live sign in one read contradicts the exit.",
+    "Confirming the exit takes two reads at least 5 minutes apart that show none of the signs with no source disagreeing.",
+    "Unreadable or disagreeing sources give unknown.",
+    "no replacement Task, no L4, and one L5 report to the person that names both read times",
+    "The coordinator records both reads in its run notes.",
+    # the S8 row
+    "| S8 exited | Liveness `exited`, or an Orca exit notice for the worker | Run the exit check of WC-6 first; only a confirmed exit is settled under WC-6, then L4 or L5;",
+    # the sentences appended to the paragraph after the ladder
+    'In WC-6, S3, S6, L4 and this paragraph, "Orca\'s positive proof that the worker exited" means an `exited` verdict or exit notice that the exit check of WC-6 has confirmed',
+    "an `exited` word alone is a claim",
+    'the exit escalation\'s "Start it again" is a suggestion, not an instruction',
+    "is an L1 read of that session only, so the project filter of WC-19 still holds, and no new Orca verb is added",
+    # the coordinator bullet for a refused-report notice
+    "- A `status` whose subject and first body line start `[REPORT-REFUSED]` is a refused-report notice (WC-22), handled before S9.",
+    "It is a recovery notice and never a completion (WC-5 stays true)",
+    "reads the report path named in the body 80 lines at a time and shows it to the person at L5. S9 goes straight to L5 for that Dispatch.",
+    "no instruction relies on waiting for a wake, because an unthreaded `status` does not wake the coordinator",
+    # WC-22
+    "- **WC-22. After a refused report, send one pointer status.**",
+    "the worker sends one `status` with no `--to`, `--run`, `--task-id` or `--dispatch-id`. Its subject and its first body line start `[REPORT-REFUSED]`",
+    "This is a named exception to the turn rule of WC-14",
+    "The status is a pointer to the report file, not the closing report, so WC-5 stays true",
+    "a closed handle's `status` was accepted only by observation on Orca 1.4.295",
+    "A refused `ask` is handled as a session with no live Dispatch: the worker ends its message with the marker line of WC-20.",
+)
+
+# The wording the issue 1620 change must leave intact (the plan's Constraints).
+PRESERVED_PINS = (
+    "after Orca's positive proof that the worker exited (a dead worker;",
+    "- A live attempt (its terminal still open) settles only when the person directs its cancellation and the coordinator has confirmed quiescence",
+    "Only with Orca's positive proof that the worker exited, or a person-directed cancellation with confirmed quiescence (WC-6)",
+    "A sleeping worker is not dead.",
+    "waits for the person (L5); that alone is never proof of death",
+    "The closing report is never sent as `status`, `handoff` or a reply; a coordinator may not read those as completion.",
+    "The worker session ends its turn only after `worker_done`, while blocked in the preamble's `ask`, or on `consumer_fenced`.",
+    "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay",
+    "a `status` whose first body line starts `[SWEEP-CHANGE]` is a change wake from the change watcher",
+    "| S9 finished but unreported |",
+)
+
+
+def _check_pins(text: str, pins) -> None:
+    for phrase in pins:
+        assert phrase in text, f"missing phrase {phrase!r}"
+
+
+def test_the_exit_check_the_refused_report_notice_and_wc_22_are_pinned():
+    _check_pins(_contract(), EXIT_CHECK_PINS)
+
+
+@pytest.mark.parametrize("phrase", EXIT_CHECK_PINS)
+def test_removing_an_exit_check_sentence_fails_its_pin(phrase):
+    text = _contract()
+    assert text.count(phrase) == 1, "a pin names one sentence of the contract"
+    with pytest.raises(AssertionError):
+        _check_pins(text.replace(phrase, ""), EXIT_CHECK_PINS)
+
+
+def test_the_wording_the_exit_check_change_must_leave_intact_is_still_there():
+    _check_pins(_contract(), PRESERVED_PINS)
+
+
+def test_wc_22_sits_between_wc_20_and_wc_15():
+    text = _contract()
+    assert (
+        text.index("- **WC-20.") < text.index("- **WC-22.") < text.index("- **WC-15.")
+    )
+
+
+def test_the_refused_report_bullet_follows_the_per_type_bullet_directly():
+    text = _contract()
+    start = text.index("- Per type: `heartbeat`")
+    notice = text.index(
+        "\n- A `status` whose subject and first body line start `[REPORT-REFUSED]`"
+    )
+    assert text[start:notice].count("\n") == 0  # one line: no bullet in between
+
+
+def test_wc_22_does_not_repeat_the_marker_sentence_of_wc_20():
+    # tests/skills/test_launch_prompt_handoff.py requires that sentence to occur exactly once
+    wc22 = _contract().split("- **WC-22.", 1)[1].split("\n- **WC-15.", 1)[0]
+    assert not re.search(r"end that message with an ask block .*? the options\.", wc22)

@@ -1,0 +1,4 @@
+make lint exit=0
+Running linter...
+scripts/ruff.sh check .
+All checks passed!

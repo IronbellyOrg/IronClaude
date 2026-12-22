@@ -1,0 +1,9 @@
+    assert N_CONTRADICTED in c.classification.notes
+E   AssertionError: assert 'exit contradicted: transcript has records after the Dispatch closed' in ('joined by pane: latest session of the pane',)
+E    +  where ('joined by pane: latest session of the pane',) = Classification(class_name='stalled (proved)', waiting_kind=None, rule='orca_exit_proof', evidence='liveness_verdict exited, worker_done_seen False, fenced_evidence absent', notes=('joined by pane: latest session of the pane',)).notes
+E    +    where Classification(class_name='stalled (proved)', waiting_kind=None, rule='orca_exit_proof', evidence='liveness_verdict exited, worker_done_seen False, fenced_evidence absent', notes=('joined by pane: latest session of the pane',)) = ClassifiedRow(row=SessionRow(id='D1', person_started=False, orca=OrcaObservation(dispatch='D1', run='R1', session_join... determine', reason='terminal: not observed (terminal_state=None, next_action=None); worktree: worktree not observed')).classification
+FAILED tests/sweep/test_classify.py::test_classify_all_replay_a_session_that_kept_writing_is_flagged
+================= 1 failed, 307 deselected, 1 warning in 2.13s =================
+rc=revert state: _exit_contradicted forced to return False
+restored: replay passes again
+================= 1 passed, 307 deselected, 1 warning in 1.56s =================

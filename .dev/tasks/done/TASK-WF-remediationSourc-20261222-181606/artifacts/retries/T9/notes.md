@@ -1,0 +1,4 @@
+0b72d79a4cb820305eafae2428847f8699cc49c8
+A1 r1-1 F1.2 note docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:950 ac=T9.AC1 chk=n,n,n,n The text says a closed handle's status was accepted in 24 of the 43 cases; the upstream draft says messages arrived from 24 of 43 handles, the sturdier word, and the line already adds by observation only.
+A1 r1-1 F1.3 note docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:888 ac=scope chk=n,n,n,n The S6 row still says Orca's positive proof that the worker exited with no exit check mention; it is the pinned contract phrase and the L4 row at line 905 defines it; the task did not list line 888.
+A2 r2-1 F2.1 note docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:948 ac=T9.AC1 chk=n,n,n,n The tag CODE-VERIFIED, ORCA-CHECKOUT at the end of item 9 now also follows an observed-behaviour clause; tag precision only.
