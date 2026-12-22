@@ -1,0 +1,60 @@
+== ASSUMPTION marker lines in the record (expect 43 44 172 173)
+43 44 172 173 
+== forbidden words in the evidence file (expect 0)
+0
+== repository and organization names in the evidence file (expect 0)
+0
+== headings
+5:## Note 1
+15:## Note 3
+25:## For the pull request body
+29:## Follow-up (not a change here)
+== verdict and reason lines
+7:Verdict: not a defect.
+8:Reason: the assumption markers the not
+17:Verdict: not a defect.
+18:Reason: the page's local bracket (a d
+== CI follow-up line
+31:Follow-up, not a change here: CI does not run the Markdow
+== search of .github for markdownlint or pre-commit (expect no output)
+rc=1
+== the page still passes the pinned linter
+markdownlint_rc=0
+
+== history of the markers (read-only history lookups)
+-- first draft 29619e1b3: count of lines with ASSUMPTION (expect 0)
+0
+-- 49f944d2e: lines with ASSUMPTION (expect 43 44 172 173)
+43 44 172 173 
+-- 49f944d2e date, and the PR 1343 entry that brought it in
+49f944d2e 2026-12-14T00:35:54Z docs(branch-protection): record owner decision C for private repositories (issue 839)
+76a22e7bd 2026-12-13T20:54:35-05:00 Merge pull request #1343 from IronbellyOrg/ironbelly/issue-839
+-- row C lines in the record (45 and 174) carry no marker, count:
+0
+
+== MD024 experiments with the pinned linter (private temp copies of the record, blank-line runs squeezed)
+record lines: total=263 disable-comment=line 132 enable-comment=line 263
+revision 2 block copied for the experiments: 128 lines
+== V0-current
+exit=0
+== V1-no-comments
+line 162 MD024 "## Reason"
+line 166 MD024 "## Options considered"
+line 182 MD024 "## Facts requiring refresh bef..."
+line 200 MD024 "## Refresh log"
+line 210 MD024 "## Follow-ups"
+line 226 MD024 "## Open questions"
+line 244 MD024 "## Risks"
+V1-no-comments.md:261 MD012/no-multiple-blanks Multiple consecutive blank lines [Expected: 1; Actual: 2]
+exit=1
+== V2-third-block-outside
+line 295 MD024 "## Reason"
+line 299 MD024 "## Options considered"
+line 315 MD024 "## Facts requiring refresh bef..."
+line 333 MD024 "## Refresh log"
+line 343 MD024 "## Follow-ups"
+line 359 MD024 "## Open questions"
+line 377 MD024 "## Risks"
+exit=1
+== V3-third-block-inside
+exit=0

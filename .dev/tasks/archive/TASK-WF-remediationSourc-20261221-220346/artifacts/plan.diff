@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261221-205611
++slug: TASK-WF-remediationSourc-20261221-220346
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-21"
+@@ -29,7 +29,7 @@
+ 
+ Acceptance criteria:
+ - The phrase "This is how REQ-20" no longer occurs in the record, and the new sentence "Using that account is access, not a billing check and not an approval to change any setting" occurs exactly twice (a search of the page shows both).
+-- Revision 2's trailing sentences "Option C needs neither of those two facts. No fact was refreshed for revision 2, so every label below is as of 2026-12-11." are still present on the line that follows the new text.
++- Revision 2's trailing sentences "Option C needs neither of those two facts. No fact was refreshed for revision 2, so every label below is as of 2026-12-11." are still present on the same physical line, immediately after the new text (record line 186); the line is not split.
+ - A `git diff` of the record shows only those two paragraph lines changed; record lines 136 and 138, every `ASSUMPTION` marker (lines 43, 44, 172, 173), every `UNVERIFIED` marker, option C and the two markdownlint comments (lines 132 and 263) are untouched.
+ - `uv run pytest tests/docs/test_private_repo_protection_decision.py -q` still passes, including `test_every_figure_carries_a_label`, `test_every_id_is_defined_by_a_table_row` and `test_no_owner_is_an_assumed_agent`, which read this paragraph.
+ - `npx markdownlint-cli@0.38.0 docs/developer-guide/private-repo-protection-decision.md` exits 0 (the version pinned at `.pre-commit-config.yaml` lines 87 to 91).
+@@ -56,7 +56,7 @@
+ - `uv run pytest tests/docs/test_private_repo_protection_decision.py -q` passes, with 50 tests (the 24 existing plus 26 new ids); a listing with `-k "paired or sentence or staleness or status or decision or confirmed-lines or open-route or dependencies or section-order" --collect-only -q` shows at least one new id for each of the nine rules.
+ - Each new case passes because its rule raises `AssertionError` with the case's `match=` text on the broken input: `check_paired` is called on the raw text and the other eight rules on `_latest_block(text)`.
+ - `uv run ruff check tests/docs/test_private_repo_protection_decision.py` passes and `uv run ruff format --check tests/docs/test_private_repo_protection_decision.py` reports the file already formatted.
+-- A `git diff` of the test file shows the Task 2 message and the inserted block only; the existing tests and constants are unchanged, and no repository name appears in the file.
++- A `git diff` of the test file shows the Task 2 message and the inserted block only; the existing tests and constants are unchanged, and the inserted block names no repository (the pinned sentence already in the test file is left as it is).
+ 
+ ## Phase 4: Write down the two notes that are not defects
+ 

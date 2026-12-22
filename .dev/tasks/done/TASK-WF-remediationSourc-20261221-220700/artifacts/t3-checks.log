@@ -1,0 +1,70 @@
+== ruff format (this one file) ran: 1 file reformatted
+== pytest
+tests/docs/test_private_repo_protection_decision.py .................... [ 40%]
+..............................                                           [100%]
+
+============================== 50 passed in 0.77s ==============================
+== collect-only new test
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1367
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 50 items / 24 deselected / 26 selected
+
+<Dir issue-1367>
+  <Package tests>
+    <Dir docs>
+      <Module test_private_repo_protection_decision.py>
+        <Function test_each_rule_fails_when_its_input_is_broken[paired-header-before-end]>
+        <Function test_each_rule_fails_when_its_input_is_broken[paired-orphan-end]>
+        <Function test_each_rule_fails_when_its_input_is_broken[paired-wrong-number]>
+        <Function test_each_rule_fails_when_its_input_is_broken[paired-no-end]>
+        <Function test_each_rule_fails_when_its_input_is_broken[paired-no-header]>
+        <Function test_each_rule_fails_when_its_input_is_broken[sentence-not-first]>
+        <Function test_each_rule_fails_when_its_input_is_broken[sentence-twice]>
+        <Function test_each_rule_fails_when_its_input_is_broken[staleness-wrong-line]>
+        <Function test_each_rule_fails_when_its_input_is_broken[staleness-sentence-missing]>
+        <Function test_each_rule_fails_when_its_input_is_broken[status-unknown-value]>
+        <Function test_each_rule_fails_when_its_input_is_broken[status-two-lines]>
+        <Function test_each_rule_fails_when_its_input_is_broken[status-none]>
+        <Function test_each_rule_fails_when_its_input_is_broken[decision-while-proposed]>
+        <Function test_each_rule_fails_when_its_input_is_broken[decision-missing-when-confirmed]>
+        <Function test_each_rule_fails_when_its_input_is_broken[confirmed-lines-no-direction]>
+        <Function test_each_rule_fails_when_its_input_is_broken[confirmed-lines-no-spending]>
+        <Function test_each_rule_fails_when_its_input_is_broken[confirmed-lines-no-route]>
+        <Function test_each_rule_fails_when_its_input_is_broken[confirmed-lines-no-execution]>
+        <Function test_each_rule_fails_when_its_input_is_broken[confirmed-lines-no-evidence]>
+        <Function test_each_rule_fails_when_its_input_is_broken[open-route-other-sentence]>
+        <Function test_each_rule_fails_when_its_input_is_broken[dependencies-reason-cites-unlisted]>
+        <Function test_each_rule_fails_when_its_input_is_broken[dependencies-options-cites-unlisted]>
+        <Function test_each_rule_fails_when_its_input_is_broken[dependencies-whole-token]>
+        <Function test_each_rule_fails_when_its_input_is_broken[dependencies-line-missing]>
+        <Function test_each_rule_fails_when_its_input_is_broken[section-order-swapped]>
+        <Function test_each_rule_fails_when_its_input_is_broken[section-order-missing]>
+
+================ 26/50 tests collected (24 deselected) in 0.05s ================
+== per-rule counts (id prefix)
+== ruff check
+All checks passed!
+== ruff format --check
+1 file already formatted
+== repository names in added lines (expect none)
+0
+== files changed vs task start
+ .../wave1_6-branch-B.md                            |  24 -
+ .../docs/test_private_repo_protection_decision.py  | 184 +++++
+ 125 files changed, 184 insertions(+), 9468 deletions(-)
+== per-rule id counts of the new test (the section above printed nothing: its filter did not match the listing format; this one reads the listing)
+      5 confirmed-lines
+      2 decision
+      4 dependencies
+      1 open-route
+      5 paired
+      2 section-order
+      2 sentence
+      2 staleness
+      3 status
+== total new ids
+26
