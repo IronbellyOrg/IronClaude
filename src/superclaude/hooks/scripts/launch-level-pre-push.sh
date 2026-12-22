@@ -289,6 +289,7 @@ l2_refuse() {
 }
 
 L2_RAW_CAP=4194304   # l2_run keeps at most 4 MiB of git output (a record plus one delimiter byte each)
+L2_REC_CAP=262144    # and at most 256 Ki records: each one is its own array element, which costs far more than its bytes
 L2_OUT=()    # the records of the last l2_run
 L2_SHOWN=    # a path safe to print, set by l2_show
 
@@ -312,17 +313,19 @@ l2_gitfail() {
 # Stdin is the caller's (a redirect on the l2_run call reaches git). Call it only in the main
 # shell: l2_refuse exits, and L2_OUT is lost in a subshell.
 l2_run() {
-    local d=$1 fd pid rc rec n=0
+    local d=$1 fd pid rc rec n=0 c=0
     shift
     l2_tick
     exec {fd}< <(l2_git "$@")
     pid=$!
     # Read record by record so that the memory bound holds while the output arrives (LC_ALL=C:
-    # ${#rec} counts bytes). The last record may lack its delimiter, which read reports as a failure.
+    # ${#rec} counts bytes). Both the bytes and the number of records are capped. The last record may
+    # lack its delimiter, which read reports as a failure.
     L2_OUT=()
     while IFS= read -r -d "$d" -u "$fd" rec || [[ -n $rec ]]; do
         n=$((n + ${#rec} + 1))
-        (( n <= L2_RAW_CAP )) || l2_refuse PATHS-UNKNOWN 'output too large'
+        c=$((c + 1))
+        (( n <= L2_RAW_CAP && c <= L2_REC_CAP )) || l2_refuse PATHS-UNKNOWN 'output too large'
         L2_OUT+=("$rec")
         rec=
     done
@@ -419,7 +422,7 @@ l2_rule_scan() {
         '@@'*) hdr=0 ;;
         'Binary files '*|'GIT binary patch'*) l2_refuse IGNORE-RULES 'a rule file change is binary' ;;
         -*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a rule line is removed' ;;
-        '+!'*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a negation rule line is added' ;;
+        '+!'*|$'+\357\273\277!'*) [[ $hdr == 1 ]] || l2_refuse IGNORE-RULES 'a negation rule line is added' ;;
         esac
     done
     exec {fd}<&-

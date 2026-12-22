@@ -2185,6 +2185,23 @@ def test_signature_output_cannot_hide_a_candidate(repo):
     assert repo.remote_ref("feature") == old
 
 
+def test_refused_rules_bom_negation_added(repo):
+    # PR 1610 finding: git skips a UTF-8 BOM at the start of a rule file, so "<BOM>!.env" is a
+    # negation although its patch line starts with +, then the BOM bytes, then !.
+    old = publish_feature(repo)
+    rules = repo.work / "sub/.gitignore"
+    rules.parent.mkdir()
+    rules.write_bytes(b"\xef\xbb\xbf!.env\n")
+    repo.git("add", "sub/.gitignore")
+    repo.git("commit", "-q", "-m", "add a BOM negation")
+    leak = commit_file(repo, "sub/.env", SECRET, force=True)
+    assert_in_commit(repo, leak, "sub/.env")
+    assert repo.git("check-ignore", "--no-index", "sub/.env", check=False) == ""
+    (r,) = governed_full_submit(repo, [push("feature")])
+    ignore_rules(r, "a negation rule line is added")
+    assert repo.remote_ref("feature") == old
+
+
 def test_refused_rules_file_deleted(repo):
     # Deleting a rule file is refused (a status letter other than A or M).
     old = publish_feature(repo)
@@ -2418,6 +2435,24 @@ def test_pathcheck_raw_output_over_cap(repo):
     listing.write_bytes(
         ("plain".ljust(63, "x") + "\0").encode() * (5 * CAP // 64) + b".env\0"
     )
+    calls = git_stub(
+        repo,
+        "if [[ $sub == log && \" $* \" == *' --diff-filter=A '* ]]; then"
+        f" /usr/bin/cat {q(listing)}; exit 0; fi\n",
+    )
+    (r,) = governed_full_submit(repo, [push("feature")])
+    paths_unknown(r, "output too large")
+    assert "check-ignore" not in calls_made(calls)
+
+
+@needs_seam
+def test_pathcheck_record_count_over_cap(repo):
+    # PR 1610 finding: every record is its own array element, which costs far more than its bytes,
+    # so 300000 one-byte paths (under the byte cap) must refuse too; the leak is the last record.
+    update_leak(repo)
+    listing = repo.tmp / "many.bin"
+    listing.write_bytes(b"p\0" * 300000 + b".env\0")
+    assert listing.stat().st_size < 1024 * 1024
     calls = git_stub(
         repo,
         "if [[ $sub == log && \" $* \" == *' --diff-filter=A '* ]]; then"

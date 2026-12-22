@@ -1207,7 +1207,7 @@ def test_launch_level_guard_script_is_packaged_listed_executable_and_mirrored():
 # T-23 / NFR-008: a byte change to the packaged L2 hook without a version bump
 # fails here. Bump L2_VERSION_LINE in the hook and here, then re-pin the sha256.
 L2_VERSION_LINE = "# launch-level-pre-push-version: 5"
-L2_HOOK_SHA256 = "a022d08c4d6d8cfb80942089ffbe25c14f16e90cc6b3c1262c5138a7a319358a"
+L2_HOOK_SHA256 = "24e3358f7578eecf15fd39a722eee1b19e46a453b9c73e7fa1db575dd9591877"
 
 
 def test_launch_level_pre_push_script_is_packaged_listed_executable_and_mirrored():
