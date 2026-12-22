@@ -7409,6 +7409,14 @@ def test_1147_the_coordinator_may_write_the_record_only_under_the_grant_row():
     assert "never lifted by a record" in duty
 
 
+def test_1215_the_publish_order_names_the_push_destination_of_origin():
+    duty = (
+        _contract().split("- **Publish order (issue 1147).**", 1)[1].split("\n", 1)[0]
+    )
+    assert "get-url --push --all origin" in duty
+    assert "push destination" in duty
+
+
 def test_1147_every_relayed_order_that_opens_a_pull_request_carries_the_stop_sentence():
     text = _contract()
     duty = text.split("- **Order wording (issue 1147).**", 1)[1].split("\n", 1)[0]

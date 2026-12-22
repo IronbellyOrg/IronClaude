@@ -1,0 +1,2 @@
+d9b4e2c313da532e5939261b69e05e39ce82987f
+A1 r1-1 F1.1 note src/superclaude/core/WORKER-CONTRACT.md:491 ac=T4.AC2 n,n,n,n The plan text puts a command in backticks inside the run-line code span; the implementer kept the code span free of nested backticks and put the command in the sentence after it ("push destination" in the span, the get-url command in the next sentence). All four pinned phrases and the new pin hold.

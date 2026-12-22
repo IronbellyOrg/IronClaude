@@ -1,0 +1,193 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1215
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 1721 items
+
+tests/skills/test_plan_gate.py ......................................... [  2%]
+..........................FFF.FFFFFFFFFF.F.                              [  4%]
+tests/skills/test_plan_gate_record_schema.py ........................... [  6%]
+...............F.....F.                                                  [  7%]
+tests/skills/test_worker_contract.py ................................... [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+........................................................................ [ 22%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 43%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 55%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 85%]
+........................................................................ [ 89%]
+........................................................................ [ 93%]
+...................F.................................................... [ 97%]
+............                                                             [ 98%]
+tests/issue_pipeline/test_publish_ok.py .........................F..     [100%]
+
+=================================== FAILURES ===================================
+_ test_a_different_pushurl_lifts_nothing_for_a_record_of_the_fetch_repository __
+tests/skills/test_plan_gate.py:725: in test_a_different_pushurl_lifts_nothing_for_a_record_of_the_fetch_repository
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '3e098f6d871c9c67115ce25eda15c47692f2b6ef', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+______________ test_a_record_for_the_push_repository_is_honoured _______________
+tests/skills/test_plan_gate.py:732: in test_a_record_for_the_push_repository_is_honoured
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository evil/other, this checkout's origin is acme/demo
+E     ")
+E   assert (1 == 0)
+_________ test_two_pushurls_naming_different_repositories_are_refused __________
+tests/skills/test_plan_gate.py:744: in test_two_pushurls_naming_different_repositories_are_refused
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '3e098f6d871c9c67115ce25eda15c47692f2b6ef', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+_ test_every_push_url_form_reduces_to_the_same_owner_and_repo[https://github.com/acme/demo.git] _
+tests/skills/test_plan_gate.py:778: in test_every_push_url_form_reduces_to_the_same_owner_and_repo
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository acme/demo, this checkout's origin is evil/other
+E     ")
+E   assert (1 == 0)
+_ test_every_push_url_form_reduces_to_the_same_owner_and_repo[https://github.com/acme/demo] _
+tests/skills/test_plan_gate.py:778: in test_every_push_url_form_reduces_to_the_same_owner_and_repo
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository acme/demo, this checkout's origin is evil/other
+E     ")
+E   assert (1 == 0)
+_ test_every_push_url_form_reduces_to_the_same_owner_and_repo[git@github.com:acme/demo.git] _
+tests/skills/test_plan_gate.py:778: in test_every_push_url_form_reduces_to_the_same_owner_and_repo
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository acme/demo, this checkout's origin is evil/other
+E     ")
+E   assert (1 == 0)
+_ test_every_push_url_form_reduces_to_the_same_owner_and_repo[ssh://git@github.com/acme/demo.git] _
+tests/skills/test_plan_gate.py:778: in test_every_push_url_form_reduces_to_the_same_owner_and_repo
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository acme/demo, this checkout's origin is evil/other
+E     ")
+E   assert (1 == 0)
+_ test_every_push_url_form_reduces_to_the_same_owner_and_repo[ssh://git@github.com:22/acme/demo] _
+tests/skills/test_plan_gate.py:778: in test_every_push_url_form_reduces_to_the_same_owner_and_repo
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository acme/demo, this checkout's origin is evil/other
+E     ")
+E   assert (1 == 0)
+_ test_every_push_url_form_reduces_to_the_same_owner_and_repo[https://user:secret@github.com/acme/demo.git] _
+tests/skills/test_plan_gate.py:778: in test_every_push_url_form_reduces_to_the_same_owner_and_repo
+    assert_honoured(with_record(root, store))
+tests/skills/test_plan_gate.py:715: in assert_honoured
+    assert rc == 0 and out["approved_by_record"] is True, (out, err)
+E   AssertionError: ({'status': 'refused', 'base': 'origin/integration', 'packages': [{'id': 'TASK-WF-demo-20261204-000001', 'state': 'to-...-PLAN-RECORD: not honoured: the publish-ok record is for repository acme/demo, this checkout's origin is evil/other
+E     ")
+E   assert (1 == 0)
+_________ test_an_unreadable_pushurl_honours_no_record[/srv/demo.git] __________
+tests/skills/test_plan_gate.py:787: in test_an_unreadable_pushurl_honours_no_record
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '22d794e307a51dd9e2446ee35a7bf47dfdb6575a', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+______ test_an_unreadable_pushurl_honours_no_record[file:///srv/demo.git] ______
+tests/skills/test_plan_gate.py:787: in test_an_unreadable_pushurl_honours_no_record
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '22d794e307a51dd9e2446ee35a7bf47dfdb6575a', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+________ test_an_unreadable_pushurl_honours_no_record[not-a-github-url] ________
+tests/skills/test_plan_gate.py:787: in test_an_unreadable_pushurl_honours_no_record
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '22d794e307a51dd9e2446ee35a7bf47dfdb6575a', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+_________ test_one_unreadable_pushurl_among_several_honours_no_record __________
+tests/skills/test_plan_gate.py:798: in test_one_unreadable_pushurl_among_several_honours_no_record
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '1fae098665ee9274bc550fe55682b04f213d80f8', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+______________ test_a_push_rewrite_to_another_owner_lifts_nothing ______________
+tests/skills/test_plan_gate.py:820: in test_a_push_rewrite_to_another_owner_lifts_nothing
+    reason = assert_lifts_nothing(with_record(root, store))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_plan_gate.py:704: in assert_lifts_nothing
+    assert rc == 1 and out["status"] == "refused", seen
+E   AssertionError: (0, 'ok', True, {'honoured': True, 'issue': 9, 'head': '1fae098665ee9274bc550fe55682b04f213d80f8', 'packages': ['TASK-WF-demo-20261204-000001']})
+E   assert (0 == 1)
+___________ test_the_origin_identity_asks_git_for_every_push_address ___________
+tests/skills/test_plan_gate_record_schema.py:218: in test_the_origin_identity_asks_git_for_every_push_address
+    assert calls == [("remote", "get-url", "--push", "--all", "origin")]
+E   AssertionError: assert [('remote', '...l', 'origin')] == [('remote', '...l', 'origin')]
+E     
+E     At index 0 diff: ('remote', 'get-url', 'origin') != ('remote', 'get-url', '--push', '--all', 'origin')
+E     Use -v to get more diff
+_ test_the_origin_identity_is_one_repository_or_none[https://github.com/acme/demo.git\ngit@github.com:acme/demo.git\n-acme/demo] _
+tests/skills/test_plan_gate_record_schema.py:239: in test_the_origin_identity_is_one_repository_or_none
+    assert rm._origin_repository("unused") == expected
+E   AssertionError: assert None == 'acme/demo'
+E    +  where None = <function _origin_repository at 0x7c338f9be5c0>('unused')
+E    +    where <function _origin_repository at 0x7c338f9be5c0> = rm._origin_repository
+_______ test_1215_the_publish_order_names_the_push_destination_of_origin _______
+tests/skills/test_worker_contract.py:7416: in test_1215_the_publish_order_names_the_push_destination_of_origin
+    assert "get-url --push --all origin" in duty
+E   assert 'get-url --push --all origin' in " After the owner's own chat order to publish a plan package whose review failed, the coordinator runs `superclaude is...h-level guard refuses the verb for a bound worker by a text pattern that is best effort; the grant row is the control."
+________________ test_the_repo_help_names_the_push_destination _________________
+tests/issue_pipeline/test_publish_ok.py:228: in test_the_repo_help_names_the_push_destination
+    assert "the checkout pushes to" in help_text, help_text
+E   AssertionError: Usage: issue-pipeline publish-ok [OPTIONS] Record the owner's order to publish a failed plan, or end it (coordinator only). Prints one closed word: recorded, revoked, or refused:<reason>. The row binds the order to the repository, HEAD and the package ids; the plan gate honours it only while all three match. Options: --issue INTEGER RANGE [x>=1; required] --head TEXT 40 lowercase hex: the head the worker reported. --package TEXT A refused plan package id (repeat for each). --evidence-id TEXT The owner's chat order id. --actor TEXT Actor id. --repo TEXT owner/repo of the issue's repository (the checkout's origin); the gate honours the row only there. --revoke End the issue's row; give no other option. --store PATH The launch-level store; default ~/.claude/state/launch- level. --help Show this message and exit.
+E   assert 'the checkout pushes to' in "Usage: issue-pipeline publish-ok [OPTIONS] Record the owner's order to publish a failed plan, or end it (coordinator ...option. --store PATH The launch-level store; default ~/.claude/state/launch- level. --help Show this message and exit."
+=========================== short test summary info ============================
+FAILED tests/skills/test_plan_gate.py::test_a_different_pushurl_lifts_nothing_for_a_record_of_the_fetch_repository
+FAILED tests/skills/test_plan_gate.py::test_a_record_for_the_push_repository_is_honoured
+FAILED tests/skills/test_plan_gate.py::test_two_pushurls_naming_different_repositories_are_refused
+FAILED tests/skills/test_plan_gate.py::test_every_push_url_form_reduces_to_the_same_owner_and_repo[https://github.com/acme/demo.git]
+FAILED tests/skills/test_plan_gate.py::test_every_push_url_form_reduces_to_the_same_owner_and_repo[https://github.com/acme/demo]
+FAILED tests/skills/test_plan_gate.py::test_every_push_url_form_reduces_to_the_same_owner_and_repo[git@github.com:acme/demo.git]
+FAILED tests/skills/test_plan_gate.py::test_every_push_url_form_reduces_to_the_same_owner_and_repo[ssh://git@github.com/acme/demo.git]
+FAILED tests/skills/test_plan_gate.py::test_every_push_url_form_reduces_to_the_same_owner_and_repo[ssh://git@github.com:22/acme/demo]
+FAILED tests/skills/test_plan_gate.py::test_every_push_url_form_reduces_to_the_same_owner_and_repo[https://user:secret@github.com/acme/demo.git]
+FAILED tests/skills/test_plan_gate.py::test_an_unreadable_pushurl_honours_no_record[/srv/demo.git]
+FAILED tests/skills/test_plan_gate.py::test_an_unreadable_pushurl_honours_no_record[file:///srv/demo.git]
+FAILED tests/skills/test_plan_gate.py::test_an_unreadable_pushurl_honours_no_record[not-a-github-url]
+FAILED tests/skills/test_plan_gate.py::test_one_unreadable_pushurl_among_several_honours_no_record
+FAILED tests/skills/test_plan_gate.py::test_a_push_rewrite_to_another_owner_lifts_nothing
+FAILED tests/skills/test_plan_gate_record_schema.py::test_the_origin_identity_asks_git_for_every_push_address
+FAILED tests/skills/test_plan_gate_record_schema.py::test_the_origin_identity_is_one_repository_or_none[https://github.com/acme/demo.git\ngit@github.com:acme/demo.git\n-acme/demo]
+FAILED tests/skills/test_worker_contract.py::test_1215_the_publish_order_names_the_push_destination_of_origin
+FAILED tests/issue_pipeline/test_publish_ok.py::test_the_repo_help_names_the_push_destination
+======================= 18 failed, 1703 passed in 20.65s =======================
+rc=1

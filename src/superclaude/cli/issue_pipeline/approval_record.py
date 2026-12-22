@@ -485,8 +485,9 @@ def publish_ok_record(
 ) -> dict[str, Any]:
     """Write (or replace) the row of ``issue``: the owner's order for this head and these packages.
 
-    ``repository`` is the canonical ``owner/repo`` of the checkout's origin. The store is global
-    to the machine, so the gate honours the row only in the repository it names.
+    ``repository`` is the canonical ``owner/repo`` the checkout pushes to, as
+    ``git remote get-url --push --all origin`` names it. The store is global to the machine,
+    so the gate honours the row only in the repository it names.
     """
     _need(_HEAD, head, "bad-head")
     if not isinstance(packages, (list, tuple)) or not packages:

@@ -1,0 +1,23 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-022934
++slug: TASK-WF-remediationSourc-20261222-031036
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -35,9 +35,9 @@
+ In `tests/skills/test_worker_contract.py`, near the existing pins at lines 7398-7409, add a test that the Publish order bullet of `src/superclaude/core/WORKER-CONTRACT.md` contains `get-url --push --all origin`. In `tests/issue_pipeline/test_publish_ok.py`, add a test that `publish-ok --help` (squash whitespace first) names the push destination; read the current help output first so the assertion fails for the right reason.
+ 
+ Acceptance criteria:
+-- The new tests exist in the four named test files and each is written to fail for the stated reason before the gate and wording change.
++- The new tests exist in the four named test files and each new test that is not a control named in the pass-before bullet below is written to fail for the stated reason before the gate and wording change.
+ - Running the new tests against the unmodified gate, for example `uv run pytest tests/skills/test_plan_gate.py tests/skills/test_plan_gate_record_schema.py tests/skills/test_worker_contract.py tests/issue_pipeline/test_publish_ok.py -k "pushurl or push_url or push or publish"`, shows the different-pushurl test failing because the gate exits 0 with `approved_by_record` true; the failing output is saved to ./artifacts/t1-red.log and the log names the failing test ids.
+-- Tests that are expected to pass before and after (the two-forms-of-one-repository cases and the insteadOf alias case) are marked as such in their docstring.
++- Tests that are expected to pass before and after (for the gate tests, the two pushurls in ssh and https form of acme/demo, an https fetch address with an ssh push address of the same repository, and the insteadOf alias; for the schema tests, empty output, blank lines and two different repositories, which all give None) are marked as such in their docstring.
+ - No file other than the four test files and ./artifacts/t1-red.log changes.
+ - Start state: none, launch path unchanged: tests/skills/test_plan_gate.py:604
+ 
