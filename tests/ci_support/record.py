@@ -290,9 +290,13 @@ class Recorder:
             "worker": self.worker or "main",
             "items": items,
         }
-        (self.folder / name).write_text(
-            json.dumps(body, indent=1, sort_keys=True) + "\n", encoding="utf-8"
-        )
+        # Never replace the timing file of an earlier run in a reused folder: the refused second run
+        # (RecordExistsError) holds no items, and an empty file would turn the first run's tests into not-run.
+        try:
+            with open(self.folder / name, "x", encoding="utf-8") as handle:
+                handle.write(json.dumps(body, indent=1, sort_keys=True) + "\n")
+        except FileExistsError:
+            pass
 
 
 # ----- readers -----

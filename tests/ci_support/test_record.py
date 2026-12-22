@@ -260,10 +260,25 @@ def test_a_second_run_into_the_same_folder_fails_and_keeps_the_first_record(
     folder = tmp_path / "twice"
     _run(tree, folder)
     first = (folder / record.RECORD_NAME).read_bytes()
+    first_timing = (folder / "timing-main.json").read_bytes()
+    first_outcomes = record.merged_outcomes(folder)
     result = _run(tree, folder, "-k", "a1")
     assert result.ret != 0
     assert "RecordExistsError" in result.stdout.str() + result.stderr.str()
     assert (folder / record.RECORD_NAME).read_bytes() == first
+    # the refused run holds no items: it must not replace the timing file the first run saved
+    assert (folder / "timing-main.json").read_bytes() == first_timing
+    assert record.merged_outcomes(folder) == first_outcomes
+
+
+def test_a_worker_other_than_gw0_keeps_the_timing_file_of_an_earlier_run(
+    tree, tmp_path
+):
+    folder = tmp_path / "gw1-twice"
+    _run(tree, folder, "--rec-worker", "gw1")
+    first_timing = (folder / "timing-gw1.json").read_bytes()
+    _run(tree, folder, "-k", "a1", "--rec-worker", "gw1")
+    assert (folder / "timing-gw1.json").read_bytes() == first_timing
 
 
 def test_the_xdist_controller_writes_no_file_at_all(tmp_path):
