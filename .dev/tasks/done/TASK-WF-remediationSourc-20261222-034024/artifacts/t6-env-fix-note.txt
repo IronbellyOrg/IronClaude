@@ -1,0 +1,1 @@
+note: make test (t6-make-test.log) ended 18 failed, 11 errors, all environment: unsynced mirror and three scripts at mode 700. Fixed with make sync-dev and chmod 755 on two script files git records as 755. Rerun of the failing groups: see .dev/issues/563/rerun-failures-2.txt

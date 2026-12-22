@@ -1,0 +1,9 @@
+uv run --extra dev mypy src/superclaude/cli/reflect/runner.py tests/cli/reflect/test_promote_plumbing.py tests/cli/reflect/test_preview_matches_process.py
+src/superclaude/cli/reflect/runner.py:29: error: Library stubs not installed for "yaml"  [import-untyped]
+src/superclaude/cli/reflect/runner.py:29: note: Hint: "python3 -m pip install types-PyYAML"
+src/superclaude/cli/reflect/runner.py:29: note: (or run "mypy --install-types" to install all missing stub packages)
+src/superclaude/cli/reflect/runner.py:29: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+tests/cli/reflect/test_promote_plumbing.py:21: error: Argument 2 to "resolve_config" has incompatible type "**dict[str, str]"; expected "int | None"  [arg-type]
+tests/cli/reflect/test_promote_plumbing.py:21: error: Argument 2 to "resolve_config" has incompatible type "**dict[str, str]"; expected "bool"  [arg-type]
+tests/cli/reflect/test_promote_plumbing.py:21: error: Argument 2 to "resolve_config" has incompatible type "**dict[str, str]"; expected "int"  [arg-type]
+Found 4 errors in 2 files (checked 3 source files)

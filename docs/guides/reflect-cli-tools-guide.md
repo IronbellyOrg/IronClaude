@@ -133,7 +133,7 @@ The exact option set and defaults below are read from
   reachability & oracle-admissibility gate (UC-2). **Default: `--reachability`.** Pass
   `--no-reachability` for a telemetry-only skip.
 - `--depth standard|deep` — reflect depth passthrough (POST never runs quick).
-  **Default: `standard`.** Callers force Tier 2 with `--depth deep`.
+  **Default: `standard`.** Both values take the Tier-2 ensemble route.
 - `--transport openai_compat|stub` — Tier-2 reviewer transport.
   **Default: `openai_compat`.** Use `stub` for deterministic, credit-free CI.
 - `--reviewers N` — Tier-2 reviewer slots. **Default: `3`.** Values 2-4 are
@@ -161,10 +161,15 @@ The exact option set and defaults below are read from
 - `--tmux` — run inside a detached tmux window so you can watch the run live.
 - `--resume` — skip the launch when the prior `reflect_post` is a `pass` on the
   current HEAD (clean-HEAD short-circuit).
-- `--dry-run` — derive + preflight + construct the command, but do **not** launch
-  the subprocess or edit the task file.
-- `--print-command` — print the composed `claude` argv + prompt and exit without
-  launching.
+- `--dry-run` — derive + preflight + print the plan of the route that would run
+  (same text as `--print-command`), but do **not** launch the subprocess or edit
+  the task file.
+- `--print-command` — print the plan of the route that would run and exit without
+  launching. For `--depth standard|deep` (every CLI run) that is the Tier-2
+  reviewer brief plus the conditional scorer: its `claude` argv and its
+  `/sc:adversarial` stdin, with symbolic reviewer paths. The Tier-1
+  `/sc:reflect --mode post` prompt is printed only on the legacy route, which
+  tests reach by replacing the process class.
 - `--output <dir>` — pinned output directory.
   **Default: `<task-dir>/reflect/post/<short-sha>/`** (the short SHA is `HEAD[:12]`,
   the 12-char prefix of the resolved HEAD). It must **not** resolve under
@@ -238,7 +243,7 @@ superclaude reflect run path/to/phase-3-tasklist.md \
 # Watch a run live in a detached tmux window
 superclaude reflect run path/to/TASK.md --tmux
 
-# Preview the composed claude argv + prompt without launching anything
+# Preview the route that would run (reviewer brief + conditional scorer argv and stdin) without launching anything
 superclaude reflect run path/to/TASK.md --depth deep --print-command
 
 # Cap the fix loop at a single apply→verify cycle
@@ -484,8 +489,8 @@ The engine is fail-closed by construction. The following invariants always hold.
   garbage `.reflect-exitcode` sentinel is treated as `blocked` (exit 2), never
   success.
 - **No-launch paths leave no artifacts.** `--dry-run` and `--print-command`
-  construct the command and exit without launching the subprocess, editing the
-  task file, or writing the exit sentinel.
+  print the preview and exit without launching the subprocess, editing the
+  task file, creating the output directory, or writing the exit sentinel.
 
 ---
 
@@ -507,7 +512,7 @@ superclaude reflect run <task.md> --fix --max-fix-iterations 1
 # Watch a run live in a detached tmux window
 superclaude reflect run <task.md> --tmux
 
-# Preview the composed claude argv + prompt without launching
+# Preview the route that would run (reviewer brief + conditional scorer) without launching
 superclaude reflect run <task.md> --print-command
 
 # Derive + preflight only, no launch, no file edit
