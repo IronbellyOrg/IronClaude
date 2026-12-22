@@ -1,0 +1,6 @@
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 128 items / 127 deselected / 1 selected
+
+tests/paid/test_harness.py .                                             [100%]
+
+====================== 1 passed, 127 deselected in 1.61s =======================

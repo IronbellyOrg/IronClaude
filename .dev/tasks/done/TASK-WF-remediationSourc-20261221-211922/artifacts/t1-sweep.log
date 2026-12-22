@@ -1,0 +1,6 @@
+tests/sweep/test_trim_tracked.py ........                                [ 96%]
+tests/sweep/test_trim_tracked_real_git.py .                              [ 96%]
+tests/sweep/test_watch_contract.py ..................................... [ 98%]
+.................                                                        [100%]
+
+============================ 1441 passed in 13.70s =============================

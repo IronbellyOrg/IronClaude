@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1451
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 139 items / 118 deselected / 21 selected
+
+tests/sweep/test_asks.py .F...............F...                           [100%]
+
+=================================== FAILURES ===================================
+_________________ test_same_path_matching_work_grows_linearly __________________
+tests/sweep/test_asks.py:1554: in test_same_path_matching_work_grows_linearly
+    assert reads_200 <= 2.5 * reads_100
+E   assert 40200 <= (2.5 * 10100)
+______________ test_the_open_ids_of_a_key_are_added_to_drop_once _______________
+tests/sweep/test_asks.py:1782: in test_the_open_ids_of_a_key_are_added_to_drop_once
+    assert reads_200 <= 2.5 * reads_100
+E   assert 40200 <= (2.5 * 10100)
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_same_path_matching_work_grows_linearly
+FAILED tests/sweep/test_asks.py::test_the_open_ids_of_a_key_are_added_to_drop_once
+================= 2 failed, 19 passed, 118 deselected in 1.93s =================
+RESTORED ok

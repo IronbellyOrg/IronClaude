@@ -569,41 +569,57 @@ def _dedupe_announcements(
     A file ask no ask names gets ``unannounced``."""
     drop: set[str] = set()
     kept_files: list[AskEvidence] = []
-    # Each announcement is parsed once and indexed by the file path its Evidence line names, so a file
-    # ask meets only the announcements that name its path, and a person's reply is a binary search.
+    # Each announcement is parsed once and filed under (the file path its Evidence line names, its
+    # exchange), then under its normalised block, so a file ask reads one slot instead of meeting every
+    # announcement of its path. The exchange of a record at position k is the number of a person's
+    # replies at or before k. Every announcement and file ask comes from an assistant record (lines 104,
+    # 369 and 496) while a person's reply is a user record (line 85), so the strict ``_any_between(humans,
+    # lo, hi)`` is false exactly when the two exchange numbers are equal.
     humans = [k for k, r in enumerate(records) if _is_human_reply(r)]
-    by_path: dict[str, list[tuple[AskEvidence, str, bool]]] = {}
+    # slots[(path, exchange)][block] = [an answered announcement has this block, open announcement ids]
+    slots: dict[tuple[str, int], dict[str, list]] = {}
     for answered, group in ((False, asks), (True, answered_dispatch)):
         for c in group:
             if c.kind not in ("marker", "dispatch"):
                 continue
+            n = index.get(c.record_uuid)
+            if n is None:
+                continue
+            exchange = bisect_right(humans, n)
             block = _norm_block(_strip_marker(c.question))
             named_paths = {
                 _norm_path(token) for token in ask_format.parse(c.question)["evidence"]
             }
             for named_path in named_paths:
-                by_path.setdefault(named_path, []).append((c, block, answered))
+                entry = slots.setdefault((named_path, exchange), {}).setdefault(
+                    block, [False, []]
+                )
+                if answered:
+                    entry[0] = True
+                else:
+                    entry[1].append(c.ask_id)
     for f in files:
-        path = f.source_path or ""
-        named = False
-        removed = False
-        f_block = _norm_block(_strip_marker(f.question))
         m = index.get(f.record_uuid)
-        for c, block, answered in by_path.get(_norm_path(path), []):
-            n = index.get(c.record_uuid)
-            if m is None or n is None or _any_between(humans, min(m, n), max(m, n)):
-                continue
-            named = True
-            if block != f_block:
-                continue
-            if answered:
-                removed = True
-            else:
-                drop.add(c.ask_id)
+        slot = (
+            None
+            if m is None
+            else slots.get((_norm_path(f.source_path or ""), bisect_right(humans, m)))
+        )
+        equal = (
+            None if slot is None else slot.get(_norm_block(_strip_marker(f.question)))
+        )
+        removed = False
+        if equal is not None:
+            removed = equal[0]
+            # Consume once: a second equal file ask of the same key still sees the answered flag.
+            drop.update(equal[1])
+            equal[1].clear()
         if removed:
             continue
         kept_files.append(
-            f if named else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
+            f
+            if slot is not None
+            else replace(f, quality=_merge_ids(f.quality, ("unannounced",)))
         )
     return [a for a in asks if a.ask_id not in drop] + kept_files
 
