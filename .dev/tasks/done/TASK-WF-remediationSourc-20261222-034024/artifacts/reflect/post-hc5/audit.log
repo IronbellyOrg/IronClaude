@@ -1,0 +1,17 @@
+{wave: 0, step: 0.1, timestamp: 2026-12-22T06:36:46Z, outcome: ok, evidence_ref: null}   # mode=post (explicit --mode post), --no-promote
+{wave: 0, step: 0.2, timestamp: 2026-12-22T06:36:46Z, outcome: ok, evidence_ref: null}   # spec, tasklist, task-log and diff base 58fbb420107072613b3b9f877b6e354626cb651f resolved
+{wave: 0, step: 0.4, timestamp: 2026-12-22T06:36:46Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash a26e526a..., 55 files; output root excluded
+{wave: 0, step: 0.5, timestamp: 2026-12-22T06:36:46Z, outcome: skip, evidence_ref: null}   # Tier 1 pinned by the calling session; alias routing not needed
+{wave: 1, step: 4a, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: warn, evidence_ref: raw-reuse-audit.md}   # reuse_sweep_invoked, candidates_scanned=4, neighbours_found=9, max_overlap=0.55, grep floor only
+{wave: 1, step: "4b'", timestamp: between-06:36:46Z-and-06:43:01Z, outcome: skip, evidence_ref: null}   # no runtime-surface symbol in the diff; runtime_surface_requirements=[]
+{wave: 1, step: 5, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: ok, evidence_ref: verify-logs/step5-ruff.out}
+{wave: 1, step: 5.5, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: ok, evidence_ref: verify-logs/step55-pytest.out}   # 421 passed
+{wave: 1, step: 5.6, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: skip, evidence_ref: null}   # no-side-effect-requirements
+{wave: 1, step: 1B.3, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: ok, evidence_ref: REPORT.md}   # interaction_effects_scanned: true, no uncited interaction
+{wave: 1, step: 1C, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: ok, evidence_ref: t1-card.md}   # inline card by the orchestrator (hypothesis_source: orchestrator-inline)
+{wave: 1, step: 1D, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: ok, evidence_ref: raw-calibrate-t1.md}   # confidence-calibrator: 0.74 (self-reported 0.92)
+{wave: 2, step: gate, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: warn, evidence_ref: null}   # rule 4 would escalate (S_domains=3); --tier 1 pin by caller, WARN, C<0.85 no-escalate WARN
+{wave: 5, step: 5.0, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: skip, evidence_ref: null}   # no Tier 2, no adversarial merge
+{wave: 5, step: validator, timestamp: between-06:36:46Z-and-06:43:01Z, outcome: warn, evidence_ref: raw-evidence-validator.md}   # 43 citations, 2 dropped -> status partial
+{wave: 5, step: drift, timestamp: 2026-12-22T06:43:01Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # input_tree_sha256 unchanged
+{wave: 7, step: 7.1, timestamp: 2026-12-22T06:43:01Z, outcome: skip, evidence_ref: null}   # --no-promote (user-flag)

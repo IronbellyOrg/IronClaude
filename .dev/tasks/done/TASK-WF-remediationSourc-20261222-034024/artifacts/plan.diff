@@ -1,0 +1,41 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261222-033356
++slug: TASK-WF-remediationSourc-20261222-034024
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-22"
+@@ -17,6 +17,7 @@
+ ## Constraints
+ 
+ - Production edits are confined to `src/superclaude/cli/reflect/runner.py`; `src/superclaude/cli/reflect/ensemble.py`, `fallback.py`, `models.py`, `contract.py`, `commands.py` and `src/superclaude/cli/pipeline/process.py` are not edited.
++- Outside the plan's own `./artifacts/` folder, the whole change touches only these five files: `src/superclaude/cli/reflect/runner.py`, `tests/cli/reflect/test_preview_matches_process.py`, `tests/cli/reflect/test_promote_plumbing.py`, `docs/guides/reflect-cli-tools-guide.md` and `docs/testing/release/G03-review-reflect.md`; every other file is read as evidence and not changed.
+ - The preview never constructs `ClaudeProcess`, never creates the output directory, never calls `_child_env()`, `create_review_snapshot`, a transport factory or `run_tier2_ensemble`, and reads no environment variable (FR-12).
+ - The routing rule stays exactly as before: the ensemble route is taken only when the depth is `standard` or `deep` and `ClaudeProcess` is the genuine production primitive `_ProductionClaudeProcess`; the global `ClaudeProcess` is read at call time.
+ - `ReflectRunner._build_prompt()` and `ReflectRunner._claude_argv_preview()` stay byte-identical; code in `runner.py` must not contain the substrings `subagent`, `Task(`, `import anthropic`, `from anthropic` or `Popen(`, must not import `subprocess`, and must keep containing `ClaudeProcess`, `_apply_remediation` and `/sc:implement ` (`tests/cli/reflect/test_no_nesting_guard.py`).
+@@ -86,7 +87,7 @@
+ - `tests/cli/reflect/test_promote_plumbing.py` imports `patch` once at the top of the module and the three named tests use `patch("superclaude.cli.reflect.runner.ClaudeProcess")` and assert it is not called; their original assertions are unchanged.
+ - `uv run pytest tests/cli/reflect -q -p no:cacheprovider` passes with no failure, and the output is saved to `./artifacts/t4-reflect-suite.log` (first line: the command).
+ - `make lint` (the repository lint command named in the Makefile) reports no new error in the changed files.
+-- The same mypy command as the Task 1 baseline plus `tests/cli/reflect/test_preview_matches_process.py` is saved to `./artifacts/t4-mypy.log` (first line: the command; it ends with mypy's own result line); after removing line numbers and the summary line, every error in it also appears in `./artifacts/t1-mypy-baseline.log` and no error names the new test module.
++- The same mypy command as the Task 1 baseline plus `tests/cli/reflect/test_preview_matches_process.py` is saved to `./artifacts/t4-mypy.log` (first line: the command; it ends with mypy's own result line); after removing line numbers and the summary line, no normalised error line occurs more often in it than in `./artifacts/t1-mypy-baseline.log` (counts compared per line) and no error names the new test module.
+ 
+ ## Phase 4: Documentation
+ 
+@@ -105,10 +106,10 @@
+ 
+ Depends on: Task 3
+ 
+-In `docs/testing/release/G03-review-reflect.md` update the `reflect run ... --dry-run --base HEAD` step (line 129) and its expected result (lines 133 to 135), which currently say the first printed line starts with `claude ` and the second starts `/sc:reflect --mode post --diff HEAD --tasklist `. After Task 3 the printed preview starts with the line `Tier 2 ensemble route (preview only: nothing is launched and no output directory is created)`, then the `depth=... transport=... reviewers=...` line, then the `[1/2] REVIEWERS` section with the reviewer brief and the `[2/2] SCORER` section; adjust the command's line selection (the existing `cut -c1-70`) so that the documented output stays short, and rewrite the expected result to describe what the command now prints, keeping the last sentence that `ls -A` shows `.git`, `TASK.md` and `app.txt` only because a dry run launches nothing and writes nothing. Run the step's commands in a scratch directory (`mktemp -d`) to capture the real output.
++In `docs/testing/release/G03-review-reflect.md` update the `reflect run ... --dry-run --base HEAD` step (line 129) and its expected result (lines 133 to 135), which currently say the first printed line starts with `claude ` and the second starts `/sc:reflect --mode post --diff HEAD --tasklist `. After Task 3 the printed preview starts with the line `Tier 2 ensemble route (preview only: nothing is launched and no output directory is created)`, then the `depth=... transport=... reviewers=...` line, then the `[1/2] REVIEWERS` section with the reviewer brief and the `[2/2] SCORER` section; adjust the command's line selection (the existing `cut -c1-70`) so that the documented output stays short, and rewrite the expected result to describe what the command now prints, keeping the last sentence that `ls -A` shows `.git`, `TASK.md` and `app.txt` only because a dry run launches nothing and writes nothing. Run the step's commands in a scratch directory (`mktemp -d`) to capture the real output, with `<repository root>/.venv/bin` first on `PATH` so that `superclaude` is this checkout's copy and not another installed one.
+ 
+ Acceptance criteria:
+-- The documented expected result matches the output of running the updated step 129 in a scratch directory, saved to `./artifacts/t6-g03-dryrun.log` (first line: the exact command run), including `dry-run exit=0` and an `ls -A` listing of `.git`, `TASK.md` and `app.txt` only.
++- The documented expected result matches the output of running the updated step 129 in a scratch directory, saved to `./artifacts/t6-g03-dryrun.log` (first line: the exact command run; second line: the output of `command -v superclaude`, which must be `<repository root>/.venv/bin/superclaude`), whose first printed preview line starts with `Tier 2 ensemble route`, including `dry-run exit=0` and an `ls -A` listing of `.git`, `TASK.md` and `app.txt` only.
+ - `uv run pytest tests/skills/test_release_testing_step_files.py -q -p no:cacheprovider` passes (it pins only G03 Step 6, so the edit must not touch that step).
+ - The repository test command named in the Makefile (`make test`) passes, or every failure that remains is shown to fail identically on a clean copy of `origin/integration`.
+ - Only `docs/testing/release/G03-review-reflect.md` is changed by this task.

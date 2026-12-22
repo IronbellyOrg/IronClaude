@@ -33,7 +33,14 @@ from superclaude.cli.pipeline.process import ClaudeProcess as _ProductionClaudeP
 
 from .config import create_review_snapshot, teardown_review_snapshot
 from .contract import classify_fix, derive_verdict, parse_contract
-from .ensemble import run_tier2_ensemble
+from .ensemble import (
+    ADVERSARIAL_SUBRUN_DIR,
+    REFLECT_REVIEW_LENS,
+    SWARM_SUBRUN_DIR,
+    build_adversarial_prompt,
+    build_worker_prompt,
+    run_tier2_ensemble,
+)
 from .models import ReflectConfig, ReflectResult, Verdict
 
 # The three model-class aliases reflect resolves at Wave 0 for Tier-2 topology.
@@ -64,6 +71,10 @@ _UNCHECKED_ITEM_RE = re.compile(r"^\s*- \[ \]", re.MULTILINE)
 _FENCED_CODE_RE = re.compile(
     r"^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$", re.MULTILINE | re.DOTALL
 )
+
+# Depths whose audit runs as the Tier-2 reviewer ensemble. ``resolve_config`` floors
+# ``quick`` to ``standard``, so every CLI run falls in this set.
+_TIER2_DEPTHS = frozenset({"standard", "deep"})
 
 
 class _IndentDumper(yaml.SafeDumper):
@@ -506,7 +517,92 @@ class ReflectRunner:
             argv += f" --model {config.model}"
         return argv
 
+    def _preview_text(self) -> str:
+        """Render what ``--print-command`` / ``--dry-run`` print for the route that runs.
+
+        Launch-free (FR-12): it builds text only. It never constructs a process,
+        creates the output directory, reads the environment or builds a transport.
+        On the legacy route the text is the argv line plus the ``/sc:reflect`` prompt.
+        On the ensemble route it is the reviewer brief (sent through the transport)
+        and the conditional scorer (``claude`` argv plus ``/sc:adversarial`` stdin);
+        the reviewer paths in the scorer stdin are symbolic because the real files
+        do not exist yet.
+        """
+        config = self.config
+        argv = self._claude_argv_preview()
+        if not self._uses_ensemble_route():
+            return argv + "\n" + self._build_prompt()
+
+        if config.tier2_fallback_enabled:
+            fallback = f"on (ladder {' -> '.join(config.tier2_fallback_ladder)})"
+        else:
+            fallback = "off"
+        isolate = "on" if config.isolate_reviewers else "off"
+        # Settings that reach neither a reviewer brief nor the scorer stdin here.
+        unused = []
+        if config.spec_path is not None:
+            unused.append("spec_path")
+        if config.executor_model:
+            unused.append("executor_model")
+        if not config.reachability:
+            unused.append("--no-reachability")
+        if config.fix:
+            unused.append("--fix")
+
+        swarm_dir = config.output_dir / SWARM_SUBRUN_DIR
+        symbolic_paths = [
+            f"{swarm_dir}/{REFLECT_REVIEW_LENS}-{i:02d}-<model>.final.md"
+            for i in range(max(config.reviewers, 2))
+        ]
+        scorer_stdin = build_adversarial_prompt(
+            symbolic_paths, config.output_dir / ADVERSARIAL_SUBRUN_DIR
+        )
+
+        lines = [
+            "Tier 2 ensemble route (preview only: nothing is launched and no "
+            "output directory is created)",
+            f"depth={config.depth} transport={config.transport} "
+            f"reviewers={config.reviewers} fallback={fallback} "
+            f"isolate_reviewers={isolate}",
+        ]
+        if unused:
+            lines.append(
+                "Set but carried by no reviewer or scorer prompt on this route: "
+                + ", ".join(unused)
+            )
+        lines += [
+            "",
+            "[1/2] REVIEWERS - sent through the transport (not through claude); "
+            "the same brief goes to every reviewer slot and to every fallback "
+            "reviewer",
+            "--- reviewer brief ---",
+            build_worker_prompt(config),
+            "--- end reviewer brief ---",
+            "",
+            "[2/2] SCORER (conditional: runs only when at least 2 reviewers "
+            "succeed; with reviewers=1 that needs fallback reviewers to succeed "
+            "after a primary failure)",
+            f"argv: {argv}",
+            f"stdin: {scorer_stdin}",
+            "note: the reviewer paths above are symbolic (an upper bound); the "
+            f"real files are {swarm_dir}/{REFLECT_REVIEW_LENS}-00-<model>.final.md "
+            f"and, for fallback reviewers, under {swarm_dir}/fallback-<slot>/",
+        ]
+        return "\n".join(lines)
+
     # -- orchestration ----------------------------------------------------
+
+    def _uses_ensemble_route(self) -> bool:
+        """True when the audit takes the Tier-2 ensemble route (spec section 9).
+
+        The route needs a Tier-2 depth AND the genuine production ``ClaudeProcess``;
+        a test double that replaced the global keeps the Tier-1 launch path. The
+        global is read here, at call time, so a patched ``runner.ClaudeProcess`` is
+        seen. The launch and the dry-run preview both ask this one question.
+        """
+        return self.config.depth in _TIER2_DEPTHS and (
+            ClaudeProcess is _ProductionClaudeProcess
+        )
 
     def _audit_once(self) -> ReflectResult:
         """Launch one reflect audit, parse the pinned contract, derive verdict.
@@ -533,9 +629,9 @@ class ReflectRunner:
         expected_tier" paraphrase where they disagree.
         """
         config = self.config
-        expected_tier = 2 if config.depth in {"standard", "deep"} else 1
+        expected_tier = 2 if config.depth in _TIER2_DEPTHS else 1
         config.output_dir.mkdir(parents=True, exist_ok=True)
-        if expected_tier == 2 and ClaudeProcess is _ProductionClaudeProcess:
+        if self._uses_ensemble_route():
             # FR-RH2.2: the ensemble builds the reflect-review lens brief per
             # worker from `config`; the `/sc:reflect` slash command is a
             # Claude-Code artifact, not a proxy-worker prompt, so it is NOT passed.
@@ -641,14 +737,11 @@ class ReflectRunner:
         # (1) Preflight (no ClaudeProcess construction -- FR-12 safe).
         blocker = preflight(config)
 
-        # (2) Build the slash prompt.
-        prompt = self._build_prompt()
-
-        # (3) Dry-run / print-command: print and return WITHOUT launching.
-        #     ClaudeProcess is never constructed in this path (FR-12).
+        # (2) Dry-run / print-command: print the plan of the route that would run
+        #     and return WITHOUT launching. ClaudeProcess is never constructed in
+        #     this path (FR-12).
         if config.print_command or config.dry_run:
-            print(self._claude_argv_preview())
-            print(prompt)
+            print(self._preview_text())
             return ReflectResult(
                 verdict=Verdict.PASS,
                 status=None,
