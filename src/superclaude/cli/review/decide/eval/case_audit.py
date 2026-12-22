@@ -378,11 +378,25 @@ def _eligible_before(out_root: Path, audited: int) -> int:
 
 def _file_of(rel: str, case_ids: set[str]) -> bool:
     """Whether `rel` (like `keys/c01.key.json` or `excerpts/c01/x01.txt`) is a file of one of
-    `case_ids`: the files `drop_case` moves away, the only removals a run may make."""
+    `case_ids`: exactly the files `drop_case` moves away (`requests/<id>.json`,
+    `cases/<id>.public.json`, `keys/<id>.*` and everything under `excerpts/<id>/`), the only
+    removals a run may make."""
     parts = rel.split("/")
-    if len(parts) < 2 or parts[0] not in freeze.AUDITED_DIRS:
+    if len(parts) < 2:
         return False
-    return parts[1].split(".")[0] in case_ids
+    group, name = parts[0], parts[1]
+    if group == leak.EXCERPTS_DIRNAME:
+        return len(parts) >= 3 and name in case_ids
+    if len(parts) != 2:
+        return False
+    return any(
+        (group == "requests" and name == f"{c}.json")
+        or (group == leak.CASES_DIRNAME and name == f"{c}.public.json")
+        or (
+            group == freeze.AUDITED_DIRS[-1] and name.startswith(f"{c}.")
+        )  # the key folder
+        for c in case_ids
+    )
 
 
 def _write_record(

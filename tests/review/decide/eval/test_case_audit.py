@@ -769,6 +769,35 @@ def test_a_file_removed_while_the_readers_run_leaves_the_record_incomplete(env):
     assert removed and env.record()["complete"] is False
 
 
+def test_the_removals_a_drop_may_make_are_exactly_what_drop_case_moves():
+    """`_file_of` must not accept a file `drop_case` leaves in place (a missing
+    `requests/c01.notes` is a real removal), and must accept each file it moves."""
+    ids = {"c01"}
+    moved = [
+        "requests/c01.json",
+        "cases/c01.public.json",
+        "keys/c01.key.json",
+        "keys/c01.build.json",
+        "excerpts/c01/x01.txt",
+        "excerpts/c01/sub/x02.txt",
+    ]
+    kept = [
+        "requests/c01.notes",
+        "requests/c01.json.bak",
+        "cases/c01.notes",
+        "cases/c01.json",
+        "cases/c01.public.json.bak",
+        "excerpts/c01",  # the folder name alone is no file
+        "excerpts/c02/x01.txt",
+        "requests/c02.json",
+        "keys/c010.key.json",
+        "keys/c01",
+        "requests/c01.json/extra",
+    ]
+    assert all(case_audit._file_of(rel, ids) for rel in moved)
+    assert not any(case_audit._file_of(rel, ids) for rel in kept)
+
+
 def test_a_run_stopped_between_calls_finishes_only_the_calls_that_were_not_done(env):
     env.build()
     started = []

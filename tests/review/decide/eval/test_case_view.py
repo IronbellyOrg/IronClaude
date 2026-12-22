@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import fcntl
 import io
 import json
 import os
@@ -42,6 +43,11 @@ T1B, T3 = base.T1B, base.T3
 # ---------------------------------------------------------------- the helper alone
 
 
+def names(folder):
+    """What is in a study folder, without the lock file a view leaves behind (as a run does)."""
+    return sorted(p.name for p in folder.iterdir() if p.name != "supervisor.lock")
+
+
 @pytest.fixture
 def folders(tmp_path):
     private = tmp_path / "study"
@@ -56,9 +62,38 @@ def folders(tmp_path):
 def test_no_case_dir_means_no_link(tmp_path):
     (tmp_path / "study").mkdir()
     with cv.case_view(tmp_path / "study", tmp_path / "study"):
-        assert sorted(p.name for p in (tmp_path / "study").iterdir()) == []
+        assert names(tmp_path / "study") == []
     with cv.case_view(tmp_path / "study", tmp_path / "x" / ".." / "study"):
-        assert sorted(p.name for p in (tmp_path / "study").iterdir()) == []
+        assert names(tmp_path / "study") == []
+
+
+def test_two_overlapping_views_cannot_remove_each_others_links(folders):
+    """The second view exits with E-LOCKED and leaves the first one's links alone; once the
+    first has finished, a new view can start."""
+    private, case_root = folders
+    with cv.case_view(private, case_root):
+        with pytest.raises(runner_env.SupervisorLocked) as exc:
+            with cv.case_view(private, case_root):
+                pytest.fail("the second view must not start")  # pragma: no cover
+        assert exc.value.code == "E-LOCKED"
+        assert (private / "cases").is_symlink() and (private / "keys").is_symlink()
+    assert not (private / "cases").exists() and not (private / "keys").exists()
+    with cv.case_view(private, case_root):
+        assert (private / "cases").is_symlink()
+
+
+def test_a_running_supervisor_blocks_a_view(folders):
+    """A `run` holds the same study lock, so a score does not link folders under it."""
+    private, case_root = folders
+    fd = os.open(private / "supervisor.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)  # what Supervisor.acquire does
+        with pytest.raises(runner_env.SupervisorLocked):
+            with cv.case_view(private, case_root):
+                pytest.fail("the view must not start")  # pragma: no cover
+        assert not (private / "cases").exists()  # nothing was linked
+    finally:
+        os.close(fd)
 
 
 def test_the_links_exist_only_inside_the_block(folders):
@@ -68,7 +103,7 @@ def test_the_links_exist_only_inside_the_block(folders):
             assert (private / name).is_symlink()
             assert os.readlink(private / name) == str(case_root / name)
             assert (private / name / f"{name}.txt").read_text() == "x"
-    assert sorted(p.name for p in private.iterdir()) == []
+    assert names(private) == []
     assert (case_root / "cases" / "cases.txt").is_file()  # the target is untouched
     assert (case_root / "keys" / "keys.txt").is_file()
 
@@ -78,7 +113,7 @@ def test_an_error_inside_the_block_still_removes_the_links(folders):
     with pytest.raises(SystemExit):
         with cv.case_view(private, case_root):
             sys.exit(1)
-    assert list(private.iterdir()) == []
+    assert names(private) == []
 
 
 def test_a_leftover_own_link_is_reused_and_removed(folders):
@@ -86,7 +121,7 @@ def test_a_leftover_own_link_is_reused_and_removed(folders):
     os.symlink(case_root / "cases", private / "cases", target_is_directory=True)
     with cv.case_view(private, case_root):
         assert (private / "cases").is_symlink() and (private / "keys").is_symlink()
-    assert list(private.iterdir()) == []
+    assert names(private) == []
 
 
 @pytest.mark.parametrize(
@@ -107,13 +142,13 @@ def test_any_other_entry_is_refused_and_nothing_is_deleted(folders, tmp_path, ki
         os.symlink(tmp_path / "elsewhere", mine, target_is_directory=True)
     else:
         os.symlink(tmp_path / "nowhere", mine)
-    before = sorted(p.name for p in private.iterdir())
+    before = names(private)
     with pytest.raises(runner_env.RunnerError) as exc:
         with cv.case_view(private, case_root):
             raise AssertionError("the block must not run")
     assert exc.value.code == "E-CASE-VIEW" and "keys" in str(exc.value)
     assert "move it away" in str(exc.value)
-    assert sorted(p.name for p in private.iterdir()) == before  # no `cases` link either
+    assert names(private) == before  # no `cases` link either
     assert os.path.lexists(mine)
     if kind == "folder":
         assert (mine / "k.key.json").is_file()
@@ -127,7 +162,7 @@ def test_a_case_root_without_the_folders_is_refused(folders, missing):
         with cv.case_view(private, case_root):
             raise AssertionError("the block must not run")
     assert exc.value.code == "E-CASE-VIEW" and missing in str(exc.value)
-    assert list(private.iterdir()) == []
+    assert names(private) == []
 
 
 def test_a_failure_on_the_second_link_removes_the_first(folders, monkeypatch):
@@ -145,7 +180,7 @@ def test_a_failure_on_the_second_link_removes_the_first(folders, monkeypatch):
     with pytest.raises(OSError):
         with cv.case_view(private, case_root):
             raise AssertionError("the block must not run")
-    assert seen == ["cases", "keys"] and list(private.iterdir()) == []
+    assert seen == ["cases", "keys"] and names(private) == []
 
 
 def test_only_a_link_that_is_still_ours_is_removed(folders):

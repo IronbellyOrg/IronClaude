@@ -16,6 +16,9 @@ Rules, in order:
 - Any other entry at those names (folder, file or another link) is refused with `E-CASE-VIEW`:
   the scorer would otherwise read files that the freeze never hashed. Nothing is deleted.
 - Each link is made inside the `try`, so a failure on the second one removes the first.
+- The study lock (`supervisor.lock`) is held from before the first link to after the last
+  unlink, so two overlapping score commands (or a score and a run) cannot remove each other's
+  links: the second exits 1 with `E-LOCKED` and changes nothing.
 - At the end only a link that still points at the expected folder is unlinked; never a folder
   and never the target.
 
@@ -24,13 +27,15 @@ This module opens no key file. It is not registered in `cases.KEY_OPENERS`.
 
 from __future__ import annotations
 
+import fcntl
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from superclaude.cli.review.decide.eval import cases, leak
-from superclaude.cli.review.decide.eval.runner_env import RunnerError
+from superclaude.cli.review.decide.eval.runner_env import RunnerError, SupervisorLocked
+from superclaude.cli.review.decide.eval.runner_supervisor import LOCK_FILE
 
 CODE = "E-CASE-VIEW"
 # Built from the registered constants, not from new literals.
@@ -47,6 +52,31 @@ def case_view(private: Path, case_root: Path) -> Iterator[None]:
     if os.path.realpath(private) == os.path.realpath(case_root):
         yield
         return
+    with _study_lock(Path(private)):
+        with _linked(Path(private), Path(case_root)):
+            yield
+
+
+@contextmanager
+def _study_lock(private: Path) -> Iterator[None]:
+    """Hold the study's own lock (`supervisor.lock`, the one a `run` takes) for the whole view:
+    the link creation, the score call and the cleanup. A second score, or a run, at the same
+    time exits 1 with `E-LOCKED` instead of removing links the first still needs."""
+    fd = os.open(private / LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise SupervisorLocked(
+                "another score or run holds this study's lock"
+            ) from exc
+        yield
+    finally:
+        os.close(fd)  # closing the descriptor releases the flock
+
+
+@contextmanager
+def _linked(private: Path, case_root: Path) -> Iterator[None]:
     plan: list[tuple[Path, Path, bool]] = []  # (link, target, already there)
     for name in _NAMES:
         link, target = Path(private) / name, Path(case_root) / name
