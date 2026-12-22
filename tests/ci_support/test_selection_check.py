@@ -87,27 +87,32 @@ def test_the_plan_phase_passes_when_every_file_is_in_one_lane_and_a_swarm_file_w
     )  # tests/swarm/test_s.py has ids marked neither imm nor inv
 
 
+def _without_swarm(table):
+    """The table with the big lane narrowed to tests/a and tests/b, so the swarm file is in no lane."""
+    return {
+        **table,
+        "lanes": [
+            {**lane, "selection": {"paths": ["tests/a", "tests/b"]}}
+            if lane["name"] == "big"
+            else lane
+            for lane in table["lanes"]
+        ],
+    }
+
+
 def test_one_file_removed_from_every_lane_is_named(cli, table):
-    narrowed = copy.deepcopy(table)
-    big = next(lane for lane in narrowed["lanes"] if lane["name"] == "big")
-    big["selection"]["paths"] = ["tests/a", "tests/b"]
+    narrowed = _without_swarm(table)
     problems = cli.check_plan(narrowed, [], FILES)
     assert problems == [
         "tests/swarm/test_s.py: the test file is in no lane and no ledger row accounts for its removal"
     ]
-    # the same inputs with a matching ledger row exit 0; a keep row explains no removal
-    assert (
-        cli.check_plan(
-            narrowed, [{"files": ["tests/swarm/test_s.py"], "action": "drop"}], FILES
-        )
-        == []
-    )
-    assert (
-        cli.check_plan(
-            narrowed, [{"files": ["tests/swarm/test_s.py"], "action": "keep"}], FILES
-        )
-        == problems
-    )
+    whole = {"files": ["tests/swarm/test_s.py"], "action": "drop"}
+    assert cli.check_plan(narrowed, [whole], FILES) == []
+    # a keep row explains no removal, and a row for one id does not account for the whole file
+    keep = {**whole, "action": "keep"}
+    assert cli.check_plan(narrowed, [keep], FILES) == problems
+    one_id = {"node_ids": ["tests/swarm/test_s.py::test_s_imm"], "action": "drop"}
+    assert cli.check_plan(narrowed, [one_id], FILES) == problems
 
 
 def test_one_file_in_two_lanes_needs_a_node_level_ledger_row(cli, table):
@@ -187,8 +192,7 @@ def test_a_planned_file_whose_every_id_is_deselected_needs_a_row_for_each_id(
     row = {"files": ["tests/swarm/test_s.py"], "action": "drop"}
     assert cli.check_job(record, "big", table, [row], FILES) == []
     partial = [{"node_ids": [gone[0]["id"]], "action": "drop"}]
-    if len(gone) > 1:
-        assert cli.check_job(record, "big", table, partial, FILES) != []
+    assert cli.check_job(record, "big", table, partial, FILES) != []
 
 
 def test_a_row_that_names_the_whole_file_accounts_for_a_file_with_no_collected_id(
@@ -261,16 +265,8 @@ def test_one_unledgered_explicit_deselect_fails_and_the_row_restores_it(cli, tab
     )
     problems = cli.check_job(record, "swarm-imm", table, [], FILES)
     assert len(problems) == 1 and nodeid in problems[0]
-    assert (
-        cli.check_job(
-            record,
-            "swarm-imm",
-            table,
-            [{"node_ids": [nodeid], "action": "drop"}],
-            FILES,
-        )
-        == []
-    )
+    drop = {"node_ids": [nodeid], "action": "drop"}
+    assert cli.check_job(record, "swarm-imm", table, [drop], FILES) == []
 
 
 def test_a_run_that_uses_keyword_selection_accounts_for_no_deselected_id_by_marker(
@@ -285,26 +281,10 @@ def test_a_run_that_uses_keyword_selection_accounts_for_no_deselected_id_by_mark
     )
     problems = cli.check_job(record, "swarm-imm", table, [], FILES)
     assert len(problems) == 1 and nodeid in problems[0]
-    assert (
-        cli.check_job(
-            record,
-            "swarm-imm",
-            table,
-            [{"node_ids": [nodeid], "action": "drop"}],
-            FILES,
-        )
-        == []
-    )
-    assert (
-        cli.check_job(
-            record,
-            "swarm-imm",
-            table,
-            [{"node_ids": [nodeid], "action": "keep"}],
-            FILES,
-        )
-        == problems
-    )
+    drop = {"node_ids": [nodeid], "action": "drop"}
+    assert cli.check_job(record, "swarm-imm", table, [drop], FILES) == []
+    keep = {**drop, "action": "keep"}
+    assert cli.check_job(record, "swarm-imm", table, [keep], FILES) == problems
 
 
 @pytest.mark.parametrize(("lane", "paths"), [("big", FILES), ("lint-serial", [SERIAL])])
@@ -653,42 +633,10 @@ def test_each_in_job_phase_prints_its_elapsed_seconds_and_exits_one_on_failure(
 
 def test_missing_arguments_and_unreadable_inputs_exit_two(cli, tmp_path, capsys):
     assert cli.main(["check", "--phase", "job"]) == 2
-    assert (
-        cli.main(
-            [
-                "check",
-                "--phase",
-                "job",
-                "--lane",
-                "big",
-                "--record",
-                str(tmp_path / "none.json"),
-            ]
-        )
-        == 2
-    )
-    assert (
-        cli.main(
-            [
-                "check",
-                "--phase",
-                "summary",
-                "--records",
-                str(tmp_path),
-                "--commit",
-                "c",
-                "--run-id",
-                "1",
-                "--attempt",
-                "1",
-                "--event",
-                "push",
-                "--needs-json",
-                "[1]",
-            ]
-        )
-        == 2
-    )
+    missing = ["check", "--phase", "job", "--lane", "big", "--record"]
+    assert cli.main([*missing, str(tmp_path / "none.json")]) == 2
+    summary = f"check --phase summary --records {tmp_path} --commit c --run-id 1 --attempt 1 --event push"
+    assert cli.main([*summary.split(), "--needs-json", "[1]"]) == 2
     capsys.readouterr()
 
 
@@ -732,24 +680,6 @@ def test_the_lint_serial_record_lists_exactly_the_tests_of_the_serial_file(tmp_p
     assert body["lane"] == "lint-serial" and body["collected"] == expected and expected
 
 
-def test_a_row_for_one_id_does_not_excuse_a_file_that_is_in_no_lane(cli, table):
-    """Plan phase: the ids of a file are unknown there, so only a row naming the whole file accounts for it."""
-    narrowed = {
-        **table,
-        "lanes": [
-            {**lane, "selection": {"paths": ["tests/a", "tests/b"]}}
-            if lane["name"] == "big"
-            else lane
-            for lane in table["lanes"]
-        ],
-    }
-    one_id = {"node_ids": ["tests/swarm/test_s.py::test_s_imm"], "action": "drop"}
-    problems = cli.check_plan(narrowed, [one_id], FILES)
-    assert len(problems) == 1 and "tests/swarm/test_s.py" in problems[0]
-    whole = {"files": ["tests/swarm/test_s.py"], "action": "drop"}
-    assert cli.check_plan(narrowed, [whole], FILES) == []
-
-
 @pytest.mark.parametrize("action", [None, "", "bogus", "Drop", ["drop"]], ids=repr)
 def test_a_row_with_a_missing_or_unknown_action_excuses_nothing(cli, table, action):
     row = {
@@ -759,16 +689,10 @@ def test_a_row_with_a_missing_or_unknown_action_excuses_nothing(cli, table, acti
     if action is not None:
         row["action"] = action
     # the plan phase: a file in no lane
-    narrowed = {
-        **table,
-        "lanes": [
-            {**lane, "selection": {"paths": ["tests/a", "tests/b"]}}
-            if lane["name"] == "big"
-            else lane
-            for lane in table["lanes"]
-        ],
-    }
-    assert any("no ledger row" in p for p in cli.check_plan(narrowed, [row], FILES))
+    assert any(
+        "no ledger row" in p
+        for p in cli.check_plan(_without_swarm(table), [row], FILES)
+    )
     # the job phase: a planned file with no collected id, and a deselected id
     record = _record(_all_ids(*FILES[:2]))
     assert any(

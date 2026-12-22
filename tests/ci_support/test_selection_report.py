@@ -65,6 +65,13 @@ def baseline_files(tmp_path, values: list[float]) -> list[str]:
     return [one_job(tmp_path, f"base{i}", value) for i, value in enumerate(values)]
 
 
+def loaded_runs(cli, tmp_path, values: list[float], prefix: str = "c") -> list[dict]:
+    """The one-job runs of these test-job times, read the way the report reads them."""
+    return [
+        cli.load_run(one_job(tmp_path, f"{prefix}{i}", v)) for i, v in enumerate(values)
+    ]
+
+
 def run(cli, capsys, *argv: str) -> tuple[int, str]:
     code = cli.main(["report", *argv])
     return code, capsys.readouterr().out
@@ -101,21 +108,15 @@ def test_the_target_is_one_fifth_of_the_baseline_median(cli, capsys, tmp_path):
 def test_the_borderline_rule_uses_the_larger_of_the_baseline_and_final_spread(
     cli, tmp_path
 ):
-    steady = [cli.load_run(p) for p in baseline_files(tmp_path, [1219, 1219, 1219])]
-    wide_candidate = [
-        cli.load_run(one_job(tmp_path, f"c{i}", v))
-        for i, v in enumerate([200, 240, 270])
-    ]
+    steady = loaded_runs(cli, tmp_path, [1219] * 3, "base")
+    wide_candidate = loaded_runs(cli, tmp_path, [200, 240, 270])
     result = cli.reading_result("B", steady, wide_candidate)
     assert (
         result["spread"] == 70
     )  # the candidate spread, because the baseline spread is 0
     assert result["verdict"] == "BORDERLINE"
-    wide_base = [cli.load_run(p) for p in baseline_files(tmp_path, [1200, 1219, 1240])]
-    steady_candidate = [
-        cli.load_run(one_job(tmp_path, f"d{i}", v))
-        for i, v in enumerate([240, 240, 240])
-    ]
+    wide_base = loaded_runs(cli, tmp_path, [1200, 1219, 1240], "wide")
+    steady_candidate = loaded_runs(cli, tmp_path, [240] * 3, "d")
     result = cli.reading_result("B", wide_base, steady_candidate)
     assert (
         result["spread"] == 40
@@ -134,21 +135,16 @@ def test_the_borderline_rule_uses_the_larger_of_the_baseline_and_final_spread(
 def test_a_margin_at_least_the_spread_passes_and_one_at_most_minus_it_fails(
     cli, tmp_path, candidate, word
 ):
-    base = [cli.load_run(p) for p in baseline_files(tmp_path, [1219, 1219, 1219])]
-    cand = [
-        cli.load_run(one_job(tmp_path, f"c{i}", v)) for i, v in enumerate(candidate)
-    ]
+    base = loaded_runs(cli, tmp_path, [1219] * 3, "base")
+    cand = loaded_runs(cli, tmp_path, candidate)
     assert cli.reading_result("B", base, cand)["verdict"] == word
 
 
 def test_a_borderline_result_after_the_extension_runs_is_not_demonstrated(
     cli, tmp_path
 ):
-    base = [cli.load_run(p) for p in baseline_files(tmp_path, [1219, 1219, 1219])]
-    cand = [
-        cli.load_run(one_job(tmp_path, f"c{i}", v))
-        for i, v in enumerate([200, 240, 270])
-    ]
+    base = loaded_runs(cli, tmp_path, [1219] * 3, "base")
+    cand = loaded_runs(cli, tmp_path, [200, 240, 270])
     result = cli.reading_result("B", base, cand, extension=True)
     assert result["verdict"] == "NOT DEMONSTRATED"
     assert "extension" in result["reason"]
@@ -171,7 +167,7 @@ def test_a_missing_reading_is_not_demonstrated_and_never_passes_by_substitution(
 
 
 def test_reading_a_uses_the_longest_shard_and_never_the_gate_job(cli, tmp_path):
-    base = [cli.load_run(p) for p in baseline_files(tmp_path, [1219, 1219, 1219])]
+    base = loaded_runs(cli, tmp_path, [1219] * 3, "base")
     cand = [
         cli.load_run(sharded(tmp_path, f"s{i}", [200, 180, 210], gate=400))
         for i in range(3)
@@ -189,7 +185,7 @@ def test_the_time_until_all_results_runs_from_the_earliest_start_and_names_the_b
     assert run_data["W"] == 330
     assert run_data["bounding"] == "Swarm marker matrix (imm)"
     assert run_data["J"] == 240
-    base = [cli.load_run(p) for p in baseline_files(tmp_path, [1219])]
+    base = loaded_runs(cli, tmp_path, [1219], "base")
     result = cli.reading_result("B", base, [run_data])
     assert result["candidate_w"] == [330]
     assert result["bounding"] == "Swarm marker matrix (imm)"

@@ -27,6 +27,13 @@ def _run(*args: str) -> subprocess.CompletedProcess:
     )
 
 
+def _timing_folder(folder: Path, items: dict) -> Path:
+    (folder / "timing-main.json").write_text(
+        json.dumps({"items": items}), encoding="utf-8"
+    )
+    return folder
+
+
 def test_two_runs_on_identical_inputs_give_the_same_assignment_and_hash(cli):
     first, totals = cli.partition(FILES, SECONDS, 3)
     second, _ = cli.partition(list(reversed(FILES)), SECONDS, 3)
@@ -80,10 +87,7 @@ def test_two_files_that_round_to_zero_seconds_land_in_two_shards(cli, tmp_path):
         }
         for name in ("a", "b")
     }
-    (tmp_path / "timing-main.json").write_text(
-        json.dumps({"items": items}), encoding="utf-8"
-    )
-    built = cli.build_timings(tmp_path)
+    built = cli.build_timings(_timing_folder(tmp_path, items))
     assert [entry["seconds"] for entry in built["files"].values()] == [0.0, 0.0]
     seconds = {path: entry["seconds"] for path, entry in built["files"].items()}
     bins, totals = cli.partition(sorted(seconds), seconds, 2)
@@ -241,9 +245,6 @@ def test_items_at_or_above_one_second_become_slow_items(cli, tmp_path):
         },
         "t.py::slow": {"setup": 0.5, "call": 2.0, "teardown": 0.1, "outcome": "passed"},
     }
-    (tmp_path / "timing-main.json").write_text(
-        json.dumps({"items": items}), encoding="utf-8"
-    )
-    body = cli.build_timings(tmp_path)
+    body = cli.build_timings(_timing_folder(tmp_path, items))
     assert body["files"]["t.py"] == {"seconds": 2.9, "items": 2}
     assert list(body["slow_items"]) == ["t.py::slow"]

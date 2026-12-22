@@ -129,7 +129,6 @@ def test_collected_ids_are_sorted_complete_and_timed(tree, tmp_path):
     assert body["deselected"] == []
     assert body["skipped_files"] == ["test_skipmod.py"]
     assert body["counts"] == {"collected": 5, "deselected": 0}
-    assert "outcome" not in json.dumps(body["counts"])
     timing = json.loads((folder / "timing-main.json").read_text(encoding="utf-8"))
     assert sorted(timing["items"]) == sorted(ALL_IDS)
     for entry in timing["items"].values():

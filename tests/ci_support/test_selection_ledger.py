@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import json
 import subprocess
 import sys
@@ -57,13 +56,9 @@ def _row(action: str) -> dict:
     }
 
 
-def _problems(cli, rows):
-    return cli.validate_rows(rows)
-
-
 @pytest.mark.parametrize("action", ["drop", "merge", "move", "reduce", "keep"])
 def test_a_valid_sample_of_each_action_has_no_problem(cli, action):
-    assert _problems(cli, [_row(action)]) == []
+    assert cli.validate_rows([_row(action)]) == []
 
 
 def test_the_empty_ledger_and_a_comment_only_file_are_valid(cli, tmp_path):
@@ -82,7 +77,7 @@ def test_unknown_action_is_named(cli):
     row["action"] = "vanish"
     assert any(
         "row 1" in p and "action 'vanish' is unknown" in p
-        for p in _problems(cli, [row])
+        for p in cli.validate_rows([row])
     )
 
 
@@ -90,7 +85,7 @@ def test_unknown_action_is_named(cli):
 def test_a_keep_row_without_its_required_field_is_rejected(cli, field):
     row = _row("keep")
     del row[field]
-    problems = _problems(cli, [row])
+    problems = cli.validate_rows([row])
     assert any(field in p and "row 1" in p for p in problems)
 
 
@@ -98,14 +93,13 @@ def test_a_keep_row_without_its_required_field_is_rejected(cli, field):
 def test_a_keep_row_needs_the_literal_not_applicable(cli, field):
     row = _row("keep")
     row[field] = "something else"
-    assert any(field in p and NA in p for p in _problems(cli, [row]))
+    assert any(field in p and NA in p for p in cli.validate_rows([row]))
 
 
 def test_the_pending_approver_counts_on_keep_rows_only(cli):
-    assert _problems(cli, [_row("keep")]) == []
     row = _row("drop")
     row["approver"] = "pending: reviewer of this pull request"
-    assert any("counts only on a keep row" in p for p in _problems(cli, [row]))
+    assert any("counts only on a keep row" in p for p in cli.validate_rows([row]))
 
 
 @pytest.mark.parametrize("action", ["drop", "merge", "move", "reduce"])
@@ -122,7 +116,7 @@ def test_the_pending_approver_counts_on_keep_rows_only(cli):
 def test_a_non_keep_row_missing_a_required_field_is_rejected(cli, action, field):
     row = _row(action)
     del row[field]
-    assert any(field in p and "row 1" in p for p in _problems(cli, [row]))
+    assert any(field in p and "row 1" in p for p in cli.validate_rows([row]))
 
 
 @pytest.mark.parametrize("action", ["drop", "merge", "move", "reduce"])
@@ -133,18 +127,18 @@ def test_a_row_that_removes_a_test_must_state_time_saved_with_run_links(cli, act
         {"run_links": ["x"]},
         {"measured_worker_seconds": 3, "run_links": []},
     ):
-        row = copy.deepcopy(_row(action))
+        row = _row(action)
         if broken is None:
             del row["time_saved"]
         else:
             row["time_saved"] = broken
-        assert any("time_saved" in p for p in _problems(cli, [row])), broken
+        assert any("time_saved" in p for p in cli.validate_rows([row])), broken
 
 
 def test_a_move_must_name_a_lane_and_a_later_trigger(cli):
     row = _row("move")
     row["destination"] = {"lane": "nightly", "trigger": "per-push"}
-    assert any("destination of a move" in p for p in _problems(cli, [row]))
+    assert any("destination of a move" in p for p in cli.validate_rows([row]))
 
 
 def _run(*args: str) -> subprocess.CompletedProcess:
