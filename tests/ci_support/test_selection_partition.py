@@ -50,6 +50,25 @@ def test_more_shards_than_files_is_capped_and_no_shard_is_empty(cli):
     assert all(len(b) == 1 for b in bins)
 
 
+def test_files_that_cost_nothing_still_fill_every_shard(cli):
+    """Zero is a valid cost (a file total rounds to milliseconds): a tie must not send every file to shard 0."""
+    files = ["tests/a.py", "tests/b.py", "tests/c.py", "tests/d.py"]
+    zero = {path: 0.0 for path in files}
+    bins, totals = cli.partition(files, zero, 2)
+    assert [len(b) for b in bins] == [2, 2]
+    bins, _ = cli.partition(files, zero, 4)
+    assert all(len(b) == 1 for b in bins)
+    # a cost still decides first: the heavy file sits alone against the light ones
+    mixed = {
+        "tests/a.py": 10.0,
+        "tests/b.py": 0.0,
+        "tests/c.py": 0.0,
+        "tests/d.py": 0.0,
+    }
+    bins, totals = cli.partition(files, mixed, 2)
+    assert sorted(len(b) for b in bins) == [1, 3] and sorted(totals) == [0.0, 10.0]
+
+
 def test_invalid_shard_counts_are_input_errors(cli):
     for bad in (0, -1):
         with pytest.raises(cli.InputError):

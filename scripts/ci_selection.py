@@ -356,7 +356,9 @@ def file_seconds(files: list[str], timings: dict) -> dict[str, float]:
 def partition(
     files: list[str], seconds: dict[str, float], shards: int
 ) -> tuple[list[list[str]], list[float]]:
-    """Greedy longest-first assignment of whole files; ties by path, shard count capped at the file count."""
+    """Greedy longest-first assignment of whole files; ties by path, shard count capped at the file count.
+
+    Among shards with the same total the one with fewer files wins, so zero-cost files still fill every shard."""
     if shards < 1:
         raise InputError("--shards must be at least 1")
     if not files:
@@ -365,7 +367,7 @@ def partition(
     bins: list[list[str]] = [[] for _ in range(count)]
     totals = [0.0] * count
     for path in sorted(files, key=lambda p: (-seconds[p], p)):
-        index = min(range(count), key=lambda j: (totals[j], j))
+        index = min(range(count), key=lambda j: (totals[j], len(bins[j]), j))
         bins[index].append(path)
         totals[index] += seconds[path]
     return [sorted(b) for b in bins], totals
