@@ -641,17 +641,12 @@ def check_job(
         problems.append(
             f"collected ids differ from the planned files: files outside the plan of lane {lane_name}: {_listed(outside)}"
         )
-    if _is_path_lane(lane):
-        missing = sorted(planned - collected_files - skipped)
-        if missing:
-            problems.append(
-                f"collected ids differ from the planned files: planned files with no collected id of lane {lane_name}: {_listed(missing)}"
-            )
     expression = _selection(lane).get("marker_expression")
     args = record.get("args") or {}
     option_removed = list(args.get("deselect") or [])
     uses_keyword = bool(args.get("keyword"))
     unexplained = []
+    explained_by_file: dict[str, list[bool]] = {}
     for item in record.get("deselected", []):
         nodeid, markers = item["id"], item.get("markers", [])
         # An id removed by `-k` or `--deselect` is never accounted for by a marker expression. The record
@@ -662,10 +657,21 @@ def check_job(
             and not any(nodeid.startswith(prefix) for prefix in option_removed)
             and not eval_marker_expression(expression, markers)
         )
-        if not by_marker and not any(
+        explained = by_marker or any(
             row.get("action") != "keep" and row_covers(row, nodeid) for row in rows
-        ):
+        )
+        explained_by_file.setdefault(nodeid.split("::", 1)[0], []).append(explained)
+        if not explained:
             unexplained.append(nodeid)
+    if _is_path_lane(lane):
+        # A file whose every id was deselected collects nothing; that is no omission when each of its
+        # deselected ids is accounted for (a non-keep ledger row), and an unexplained one is reported below.
+        approved_away = {f for f, flags in explained_by_file.items() if all(flags)}
+        missing = sorted(planned - collected_files - skipped - approved_away)
+        if missing:
+            problems.append(
+                f"collected ids differ from the planned files: planned files with no collected id of lane {lane_name}: {_listed(missing)}"
+            )
     if unexplained:
         why = (
             "no marker expression"
@@ -846,24 +852,24 @@ def check_compare(
                 f"lane {lane['name']}: the baseline holds {len(not_run)} not-run id(s) ({_listed(not_run)}) and is rejected as a comparison input"
             )
             continue
+        # (node id, text): the id stays whole, because a parameter of an id can itself contain ": "
         differences = [
-            f"{i}: only in the baseline" for i in sorted(set(before) - set(after))
+            (i, f"{i}: only in the baseline") for i in sorted(set(before) - set(after))
         ]
         differences += [
-            f"{i}: only in the candidate" for i in sorted(set(after) - set(before))
+            (i, f"{i}: only in the candidate") for i in sorted(set(after) - set(before))
         ]
         differences += [
-            f"{i}: {before[i]} became {after[i]}"
+            (i, f"{i}: {before[i]} became {after[i]}")
             for i in sorted(set(before) & set(after))
             if before[i] != after[i]
         ]
         # a keep row says the test still runs in two lanes, so it explains no removed or changed test
         unexplained = [
-            d
-            for d in differences
+            text
+            for nodeid, text in differences
             if not any(
-                row.get("action") != "keep" and row_covers(row, d.split(": ", 1)[0])
-                for row in rows
+                row.get("action") != "keep" and row_covers(row, nodeid) for row in rows
             )
         ]
         if unexplained:

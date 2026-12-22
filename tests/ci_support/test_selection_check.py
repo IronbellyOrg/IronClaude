@@ -175,6 +175,22 @@ def test_collected_ids_that_differ_from_the_planned_files_fail(cli, table):
     )
 
 
+def test_a_planned_file_whose_every_id_is_deselected_needs_a_row_for_each_id(
+    cli, table
+):
+    gone = [
+        {"id": i, "markers": []} for i in IDS["tests/swarm/test_s.py"]
+    ]  # every id of the file
+    record = _record(_all_ids(*FILES[:2]), gone)
+    problems = cli.check_job(record, "big", table, [], FILES)
+    assert problems and any("no ledger row" in p for p in problems)
+    row = {"files": ["tests/swarm/test_s.py"], "action": "drop"}
+    assert cli.check_job(record, "big", table, [row], FILES) == []
+    partial = [{"node_ids": [gone[0]["id"]], "action": "drop"}]
+    if len(gone) > 1:
+        assert cli.check_job(record, "big", table, partial, FILES) != []
+
+
 def test_a_planned_file_skipped_as_a_whole_is_accounted_for(cli, table):
     record = _record(_all_ids(*FILES[:2]), skipped=["tests/swarm/test_s.py"])
     assert cli.check_job(record, "big", table, [], FILES) == []
@@ -547,6 +563,19 @@ def test_a_keep_row_does_not_explain_a_removed_test(cli, table, tmp_path):
     keep = {**KEEP_IMM, "node_ids": ["tests/a/test_a.py::test_a2"]}
     problems = _compare(cli, table, [keep], tmp_path, before, after)
     assert len(problems) == 1 and "test_a2: only in the baseline" in problems[0]
+
+
+def test_a_node_id_with_a_colon_and_space_in_its_parameter_is_matched_whole(
+    cli, table, tmp_path
+):
+    nodeid = "tests/a/test_a.py::test_a1[fix: use git for hooks]"
+    before = {nodeid: "passed", "tests/a/test_a.py::test_a2": "passed"}
+    after = {"tests/a/test_a.py::test_a2": "passed"}
+    assert len(_compare(cli, table, [], tmp_path, before, after)) == 1
+    again = tmp_path / "second"
+    again.mkdir()
+    row = {"node_ids": [nodeid], "action": "drop"}
+    assert _compare(cli, table, [row], again, before, after) == []
 
 
 def test_a_baseline_with_a_not_run_id_is_rejected_as_a_comparison_input(
