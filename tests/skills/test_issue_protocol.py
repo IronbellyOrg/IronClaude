@@ -3266,6 +3266,7 @@ def test_create_step_6c_and_the_step_8_prints_hand_over_the_split_files():
     )
     step7 = next(i for i, ln in enumerate(lines) if ln.startswith("7. "))
     assert "first print the `cross-repo handoff:` line of step 8" in lines[step7 + 1]
+    assert "print the `cross-repo back-link:` line of step 8" in lines[step7 + 1]
     step8 = next(i for i, ln in enumerate(lines) if ln.startswith("8. "))
     tail = "\n".join(lines[step8 + 1 : step8 + 3])
     for needle in (
