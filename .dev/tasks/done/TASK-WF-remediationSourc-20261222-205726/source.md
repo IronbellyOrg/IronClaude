@@ -28,7 +28,7 @@ Do not change: tests that create or install their own files and compare exact mo
 
 - REQ-1639001: The three tests pass in a checkout made under umask 077 and still fail when git stores the file as 100644 or the owner cannot execute it. Cover with helper tests in a temporary git repository (`tmp_path`, `git init`): (a) a file stored 100755 whose on-disk mode is 700 passes; (b) a file stored 100644 fails; (c) a file stored 100755 with the owner execute bit removed fails; (d) a file created under `umask 077` and stored 100755 passes.
 - REQ-1639002: Any other test that compares a tracked file's exact mode is listed and changed the same way. The audit in REPORT.md found none beyond the three above; the implementation re-runs the audit (`rg` for `S_IMODE`, `st_mode`, `0o755`, `0o700`, `os.access`) and records the list in its ledger.
-- REQ-1639003: `make test` passes in a new worktree with no manual `chmod`. (Verified by the owner's fresh-worktree run; in this worktree run the three tests, the helper tests and `make lint`.)
+- REQ-1639003: `make test` passes in a new worktree with no manual `chmod`. (Not run by this plan: the owner runs it in a fresh worktree after the pull request. In this worktree the plan runs the three tests, the helper tests and `make lint`.)
 
 ## References
 

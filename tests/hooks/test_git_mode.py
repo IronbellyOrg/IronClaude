@@ -92,6 +92,25 @@ def test_file_that_was_never_added_fails(repo: Path) -> None:
         assert_git_executable(script)
 
 
+def test_git_missing_from_path_fails(repo: Path, monkeypatch) -> None:
+    script = _tracked_script(repo, 0o755)
+    monkeypatch.setenv("PATH", str(repo.parent / "no-bin"))
+    with pytest.raises(AssertionError, match="git is not on PATH"):
+        assert_git_executable(script)
+
+
+def test_git_ls_files_exiting_non_zero_fails(tmp_path: Path, monkeypatch) -> None:
+    broken = tmp_path / "bad"
+    (broken / ".git").mkdir(parents=True)  # a folder that is not a repository
+    script = broken / "run.sh"
+    script.write_text("#!/bin/bash\nexit 0\n")
+    script.chmod(0o755)
+    # stop git from finding a parent repository above tmp_path
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    with pytest.raises(AssertionError, match="git ls-files failed"):
+        assert_git_executable(script)
+
+
 def test_file_outside_a_git_work_tree_is_skipped(tmp_path: Path) -> None:
     if any((parent / ".git").exists() for parent in tmp_path.parents):
         pytest.skip("tmp_path sits inside a git work tree")
