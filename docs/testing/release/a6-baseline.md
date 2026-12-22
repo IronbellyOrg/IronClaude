@@ -22,7 +22,7 @@ src/superclaude/hooks/scripts/launch-level-guard.sh:696
 src/superclaude/rules/core/changelog_maintenance.md:140
 src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
 src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:669
-src/superclaude/skills/sc-issue-protocol/refs/prepare.md:48
+src/superclaude/skills/sc-issue-protocol/refs/prepare.md:49
 src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:72
 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:289
 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:293

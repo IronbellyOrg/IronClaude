@@ -1,0 +1,3 @@
+final regression gate, uv run pytest, run alone on the branch after all edits: 44946 passed, 91 skipped, 8 xfailed, 9 warnings in 3341.37s (0:55:41); exit 0
+plan gate (remediate.py gate --root . --issue 1560): status ok, this package listed, refused false
+branch base: 75529f1ef; origin/integration at the time: d865ad2fc (2 merges ahead; none touches the nine edited files except tests/skills/test_worker_contract.py, +8 lines elsewhere in the file)

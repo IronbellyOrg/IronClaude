@@ -1,0 +1,2 @@
+base copy (the five edited src files reverted to HEAD, new tests copied in), new tests only: 4 failed, 6 passed, 459 deselected in 0.66s (the 4 failed are the 4 new tests)
+worktree, same two test files: 469 passed in 1.78s

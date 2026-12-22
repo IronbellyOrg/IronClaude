@@ -1,0 +1,29 @@
+full run, uv run pytest, before the environment fixes: 23 failed, 44911 passed, 92 skipped, 8 xfailed, 9 warnings, 11 errors in 3282.57s (0:54:42)
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_header_line_number_matches
+FAILED tests/audit/test_dynamic_enumeration_inv_010.py::TestCanonicalFileUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_agent_mirror_exists
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderOrdering::test_ordering_in_mirror
+FAILED tests/audit/test_five_axes_overlay.py::TestFiveAxesCanonicalAxes::test_all_five_axes_appear_in_mirror
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_agent_mirror_exists
+FAILED tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_self_audit_heading_at_or_after_line_794_mirror
+FAILED tests/audit/test_sequencing_PR06_before_PR04.py::TestCanonicalRfQaUntouched::test_mirror_rf_qa_byte_identical_post_fixture
+FAILED tests/audit/test_severity_floor_unweakened.py::TestSeverityFloorSliceHash::test_slice_hash_matches_baseline_mirror
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_block_hash_matches_baseline_mirror
+FAILED tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_byte_diff_block_source_vs_mirror_is_zero
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero
+FAILED tests/cli/test_verify_sync_hooks.py::test_V2_missing_claude_hook_detected
+FAILED tests/cli/test_verify_sync_hooks.py::test_V7_regression_to_master
+FAILED tests/hooks/test_ask_format_check.py::test_the_script_is_executable_and_stored_as_755
+FAILED tests/hooks/test_ask_format_check_registration.py::test_the_script_is_a_file_with_mode_755
+FAILED tests/skills/test_release_testing_baselines.py::test_every_gh_line_is_repo_scoped_or_in_the_baseline
+FAILED tests/skills/test_release_testing_build_template.py::test_the_script_is_a_bash_script_with_mode_755_and_passes_bash_n
+FAILED tests/skills/test_worker_contract.py::test_every_write_verb_hit_is_classified
+FAILED tests/skills/test_worker_contract.py::test_classification_table_has_no_stale_entries
+ERROR (11 errors, all in tests/audit/, all about the missing mirror copies): test_axis_column_populated, test_drift_axis_inactive_when_no_goal_baseline, test_five_axes_overlay, test_nfr_conv_9_zero_trust, test_self_audit_inv_019, test_severity_floor_unweakened
+cause of 31 of the 34 (20 failures and 11 errors): the environment (mirror copies not synced, ruff missing in the venv, 62 tracked scripts with mode 700 instead of 755); fixed with make sync-dev, uv sync --extra dev and chmod 755
+cause of 3 (test_every_gh_line_is_repo_scoped_or_in_the_baseline, test_every_write_verb_hit_is_classified, test_classification_table_has_no_stale_entries): this change; fixed by one line number in docs/testing/release/a6-baseline.md (prepare.md:48 to 49, as that file says to do) and the one classified SKILL.md line in tests/skills/test_worker_contract.py
+after the fixes, re-run of every test file that had a failure or error, plus the two issue test files: 2374 passed in 63.10s
+no second full run was made after the fixes

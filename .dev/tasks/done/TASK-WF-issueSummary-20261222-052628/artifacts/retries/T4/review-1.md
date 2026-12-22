@@ -1,0 +1,6 @@
+start=2916ed4e68d62a4f5b9779d54d35eaf32a598cbd tree=dede42fc424ef2a31ea6498140120b2eb2ae6331
+T4.AC1 met tests/skills/test_issue_protocol.py:1293 (the new tests; fail-before evidence ./artifacts/t4-fail-before.log:1)
+T4.AC2 met tests/commands/test_issue_command.py:527
+T4.AC3 met (with a documented gap) ./artifacts/t4-lint-sync.log:1 and ./artifacts/t4-full-test.log:1
+T4.AC4 unmet docs/testing/release/a6-baseline.md:25 (findings F1.1)
+F1.1 sev=blocking trigger=B4 ac=T4.AC4 at=docs/testing/release/a6-baseline.md:25 anchor="Edit only these files: `src/superclaude/skills/sc-issue-protocol/refs/create.md`, ... `tests/skills/test_issue_protocol.py` and `tests/commands/test_issue_command.py`." chk=amiss:y,false:n,harm:n,constraint:y family=scope-widening fix=Either amend the plan to list docs/testing/release/a6-baseline.md and tests/skills/test_worker_contract.py as needed follow-up files, or revert those two one-line edits and report the conflict between AC3 and AC4 to the plan owner covers="The diff touches only the seven files listed under Constraints." first=A1 origin=new: git diff lists nine files; the extra two are docs/testing/release/a6-baseline.md (prepare.md:48 to :49) and tests/skills/test_worker_contract.py (one pinned SKILL.md line). AC3 needs them (the full run found 3 failures caused by this change) and AC4 forbids them.

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261222-052628
+plan_path: ./TASK-WF-issueSummary-20261222-052628.md
+source_path: ./source.md
+source_origin: .dev/issues/1560/issue-summary.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1560/.dev/reflect/pre-issueSummary-20261222052013/final-review.md
+unresolved: []
+supersedes: TASK-WF-issueSummary-20261222-051733
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 3, "note": 2}
+medium_pass: used
+fix_cycles: 0
+reviewed_plan_sha256: 7cc0f7ab175935c8ca333c8e19392cbdf0a61de1550875b70845e74511fedb51
