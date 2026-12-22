@@ -173,6 +173,19 @@ def test_explicit_base_and_start_commit_need_no_roles_file(
     assert set(calls) == {("rev-parse", "HEAD")}
 
 
+def test_caller_base_branch_beats_the_development_role(
+    temp_tasklist, monkeypatch, tmp_path
+) -> None:
+    """A caller-supplied ``base_branch`` wins over the roles file (which names trunk)."""
+    calls: list = []
+    _strict_git(monkeypatch, _repo(tmp_path, _ROLES), calls)
+    _blank(temp_tasklist)
+    with pytest.raises(ValueError, match="'elsewhere' did not resolve"):
+        _config(temp_tasklist, base_branch="elsewhere")
+    assert ("merge-base", "HEAD", "elsewhere") in calls
+    assert ("rev-parse", "--show-toplevel") not in calls  # the role was never read
+
+
 def test_diff_arg_is_single_ref_no_range(temp_tasklist, patch_git) -> None:
     """F3 de-range: the built --diff argument is a SINGLE ref, never a `..` range."""
     config = _config(temp_tasklist, base_override=_EXPLICIT)
