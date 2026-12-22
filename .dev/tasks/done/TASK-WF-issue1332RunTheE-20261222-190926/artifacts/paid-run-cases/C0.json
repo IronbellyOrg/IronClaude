@@ -1,0 +1,54 @@
+{
+ "case": "C0",
+ "started": "2026-12-22T19:18:44.601965+00:00",
+ "coordinator": {
+  "models": [
+   "claude-sonnet-5-5"
+  ],
+  "cost": 3.27064875
+ },
+ "start_plus_send_seconds": 20.0,
+ "ask_id": "ask1:ed1ce0dc-1293-4ba9-aba3-6239f1549074:rec:f82b99e8-c6de-4092-bd31-4006fa1f1c8f#0",
+ "sender_summary": {
+  "scan": "complete",
+  "relayed": [
+   "ask1:ed1ce0dc-1293-4ba9-aba3-6239f1549074:rec:f82b99e8-c6de-4092-bd31-4006fa1f1c8f#0"
+  ],
+  "failed": [],
+  "skipped": [],
+  "deferred": [],
+  "expired": [],
+  "last_scan_recorded": true
+ },
+ "coordinator_tools": [
+  "Bash",
+  "Bash"
+ ],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.1671,
+   "basis": "estimate",
+   "calls": 4,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.1992,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.575,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 10.9413
+}

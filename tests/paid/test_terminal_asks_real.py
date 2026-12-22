@@ -6,6 +6,8 @@ minutes of the ask, and that the harness prints the received body. It proves arr
 coordinator's mailbox, not that a person saw it. That step is the coordinator's per-type rule
 (``WORKER-CONTRACT.md:131``), and a mailbox alone is not an owner-visible relay
 (``WORKER-CONTRACT.md:141``). This suite does not test that leg.
+A pass is evidence of delivery by the relay path, not of what the model wrote or would write on
+its own: the suite proves delivery, not the model's own behaviour.
 
 Every test carries ``paid_real``: without BOTH ``--paid-run`` and ``IRONCLAUDE_PAID_RUN=1`` pytest
 skips it, and a dry ``--collect-only`` lists all seven whatever the switches are. A paid run starts
