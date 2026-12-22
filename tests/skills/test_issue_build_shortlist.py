@@ -299,6 +299,128 @@ def test_a_recommendation_outside_the_two_phrases_is_dropped(recommendation):
     ]
 
 
+# --- a repeated comment recommendation is counted, not collapsed (issue 1051) ----------
+
+UNBOUND = "the comment recommendation has no completed Overlap ruling for that issue"
+COMMENT = "comment on #2 instead"
+
+
+def _recommendation_lines(text):
+    section = text.split("## Recommendation")[1].split("## Dependencies")[0]
+    return [line for line in section.splitlines() if line.strip()]
+
+
+def test_two_replies_that_name_one_comment_target_are_one_counted_recommendation():
+    """The two-reply regression: reply 1 rules #2 Overlap, reply 2 rules #3 Related and
+    both recommend a comment on #2. The merge keeps one line and records both replies.
+    The merged text of this Related fixture is not re-validated here: the merge drops a
+    Related quote and the validator wants one (issue 1080)."""
+    parts = [_part(_row(2, "Overlap"), COMMENT), _part(_row(3), COMMENT)]
+    problems, text = merge.merge([2, 3], parts)
+    assert problems == []
+    assert _recommendation_lines(text) == [f"{COMMENT} (recommended by 2 replies)"]
+
+
+def test_the_number_of_replies_counts_each_reply_once_and_each_target_apart():
+    three = [
+        _part(_row(2, "Overlap"), COMMENT),
+        _part(_row(3), COMMENT),
+        _part(_row(4), COMMENT),
+    ]
+    assert _recommendation_lines(merge.merge([2, 3, 4], three)[1]) == [
+        f"{COMMENT} (recommended by 3 replies)"
+    ]
+    repeated = _part(_row(2, "Overlap"), f"{COMMENT}\n{COMMENT}, because x")
+    assert _recommendation_lines(merge.merge([2], [repeated])[1]) == [COMMENT]
+    own = [
+        _part(_row(2, "Overlap"), COMMENT),
+        _part(_row(3, "Overlap"), "comment on #3 instead"),
+    ]
+    assert _recommendation_lines(merge.merge([2, 3], own)[1]) == [
+        COMMENT,
+        "comment on #3 instead",
+    ]
+    post = "post with the overlap stated, because x"
+    twice = [_part(_row(2, "Overlap"), post), _part(_row(3, "Overlap"), post)]
+    assert _recommendation_lines(merge.merge([2, 3], twice)[1]) == [
+        "post with the overlap stated"
+    ]
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        COMMENT,
+        f"{COMMENT}, because the rules are the same",
+        f"- {COMMENT}",
+        f"`{COMMENT}`",
+        f"**{COMMENT}**",
+    ],
+)
+def test_every_line_shape_counts_as_one_phrase_and_the_validator_agrees(shape):
+    """The parity of the two scripts: the merge counts the shape across two replies, and
+    the validator refuses it exactly in the reply that does not rule #2 Overlap."""
+    ruled, unruled = _part(_row(2, "Overlap"), shape), _part(_row(3), shape)
+    problems, text = merge.merge([2, 3], [ruled, unruled])
+    assert problems == []
+    assert _recommendation_lines(text) == [f"{COMMENT} (recommended by 2 replies)"]
+    assert check.problems_of(ruled) == []
+    assert [reason for _, reason in check.problems_of(unruled)] == [UNBOUND]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Comment on #2 instead",
+        "do not comment on #2 instead",
+        "comment on #<M> instead",
+    ],
+)
+def test_a_line_the_merge_drops_is_not_refused_by_the_validator(line):
+    parts = [_part(_row(2, "Overlap")), _part(_row(3), line)]
+    problems, text = merge.merge([2, 3], parts)
+    assert problems == [] and _recommendation_lines(text) == ["None"]
+    assert check.problems_of(parts[1]) == []
+
+
+def test_two_identical_complete_replies_with_a_recommendation_are_still_refused():
+    reply = _part(_row(2, "Overlap"), COMMENT)
+    problems, text = merge.merge([2], [reply, reply])
+    assert problems == ["merge: issue #2 has two rulings"] and text == ""
+
+
+def test_a_comment_target_ruled_in_another_reply_is_not_rejected_by_the_merge():
+    """Only the validator binds a comment to a ruling of its own reply."""
+    unbound, ruled = _part(_row(3), COMMENT), _part(_row(2, "Overlap"))
+    problems, text = merge.merge([2, 3], [unbound, ruled])
+    assert problems == [] and _recommendation_lines(text) == [COMMENT]
+    assert [reason for _, reason in check.problems_of(unbound, {3})] == [UNBOUND]
+    assert [reason for _, reason in check.problems_of(unbound)] == [UNBOUND]
+
+
+def test_the_merge_command_line_writes_the_annotated_line_and_it_revalidates(tmp_path):
+    """The annotated-line fixture: reply 2 rules #3 Duplicate, which keeps its quotes, so
+    the written file passes the validator."""
+    records = [{"number": 2, "id": 1, "state": "OPEN"}]
+    records.append({"number": 3, "id": 2, "state": "OPEN"})
+    (tmp_path / "shortlist.json").write_text(json.dumps(records), encoding="utf-8")
+    replies = [
+        _part(_row(2, "Overlap"), COMMENT),
+        _part(_row(3, "Duplicate"), COMMENT),
+    ]
+    paths = []
+    for k, reply in enumerate(replies, 1):
+        path = tmp_path / f"related-{k}.md"
+        path.write_text(reply, encoding="utf-8")
+        paths.append(str(path))
+    out = tmp_path / "related-issues.md"
+    args = ["--shortlist", str(tmp_path / "shortlist.json"), "--out", str(out), *paths]
+    assert merge.main(args) == 0
+    text = out.read_text(encoding="utf-8")
+    assert _recommendation_lines(text) == [f"{COMMENT} (recommended by 2 replies)"]
+    assert check.problems_of(text) == []
+
+
 @pytest.mark.parametrize(
     "dependency",
     [

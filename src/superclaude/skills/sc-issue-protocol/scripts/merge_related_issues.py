@@ -24,7 +24,9 @@ dropped: the Why cell becomes ``(closed)`` for a closed issue (the state comes f
 ``shortlist.json``) or ``-``, a recommendation keeps only the phrase ``post with the
 overlap stated`` or ``comment on #<M> instead`` (``<M>`` a ruled Overlap), and a
 dependency keeps only ``Blocked by #<M>`` or ``Blocks #<M>`` of a ruling of the same
-kind.
+kind. A comment phrase named by more than one reply also keeps that number of replies,
+as ``comment on #<M> instead (recommended by <N> replies)`` (issue 1051); the number is
+built from an integer, so a judge's free text still never reaches the merged file.
 
 shortcut: a kept quote of an existing issue (of the four kinds above) is that issue's
 own text (at most 200 characters), so an instruction placed inside it still reaches the
@@ -114,7 +116,7 @@ def merge(
 ) -> tuple[list[str], str]:
     """Problems, and the joined text (empty when there are problems)."""
     rows: dict[int, str] = {}
-    recs: list[str] = []
+    recs: list[list[str]] = []  # one list of recommendation lines per reply
     deps: list[str] = []
     problems: list[str] = []
     for text in parts:
@@ -124,7 +126,7 @@ def merge(
             if number in rows:
                 problems.append(f"merge: issue #{number} has two rulings")
             rows[number] = row
-        recs += part_recs
+        recs.append(part_recs)
         deps += part_deps
     flagged = set(shortlist)
     if set(rows) - flagged:
@@ -146,19 +148,27 @@ def merge(
         return problems, ""
     kind_of = {n: _cells(r)[1] for n, r in rebuilt.items()}
     overlaps = {n for n, kind in kind_of.items() if kind == "Overlap"}
-    phrases: list[str] = []
-    for line in recs:
-        found = _REC.match(_line_text(line))
-        if not found:
-            continue
-        if found[1] is None:
-            phrase = "post with the overlap stated"
-        elif int(found[1]) in overlaps:
-            phrase = f"comment on #{found[1]} instead"
-        else:
-            continue
-        if phrase not in phrases:
-            phrases.append(phrase)
+    counts: dict[str, int] = {}  # phrase -> replies that named it, first seen first
+    for reply in recs:
+        named: list[str] = []
+        for line in reply:
+            found = _REC.match(_line_text(line))
+            if not found:
+                continue
+            if found[1] is None:
+                phrase = "post with the overlap stated"
+            elif int(found[1]) in overlaps:
+                phrase = f"comment on #{found[1]} instead"
+            else:
+                continue
+            if phrase not in named:
+                named.append(phrase)
+        for phrase in named:
+            counts[phrase] = counts.get(phrase, 0) + 1
+    phrases = [
+        f"{p} (recommended by {n} replies)" if n > 1 and p.startswith("comment") else p
+        for p, n in counts.items()
+    ]
     pairs: list[str] = []
     for line in deps:
         found = _DEP.match(_line_text(line))
