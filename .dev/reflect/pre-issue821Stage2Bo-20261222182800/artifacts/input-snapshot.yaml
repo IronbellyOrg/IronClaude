@@ -1,0 +1,41 @@
+input_tree_sha256: 2f60d7b236f5e9228384d192e903f8a0ab498af55ff2b5225b5a804436b2719a
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-181054/TASK-WF-issue821Stage2Bo-20261222-181054.md
+    sha256: ef1bcd4312c53c8390acb401c5e81bd29b0039005b44ac8b2bd3dd1272852bba
+  - path: .dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-181054/source.md
+    sha256: be25219b1015ce1a9aaf3e11df61654b9bf0229748e52b1960b1cb1bb2e21a03
+  - path: docs/designs/issue-watcher-setup.md
+    sha256: 1ea1e588733438f36d93ccb368cea89cd805383442b279f886d649ad4c6cd016
+  - path: docs/designs/issue-watcher.md
+    sha256: 258ded5b34319063b8193e8f2171eaefb4c934d3cab1e1aaa46300e8d689f68b
+  - path: src/superclaude/cli/issue_pipeline/discover.py
+    sha256: 0c26af2290194e6ca0ed0771301e75114695c8987ea90ee78ef58de81575e23e
+  - path: src/superclaude/cli/issue_watch/audit.py
+    sha256: b84086ba7ac7b1a3ff572cd383a151e960b5beb0ade3491b87870ae60ba93c4c
+  - path: src/superclaude/cli/issue_watch/cli.py
+    sha256: 2f79a6b854bd4cd6a519bb08c0cc1c51eb9b19ac908e55c1c9430edcaf8f6237
+  - path: src/superclaude/cli/issue_watch/cycle.py
+    sha256: 163eaafcbdc50d22908275d880cb68c99c4de9b4a9553fff5d4afa6374d379ab
+  - path: src/superclaude/cli/issue_watch/dispatch.py
+    sha256: 07eae171c7f48923cf48f86eb981c2e14380f6a611c95e436984b9129a38bc05
+  - path: src/superclaude/cli/issue_watch/record.py
+    sha256: aa4f13bebad4847bd2852160943afc8d755432048a07c5538fb05bc1504a9965
+  - path: tests/issue_pipeline/test_approval_record.py
+    sha256: 412c4e44d6de6acbd28f1555edbb50f444254697d2364d67b5b69ba56f666426
+  - path: tests/issue_pipeline/test_discover.py
+    sha256: 85a56c4821afada56df838b41433a2dc154197ca8d54487cd8b89dca63de174d
+  - path: tests/issue_watch/test_audit.py
+    sha256: ab7d9bb015ea0ea3e265efa95e7af84f81ab2643a03587b3fa5850c379f5de80
+  - path: tests/issue_watch/test_audit_reader.py
+    sha256: f8cdfcc7c5c5703c0956b6d645a1803d3eecd5f35c21dcb5aeb4f02edf598a50
+  - path: tests/issue_watch/test_cli.py
+    sha256: 2f57cd2d61ff120ed6f436483c9f302e5f23d19aaaa1b4e1bba5f7ee12231e92
+  - path: tests/issue_watch/test_cycle.py
+    sha256: 76fac94983b4828d2ffb53a0c69552673b42a7b8d99c87c1771e4ddde02214be
+  - path: tests/issue_watch/test_first_run.py
+    sha256: 314cb46062c2e7d23b893bd255aaf1ce9eb43dfda3a7c5b3c1aabab513a9ae9a
+  - path: tests/issue_watch/test_record.py
+    sha256: ef580e58054d04615544b8a26bcde6ab05b4ec4458c633940c7daef9166e3928
+  - path: tests/issue_watch/test_slo_helper.py
+    sha256: 4f75ea79705a3b2430cc66c30109bcbcc0fdd35931d5c749f560f99f1f8a58c1
+file_count: 19

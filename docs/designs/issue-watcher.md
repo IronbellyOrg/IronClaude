@@ -122,7 +122,7 @@ The Click group is `issue_watch_group`, exposed as `superclaude issue-watch`. Ev
 | `slo` | `--json`, `--config <path>` | None (read-only) | None; no file's mtime changes, no audit file is created | None | 0 the report was computed (it is a report, not an alert), 2 config invalid, 6 store unreadable or missing |
 | `check-config` | `--config <path>` | None | None | None | 0 valid, 2 invalid or platform unsupported or network-FS `state_dir` |
 | `init-state` | `--config <path>` | Creates it | Creates `state_dir` (0700), `dispatch.json` (0600), `lock` (0600) | None | 0 created, 2 config or platform, 6 a store already exists or the directory is unwritable |
-| `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N; appends its `consumed_at` to `consumed_log`; one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, or flag missing), 6 store, 75 lock held |
+| `reset <N> --forfeit-guarantee` | `--config <path>` | Non-blocking `flock` | Removes entry N, or the compact tombstone row of N (section 7.4, T-13); appends its `consumed_at` to `consumed_log`; one audit line | None | 0 done, 2 usage (entry not `abandoned`/`unknown`, a compact claimed row, or flag missing), 6 store, 75 lock held |
 | `reset --rate-limit` | `--config <path>` | Non-blocking `flock` | Clears `next_permitted_at`; one audit line | None | 0, 6, 75 |
 
 `reset` with both `<N>` and `--rate-limit`, or with neither, is a usage error (exit 2). `reset <N>` without `--forfeit-guarantee` is a usage error. `reset <N> --forfeit-guarantee` prints, on success, that issue N may now be launched a second time. `status` exit 1 is this design's choice (the spec defines status content, not its code): it means the last completed cycle is too old, none completed, or three bad cycles ended in a row (section 10.2), so the FU-4 alert is a poller that runs `status` and alerts on a non-zero exit.
@@ -414,18 +414,19 @@ Orca probe calls (`skills list --json`) and `git` calls do not use the GitHub al
 | `dry-run.json` | 0600 | first dry-run | `once --dry-run` only | `once --dry-run` only |
 | `DISABLED` | operator's choice | operator (`touch`) | nobody | `once`, `status` |
 
-### 7.2 Store schema (`dispatch.json`, `schema_version` 3)
+### 7.2 Store schema (`dispatch.json`, `schema_version` 4)
 
 ```text
 {
-  "schema_version": 3,                      # int; > 3 or not int -> exit 6 store_invalid
+  "schema_version": 4,                      # int; > 4 or not int -> exit 6 store_invalid
   "created_at": "2026-11-07T15:00:00Z",     # set once by init-state; approval floor (Section 3 (d))
   "next_permitted_at": null | "<UTC>",      # FR-028; cleared by reset --rate-limit
   "last_completed_cycle_at": null | "<UTC>",# design addition for FR-021 (section 6.2 step 14)
   "considered": { "<issue>": "<UTC>" },     # FR-023; keys are decimal strings (JSON object keys)
   "consumed_log": [ "<UTC>", ... ],         # FR-024; consumed_at of reset entries, pruned after 24 h
-  "entries": { "<issue>": Entry }           # one per issue number
-}
+  "entries": { "<issue>": Entry },          # one per issue number
+  "completed": { "<issue>": { "kind": "claimed" | "exhausted", "since": "<UTC>", "floor": "<UTC>", "approval_event_id": <int or null> } }
+}                                           # issue 821: a finished issue as a compact row (T-17); an issue is in entries or completed, never both
 ```
 
 Entry (every field always present; absent values are `null`):
@@ -452,9 +453,9 @@ Entry (every field always present; absent values are `null`):
 | `retry_at` | UTC \| null | T-14 (the one retry allowance was closed at this time; not proof that a process ran); the schema 3 migration stamps an `unknown` entry with its own `updated_at` | no after set (only T-14 writes it) |
 | `launch_prompt` | str of at most 200 characters \| null | `pending` write (T-4): the exact prompt the first launch sent | no |
 
-Validation on load (`record.validate(doc) -> StoreDoc`, raising `StoreError("store_invalid")`): exact key set at both levels; types as above; `issue` equals its key; `launches` in {0, 1}; `launches == 1` implies `consumed_at` and `pending_at` non-null; `state == "failed"` implies `launches == 0`; every time string parses as an aware UTC datetime ending `Z`. Failure is exit 6 with the file untouched (NFR-011).
+Validation on load (`record.validate(doc) -> StoreDoc`, raising `StoreError("store_invalid")`): exact key set at both levels; types as above; `issue` equals its key; `launches` in {0, 1}; `launches == 1` implies `consumed_at` and `pending_at` non-null; `state == "failed"` implies `launches == 0`; every time string parses as an aware UTC datetime ending `Z`; each `completed` row has exactly the keys `kind` (`claimed` or `exhausted`), `since`, `floor` and `approval_event_id`, its key is a decimal issue number, and an issue is in at most one of `entries` and `completed`. Failure is exit 6 with the file untouched (NFR-011).
 
-Migration: `record.MIGRATIONS: dict[int, Callable[[dict], dict]]` maps version v to a pure function producing v+1 (`record.migrate(doc, migrations=...)` is the test seam). It holds two steps. Step 1 to 2 adds the empty `seen_status` and `rearmed` maps. Step 2 to 3 (`_migrate_2_to_3`) adds `launch_prompt` (null) and `retry_at` to every entry: `retry_at` is the entry's own `updated_at` when its state is `unknown`, else null. The step has no clock. A legacy `unknown` entry therefore arrives with its retry allowance closed and no bound prompt, so it is inspection only and is never replayed. An `entries` value that is not an object, and an entry that is not an object or lacks `state` or `updated_at`, pass through unchanged, so validation rejects the file as `store_invalid`. A store above version 3 is refused with exit 6, so a schema 2 binary stops on a migrated store. A migrated store is saved under the lock before any other step.
+Migration: `record.MIGRATIONS: dict[int, Callable[[dict], dict]]` maps version v to a pure function producing v+1 (`record.migrate(doc, migrations=...)` is the test seam). It holds three steps. Step 1 to 2 adds the empty `seen_status` and `rearmed` maps. Step 2 to 3 (`_migrate_2_to_3`) adds `launch_prompt` (null) and `retry_at` to every entry: `retry_at` is the entry's own `updated_at` when its state is `unknown`, else null. The step has no clock. A legacy `unknown` entry therefore arrives with its retry allowance closed and no bound prompt, so it is inspection only and is never replayed. An `entries` value that is not an object, and an entry that is not an object or lacks `state` or `updated_at`, pass through unchanged, so validation rejects the file as `store_invalid`. Step 3 to 4 (`_migrate_3_to_4`, issue 821) adds the empty `completed` map and changes nothing else. A store above version 4 is refused with exit 6, so a schema 3 binary stops on a migrated store; going back to an older binary needs the file saved before the upgrade. A migrated store is saved under the lock before any other step.
 
 `dry-run.json`:
 
@@ -484,7 +485,11 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
             +--found at cycle start--> abandoned(pending_orphan)
 
   abandoned or unknown --reset N --forfeit-guarantee--> (entry removed; consumed_at -> consumed_log)
-  claimed: terminal.   unknown: leaves only via claimed, reset, or the one gated replay to launched (T-15; never on the lease).
+  claimed or abandoned(attempts_exhausted) --compaction at the commit point (T-17)--> compact row in completed
+  compact row --issue examined, or read by discover and status (T-18)--> its entry again
+  compact tombstone row --reset N --forfeit-guarantee--> (row removed)
+  claimed: ends the launch path (only a person's move to Implement re-arms it, as in issue 891); after 30 days and absence from a complete read, while the saved file is above 1 MiB, it is kept as a row, never dropped.
+  unknown: leaves only via claimed, reset, or the one gated replay to launched (T-15; never on the lease).
 ```
 
 ### 7.4 Transitions (spec section 7, one function and one test each)
@@ -503,10 +508,12 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
 | T-10 | `launched`, `unknown`, `abandoned` | marker at or after `pending_at` − 300 s | `claimed` | `last_reason` `claimed` | `record.mark_claimed` |
 | T-11 | (none) | marker after current approval | `claimed` | `launches` 0, `consumed_at` null | `record.mark_claimed` |
 | T-12 | `failed` | marker after current approval | `claimed` | `launches` 0 | `record.mark_claimed` |
-| T-13 | `abandoned`, `unknown` | `reset N --forfeit-guarantee` | removed | `consumed_at` appended to `consumed_log` if non-null | `record.reset_entry` |
+| T-13 | `abandoned`, `unknown`, or a compact `exhausted` row | `reset N --forfeit-guarantee` | removed | `consumed_at` appended to `consumed_log` if non-null (a row has none); a compact `claimed` row is refused | `record.reset_entry` |
 | T-14 | `unknown`, `retry_at` null | the recovery pass (gate on) replays the entry, or closes its allowance with no replay | `unknown` | `retry_at` = now; `last_reason` `retry_started` (a replay follows) or `retry_not_attempted` (closed with no replay); `updated_at` unchanged | `record.mark_retry_closed(doc, n, reason, now)` |
 | T-15 | `unknown`, `retry_at` set, `last_reason` `retry_started` | the result of the replay | `launched` on `retry_launched`, else `unknown` | `retry_launched`: `lease_expires_at` = now + 60 min, `updated_at` = now; `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error`: only `last_reason` changes; `operation_id`, `retry_at` and `launches` are always kept | `record.mark_retry_outcome(doc, n, outcome_reason, now)` |
 | T-16 | `failed`, `launches` 0, the launch fields null | the cycle's final save, with the saved size above 1,048,576 bytes, the backoff elapsed and a complete discovery read that lacks the issue | removed | only `entries` changes; `consumed_log` is untouched; the attempt count is lost | `record.trim_store(doc, discovered, now, limit)` |
+| T-17 | `claimed`, or `abandoned` with `attempts_exhausted`, `launches` 0 and no `consumed_at`, `pending_at` or `operation_id` | the cycle's final save, with the saved size above 1,048,576 bytes and a complete discovery read that lacks the issue; for `claimed`, `updated_at` at least 30 days before now | compact row in `completed` | the entry leaves `entries`; the row keeps `kind`, `since` (= `updated_at`), the re-arm `floor` and `approval_event_id`; an in-window `consumed_at` moves to `consumed_log`, so the day-cap count is unchanged; the launch folder, prompt, operation id, launch times and approver fields are lost; rows are never dropped | `record.compact_store(doc, discovered, now, limit)` |
+| T-18 | compact row | the issue is examined by a cycle, or read by `discover` or `status` | its entry again (a `claimed` entry, or the `attempts_exhausted` tombstone) | for a `claimed` row, `pending_at` = the row's `floor`; an `exhausted` row becomes the `attempts_exhausted` tombstone with `pending_at` and `approval_event_id` null; a cycle that is not a dry run saves the entry back and drops the row, a dry run keeps the restored entry in memory, and `discover` and `status` only read the entry and save nothing | `record.rehydrate(doc, n)`, `record.expand_completed(doc)` |
 
 Every function takes the document and `now` and returns a new `StoreDoc` (no in-place mutation), so a crash between computing and saving leaves the old file intact. Any other (state, trigger) pair raises `TransitionError`; `test_record.py` has one case per row plus a table-driven test that every other pair raises. T-10 on an `abandoned` entry whose `pending_at` is null (an `attempts_exhausted` tombstone) uses the current approval as the window floor, as T-12.
 
@@ -903,7 +910,7 @@ The implementer records each UNVERIFIED answer in the matching `_assumed_shape` 
 | FU-8 | Automatic `--retry-launch`: built as W11 (issue 819, T-14 and T-15), behind `launch.AUTO_RETRY_ALLOWED`, which is False; the live test steps U1 to U12 have not been run | C20 argv confirmed in FU-1; the gate opens only by a reviewed commit after the live test |
 | FU-9 | The role check is built (issue 753; T14). What is left: confirm that the token of every watcher host can list collaborators (gate U-3 was confirmed once, for one host's `gh` credential, on 2026-12-03; `docs/designs/issue-watcher-setup.md` section 3.6) | before `approver_roles` is set to `"on"` on a host |
 | FU-10 | DEFERRED: the seven-day review itself waits for the first live enable (steps U5, U9 and U11 of `issue-watcher-live-test.md` are not run yet). SLO review with the `issue-watch slo` verb (reader built, issue 820). Open owner decisions: who posts the numbers; where the reader lives (the verb is the plan's default, a `status` field is the other option); the first live enable date | after 7 days live |
-| FU-11 | Tombstone bound for `entries`: partly built by issue 821, launch-free `failed` entries trimmed above 1 MiB, every other state unbounded pending a durable completion record, which needs an owner decision | store above 1 MiB |
+| FU-11 | Tombstone bound for `entries`: built by issue 821 in two parts. Launch-free `failed` entries are trimmed above 1 MiB (pull request 1611). Finished tombstones and aged claimed entries are compacted into rows in `completed` that are never dropped (T-17). Still unbounded: `launched`, `unknown`, `pending`, `abandoned` with `pending_at`, `failed` in backoff, any claimed entry younger than 30 days or still discovered, and the rows themselves. The 30 day rule and keeping the record inside `dispatch.json` are chosen defaults the owner may change | store above 1 MiB |
 | FU-12 | Local-filesystem allow-list for `state_dir` | per-host facts gathered |
 
 Owner questions: Q1 accept the S1 reading (section 6.3). Q2 accept the full-argv retry form (C20) in place of FR-015's short form (A, answered by the owner on 2026-12-02). Q3 accept the 3600 s clamp for per-issue rate limits (C22). Q4 accept that the stderr classifier stays UNVERIFIED until FU-1, with unknown stderr mapped to `gh_auth_failed` on shared reads.

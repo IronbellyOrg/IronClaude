@@ -1,0 +1,110 @@
+git diff da4d14b6c59e34c238f8e7496bc29fb04c7604a9 -- src/superclaude/cli/issue_watch/audit.py tests/issue_watch/test_audit.py
+
+diff --git a/src/superclaude/cli/issue_watch/audit.py b/src/superclaude/cli/issue_watch/audit.py
+index ca0681a9b..718dedb78 100644
+--- a/src/superclaude/cli/issue_watch/audit.py
++++ b/src/superclaude/cli/issue_watch/audit.py
+@@ -406,6 +406,7 @@ _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+                 "approvers_age_s",
+                 "store_bytes",
+                 "trimmed_entries",
++                "compacted_entries",
+             }
+         ),
+     ),
+@@ -439,6 +440,7 @@ _TYPES: dict[str, tuple[type, bool]] = {
+     "approvers_age_s": (int, False),
+     "store_bytes": (int, False),
+     "trimmed_entries": (int, False),
++    "compacted_entries": (int, False),
+ }
+ 
+ # Closed value sets of the approver keys. audit.py imports nothing, so these are
+@@ -520,6 +522,7 @@ _RULES: dict[str, Callable[[Any], bool]] = {
+     "approvers_age_s": lambda v: v >= 0,
+     "store_bytes": lambda v: v >= 0,
+     "trimmed_entries": lambda v: v >= 0,
++    "compacted_entries": lambda v: v >= 0,
+ }
+ 
+ 
+@@ -662,6 +665,7 @@ def warning_line(
+     approvers_age_s: int | None = None,
+     store_bytes: int | None = None,
+     trimmed_entries: int | None = None,
++    compacted_entries: int | None = None,
+ ) -> dict:
+     """Build a ``warning`` line."""
+     return line(
+@@ -682,6 +686,7 @@ def warning_line(
+             approvers_age_s=approvers_age_s,
+             store_bytes=store_bytes,
+             trimmed_entries=trimmed_entries,
++            compacted_entries=compacted_entries,
+         ),
+     )
+ 
+diff --git a/tests/issue_watch/test_audit.py b/tests/issue_watch/test_audit.py
+index 5515a7a50..ccd9a29af 100644
+--- a/tests/issue_watch/test_audit.py
++++ b/tests/issue_watch/test_audit.py
+@@ -996,6 +996,50 @@ def test_warning_line_rejects_bad_approvers_keys__issue900(ts, extra):
+         line("warning", **common(ts, reason="approvers_stale"), **extra)
+ 
+ 
++def test_store_size_limit_accepts_the_compaction_count__w13s2(ts):
++    assert REASON_TABLE["store_size_limit"] == ("warning", 0)
++    built = warning_line(
++        **common(ts, reason="store_size_limit"),
++        store_bytes=5,
++        trimmed_entries=0,
++        compacted_entries=2,
++    )
++    assert built["compacted_entries"] == 2
++    audit_line = line(
++        "warning", **common(ts, reason="store_size_limit"), compacted_entries=0
++    )
++    assert audit_line["compacted_entries"] == 0
++    bare = warning_line(
++        **common(ts, reason="store_size_limit"), store_bytes=5, trimmed_entries=0
++    )
++    assert "compacted_entries" not in bare  # the key is optional
++    for bad in (-1, "5", True):  # warning_line reads None as "left out"
++        with pytest.raises(ValueError):
++            warning_line(
++                **common(ts, reason="store_size_limit"),
++                store_bytes=5,
++                trimmed_entries=0,
++                compacted_entries=bad,
++            )
++    for bad in (-1, "5", True, None):  # the closed line builder refuses None too
++        with pytest.raises(ValueError):
++            line(
++                "warning",
++                **common(ts, reason="store_size_limit"),
++                compacted_entries=bad,
++            )
++    with pytest.raises(ValueError):  # the key belongs to the warning line only
++        line(
++            "decision",
++            **common(ts, reason="not_approved"),
++            issue=5,
++            approver_id=None,
++            approval_event_id=None,
++            approved_at=None,
++            compacted_entries=1,
++        )
++
++
+ def test_store_trim_warnings_are_closed_reasons_with_int_fields__w13(ts):
+     assert REASON_TABLE["store_size_limit"] == ("warning", 0)
+     built = warning_line(
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep and Read): warning_line is called by src/superclaude/cli/issue_watch/cycle.py (the store_size_limit warning in _commit_store passes store_bytes and trimmed_entries by keyword; Task 6 adds compacted_entries) and by other warning sites that pass none of the new key. The new key is optional and defaulted to None, so no existing caller changes. The key tables (_WARNING_KEYS, the type table, the rule table) are read by line() only; REASON_TABLE is untouched.

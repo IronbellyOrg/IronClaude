@@ -1,0 +1,290 @@
+git diff 0c8ef2b5bfce8209a688d9d67215288e5cf57336 -- src/superclaude/cli/issue_watch/record.py tests/issue_watch/test_record.py
+
+diff --git a/src/superclaude/cli/issue_watch/record.py b/src/superclaude/cli/issue_watch/record.py
+index 11a1b7924..8e510a524 100644
+--- a/src/superclaude/cli/issue_watch/record.py
++++ b/src/superclaude/cli/issue_watch/record.py
+@@ -625,14 +625,25 @@ def _refuse(n: int, state: str | None, trigger: str) -> TransitionError:
+     return TransitionError(f"issue {n}: no transition from {state} on {trigger}")
+ 
+ 
++COMPLETED_STATE = "completed"
++"""What ``_state_of`` answers for an issue that has only a compact row, no entry."""
++
++
+ def _state_of(doc: StoreDoc, n: int) -> str | None:
+     entry = doc.entries.get(n)
+-    return None if entry is None else entry.state
++    if entry is None:
++        # a row-only issue is in no state a verb accepts, so no verb builds a new
++        # entry over the row that refuses a second launch
++        return COMPLETED_STATE if n in doc.completed else None
++    return entry.state
+ 
+ 
+ def _with_entry(doc: StoreDoc, entry: Entry) -> StoreDoc:
+     entries = dict(doc.entries)
+     entries[entry.issue] = entry
++    if entry.issue in doc.completed:  # an issue is in at most one of the two maps
++        completed = {k: v for k, v in doc.completed.items() if k != entry.issue}
++        return replace(doc, entries=entries, completed=completed)
+     return replace(doc, entries=entries)
+ 
+ 
+@@ -1038,14 +1049,69 @@ def trim_store(
+     return trimmed, removed, len(serialize_store(trimmed))
+ 
+ 
++def _entry_of_row(n: int, row: Completed) -> Entry:
++    """The full entry a compact row stands for (the inverse of the compaction)."""
++    entry = _new_entry(n, "claimed", row.since)  # created_at = updated_at = since
++    if row.kind == "claimed":
++        return replace(
++            entry,
++            approval_event_id=row.approval_event_id,
++            pending_at=row.floor,
++            last_reason="claimed",
++        )
++    return replace(  # the tombstone ``fail`` writes after MAX_ATTEMPTS failures
++        entry,
++        state="abandoned",
++        attempts=MAX_ATTEMPTS,
++        last_reason="attempts_exhausted",
++    )
++
++
++def rehydrate(doc: StoreDoc, n: int) -> StoreDoc:
++    """Turn the compact row of issue ``n`` back into its entry (T-18).
++
++    Only when ``n`` is a key of ``completed`` and not of ``entries``; otherwise the
++    same ``doc`` comes back. A ``claimed`` row becomes a ``claimed`` entry whose
++    ``pending_at`` is the row's re-arm floor, so the cycle computes the floor the
++    full entry had; an ``exhausted`` row becomes the ``attempts_exhausted``
++    tombstone. Pure: no I/O, no clock.
++    """
++    row = doc.completed.get(n)
++    if row is None or n in doc.entries:
++        return doc
++    completed = {k: v for k, v in doc.completed.items() if k != n}
++    entries = {**doc.entries, n: _entry_of_row(n, row)}
++    return replace(doc, entries=entries, completed=completed)
++
++
++def expand_completed(doc: StoreDoc) -> StoreDoc:
++    """A read-only view of ``doc`` in which every row is the entry it stands for.
++
++    For readers (the coordinator listing, ``status``): the result has no row, and
++    every other field is equal. The same ``doc`` comes back when there is no row.
++    Nothing saves the result. Pure.
++    """
++    rows = {n: row for n, row in doc.completed.items() if n not in doc.entries}
++    if not doc.completed:
++        return doc
++    entries = {**doc.entries, **{n: _entry_of_row(n, row) for n, row in rows.items()}}
++    return replace(doc, entries=entries, completed={})
++
++
+ def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
+     """T-13: remove an ``abandoned`` or ``unknown`` entry (``reset N``).
+ 
+     A non-null ``consumed_at`` moves to ``consumed_log`` so the day-cap count
+     is unchanged, then ``consumed_log`` is pruned. A missing entry or any other
+-    state raises ``TransitionError`` (the CLI maps it to ``reset_refused``).
++    state raises ``TransitionError`` (the CLI maps it to ``reset_refused``). A
++    compact ``exhausted`` row (a tombstone with no entry) is removed the same way;
++    a ``claimed`` row is refused as a ``claimed`` entry is.
+     """
+     entry = doc.entries.get(n)
++    row = doc.completed.get(n)
++    if entry is None and row is not None and row.kind == "exhausted":
++        completed = {k: v for k, v in doc.completed.items() if k != n}
++        return prune_consumed_log(replace(doc, completed=completed), now)
+     if entry is None or entry.state not in _RESETTABLE:
+         raise _refuse(n, _state_of(doc, n), "reset")
+     entries = {k: v for k, v in doc.entries.items() if k != n}
+diff --git a/tests/issue_watch/test_record.py b/tests/issue_watch/test_record.py
+index fc0079406..32deaaf9f 100644
+--- a/tests/issue_watch/test_record.py
++++ b/tests/issue_watch/test_record.py
+@@ -3252,6 +3252,172 @@ def test_a_trimmed_store_validates_and_loads__w13(tmp_state):
+     assert tmp_state.load() == trimmed
+ 
+ 
++# ------------------------- completed rows: one place, rehydrate, reset (W13 stage 2)
++
++ROW = record.Completed("claimed", FIXED_NOW, NOW_B, 22)
++EXHAUSTED_ROW = record.Completed("exhausted", FIXED_NOW, FIXED_NOW, None)
++
++
++def with_rows(doc: StoreDoc, **rows: record.Completed) -> StoreDoc:
++    """``doc`` plus rows keyed ``n<issue>=row``; a test-only builder (validate skips it)."""
++    completed = {**doc.completed, **{int(k[1:]): v for k, v in rows.items()}}
++    return dataclasses.replace(doc, completed=completed)
++
++
++def test_a_transition_that_writes_an_entry_drops_the_issue_row__w13s2():
++    now = NOW_B + timedelta(hours=1)
++    cases = {
++        "mark_claimed from launched": (
++            STATE_RAWS["launched"],
++            lambda d: record.mark_claimed(d, 7, now),
++        ),
++        "mark_launched from pending": (
++            STATE_RAWS["pending"],
++            lambda d: record.mark_launched(d, 7, "op-1", now),
++        ),
++        "mark_retry_closed from unknown": (
++            STATE_RAWS["unknown"],
++            lambda d: record.mark_retry_closed(d, 7, "retry_not_attempted", now),
++        ),
++        "fail from failed": (
++            STATE_RAWS["failed"],
++            lambda d: record.fail(d, 7, "prompt_invalid", now),
++        ),
++        "mark_pending from failed": (
++            STATE_RAWS["failed"],
++            lambda d: record.mark_pending(d, 7, CTX, now),
++        ),
++    }
++    for name, (raw, verb) in cases.items():
++        before = with_rows(doc_of(raw(7)), n7=ROW)  # a state validate would refuse
++        snapshot = copy.deepcopy(before)
++        after = verb(before)
++        assert 7 in after.entries and 7 not in after.completed, name
++        assert before == snapshot, name  # the input is not changed
++        assert validate(record._to_raw(after)) == after, name  # one map only
++
++
++def test_every_writing_verb_refuses_a_row_only_issue__w13s2():
++    doc = with_rows(doc_of(failed_entry_raw(9)), n7=ROW)
++    snapshot = copy.deepcopy(doc)
++    verbs = {
++        "fail": lambda d: record.fail(d, 7, "prompt_invalid", NOW_B),
++        "mark_pending": lambda d: record.mark_pending(d, 7, CTX, NOW_B),
++        "mark_claimed": lambda d: record.mark_claimed(d, 7, NOW_B),
++        "mark_retry_closed": lambda d: record.mark_retry_closed(
++            d, 7, "retry_not_attempted", NOW_B
++        ),
++        "mark_retry_outcome": lambda d: record.mark_retry_outcome(
++            d, 7, "retry_launched", NOW_B
++        ),
++        "rearm": lambda d: record.rearm(d, 7, NOW_B),
++        "mark_launched": lambda d: record.mark_launched(d, 7, "op-1", NOW_B),
++        "mark_unknown": lambda d: record.mark_unknown(d, 7, None, NOW_B),
++        "mark_spawn_error": lambda d: record.mark_spawn_error(d, 7, NOW_B),
++    }
++    for name, verb in verbs.items():
++        with pytest.raises(TransitionError):
++            verb(doc)
++        assert doc == snapshot, name
++    assert 7 not in doc.entries and doc.completed[7] == ROW
++
++
++def test_rehydrate_builds_the_full_entry_of_each_kind__w13s2():
++    base = doc_of(failed_entry_raw(9))
++    claimed = record.rehydrate(with_rows(base, n12=ROW), 12)
++    assert 12 not in claimed.completed and sorted(claimed.entries) == [9, 12]
++    assert claimed.entries[12] == blank(
++        issue=12,
++        state="claimed",
++        approval_event_id=22,
++        pending_at=NOW_B,
++        created_at=FIXED_NOW,
++        updated_at=FIXED_NOW,
++        last_reason="claimed",
++    )
++    # what the row does not keep (the approver and the approval time) is None
++    assert claimed.entries[12].approver_id is None
++    assert claimed.entries[12].approved_at is None
++    assert validate(record._to_raw(claimed)) == claimed  # validates and round-trips
++    exhausted = record.rehydrate(with_rows(base, n12=EXHAUSTED_ROW), 12)
++    assert 12 not in exhausted.completed
++    assert validate(record._to_raw(exhausted)) == exhausted
++    failed = doc_of()
++    for _ in range(record.MAX_ATTEMPTS):
++        failed = record.fail(failed, 12, "prompt_invalid", FIXED_NOW)
++    assert exhausted.entries[12] == failed.entries[12]  # the tombstone fail writes
++
++
++def test_rehydrate_returns_the_same_document_when_there_is_nothing_to_do__w13s2():
++    doc = with_rows(doc_of(failed_entry_raw(9)), n12=ROW)
++    assert record.rehydrate(doc, 13) is doc  # neither entry nor row
++    assert record.rehydrate(doc, 9) is doc  # an entry, no row
++    both = with_rows(doc_of(failed_entry_raw(9)), n9=ROW)  # an invalid document
++    assert record.rehydrate(both, 9) is both  # the entry wins; nothing is replaced
++    once = record.rehydrate(doc, 12)
++    assert record.rehydrate(once, 12) is once  # a second rehydrate changes nothing
++
++
++def test_rehydrate_keeps_the_rearm_floor__w13s2():
++    # the floor the cycle computes for an entry (cycle.py _rearm)
++    def floor(e: Entry) -> datetime:
++        return max(t for t in (e.pending_at or e.updated_at, e.retry_at) if t)
++
++    full = validate(
++        store_raw(
++            entries={
++                "7": entry_raw(
++                    7,
++                    state="claimed",
++                    pending_at="2026-11-07T12:05:00Z",
++                    updated_at="2026-11-07T12:09:00Z",
++                    last_reason="claimed",
++                )
++            }
++        )
++    ).entries[7]
++    row = record.Completed(
++        "claimed", full.updated_at, floor(full), full.approval_event_id
++    )
++    back = record.rehydrate(with_rows(doc_of(), n7=row), 7).entries[7]
++    assert (
++        floor(back) == floor(full) == datetime(2026, 11, 7, 12, 5, tzinfo=timezone.utc)
++    )
++    assert back.retry_at is None
++
++
++def test_expand_completed_turns_every_row_into_its_entry_and_changes_nothing_else__w13s2():
++    doc = with_rows(doc_of(failed_entry_raw(9)), n12=ROW, n13=EXHAUSTED_ROW)
++    snapshot = copy.deepcopy(doc)
++    expanded = record.expand_completed(doc)
++    assert doc == snapshot  # the input is not changed
++    assert dict(expanded.completed) == {} and sorted(expanded.entries) == [9, 12, 13]
++    assert expanded.entries[12] == record.rehydrate(doc, 12).entries[12]
++    assert expanded.entries[13] == record.rehydrate(doc, 13).entries[13]
++    assert (
++        dataclasses.replace(expanded, entries=doc.entries, completed=doc.completed)
++        == doc
++    )
++    plain = doc_of(failed_entry_raw(9))
++    assert record.expand_completed(plain) is plain  # no row: the same object
++    assert record.day_cap_count(expanded, NOW_B) == record.day_cap_count(doc, NOW_B)
++
++
++def test_reset_entry_removes_a_compact_tombstone_and_refuses_a_compact_claimed_row__w13s2():
++    doc = with_rows(
++        doc_of(failed_entry_raw(8), consumed_log=LOG_IN), n12=EXHAUSTED_ROW, n13=ROW
++    )
++    after = record.reset_entry(doc, 12, NOW_B)
++    assert 12 not in after.completed and after.completed[13] == ROW
++    assert after.entries == doc.entries
++    assert after.consumed_log == LOG_KEPT  # pruned like any reset
++    assert record.day_cap_count(after, NOW_B) == record.day_cap_count(doc, NOW_B)
++    assert 12 in doc.completed  # the input is not changed
++    for n in (13, 14):  # a claimed row, and neither entry nor row
++        with pytest.raises(TransitionError):
++            record.reset_entry(doc, n, NOW_B)
++
++
+ # ------------------------------------------- completed rows, schema 4 (W13 stage 2)
+ 
+ 
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep and Read): _state_of and _with_entry are private to record.py (all callers are inside record.py: fail, mark_pending, _pending_to, mark_claimed, mark_retry_closed, mark_retry_outcome, reset_entry, rearm). reset_entry is called by src/superclaude/cli/issue_watch/cli.py:423 (_reset_locked, which maps TransitionError to reset_refused) and by tests/issue_watch/test_cycle.py (6800, 6860). rehydrate and expand_completed are new and have no caller yet (Tasks 5, 7 and 8 add them). No production file outside record.py is changed by this task.

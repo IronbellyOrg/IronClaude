@@ -1,0 +1,111 @@
+git diff 862f5ec3b341d2232d6d483b9c31fdc914a9363a -- src/superclaude/cli/issue_pipeline/discover.py tests/issue_pipeline/test_discover.py
+
+diff --git a/src/superclaude/cli/issue_pipeline/discover.py b/src/superclaude/cli/issue_pipeline/discover.py
+index 066393ed3..0c5dcf265 100644
+--- a/src/superclaude/cli/issue_pipeline/discover.py
++++ b/src/superclaude/cli/issue_pipeline/discover.py
+@@ -398,6 +398,8 @@ def build(
+         raise Refused(
+             "store_missing" if exc.reason == "store_missing" else "store_invalid"
+         ) from None
++    # W13 stage 2: a compact row is listed as the claim it stands for
++    doc = record.expand_completed(doc)
+     found = claims(doc, Path(state_dir), Path(approvals_dir))
+     claimed = frozenset(n for n, e in doc.entries.items() if e.state == "claimed")
+     files, too_large = scan_files(Path(worktrees_root), claimed)
+diff --git a/tests/issue_pipeline/test_discover.py b/tests/issue_pipeline/test_discover.py
+index c110a6dd3..e24b9b29b 100644
+--- a/tests/issue_pipeline/test_discover.py
++++ b/tests/issue_pipeline/test_discover.py
+@@ -1221,3 +1221,82 @@ def test_claims_are_identical_before_and_after_a_trim__w13(world):
+     after = listing(world, True)
+     assert after == before  # the same claimed entries, rows, files and counts
+     assert before["counts"]["claimed"] == 2
++
++
++# --- W13 stage 2: a compact row is listed as the claim it stands for (issue 821) -------
++
++OLD = NOW - timedelta(days=40)  # old enough for a claimed entry to compact
++
++
++def store_compacted(
++    world: World, doc: record.StoreDoc
++) -> tuple[record.StoreDoc, tuple]:
++    """Save ``doc`` after compaction; return the compacted document and its issues."""
++    compacted, done, _ = record.compact_store(doc, frozenset(), NOW, 0)
++    if (world.state / "dispatch.json").exists():
++        record.FileStore(world.state).save(compacted)
++    else:
++        record.init_state(world.state, NOW).save(compacted)
++    return compacted, done
++
++
++def test_a_compacted_claimed_entry_stays_in_the_listing_and_its_files_are_found__w13s2(
++    world,
++):
++    doc = doc_of(
++        entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD),
++        entry(12, launch_prompt=prompt(12, "none", "plan")),  # young
++    )
++    record.init_state(world.state, NOW).save(doc)
++    put(world, "issue-9", 9, "result.md", "abc")
++    put(world, "issue-12", 12, "result.md", "defg")
++    before = listing(world, True)
++    twelve = [r for r in before["unadopted"] if r["issue"] == 12]
++    files_before = json.dumps(before["files"], sort_keys=True)
++    compacted, done = store_compacted(world, doc)
++    assert done == (9,) and sorted(compacted.completed) == [9]
++    assert 9 not in compacted.entries  # only a row is stored for issue 9
++    after = listing(world, True)
++    assert after["counts"]["claimed"] == before["counts"]["claimed"] == 2
++    assert json.dumps(after["files"], sort_keys=True) == files_before
++    assert [r["issue"] for r in after["files"]] == [9, 12]
++    assert [r for r in after["unadopted"] if r["issue"] == 12] == twelve  # neighbour
++    assert json.dumps(after["files"][1], sort_keys=True) == json.dumps(
++        before["files"][1], sort_keys=True
++    )
++
++
++def test_a_turned_back_claim_without_a_kept_line_is_a_report_row__w13s2(world):
++    doc = doc_of(entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD))
++    store_compacted(world, doc)
++    out = listing(world, True)
++    assert out["report"] == [{"issue": 9, "word": discover.LEVEL_UNKNOWN}]
++    assert out["unadopted"] == out["governed"] == out["adopted"] == []
++    assert out["counts"]["claimed"] == 1 and out["counts"]["report"] == 1
++
++
++def test_a_turned_back_claim_with_a_kept_line_is_listed_by_it__w13s2(world):
++    doc = doc_of(entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD))
++    store_compacted(world, doc)
++    world.keep(n9=prompt(9, "full", "plan"))
++    governed = listing(world, True)
++    assert governed["report"] == [] and governed["unadopted"] == []
++    [row] = governed["governed"]
++    assert (row["issue"], row["level"], row["level_source"]) == (9, "full", "kept-line")
++    world.keep(n9=prompt(9, "none", "plan"))
++    unadopted = listing(world, True)
++    assert unadopted["report"] == [] and unadopted["governed"] == []
++    [row] = unadopted["unadopted"]
++    assert (row["issue"], row["stage"], row["level_source"]) == (9, "plan", "kept-line")
++    assert row["approval_event_id"] == 1009  # the row keeps the approval event
++    assert row["ready"] is False  # no launch folder is known
++
++
++def test_build_never_saves_the_store_it_expands__w13s2(world):
++    doc = doc_of(entry(9, launch_prompt=prompt(9, "none", "plan"), updated_at=OLD))
++    store_compacted(world, doc)
++    path = world.state / "dispatch.json"
++    before = (path.read_bytes(), path.stat().st_mtime_ns)
++    listing(world, True)
++    assert (path.read_bytes(), path.stat().st_mtime_ns) == before
++    assert sorted(record.FileStore(world.state).load().completed) == [9]  # still a row
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep and Read): discover.build is called by the pending-list command in src/superclaude/cli/issue_pipeline/ (its return shape is unchanged) and by tests. The new line calls record.expand_completed (Task 2), which returns the same document when no row exists; claims, scan_files and _resolve are not changed. The store is read once and never saved.

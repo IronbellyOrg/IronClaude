@@ -2799,6 +2799,54 @@ def test_reset_refuses_an_entry_that_is_not_abandoned_or_unknown__df04(
     one_line(reset_env, "warning", "reset_refused", issue=9)
 
 
+def seed_row9(config: cycle.Config, kind: str) -> record.StoreDoc:
+    """The reset store (entry 10 only) plus a compact row for issue 9, and no entry 9."""
+    seed_reset_store(config)
+    store = record.FileStore(config.state_dir)
+    t = NOW - timedelta(days=40)
+    row = record.Completed(kind, t, t, 1009 if kind == "claimed" else None)
+    store.save(replace(store.load(), completed={9: row}))
+    doc = store.load()
+    assert sorted(doc.completed) == [9] and 9 not in doc.entries
+    return doc
+
+
+def test_reset_removes_a_compact_tombstone__w13s2(reset_env, config_file):
+    before = seed_row9(reset_env, "exhausted")
+    result = reset(config_file, *ISSUE_FLAGS)
+    assert result.exit_code == 0, result.output
+    assert result.output == "issue 9 may now be launched a second time\n"
+    after = record.FileStore(reset_env.state_dir).load()
+    assert after.completed == {}  # the row is gone
+    assert after.entries[10] == before.entries[10]
+    assert after == replace(before, completed={})
+    assert record.day_cap_count(after, NOW) == record.day_cap_count(before, NOW)
+    one_line(
+        reset_env,
+        "decision",
+        "operator_reset",
+        issue=9,
+        approver_id=None,
+        approval_event_id=None,
+        approved_at=None,
+    )
+
+
+def test_reset_refuses_a_compact_claimed_row__w13s2(reset_env, config_file):
+    seed_row9(reset_env, "claimed")
+    store = reset_env.state_dir / "dispatch.json"
+    before, mtime = store.read_bytes(), store.stat().st_mtime_ns
+    result = reset(config_file, *ISSUE_FLAGS)
+    assert result.exit_code == 2
+    assert result.output == (
+        "issue-watch: reset refused: issue 9 has no abandoned or unknown entry; "
+        "nothing changed\n"
+    )
+    assert store.read_bytes() == before
+    assert store.stat().st_mtime_ns == mtime
+    one_line(reset_env, "warning", "reset_refused", issue=9)
+
+
 # -- reset N --forfeit-guarantee: success (DF-03) ------------------------------
 
 

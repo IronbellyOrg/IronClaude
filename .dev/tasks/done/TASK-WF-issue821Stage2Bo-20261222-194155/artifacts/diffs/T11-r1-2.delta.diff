@@ -1,0 +1,22 @@
+diff --git a/docs/designs/issue-watcher.md b/docs/designs/issue-watcher.md
+index 23dfd8e4a..2a43630cb 100644
+--- a/docs/designs/issue-watcher.md
++++ b/docs/designs/issue-watcher.md
+@@ -488,7 +488,7 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
+   claimed or abandoned(attempts_exhausted) --compaction at the commit point (T-17)--> compact row in completed
+   compact row --issue examined, or read by discover and status (T-18)--> its entry again
+   compact tombstone row --reset N --forfeit-guarantee--> (row removed)
+-  claimed: ends the launch path (only a person's move to Implement re-arms it, as in issue 891); after 30 days and absence from a complete read it is kept as a row, never dropped.
++  claimed: ends the launch path (only a person's move to Implement re-arms it, as in issue 891); after 30 days and absence from a complete read, while the saved file is above 1 MiB, it is kept as a row, never dropped.
+   unknown: leaves only via claimed, reset, or the one gated replay to launched (T-15; never on the lease).
+ ```
+ 
+@@ -513,7 +513,7 @@ An unparseable `dry-run.json` is replaced with an empty shadow (it carries no sa
+ | T-15 | `unknown`, `retry_at` set, `last_reason` `retry_started` | the result of the replay | `launched` on `retry_launched`, else `unknown` | `retry_launched`: `lease_expires_at` = now + 60 min, `updated_at` = now; `retry_unknown`, `retry_refused`, `retry_protocol_fault`, `retry_spawn_error`: only `last_reason` changes; `operation_id`, `retry_at` and `launches` are always kept | `record.mark_retry_outcome(doc, n, outcome_reason, now)` |
+ | T-16 | `failed`, `launches` 0, the launch fields null | the cycle's final save, with the saved size above 1,048,576 bytes, the backoff elapsed and a complete discovery read that lacks the issue | removed | only `entries` changes; `consumed_log` is untouched; the attempt count is lost | `record.trim_store(doc, discovered, now, limit)` |
+ | T-17 | `claimed`, or `abandoned` with `attempts_exhausted`, `launches` 0 and no `consumed_at`, `pending_at` or `operation_id` | the cycle's final save, with the saved size above 1,048,576 bytes and a complete discovery read that lacks the issue; for `claimed`, `updated_at` at least 30 days before now | compact row in `completed` | the entry leaves `entries`; the row keeps `kind`, `since` (= `updated_at`), the re-arm `floor` and `approval_event_id`; an in-window `consumed_at` moves to `consumed_log`, so the day-cap count is unchanged; the launch folder, prompt, operation id, launch times and approver fields are lost; rows are never dropped | `record.compact_store(doc, discovered, now, limit)` |
+-| T-18 | compact row | the issue is examined by a cycle, or read by `discover` or `status` | its entry again (a `claimed` entry, or the `attempts_exhausted` tombstone) | `pending_at` = the row's `floor`; a cycle saves the entry back and drops the row, `discover` and `status` only read the entry and save nothing | `record.rehydrate(doc, n)`, `record.expand_completed(doc)` |
++| T-18 | compact row | the issue is examined by a cycle, or read by `discover` or `status` | its entry again (a `claimed` entry, or the `attempts_exhausted` tombstone) | for a `claimed` row, `pending_at` = the row's `floor`; an `exhausted` row becomes the `attempts_exhausted` tombstone with `pending_at` and `approval_event_id` null; a cycle that is not a dry run saves the entry back and drops the row, a dry run keeps the restored entry in memory, and `discover` and `status` only read the entry and save nothing | `record.rehydrate(doc, n)`, `record.expand_completed(doc)` |
+ 
+ Every function takes the document and `now` and returns a new `StoreDoc` (no in-place mutation), so a crash between computing and saving leaves the old file intact. Any other (state, trigger) pair raises `TransitionError`; `test_record.py` has one case per row plus a table-driven test that every other pair raises. T-10 on an `abandoned` entry whose `pending_at` is null (an `attempts_exhausted` tombstone) uses the current approval as the window floor, as T-12.
+ 

@@ -1,0 +1,28 @@
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index 2aec6442a..b570a483f 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -11217,6 +11217,8 @@ def test_a_compacted_tombstone_refuses_like_the_full_one__w13s2(
+     assert _decisions(_lines_of(row_state, row)) == pairs  # (issue, reason) pairs
+     assert full_deps.launcher.calls == [] and row_deps.launcher.calls == []
+     a, b = full_state.load(), row_state.load()
++    assert a.rearmed == b.rearmed == {}
++    assert record.day_cap_count(a, CYCLE_NOW) == record.day_cap_count(b, CYCLE_NOW)
+     assert b.completed == {} and 9 in b.entries  # the entry is back, the row is gone
+     assert (b.entries[9].state, b.entries[9].attempts, b.entries[9].last_reason) == (
+         a.entries[9].state,
+@@ -11241,9 +11243,12 @@ def test_a_compacted_claimed_entry_is_not_launched_again__w13s2(
+     assert pairs == [(9, "already_dispatched")]
+     assert _decisions(_lines_of(row_state, row)) == pairs
+     assert full_deps.launcher.calls == [] and row_deps.launcher.calls == []
+-    after = row_state.load()
++    after, kept = row_state.load(), full_state.load()
+     assert after.completed == {} and after.entries[9].state == "claimed"
+-    assert after.rearmed == full_state.load().rearmed == {}
++    assert after.rearmed == kept.rearmed == {}
++    assert record.day_cap_count(after, CYCLE_NOW) == record.day_cap_count(
++        kept, CYCLE_NOW
++    )
+ 
+ 
+ def test_the_rearm_after_a_compaction_launches_once_with_the_same_floor__w13s2(

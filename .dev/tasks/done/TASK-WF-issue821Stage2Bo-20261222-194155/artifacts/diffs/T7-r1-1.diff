@@ -1,0 +1,59 @@
+git diff 145861f3dd252513f56cbec8d617a779f93ea091 -- src/superclaude/cli/issue_watch/cycle.py tests/issue_watch/test_cycle.py
+
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 52f3f9726..b9809e113 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -2548,7 +2548,7 @@ def status_report(
+     retry argv uses the first ``_ORCA_CLIS`` name ``which`` resolves; with none
+     resolved it uses the bare first name and does not raise (OQ-50).
+     """
+-    doc = _read_store_doc(store)
++    doc = record.expand_completed(_read_store_doc(store))  # a row counts as its entry
+     last = doc.last_completed_cycle_at
+     age = None if last is None else int((now - last).total_seconds())
+     counts: dict[str, int] = {}
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index c515a6d80..fafd79b54 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -11133,3 +11133,30 @@ def test_the_unknown_replay_still_runs_with_rows_present__w13s2(
+         "launched",
+         "retry_launched",
+     )
++
++
++def test_status_counts_rows_as_the_entries_they_stand_for__w13s2(tmp_state):
++    _seed(tmp_state, 9, "claimed", _W13S2_OLD)
++    _seed(tmp_state, 10, "exhausted", _W13_PAST)
++    store = _status_store(tmp_state)
++    before = cycle.status_report(store, None, CYCLE_NOW)
++    assert before["counts"] == {"claimed": 1, "abandoned": 1}
++    doc, done, _ = record.compact_store(tmp_state.load(), frozenset(), CYCLE_NOW, 0)
++    assert done == (9, 10)
++    tmp_state.save(doc)
++    stored = tmp_state.load()  # both are rows now, and no entry is left
++    assert sorted(stored.completed) == [9, 10] and stored.entries == {}
++    after = cycle.status_report(store, None, CYCLE_NOW)
++    assert after["counts"] == before["counts"]
++    assert after == before  # nothing else in the report differs
++
++
++def test_slo_stale_count_ignores_rows__w13s2(tmp_state):
++    _seed(tmp_state, 8, "unknown", CYCLE_NOW - timedelta(days=2))  # stale: over 24 h
++    log = audit.AuditLog(tmp_state.state_dir)
++    before = cycle.slo_report(tmp_state, log, CYCLE_NOW)
++    assert before["stale_count"] == 1
++    _w13s2_rows(tmp_state, claimed=(9,), exhausted=(10,))
++    after = cycle.slo_report(tmp_state, log, CYCLE_NOW)
++    assert after["stale_count"] == 1  # a row is never stale
++    assert sorted(tmp_state.load().completed) == [9, 10]
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep and Read): status_report is called by src/superclaude/cli/issue_watch/cli.py (the status command) and by tests; its return shape is unchanged and expand_completed returns the same document when no row exists. slo_report and _is_stale are not changed.

@@ -1,0 +1,6 @@
+29514506ac2ec7178be4c25bce0ec845ce4cf844 5266a969967651607cea58ac08a9caee78a51d7c
+T11.AC1: met with findings noted (F1.1, F1.2): docs/designs/issue-watcher.md:417, :421-429, :515-516
+T11.AC2: met: docs/designs/issue-watcher-setup.md:623, :1054, :805
+T11.AC3: met, not re-run by the reviewer: .dev/tasks/to-do/TASK-WF-issue821Stage2Bo-20261222-194155/artifacts/diffs/T11-r1-1.diff:127
+F1.1 sev=blocking trigger=B2 ac=T11.AC1 at=docs/designs/issue-watcher.md:516 anchor=src/superclaude/cli/issue_watch/record.py:1142 chk=n,y,n,n family=t18-field-effects fix=In the T-18 "Field effects" cell write "for a `claimed` row, `pending_at` = the row's `floor`; an `exhausted` row becomes the `attempts_exhausted` tombstone with `pending_at` and `approval_event_id` null" first=A1 origin=new: The T-18 row says without qualification that the restored entry gets `pending_at` = the row's `floor`; that holds only for a claimed row.
+F1.2 sev=blocking trigger=B2 ac=T11.AC1 at=docs/designs/issue-watcher.md:516 anchor=src/superclaude/cli/issue_watch/cycle.py:2146 chk=n,y,n,n family=t18-dry-run fix=Write "a cycle that is not a dry run saves the entry back and drops the row; in a dry run the restored entry stays in memory" first=A1 origin=new: T-18 says "a cycle saves the entry back and drops the row"; a dry run never saves the store.

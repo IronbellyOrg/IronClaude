@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 0
+  ambiguity_signals: 1
+escalation_reason: "S_domains = 3 (code, tests, docs) fires rule 4; the parse-density guard (19 inferred rows against 3 parsed) is a table-wide pre-filter that also forbids a Tier 1 stop; deterministic S_dev_density 0.5909 is above 0.20 (rule 5). The calibrated C = 0.91 would not escalate by itself (rule 6 does not fire)."
+t2_engine_requested: panel
+t2_engine_effective: legacy
+panel_fallback_reason: "gateway environment: the three model aliases resolve to claude-gw-tier1a, claude-gw-tier1b and claude-gw-tier2, so the panel's pinned model ids cannot be launched or verified (rule D4); the legacy rotation ran."

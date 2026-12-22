@@ -15,7 +15,7 @@ import re
 import stat
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol
@@ -30,7 +30,7 @@ from superclaude.cli.issue_watch.predicates import (
     valid_operation_id,
 )
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 """Store schema version this module reads and writes."""
 
 STORE_SIZE_LIMIT = 1_048_576
@@ -98,6 +98,25 @@ class Entry:
     launch_prompt: str | None = None
 
 
+COMPLETED_KINDS = frozenset({"claimed", "exhausted"})
+"""The two kinds of finished entry a compact row stands for (FU-11, issue 821 stage 2)."""
+
+
+@dataclass(frozen=True)
+class Completed:
+    """A compact row of the ``completed`` map: what is left of a finished entry.
+
+    ``kind`` is ``claimed`` or ``exhausted`` (the ``attempts_exhausted`` tombstone);
+    ``since`` is the entry's ``updated_at``; ``floor`` is its re-arm floor;
+    ``approval_event_id`` is kept because the closing step reads it from the entry.
+    """
+
+    kind: str
+    since: datetime
+    floor: datetime
+    approval_event_id: int | None = None
+
+
 @dataclass(frozen=True)
 class StoreDoc:
     """The whole ``dispatch.json`` document, keyed by ``int`` issue numbers."""
@@ -111,6 +130,7 @@ class StoreDoc:
     entries: Mapping[int, Entry]
     seen_status: Mapping[int, tuple[str, datetime]]
     rearmed: Mapping[int, datetime]
+    completed: Mapping[int, Completed] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -142,8 +162,10 @@ _STORE_KEYS = frozenset(
         "entries",
         "seen_status",
         "rearmed",
+        "completed",
     }
 )
+_COMPLETED_KEYS = frozenset({"kind", "since", "floor", "approval_event_id"})
 _STATUS_WORD = re.compile(r"[A-Za-z][A-Za-z0-9 +\-]{0,39}")
 """A closed Project Status word: at most 40 characters, no text from an issue."""
 _SEEN_KEYS = frozenset({"status", "at"})
@@ -242,6 +264,23 @@ def _entry(key: object, raw: object) -> Entry:
     return entry
 
 
+def _completed(key: object, raw: object) -> Completed:
+    """One row of the ``completed`` map: exactly ``kind``, ``since``, ``floor`` and the event id."""
+    _issue_key(key)
+    if not isinstance(raw, dict) or set(raw) != _COMPLETED_KEYS:
+        raise _invalid()
+    kind = raw["kind"]
+    if not isinstance(kind, str) or kind not in COMPLETED_KINDS:
+        raise _invalid()
+    _opt(raw["approval_event_id"], _is_int)
+    return Completed(
+        kind=kind,
+        since=_time(raw["since"]),
+        floor=_time(raw["floor"]),
+        approval_event_id=raw["approval_event_id"],
+    )
+
+
 def validate(raw: object) -> StoreDoc:
     """Check a parsed ``dispatch.json`` (design section 7.2) and convert it.
 
@@ -250,7 +289,10 @@ def validate(raw: object) -> StoreDoc:
     ``launches`` outside {0, 1}, ``launches == 1`` without ``consumed_at`` and
     ``pending_at``, a ``failed`` entry with ``launches`` 1, a time string that
     is not ``YYYY-MM-DDTHH:MM:SSZ``, or a ``schema_version`` other than
-    ``SCHEMA_VERSION`` (run ``migrate`` first). ``last_reason`` is checked as a
+    ``SCHEMA_VERSION`` (run ``migrate`` first). Each ``completed`` row must have
+    exactly ``kind`` (a member of ``COMPLETED_KINDS``), ``since``, ``floor`` and
+    ``approval_event_id``, and an issue is a key of at most one of ``entries`` and
+    ``completed``. ``last_reason`` is checked as a
     ``str`` or null only; its membership in the reason table is pinned by the
     tests, because this module may not import ``audit`` (DF-42).
     """
@@ -269,6 +311,12 @@ def validate(raw: object) -> StoreDoc:
         raise _invalid()
     if not isinstance(consumed_log, list):
         raise _invalid()
+    if not isinstance(raw["completed"], dict):
+        raise _invalid()
+    completed = {_issue_key(k): _completed(k, v) for k, v in raw["completed"].items()}
+    entry_map = {_issue_key(k): _entry(k, v) for k, v in entries.items()}
+    if completed.keys() & entry_map.keys():  # an issue is in at most one map
+        raise _invalid()
     return StoreDoc(
         schema_version=raw["schema_version"],
         created_at=_time(raw["created_at"]),
@@ -276,9 +324,10 @@ def validate(raw: object) -> StoreDoc:
         last_completed_cycle_at=_opt_time(raw["last_completed_cycle_at"]),
         considered={_issue_key(k): _time(v) for k, v in considered.items()},
         consumed_log=tuple(_time(t) for t in consumed_log),
-        entries={_issue_key(k): _entry(k, v) for k, v in entries.items()},
+        entries=entry_map,
         seen_status={_issue_key(k): _seen(v) for k, v in seen_status.items()},
         rearmed={_issue_key(k): _time(v) for k, v in rearmed.items()},
+        completed=completed,
     )
 
 
@@ -317,9 +366,15 @@ def _migrate_2_to_3(doc: dict) -> dict:
     return {**doc, "schema_version": 3}
 
 
+def _migrate_3_to_4(doc: dict) -> dict:
+    """Version 3 to 4: add the empty ``completed`` map (issue 821 stage 2). Pure."""
+    return {**doc, "schema_version": 4, "completed": {}}
+
+
 MIGRATIONS: dict[int, Callable[[dict], dict]] = {
     1: _migrate_1_to_2,
     2: _migrate_2_to_3,
+    3: _migrate_3_to_4,
 }
 """Version v -> pure function producing the v + 1 document."""
 
@@ -385,6 +440,15 @@ def _to_raw(doc: StoreDoc) -> dict:
             for n, (status, at) in doc.seen_status.items()
         },
         "rearmed": {str(n): format_utc(t) for n, t in doc.rearmed.items()},
+        "completed": {
+            str(n): {
+                "kind": row.kind,
+                "since": format_utc(row.since),
+                "floor": format_utc(row.floor),
+                "approval_event_id": row.approval_event_id,
+            }
+            for n, row in doc.completed.items()
+        },
     }
 
 
@@ -561,14 +625,25 @@ def _refuse(n: int, state: str | None, trigger: str) -> TransitionError:
     return TransitionError(f"issue {n}: no transition from {state} on {trigger}")
 
 
+COMPLETED_STATE = "completed"
+"""What ``_state_of`` answers for an issue that has only a compact row, no entry."""
+
+
 def _state_of(doc: StoreDoc, n: int) -> str | None:
     entry = doc.entries.get(n)
-    return None if entry is None else entry.state
+    if entry is None:
+        # a row-only issue is in no state a verb accepts, so no verb builds a new
+        # entry over the row that refuses a second launch
+        return COMPLETED_STATE if n in doc.completed else None
+    return entry.state
 
 
 def _with_entry(doc: StoreDoc, entry: Entry) -> StoreDoc:
     entries = dict(doc.entries)
     entries[entry.issue] = entry
+    if entry.issue in doc.completed:  # an issue is in at most one of the two maps
+        completed = {k: v for k, v in doc.completed.items() if k != entry.issue}
+        return replace(doc, entries=entries, completed=completed)
     return replace(doc, entries=entries)
 
 
@@ -974,14 +1049,149 @@ def trim_store(
     return trimmed, removed, len(serialize_store(trimmed))
 
 
+COMPACT_CLAIMED_AGE = timedelta(days=30)
+"""A ``claimed`` entry is finished once its last change is this old (an owner-reviewable default)."""
+
+
+def compact_eligible(
+    entry: Entry, discovered: frozenset[int] | None, now: datetime
+) -> str | None:
+    """The row kind ``entry`` may be compacted to, or None (FU-11, issue 821 stage 2).
+
+    None unless a complete discovery read lacks the issue (``discovered`` not None and
+    the issue not in it; an empty set is a complete read). Then ``"exhausted"`` for the
+    ``attempts_exhausted`` tombstone (``abandoned``, ``launches`` 0, and ``consumed_at``,
+    ``pending_at`` and ``operation_id`` null), ``"claimed"`` for a ``claimed`` entry whose
+    ``now - updated_at`` is at least ``COMPACT_CLAIMED_AGE``, and None for every other
+    entry (``pending``, ``launched``, ``unknown``, ``failed``, any other ``abandoned``).
+    Total on every valid ``Entry``; reads no clock.
+    """
+    if discovered is None or entry.issue in discovered:
+        return None
+    if entry.state == "abandoned":
+        if (
+            entry.last_reason == "attempts_exhausted"
+            and entry.launches == 0
+            and entry.consumed_at is None
+            and entry.pending_at is None
+            and entry.operation_id is None
+        ):
+            return "exhausted"
+        return None
+    if entry.state == "claimed" and now - entry.updated_at >= COMPACT_CLAIMED_AGE:
+        return "claimed"
+    return None
+
+
+def compact_store(
+    doc: StoreDoc,
+    discovered: frozenset[int] | None,
+    now: datetime,
+    limit: int = STORE_SIZE_LIMIT,
+) -> tuple[StoreDoc, tuple[int, ...], int]:
+    """Turn finished entries into compact rows when the saved file would exceed ``limit``.
+
+    Returns ``(doc, compacted issue numbers ascending, size)``; ``size`` is the byte
+    length of the returned document. At or below ``limit``, with ``discovered`` None
+    (no complete read), or with nothing eligible, the same ``doc`` object comes back.
+    Each eligible entry (``compact_eligible``) is replaced by a ``Completed`` row; an
+    in-window ``consumed_at`` moves to ``consumed_log`` first, so ``day_cap_count`` is
+    equal before and after. No row is ever removed here. Pure: no I/O, no clock, no
+    mutation of ``doc``.
+    """
+    size = len(serialize_store(doc))
+    if size <= limit or discovered is None:
+        return doc, (), size
+    kinds = {
+        n: kind
+        for n, e in doc.entries.items()
+        if (kind := compact_eligible(e, discovered, now)) is not None
+    }
+    if not kinds:
+        return doc, (), size
+    entries = dict(doc.entries)
+    completed = dict(doc.completed)
+    log = doc.consumed_log
+    for n in sorted(kinds):
+        entry = entries.pop(n)
+        if entry.consumed_at is not None and _in_window(entry.consumed_at, now):
+            log = (*log, entry.consumed_at)
+        floor = max(
+            t for t in (entry.pending_at or entry.updated_at, entry.retry_at) if t
+        )
+        completed[n] = Completed(
+            kind=kinds[n],
+            since=entry.updated_at,
+            floor=floor,
+            approval_event_id=entry.approval_event_id,
+        )
+    result = replace(doc, entries=entries, completed=completed, consumed_log=log)
+    return result, tuple(sorted(kinds)), len(serialize_store(result))
+
+
+def _entry_of_row(n: int, row: Completed) -> Entry:
+    """The full entry a compact row stands for (the inverse of the compaction)."""
+    entry = _new_entry(n, "claimed", row.since)  # created_at = updated_at = since
+    if row.kind == "claimed":
+        return replace(
+            entry,
+            approval_event_id=row.approval_event_id,
+            pending_at=row.floor,
+            last_reason="claimed",
+        )
+    return replace(  # the tombstone ``fail`` writes after MAX_ATTEMPTS failures
+        entry,
+        state="abandoned",
+        attempts=MAX_ATTEMPTS,
+        last_reason="attempts_exhausted",
+    )
+
+
+def rehydrate(doc: StoreDoc, n: int) -> StoreDoc:
+    """Turn the compact row of issue ``n`` back into its entry (T-18).
+
+    Only when ``n`` is a key of ``completed`` and not of ``entries``; otherwise the
+    same ``doc`` comes back. A ``claimed`` row becomes a ``claimed`` entry whose
+    ``pending_at`` is the row's re-arm floor, so the cycle computes the floor the
+    full entry had; an ``exhausted`` row becomes the ``attempts_exhausted``
+    tombstone. Pure: no I/O, no clock.
+    """
+    row = doc.completed.get(n)
+    if row is None or n in doc.entries:
+        return doc
+    completed = {k: v for k, v in doc.completed.items() if k != n}
+    entries = {**doc.entries, n: _entry_of_row(n, row)}
+    return replace(doc, entries=entries, completed=completed)
+
+
+def expand_completed(doc: StoreDoc) -> StoreDoc:
+    """A read-only view of ``doc`` in which every row is the entry it stands for.
+
+    For readers (the coordinator listing, ``status``): the result has no row, and
+    every other field is equal. The same ``doc`` comes back when there is no row.
+    Nothing saves the result. Pure.
+    """
+    rows = {n: row for n, row in doc.completed.items() if n not in doc.entries}
+    if not doc.completed:
+        return doc
+    entries = {**doc.entries, **{n: _entry_of_row(n, row) for n, row in rows.items()}}
+    return replace(doc, entries=entries, completed={})
+
+
 def reset_entry(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
     """T-13: remove an ``abandoned`` or ``unknown`` entry (``reset N``).
 
     A non-null ``consumed_at`` moves to ``consumed_log`` so the day-cap count
     is unchanged, then ``consumed_log`` is pruned. A missing entry or any other
-    state raises ``TransitionError`` (the CLI maps it to ``reset_refused``).
+    state raises ``TransitionError`` (the CLI maps it to ``reset_refused``). A
+    compact ``exhausted`` row (a tombstone with no entry) is removed the same way;
+    a ``claimed`` row is refused as a ``claimed`` entry is.
     """
     entry = doc.entries.get(n)
+    row = doc.completed.get(n)
+    if entry is None and row is not None and row.kind == "exhausted":
+        completed = {k: v for k, v in doc.completed.items() if k != n}
+        return prune_consumed_log(replace(doc, completed=completed), now)
     if entry is None or entry.state not in _RESETTABLE:
         raise _refuse(n, _state_of(doc, n), "reset")
     entries = {k: v for k, v in doc.entries.items() if k != n}
@@ -1100,6 +1310,7 @@ def init_state(state_dir: Path, now: datetime) -> FileStore:
         entries={},
         seen_status={},
         rearmed={},
+        completed={},
     )
     _to_raw(doc)  # a naive ``now`` raises ValueError before anything is created
     lock_path = state_dir / LOCK_FILE

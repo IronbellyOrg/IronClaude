@@ -1,0 +1,236 @@
+git diff 8004f24e9b188864601a0dda369f42c2d1ce3b9c -- src/superclaude/cli/issue_watch/cycle.py tests/issue_watch/test_cycle.py
+
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index 8bf7c4a6d..52f3f9726 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -2173,12 +2173,16 @@ class _Cycle:
+                 else frozenset(i.number for i in self.discovered)
+             )
+             doc, removed, size = record.trim_store(doc, keep, now)
++            doc, compacted, size = record.compact_store(doc, keep, now)
+             self.doc = doc
+             self.deps.store.save(self.doc)
+             self.dirty = False
+-            if removed or size > record.STORE_SIZE_LIMIT:
++            if removed or compacted or size > record.STORE_SIZE_LIMIT:
+                 self._warn(
+-                    "store_size_limit", store_bytes=size, trimmed_entries=len(removed)
++                    "store_size_limit",
++                    store_bytes=size,
++                    trimmed_entries=len(removed),
++                    compacted_entries=len(compacted),
+                 )
+ 
+     def _commit_shadow(self) -> None:
+diff --git a/tests/issue_watch/test_cycle.py b/tests/issue_watch/test_cycle.py
+index e404b03e0..c515a6d80 100644
+--- a/tests/issue_watch/test_cycle.py
++++ b/tests/issue_watch/test_cycle.py
+@@ -10559,7 +10559,14 @@ _W13_PAST = CYCLE_NOW - timedelta(days=2)  # a failed entry written then is past
+ 
+ 
+ def _w13_seed(
+-    tmp_state, *, failed=(), claimed=(), exhausted=(), in_backoff=(), over=None
++    tmp_state,
++    *,
++    failed=(),
++    claimed=(),
++    exhausted=(),
++    in_backoff=(),
++    over=None,
++    claimed_age_days=2,
+ ) -> None:
+     """Seed ``dispatch.json`` for the trim tests.
+ 
+@@ -10571,10 +10578,11 @@ def _w13_seed(
+     ``STORE_SIZE_LIMIT + over`` bytes; ``None`` leaves the store small.
+     """
+     doc = tmp_state.load()
++    claimed_at = CYCLE_NOW - timedelta(days=claimed_age_days)
+     for n in claimed:
+-        doc = record.mark_pending(doc, n, _ctx(), _W13_PAST)
+-        doc = record.mark_launched(doc, n, f"op-w13-{n:05d}", _W13_PAST)
+-        doc = record.mark_claimed(doc, n, _W13_PAST)
++        doc = record.mark_pending(doc, n, _ctx(), claimed_at)
++        doc = record.mark_launched(doc, n, f"op-w13-{n:05d}", claimed_at)
++        doc = record.mark_claimed(doc, n, claimed_at)
+     for n in failed:
+         doc = record.fail(doc, n, "revalidation_transient", _W13_PAST)
+     for n in exhausted:
+@@ -10658,7 +10666,7 @@ def test_an_empty_discovery_read_trims_eligible_entries__w13(
+ def test_a_protected_only_store_over_the_limit_warns_and_exits_as_before__w13(
+     tmp_path, tmp_state, gh_world
+ ):
+-    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1)
++    _w13_seed(tmp_state, claimed=(500,), in_backoff=(600,), over=1)
+     before = tmp_state.load().entries
+     res, _ = _run(tmp_path, tmp_state, gh_world())
+     assert res.exit_code == 0 and res.reason == "cycle_complete"
+@@ -10711,6 +10719,157 @@ def test_a_failed_discovery_over_a_clean_store_saves_nothing_and_warns_nothing__
+     assert _warnings_of(res.lines, "store_size_limit") == []
+ 
+ 
++# W13 stage 2: the commit point compacts what a trim cannot drop
++
++
++def test_a_cycle_over_the_limit_compacts_and_reports_the_count__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(
++        tmp_state, claimed=(500, 501), exhausted=(600,), over=1, claimed_age_days=40
++    )
++    cap = record.day_cap_count(tmp_state.load(), CYCLE_NOW)
++    res, _ = _run(tmp_path, tmp_state, gh_world())  # discovery lists nothing
++    assert res.exit_code == 0
++    lines = _lines_of(tmp_state, res)
++    [warning] = _warnings_of(lines, "store_size_limit")
++    saved = _w13_file(tmp_state).stat().st_size
++    assert saved <= record.STORE_SIZE_LIMIT
++    assert (
++        warning["store_bytes"],
++        warning["trimmed_entries"],
++        warning["compacted_entries"],
++    ) == (saved, 0, 3)
++    assert lines[-2] == warning and lines[-1]["kind"] == "cycle"  # then the cycle line
++    stored = tmp_state.load()
++    assert stored.entries == {} and sorted(stored.completed) == [500, 501, 600]
++    assert record.day_cap_count(stored, CYCLE_NOW) == cap
++
++
++def test_a_tombstone_only_store_over_the_limit_is_compacted_to_a_row__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1)
++    res, _ = _run(tmp_path, tmp_state, gh_world())  # tombstone 600 is absent
++    assert res.exit_code == 0
++    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
++    assert (warning["trimmed_entries"], warning["compacted_entries"]) == (0, 1)
++    saved = _w13_file(tmp_state).stat().st_size
++    assert saved <= record.STORE_SIZE_LIMIT and warning["store_bytes"] == saved
++    stored = tmp_state.load()
++    assert sorted(stored.completed) == [600] and sorted(stored.entries) == [500]
++    assert stored.completed[600].kind == "exhausted"
++
++
++def _w13s2_big_store(tmp_state) -> list[int]:
++    """About 1,500 claimed entries 40 days old, 300 tombstones and protected entries of
++    four kinds (launched, unknown, spawn_error, a failed one in backoff), over 1 MiB.
++    Returns the issue numbers that must stay represented (every claimed and tombstone)."""
++    doc = tmp_state.load()
++    at = _PENDING_AT
++    for n in range(1000, 2500):
++        doc = record.mark_pending(doc, n, _ctx(), _W13S2_OLD)
++        doc = record.mark_launched(doc, n, f"op-big-{n:05d}", _W13S2_OLD)
++        doc = record.mark_claimed(doc, n, _W13S2_OLD)
++    for n in range(5000, 5300):
++        for _ in range(record.MAX_ATTEMPTS):
++            doc = record.fail(doc, n, "revalidation_transient", _W13_PAST)
++    for i in range(3):
++        n = 3000 + i
++        doc = record.mark_pending(doc, n, _ctx(), at)
++        doc = record.mark_launched(doc, n, f"op-big-{n:05d}", at)
++        n = 3010 + i
++        doc = record.mark_pending(doc, n, _ctx(), at)
++        doc = record.mark_unknown(doc, n, f"op-big-{n:05d}", at)
++        n = 3020 + i
++        doc = record.mark_pending(doc, n, _ctx(), at)
++        doc = record.mark_spawn_error(doc, n, at)
++        doc = record.fail(doc, 3030 + i, "revalidation_transient", CYCLE_NOW)
++    tmp_state.save(doc)
++    assert _w13_file(tmp_state).stat().st_size > record.STORE_SIZE_LIMIT
++    return [*range(1000, 2500), *range(5000, 5300)]
++
++
++def test_a_seeded_store_over_one_mib_is_trimmed_without_losing_a_blocker__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    blockers = _w13s2_big_store(tmp_state)
++    before = tmp_state.load()
++    cap = record.day_cap_count(before, CYCLE_NOW)
++    res, deps = _run(tmp_path, tmp_state, gh_world())  # every issue is absent
++    assert res.exit_code == 0 and deps.launcher.calls == []
++    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
++    saved = _w13_file(tmp_state).stat().st_size
++    assert saved <= record.STORE_SIZE_LIMIT and warning["store_bytes"] == saved
++    assert warning["compacted_entries"] == len(blockers)
++    after = tmp_state.load()
++    for n in blockers:  # the blocking issues are all still represented
++        assert n in after.entries or n in after.completed
++    for n in (*range(3000, 3003), *range(3010, 3013), *range(3020, 3023)):
++        assert (
++            after.entries[n] == before.entries[n]
++        )  # every protected kind is as it was
++    assert all(after.entries[n].state == "failed" for n in range(3030, 3033))
++    assert record.day_cap_count(after, CYCLE_NOW) == cap
++
++
++def test_a_protected_only_store_over_the_limit_reports_zero_counts__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), in_backoff=(600,), over=1)
++    res, _ = _run(tmp_path, tmp_state, gh_world())
++    assert res.exit_code == 0
++    [warning] = _warnings_of(_lines_of(tmp_state, res), "store_size_limit")
++    saved = _w13_file(tmp_state).stat().st_size
++    assert saved > record.STORE_SIZE_LIMIT  # nothing could go or be compacted
++    assert (
++        warning["store_bytes"],
++        warning["trimmed_entries"],
++        warning["compacted_entries"],
++    ) == (saved, 0, 0)
++    assert tmp_state.load().completed == {}
++
++
++def test_a_cycle_with_failed_discovery_compacts_nothing__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1, claimed_age_days=40)
++    before = _w13_file(tmp_state).read_bytes()
++    res, _ = _run(tmp_path, tmp_state, gh_world().fail("discover", "timeout"))
++    assert res.exit_code != 0  # discovery failed, so the cycle stopped
++    assert _w13_file(tmp_state).read_bytes() == before  # no store was written
++    assert _warnings_of(res.lines, "store_size_limit") == []
++    assert tmp_state.load().completed == {}
++
++
++def test_a_dry_run_over_the_limit_compacts_and_writes_nothing__w13s2(
++    tmp_path, tmp_state, gh_world
++):
++    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1, claimed_age_days=40)
++    before = _w13_file(tmp_state).read_bytes()
++    res, _ = _run(tmp_path, tmp_state, gh_world(), dry_run=True)
++    assert res.exit_code == 0
++    assert _w13_file(tmp_state).read_bytes() == before
++    assert _warnings_of(res.lines, "store_size_limit") == []
++    assert tmp_state.load().completed == {}
++
++
++def test_a_failed_save_logs_no_compaction_warning__w13s2(
++    tmp_path, tmp_state, gh_world, capsys
++):
++    _w13_seed(tmp_state, claimed=(500,), exhausted=(600,), over=1, claimed_age_days=40)
++    before = _w13_file(tmp_state).read_bytes()
++    deps = gh_world().deps(tmp_path, tmp_state)
++    deps = replace(deps, store=FailingStore(tmp_state, fail_saves=(1,)))
++    res = cycle.run_cycle(deps, False)
++    assert (res.exit_code, res.reason) == (6, "state_dir_unwritable")
++    assert _w13_file(tmp_state).read_bytes() == before  # the old bytes survive
++    # audit.jsonl is empty on this path (stderr only), so only res.lines can show a
++    # warning that was appended too early.
++    assert _warnings_of(res.lines, "store_size_limit") == []
++    assert _stderr_fallback(capsys)["reason"] == "state_dir_unwritable"
++
++
+ # W13: what a trim must not change (launch safety, re-arm, replay)
+ 
+ 
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T19:50:06Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols outside the touched files (Q2b, confirmed with Grep and Read): _commit_store is called only by _commit (src/superclaude/cli/issue_watch/cycle.py, the non-dry-run branch) and its call is unchanged. record.compact_store (Task 3) has no other caller. The warning's new keyword compacted_entries is accepted by audit.warning_line since Task 4. Stores at or below the 1 MiB limit take the same path as before (compact_store returns the same document), so the other test files that run whole cycles are unaffected; the full test_cycle.py file ran: 1073 passed. Only one PR 1611 test was changed (the protected-only seed) and the helper _w13_seed gained a defaulted parameter.
