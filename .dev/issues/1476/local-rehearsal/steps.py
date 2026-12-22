@@ -609,7 +609,7 @@ def record_answer(rc) -> str:
     # the documented answers of `record.sh check` (record.sh header): one stdout line, with its exit code
     lines = rc.stdout.strip().splitlines()
     first = lines[0] if len(lines) == 1 else ""
-    if rc.returncode == 0 and re.fullmatch(r"RECORD ok commit=[0-9a-f]{7,40} version=\S+ parent=\d+", first):
+    if rc.returncode == 0 and re.fullmatch(r"RECORD ok commit=[0-9a-f]{40} version=\S+ parent=\d+", first):
         return first
     if rc.returncode == 1 and first == "RECORD refuse why=none":
         return first

@@ -13,12 +13,12 @@ Risks: Everything a person, a model or GitHub does in the real run is simulated 
 - Not run: 8. Seven install rows (U1, U2, U3, A1, A2, A3, A4) need the package index; A5 is not a script row. No pass is claimed or waived for any of them.
 - `record.sh build` on the stand-in record (it holds only the C1 result): `COVERAGE X selected=10 passed=1 failed=0 waived=0 missing=9`, `VERDICT FAIL`, `REASON 9 rows MISSING: U1, U2, U3, A1, A2, A3, A4, A5, A6`. This is the actual script verdict and it stays FAIL; A6 is not in it, because its evidence is for another checkout (see "Rows").
 - The group row example G04: `run-test.sh plan` ran; its offline Tier B block ran and passed (53 tests); its Tier A and its session step did not run.
-- Expected refusals (negative tests) are listed apart below and add nothing to the coverage. Each counts only as the exact documented answer: first stdout line `REFUSE <token>:` with that token (`already_on_staging`, `need_baseline`, `bad_form`, `stale_head`) and exit 1, so a different failure cannot pass for it. The record lookup of the W2 resume accepts only `RECORD ok commit=<sha> version=<v> parent=<n>` with exit 0, or exactly `RECORD refuse why=none` with exit 1 (`record.sh` header, lines 115 and 116).
+- Expected refusals (negative tests) are listed apart below and add nothing to the coverage. Each counts only as the exact documented answer: first stdout line `REFUSE <token>:` with that token (`already_on_staging`, `need_baseline`, `bad_form`, `stale_head`) and exit 1, so a different failure cannot pass for it. The record lookup of the W2 resume accepts only `RECORD ok commit=<40 lowercase hex digits> version=<v> parent=<n>` with exit 0 (a 7-digit or 39-digit commit stops it; checked by hand with short and full examples), or exactly `RECORD refuse why=none` with exit 1 (`record.sh` header, lines 115 and 116).
 
 ## Setup
 
 - Driver: `.dev/issues/1476/local-rehearsal/run.py` and `steps.py`, run in order by `chain.sh`. It reuses `ScratchRepo`, `FakeGh` and `FakePrepare` of `tests/skills/release_testing_fakes.py` and the git wrapper of `tests/skills/test_release_protocol.py`; no test file or product script was changed for the run. It refuses an existing folder and never deletes one.
-- World of the clean run: `/tmp/rehearsal-1476/w13` (a bare origin with `integration`, `staging` and `master`, the tag `v6.1.0` whose message ends with `(parent issue #100)`, and the work clone). The full log is `.dev/issues/1476/local-rehearsal/log.md`; the stand-in gh call log is `gh-calls.jsonl` next to it. Earlier worlds (`w1` to `w12`) were development runs of the driver; the snapshot `first-run-log-snapshot.md` is the log of the very first one and is kept as it was.
+- World of the clean run: `/tmp/rehearsal-1476/w14` (a bare origin with `integration`, `staging` and `master`, the tag `v6.1.0` whose message ends with `(parent issue #100)`, and the work clone). The full log is `.dev/issues/1476/local-rehearsal/log.md`; the stand-in gh call log is `gh-calls.jsonl` next to it. Earlier worlds (`w1` to `w13`) were development runs of the driver; the snapshot `first-run-log-snapshot.md` is the log of the very first one and is kept as it was.
 - The skills used are a copy of this worktree's `src/superclaude/skills` in the throwaway HOME, not the installed copy.
 - Local only: `GIT_ALLOW_PROTOCOL=file` in every process, so git refuses `https` and `ssh` before any network use (log: "transport restriction"); the fork URL text that the scripts check is answered by the git wrapper and mapped onto the local bare origin by `url.<path>.insteadOf`. A probe checkout made the way `run-test.sh` makes its test checkout (a shared clone whose origin is set to the fork URL text) pushed a throwaway branch and landed it in the local bare origin (log: "probe checkout"). The rows that ran in the real checkout used `GIT_ALLOW_PROTOCOL=file` and `UV_OFFLINE=1` (cached dependencies only).
 - Three git calls in the git log of the clean run name github.com: the transport probe, the `remote set-url` of the probe checkout, and the `remote set-url` of the checkout that `file-tests.sh open` makes. All three resolve to the local bare origin.
@@ -84,19 +84,19 @@ Each was made on purpose, and each printed the refusal named here with nothing p
 
 ## Stops and resumes
 
-W1 (log timestamps are UTC, 22 Dec 2026, from the clean run `w13`):
+W1 (log timestamps are UTC, 22 Dec 2026, from the clean run `w14`):
 
-- Stop: step 6 ended at 00:51:01 by `timeout` (exit 124). The wait read the open request through `branch-landed.sh` and kept waiting; it printed only `CHECK origin pass`.
-- Resume: 00:51:02, a new process. Evidence read: one prep request in state OPEN (`chore(release): prepare 6.2.0`), one `release-prep-` checkout, `release.sh state` = `NO_PR`, no open candidate parent. The table picked "Open prep: Prep merge wait only"; the log lists why each earlier row is false.
+- Stop: step 6 ended at 00:56:27 by `timeout` (exit 124). The wait read the open request through `branch-landed.sh` and kept waiting; it printed only `CHECK origin pass`.
+- Resume: 00:56:28, a new process. Evidence read: one prep request in state OPEN (`chore(release): prepare 6.2.0`), one `release-prep-` checkout, `release.sh state` = `NO_PR`, no open candidate parent. The table picked "Open prep: Prep merge wait only"; the log lists why each earlier row is false.
 - Nothing done twice: stand-in gh writes before the resume 1, after 1; prep checkouts 1; prep requests 1. The resumed wait ran again and was still waiting (exit 124).
-- Then (simulated person steps) approved at 00:51:07 (`ended=approved`) and merged at 00:51:07 (`ended=merged`); the checkout was removed at 00:51:07.
+- Then (simulated person steps) approved at 00:56:33 (`ended=approved`) and merged at 00:56:33 (`ended=merged`); the checkout was removed at 00:56:33.
 
 W2:
 
-- Stop: `promote.sh run` printed `WAITING needs_approval pr=8` and exited 1 at 00:51:10, before any approval; the stand-in `reviewDecision` was `REVIEW_REQUIRED`.
-- Resume: 00:51:10, a new process. `record.sh check` answered `RECORD refuse why=none` (exit 1), the explicit answer that the comments were read and hold no record for this parent (the stand-in answers the comments of the parent with an empty list). The resume accepts only `RECORD ok ...` or exactly `RECORD refuse why=none`; any other answer stops it before a row is chosen. The failed case was proved (negative test below, finding F-6). Evidence: one open candidate parent `[RELEASE TEST] candidate <sha7>`, state `NO_PR`. The table picked "Open parent without valid GO: Testing with its X".
+- Stop: `promote.sh run` printed `WAITING needs_approval pr=8` and exited 1 at 00:56:36, before any approval; the stand-in `reviewDecision` was `REVIEW_REQUIRED`.
+- Resume: 00:56:36, a new process. `record.sh check` answered `RECORD refuse why=none` (exit 1), the explicit answer that the comments were read and hold no record for this parent (the stand-in answers the comments of the parent with an empty list). The resume accepts only `RECORD ok ...` or exactly `RECORD refuse why=none`; any other answer stops it before a row is chosen. The failed case was proved (negative test below, finding F-6). Evidence: one open candidate parent `[RELEASE TEST] candidate <sha7>`, state `NO_PR`. The table picked "Open parent without valid GO: Testing with its X".
 - Nothing done twice: before and after the resume the counts were equal: open candidate parents 1, candidate `issue create` calls 1, promotion branches 1 (`promote-<sha7>`), promotion `pr create` calls 1, gh writes 3. A resumed `promote.sh run` printed `WAITING needs_approval pr=8` again and changed none of them.
-- Approval and merge: simulated approval at 00:51:12; the script then merged once (`gh pr merge 8 ... --match-head-commit <head>`). `gh pr merge` calls in the log: 1. gh writes of the whole run: 15 (2 `pr create`, 1 parent and 10 row `issue create`, 1 `pr merge`, 1 `issue comment`).
+- Approval and merge: simulated approval at 00:56:38; the script then merged once (`gh pr merge 8 ... --match-head-commit <head>`). `gh pr merge` calls in the log: 1. gh writes of the whole run: 15 (2 `pr create`, 1 parent and 10 row `issue create`, 1 `pr merge`, 1 `issue comment`).
 
 ## Person steps counted
 
