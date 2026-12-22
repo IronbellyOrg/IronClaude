@@ -378,6 +378,37 @@ def test_retire_exit_64_for_unknown_ambiguous_not_removable_or_run_from_inside(
     assert wc.resolve_selector(found, "/b/same")[0] is found.worktrees[1]
 
 
+def test_resolve_selector_accepts_repo_slash_folder(wc):
+    def wt(path, repo):
+        return (wc.GitWorktree(path, repo, "h", "b", False, False, False, False, False), None)  # fmt: skip
+
+    found = wc.Found(
+        [wt("/a/IronFlow-wts/issue-5", "/a/IronFlow"), wt("/b/x/issue-5", "/b/IronOrca")],
+        [], [],
+    )  # fmt: skip
+    assert wc.resolve_selector(found, "IronFlow/issue-5")[0] is found.worktrees[0]
+    assert wc.resolve_selector(found, "IronOrca/issue-5")[0] is found.worktrees[1]
+    assert wc.resolve_selector(found, "IronFlow/issue-5/")[0] is found.worktrees[0]
+    assert wc.resolve_selector(found, "Iron/issue-5")[0] is None
+    assert wc.resolve_selector(found, "ironflow/issue-5")[0] is None  # case-sensitive
+    match, problem = wc.resolve_selector(found, "issue-5")
+    assert match is None and "matches 2 worktrees; give the full path" in problem
+    # two repos with the same base name and the same folder stay ambiguous
+    twin = wc.Found(
+        [wt("/p/one/issue-5", "/p/IronFlow"), wt("/q/two/issue-5", "/q/IronFlow")],
+        [], [],
+    )  # fmt: skip
+    match, problem = wc.resolve_selector(twin, "IronFlow/issue-5")
+    assert match is None and "matches 2 worktrees" in problem
+
+
+def test_retire_accepts_repo_slash_folder_through_main(world):
+    world.add("done")
+    assert world.paths["done"].exists()
+    assert world.run("retire", "main/done", "--apply") == 0
+    assert not world.paths["done"].exists()
+
+
 # -- archive -------------------------------------------------------------------------------------------------
 
 
@@ -627,8 +658,8 @@ def _break_the_recheck(wc, world, monkeypatch, case):
     seen = []
     real = wc.gather_facts
 
-    def facts(runner, wt, orca=None):
-        got = real(runner, wt, orca)
+    def facts(runner, wt, orca=None, **kw):
+        got = real(runner, wt, orca, **kw)
         if wt.path != plain:
             return got
         seen.append(1)
@@ -706,6 +737,24 @@ def test_as_is_parsed_and_carried_on_archive_and_retire(wc):
     assert wc.parse_args(["retire", "w", "--apply"]).reason is None
 
 
+def test_skip_is_repeatable_and_lands_in_the_namespace(wc):
+    a = wc.parse_args(["archive", "w", "--skip", ".dev/a/", "--skip", "./docs/x.md"])
+    assert a.skip == [".dev/a", "docs/x.md"]
+    r = wc.parse_args(["retire", "w", "--skip", ".dev/b", "--apply", "--as", "oneoff"])
+    assert (r.skip, r.reason, r.apply) == ([".dev/b"], "oneoff", True)
+    assert wc.parse_args(["archive", "w"]).skip is None
+    assert wc.parse_args(["retire", "w"]).skip is None
+
+
+@pytest.mark.parametrize("verb", ["archive", "retire"])
+def test_the_skip_help_says_it_is_for_a_person_only(wc, capsys, verb):
+    with pytest.raises(SystemExit) as exc:
+        wc.parse_args([verb, "--help"])
+    assert exc.value.code == 0
+    shown = " ".join(capsys.readouterr().out.split())
+    assert "--skip PATH" in shown and "for a person only" in shown
+
+
 @pytest.mark.parametrize(
     "label",
     ["oneoff", "abandoned", "cancelled", "detached", "closed-pr1", "landed-pr4096"],
@@ -742,6 +791,26 @@ def test_a_bad_or_misplaced_as_exits_64_with_the_usage_on_stderr(world, capsys, 
     err = capsys.readouterr().err
     assert "usage:" in err and "error:" in err
     assert world.removal_commands() == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [("list", "--skip", "x"), ("prune", "--skip", "x"), ("prune", "--skip", "x", "--apply")]
+    + [
+        (verb, "w", "--skip", bad)
+        for verb in ("archive", "retire")
+        for bad in ("", ".", "./", "/", "..", "../x", "/abs/x", ".dev/../README.md",
+                    "a\0b", "a\nb")
+    ],
+)  # fmt: skip
+def test_a_bad_or_misplaced_skip_exits_64_with_the_usage_on_stderr(world, capsys, argv):
+    world.add("w")
+    with pytest.raises(SystemExit) as exc:
+        world.run(*argv)
+    assert exc.value.code == 64
+    err = capsys.readouterr().err
+    assert "usage:" in err and "error:" in err
+    assert world.removal_commands() == [] and world.paths["w"].exists()
 
 
 def test_any_other_usage_error_also_exits_64_not_2(world, capsys):
@@ -866,9 +935,9 @@ def test_a_label_that_contradicts_the_pull_request_is_kept_with_exit_64(
     assert "contradicts label landed-pr5" in capsys.readouterr().err
 
 
-def two_prs(world, wc, body_of_closed):
+def two_prs(world, wc, body_of_closed, closing=()):
     """Branch ``old`` with an older closed pull request 5 and a newer merged pull request 9;
-    only pull request 5 can name an issue (#44, open) and only in its body."""
+    only pull request 5 can name an issue (#44, open), in its body or as a closing reference."""
     path = world.add("old", state="")
     head = world.head("old")
 
@@ -876,7 +945,7 @@ def two_prs(world, wc, body_of_closed):
         return {
             "number": number, "state": state, "headRefOid": head, "headRefName": "old",
             "author": {"login": "example-user"}, "mergedAt": merged, "title": "t",
-            "body": body, "closingIssuesReferences": [],
+            "body": body, "closingIssuesReferences": list(closing) if number == 5 else [],
         }  # fmt: skip
 
     older = row(5, "CLOSED", None, body_of_closed)
@@ -897,13 +966,18 @@ def two_prs(world, wc, body_of_closed):
     return path
 
 
-def test_an_issue_named_only_by_the_label_pull_request_keeps_the_worktree(
+def test_an_issue_closed_by_the_label_pull_request_keeps_the_worktree(
     wc, world, capsys
 ):
-    two_prs(world, wc, "see #44")
+    two_prs(world, wc, "", closing=[{"number": 44}])
     assert world.run("retire", "old", "--as", "closed-pr5") == 64
     assert "issue #44 is open" in capsys.readouterr().err
     assert world.removal_commands() == []
+
+
+def test_an_issue_only_mentioned_in_the_label_pull_request_does_not_keep_it(wc, world):
+    two_prs(world, wc, "see #44")
+    assert world.run("retire", "old", "--as", "closed-pr5") == 0
 
 
 def test_the_same_worktree_without_that_reference_is_still_removable(wc, world):
@@ -1193,3 +1267,141 @@ def test_prune_never_passes_a_reason_and_removes_only_a_merged_worktree(
         world, "fetch", "--prune", "origin"
     )  # no fetch of a worktree's refs
     assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())
+
+
+def _skip_of(fn, *args, **kwargs):
+    """The ``skip`` a call to ``fn`` would bind, whether it was passed by position or name."""
+    bound = inspect.signature(fn).bind(*args, **kwargs)
+    bound.apply_defaults()
+    return bound.arguments["skip"]
+
+
+def test_prune_never_passes_a_skip(wc, world, monkeypatch):
+    world.add("done")
+    seen = []
+    real = wc.remove_worktree
+
+    def spy(*args, **kwargs):
+        seen.append(_skip_of(real, *args, **kwargs))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(wc, "remove_worktree", spy)
+    assert world.run("prune", "--apply") == 0
+    assert seen == [()] and not world.paths["done"].exists()
+
+
+# -- --skip through main: a person leaves paths out of the save ---------------------------------------
+
+
+def saved_paths_on_remote(world):
+    """Every line of every saved-paths.txt on the evidence remote."""
+    lines = []
+    for name in saved_on_remote(world):
+        if name.endswith("/saved-paths.txt"):
+            lines += git_in(world.bare, "show", f"main:{name}").splitlines()
+    return lines
+
+
+def files_in_clone(world):
+    return {
+        n for dirpath, _dirs, names in os.walk(world.clone)
+        if ".git" not in Path(dirpath).relative_to(world.clone).parts for n in names
+    }  # fmt: skip
+
+
+def test_a_skipped_secret_named_file_no_longer_stops_the_save(world, capsys):
+    path = world.add("done")
+    write(path / ".dev" / "troubleshoot" / "gw-key.pem", "not a real key\n")
+    write(path / ".dev" / "troubleshoot" / "notes.md", "notes\n")
+    assert world.run("archive", "done") == 69
+    assert "possible secret in .dev/troubleshoot/gw-key.pem" in capsys.readouterr().err
+    assert world.run("archive", "done", "--skip", ".dev/troubleshoot/") == 0
+    capsys.readouterr()
+    saved = saved_paths_on_remote(world)
+    assert ".dev/tasks/note.md" in saved
+    assert not any("troubleshoot" in ln for ln in saved)
+    assert "gw-key.pem" not in files_in_clone(world)
+    assert not any(n.endswith("gw-key.pem") for n in saved_on_remote(world))
+    # retire without the skip refuses before any close or clear
+    assert world.run("retire", "done", "--apply") == 69
+    assert "possible secret in .dev/troubleshoot/gw-key.pem" in capsys.readouterr().out
+    key = path / ".dev" / "troubleshoot" / "gw-key.pem"
+    assert world.removal_commands() == [] and key.exists()
+    # retire with it clears the skipped file and removes the worktree
+    assert world.run("retire", "done", "--skip", ".dev/troubleshoot", "--apply") == 0
+    assert "removed:" in capsys.readouterr().out and not path.exists()
+    assert "gw-key.pem" not in files_in_clone(world)
+
+
+def test_a_skip_is_not_remembered_by_the_next_archive(world, capsys):
+    path = world.add("done")
+    write(path / ".dev" / "troubleshoot" / "gw-key.pem", "not a real key\n")
+    assert world.run("archive", "done", "--skip", ".dev/troubleshoot") == 0
+    capsys.readouterr()
+    assert world.run("archive", "done") == 69
+    assert "possible secret in .dev/troubleshoot/gw-key.pem" in capsys.readouterr().err
+
+
+def test_a_nested_folder_with_a_url_password_refuses_unless_the_whole_folder_is_skipped(
+    world, capsys
+):
+    path = world.add("done")
+    add_nested(path)
+    nested = path / ".dev" / "nested"
+    url = "https://someone:hunter2pass@example.invalid/r.git"
+    git_in(nested, "remote", "add", "origin", url)
+    conf = ".dev/nested/" + ".git" + "/config"
+    shown = []
+    for skip in ((), ("--skip", conf), ("--skip", ".dev/nested/a.txt")):
+        assert world.run("archive", "done", *skip) == 69
+        out = capsys.readouterr()
+        shown.append(out.out + out.err)
+    assert f"possible secret in {conf}" in shown[0]
+    assert f"--skip {conf} lies inside .dev/nested" in shown[1]
+    assert "--skip .dev/nested/a.txt lies inside .dev/nested" in shown[2]
+    assert evidence_writes(world) == []
+    assert world.run("archive", "done", "--skip", ".dev/nested") == 0
+    out = capsys.readouterr()
+    shown.append(out.out + out.err)
+    assert not any(ln.startswith(".dev/nested") for ln in saved_paths_on_remote(world))
+    assert "hunter2pass" not in " ".join(shown)
+
+
+NO_MATCH = "saved copy failed: --skip .dev/nope matches no file to save"
+
+
+@pytest.mark.parametrize("case", ["retire", "retire-as", "archive-as", "gate-logs"])
+def test_a_skip_that_matches_no_candidate_refuses_with_nothing_written(
+    world, capsys, case
+):
+    if case in ("retire-as", "archive-as"):
+        path = world.add("gone", state="", dev=False)  # no pull request: --as is needed
+        canned_git(world)
+        argv: tuple[str, ...] = (case.split("-")[0], "gone", "--as", "abandoned")
+    else:
+        path = world.add("done", dev=False)
+        if case == "gate-logs":
+            write(path / ".dev" / "issues" / "12" / "gate-a.log", "test output\n")
+        argv = ("retire", "done")
+    skip = ("--skip", ".dev/nope")
+    before = world.snapshot()
+    assert world.run(*argv, *skip) == 0  # a dry run checks only the value's shape
+    assert world.snapshot() == before
+    capsys.readouterr()
+    assert world.run(*argv, *skip, "--apply") == 69
+    out = capsys.readouterr()
+    assert NO_MATCH in out.out + out.err
+    assert evidence_writes(world) == [] and not Path(world.clone).exists()
+    assert world.removal_commands() == [] and world.snapshot() == before
+    assert not any(v.startswith(("git restore", "git apply")) for v in world.verbs())
+
+
+def test_a_plain_archive_with_no_candidates_refuses_a_skip_with_nothing_written(
+    world, capsys
+):
+    world.add("done", dev=False)
+    assert world.run("archive", "done") == 0  # nothing to save
+    capsys.readouterr()
+    assert world.run("archive", "done", "--skip", ".dev/nope") == 69
+    assert NO_MATCH in capsys.readouterr().err
+    assert evidence_writes(world) == [] and not Path(world.clone).exists()

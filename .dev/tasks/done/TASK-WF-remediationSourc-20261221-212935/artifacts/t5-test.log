@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.5.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1342
+configfile: pyproject.toml
+plugins: superclaude-6.5.0, anyio-4.16.0
+collected 391 items
+
+tests/worktree_cleanup/test_facts.py ................................... [  8%]
+........................................................................ [ 27%]
+......                                                                   [ 28%]
+tests/worktree_cleanup/test_removal.py ................................. [ 37%]
+......................                                                   [ 42%]
+tests/worktree_cleanup/test_rules.py ................................... [ 51%]
+........................................................................ [ 70%]
+........................................................                 [ 84%]
+tests/worktree_cleanup/test_claimed_state.py ........................... [ 91%]
+.................................                                        [100%]
+
+============================= 391 passed in 21.81s =============================
+rc=0
