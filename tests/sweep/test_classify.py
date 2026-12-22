@@ -942,13 +942,24 @@ def test_the_lifecycle_the_change_watcher_reads_leaves_to_json_with_its_row(
 
 
 def _joined(
-    age_s: int, *, outcome: str = "in_progress", end=None, status="dispatched", asks=()
+    age_s: int,
+    *,
+    outcome: str = "in_progress",
+    end=None,
+    status="dispatched",
+    asks=(),
+    sources=None,
 ):
     """A path-B sweep at 12:00 whose one Orca row joined a transcript last written ``age_s`` seconds ago."""
     now = at(12)
     d1 = pane_row("D1", at(10), end, status, outcome=outcome)
     s = tail("S", now - timedelta(seconds=age_s), first=at(10, 5), asks=asks)
-    return b_result([d1], [s], now=now)
+    if sources is None:
+        return b_result([d1], [s], now=now)
+    inp = sweep_input(
+        now, orca_rows=[d1], transcripts=[s], tab_map=(entry("S"),), sources=sources
+    )
+    return run(inp, make_ctx(now))
 
 
 @pytest.mark.parametrize(
@@ -989,6 +1000,22 @@ def test_progress_is_unknown_without_a_joined_transcript_for_a_settled_row_a_wai
     assert waiting.classification.class_name == WAITING
     assert waiting.row.progress == "unknown"
     assert by_id(person)["transcript:P"].row.progress == "unknown"
+
+
+def test_a_doubtful_join_keeps_progress_unknown_so_it_never_reads_quiet(path_b):
+    """A joined running row forced to could not determine must not read ``quiet``.
+
+    The transcript joined and is 2 hours old, so a sound join gives ``quiet``; an unreadable
+    contract source forces the row, and only the guard in ``classify_all`` keeps it ``unknown``.
+    """
+    sound = by_id(_joined(2 * 3600))["orca:D1"]
+    assert sound.row.progress == "quiet"
+
+    flagged_sources = ok_sources("R1") + (src("contract D1", "contract not readable"),)
+    forced = by_id(_joined(2 * 3600, sources=flagged_sources))["orca:D1"]
+    assert forced.row.transcript_path is not None  # the transcript did join
+    assert_unknown(forced, N_CONTRACT)
+    assert forced.row.progress == "unknown"
 
 
 def test_a_quiet_row_differs_from_a_fresh_one_only_in_its_progress(path_b):

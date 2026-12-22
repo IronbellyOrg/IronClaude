@@ -66,6 +66,10 @@ BLOCKED = {
     "after-fd-redirect": "cmd >&2 &",
     "no-space-before": "sleep 1& echo x",
     "keyword-as-an-argument-before-wait": "echo if wait &",
+    # a real job on the same line as an arithmetic & is still refused
+    "job-after-an-arithmetic-expansion": "x=$((a & b)); sleep 100 &",
+    "job-after-an-arithmetic-command": "((n & 1)) && sleep 100 &",
+    "job-before-an-arithmetic-command": "sleep 100 & ((n & 1))",
 }
 
 ALLOWED = {
@@ -89,6 +93,14 @@ ALLOWED = {
     "wait-in-loop-body": "sleep 1 &\nwhile true; do wait; break; done",
     "wait-after-negation": "sleep 1 & ! wait $!",
     "no-ampersand": "sleep 100 > out.log 2>&1",
+    # a bitwise & inside arithmetic is not a job (Codex finding on pull request 1645)
+    "arithmetic-command": "((mask & 1)) && echo hit",
+    "arithmetic-command-with-spaces": "(( mask & 1 )); echo done",
+    "arithmetic-expansion": "x=$((a & b)); echo $x",
+    "arithmetic-nested-parens": "echo $(( (a & b) | (c & d) ))",
+    "arithmetic-for-loop": "for ((i = 0; i < 4; i++)); do echo $((i & 1)); done",
+    "let-quoted": 'let "x = a & b"; echo $x',
+    "arithmetic-never-closed": "echo $((a & b",
 }
 
 

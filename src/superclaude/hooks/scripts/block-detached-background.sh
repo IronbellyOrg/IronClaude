@@ -23,7 +23,9 @@
 # preceded by `>`, `<` or `|` (so `2>&1`, `>&2`, `<&0` and `|&` are not lone).
 # The scanner tracks single quotes, double quotes with backslash escapes,
 # $'...', an unquoted backslash escape (a backslash-newline joins lines) and a
-# `#` that starts a word (a comment to the end of the line).
+# `#` that starts a word (a comment to the end of the line). Text inside `((...))`
+# and `$((...))` is arithmetic: a bitwise `&` there is not a job, and arithmetic
+# that never closes makes the scanner allow the call, because it cannot tell.
 #
 # A command that also has `wait` as the first word of a simple command (at the
 # start, or after a newline, `;`, `&`, `&&`, `||`, `|`, `(`, `{` or a shell
@@ -37,6 +39,10 @@
 #   - shortcut: a `wait` command word anywhere in the command exempts the whole
 #     command, also a `wait` that comes before the `&`, upgrade when a command
 #     that waits for one job and detaches another has to be blocked.
+#   - shortcut: every `((` opens arithmetic, so a nested subshell written without
+#     a space (`((a) & b)`) is read as arithmetic and its `&` is allowed, and an
+#     unquoted `let x=a&b` is read as a lone `&`, upgrade when either has to be
+#     told apart.
 #   - shortcut: a command run through `bash -c` or `eval` is not scanned,
 #     upgrade when such a detached job has to be blocked.
 
@@ -65,9 +71,15 @@ function sepc() { endword(); cmdpos = 1 }
 { t = t $0 "\n" }
 END {
     n = length(t); pc = ""; mode = ""; cmdpos = 1; inw = 0; qd = 0; w = ""
-    lone = 0; waitseen = 0
+    lone = 0; waitseen = 0; arith = 0
     for (i = 1; i <= n; i++) {
         c = substr(t, i, 1)
+        # inside ((...)) or $((...)): a bitwise & is not a job; only count the parentheses
+        if (arith > 0) {
+            if (c == "(") arith++; else if (c == ")") arith--
+            if (arith == 0) { cmdpos = 0; pc = ")" }
+            continue
+        }
         if (mode == "sq") { if (c == "\047") mode = ""; continue }
         if (mode == "dq") { if (c == "\\") i++; else if (c == "\"") mode = ""; continue }
         if (mode == "ansi") { if (c == "\\") i++; else if (c == "\047") mode = ""; continue }
@@ -81,6 +93,7 @@ END {
         if (c == "$" && nx == "\047") { inw = 1; qd = 1; mode = "ansi"; i++; pc = "x"; continue }
         if (c == "#" && !inw) { while (i < n && substr(t, i + 1, 1) != "\n") i++; continue }
         if (c == " " || c == "\t" || c == "\r") { endword(); pc = c; continue }
+        if (c == "(" && nx == "(") { endword(); arith = 2; i++; continue }
         if (c == "\n" || c == ";" || c == "|" || c == "(") { sepc(); pc = c; continue }
         if (c == ")") { endword(); cmdpos = 0; pc = c; continue }
         if (c == "<" || c == ">") { endword(); pc = c; continue }
@@ -94,7 +107,8 @@ END {
         w = w c; inw = 1; pc = c
     }
     endword()
-    if (lone && !waitseen) print "detached"
+    # arithmetic that never closes: the scanner cannot tell, so the call is allowed
+    if (lone && !waitseen && arith == 0) print "detached"
 }
 AWK
 
