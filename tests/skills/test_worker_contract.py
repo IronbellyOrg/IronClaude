@@ -8304,6 +8304,7 @@ EXIT_CHECK_PINS = (
     "no instruction relies on waiting for a wake, because an unthreaded `status` does not wake the coordinator",
     # WC-22
     "- **WC-22. After a refused report, send one pointer status.**",
+    "(`inactive_dispatch` for a `worker_done`, `dispatch_inactive` for an `ask`)",
     "the worker sends one `status` with no `--to`, `--run`, `--task-id` or `--dispatch-id`. Its subject and its first body line start `[REPORT-REFUSED]`",
     "This is a named exception to the turn rule of WC-14",
     "The status is a pointer to the report file, not the closing report, so WC-5 stays true",
