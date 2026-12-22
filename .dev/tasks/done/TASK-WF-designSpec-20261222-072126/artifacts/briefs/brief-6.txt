@@ -1,0 +1,12 @@
+## Task 6: Replace the literal default in the agreement test
+
+Depends on: Task 4
+
+Edit `tests/core/test_default_branch_agreement.py`: drop the import of `_DEFAULT_BASE_BRANCH` (line 6) and set `dev = roles(ROOT, "development")["development"]` using `superclaude.cli.branch_roles.roles`. Assert that the `--base` value that the existing regex reads from `CLAUDE.md` (line 67, unchanged), the base named in `.github/PULL_REQUEST_TEMPLATE.md` (the existing regex) and `refs/heads/<dev>` in the `L2_PROTECTED` list of `src/superclaude/hooks/scripts/launch-level-pre-push.sh` all equal `dev`. Add one behaviour check that `_development_branch(ROOT)` equals `dev`, through a strict fake of `config._git` that answers `--show-toplevel` with `ROOT`, never through the permissive `patch_git`. Edit no GitHub file and no hook.
+
+Covers: REQ-1392002
+
+Acceptance criteria:
+- T6.AC1: `uv run pytest tests/core/test_default_branch_agreement.py -v` passes on the current tree and no longer imports `_DEFAULT_BASE_BRANCH`.
+- T6.AC2: The test would fail if `roles.development` were renamed while `CLAUDE.md` line 67, the PR template or the hook list kept the old name (state this in the test docstring); `.github/` and the hook script are unchanged in `git diff --stat`.
+- T6.AC3: Gate branch: when Task 4 recorded `not done`, this task changes no repository file and `./artifacts/owner-decisions.md` gets the line `not done: depends on Task 4`; otherwise the other criteria apply.

@@ -2620,7 +2620,9 @@ STAGE_TEXT_PINS = {
             # text is unchanged. The previous digest was 084214b0367274d9c1d8bc40bbfae820aa9dd541e8cb8fd72449ac40789ec1c0.
             # Issue 1298 changed the marker sentence of the common block (an ask block, not one line);
             # the card-moving text is unchanged. The previous digest was 248c91c5a6e8b3f8df132d94311808f6a0c42e582863b7181014be668a5e0f7c.
-            "05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6",
+            # Issue 1392 replaced typed branch names in lines 20 and 55 with roles; the card-moving
+            # text is unchanged. The previous digest was 05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6.
+            "df335706ca1b67df024ad069b0644bed37a8f1ae2461ac041c43112c28adbd32",
         ),
     ],
 }

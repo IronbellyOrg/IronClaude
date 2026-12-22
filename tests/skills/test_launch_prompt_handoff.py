@@ -67,8 +67,9 @@ CLOSING_WORDS = (
 )
 
 PUSH_STEP = (
-    "6. Push the current feature branch with `git push origin <branch>`, never "
-    "`master` or `main`, and never with `--force` or `--force-with-lease`."
+    "6. Push the current feature branch with `git push origin <branch>`, never to "
+    "the default branch or to a development, staging or release branch, and never "
+    "with `--force` or `--force-with-lease`."
 )
 
 # Issue 1147: the plan gate runs after the commit and before the push, so the gate, the

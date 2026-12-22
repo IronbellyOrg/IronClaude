@@ -1,0 +1,12 @@
+## Task 9: Refresh the two exact-text pins of the launch prompt
+
+Depends on: Task 8
+
+Covers: REQ-1392005
+
+Gated by OD-2 (yes only). Edit two test files outside the issue's allowed list, only after the owner's yes. In `tests/skills/test_issue_protocol.py` (the `templates/launch-prompt.md` whole-file entry at lines 2609 to 2624) replace the digest by the sha256 of the new `launch-prompt.md` (`sha256sum` of the file after Task 8) and add one comment line in the existing style: "Issue 1392 replaced typed branch names in lines 20 and 55 with roles; the card-moving text is unchanged. The previous digest was 05140e0297f7d9c1703d0061990be697a33e70cbce44604c65fe952de13bf4b6." In `tests/skills/test_worker_contract.py` replace only the key string at line 4606 (the old line 55 text) by the new line 55 text; keep its classification and reason. Change nothing else in either file.
+
+Acceptance criteria:
+- T9.AC1: `uv run pytest tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py -v` passes, including `test_stage_text_is_unchanged` for the launch prompt, the write-verb classification and its stale-entry check.
+- T9.AC2: The diff of the two files is about 6 changed lines in total; the digest equals `sha256sum` of the committed `launch-prompt.md`, and both pin updates are the only changes needed to make those tests fail-free after the wording change.
+- T9.AC3: Gate branch: when `./artifacts/owner-decisions.md` records yes for OD-2, the other criteria of this task apply; otherwise this task changes no repository file, `./artifacts/owner-decisions.md` gets the line `not done: OD-2 <answer or unanswered>`, and this bullet is the whole acceptance.
