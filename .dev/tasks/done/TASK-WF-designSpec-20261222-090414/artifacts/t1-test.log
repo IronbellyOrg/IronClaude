@@ -1,0 +1,5 @@
+$ uv run pytest tests/issue_watch/test_record.py tests/issue_watch/test_cli.py tests/issue_watch/test_first_run.py -q
+
+============================= 962 passed in 4.67s ==============================
+$ uv run ruff check src/superclaude/cli/issue_watch/record.py tests/issue_watch/test_record.py
+All checks passed!

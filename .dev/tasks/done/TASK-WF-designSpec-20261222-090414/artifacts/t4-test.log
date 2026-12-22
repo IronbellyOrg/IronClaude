@@ -1,0 +1,9 @@
+$ uv run pytest tests/issue_watch/test_cycle.py -q
+
+============================ 1049 passed in 29.70s =============================
+$ uv run pytest tests/issue_watch/test_cycle.py -q -k prunes_the_consumed_log
+====================== 1 passed, 1048 deselected in 1.73s ======================
+$ uv run ruff check src/superclaude/cli/issue_watch/cycle.py
+All checks passed!
+$ uv run ruff format --check src/superclaude/cli/issue_watch/cycle.py
+1 file already formatted

@@ -573,7 +573,7 @@ What to do for each:
 
 ### 10.2 Reason codes
 
-The audit log accepts only the 79 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 78 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
+The audit log accepts only the 80 names of `REASON_TABLE` in the package's `audit.py` (the table below lists 79 of them; the other one is `ready_level_none`, described in `issue-watcher-status-pipelines.md` section 14.11); a name outside the table cannot be written. The rows are grouped by exit code and then by the kind of line that carries the reason. Two names, `cycle_complete` and `cycle_crashed`, are [PROPOSAL] names added while the watcher was built; confirm or rename them after the shadow run.
 
 | Exit | Line | Reason | Meaning |
 |---|---|---|---|
@@ -620,6 +620,7 @@ The audit log accepts only the 79 names of `REASON_TABLE` in the package's `audi
 | 0 | warning | `clock_skew` | GitHub's clock and the machine's clock differ by more than 60 seconds |
 | 0 | warning | `approver_roles_unreadable` | `approver_roles` is `"on"` and the role read failed: one line per cycle, with `role_read_kind` (a closed word of section 3.2) and `wait_s` for a rate limit. The cycle goes on; no one is approved through a role. `status` shows the latest one |
 | 0 | warning | `approvers_stale` | A config with `approvers_source`: the list could not be read or was bad, and the saved copy of section 3.7 (at most 3600 seconds old) was used. The line carries `approvers_commit` (40 hex characters) and `approvers_age_s`. The cycle goes on |
+| 0 | warning | `store_size_limit` | The saved `dispatch.json` is above 1,048,576 bytes (1 MiB) after the cycle's save, or the save removed entries to get under it. The line carries `store_bytes` (the size in bytes of the saved file) and `trimmed_entries` (how many launch-free `failed` entries were removed; 0 when none could go). It is written after the save returns, once per saving cycle while the store is over the limit. The cycle goes on and its exit code does not change |
 | 0 | warning | `dry_run_shadow_reset` | `dry-run.json` could not be read and was replaced by an empty one |
 | 0 | decision or warning | `operator_reset` | Written by `reset`: a decision line for a reset issue, a warning line for `--rate-limit` |
 | 1 | cycle | `cycle_crashed` [PROPOSAL] | An unexpected exception ended `once`; written to stderr only |

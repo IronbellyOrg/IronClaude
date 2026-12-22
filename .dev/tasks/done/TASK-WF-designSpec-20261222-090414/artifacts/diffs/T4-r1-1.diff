@@ -1,0 +1,39 @@
+git diff a3435632e98a43ab0b2dfe79882f078d3347973c -- src/superclaude/cli/issue_watch/cycle.py
+
+diff --git a/src/superclaude/cli/issue_watch/cycle.py b/src/superclaude/cli/issue_watch/cycle.py
+index be11ff3aa..c24e7d0ed 100644
+--- a/src/superclaude/cli/issue_watch/cycle.py
++++ b/src/superclaude/cli/issue_watch/cycle.py
+@@ -2161,9 +2161,22 @@ class _Cycle:
+             doc = record.set_last_completed(doc, now)  # step 14
+             changed = True
+         if changed:
+-            self.doc = record.prune_consumed_log(doc, now)
++            doc = record.prune_consumed_log(doc, now)
++            # Numbers, never DiscoveredIssue objects: an issue discovered this cycle but
++            # not examined (past MAX_CANDIDATES) must look discovered to the trim.
++            keep = (
++                None
++                if self.discovered is None
++                else frozenset(i.number for i in self.discovered)
++            )
++            doc, removed, size = record.trim_store(doc, keep, now)
++            self.doc = doc
+             self.deps.store.save(self.doc)
+             self.dirty = False
++            if removed or size > record.STORE_SIZE_LIMIT:
++                self._warn(
++                    "store_size_limit", store_bytes=size, trimmed_entries=len(removed)
++                )
+ 
+     def _commit_shadow(self) -> None:
+         shadow = self.shadow
+
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-22T09:08:57Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-821
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-821
+call codegraph only when index_state: fresh, never to widen scope
+Q2b dependents (Grep `_commit_store(` and `trim_store(` over src, rows are leads): `_commit_store` (cycle.py:2150) has one caller, `_commit` (cycle.py:2138, call at cycle.py:2146), which `_locked_body` calls at cycle.py:1177; its signature and the exit-code logic are unchanged. `trim_store` is called only from `_commit_store`. `_warn` (cycle.py:1052) and `audit.warning_line` (Task 3, complete) take the new keys. `_commit_shadow` (cycle.py:2168 region), `_examine` (cycle.py:1605-1692), `_rearm` (cycle.py:1527) and every other save are not in the touched hunks. The existing cycle tests run in the Task 4 extras (1049 passed).

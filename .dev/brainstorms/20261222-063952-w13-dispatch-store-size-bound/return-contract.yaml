@@ -1,0 +1,28 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: "/home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/brainstorms/20261222-063952-w13-dispatch-store-size-bound/seed-brief.md"
+merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/brainstorms/20261222-063952-w13-dispatch-store-size-bound/merged-requirements.md"
+convergence_score: 1.0
+adversarial_artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-821/.dev/brainstorms/20261222-063952-w13-dispatch-store-size-bound/adversarial/adversarial/"
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+# Telemetry (non-stable)
+telemetry:
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  blind: true
+  rounds: 2
+  invariant_probe: "26 findings: 16 addressed, 10 unaddressed (HIGH 0, MEDIUM 5, LOW 5)"
+  round1_convergence: 0.476
+  selected_base: "variant-A (opus:architect), combined score 0.9333, debate tiebreaker 8 to 3"
+  wave_durations_ms: null
+  token_usage: "not measured by this session"
+  enrichment_artifact_sizes:
+    codebase-context.md: 1697
