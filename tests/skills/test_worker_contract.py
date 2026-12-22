@@ -4603,7 +4603,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md",
         "git push",
-        "6. Push the current feature branch with `git push origin <branch>`, never `master` or `main`, and never with `--force` or `--force-with-lease`.",
+        "6. Push the current feature branch with `git push origin <branch>`, never to the default branch or to a development, staging or release branch, and never with `--force` or `--force-with-lease`.",
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; this instruction is rendered into the launched agent's prompt only when the owner passes --submit, and no worker runs it",

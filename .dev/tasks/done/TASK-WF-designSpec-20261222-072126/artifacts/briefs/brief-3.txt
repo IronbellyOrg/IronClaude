@@ -1,0 +1,8 @@
+## Task 3: Convert the unpinned branch wording in the project instructions
+
+Edit `CLAUDE.md` lines 128, 132 and 135 only (the Branch structure line and two workflow steps), in the "Git Workflow" section that sits before the hash-pinned worktree section. Use role words (release, development) and state today's values once on line 128 (release is `master`, development is `integration`, read from `.github/branch-roles.conf`). The net byte change of the file must be at most 0: the file is exactly 18846 bytes and `tests/core/test_project_claude_md_absolute_rules.py` caps it there. To make room, delete "(pull requests are opened against it)" from line 132; the roles-file reference on line 128 replaces the typed names on lines 132 and 135, so the net change stays at most 0. Do not touch line 67 (the fallback `gh pr create` command), line 73 or lines 158 to 159: they sit inside the hash-pinned PR-rule and worktree sections and stay unchanged whatever OD-3 says; OD-3 is an open owner decision recorded in `./artifacts/owner-decisions.md` and named in the pull-request notes. Keep the release-checkout exception and every ABSOLUTE RULE as they are.
+
+Acceptance criteria:
+- T3.AC1: `git diff` shows changes only on `CLAUDE.md` lines 128, 132 and 135, and `wc -c CLAUDE.md` prints 18846 or less.
+- T3.AC2: `uv run pytest tests/core/test_project_claude_md_absolute_rules.py tests/core/test_claude_md_worktree_rule.py -v` passes (both read `CLAUDE.md`; the section hashes and the byte ceiling must still hold).
+- T3.AC3: Start state: none, reads no runtime id at start: CLAUDE.md:128

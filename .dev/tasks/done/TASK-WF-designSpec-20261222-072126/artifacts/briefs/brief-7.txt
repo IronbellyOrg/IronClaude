@@ -1,0 +1,9 @@
+## Task 7: Adapt the reflect smoke test to the role lookup
+
+Depends on: Task 4
+
+Gated by OD-1. Edit `tests/cli/reflect/test_cli_smoke.py` function `test_base_unresolved_message_is_actionable` (lines 248 to 294) only. First block: answer `--show-toplevel` with a `tmp_path` root that holds a roles file with `development = integration`, keep the assertion of exactly one merge-base call, change the total call count from 2 to 3 (`rev-parse HEAD`, `rev-parse --show-toplevel`, one merge-base), and assert that the merge-base branch argument equals the roles file's `development` value. Second block: give its fake the same roles root so that it still fails through the merge-base error (the message must still contain `pass --base` and `start_commit`) and not through a roles-file error. Change nothing else in the file.
+Acceptance criteria:
+- T7.AC1: `uv run pytest tests/cli/reflect/test_cli_smoke.py -v` passes, and the diff of the file is limited to about 12 lines inside that one test.
+- T7.AC2: The first block asserts three git calls with one merge-base call whose branch argument is the configured development value; the second block fails by the merge-base error with a roles file present.
+- T7.AC3: Gate branch: when `./artifacts/owner-decisions.md` records yes for OD-1, the other criteria of this task apply; otherwise this task changes no repository file, `./artifacts/owner-decisions.md` gets the line `not done: OD-1 <answer or unanswered>`, and this bullet is the whole acceptance.

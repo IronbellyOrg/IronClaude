@@ -1,0 +1,13 @@
+## Task 5: Prove the role-based default in the precedence tests
+
+Depends on: Task 4
+
+This is merged requirement R-9 of the source. Edit `tests/cli/reflect/test_base_precedence.py` only; leave `tests/cli/reflect/conftest.py` untouched (its `patch_git` answers every `rev-parse` with the fake head and every merge-base with the fake base, so it cannot prove which branch was chosen). Add, in this module, a local strict recording fake (a monkeypatch of `config._git`) that answers `--show-toplevel` with a `tmp_path` root holding `.github/branch-roles.conf` with `development = trunk`, answers `merge-base HEAD trunk` with the fake base and raises `subprocess.CalledProcessError(128, ...)` for any other merge-base. Cases: `test_merge_base_fallback` moves to the strict fake and asserts the recorded call `("merge-base", "HEAD", "trunk")`; a real temporary repository (`git init -b trunk`, one commit, roles file `development = trunk`, a tasklist in a nested folder with no `start_commit`; every git call of that case passes `-c user.name=t -c user.email=t@t -c commit.gpgsign=false`, and the case sets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` in its environment) with a spy around the real `_git` that records the merge-base argument `trunk`, where `git rev-parse --verify --quiet refs/heads/integration` fails and `config.base` equals HEAD; a missing roles file and a file with no `[roles]` section each raise `base-unresolved` naming `branch-roles.conf` and `--base`; `--base` and `start_commit` with no roles file use a fake that fails on any call other than `rev-parse HEAD`; a fake returning an empty string for `--show-toplevel` raises `base-unresolved` and never reads the live repository's roles file. The six existing tests (lines 51 to 114) keep their assertions, and the five other than `test_merge_base_fallback` are byte-unchanged.
+
+Covers: REQ-1392002
+
+Acceptance criteria:
+- T5.AC1: `uv run pytest tests/cli/reflect/test_base_precedence.py -v` passes; the real-repository case is written so that it fails with the old fixed `integration` default (its docstring says so), and the recorded merge-base argument is the configured development branch, not a returned hash alone.
+- T5.AC2: Explicit-base and task-start precedence are shown with no roles file present, and the five existing tests other than `test_merge_base_fallback` are byte-unchanged.
+- T5.AC3: The module's new fakes are local to `test_base_precedence.py`: `git diff --stat` shows no change to `tests/cli/reflect/conftest.py`.
+- T5.AC4: Gate branch: when Task 4 recorded `not done`, this task changes no repository file and `./artifacts/owner-decisions.md` gets the line `not done: depends on Task 4`; otherwise the other criteria apply.
