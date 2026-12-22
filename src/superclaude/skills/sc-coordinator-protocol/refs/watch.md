@@ -15,7 +15,7 @@ Do this for each `[ASK-RELAY] <ask id>` message of this wake:
 - On `answer`, send `reply_text` with `orca orchestration reply --id <message id>`. The reply id is the id of the worker's `question` message as `check` shows it. Tell the person in one line. When that id is not known, send nothing and relay the ask to the person.
 - On `escalate`, give the person Decide's pick and rationale as a draft, using `templates/escalation.md`.
 - Never answer a screen question, a Ruling, a grant row, a plan approval or a permission prompt.
-- Never run Decide twice for one ask id; `build` refuses it.
+- Never run Decide twice for one ask id; `build` refuses it once `route` has recorded a result, so after an interruption before `route`, reuse the run folder `build` printed and do not build again.
 - A question of fact may instead be answered with `superclaude asks decide reply-text --kind fact` and a cited source. An owner answer that overrules a sent Decide answer is sent with `--kind owner`.
 - Neither a fact reply nor an owner reply needs the owner's live words; only a Decide answer waits for them.
 - Whenever you show the outstanding decisions, print `superclaude asks decide sent --since <the time of your previous owner report, kept in your run notes>` right after them.

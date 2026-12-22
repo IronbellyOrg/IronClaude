@@ -394,6 +394,58 @@ def test_reply_text_decide_needs_the_recorded_answer_route(world, tmp_path):
     assert "Pick: disk" in out["text"] and out["text"].endswith("as WC-12 says.")
 
 
+def test_route_and_reply_text_refuse_a_run_folder_built_for_another_ask(
+    world, tmp_path
+):
+    other = "Another question?"
+    seeded(
+        world,
+        dispatch_ask(1),
+        classified(1),
+        dispatch_ask(2, question=other),
+        classified(2, question=other),
+    )
+    _, first = build(world, tmp_path, 1)
+    write_result(first["run_dir"], result_json())
+    # ask 2 is routed with the folder that was built for ask 1: nothing is recorded
+    code, out = run_json("route", ask_id(2), "--run-dir", first["run_dir"], "--live")
+    assert (code, out["reason"]) == (2, "request_mismatch")
+    assert decided_of(world) == []
+    # a folder copied under another name is refused too (the request names its own folder)
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    (copy / "request.json").write_text(
+        (Path(first["run_dir"]) / "request.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    code, out = run_json("route", ask_id(1), "--run-dir", str(copy), "--live")
+    assert (code, out["reason"]) == (2, "request_mismatch")
+    assert decided_of(world) == []
+    assert run_json("route", ask_id(1), "--run-dir", first["run_dir"], "--live")[0] == 0
+    code, out = run_json(
+        "reply-text", ask_id(2), "--kind", "decide", "--run-dir", first["run_dir"]
+    )
+    # ask 2 has no recorded line for that run
+    assert (code, out["reason"]) == (2, "not_routed_answer")
+
+
+def test_reply_text_refuses_a_folder_that_changed_after_route_recorded_the_pick(
+    world, tmp_path
+):
+    seeded(world, dispatch_ask(1), classified(1))
+    _, built = build(world, tmp_path, 1)
+    write_result(built["run_dir"], result_json())
+    assert run_json("route", ask_id(1), "--run-dir", built["run_dir"], "--live")[0] == 0
+    args = ("reply-text", ask_id(1), "--kind", "decide", "--run-dir", built["run_dir"])
+    assert run_json(*args)[0] == 0
+    write_result(
+        built["run_dir"],
+        result_json(pick_option_id="o1", pick_text="memory: fast, lost on restart"),
+    )
+    code, out = run_json(*args)
+    assert (code, out["reason"]) == (2, "record_changed")
+
+
 def test_reply_text_fact_and_owner(world, tmp_path):
     seeded(world, dispatch_ask(1), classified(1))
     code, out = run_json(

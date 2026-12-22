@@ -262,6 +262,21 @@ def _decision_row(result: Any) -> dict:
     return row if row is not None else {}
 
 
+def _request_of(ask_id: str, run_dir: Path) -> dict:
+    """The ``request.json`` of RUN_DIR, which must have been built for ASK_ID and for this folder.
+
+    A folder of another ask (or a copied one) is refused ``request_mismatch``, so a pick is never
+    recorded or sent under the wrong question."""
+    request = _read_json(Path(run_dir) / "request.json")
+    if not isinstance(request, dict):
+        raise _Stop(2, "no_request")
+    origin = request.get("origin")
+    origin_ask = origin.get("ask_id") if isinstance(origin, dict) else None
+    if origin_ask != ask_id or request.get("run_id") != Path(run_dir).name:
+        raise _Stop(2, "request_mismatch")
+    return request
+
+
 @decide_group.command("route")
 @click.argument("ask_id")
 @click.option(
@@ -285,7 +300,8 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
     Prints ``route`` (answer or escalate), the ``reason`` token, ``would_route`` (the route with the
     live gate ignored), the matched reserved entry and, only for the route ``answer``, the
     ``reply_text`` to send. The line is written before anything is printed; the same call again
-    adds nothing. Exit 2 (nothing recorded): unmatched, not_open, no_request.
+    adds nothing. Exit 2 (nothing recorded): unmatched, not_open, no_request, request_mismatch
+    (the folder was built for another ask).
     """
 
     def run() -> dict:
@@ -295,9 +311,7 @@ def route_command(ask_id: str, run_dir: Path, live: bool, dry_run: bool) -> None
             raise _Stop(2, "unmatched")
         if row.get("status") != "open":
             raise _Stop(2, "not_open")
-        request = _read_json(run_dir / "request.json")
-        if not isinstance(request, dict):
-            raise _Stop(2, "no_request")
+        request = _request_of(ask_id, run_dir)
         result = _read_json(run_dir / "result.json")
         result = result if isinstance(result, dict) else None
         classified = state.classified.get(ask_id) or {}
@@ -432,7 +446,8 @@ def reply_text_command(
 
     ``decide`` needs ``--run-dir`` and the route ``answer`` recorded for that run (so a draft is
     never sent). ``fact`` needs ``--fact`` and at least one ``--source``. ``owner`` quotes the
-    answer the ledger applies. Exit 2 (refused): unmatched, not_routed_answer, no_request, or a
+    answer the ledger applies. Exit 2 (refused): unmatched, not_routed_answer, no_request,
+    request_mismatch, record_changed (the folder no longer gives the recorded pick), or a
     token of the reply text (no_source, no_fact, not_answered, confidence_not_high, no_pick).
     """
 
@@ -466,11 +481,14 @@ def _decide_parts(state: _State, ask_id: str, run_dir: Path | None) -> dict:
     lines = [e for e in state.decided.get(ask_id, []) if e.get("attempt") == attempt]
     if not lines or lines[-1].get("route") != "answer":
         raise _Stop(2, "not_routed_answer")
-    request = _read_json(Path(run_dir) / "request.json")
+    request = _request_of(ask_id, run_dir)
     result = _read_json(Path(run_dir) / "result.json")
-    if not isinstance(request, dict) or not isinstance(result, dict):
+    if not isinstance(result, dict):
         raise _Stop(2, "no_request")
     _, label, confidence = dd._pick({"result": result, "request": request})
+    # the files changed after route recorded the pick
+    if label != lines[-1].get("pick"):
+        raise _Stop(2, "record_changed")
     return {
         "pick": label,
         "confidence": confidence,
